@@ -45,13 +45,10 @@ public static class Preflights
         var roundTrip = Preflight.RoundTrip(doc);
         var mirror = Preflight.Mirror(doc, intent);
 
-        var (zones, _) = await feature.ZonesAsync(map.Id, doc, ct);
+        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var build = BuildabilityCheck(zones, intent);
-        // A map read from a world states its ground in the world itself, so all of it is ground a build zone was
-        // meant to reach; a drawn map's build areas are held to the ground it draws by the sketch's own BZ9.
-        var drawn = await artifacts.HasAsync(map.Id, ArtifactKind.SketchLayoutJson, ct);
         var reach = (intent.Build ?? new BuildIntent()).ModeFor(intent) == BuildModes.Void
-            ? BuildZoneReachCheck(zones, drawn ? null : EveryColumn(zones))
+            ? BuildZoneReachCheck(zones, segments?.OccupiedColumns() ?? [])
             : new Preflight.Check("buildzone", "Build areas", "skip", "Players don't build over the void on this map.");
 
         var trav = Traversability.Check(doc, await feature.WalkGroundAsync(map.Id, doc, ct: ct), DeclaredGoals.Of(doc, intent));
@@ -122,22 +119,16 @@ public static class Preflights
         static string WoolName(WoolIntent w) => string.IsNullOrWhiteSpace(w.Color) ? w.Owner : w.Color;
     }
 
-    // Every coast the plan put against a build zone must still reach it: void between the two that nobody may
-    // build across is a crossing in sight and out of reach (EZ2). A complaint, so the check fails without
-    // closing the export gate.
-    private static HashSet<(int X, int Z)> EveryColumn(Editability.Result zones) =>
-        [.. Enumerable.Range(0, zones.Height).SelectMany(iz => Enumerable.Range(0, zones.Width)
-            .Select(ix => (zones.MinX + ix, zones.MinZ + iz)))];
-
-    private static Preflight.Check BuildZoneReachCheck(Editability.Result zones, HashSet<(int X, int Z)>? ground)
+    // Every coast must reach the build zone beside it: void between the two that nobody may build across is a
+    // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
+    // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
+    private static Preflight.Check BuildZoneReachCheck(Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied)
     {
         if (!zones.HasY0)
             return new("buildzone", "Build areas", "skip", "The world has no scan of its lowest layer, so the void can't be told from ground.");
-        if (ground is null)
-            return new("buildzone", "Build areas", "skip", "This map is drawn, so its build areas are checked against the sketch.");
-        var gaps = BuildZoneGap.Check(zones, ground);
+        var gaps = BuildZoneGap.Check(zones, occupied);
         if (gaps.Count == 0)
-            return new("buildzone", "Build areas", "pass", "Every build area reaches the ground it was drawn to.");
+            return new("buildzone", "Build areas", "pass", "Every build area reaches the coast beside it.");
         return new("buildzone", "Build areas", "fail",
             string.Join(" ", gaps.Select(gap => gap.Message)));
     }
