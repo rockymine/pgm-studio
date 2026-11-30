@@ -538,6 +538,14 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   composed boards over the four bands and both symmetries none complains, where the same read without the plan
   raises 12; on a twin frontline, pulling one leg back four blocks names that leg and its image and nothing else.
   `docs/tools/configure.md`. (`TC10`)
+- **The build-zone gap is asked of a drawn map and raised only where the author would (`TC27`, `EZ2`).** The
+  pre-flight reads the gap off the scan the zones come from, which on a drawn map is the layout rasterized as it
+  stands, so a coast reshaped back from a zone's edge is named before export. A patch is not raised when ground
+  stands over every column (`EZ1`'s), when the island encloses it as a hole that reads as meant (a rectangle 5 on
+  its short side, any hole 8), or when it is the zone's corner (the zone at most 4 past the land's flank at the
+  rim, or at most 9 columns beside the crossing or against a zone over land); a one-row patch measures one block
+  wide. Evidence: over the 63 swept maps it raises 183 of 301 patches, the same 183 the author's ruling expects,
+  and all 32 maps he ruled faulty while clearing all 15 he ruled clean. `docs/tools/configure.md`. (`TC27`)
 - **The board's ground follows the drawing after Finish (`TS122`).** The scan Finish writes records the layout
   revision it came from, and `FeatureData` rasterizes it again before any read where the layout has moved on —
   a vertex moved, a coast bent, a shape redrawn. Every read of a finished sketch's ground used to answer for the

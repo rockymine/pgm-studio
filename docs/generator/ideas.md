@@ -325,7 +325,7 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
   (author). `MD7` already holds the mid region's width along the front lines per band, so settle which question
   `G2` asks of a region before it carries an edit. Read it beside `EZ2` (`Analysis/Playability/BuildZoneGap.cs`),
   which asks the same relation of the built ground: a coast pulled back from its build region leaving void under
-  10 blocks where the plan put ground. `docs/generator/`.
+  10 blocks. `docs/generator/`.
 
 - **G288 — A front line's width is its front edge.** `FR6` counts cells and `FR9` blocks, off different
   structures. The width is the edge that faces the enemy into the build zone, not every edge touching it: a 2 by

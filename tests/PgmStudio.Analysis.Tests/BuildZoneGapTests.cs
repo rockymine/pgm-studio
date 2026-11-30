@@ -137,11 +137,11 @@ public sealed class BuildZoneGapTests
             "..#########...ZZZZZ#####",
             "..#########...ZZZZZ#####",
             "..#########...ZZZZZ#####",
-            "..######......ZZZZZ#####",
-            "..######......ZZZZZ#####",
-            "..######......ZZZZZ#####",
-            "..######......ZZZZZ#####",
-            "..######......ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
             "..############ZZZZZ#####",
             "........................")).IsEmpty();
 
@@ -183,6 +183,41 @@ public sealed class BuildZoneGapTests
             "........................")).IsEmpty();
 
     [Test]
+    public async Task A_zone_standing_up_to_four_past_the_flank_of_the_land_at_the_rim_is_its_corner()
+        => await Assert.That(Gaps(
+            "........................",
+            "..############ZZZZZ#####",
+            "..############ZZZZZ#####",
+            "..############ZZZZZ#####",
+            "..############ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "........................",
+            "........................")).IsEmpty();
+
+    [Test]
+    public async Task A_zone_standing_five_past_the_flank_of_the_land_at_the_rim_is_a_gap()
+    {
+        var gaps = Gaps(
+            "........................",
+            "..############ZZZZZ#####",
+            "..############ZZZZZ#####",
+            "..############ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "..####........ZZZZZ#####",
+            "........................",
+            "........................");
+
+        await Assert.That(gaps.Count).IsEqualTo(1);
+        await Assert.That(gaps[0].Message).Contains("at x between 6 and 13, z between 4 and 8");
+    }
+
+    [Test]
     public async Task A_patch_one_row_deep_is_one_block_wide_whatever_its_length()
     {
         var gaps = Gaps(
@@ -206,10 +241,18 @@ public sealed class BuildZoneGapTests
             "..............................",
             "..#####..........ZZZZZ#####...",
             "..#####..........ZZZZZ#####...",
+            "..#####..........ZZZZZ#####...",
+            "..#####..........ZZZZZ#####...",
+            "..#####..........ZZZZZ#####...",
+            "..#####..........ZZZZZ#####...",
             "..............................")).IsEmpty();
         // Ten steps out is still in reach.
         await Assert.That(Gaps(
             "..............................",
+            "..#####.........ZZZZZ#####....",
+            "..#####.........ZZZZZ#####....",
+            "..#####.........ZZZZZ#####....",
+            "..#####.........ZZZZZ#####....",
             "..#####.........ZZZZZ#####....",
             "..#####.........ZZZZZ#####....",
             "..............................")).IsNotEmpty();
