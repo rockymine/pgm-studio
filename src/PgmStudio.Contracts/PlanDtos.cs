@@ -46,16 +46,3 @@ public sealed record PlanDetail(
     DateTime UpdatedAt,
     string PlanJson);
 
-/// <summary>
-/// What a plan compiles to: the layout and the intent a map is built from, each half serialized with its own
-/// consumer's options so both can be posted on verbatim, as the <c>layout</c> and <c>intent</c> of
-/// <c>PUT /map/{slug}/source</c>.
-///
-/// <para>Each is the document itself rather than a shape restated here. The layout is a
-/// <c>SketchLayout</c> and the intent a <c>MapIntent</c>, and both are described where they are read; naming
-/// them again would be a second copy free to disagree with the reader.</para>
-/// </summary>
-/// <param name="Layout">The sketch layout the plan compiles to.</param>
-/// <param name="Intent">The map intent it compiles to.</param>
-public sealed record CompiledPlanDto(JsonElement Layout, JsonElement Intent);
-

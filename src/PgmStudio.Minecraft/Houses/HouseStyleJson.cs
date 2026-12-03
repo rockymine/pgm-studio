@@ -84,7 +84,7 @@ public static class HouseStyleJson
     private static void RefuseUnreadable(JsonNode node, Type type, string path)
     {
         if (Unreadable(node, type, path) is { } fault)
-            throw new PgmStudio.Domain.DocumentFault(fault.Field, fault.Detail, NoneEdit(MapDocuments.Request, fault));
+            throw new PgmStudio.Domain.DocumentFault(fault.Field, fault.Detail, NoneEdit(DocumentNames.Request, fault));
     }
 
     /// <summary>The edit that states <paramref name="fault"/>'s part as not wanted in the part's own words, in

@@ -64,7 +64,6 @@ public sealed class MapChangeDocumentsEndpoint(MapRepository repo, MapChangeLog 
         if (!await MapChangeRead.HasAsync(HttpContext, log, map.Slug, number, ct)) return;
         var documents = await log.DocumentsAtAsync(map.Slug, number, ct);
         await Send.OkAsync(new MapChangeDocumentsDto(number,
-            MapChangeRead.Element(documents, ArtifactKind.PlanJson),
             MapChangeRead.Element(documents, ArtifactKind.RefinementJson),
             MapChangeRead.Element(documents, ArtifactKind.SketchLayoutJson),
             MapChangeRead.Element(documents, ArtifactKind.MapIntentJson)), ct);
@@ -117,7 +116,7 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
 
         var before = from == 0 ? new Dictionary<string, byte[]>() : await log.DocumentsAtAsync(map.Slug, from, ct);
         var after = await log.DocumentsAtAsync(map.Slug, to, ct);
-        var edits = MapDocuments.All.SelectMany(document => DocumentDiff.Between(document,
+        var edits = DocumentNames.All.SelectMany(document => DocumentDiff.Between(document,
             MapChangeRead.Text(before, MapChangeRead.KindOf(document)),
             MapChangeRead.Text(after, MapChangeRead.KindOf(document)))).ToList();
 
@@ -210,7 +209,7 @@ internal static class MapChangeRead
         change.TokenLabel,
         change.OriginJson is { } origin ? JsonSerializer.Deserialize<ChangeOrigin>(origin, MapArtifactStore.Json) : null,
         change.Note,
-        [.. MapDocuments.All.Where(word =>
+        [.. DocumentNames.All.Where(word =>
             change.Kinds.Any(kind => ArtifactKind.Kept.TryGetValue(kind, out var named) && named == word))],
         change.Discarded);
 

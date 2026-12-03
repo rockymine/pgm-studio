@@ -58,7 +58,7 @@ public static class MapSource
             return Refuse(400, "not a slug", new Finding(RequestRules.Unreadable,
                 $"slug '{slug}' has characters other than lowercase letters, digits, '-' and '_'", Field: "slug",
                 Edit: Slugs.Of(slug) is { Length: > 0 } fixedSlug
-                    ? DocumentEdit.Of(MapDocuments.Request, "slug", DocumentEdit.Set, fixedSlug,
+                    ? DocumentEdit.Of(DocumentNames.Request, "slug", DocumentEdit.Set, fixedSlug,
                         $"set the request's `slug` to '{fixedSlug}'")
                     : null));
 
@@ -244,13 +244,13 @@ public static class MapSource
         var held = latest > 0 ? await log.DocumentsAtAsync(slug, latest, ct) : new Dictionary<string, byte[]>();
         var posted = new Dictionary<string, string>
         {
-            [MapDocuments.Refinement] = refinement ?? "{}",
-            [MapDocuments.Layout] = layoutJson, [MapDocuments.Intent] = storedIntent,
+            [DocumentNames.Refinement] = refinement ?? "{}",
+            [DocumentNames.Layout] = layoutJson, [DocumentNames.Intent] = storedIntent,
         };
-        if (places is not null) posted[MapDocuments.Places] = places;
+        if (places is not null) posted[DocumentNames.Places] = places;
         return
         [
-            .. MapDocuments.All.Where(posted.ContainsKey).SelectMany(document => DocumentDiff.Between(document,
+            .. DocumentNames.All.Where(posted.ContainsKey).SelectMany(document => DocumentDiff.Between(document,
                 held.TryGetValue(MapChangeRead.KindOf(document), out var bytes) ? Encoding.UTF8.GetString(bytes) : null,
                 posted[document])),
         ];
@@ -327,7 +327,7 @@ public static class MapSource
         {
             var before = await log.DocumentsAtAsync(slug, change.Number - 1, ct);
             var at = await log.DocumentsAtAsync(slug, change.Number, ct);
-            var edits = MapDocuments.All.SelectMany(document => DocumentDiff.Between(document,
+            var edits = DocumentNames.All.SelectMany(document => DocumentDiff.Between(document,
                 MapChangeRead.Text(before, MapChangeRead.KindOf(document)),
                 MapChangeRead.Text(at, MapChangeRead.KindOf(document)))).ToList();
             var handed = Handover.Of(edits, held is null ? null : Encoding.UTF8.GetString(held),

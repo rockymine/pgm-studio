@@ -64,11 +64,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(SketchPaintRuleJson), nameof(SketchPaintRuleJson.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
 
         // The documents an answer carries whole, whose types Contracts cannot name.
-        new(typeof(CompiledPlanDto), nameof(CompiledPlanDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
-        new(typeof(CompiledPlanDto), nameof(CompiledPlanDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),
         new(typeof(MapSourceDto), nameof(MapSourceDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
         new(typeof(MapSourceDto), nameof(MapSourceDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),
-        new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Plan), CarriedForm.Whole, [typeof(BoardModel)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Refinement), CarriedForm.Whole, [typeof(Refinement)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),

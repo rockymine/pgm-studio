@@ -65,10 +65,10 @@ public static class MapRestore
                 expected: null, ct);
             if (applied.Refusal is { } refused) return new(refused);
         }
-        foreach (var kind in (string[])[ArtifactKind.PlanJson, ArtifactKind.RefinementJson, ArtifactKind.PlacesJson, ArtifactKind.SketchLayoutJson])
+        foreach (var kind in (string[])[ArtifactKind.RefinementJson, ArtifactKind.PlacesJson, ArtifactKind.SketchLayoutJson])
             if (writes.TryGetValue(kind, out var data)) await artifacts.SaveAsync(map.Id, kind, data, ct);
 
         var landed = (await log.ListAsync(map.Slug, ct))[^1].Number;
-        return new(null, landed, [.. MapDocuments.All.Where(word => writes.Keys.Any(kind => ArtifactKind.Kept[kind] == word))]);
+        return new(null, landed, [.. DocumentNames.All.Where(word => writes.Keys.Any(kind => ArtifactKind.Kept.GetValueOrDefault(kind) == word))]);
     }
 }

@@ -6,8 +6,8 @@ namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// A change to a map's documents written as the edits that would make its source state it: into the refinement
-/// wherever the refinement has words for what changed, and as the change's own edit to the plan, the layout or the
-/// intent where only the plan can state it. A source that takes these into its refinement builds the board the
+/// wherever the refinement has words for what changed, and as the change's own edit to the layout or the intent
+/// where only they can state it. A source that takes these into its refinement builds the board the
 /// change left.
 /// </summary>
 public static class Handover
@@ -28,7 +28,7 @@ public static class Handover
     /// storeys it draws and which outlines it reshapes; <paramref name="before"/> and <paramref name="after"/> are
     /// the layout and intent either side of the change, whose whole entries an edit inside one hands over.
     ///
-    /// <para>A change that wrote the refinement was itself an apply: its layout and intent follow from its plan and
+    /// <para>A change that wrote the refinement was itself an apply: its layout and intent follow from its source and
     /// refinement, so <paramref name="applied"/> hands over those two alone.</para>
     /// </summary>
     public static IReadOnlyList<DocumentEdit> Of(
@@ -41,13 +41,13 @@ public static class Handover
         foreach (var edit in edits)
             switch (edit.Document)
             {
-                case MapDocuments.Plan or MapDocuments.Refinement:
+                case DocumentNames.Refinement:
                     handed.Add(edit);
                     break;
-                case MapDocuments.Layout when !applied:
+                case DocumentNames.Layout when !applied:
                     handed.AddRange(reading.Layout(edit));
                     break;
-                case MapDocuments.Intent when !applied:
+                case DocumentNames.Intent when !applied:
                     handed.AddRange(reading.Intent(edit));
                     break;
             }
@@ -77,7 +77,7 @@ public static class Handover
         {
             var head = Head(edit.Path);
             if (head == "layers") return Layers(edit);
-            if (head == "dressing") return [edit with { Document = MapDocuments.Refinement }];
+            if (head == "dressing") return [edit with { Document = DocumentNames.Refinement }];
             if (Registries.Contains(head))
             {
                 var entry = Entry(edit.Path);
@@ -103,7 +103,7 @@ public static class Handover
 
         // A storey the refinement adds is restated under `addLayers`, and anything else on the layers is the
         // compiled ground: a shape drawn onto it is an `addShapes` entry, a field of a compiled shape is stated by
-        // its id, and a compiled shape taken away is the plan's to state.
+        // its id, and a compiled shape taken away is the source's to state.
         private IEnumerable<DocumentEdit> Layers(DocumentEdit edit)
         {
             if (edit.Path == "layers")
@@ -117,7 +117,7 @@ public static class Handover
             if (storeys.Contains(layer))
             {
                 var inside = rest.StartsWith(".layout", StringComparison.Ordinal) ? rest[".layout".Length..] : rest;
-                return [edit with { Document = MapDocuments.Refinement, Path = $"addLayers[{layer}]{inside}" }];
+                return [edit with { Document = DocumentNames.Refinement, Path = $"addLayers[{layer}]{inside}" }];
             }
             if (rest.Length == 0) return [edit];
 
@@ -139,23 +139,23 @@ public static class Handover
             var shapePath = $"{shapesPath}[{shape}]";
             var field = edit.Path[shapePath.Length..];
             if (drawn.Contains(shape))
-                return [edit with { Document = MapDocuments.Refinement, Path = $"addShapes[{shape}]{field}" }];
+                return [edit with { Document = DocumentNames.Refinement, Path = $"addShapes[{shape}]{field}" }];
             if (field.Length == 0) return [edit];
 
             var name = Head(field.TrimStart('.'));
             if (name == "theme" && edit.Op == DocumentEdit.Set)
-                return [edit with { Document = MapDocuments.Refinement, Path = $"themeById.{shape}" }];
+                return [edit with { Document = DocumentNames.Refinement, Path = $"themeById.{shape}" }];
             var stated = edit.Op == DocumentEdit.Remove ? edit with { Op = DocumentEdit.Set } : edit;
             var handed = new List<DocumentEdit>
             {
-                stated with { Document = MapDocuments.Refinement, Path = $"shapePropsById.{shape}{field}" },
+                stated with { Document = DocumentNames.Refinement, Path = $"shapePropsById.{shape}{field}" },
             };
             // An outline drawn by hand is the outline: the point edits and the bend the refinement makes to that
             // shape would be made again on top of it.
             if (OutlineFields.Contains(name))
                 foreach (var reshaping in (string[])["editShapes", "bendShapes"])
                     if (reshapings[reshaping] is JsonObject by && by.ContainsKey(shape))
-                        handed.Add(new DocumentEdit(MapDocuments.Refinement, $"{reshaping}.{shape}", DocumentEdit.Remove,
+                        handed.Add(new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{shape}", DocumentEdit.Remove,
                             Element(null), $"{shape} is drawn by hand, so its {reshaping} statement goes",
                             Element(by[shape])));
             return handed;
@@ -167,7 +167,7 @@ public static class Handover
             var id = shape["id"]?.GetValue<string>();
             shape["layer"] = layer;
             if (GroupOf(layer, id) is { } group) shape["group"] = group;
-            return new DocumentEdit(MapDocuments.Refinement, "addShapes", DocumentEdit.Add, Element(shape), edit.Says);
+            return new DocumentEdit(DocumentNames.Refinement, "addShapes", DocumentEdit.Add, Element(shape), edit.Says);
         }
 
         private DocumentEdit Storey(DocumentEdit edit)
@@ -180,7 +180,7 @@ public static class Handover
             added["shapes"] = layer["layout"]?["shapes"]?.DeepClone() ?? new JsonArray();
             added["groups"] = layer["layout"]?["groups"]?.DeepClone() ?? new JsonArray();
             if (Below(id)) added["below"] = true;
-            return new DocumentEdit(MapDocuments.Refinement, "addLayers", DocumentEdit.Add, Element(added), edit.Says);
+            return new DocumentEdit(DocumentNames.Refinement, "addLayers", DocumentEdit.Add, Element(added), edit.Says);
         }
 
         // Whether a storey added in this change stands before the ground a refinement draws onto: the first layer
@@ -208,7 +208,7 @@ public static class Handover
         {
             var shapes = $"layers[{layer}].layout.shapes";
             var moved = edits
-                .Where(other => other.Document == MapDocuments.Layout)
+                .Where(other => other.Document == DocumentNames.Layout)
                 .Select(other => other.Path == shapes && other.Op == DocumentEdit.Add
                     ? other.Value.TryGetProperty("id", out var id) ? id.GetString() : null
                     : other.Op == DocumentEdit.Remove && other.Path.StartsWith(shapes + "[", StringComparison.Ordinal)
@@ -235,8 +235,8 @@ public static class Handover
     // An entry stated whole: its value as the change left it, or its removal where the change took it away.
     private static DocumentEdit Whole(string path, JsonNode? was, JsonNode? now, string says) =>
         now is null
-            ? new DocumentEdit(MapDocuments.Refinement, path, DocumentEdit.Remove, Element(null), says, Element(was))
-            : new DocumentEdit(MapDocuments.Refinement, path, DocumentEdit.Set, Element(now), says,
+            ? new DocumentEdit(DocumentNames.Refinement, path, DocumentEdit.Remove, Element(null), says, Element(was))
+            : new DocumentEdit(DocumentNames.Refinement, path, DocumentEdit.Set, Element(now), says,
                 was is null ? null : Element(was));
 
     private static string Head(string path)

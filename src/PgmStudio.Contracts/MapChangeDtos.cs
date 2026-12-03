@@ -24,17 +24,16 @@ public sealed record MapChangesDto(string Slug, IReadOnlyList<MapChangeDto> Chan
 /// the ones it replaces. Empty where it dropped none.</param>
 public sealed record MapChangeDto(
     long Number, DateTime At, string? Writer, string? WriterUuid, string? Token, ChangeOrigin? Origin, string? Note,
-    [property: WordSet(typeof(MapDocuments))] IReadOnlyList<string> Documents, IReadOnlyList<long> Discarded);
+    [property: WordSet(typeof(DocumentNames))] IReadOnlyList<string> Documents, IReadOnlyList<long> Discarded);
 
 /// <summary>GET /api/map/{slug}/changes/{number} — a map's documents as they stood at one change: for each, what
 /// the latest change at or before it wrote. A document no change had written by then is absent.</summary>
 /// <param name="Number">The change.</param>
-/// <param name="Plan">The plan, where one was stated by then.</param>
 /// <param name="Refinement">The refinement the map's source stated, where a source had been applied by then.</param>
 /// <param name="Layout">The sketch layout.</param>
 /// <param name="Intent">The intent.</param>
 public sealed record MapChangeDocumentsDto(
-    long Number, JsonElement? Plan, JsonElement? Refinement, JsonElement? Layout, JsonElement? Intent);
+    long Number, JsonElement? Refinement, JsonElement? Layout, JsonElement? Intent);
 
 /// <summary>GET /api/map/{slug}/diff — what changed between two of a map's changes: every edit to its four
 /// documents, and with <c>world=true</c> the columns whose ground, surface block or structure the edits
@@ -74,4 +73,4 @@ public sealed record MapRestoreRequest(string? Note = null);
 /// did then and nothing was written.</param>
 /// <param name="Documents">The documents written back.</param>
 public sealed record MapRestoredDto(
-    long Restored, long? Change, [property: WordSet(typeof(MapDocuments))] IReadOnlyList<string> Documents);
+    long Restored, long? Change, [property: WordSet(typeof(DocumentNames))] IReadOnlyList<string> Documents);

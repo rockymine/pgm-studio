@@ -31,7 +31,7 @@ due date, and one field holding either would make the two indistinguishable to a
 **A finding states its edit where the fix is mechanical.** A room on
 falling ground wants a bench held flat under it; a prop inside a road's standoff wants moving a stated number
 of blocks the other way. Where the gate can say that in the document's own vocabulary it does, as an
-**edit** beside the sentence: which document (`plan`, `refinement`, `layout` or `intent`, or `request` where the
+**edit** beside the sentence: which document (`refinement`, `places`, `layout` or `intent`, or `request` where the
 change is a parameter to send the request again with), the path the change lands on,
 spelled the way an unread field is (`modifiers`; an array element by its `id` in brackets where it
 carries one, by its index otherwise — `dressing.props[erratic-broken]`), one of four operations — `add`

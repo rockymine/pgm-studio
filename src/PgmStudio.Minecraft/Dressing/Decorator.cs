@@ -2026,7 +2026,7 @@ public static class Decorator
             }
         if (best is not { } move) return null;
         var to = (X: anchor.X + move.StepX * move.By, Z: anchor.Z + move.StepZ * move.By);
-        return DocumentEdit.Of(MapDocuments.Layout, $"dressing.props[{id}]", DocumentEdit.Move,
+        return DocumentEdit.Of(DocumentNames.Layout, $"dressing.props[{id}]", DocumentEdit.Move,
             new { x = to.X, z = to.Z },
             $"move `dressing.props[{id}]` {Wording.Count(move.By, "block")} {Direction(move.StepX, move.StepZ)} "
             + $"to ({to.X}, {to.Z})");

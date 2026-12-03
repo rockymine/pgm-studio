@@ -37,13 +37,9 @@ public static class MapFindings
     public static async Task<MapFindingsDto> OfAsync(
         MapArtifactStore artifacts, FeatureData feature, MapReader reader, MapRow map, CancellationToken ct)
     {
-        var layoutBytes = await artifacts.LoadLayoutAsync(map.Id, ct);
-        var intent = await artifacts.LoadJsonAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var layoutJson = layoutBytes is { Length: > 0 } ? Encoding.UTF8.GetString(layoutBytes) : null;
-
         // Every check of the stored documents (Checks, CheckStation.Document): the play pieces of the intent, the
         // board's play rules the export refuses on, the rooms, the measures, the materials and the finish.
-        var findings = Checks.Run(CheckStation.Document, new StoredDocuments(intent, layoutJson));
+        var findings = Checks.Run(CheckStation.Document, await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct));
         return new MapFindingsDto(map.Stage, [.. findings], Unasked);
     }
 

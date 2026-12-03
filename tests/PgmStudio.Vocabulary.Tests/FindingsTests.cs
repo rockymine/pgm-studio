@@ -44,7 +44,7 @@ public class FindingsTests
 
         var stated = Complaint with
         {
-            Edit = DocumentEdit.Of(MapDocuments.Layout, "modifiers", DocumentEdit.Add,
+            Edit = DocumentEdit.Of(DocumentNames.Layout, "modifiers", DocumentEdit.Add,
                 new { id = "bench-a", op = "level", top = 12 }, "a bench"),
         };
         var json = JsonSerializer.Serialize(stated, wire);

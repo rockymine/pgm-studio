@@ -21,9 +21,9 @@ public partial class SketchHistoryList
     internal static string Documents(IEnumerable<string> documents) =>
         string.Join(", ", documents.Select(document => document switch
         {
-            MapDocuments.Layout => "sketch",
-            MapDocuments.Intent => "game settings",
-            MapDocuments.Places => "places",
+            DocumentNames.Layout => "sketch",
+            DocumentNames.Intent => "game settings",
+            DocumentNames.Places => "places",
             _ => document,
         }).Distinct());
 

@@ -32,7 +32,7 @@ public sealed class WordSetSchemaTests
         typeof(WoolColors), typeof(TreeForms), typeof(TreeSpeciesNames),
         typeof(BoulderForms), typeof(BlockKinds), typeof(BiomeKinds), typeof(PieceParts), typeof(EdgeWords),
         typeof(SizeBands), typeof(AccessModes), typeof(StudioRoles),
-        typeof(NoteStatuses), typeof(NoteAnchors), typeof(MapDocuments), typeof(SymmetryModes),
+        typeof(NoteStatuses), typeof(NoteAnchors), typeof(DocumentNames), typeof(SymmetryModes),
         typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PlayPieceKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlanVerdicts),
         typeof(ControlPointShapes), typeof(CaptureModes), typeof(HouseFootprints),
     ];

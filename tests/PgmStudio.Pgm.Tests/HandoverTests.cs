@@ -55,7 +55,7 @@ public sealed class HandoverTests
 
     /// <summary>What a hand edit of the layout hands over.</summary>
     private static IReadOnlyList<DocumentEdit> HandedOver(string after) =>
-        Handover.Of(DocumentDiff.Between(MapDocuments.Layout, Layout, after), Refinement,
+        Handover.Of(DocumentDiff.Between(DocumentNames.Layout, Layout, after), Refinement,
             (Layout, Intent), (after, Intent), applied: false);
 
     private static DocumentEdit At(IReadOnlyList<DocumentEdit> edits, string path) =>
@@ -68,7 +68,7 @@ public sealed class HandoverTests
 
         var edit = handed.Single();
         await Assert.That((edit.Document, edit.Path, edit.Op))
-            .IsEqualTo((MapDocuments.Refinement, "themeById.moor-12", DocumentEdit.Set));
+            .IsEqualTo((DocumentNames.Refinement, "themeById.moor-12", DocumentEdit.Set));
         await Assert.That(edit.Value.GetString()).IsEqualTo("scree");
     }
 
@@ -79,7 +79,7 @@ public sealed class HandoverTests
             Shape(root, "crag-20")["vertices"] = JsonNode.Parse("[[40,0],[62,0],[60,20],[40,20]]")));
 
         var outline = At(handed, "shapePropsById.crag-20.vertices");
-        await Assert.That(outline.Document).IsEqualTo(MapDocuments.Refinement);
+        await Assert.That(outline.Document).IsEqualTo(DocumentNames.Refinement);
         await Assert.That(outline.Value.GetRawText()).IsEqualTo("[[40,0],[62,0],[60,20],[40,20]]");
         var bend = At(handed, "bendShapes.crag-20");
         await Assert.That(bend.Op).IsEqualTo(DocumentEdit.Remove)
@@ -99,7 +99,7 @@ public sealed class HandoverTests
 
         var edit = handed.Single();
         await Assert.That((edit.Document, edit.Path, edit.Op))
-            .IsEqualTo((MapDocuments.Refinement, "dressing.props[fir-1]", DocumentEdit.Move));
+            .IsEqualTo((DocumentNames.Refinement, "dressing.props[fir-1]", DocumentEdit.Move));
         await Assert.That(edit.Value.GetProperty("x").GetDouble()).IsEqualTo(14d);
     }
 
@@ -130,7 +130,7 @@ public sealed class HandoverTests
 
         var edit = handed.Single();
         await Assert.That((edit.Document, edit.Path, edit.Op))
-            .IsEqualTo((MapDocuments.Refinement, "addShapes", DocumentEdit.Add))
+            .IsEqualTo((DocumentNames.Refinement, "addShapes", DocumentEdit.Add))
             .Because("the group's list only names the shape the entry already joins to it");
         await Assert.That(edit.Value.GetProperty("layer").GetString()).IsEqualTo("ground");
         await Assert.That(edit.Value.GetProperty("group").GetString()).IsEqualTo("moor");
@@ -148,7 +148,7 @@ public sealed class HandoverTests
 
         var edit = handed.Single();
         await Assert.That((edit.Document, edit.Path, edit.Op))
-            .IsEqualTo((MapDocuments.Layout, "layers[ground].layout.shapes[moor-12]", DocumentEdit.Remove));
+            .IsEqualTo((DocumentNames.Layout, "layers[ground].layout.shapes[moor-12]", DocumentEdit.Remove));
         await Assert.That(edit.Before).IsNotNull();
     }
 
@@ -164,9 +164,9 @@ public sealed class HandoverTests
 
         await Assert.That(handed.Select(edit => (edit.Document, edit.Path)))
             .IsEquivalentTo([
-                (MapDocuments.Refinement, "addShapes[tor].radius"),
-                (MapDocuments.Refinement, "addLayers[deck].base_y"),
-                (MapDocuments.Refinement, "addLayers[deck].shapes[plank].max_x"),
+                (DocumentNames.Refinement, "addShapes[tor].radius"),
+                (DocumentNames.Refinement, "addLayers[deck].base_y"),
+                (DocumentNames.Refinement, "addLayers[deck].shapes[plank].max_x"),
             ]);
     }
 
@@ -178,13 +178,13 @@ public sealed class HandoverTests
             root["controlPoints"]![0]!["name"] = "Weir";
             root["meta"]!["created"] = "2026-10-01";
         });
-        var handed = Handover.Of(DocumentDiff.Between(MapDocuments.Intent, Intent, after), Refinement,
+        var handed = Handover.Of(DocumentDiff.Between(DocumentNames.Intent, Intent, after), Refinement,
             (Layout, Intent), (Layout, after), applied: false);
 
         await Assert.That(handed.Select(edit => (edit.Document, edit.Path, edit.Op)))
             .IsEquivalentTo([
-                (MapDocuments.Refinement, "controlPoints", DocumentEdit.Set),
-                (MapDocuments.Refinement, "created", DocumentEdit.Set),
+                (DocumentNames.Refinement, "controlPoints", DocumentEdit.Set),
+                (DocumentNames.Refinement, "created", DocumentEdit.Set),
             ]);
         await Assert.That(At(handed, "controlPoints").Value[0].GetProperty("name").GetString()).IsEqualTo("Weir");
     }
@@ -196,13 +196,13 @@ public sealed class HandoverTests
         var refinementAfter = Edited(Refinement, root => root["themeById"] = new JsonObject { ["moor-12"] = "scree" });
         var edits = new[]
         {
-            DocumentDiff.Between(MapDocuments.Refinement, Refinement, refinementAfter),
-            DocumentDiff.Between(MapDocuments.Layout, Layout, layoutAfter),
+            DocumentDiff.Between(DocumentNames.Refinement, Refinement, refinementAfter),
+            DocumentDiff.Between(DocumentNames.Layout, Layout, layoutAfter),
         }.SelectMany(list => list).ToList();
 
         var handed = Handover.Of(edits, refinementAfter, (Layout, Intent), (layoutAfter, Intent), applied: true);
 
         await Assert.That(handed.Select(edit => (edit.Document, edit.Path)))
-            .IsEquivalentTo([(MapDocuments.Refinement, "themeById")]);
+            .IsEquivalentTo([(DocumentNames.Refinement, "themeById")]);
     }
 }

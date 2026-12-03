@@ -20,7 +20,6 @@ public sealed class CarriedShapesTests
     [Arguments("SketchLayout", "biome", "BiomeField")]
     [Arguments("SketchRoomStyles", "wool", "HouseStyle")]
     [Arguments("SketchShape", "material", "TerrainMaterial")]
-    [Arguments("CompiledPlanDto", "layout", "SketchLayout")]
     [Arguments("MapSourceDto", "intent", "MapIntent")]
     [Arguments("MapChangeDocumentsDto", "refinement", "Refinement")]
     public async Task A_raw_field_publishes_the_type_it_holds(string record, string field, string shape)

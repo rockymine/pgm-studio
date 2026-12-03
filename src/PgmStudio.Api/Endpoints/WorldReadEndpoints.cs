@@ -43,10 +43,18 @@ namespace PgmStudio.Api.Endpoints;
 internal sealed record BuiltRead(BuiltWorld Built, MapXml? Map, string Name,
     Dictionary<string, object?>? Doc = null, SymmetryIntent? LaidTo = null);
 
-/// <summary>The stored documents a world is built from. <paramref name="Doc"/> is null where the map document
-/// does not read; <paramref name="Identity"/> is every byte the world and its overlays are drawn from.</summary>
-internal sealed record WorldDocuments(string LayoutJson, MapIntent Intent, Dictionary<string, object?>? Doc,
-    byte[] Identity);
+/// <summary>The stored documents a world is built from, with the map document projected from them.
+/// <paramref name="Documents"/> holds a layout, since a map without one has no world; <paramref name="Doc"/> is null
+/// where the map document does not read; <paramref name="Identity"/> is every byte the world and its overlays are
+/// drawn from.</summary>
+internal sealed record WorldDocuments(MapDocuments Documents, Dictionary<string, object?>? Doc, byte[] Identity)
+{
+    /// <summary>The layout the world is built from.</summary>
+    public string LayoutJson => Documents.LayoutJson!;
+
+    /// <summary>The intent it is played for, empty where the map states none.</summary>
+    public MapIntent Intent => Documents.Intent ?? new MapIntent();
+}
 
 /// <summary>How a world read is loaded, once, for the endpoints below to draw from.</summary>
 internal static class WorldReads
@@ -64,11 +72,10 @@ internal static class WorldReads
     public static async Task<WorldDocuments?> DocumentsAsync(
         MapRow map, MapReader reader, MapArtifactStore artifacts, CancellationToken ct)
     {
-        var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
-        if (layout is null) return null;
-
+        var documents = await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct);
+        if (documents.LayoutJson is not { } layoutJson) return null;
+        var layout = System.Text.Encoding.UTF8.GetBytes(layoutJson);
         var intentBytes = await artifacts.LoadAsync(map.Id, ArtifactKind.MapIntentJson, ct) ?? [];
-        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
         Dictionary<string, object?>? doc = null;
         byte[] docBytes;
@@ -84,7 +91,7 @@ internal static class WorldReads
         }
 
         byte[] identity = [.. layout, 0, .. intentBytes, 0, .. docBytes];
-        return new WorldDocuments(System.Text.Encoding.UTF8.GetString(layout), intent, doc, identity);
+        return new WorldDocuments(documents, doc, identity);
     }
 
     /// <summary>The world <paramref name="documents"/> build, with the map document projected onto it; given

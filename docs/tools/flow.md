@@ -346,7 +346,7 @@ same bytes, so a map can be read, compared and put back as it stood at any of it
 (`docs/architecture.md` has how they are stored).
 
 **Two changes compare document by document, in the shape a finding's fix is stated in.**
-`GET /map/{slug}/diff?from=&to=` answers the edits taking the documents a change keeps — the plan a planned map holds as history, the refinement,
+`GET /map/{slug}/diff?from=&to=` answers the edits taking the documents a change keeps — the refinement,
 the places, the layout and the intent — at `from` to those at `to`,
 each naming its document, the path it lands on, one of `add`, `set`, `move` and `remove`, the value, the value
 it replaced, and the change in words (`docs/refusals.md`). A thing in a list is named by its `id` wherever it
@@ -383,8 +383,8 @@ a change like any other — compared, listed, and put back in its turn.
 
 | Endpoint | Answers | Fails with |
 |---|---|---|
-| `GET /map/{slug}/changes[?since=]` | every change, oldest first: `number`, `at`, `writer`, `writerUuid`, `token`, `origin`, `note`, the `documents` it wrote — `plan` (on a change made while a map was planned), `refinement`, `places`, `layout`, `intent` — and the changes it `discarded`. `since` keeps the changes after a number, which is what a round asks for; `?format=text` answers one line a change | 404 `RQ4` no map at that slug |
-| `GET /map/{slug}/changes/{number}` | `{number, plan, refinement, layout, intent}` — each document as the latest change at or before `number` wrote it, absent where none had | 404 `RQ4` no map at that slug, or no change of that number |
+| `GET /map/{slug}/changes[?since=]` | every change, oldest first: `number`, `at`, `writer`, `writerUuid`, `token`, `origin`, `note`, the `documents` it wrote — `refinement`, `places`, `layout`, `intent` — and the changes it `discarded`. `since` keeps the changes after a number, which is what a round asks for; `?format=text` answers one line a change | 404 `RQ4` no map at that slug |
+| `GET /map/{slug}/changes/{number}` | `{number, refinement, layout, intent}` — each document as the latest change at or before `number` wrote it, absent where none had | 404 `RQ4` no map at that slug, or no change of that number |
 | `GET /map/{slug}/diff[?from=&to=&world=true]` | `{from, to, edits, world}` — the edits taking the documents at `from` to those at `to`, and with `world=true` the changed columns. `?format=text` answers the edits one a line and the runs under them; `?format=png` draws the columns, `scale` 1–16 pixels a block | 404 `RQ4` no map, no kept change, or no change of that number · 422 a side holds no layout, so there is no board to build there |
 | `POST /map/{slug}/changes/{number}/restore` | `{restored, change, documents}` — the change the restore landed as and the documents it wrote; `change` is absent and `documents` empty where every document already stood as it did then | 400 a note over 1,000 characters · 404 `RQ4` no map at that slug, or no change of that number |
 

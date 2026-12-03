@@ -35,7 +35,7 @@ public sealed class DocumentDiffTests
     private static JsonArray Shapes(JsonObject root) => root["layers"]![0]!["layout"]!["shapes"]!.AsArray();
 
     private static IReadOnlyList<DocumentEdit> Diff(string after) =>
-        DocumentDiff.Between(MapDocuments.Layout, Layout, after);
+        DocumentDiff.Between(DocumentNames.Layout, Layout, after);
 
     [Test]
     public async Task The_same_document_has_no_edits_however_it_is_spelled()
@@ -57,7 +57,7 @@ public sealed class DocumentDiffTests
 
         await Assert.That(Diff(nulled)).IsEmpty()
             .Because("a reader takes null and an absent member for the same value");
-        await Assert.That(DocumentDiff.Between(MapDocuments.Layout, nulled, Layout)).IsEmpty();
+        await Assert.That(DocumentDiff.Between(DocumentNames.Layout, nulled, Layout)).IsEmpty();
         await Assert.That(Diff(nulledOut).Select(edit => (edit.Path, edit.Op)))
             .IsEquivalentTo(Diff(dropped).Select(edit => (edit.Path, edit.Op)));
         await Assert.That((await Only(Diff(nulledOut), "dressing")).Op).IsEqualTo(DocumentEdit.Remove);
@@ -183,7 +183,7 @@ public sealed class DocumentDiffTests
     {
         const string intent = """{"spawns":[{"team":"red","yaw":0},{"team":"blue","yaw":180}]}""";
 
-        var edits = DocumentDiff.Between(MapDocuments.Intent, intent, intent.Replace("\"yaw\":180", "\"yaw\":90"));
+        var edits = DocumentDiff.Between(DocumentNames.Intent, intent, intent.Replace("\"yaw\":180", "\"yaw\":90"));
 
         await Assert.That(edits.Single().Path).IsEqualTo("spawns[1].yaw");
     }
@@ -191,9 +191,9 @@ public sealed class DocumentDiffTests
     [Test]
     public async Task A_document_stated_for_the_first_time_is_a_set_of_each_member()
     {
-        var edits = DocumentDiff.Between(MapDocuments.Plan, null, """{"plan":2,"pieces":[{"id":"a"}]}""");
+        var edits = DocumentDiff.Between(DocumentNames.Places, null, """{"places":1,"anchors":[{"id":"a"}]}""");
 
-        await Assert.That(edits.Select(edit => edit.Path)).IsEquivalentTo(["plan", "pieces"]);
+        await Assert.That(edits.Select(edit => edit.Path)).IsEquivalentTo(["places", "anchors"]);
         await Assert.That(edits.All(edit => edit.Op == DocumentEdit.Set && edit.Before is null)).IsTrue();
     }
 

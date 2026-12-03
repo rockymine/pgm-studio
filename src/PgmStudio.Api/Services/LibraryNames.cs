@@ -216,7 +216,7 @@ public sealed partial class LibraryNames(
             $"`{path}` names library entry {said}, which the library does not have",
             Field: $"refinement.{path}.library",
             Edit: stated is not null && Nearest(rows.Select(row => row.Name), stated) is { } nearest
-                ? DocumentEdit.Of(MapDocuments.Refinement, $"{path}.library", DocumentEdit.Set, nearest,
+                ? DocumentEdit.Of(DocumentNames.Refinement, $"{path}.library", DocumentEdit.Set, nearest,
                     $"set `{path}.library` to '{nearest}'")
                 : null));
         return null;

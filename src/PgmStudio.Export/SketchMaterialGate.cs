@@ -81,7 +81,7 @@ public static class SketchMaterialGate
             HouseStyleJson.Upgrade(node);
             if (HouseStyleJson.Unreadable(node, $"roomStyles.{kind}") is { } unreadable)
                 findings.Add(new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}",
-                    Field: unreadable.Field, Edit: HouseStyleJson.NoneEdit(MapDocuments.Layout, unreadable)));
+                    Field: unreadable.Field, Edit: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable)));
         }
         return findings;
     }

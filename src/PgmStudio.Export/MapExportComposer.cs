@@ -173,7 +173,7 @@ public static class MapExportComposer
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
         // refusal the sketch shows is the refusal that stops its export. The board's play rules refuse here as they
         // always have; every other document check rides on the export as a complaint, the way a rule is raised first.
-        var documentChecks = Checks.Each(CheckStation.Document, new StoredDocuments(intent, layoutJson));
+        var documentChecks = Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson));
         if (documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
             return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 
@@ -541,7 +541,7 @@ public static class MapExportComposer
         int minX = cells.Min(cell => cell.X) - 2, maxX = cells.Max(cell => cell.X) + 2;
         int minZ = cells.Min(cell => cell.Z) - 2, maxZ = cells.Max(cell => cell.Z) + 2;
         var unit = identity.Split(':') is { Length: 3 } parts ? $"{parts[1]}-{parts[2]}" : identity;
-        return DocumentEdit.Of(MapDocuments.Layout, "modifiers", DocumentEdit.Add,
+        return DocumentEdit.Of(DocumentNames.Layout, "modifiers", DocumentEdit.Add,
             new
             {
                 id = $"bench-{unit}", op = ModifierOps.Level, top = floor,

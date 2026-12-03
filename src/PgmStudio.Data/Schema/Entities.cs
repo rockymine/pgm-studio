@@ -775,15 +775,14 @@ public static class ArtifactKind
 
     /// <summary>The documents a map is authored in, whose every write is a change the map keeps
     /// (<see cref="MapChangeRow"/>) and whose revision is the number of the change that last wrote it, each with
-    /// the word it is named by on the wire (<see cref="Vocabulary.MapDocuments"/>). The rest are derived from
+    /// the word it is named by on the wire (<see cref="Vocabulary.DocumentNames"/>). The rest are derived from
     /// them or are pictures of the board, and count their own revisions.</summary>
     public static readonly IReadOnlyDictionary<string, string> Kept = new Dictionary<string, string>
     {
-        [PlanJson] = Vocabulary.MapDocuments.Plan,
-        [RefinementJson] = Vocabulary.MapDocuments.Refinement,
-        [SketchLayoutJson] = Vocabulary.MapDocuments.Layout,
-        [MapIntentJson] = Vocabulary.MapDocuments.Intent,
-        [PlacesJson] = Vocabulary.MapDocuments.Places,
+        [RefinementJson] = Vocabulary.DocumentNames.Refinement,
+        [SketchLayoutJson] = Vocabulary.DocumentNames.Layout,
+        [MapIntentJson] = Vocabulary.DocumentNames.Intent,
+        [PlacesJson] = Vocabulary.DocumentNames.Places,
     };
 }
 

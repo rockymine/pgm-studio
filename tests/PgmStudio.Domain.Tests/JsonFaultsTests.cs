@@ -46,7 +46,7 @@ public sealed class JsonFaultsTests
     [Test]
     public async Task A_document_fault_is_said_under_its_member_with_its_edit()
     {
-        var edit = DocumentEdit.Of(MapDocuments.Request, "beams", DocumentEdit.Set, new { block = -1 }, "set `beams` to {\"block\":-1}");
+        var edit = DocumentEdit.Of(DocumentNames.Request, "beams", DocumentEdit.Set, new { block = -1 }, "set `beams` to {\"block\":-1}");
         var finding = JsonFaults.Said(RequestRules.Unreadable, new DocumentFault("beams", "is stated as null", edit), "styleJson");
 
         await Assert.That(finding.Field).IsEqualTo("styleJson.beams");
