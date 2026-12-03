@@ -120,7 +120,7 @@ entirely; `MG32` above is the standing fault, and the work has no open entry of 
 
 **MG31 — Where a spawn and a goal sit relative to each other is already law, and a hand-built board must
 carry it too.** The composer never places a wool or a spawn freely, and the reasons are written down in
-`docs/generator/rules.md` rather than buried in it: the frontline→wool path never passes **through** a spawn
+`docs/generator/rules-history.md` rather than buried in it: the frontline→wool path never passes **through** a spawn
 (SP1); a spawn sits near the **back** of its lane, because the space behind a spawn is dead space (SP2); iron
 goes **beside or ahead** of a spawn, since players face forward (SP7); a wool sits at the far end of a
 dead-end lane inset about 5 (WL1), on a **different lane** from the spawn and at least **20** away — all 17
@@ -140,7 +140,7 @@ and it supplies the rule id `B169`'s dead-ground entry was missing: SP2.
 **The two rules fail differently, and only one of them is still missing.** SP2 is implemented —
 `BoardValidator` lints a spawn against the back half of its piece — and the sketch asks it too: `GET /map/{slug}/findings` answers it off the intent's
 spawns (`IntentCheck`), so the one read an authoring loop already makes carries it. A lint is still a complaint an author may ignore. SP7 has no code at all: it appears
-in `rules.md`, is served as prose by `GET /api/rules?rule=SP7`, and matches nothing in `src/`. Anything acting
+in `rules-history.md`, is served as prose by `GET /api/rules?rule=SP7`, and matches nothing in `src/`. Anything acting
 on this entry writes the SP7 check; writing a second SP2 is the failure mode.
 
 **MG32 — A destroy board is not a capture board with a different goal; the topology is inverted.** In

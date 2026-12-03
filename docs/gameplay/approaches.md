@@ -154,7 +154,7 @@ plain hole in the middle of a team's own ground may be twelve. The distance is i
 cells — a floor stated as a cell count moves with the grid scale, and the crossing does not care what the
 grid was.
 
-**[author]** The capture side of this is already law and the destroy side is not. `rules.md` WL8 records that
+**[author]** The capture side of this is already law and the destroy side is not. `rules-history.md` WL8 records that
 a wool's default is a **single chokepoint route** and that real maps add alternative routes — and, usefully
 for a river or a drop, that an approach crossing a sealed zone counts as an approach even when it must be
 bridged rather than walked. There is no equivalent rule for a destroyable or a core, which is exactly where

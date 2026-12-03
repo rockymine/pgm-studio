@@ -2,7 +2,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Editing;
 
 /// <summary>
-/// The two faults the document editors own, and the only two the rest of the studio has no id for.
+/// The faults the document editors own, which the rest of the studio has no id for.
 ///
 /// <para>Six of the eight reasons an edit is refused belong to the request and are
 /// <see cref="Domain.RequestRules"/>: an id naming nothing (<c>RQ4</c>), a value outside a closed set or a

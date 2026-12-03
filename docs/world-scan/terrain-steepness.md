@@ -53,7 +53,7 @@ the tier shares were never the distorted numbers.
 
 The number that was distorted is the cliff count. One mountain-mining map reads 36 cliffs off the built surface and
 13 off natural ground: two thirds of its apparent cliffs were the walls of its own buildings. A cliff is qualified
-by width and drop (`rules.md` EL6), and a rampart passes both tests, so any rule written against the built surface
+by width and drop (`rules-history.md` EL6), and a rampart passes both tests, so any rule written against the built surface
 counts architecture.
 
 The corpus is steeper than smooth interpolation between pleasant heights. Two independent hand-designed boards of

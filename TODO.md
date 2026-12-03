@@ -44,9 +44,6 @@ step 5 lands**. The bugs below wait behind it.
 - [ ] **RP135 — Every check answers `Findings`.** `Preflight.Check`, `MapValidity.Issue`, `Traversability` and
   `KitReach` results, the report's headline, and the gates returning `IReadOnlyList<Finding>` fold into
   `Findings` with a rule id. `docs/refusals.md`.
-- [ ] **RP136 — The code is the one source of the rules.** `GET /api/rules` is the list; `docs/generator/rules.md`
-  becomes a frozen history file; the families table in `docs/refusals.md` is generated from the catalogue and
-  gated; rule tags are dropped; `CLAUDE.md`'s rules.md row is rewritten. `docs/refusals.md`.
 The stored plans and their
   routes stay as history, untouched. Nothing the generator makes changes. `docs/tools/generator.md`.
 

@@ -140,12 +140,12 @@ demote before it matters. No defect.
 ## 8. Raised rules whose check is not their argument
 
 Read off the code on 2026-10-04, when the raised rules became `LayoutRules` constants. A served rule's text
-states what its check does; where `rules.md` argues for more or for something else, the difference is here,
+states what its check does; where `rules-history.md` argues for more or for something else, the difference is here,
 because which of the two is right is a gameplay question and the author's to settle (→ **G291**). The rules
 whose author rulings are already filed — `G2` (G287), `G5` and `CT12` (G285), `EL1`, `SP8` and `WL11`
 (G286), `FR6` and `FR9` (G288) — are not repeated.
 
-| rule | `rules.md` argues | the check does |
+| rule | `rules-history.md` argues | the check does |
 |---|---|---|
 | `CT4`, `CT13` | islands grow with distance from the centre and thin to none in the team third | count the stepping stones both teams reach (`CT4`) and one team reaches (`CT13`) against learned bands; no gradient |
 | `CT8` | a plan with no hole is flagged | no such check; the learned band starts at 0, so only too many holes scores, and the shared attack route is its own rule (`CT14`) |

@@ -165,7 +165,7 @@ is a core's all the same.
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
 floats over, with the block over it left air so the lid opens (`StructureStamper.StampDefenseChest`); a defender
 reaches it from any side of the monument. It is the same 27-slot loadout an approach wall carries
-(`DefenseChest`, `docs/generator/rules.md` ST4): dark-oak and spruce planks and crafting tables to build with,
+(`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
 team holds, which is why it is one chest rather than two designs.
 

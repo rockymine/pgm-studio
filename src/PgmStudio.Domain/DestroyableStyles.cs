@@ -18,7 +18,7 @@ public enum DestroyableStyle
 }
 
 /// <summary>
-/// The slug vocabulary for <see cref="DestroyableStyle"/> — the names a plan and an intent spell it with.
+/// The slug vocabulary for <see cref="DestroyableStyle"/> — the names a board and an intent spell it with.
 /// Lives beside the enum, and below both the plan layer and the world stamper, so the string a plan is
 /// validated against and the enum the stamper switches on can never name different sets.
 /// </summary>

@@ -13,7 +13,7 @@ matching it. **What it defers:**
 
 | Companion | Owns |
 |---|---|
-| `rules.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
+| `rules-history.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
 | `seed-stats.md` · `seed-envelopes.md` | The measured envelopes the soft evaluator terms score against. |
 | `evaluator.md` | The detailed deriver-measurables and evaluator-metric catalogue. |
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
@@ -291,7 +291,7 @@ the override channel — `walls` — which exists to overrule what a deriver wou
 infer. The composer writes it too: one defence wall per wool approach, two on an approach that goes round a
 hole, where a seam qualifies (§5.14).
 
-A `cliffs` channel sat beside it until 2026-08-14 and is deleted (`rules.md` EL5). It was authored and
+A `cliffs` channel sat beside it until 2026-08-14 and is deleted (`rules-history.md` EL5). It was authored and
 read by nothing but the lint that demanded it, so the annotation could not change the map it described.
 A cliff is what the terrain does where two surfaces meet — a consequence of the heights, never a mark —
 and the only interface a plan authors deliberately is a wall.
@@ -1521,7 +1521,7 @@ how good the result **reads**.
 | **target** | a **per-request, prescriptive** constraint a compose holds and verifies | none live |
 | **band** | a **descriptive** envelope measured off the seeds — advisory, scores distance | `SoftTerm` and the seed envelopes |
 | **hard term** | a well-formedness symptom on the derived board — flat penalty | `GapHopBand` |
-| **law** | the id-bearing author rule the mechanisms implement | `rules.md` — FR6, CT9, BZ8 |
+| **law** | the id-bearing author rule the mechanisms implement | `rules-history.md` — FR6, CT9, BZ8 |
 | **doctrine** | a meta-rule about where rules may live | "the labels drive, the deriver verifies" |
 
 Two of those distinctions carry most of the weight.
@@ -1607,7 +1607,7 @@ to a seed wholesale is a category error, and it is the same error as classifying
 to a form — reading an artifact against a standard that belongs to a different stage of its life.
 
 The laws themselves — every id, its number, its evidence, and the protocol for amending it — are in
-`rules.md`. What is here is the frame that makes those ids mean something: what kind of thing each one
+`rules-history.md`. What is here is the frame that makes those ids mean something: what kind of thing each one
 is, when it can be enforced, and what it would take to know it is right.
 
 ---
@@ -1680,7 +1680,7 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 ## 9. Boundaries
 
 This document does not restate the rules or the numbers. The **rule law** — every CT / SP / WL / LN /
-HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules.md`,
+HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules-history.md`,
 and it grows only through its correction protocol. The **measured envelopes** the soft evaluator
 terms score against are `seed-stats.md` / `seed-envelopes.md`. The **detailed deriver-measurable and
 evaluator-metric catalogue** is `evaluator.md`. Where the implementation is known to **disagree**

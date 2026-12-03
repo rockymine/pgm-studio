@@ -2,7 +2,7 @@
 namespace PgmStudio.Domain;
 
 /// <summary>
-/// The rule ids a destroyable or a core is refused by, catalogued in <c>docs/pgm/destroyables-and-cores.md</c>.
+/// The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in <c>docs/pgm/destroyables-and-cores.md</c>.
 ///
 /// <para>These are the <b>objective's own</b> rules rather than the plan's, which is why they live here and
 /// not beside the validator that happens to ask them: the same rule is asked at the compile gate against a

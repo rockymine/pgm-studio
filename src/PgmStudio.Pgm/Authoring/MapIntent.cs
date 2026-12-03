@@ -179,7 +179,7 @@ public sealed record MapIntent
     public Dictionary<string, string> IslandTeams { get; init; } = new();
 
     /// <summary>Block-coordinate structure directives the world-export path stamps into the synthesised world
-    /// (docs/generator/rules.md ST1–ST4): entrance redstone lines, iron cubes, and
+    /// (docs/generator/rules-history.md ST1–ST4): entrance redstone lines, iron cubes, and
     /// pre-built approach walls. Filled only by the plan compiler (all coordinates already resolved and fanned
     /// across the symmetry orbit); null on hand-authored / imported intents, which behave exactly as before.</summary>
     public StructureIntent? Structures { get; init; }
@@ -190,7 +190,7 @@ public sealed record MapIntent
 }
 
 /// <summary>The plan-compiled layout structures, in absolute world block coordinates already fanned across the
-/// symmetry orbit (docs/generator/rules.md ST1–ST4). Consumed by the sketch world-export path.</summary>
+/// symmetry orbit (docs/generator/rules-history.md ST1–ST4). Consumed by the sketch world-export path.</summary>
 public sealed record StructureIntent
 {
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface

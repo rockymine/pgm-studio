@@ -17,7 +17,7 @@ per band, not per count.
 
 The measurement covers all five. **The composer builds four of them**: centi is the top of its ladder and
 its range is open there, because the server these boards are built for fields at most 32 a side
-(`rules.md` amendment 36). The hecto rows below stay because nothing else can re-derive them.
+(`rules-history.md` amendment 36). The hecto rows below stay because nothing else can re-derive them.
 
 ## What was read, and how
 

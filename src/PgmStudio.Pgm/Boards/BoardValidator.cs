@@ -9,7 +9,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
-/// The plan rule ids a finding cites — the structural ones the validator owns itself. Rules it merely
+/// The board rule ids a finding cites — the structural ones the board validator owns itself. Rules it merely
 /// <em>enforces</em> for another document keep that document's own id instead: a core, a two-team goal and a
 /// goal footprint cite <see cref="ObjectiveRules"/>, a room frame cites <see cref="RoomFrameRules"/>, and the
 /// lint table cites <see cref="LayoutRules"/>. Stable names, kept apart from any task-tracking id.
@@ -610,7 +610,7 @@ public static class BoardValidator
 
     // EL1 — a land seam a player cannot walk. Two pieces meeting at a surface delta of 2 or more leave a step
     // nobody walks up bare, so the seam is a place the relief has to smooth into a ramp or a flight before the
-    // board is walkable there. The palette steps by 2 (rules.md EL1), so on an ordinary board every non-flush
+    // board is walkable there. The palette steps by 2 (rules-history.md EL1), so on an ordinary board every non-flush
     // seam is one of these: the list is the seams to grade, which is what makes it a hint rather than a fault.
     //
     // SP8 and WL11 are this rule asked at the two seams where the step decides a match — a spawn's egress and

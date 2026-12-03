@@ -3,9 +3,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Domain;
 
 /// <summary>
-/// The layout rules: claims about how a map plays, raised by the plan checks, the evaluator terms and the
+/// The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the
 /// producibility read. Each states one limit in the glossary's words; the argument behind them is
-/// <c>docs/generator/rules.md</c>.
+/// <c>docs/generator/rules-history.md</c>.
 /// </summary>
 public static class LayoutRules
 {

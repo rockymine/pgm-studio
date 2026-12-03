@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Houses;
 
 /// <summary>The house-style rule ids <see cref="HouseStyleValidation"/> cites — stable names for what a finding
-/// is about, the way <c>WX*</c> names a stamping rule and <c>PC-*</c> names a plan lint. Kept apart from any
+/// is about, the way <c>WX*</c> names a stamping rule and <c>PC-*</c> names a board lint. Kept apart from any
 /// task-tracking id: those are swept once shipped, and a rule an author or another tool reads back off a
 /// refusal has to keep meaning the same thing after the task that added it is long gone from the board.</summary>
 public static class HouseStyleRules

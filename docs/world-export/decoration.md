@@ -22,7 +22,7 @@ a tree and a rock are clicked into place, and each carries its own knobs. The fi
 entry rather than authoring. The model was worked out against a live prototype whose every figure — the noise fields, the stroke variants,
 the boulder elevations, the vanilla tree, the forest scatter — was emitted by the real algorithm rather than
 hand-drawn; what it settled is stated here, and the C# is the authority for all of it. Rule ids here are `DR*` (dressing), local to this file the way
-`structures.md` owns `WX*` and `terrain-painting.md` owns `TP*` — `rules.md` is compose-scoped and frozen,
+`structures.md` owns `WX*` and `terrain-painting.md` owns `TP*` — `rules-history.md` is compose-scoped and frozen,
 so decoration law lives in the world-export docs, not there. The one exception is §3.1's clearance decline,
 `OB19`: it fires from this pass's own ground read but it is a claim about an *objective*, so it takes the
 `OB*` id `destroyables-and-cores.md` owns rather than minting a second family for one rule.

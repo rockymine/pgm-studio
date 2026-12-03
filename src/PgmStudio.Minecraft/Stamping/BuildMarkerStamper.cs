@@ -4,7 +4,7 @@ namespace PgmStudio.Minecraft.Stamping;
 
 /// <summary>
 /// Stamps the build region's outline into the world as an unpowered redstone line at y=1 (docs/generator/
-/// rules.md ST5) — a marker read from below or in an editor, telling where players may build without putting
+/// rules-history.md ST5) — a marker read from below or in an editor, telling where players may build without putting
 /// a block anywhere near the play surface.
 /// <para>The line keeps one air block clear of the build region, so it sits two blocks out from its edge, and
 /// it holds that same clearance from terrain — which is what pulls a line back where terrain overhangs the

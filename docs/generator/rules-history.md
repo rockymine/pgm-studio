@@ -1,3 +1,12 @@
+# Layout rules — the argument as it stood (history, frozen)
+
+**This file is history.** The rules a finding cites are the constants in code, served by `GET /api/rules`
+(id, meaning, fix, category, concerns) and listed by family in `docs/refusals.md`, whose table is generated
+from them. What follows is the argument the layout rules were derived from — the corpus readings, the
+author's rulings and the amendments up to 4 December 2026 — kept because nothing else can re-derive it. It is
+not amended any more, its tags are retired, and an id here that no constant declares is not a rule. A new rule
+or a change to one is made in its constant, its argument in the constant's `<remarks>`.
+
 # Layout rules — the composer's v1 rule set (v3, frozen 2026-07-04)
 
 The generator's actual content: per-role attachment rules, dimensions, and elevation defaults for

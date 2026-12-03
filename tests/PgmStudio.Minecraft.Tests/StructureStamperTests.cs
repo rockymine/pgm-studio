@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Stamping;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Layout-structure stamps (docs/generator/rules.md ST1–ST4): a room's levelling fill, an entrance redstone
+/// Layout-structure stamps (docs/generator/rules-history.md ST1–ST4): a room's levelling fill, an entrance redstone
 /// row with end torches, a 4×4×4 iron cube on the surface, and a bedrock approach wall to a fixed top height.
 /// Each stamp reads a per-column surface top so it sits on the real terrain.
 /// </summary>

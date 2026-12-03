@@ -7,7 +7,7 @@
 Direction doc for the `G`-series composer track. It reframes layout generation around an **evaluator**
 (a critic that scores a `plan.json`) instead of a generate-and-test sampler, and pins the model that
 makes the evaluator authorable: **author intent · derive structure · judge by property.** It sits
-above `docs/generator/rules.md` (the frozen rule content the evaluator scores against),
+above `docs/generator/rules-history.md` (the frozen rule content the evaluator scores against),
 `docs/generator/model.md` (the canonical model), and `docs/generator/seed-stats.md` (the measured
 envelopes the soft terms use). It follows `model.md`'s role model (§3): structural roles are
 *derived*, not authored — and derived cautiously (§5): the evaluator keys off **measurable** quantities,
@@ -37,7 +37,7 @@ hardening a *local* rule cannot produce them. Worse, adding them as reject-condi
 every hard constraint bolted onto a fixed sampling distribution drops the acceptance rate and shrinks the
 feasible region to a sliver the draw order rarely hits (this is the p5 infeasibility, the hole-hunt, the
 draw-order coupling). The tell: **the rules are written as an acceptance oracle — a checker — but a
-generator cannot invert a checker.** `rules.md` says beautifully what a *good result* looks like;
+generator cannot invert a checker.** `rules-history.md` says beautifully what a *good result* looks like;
 the sampler reaches results by local moves and then checks. When the property is global, "check-and-reject"
 and "construct-and-hope" both fail. The rules are not too soft; they are in the wrong *form*.
 
@@ -221,7 +221,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
    - **neutral↔neutral** — only neutrals: a **mid-internal** link between neutral islands (usually crosses the
      symmetry axis — the one edge type that legitimately spans it).
    Every region in the corpus falls into exactly these; no leftover. From the zone grammar the **CT mid-form**
-   (§, layout-rules.md CT) **derives for free**: any *neutral↔neutral* zone ⇒ the mid is fractured into
+   (§, rules-history.md CT) **derives for free**: any *neutral↔neutral* zone ⇒ the mid is fractured into
    interlinked islands ⇒ **hash**; else ≥2 *front↔front* crossings ⇒ **parallel**; a single crossing ⇒
    **channelled**. Validated against the frozen CT labels — `big-board-…-parallel-mid` → **parallel**,
    `four-team-towers-big` → **hash** (CT's stated archetype), `isolated-spawn-approaches` → **hash** ("hash with
@@ -250,7 +250,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
    encased by twin frontlines on some sides and the mid build band on the others — leaks to the border through
    the band and is missed. **Every** enclosed void is reported, **at any size** — the seeds carry intended holes
    as small as 1×2 cells (`mirror-tiny-map-cliff`, `rotate-wide-frontline`), so no size threshold may override
-   the corpus (`rules.md`'s "~10×10" is a *generation* norm, never a *detection* filter). Cross against
+   the corpus (`rules-history.md`'s "~10×10" is a *generation* norm, never a *detection* filter). Cross against
    the authored deliberate-void marks (buffer / `zones[].holes`) to split **declared** from **undeclared** (a
    deliberate CT8 pocket vs an accidental enclosed void — a top evaluator term, §6).
 7a. **Hole position class** — *where* a hole sits, read purely off **what its boundary touches** (never size).
@@ -371,7 +371,7 @@ approach count ≥2" — once the measurables are computed, the property checks 
 Form: `score = Σ hard-penalty(violated well-formedness) + Σ w · envelope-distance(metric)`. Hard rules are
 large penalties (a valid layout has none); soft "feel" is each metric's distance outside the authored-set
 range from `seed-stats.md`. "Feels right" = "lands in the authored distribution." The evaluator returns the
-score **and the list of violated terms** (each citing a `rules.md` id) so a failure is legible and a
+score **and the list of violated terms** (each citing a `rules-history.md` id) so a failure is legible and a
 generator can act on it.
 
 Starter property terms, grouped by the measurable they read (each ties to a frozen rule id):
@@ -446,7 +446,7 @@ it applies to and from no others.
   step); unexplained elevation is the definition of "random" and is penalized. Match the authored
   raised-wool and tower-height distributions.
 
-The thresholds are **not** invented here — they come from `rules.md` (hard) and `seed-stats.md`
+The thresholds are **not** invented here — they come from `rules-history.md` (hard) and `seed-stats.md`
 (envelopes). This doc fixes the *form* and the *catalogue*; the numbers stay in those two files.
 
 ## 7. The evaluation set — the real deliverable
@@ -494,7 +494,7 @@ produced. Do not encode a shape whitelist in the evaluator — that is the enume
    (raster layer), in `PgmStudio.Pgm/Derive/`. Known-rough: the branch/residual cutoff over-calls residual on big/wide boards — the §5.3 knob, still
    the first thing to settle.
 3. ~~**Property terms**~~ — **landed**: `ILayoutTerm` implementations in `PgmStudio.Pgm/Evaluate/Terms/`,
-   each citing one `rules.md` id and returning a distance + violation record.
+   each citing one `rules-history.md` id and returning a distance + violation record.
 4. **Evaluation set** — auto-label the seeds; add minimal-pair negatives per §7 coverage; assert the
    evaluator ranks them the way the author does. This is the test for the rules. **The open item** — and
    the reason the studio's verdict-collection work (G118/G120) exists: the labeled set is gathered from

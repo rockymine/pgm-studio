@@ -10,7 +10,7 @@ Read alongside:
 - `../world-scan/objective-suggestion.md` — proposing both from a world scan, which §5's corpus study is the
   groundwork for.
 - `water-lanes.md` — the mechanism a first-generation lane is built from, which is a phantom destroyable (OB16).
-- `../generator/rules.md` ST1–ST4 — the stamped-structure law. The structures here are ST-class.
+- `../generator/rules-history.md` ST1–ST4 — the stamped-structure law. The structures here are ST-class.
 - `filter-region-wiring.md` — the wiring templates. Neither objective needs any of them (§4).
 
 Rule ids here are `OB*` (both objectives), `DT*` (destroyable structures) and `DC*` (core structures), local

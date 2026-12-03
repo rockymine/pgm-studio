@@ -221,7 +221,7 @@ stepping stones, so the falloff holds even where the growth breaks.
 
 **Correction note:** the SP7 flag in the rule-number rollup above ("iron BEHIND spawn",
 four-team-wool-two-sided) was retracted — it was a facing-semantics measurement bug; the iron is
-ahead of the spawn (see layout-rules.md, *Resolved this round*).
+ahead of the spawn (see rules-history.md, *Resolved this round*).
 
 ### Corrected stone classification (author round: markers & encasement)
 
@@ -320,7 +320,7 @@ board **25×70**, 9 pieces (several 1-cell), 2 zones, 650 land blocks (**65 b/p*
 | big-board-…-parallel-mid | 30 (trace) | 10500 | 175 |
 | mirror-big-board | 32 | 11750 | 184 |
 
-**The maxPlayers pass is complete — `rules.md` v3 is FROZEN (2026-07-04) as the composer's
+**The maxPlayers pass is complete — `rules-history.md` v3 is FROZEN (2026-07-04) as the composer's
 v1 rule set.** G8 carries the coupling table (b/p rising 65 → 184 with per-team land).
 
 ## Team-side allotment sweep (composer instrumentation, 2026-07-04)
@@ -379,7 +379,7 @@ components = holes. Two passes: terrain only, and terrain ∪ zones (the closure
 
 **Roll-up:** closure holes in **12/12** seeds (land-only in 4); counts 2–13 per fanned board,
 always in orbit multiples; sizes 2–72 cells. The three formation mechanisms are in CT8
-(layout-rules.md). Author: the holes are the rotation device — loops around them give routes
+(rules-history.md). Author: the holes are the rotation device — loops around them give routes
 between lanes that don't retreat through a chokepoint.
 
 ## Destroy-goal spawn distances (dtcm corpus sweep, 2026-08-14 — straight-line, retired unit)
@@ -387,7 +387,7 @@ between lanes that don't retreat through a chokepoint.
 The 164-map sweep behind GO1's calibration context: 164 of 313 `dtcm` maps parsed from
 `CommunityMaps` and `PublicMaps`, 149 skipped where a spawn or goal region could not be resolved
 from the XML alone. **Every number is straight-line between region centroids — the retired unit
-(rules.md amendment 13) — and the sweep script is not in the repository**, so the table is kept
+(rules-history.md amendment 13) — and the sweep script is not in the repository**, so the table is kept
 here as the measurement it was, not as a band anything is held to; GO1's authored band [3.0, 4.0]
 is walk-based and does not derive from it.
 

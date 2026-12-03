@@ -340,7 +340,7 @@ the layout rules — claims about how a map plays, raised by a plan-validator li
 or the producibility read — sit in `LayoutRules` in `PgmStudio.Domain`, and each site names one as
 `LayoutRules.<Name>`. So a typo at a raise site is a compile error, and `RulesEndpointTests` fails a layout
 constant nothing names and a layout id spelled as a bare literal. Each states one limit with its numbers,
-and `docs/generator/rules.md` is the argument behind those constants and is not served.
+and `docs/generator/rules-history.md` is the argument behind those constants and is not served.
 
 The distinction the catalogue now draws is between the **category** of a fault, which is a small closed set an
 agent branches on, and the **rule**, which is specific, stable and for a reader. The envelope stays the

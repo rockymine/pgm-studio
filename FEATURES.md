@@ -6296,6 +6296,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (rule ids kept), and the piece roles are `PieceRoles`; `docs/tools/plan.md` folds into `docs/tools/generator.md`,
   *The board it composes*. The stored plans and their routes stay as history, untouched, and nothing the generator
   makes changes. The `TN` prefix is no longer issued. `docs/tools/generator.md`. (`TG8`)
+- **The code is the one source of the rules (`RP136`)** — the families table in `docs/refusals.md` is generated from
+  the rule catalogue (`RuleCatalog.FamiliesTable`: each family's ids and its declaring classes with their own
+  summaries) and gated by `RefusalsFamiliesTableTests`, which `PGM_WRITE_DOCS=1` lets rewrite it; `rules.md` is
+  `rules-history.md`, frozen history with its tags retired; a rule's argument is its constant's `<remarks>`.
+  `docs/refusals.md`. (`RP136`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

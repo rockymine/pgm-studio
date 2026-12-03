@@ -13,7 +13,7 @@ alike. Read alongside:
 - `docs/world-export/sketch-world-export.md` — the shell contract (layer scheme, chest loadouts,
   monuments' derivation discipline, `level.dat`); its §2/§5 defer to this file for sizing and
   anchoring.
-- `docs/generator/rules.md` ST1–ST5 — the stamped-structure law; ST1/ST2 carry the footprint rule.
+- `docs/generator/rules-history.md` ST1–ST5 — the stamped-structure law; ST1/ST2 carry the footprint rule.
 - `docs/pgm/destroyables-and-cores.md` — the style-as-data precedent (§5 below).
 - `docs/tools/sketch.md` — the tool that binds the shells (its Palette phase) and stamps the same house as a
   dressing prop.

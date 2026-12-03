@@ -92,7 +92,7 @@ changing several at once made the boards worse.
 
 - **G139 — The seat-separation law has no rule id.** It is a live, load-bearing composer law (`model.md` §5,
   *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through `Producibility` and a
-  `Contracts` DTO) that `rules.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
+  `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
   it an id in the LN or WL family, or state why it is mechanism rather than law; `G124` is what it measures.
 
 - **B41 — Should a host's published capacity bound the grant it hands out?** An offer's `Width` is a *capacity*
@@ -124,7 +124,7 @@ changing several at once made the boards worse.
   corner of a bent wool is its lane's width, 12 blocks at nano, which `WL20` allows against the team's own ground
   and `WL12` refuses against the front (16). The room's setback along its lane takes a block basis of its own
   where the ground across the corner fronts the band, in `WoolBoxEmitter` rather than in the seat clearance.
-  `docs/generator/rules.md` and `model.md`.
+  `docs/generator/rules-history.md` and `model.md`.
 
   *Evidence: 4 of 400 composed boards (200 seeds each at 8 and 20 players), e.g. `p20 rot_180 seed 53`,
   `frontline-t1` ↔ `wool-b-room`, 12 blocks.*
@@ -154,7 +154,7 @@ changing several at once made the boards worse.
   blocks on the hole's longest side**. `HubBoxCells` sizes the hub from its budget share alone and the holed
   bodies build every wall one corridor thick, so the hole takes the whole difference as the box grows. Either the
   ring's walls thicken with the box or the body splits the void — a `double-hole` where one ring's hole would run
-  long. Lands in `TeamUnitAllocator.ChooseHubForm`/`ChooseHubWalls`; `docs/generator/model.md` and `rules.md`
+  long. Lands in `TeamUnitAllocator.ChooseHubForm`/`ChooseHubWalls`; `docs/generator/model.md` and `rules-history.md`
   (`CT8` is the rule that states the envelope and measures nothing).
 
   *Evidence: 12 seeds a band, cell 4 — the hole run's median is 16 · 16 · 18 · 24 blocks up the ladder and **14
@@ -229,7 +229,7 @@ changing several at once made the boards worse.
   a corpus whose own modal ground width is 10 · 14 · 16 · 16. The grid does not reach it: a board's modal width is
   30 at micro on cell 5 and 29 on cell 4. `TeamUnitFiller` already prefers a strand frontline over the solid bar
   on a holed hub; what is missing is the same preference read off the **edge the spine actually docks** rather
-  than off the hub's form. `docs/generator/model.md` §5 and `rules.md` `FR6`.
+  than off the hub's form. `docs/generator/model.md` §5 and `rules-history.md` `FR6`.
 
   *Evidence: `p16 mirror_z seed 1` — `frontline-t1 z[5,9)` docked on `hub-t2 z[9,13)` across `x[-6,7)`: 52 × 32
   blocks of unbroken ground.*
@@ -242,7 +242,7 @@ changing several at once made the boards worse.
   **one** edge on the zone would stand outside the band; the composer never lays one, and nothing is checked for
   it, since only the composer knows a stone (`MidCarver.IsStone`) and a frontline docks on one edge. Several
   stones with zone between them keep one zone. So `StoneInsetCells` stops holding a stone a cell off the band's
-  ends, and `MD4` and `CT1`'s one band zone are restated: `rules.md` (a new amendment), `model.md` §5.13,
+  ends, and `MD4` and `CT1`'s one band zone are restated: their constants' `<remarks>`, `model.md` §5.13,
   `MidCarver.Stones`.
 
   *Evidence: `rot_180`, seeds 0–59, normal crossings spend a median of 85 · 72 · 81 · 88% of their share from nano
@@ -255,7 +255,7 @@ changing several at once made the boards worse.
   twenty-four and the rest centre. The hub always has a body, and the holed forms (ring, G, P, twin, double-hole)
   all carry legs either side of a bay: those are the same kind of feature and they are there on every board. Read
   them out of the hub box's pieces the way `TryCarve` reads the front's, and key to them when the front offers
-  nothing. `docs/generator/model.md` §5.13 and `rules.md` amendment 38.
+  nothing. `docs/generator/model.md` §5.13 and `rules-history.md` amendment 38.
 
   *Evidence: `p24 rot_180 seed 3` (`opus5-stennerwath`) — `frontline-t1` is one 64-block bar, so nothing to key
   to, while `hub-t2 x[-32,0)` and `hub-t3 x[16,36)` are two legs 16 blocks apart. Its stones sit centred at
@@ -315,7 +315,7 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
   whose build regions each stop short of the gap are no pair and the strait goes unmeasured — a 2-block gap on a
   rot_180 board raised no `CT12` (`PL9` refused it). Pair the two team sides of a two-team wool board whatever the
   build regions do, and keep the region test for `direct` alone. Lands with `G285`'s one measure if that comes
-  first. `docs/generator/rules.md`.
+  first. `docs/generator/rules-history.md`.
 
 - **G287 — A corridor is its size band's width.** `G2` is three numbers today: the size band's text, 10 blocks in
   the plan check (`ContactGraph.CorridorMin`) and 2 cells in producibility. It is the composer's band width, a
@@ -332,15 +332,15 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
   20 piece poking into the zone is not a 42-block front. `docs/generator/`.
 
 - **G291 — Settle the raised rules whose check is not their argument.** *Parked on the author.*
-  `docs/generator/audit.md` §8 lists thirteen rules where `rules.md` argues one thing and the check does another;
+  `docs/generator/audit.md` §8 lists thirteen rules where `rules-history.md` argues one thing and the check does another;
   for each, the author says which is right, and the losing half changes in the same commit. `docs/generator/`.
 
 - **G292 — A plan states a zone of rules.** A plan's `BoardZone` states build regions and water lanes; a third
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
   generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
-  a spawn piece and the BZ rules read every zone a plan states (`BoardValidator.cs`), so a rule zone needs its own
-  place in `docs/generator/rules.md`, amended by its correction protocol.
+  a spawn piece and the BZ rules read every zone a plan states (`BoardValidator.cs`), so a rule zone needs a
+  constant of its own in `LayoutRules`, its argument in the constant's `<remarks>`.
 
 ## Scoring: the evaluator and the flow read
 
