@@ -469,13 +469,7 @@ public static class MapExportComposer
         var walk = Traversability.Check(doc, ground);
         if (walk.Connected) return null;
 
-        return Refuse("not traversable",
-        [
-            new Finding(ExportRules.NotTraversable, walk.Message,
-                Subjects: [.. walk.Isolated.Select(isolated => isolated.For is { } team
-                    ? $"{isolated.Kind} {isolated.Name} (for {team})"
-                    : $"{isolated.Kind} {isolated.Name}")]),
-        ]);
+        return Refuse("not traversable", [.. walk.Findings]);
     }
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────

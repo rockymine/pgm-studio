@@ -6307,6 +6307,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   rest are complaints; the log says what each check looked at. `MapValidity` answers `Findings` (`OB34`, and `ED5`
   for an include it cannot read), and the Review step lists the findings with the shared problem list.
   `docs/tools/configure.md`. (`RP135`)
+- **Every check answers `Findings` (`RP135`, second half)** — the traversability verdict carries its `EX1` finding,
+  naming the places cut off, in place of a severity word and a message, and the export refuses with it as it
+  stands; kit reach answers `EX1` for a wool a team cannot walk to and `OB39` (new, a complaint) for one its kit's
+  blocks do not pay for, each wool keeping its reading. `BuildZoneGap`, `DeadGround`, `GoalEdits` and `WoolTeams`
+  return `Findings`. The report's headline is three measurements with no verdict, so it has nothing to fold.
+  `docs/tools/configure.md`. (`RP135`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

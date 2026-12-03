@@ -28,7 +28,7 @@ public static class DeadGround
     private const int MostReported = 8;
 
     /// <summary>Patches of standable ground that no player may edit, largest first.</summary>
-    public static IReadOnlyList<Finding> Check(Editability.Result zones, WalkGround walk, Dict data)
+    public static Findings Check(Editability.Result zones, WalkGround walk, Dict data)
     {
         var protectedCells = Protected(data, zones);
         var sealedIndex = EditZone.IndexOf(EditZone.Sealed);
@@ -42,7 +42,7 @@ public static class DeadGround
             if (zones.Zone[i] != sealedIndex || protectedCells[i]) continue;
             dead.Add(cell);
         }
-        if (dead.Count == 0) return [];
+        if (dead.Count == 0) return Findings.None;
 
         var patches = GridComponents.Label(dead, connectivity: 8)
             .OrderByDescending(patch => patch.Count)

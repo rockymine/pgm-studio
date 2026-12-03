@@ -21,9 +21,9 @@ public static class GoalEdits
 {
     /// <summary>Every goal the block rules keep from being completed, with the first column that refuses it.
     /// Empty without a y=0 layer, where void cannot be told from ground.</summary>
-    public static IReadOnlyList<Finding> Check(Dict data, Editability.Result zones)
+    public static Findings Check(Dict data, Editability.Result zones)
     {
-        if (!zones.HasY0) return [];
+        if (!zones.HasY0) return Findings.None;
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var bounds = ((double)zones.MinX, (double)zones.MinZ, (double)zones.MaxX, (double)zones.MaxZ);
         var findings = new List<Finding>();

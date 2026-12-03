@@ -89,14 +89,14 @@ public sealed record IsolatedPointDto(string Kind, string Name, string? For = nu
 /// <param name="Connected">Whether every spawn can walk to every wool it must capture.</param>
 /// <param name="ComponentCount">How many separate pieces of walkable ground the points fall into. One is
 /// the healthy answer.</param>
-/// <param name="Severity">What the verdict is worth — the same word a finding carries.</param>
-/// <param name="Message">The verdict in a sentence, with the numbers in it.</param>
+/// <param name="Findings">The finding when something is cut off (<c>EX1</c>, naming the places); empty when
+/// every spawn and objective is connected.</param>
 /// <param name="HaveLayers">Whether the map has scanned column data. False means nothing was measured, not
 /// that nothing connects.</param>
 /// <param name="Points">Every spawn and wool, with the component it stands in.</param>
 /// <param name="Isolated">The points nothing reaches, and why.</param>
 public sealed record TraversabilityDto(
-    bool Connected, int ComponentCount, string Severity, string Message, bool HaveLayers,
+    bool Connected, int ComponentCount, IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, bool HaveLayers,
     IReadOnlyList<NavPointDto> Points, IReadOnlyList<IsolatedPointDto> Isolated);
 
 /// <summary>GET /api/map/{slug}/coverage — where the ground is lived on and where it is dead: the class of

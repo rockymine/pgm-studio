@@ -144,7 +144,7 @@ public static class CorpusGoldens
                 : $"isolated\t{p.Kind}\t{p.Name}"))
             .Append($"layers={r.HaveLayers}").Append(r.Message);
         return Digest(string.Join("\n", detail),
-            $"connected={r.Connected} components={r.ComponentCount} points={r.Points.Count} {r.Severity}");
+            $"connected={r.Connected} components={r.ComponentCount} points={r.Points.Count} {(r.Connected ? "ok" : "warning")}");
     }
 
     private static async Task<string> DescribeWool(Dict doc, string dir)

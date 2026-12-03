@@ -1,6 +1,8 @@
 
 namespace PgmStudio.Analysis.Playability;
 
+using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Region;
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
@@ -41,10 +43,9 @@ public static class KitReach
     /// <param name="Drops">How many falls over the free height it takes on the way.</param>
     /// <param name="Reachable">Whether any path exists at all, at any cost.</param>
     /// <param name="WithinBudget">Whether the kit grants enough blocks to pay for it.</param>
-    /// <param name="Severity">What the verdict is worth — the same word a finding carries.</param>
-    /// <param name="Message">The verdict in a sentence, with the numbers in it.</param>
+    /// <param name="Reading">The walk in a sentence, with the numbers in it.</param>
     public sealed record WoolReach(string Color, string Owner, int X, int Z, int BlocksNeeded, int Blocks,
-        int Drops, bool Reachable, bool WithinBudget, string Severity, string Message);
+        int Drops, bool Reachable, bool WithinBudget, string Reading);
     /// <summary>What one team's spawn kit can reach.</summary>
     /// <param name="Team">The team, by id.</param>
     /// <param name="Kit">The kit it spawns with, by name.</param>
@@ -56,10 +57,11 @@ public static class KitReach
     /// <summary>What every team's kit can reach. </summary>
     /// <param name="HaveLayers">Whether the map has scanned column data. False means nothing was measured, not
     /// that nothing is reachable.</param>
-    /// <param name="Severity">The worst verdict over every team.</param>
-    /// <param name="Message">That verdict in a sentence.</param>
+    /// <param name="Findings">What a team cannot do on the wools it captures: walk to one at all (<c>EX1</c>),
+    /// or pay for the walk with its kit's blocks (<c>OB39</c>, a complaint). Its own wool is read and never
+    /// counted against it.</param>
     /// <param name="Teams">One reading per team.</param>
-    public sealed record Result(bool HaveLayers, string Severity, string Message, List<TeamReach> Teams);
+    public sealed record Result(bool HaveLayers, Findings Findings, List<TeamReach> Teams);
 
     /// <summary>The walk from one spawn region, started on the spawn's own storey rather than its cell's lowest:
     /// a spawn on a deck over a gallery walks the deck. Empty where the region does not resolve onto ground.</summary>
@@ -124,32 +126,28 @@ public static class KitReach
                 var reachable = cost is not null;
                 var need = cost?.Blocks ?? -1;
                 var within = reachable && need <= budget;
-                var (sev, msg) = (reachable, within) switch
+                var reading = (reachable, within) switch
                 {
-                    (false, _) => ("error", "no path from spawn — the ground between is void, no-build, or "
-                                          + "barred to this team by an enter rule"),
-                    (_, true) => ("ok", $"{need} block(s) to place over {cost!.Value.Distance} walked "
-                                      + $"— kit gives {budget}"),
-                    _ => ("warning", $"needs {need} blocks to place but kit gives only {budget}"),
+                    (false, _) => "no path from spawn, since the ground between is void, no-build, or "
+                                  + "barred to this team by an enter rule",
+                    (_, true) => $"{need} block(s) to place over {cost!.Value.Distance} walked; kit gives {budget}",
+                    _ => $"needs {need} blocks to place and the kit gives only {budget}",
                 };
                 perWool.Add(new WoolReach(color, wool.Owner, wx, wz, need, cost?.Distance ?? -1,
-                    cost?.Drops ?? 0, reachable, within, sev, msg));
+                    cost?.Drops ?? 0, reachable, within, reading));
             }
             teams.Add(new TeamReach(team, kitId, budget, water, perWool));
         }
 
         // A team is judged on the wools it must capture. Its own is reported and never counted against it:
         // the budget is what a capture costs, and a defender makes none.
-        var allWools = teams.SelectMany(t => t.Wools.Where(w => w.Owner != t.Team)).ToList();
-        var worst = allWools.Any(w => !w.Reachable) ? "error"
-            : allWools.Any(w => !w.WithinBudget) ? "warning" : "ok";
-        var message = worst switch
-        {
-            "error" => "some wools are unreachable from spawn — the gap can't be bridged (void / no-build)",
-            "warning" => "some wools need more bridging blocks than the spawn kit grants",
-            _ => "every wool is reachable within the spawn kit's block budget",
-        };
-        return new Result(haveLayers, worst, message, teams);
+        var findings = teams.SelectMany(t => t.Wools.Where(w => w.Owner != t.Team && !w.WithinBudget).Select(w =>
+            w.Reachable
+                ? new Finding(ObjectiveRules.WoolBeyondTheKit, $"the {w.Color} wool for {t.Team}: {w.Reading}",
+                    Severity.Complaint, Subjects: [t.Team, w.Color])
+                : new Finding(ExportRules.NotTraversable, $"the {w.Color} wool for {t.Team}: {w.Reading}",
+                    Subjects: [t.Team, w.Color])));
+        return new Result(haveLayers, new Findings([.. findings]), teams);
     }
 
     /// <summary>How far a marker may sit off walkable ground and still be walked to. A wool's stated location

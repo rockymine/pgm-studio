@@ -72,7 +72,7 @@ public static class Preflights
             : "Export is blocked: something can't be reached on foot.");
 
         var travDto = new TraversabilityDto(
-            trav.Connected, trav.ComponentCount, trav.Severity, trav.Message, trav.HaveLayers,
+            trav.Connected, trav.ComponentCount, [.. trav.Findings], trav.HaveLayers,
             trav.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
             trav.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
 

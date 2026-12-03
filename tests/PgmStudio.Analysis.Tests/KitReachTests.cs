@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 
@@ -64,7 +65,7 @@ public sealed class KitReachTests
         await Assert.That(wool.BlocksNeeded).IsEqualTo(5);     // the 5-wide bridgeable gap
         await Assert.That(wool.Reachable).IsTrue();
         await Assert.That(wool.WithinBudget).IsTrue();
-        await Assert.That(res.Severity).IsEqualTo("ok");
+        await Assert.That(res.Findings.Count).IsEqualTo(0);
     }
 
     [Test]
@@ -78,7 +79,8 @@ public sealed class KitReachTests
         await Assert.That(wool.BlocksNeeded).IsEqualTo(5);     // gap unchanged
         await Assert.That(wool.Reachable).IsTrue();
         await Assert.That(wool.WithinBudget).IsFalse();        // 3 < 5
-        await Assert.That(res.Severity).IsEqualTo("warning");
+        await Assert.That(res.Findings.Single().Rule).IsEqualTo(ObjectiveRules.WoolBeyondTheKit);
+        await Assert.That(res.Findings.Refuses).IsFalse();
     }
 
     [Test]
@@ -113,10 +115,11 @@ public sealed class KitReachTests
             new Dict { ["region"] = "keep", ["enter"] = "only-blue" },
         };
 
-        var wool = KitReach.Check(data, WorldWalk.Ground(data, ground)).Teams.Single().Wools.Single();
+        var res = KitReach.Check(data, WorldWalk.Ground(data, ground));
+        var wool = res.Teams.Single().Wools.Single();
 
         await Assert.That(wool.Reachable).IsFalse();
-        await Assert.That(wool.Severity).IsEqualTo("error");
+        await Assert.That(res.Findings.Any(finding => finding.Rule == ExportRules.NotTraversable)).IsTrue();
     }
 
     [Test]
@@ -177,6 +180,6 @@ public sealed class KitReachTests
 
         await Assert.That(wool.Owner).IsEqualTo("red");
         await Assert.That(wool.Reachable).IsFalse();
-        await Assert.That(res.Severity).IsEqualTo("ok");
+        await Assert.That(res.Findings.Count).IsEqualTo(0);
     }
 }

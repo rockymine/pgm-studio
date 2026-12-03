@@ -41,9 +41,6 @@ step 5 lands**. The bugs below wait behind it.
   exist and the export asks the `World` station; `MapFindings` asks every station it can reach, the export asks
   `Document`, `Xml` and `Walk` too, the stepwise ground asks `Ground` after each step, and the gates that read one
   station's input (`CheckGoalsFloat`, `RoomCheck`, `ObjectivePlacement`) become checks. `docs/refusals.md`.
-- [~] **RP135 — Every check answers `Findings`.** Pre-flight and `MapValidity` answer findings (`EX7`, `EX8`, `EZ5`,
-  `ED5`); the `Traversability` and `KitReach` verdicts, still a severity string and a message, and the gates
-  returning `IReadOnlyList<Finding>` fold into `Findings` with a rule id. `docs/refusals.md`.
 
 ## Step 4. The walked faults as rules, raised as complaints
 - [ ] **WE185 — Trees claim their blocks.** `DR-CLAIM` moves from a crown disc to the tree's block outline: no block

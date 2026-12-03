@@ -33,9 +33,9 @@ public static class BuildZoneGap
     /// <summary>Patches of void between ground and a build zone that nobody may build across, over the columns
     /// <paramref name="ground"/> states, largest first. Empty without a Y=0 layer, where void cannot be told from
     /// ground, and without ground to compare against.</summary>
-    public static IReadOnlyList<Finding> Check(Editability.Result zones, IReadOnlySet<(int X, int Z)>? ground)
+    public static Findings Check(Editability.Result zones, IReadOnlySet<(int X, int Z)>? ground)
     {
-        if (!zones.HasY0 || ground is null) return [];
+        if (!zones.HasY0 || ground is null) return Findings.None;
 
         // Each gap column, with the widest run found through it.
         var widest = new Dictionary<(int X, int Z), int>();
@@ -59,7 +59,7 @@ public static class BuildZoneGap
                     break;
                 }
         }
-        if (widest.Count == 0) return [];
+        if (widest.Count == 0) return Findings.None;
 
         var patches = GridComponents.Label(widest.Keys, connectivity: 4)
             .OrderByDescending(patch => patch.Count)

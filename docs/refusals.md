@@ -169,7 +169,7 @@ a rule that changed its name between the two would be two rules.
 | `LB` | LB1, LB2, LB3, LB4, LB5, LB6, LB7 | `LibraryRules` — The library's own refusals: what a pattern is, what a slot binds, what a row is called and whose it is. |
 | `LN` | LN1, LN2, LN5, LN6 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `MD` | MD7, MD8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
-| `OB` | OB14, OB17, OB19, OB20, OB22, OB23, OB24, OB25, OB26, OB27, OB28, OB29, OB30, OB31, OB32, OB33, OB34, OB35, OB36, OB37, OB38 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
+| `OB` | OB14, OB17, OB19, OB20, OB22, OB23, OB24, OB25, OB26, OB27, OB28, OB29, OB30, OB31, OB32, OB33, OB34, OB35, OB36, OB37, OB38, OB39 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
 | `PC` | PC-C | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
 | `PL` | PL3, PL4, PL5, PL6, PL7, PL9, PL10, PL11, PL12, PL13, PL14, PL15, PL17 | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
 | `PT` | PT1, PT2, PT3, PT4, PT5 | `TerrainThemeRules` — The terrain-paint rule ids TerrainThemeValidation cites — stable names for what a finding about a theme is about, the way HS* names a house-style fault. |

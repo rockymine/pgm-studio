@@ -51,8 +51,14 @@ public static class Traversability
     /// navigable set cut it off, where the cause is a per-team entry denial — null where the whole map's
     /// navigability already fails to reach it, whoever walks.</summary>
     public sealed record IsolatedPoint(string Kind, string Name, string? For = null);
-    public sealed record Result(bool Connected, int ComponentCount, string Severity, string Message,
-        bool HaveLayers, List<Landing> Points, List<IsolatedPoint> Isolated);
+    /// <summary>The verdict: whether everything is connected, into how many grounds the points fell, the
+    /// finding when they are not (<c>EX1</c>, naming the places cut off), and the points it read.</summary>
+    public sealed record Result(bool Connected, int ComponentCount, Findings Findings,
+        bool HaveLayers, List<Landing> Points, List<IsolatedPoint> Isolated)
+    {
+        /// <summary>The verdict in a sentence: the finding's, or that everything is connected.</summary>
+        public string Message => Findings.FirstOrDefault()?.Message ?? "every spawn and objective stands on one walkable ground";
+    }
 
     /// <summary>The verdict over <paramref name="ground"/> — <see cref="WorldWalk.Ground"/> on a scanned map,
     /// the built world's on a board the studio builds. <b>declared</b> is goals the document cannot carry — see
@@ -109,17 +115,17 @@ public static class Traversability
                 connected = false;
             }
 
-        var severity = connected ? "ok" : "warning";
-        var message = connected
-            ? "every spawn and objective stands on one walkable ground"
-            : isolated.Any(p => p.For is not null)
+        var message = isolated.Any(p => p.For is not null)
                 ? $"{Wording.Count(isolated.Count, "objective")} cannot be walked to by a team over the ground its enter "
                   + "rule leaves it"
                 : comps.Count == 0
                     ? "no spawn or objective stands on walkable ground"
                     : $"{Wording.Count(isolated.Count, "spawn or objective", "spawns or objectives")} cannot be walked to "
                       + "from the rest";
-        return new Result(connected, distinct.Count, severity, message, haveLayers, placed, isolated);
+        var findings = connected ? Findings.None : Findings.Of(new Finding(ExportRules.NotTraversable, message,
+            Subjects: [.. isolated.Select(point => point.For is { } team
+                ? $"{point.Kind} {point.Name} (for {team})" : $"{point.Kind} {point.Name}")]));
+        return new Result(connected, distinct.Count, findings, haveLayers, placed, isolated);
     }
 
     /// <summary>The component a point lands in, or 0 where nothing near it is standable. A marker's own cell

@@ -24,7 +24,7 @@ public static class WoolTeams
     /// (<see cref="ObjectiveRules.WoolOnAnotherIsland"/>). Read over the expanded intent, so every wool a symmetric
     /// map fans out to is checked as it will be exported.
     /// </summary>
-    public static IReadOnlyList<Finding> Check(MapIntent intent, Func<double, double, string?>? islandTeamAt = null)
+    public static Findings Check(MapIntent intent, Func<double, double, string?>? islandTeamAt = null)
     {
         var expanded = SymmetryExpander.Expand(intent);
         var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
