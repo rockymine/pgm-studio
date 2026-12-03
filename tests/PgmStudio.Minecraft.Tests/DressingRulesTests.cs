@@ -18,7 +18,8 @@ public sealed class DressingRulesTests
             .Single(rule => rule.Rule == DressingRules.RoadStandoff);
 
         await Assert.That(road.Means).Contains($"A tree stands less than {new TreeProp().RouteStandoff} blocks from a road");
-        await Assert.That(road.Means).Contains($"a boulder less than {new BoulderProp().RouteStandoff} blocks");
+        await Assert.That(new BoulderProp().RestsItsEdgeOnRoutes).IsTrue();
+        await Assert.That(road.Means).Contains("a boulder rests on a road deeper than the outer ring of its footprint");
         await Assert.That(road.Fix).IsNotNull();
     }
 

@@ -1493,7 +1493,8 @@ public static class Decorator
         // A rock is the one prop that stands in water: it seats on the bed and writes through what floods it,
         // while the fluid keeps its cells against everything else.
         var lobes = BoulderShapes.Of(boulder.Style.Form, boulder.Style.Reach, boulder.Seed);
-        return Fan(world, context, context.GroundFor(boulder), (boulder.X, boulder.Z), BoulderCells(lobes, boulder), claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true);
+        return Fan(world, context, context.GroundFor(boulder), (boulder.X, boulder.Z), BoulderCells(lobes, boulder), claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
+            edgeOnRoutes: boulder.RestsItsEdgeOnRoutes);
     }
 
     /// <summary>A boulder as offsets from its own anchor, before it knows where on the map it goes. The rock's
@@ -1756,7 +1757,7 @@ public static class Decorator
     /// from the fluid that held them.</summary>
     private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, (int X, int Z) site,
         List<PropCell> prop, GroundClaims.Storey claims, int routeStandoff, string id, string kind, List<Finding> declined,
-        bool wades = false)
+        bool wades = false, bool edgeOnRoutes = false)
     {
         if (prop.Count == 0) return Placed.None;
 
@@ -1766,7 +1767,7 @@ public static class Decorator
             // Decided once for the whole orbit, so the report is too: whichever image seats first refuses the
             // whole prop, and that is the one image and cell named — a second orbit image failing the same
             // way is not a second entry.
-            if (!Seats(world, context, ground, anchor, turned, claims, routeStandoff, id, kind, wades, declined, out var baseY, out var decline))
+            if (!Seats(world, context, ground, anchor, turned, claims, routeStandoff, id, kind, wades, edgeOnRoutes, declined, out var baseY, out var decline))
             {
                 declined.Add(decline!);
                 return Placed.None;
@@ -1917,12 +1918,18 @@ public static class Decorator
     /// too — so the crown is free to reach wherever it would over open ground.</para></summary>
     private static bool Seats(
         VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> tops, (int X, int Z) anchor, List<PropCell> prop,
-        GroundClaims.Storey claims, int routeStandoff, string id, string kind, bool wades, List<Finding> remarks,
-        out int baseY, out Finding? decline)
+        GroundClaims.Storey claims, int routeStandoff, string id, string kind, bool wades, bool edgeOnRoutes,
+        List<Finding> remarks, out int baseY, out Finding? decline)
     {
         baseY = int.MaxValue;
         decline = null;
         var restsAt = prop.Count == 0 ? 0 : prop.Min(cell => cell.Y);
+        // The footprint's outer ring: a resting cell with a side no other resting cell is on. The only cells a
+        // kind that rests its edge on routes may set on paving.
+        var footprint = prop.Where(cell => cell.Y == restsAt).Select(cell => (cell.X, cell.Z)).ToHashSet();
+        bool OnTheRing((int X, int Z) cell) =>
+            !footprint.Contains((cell.X + 1, cell.Z)) || !footprint.Contains((cell.X - 1, cell.Z))
+            || !footprint.Contains((cell.X, cell.Z + 1)) || !footprint.Contains((cell.X, cell.Z - 1));
         foreach (var cell in prop)
         {
             if (cell.Y != restsAt) continue;
@@ -1938,7 +1945,14 @@ public static class Decorator
                 && TurnsAway(Declined(DressingRules.KeptClear, id, kind,
                     $"rests on ({ground.X}, {ground.Z}), {KeptFor(keptFor)}"), remarks, out decline))
                 return false;
+            if (edgeOnRoutes && claims.At(ground.X, ground.Z) is { Kind: ClaimKind.Paving }
+                && !OnTheRing((cell.X, cell.Z))
+                && TurnsAway(Declined(DressingRules.RoadStandoff, id, kind,
+                    $"rests on the road at ({ground.X}, {ground.Z}) deeper than the outer ring of its footprint"),
+                    remarks, out decline))
+                return false;
             if (claims.At(ground.X, ground.Z) is { } held && !(wades && held.Kind == ClaimKind.Fluid)
+                && !(edgeOnRoutes && held.Kind == ClaimKind.Paving)
                 && (held.Kind != ClaimKind.Paving
                     || TurnsAway(Declined(DressingRules.GroundTaken, id, kind,
                         $"rests on ({ground.X}, {ground.Z}), {Claimant(held)}"), remarks, out decline)))

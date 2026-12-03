@@ -419,12 +419,16 @@ route with a tree in it is not a route.
 
 **The road reaches further than its pavement: a standoff, stated per prop kind (`DR-ROAD`).** A trunk against
 the kerb reads as trees in the road rather than a road through trees, so a tree keeps **three blocks** of
-clear ground between its resting cells and the nearest cell a route claims, and a boulder — no canopy, but
-still a wall beside the route — keeps **two** (the author's numbers). The rule is the kind's, not the stroke's:
-`PlacedProp.RouteStandoff` names each kind's distance, `GroundClaims.NearerThan` measures it (Chebyshev,
-strictly-nearer-than, so a trunk exactly three off stands), and the seat check refuses a breach with the
-offending cell and the rule id in the drop report, so `GET /api/rules?rule=DR-ROAD` answers what the census
-cited. Everything else — cover, fluids, buildings — states zero and may run right up to the pavement.
+clear ground between its resting cells and the nearest cell a route claims (the author's number). A boulder
+keeps no distance and may rest the **outer ring of its footprint on the road, one block deep**, and no deeper:
+a rock slightly over a path is fine, a rock in the middle of one is not, and a route two wide or wider stays
+passable past it (`PlacedProp.RestsItsEdgeOnRoutes`; the author's ruling). The rule is the kind's, not the
+stroke's: `PlacedProp.RouteStandoff` names each kind's distance, `GroundClaims.NearerThan` measures it
+(Chebyshev, strictly-nearer-than, so a trunk exactly three off stands), and the seat check refuses a breach — a
+trunk too near, a rock deeper than its edge — with the offending cell and the rule id in the drop report, so
+`GET /api/rules?rule=DR-ROAD` answers what the census cited. `ClaimRaster.Seat` asks the same of a box: a
+boulder's seat may have the route on its outer row or column. Everything else — cover, fluids, buildings — states
+zero and may run right up to the pavement.
 
 The single solid band is the boring case; the imperfect paths are the point, and all five of them are the same
 distance field with one extra gate (`Geom.StrokeFill`):

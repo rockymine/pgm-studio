@@ -54,6 +54,17 @@ public abstract record PlacedProp
     /// A stroke that is paint rather than a route claims nothing, so nothing stands off it.</summary>
     public virtual int RouteStandoff => 0;
 
+    /// <summary>Whether this kind may rest the outer ring of its footprint on a route's paving, one block deep
+    /// and no deeper — a boulder's edge over the kerb (the author's ruling): the route keeps all but the one
+    /// block it shares with the rock's edge, so a route two wide or wider stays passable. Every other kind takes
+    /// no cell a route paved.</summary>
+    public virtual bool RestsItsEdgeOnRoutes => false;
+
+    /// <summary>Whether a named kind may rest its edge on a route (<see cref="RestsItsEdgeOnRoutes"/>), read off
+    /// an empty one of it as the standoff is.</summary>
+    public static bool RestsItsEdgeOnRoutesOf(string kind) =>
+        Prototypes.TryGetValue(kind, out var prototype) && prototype.RestsItsEdgeOnRoutes;
+
     /// <summary>Where this kind goes in the pass's order, low first — what <see cref="Decorator.Decorate"/>
     /// runs its groups in, and the reason the order matters at all: a prop meets the claims of everything
     /// placed <em>before</em> it and none of the claims of what comes after, so a tree may stand on ground a
@@ -331,10 +342,10 @@ public sealed record BoulderProp : PlacedProp
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public BoulderStyle Style { get; init; } = new();
 
-    /// <summary>A rock keeps two blocks off the road (the author's ruling) — less than a tree because a rock
-    /// carries no canopy, more than zero because a boulder against the kerb narrows the route it was placed
-    /// beside.</summary>
-    public override int RouteStandoff => 2;
+    /// <summary>A rock keeps no distance from a road and may rest the outer ring of its footprint on it, one
+    /// block deep (the author's ruling): a boulder slightly over a path is fine, a boulder in the middle of one
+    /// is not.</summary>
+    public override bool RestsItsEdgeOnRoutes => true;
 }
 
 public sealed record FloraProp : PlacedProp

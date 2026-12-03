@@ -6272,6 +6272,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `?stage=<name>` (`BuiltWorlds.Of` keys the stage; an unknown one is 400 naming the map's stages,
   `StagedWorld.StagesOf`), and `GET /api/map/{slug}/record` answers each step's columns, courses and reach as a
   table (`BuildRecordText`). `docs/world-export/sketch-world-export.md`, `docs/world-scan/read-backs.md`. (`WE194`)
+- **A boulder may rest its edge on a road (`WE184`)** — a boulder keeps no distance from a route and may set the
+  outer ring of its footprint on the paving, one block deep, and no deeper (`PlacedProp.RestsItsEdgeOnRoutes`; the
+  author's ruling); deeper is `DR-ROAD`, whose catalogue sentence says so. The seat read (`ClaimRaster.Seat`) asks
+  the same of a box. `docs/world-export/decoration.md`. (`WE184`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

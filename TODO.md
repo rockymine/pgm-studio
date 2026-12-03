@@ -31,10 +31,10 @@ step 5 lands**. The bugs below wait behind it.
   stack and rule that decided its surface, and the dressing files every path's stroke as the route it laid, so
   a later stage or a check reads what was painted and walked rather than re-deriving it.
   `docs/world-export/sketch-world-export.md`.
-- [ ] **WE184 — Claims decide overlaps by kind.** The overlap table becomes data in `GroundClaims`, held per span:
-  path paint never inside a building; a building touching a path is fine; a boulder may overlap a path by one
-  block at its edge (`DR-ROAD` amended from 2); a path's end place, a cave mouth among them, is exempt from
-  stand-offs. `docs/world-export/decoration.md`.
+- [~] **WE184 — Claims decide the overlaps that remain.** Path paint is never inside a building: a check over the
+  build record and the claims (lands with RP134's stations); a path's end place, a cave mouth among them, is
+  exempt from stand-offs so a route reaches it (lands with the stepwise paths, WE189).
+  `docs/world-export/decoration.md`.
 
 ## Step 3. One check runner, and the rules from code only
 - [ ] **RP134 — Checks attach at five stations.** `Checks.Run(station, input)` finds `[Check(station)]` methods the
