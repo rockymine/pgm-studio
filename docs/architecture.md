@@ -321,21 +321,19 @@ Both belong to the rule rather than to the finding: a category is fixed by the i
 several sites would otherwise have each of them restating what another already fixed, with nothing checking
 they agree. A caller joins on the id, which is what the catalogue is for.
 
-The family prefix is *not* the defect, though it reads like one at first. `PL2` and `EX2` carry nearly the
-same sentence — *no spawn, nobody can enter the map* — and look like one fault under two ids until their
-`fix` lines are read: `PL2` says *add an entry in `placements.spawns`*, `EX2` says *give the intent at least
-one spawn*. Two documents, two things to go and change, correctly two rules. The same holds for the five ids
-that all mean *a name that resolves to nothing* — `PL5` and `PL10` over the plan, `SK3` over the layout,
-`ED1` over the map document, `RQ4` over the request. One category, four documents, and the prefix is doing
-real work.
+The family prefix is *not* the defect, though it reads like one at first. The five ids that all mean *a name
+that resolves to nothing* — `PL5` and `PL10` over the generator's board, `SK3` over the layout, `ED1` over the
+map document, `RQ4` over the request — look like one fault under five ids until their `fix` lines are read:
+each names a different document to go and change. One category, four documents, and the prefix is doing real
+work. Where two ids name one fault in one document they are one rule, and the duplicate is removed.
 
 So the prefix is close to a **subject** axis already, because for most families the subsystem that asks *is*
 the document at fault. What was missing beside it is the category, and the two together are what let a caller
-read `PL2` as *unplayable, in the plan* and `EX2` as *unplayable, in the intent* without knowing either id.
+read `SK3` as *unknown, in the layout* and `ED1` as *unknown, in the map document* without knowing either id.
 The prefix stays a prefix, though: it names one token, and a rule concerns a combination — `WX6` is a plan, a
 structure and an objective at once — which is why `concerns` is a list and why the escalation
 `refusals.md` § *One question, asked at every grain* states in prose is now a query,
-`?concerns=objective&concerns=plan`.
+`?concerns=objective&concerns=board`.
 
 **Every rule is a constant, the layout rules included.** The gate rules sit in each gate's `*Rules` class;
 the layout rules — claims about how a map plays, raised by a plan-validator lint, an evaluator term's `RuleId`
@@ -477,7 +475,7 @@ answer already and stopped one step short of the form that makes it machine-read
 | generated endpoint tables | the schema at `/api/openapi/v1.json` is the source they should read, as the Python kit already does | the hand-kept copy that remains, and most of the doc-rot rule's hardest half |
 | a request shape that is bound, not only declared | a request record per route, bound at the edge — parse rather than validate | the 15 `Unreadable` throws that stand where a binding would have refused, and the one global input gate covering a third of the write surface |
 | a use case that is not an HTTP handler | ports and adapters: an application layer of request-in / `Findings`-out operations, with HTTP, the CLI and tests as three adapters | a step of the pipeline reachable only through its own door, and the 37-fold load-or-404 prologue |
-| a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one fault, `PL2` against `EX2`, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |
+| a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one category of fault, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |
 | a refusal envelope that is a standard | RFC 9457 Problem Details — `type` as a URI that dereferences to the rule, `title`, `status`, `detail`, findings as an extension | nothing here: **declined**, because the interoperability it buys needs a caller outside this deployment and there is none, while the dereference is already reachable from the `rule` a finding carries (`docs/design-decisions.md`) |
 | a lifecycle a caller can read | the stage, the artifacts and the moves they allow, on the map's own read — a marker rather than a lock, since nothing reading back up is not the same as nothing going back | **shipped** on `GET /map/{slug}/state`, which is where a runtime question is answered |
 | a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two objective gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |

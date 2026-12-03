@@ -50,7 +50,7 @@ public sealed class IntentCheckTests
     {
         var found = IntentCheck.Check(new MapIntent());
 
-        await Assert.That(Rules(found)).IsEquivalentTo(new[] { PlanRules.NoSpawn, PlanRules.NoObjective });
+        await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, PlanRules.NoObjective });
         await Assert.That(found.Single(finding => finding.Rule == PlanRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
     }
 

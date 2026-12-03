@@ -2687,7 +2687,7 @@ under either reading — a board too large to realize is measured off the shapes
 before anything walks a column of it.
 
 **The play pieces are asked of the intent.** `GET /map/{slug}/findings` asks a map holding an intent the rules
-about its pieces (`IntentCheck`): a map with no spawn (`PL2`) or no
+about its pieces (`IntentCheck`): a map with no spawn (`EX2`) or no
 objective (`PL3`, a complaint), a wool colour that is no dye (`PL14`), a monument form that is not one
 (`PL10`), a goal floated over its cap (`OB22`), a core's lava outside its range (`DC1`), monuments or cores on
 a map whose teams are not two (`OB14`), and four complaints about where pieces stand — an iron cube outside
@@ -2701,7 +2701,7 @@ shell the map binds for its kind. A room that will not frame on its region is re
 between the walls (`WX4`), a wool room whose stated entries reach no wall (`WX6`) — and the build stamps the
 default room around its marker in its place. A pad moved inward to clear the walls (`WX4`) and iron with no
 place for its cube (`WX8`) are complaints, and a spawn room seating fewer monuments than the wools its team
-captures is refused (`PL8`).
+captures is refused (`WX17`).
 
 **And the board's structure is read off the ground the sketch builds** (`SketchBoardCheck`), one block to a
 cell: every column the layout raises, owned by the group that draws it, and every spawn and wool region, owned

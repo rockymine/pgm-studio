@@ -27,7 +27,7 @@ public static class IntentCheck
         var findings = new List<Finding>();
 
         if (intent.Spawns.Count == 0)
-            findings.Add(new Finding(PlanRules.NoSpawn, "the map has no spawn"));
+            findings.Add(new Finding(ExportRules.NoSpawn, "the map has no spawn"));
         if (wools.Count == 0 && goals.Count == 0 && cores.Count == 0 && (intent.ControlPoints ?? []).Count == 0)
             findings.Add(new Finding(PlanRules.NoObjective, "the map has no wool, monument, core or capture point",
                 Severity.Complaint));

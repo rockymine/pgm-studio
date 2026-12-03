@@ -38,7 +38,7 @@ public static class RuleCatalog
     private static readonly Regex IdShape = new(@"^[A-Z]{1,3}(?:-[A-Z]+|[0-9]+)$", RegexOptions.Compiled);
 
     /// <summary>Every rule the given assemblies declare, ordered by family then by the number inside the id — so
-    /// <c>PL2</c> precedes <c>PL10</c>, which sorting the strings would not.
+    /// <c>PL3</c> precedes <c>PL10</c>, which sorting the strings would not.
     /// <para><b>assemblies</b> — The assemblies to read rules out of. Named by the caller rather than
     /// discovered, because an assembly nothing has touched yet is not loaded and would be silently
     /// missing.</para></summary>

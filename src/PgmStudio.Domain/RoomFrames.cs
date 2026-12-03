@@ -39,20 +39,20 @@ public static class RoomFrameRules
     /// blocks on each side a door opens through.</summary>
     /// <remarks>Set the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> to the room's rectangle.</remarks>
-    [Rule(RuleConcern.Plan, RuleConcern.Structure)]
+    [Rule(RuleConcern.Board, RuleConcern.Structure)]
     public const string ShellFootprint = "WX1";
 
     /// <summary>A room's footprint is less than 4 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> until its shorter side is at least 4 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
     public const string FootprintTooSmall = "WX2";
 
     /// <summary>A room's footprint is not inside its room piece.</summary>
     /// <remarks>Either set the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> to a rectangle inside its piece, or widen the <c>rect</c> of the piece in
     /// <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
     public const string FootprintOffPiece = "WX12";
 
     /// <summary>A spawn room or wool room the world builds is more than 20 blocks across.</summary>
@@ -71,13 +71,13 @@ public static class RoomFrameRules
     /// other.</summary>
     /// <remarks>Move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> half a block along
     /// one axis.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn)]
     public const string MarkerParity = "WX3";
 
     /// <summary>A pad is less than 1 block from a wall of its room, or does not fit between the walls.</summary>
     /// <remarks>Either move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until its pad
     /// is at least 1 block from every wall, or set its <c>footprint</c> to a larger room.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn)]
     public const string PadClearance = "WX4";
 
     /// <summary>The exported location of a spawn or wool is the centre of its pad, and not the position of its
@@ -90,7 +90,7 @@ public static class RoomFrameRules
     /// <summary>A wool's room piece has no shared edge with another piece or a build region.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a shared edge
     /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Plan, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string RoomUnreachable = "WX6";
 
     /// <summary>A door is the width its room's house states, kept 1 block from each corner and centred, or 3
@@ -105,7 +105,7 @@ public static class RoomFrameRules
     /// room.</summary>
     /// <remarks>Either move the iron in <c>placements.iron</c> until its cube is inside the piece and at least 2
     /// blocks from the room, or widen the <c>rect</c> of the piece in <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn)]
     public const string IronFit = "WX8";
 
     /// <summary>An iron marker whose cube does not fit stamps nothing, and its room keeps its full
@@ -140,9 +140,10 @@ public static class RoomFrameRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Objective)]
     public const string InteriorCellShared = "WX16";
 
-    /// <summary>The monument seats a spawn room's house states are fewer than the wools its team captures.</summary>
-    /// <remarks>Either add a seat to <c>house.monuments</c> for each wool the team captures, or delete
-    /// <c>monuments</c> from the <c>house</c>.</remarks>
+    /// <summary>A spawn room seats fewer wool monuments than the wools its team captures, whether its house states
+    /// the seats or the room's size gives them.</summary>
+    /// <remarks>Either add a seat to <c>house.monuments</c> for each wool the team captures, or widen the spawn's
+    /// room so it holds a seat for each, or delete a wool the team captures.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string MonumentSeatsStated = "WX17";
 }

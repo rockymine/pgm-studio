@@ -578,7 +578,7 @@ public static class WorldBuilder
             var statedFloor = SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
             var platformFloor = SafeFloor(ObserverPlatformStamper.ClearFloorAt(world, ox, oz, statedFloor));
             if (platformFloor != statedFloor)
-                built.Add(new Finding(MapExportComposer.ExportRules.ObserverSeated,
+                built.Add(new Finding(ExportRules.ObserverSeated,
                     $"the observer platform at ({ox}, {oz}) is stated at y{statedFloor} "
                     + $"and the layout builds up to y{platformFloor - 1} there",
                     Severity.Complaint, Subjects: ["observer"]));
@@ -587,7 +587,7 @@ public static class WorldBuilder
             var authorNames = intent.Meta?.Authors.Select(a => a.Name).Where(name => !string.IsNullOrWhiteSpace(name))
                                     .ToList() ?? [];
             if (authorNames.Count == 0)
-                built.Add(new Finding(MapExportComposer.ExportRules.NoAuthor,
+                built.Add(new Finding(ExportRules.NoAuthor,
                     "the map has no author in `meta.authors`",
                     Severity.Complaint, Field: "meta.authors", Subjects: ["observer"]));
             ObserverPlatformStamper.Stamp(world, ox, oz, platformFloor, intent.Meta?.Name ?? "",

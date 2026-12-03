@@ -6281,6 +6281,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,
   `WorldChecks.EveryWoolHasItsMonuments`, raises `OB34` where a capturing team has no spawn room to seat its
   monument. `docs/refusals.md`. (`RP134`)
+- **The rules audit, first half (`RP137`)** — `PL2` merges into `EX2` (one "no spawn" rule; the export's rules move to
+  `Domain/ExportRules.cs` so the intent check raises it), `PL8` into `WX17` (a spawn room seats fewer monuments than its
+  team captures, stated or derived); `PL3`, `PL9`, `PL10`, `PL13`, `PL14`, `PL17`, `SP11`, `OB14` and `SK27` name the
+  intent's and the sketch's fields rather than a plan's; the `plan` concern is `board` (how a board is arranged). The
+  ids `PL2` and `PL8` are not reused. `docs/refusals.md`. (`RP137`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

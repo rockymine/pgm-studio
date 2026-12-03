@@ -9,7 +9,7 @@ public static class SketchRules
     /// <summary>The extent of a layout across its symmetry copies is more than 4,000,000 columns.</summary>
     /// <remarks>Either delete a shape from <c>shapes</c>, or move the shape closer to the symmetry centre until the
     /// layout covers fewer columns.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Studio)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio)]
     public const string BoardTooLarge = "SK2";
 
     /// <summary>The extent, in columns, that <see cref="BoardTooLarge"/> refuses past.</summary>
@@ -19,33 +19,33 @@ public static class SketchRules
     /// exist.</summary>
     /// <remarks>Either change the field the finding names to a name that exists, or add the palette to
     /// <c>themes</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Plan, RuleConcern.Terrain, RuleConcern.Theme)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme)]
     public const string NamesNothing = "SK3";
 
     /// <summary>A polygon or lasso has fewer than 3 points, a polyline fewer than 2 points, or a circle or polyline
     /// has a radius of 0 blocks or less.</summary>
     /// <remarks>Either set the <c>radius</c> of the shape to more than 0, or add points to <c>vertices</c> until a
     /// polygon has at least 3 and a polyline at least 2, or delete the shape from <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string DrawsNothing = "SK4";
 
     /// <summary>The floor of a shape is less than 0 blocks, or its top is more than 255 blocks, or its thickness is
     /// less than 0.</summary>
     /// <remarks>Change the <c>floor</c> and the <c>base_height</c> of the shape until the floor is at least 0, the
     /// thickness is at least 0 and the top is at most 255 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.World)]
     public const string UnbuildableHeight = "SK5";
 
     /// <summary>A map has no stored sketch.</summary>
     /// <remarks>Either send a sketch for the map, or send a plan for the map to compile, then send the request
     /// again.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Plan)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board)]
     public const string NothingStored = "SK6";
 
     /// <summary>A stored sketch has no shape that draws ground.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> that encloses ground, or change a shape the finding names until
     /// it encloses ground.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string NothingDrawn = "SK7";
 
     /// <summary>A sketch has no palettes, no terraform and no props.</summary>
@@ -163,10 +163,10 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string PaintStatedTwice = "SK24";
 
-    /// <summary>A plan island that stands at several surfaces has more than 1 palette or material across its
+    /// <summary>An island that stands at several surfaces has more than 1 palette or material across its
     /// shapes.</summary>
-    /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island with a
-    /// notch in the <c>rect</c> of a piece in <c>pieces</c>.</remarks>
+    /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island by
+    /// cutting a notch through it in <c>shapes</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
     public const string PlateausPaintedApart = "SK27";
 
@@ -179,6 +179,6 @@ public static class SketchRules
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string DrawsNoArea = "SK31";
 }

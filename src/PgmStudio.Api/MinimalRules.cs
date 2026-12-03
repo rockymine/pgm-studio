@@ -25,7 +25,7 @@ public static class MinimalRules
     private static readonly HashSet<string> Kept =
     [
         // a map PGM loads, with teams, spawns and objectives that work
-        "EX2", "EX4", "EX5", "EX6", "PL1", "PL2", "PL3", "PL6", "PL8", "PL11", "PL15", "PL16", "SH1",
+        "EX2", "EX4", "EX5", "EX6", "PL1", "PL3", "PL6", "PL11", "PL15", "PL16", "SH1",
         "OB14", "OB17", "OB24", "OB25", "OB26", "OB27", "OB28", "OB29", "OB30", "OB31", "OB32", "OB33", "DC3",
         "ED2", "ED3", "ED4",
         // geometry that can be built at all

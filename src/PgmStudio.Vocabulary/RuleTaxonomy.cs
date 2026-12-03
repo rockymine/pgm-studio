@@ -70,9 +70,8 @@ public enum RuleConcern
     /// <summary>The call itself.</summary>
     Request,
 
-    /// <summary>The rough geometry, and where the intent is stated. A piece's stated height is plan geometry,
-    /// not <see cref="Terrain"/>.</summary>
-    Plan,
+    /// <summary>How a board is arranged: its lanes, its rooms, its mid and the ground between them.</summary>
+    Board,
 
     /// <summary>How the map is meant to be played; says nothing about how it looks.</summary>
     Intent,
@@ -84,8 +83,7 @@ public enum RuleConcern
     /// <summary>Where players enter.</summary>
     Spawn,
 
-    /// <summary>The height — the relief, as drawn or as built. Never a piece's stated surface, which is
-    /// <see cref="Plan"/>.</summary>
+    /// <summary>The height — the relief, as drawn or as built.</summary>
     Terrain,
 
     /// <summary>What is built as a building: a house, a wool room, a spawn room.</summary>

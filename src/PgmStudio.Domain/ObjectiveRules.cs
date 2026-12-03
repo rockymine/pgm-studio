@@ -30,9 +30,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Malformed, RuleConcern.Objective)]
     public const string PairedKnobs = "DC2";
 
-    /// <summary>A plan has a monument or core, and its symmetry gives a number of teams other than 2.</summary>
-    /// <remarks>Either set the <c>globals.symmetry</c> of the plan to <c>rot_180</c> or a mirror, or delete the
-    /// monuments from <c>placements.destroyables</c> and the cores from <c>placements.cores</c>.</remarks>
+    /// <summary>A map has a monument or core, and its symmetry gives a number of teams other than 2.</summary>
+    /// <remarks>Either set the <c>symmetry.mode</c> of the game settings to <c>rot_180</c> or a mirror, or delete
+    /// the monuments from <c>destroyables</c> and the cores from <c>cores</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent)]
     public const string TwoTeamOnly = "OB14";
 

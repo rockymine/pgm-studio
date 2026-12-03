@@ -69,8 +69,8 @@ public sealed class RoomCheckTests
     {
         var many = Clean() with { Wools = [.. Enumerable.Range(0, 40).Select(at => Wool($"wool-{at}"))] };
 
-        await Assert.That(Rules(many)).Contains(PlanRules.MonumentSeats);
-        await Assert.That(Rules(Clean())).DoesNotContain(PlanRules.MonumentSeats);
+        await Assert.That(Rules(many)).Contains(RoomFrameRules.MonumentSeatsStated);
+        await Assert.That(Rules(Clean())).DoesNotContain(RoomFrameRules.MonumentSeatsStated);
     }
 
     [Test]

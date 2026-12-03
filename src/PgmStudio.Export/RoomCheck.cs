@@ -11,8 +11,8 @@ namespace PgmStudio.Export;
 /// room frames at all on its region (<c>WX2</c>, <c>WX12</c>, <c>WX3</c>, <c>WX4</c>, <c>WX6</c>), whether its
 /// pad moved to keep clear of the walls (<c>WX4</c>), whether its iron finds a place (<c>WX8</c>), whether the
 /// chests and seats its house states stand on the floor inside its walls (<c>WX15</c>, <c>WX16</c>) and whether a
-/// spawn room seats a monument for every wool its team captures (<c>PL8</c>, <c>WX17</c> where its house states
-/// the seats). A room that refuses still builds, as the default room around its marker and with the interior it
+/// spawn room seats a monument for every wool its team captures (<c>WX17</c>, whether its house states the
+/// seats or the room derives them). A room that refuses still builds, as the default room around its marker and with the interior it
 /// derives, which is what makes the refusal worth saying.
 ///
 /// <para>Each unit is asked once, by its authored image, against the shell the map binds for its kind.</para>
@@ -55,7 +55,7 @@ public static class RoomCheck
             if (built.Stated || room.Frame.Doors.Count == 0) continue;
             var seats = built.Interior.Monuments.Count;
             if (captured > seats)
-                findings.Add(new Finding(PlanRules.MonumentSeats,
+                findings.Add(new Finding(RoomFrameRules.MonumentSeatsStated,
                     $"the room of spawn '{spawn.Id}' seats {seats} wool monuments, less than the {captured} wools its "
                     + "team captures", Subjects: [spawn.Id]));
         }

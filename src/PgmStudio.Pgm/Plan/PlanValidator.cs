@@ -19,113 +19,101 @@ public static class PlanRules
     /// <summary>A plan has no piece that makes ground.</summary>
     /// <remarks>Add a piece to <c>pieces</c> with <c>role</c> set to <c>piece</c>, <c>spawn</c> or
     /// <c>wool-room</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
     public const string NoGroundPiece = "PL1";
 
-    /// <summary>A plan has no spawn.</summary>
-    /// <remarks>Add a spawn to <c>placements.spawns</c> with <c>piece</c> set to a piece that makes ground and
-    /// <c>at</c> set to an offset in blocks inside it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Plan, RuleConcern.Spawn)]
-    public const string NoSpawn = "PL2";
 
-    /// <summary>A plan has no objective.</summary>
-    /// <remarks>Either add a wool to <c>placements.wools</c>, or add a monument to <c>placements.destroyables</c>,
-    /// or add a core to <c>placements.cores</c>, or set the <c>placements.controlPoints</c> of the plan to
-    /// 1.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Plan, RuleConcern.Objective)]
+    /// <summary>A map has no objective.</summary>
+    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c> or a capture
+    /// point to <c>controlPoints</c> of the game settings.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string NoObjective = "PL3";
 
     /// <summary>A piece overlaps another piece that stands at a different surface.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until they no longer overlap,
     /// or set the <c>surface</c> of the two pieces to the same value.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Plan)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Board)]
     public const string SurfaceClash = "PL4";
 
     /// <summary>A marker names a piece that the plan does not have.</summary>
     /// <remarks>Either change the <c>piece</c> of the marker to the <c>id</c> of a piece in <c>pieces</c>, or add a
     /// piece with the <c>id</c> to <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Plan)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Board)]
     public const string UnknownPiece = "PL5";
 
     /// <summary>A marker overlaps a buffer.</summary>
     /// <remarks>Either change the <c>piece</c> of the marker to a piece that makes ground, or set the <c>role</c>
     /// of the buffer in <c>pieces</c> to <c>piece</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
     public const string PlacementOnBuffer = "PL6";
 
     /// <summary>The offset of a marker is not between 0 and its piece's size in blocks, along x and along
     /// z.</summary>
     /// <remarks>Set the <c>at</c> of the marker to an offset between 0 and its piece's size in blocks, along x and
     /// along z.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Plan)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Board)]
     public const string PlacementOutside = "PL7";
 
-    /// <summary>A spawn room holds fewer than one wool monument for each wool its team captures.</summary>
-    /// <remarks>Either widen the <c>rect</c> of the spawn's room piece in <c>pieces</c>, or delete a wool from
-    /// <c>placements.wools</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable,
-        RuleConcern.Plan, RuleConcern.Spawn, RuleConcern.Objective, RuleConcern.Structure)]
-    public const string MonumentSeats = "PL8";
 
     /// <summary>A wool has no route from a capturing team's spawn.</summary>
-    /// <remarks>Either add a shape to <c>shapes</c> or a piece to <c>pieces</c> with a shared edge with the ground on
-    /// each side, or add a build region to <c>build.areas</c> or <c>zones</c> that touches both.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Plan, RuleConcern.Objective, RuleConcern.Spawn)]
+    /// <remarks>Either add a shape to <c>shapes</c> with a shared edge with the ground on each side, or add a build
+    /// region to <c>build.areas</c> or <c>zones</c> that touches both.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolUnreachable = "PL9";
 
     /// <summary>A monument's form is not one of the six monument forms.</summary>
-    /// <remarks>Change the <c>style</c> of the monument in <c>placements.destroyables</c> to <c>pillar-1</c>,
+    /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
     /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>column-plus</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Plan, RuleConcern.Objective, RuleConcern.Style)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string UnknownStyle = "PL10";
 
     /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
-    /// <remarks>Either change the <c>color</c> of the wool in <c>placements.wools</c> to one of the sixteen dye
-    /// names, or set the <c>color</c> of the wool to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Plan, RuleConcern.Objective)]
+    /// <remarks>Either change the <c>color</c> of the wool in <c>wools</c> to one of the sixteen dye names, or set
+    /// the <c>color</c> of the wool to <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
     public const string UnknownColor = "PL14";
 
     /// <summary>A wall names a pair of pieces that has no shared edge.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until the pair has a shared
     /// edge, or delete the wall from <c>walls</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
     public const string WallWithoutSharedEdge = "PL11";
 
-    /// <summary>A piece runs past either end of a wall by 1 block or more.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the piece that runs past the wall in <c>pieces</c> until it ends
-    /// where the wall ends, or delete the wall from <c>walls</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Plan, RuleConcern.Structure)]
+    /// <summary>Ground runs past either end of an approach wall by 1 block or more.</summary>
+    /// <remarks>Either shrink the shape in <c>shapes</c> that runs past the wall until it ends where the wall ends,
+    /// or delete the wall from <c>structures.walls</c>.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Structure)]
     public const string WallAtJunction = "PL17";
 
-    /// <summary>A wall touches a wool's room piece.</summary>
-    /// <remarks>Either change the pair in <c>walls</c> to one whose shared edge is between 10 and 20 blocks in
-    /// front of the wool room's entrance, or delete the wall from <c>walls</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Plan, RuleConcern.Structure, RuleConcern.Objective)]
+    /// <summary>An approach wall touches a wool room.</summary>
+    /// <remarks>Either move the wall in <c>structures.walls</c> to between 10 and 20 blocks in front of the wool
+    /// room's entrance, or delete the wall from <c>structures.walls</c>.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Structure, RuleConcern.Objective)]
     public const string WallOnWoolRoom = "PL13";
 
     /// <summary>An island holds a piece that the symmetry copies, and a piece that it does not copy.</summary>
     /// <remarks>Either set the <c>mirrors</c> of every piece of the island in <c>pieces</c> to the same value, or
     /// move the <c>rect</c> of a piece in <c>pieces</c> until it no longer touches the island.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Plan)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Board)]
     public const string MixedMirrors = "PL12";
 
     /// <summary>The plan version of a plan is not 2.</summary>
     /// <remarks>Change each <c>at</c> in <c>placements</c> from cells to blocks, then set the <c>plan</c> of the
     /// document to 2.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
     public const string StaleVersion = "PL15";
 
     /// <summary>The number of capture points a plan states is not 1, the number of its teams, or the number of its
     /// teams plus 1.</summary>
     /// <remarks>Set the <c>placements.controlPoints</c> of the plan to 1, to the number of teams, or to the number
     /// of teams plus 1.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Objective)]
     public const string ControlPointCount = "PL16";
 
     /// <summary>Two pieces of different islands touch at a single point.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> that has a shared edge with each of the two, or move the
     /// <c>rect</c> of one of the two pieces in <c>pieces</c> until it no longer touches the other.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Plan)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
     public const string CornerContact = "PC-C";
 }
 
@@ -178,7 +166,7 @@ public static class PlanValidator
 
         // No spawn: PGM has nowhere to put a player, so the finished map cannot be entered at all. The hard one.
         if (plan.Placements.Spawns.Count == 0)
-            findings.Add(new Finding(PlanRules.NoSpawn,
+            findings.Add(new Finding(ExportRules.NoSpawn,
                 "the plan's `placements.spawns` has no spawn"));
 
         // No objective of any kind. A complaint, not a block: which goal a map carries is the author's, all
@@ -422,7 +410,7 @@ public static class PlanValidator
             var captured = plan.Placements.Wools.Count * Math.Max(1, d.Order - 1);
             var seats = RoomFrames.Interior(room.Frame, null, null, out _).Monuments.Count;
             if (captured > seats)
-                yield return new Finding(PlanRules.MonumentSeats,
+                yield return new Finding(RoomFrameRules.MonumentSeatsStated,
                     $"spawn room on piece '{s.Piece}' seats {seats} wool monuments, "
                     + $"less than the {captured} wools its team captures",
                     Subjects: [s.Piece]);

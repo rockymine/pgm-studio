@@ -334,8 +334,8 @@ structure, and structures never fuse.
 
 - **WX15–WX17** *What a house states inside its room has to fit there.* A chest or seat a house states (§1) stands
   on the room's floor inside its walls and off its pad (`WX15`), each on a cell of its own (`WX16`), and a spawn
-  room's house states a seat for every wool its team captures (`WX17` — `PL8` is the same count over seats the room
-  derives, whose remedy is a larger room rather than another cell). Where the floor is depends on the wall the
+  room seats a monument for every wool its team captures (`WX17`), whether its house states the seats or the room's
+  size derives them — where it derives them, the remedy is a larger room rather than another cell). Where the floor is depends on the wall the
   map's style raises, so the room's own check asks it of the resolved frame (`RoomCheck`), and the house route
   asks the same check before it stores: `PUT …/house` answers 400 naming the rule. A stored house that a later
   change leaves with a cell off the floor still builds — the list is set aside and the room stocked and seated as
