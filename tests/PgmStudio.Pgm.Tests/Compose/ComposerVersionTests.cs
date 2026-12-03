@@ -17,7 +17,7 @@ public sealed class ComposerVersionTests
 
     private static ComposerFingerprintFile Recorded() =>
         ComposerFingerprintFile.Parse(
-            File.ReadAllText(PlanTestSupport.RepoPath(ComposerFingerprint.FilePath)))
+            File.ReadAllText(BoardTestSupport.RepoPath(ComposerFingerprint.FilePath)))
         ?? throw new InvalidOperationException("the fingerprint record does not parse");
 
     /// <summary>The version the record was taken under is the version the composer reports. A bump on its own

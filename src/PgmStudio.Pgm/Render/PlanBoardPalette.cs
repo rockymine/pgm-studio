@@ -39,8 +39,8 @@ public static class PlanBoardPalette
     /// <summary>The board role of a piece: its authored role when that is a room, otherwise what its id names
     /// — the hub, the front line, or a corridor leading to a room (an approach) — and <c>other</c> for the rest.</summary>
     public static string RoleOf(string planRole, string id) =>
-        planRole == PlanRoles.Spawn ? BoardRoles.Spawn
-        : planRole == PlanRoles.WoolRoom ? BoardRoles.Wool
+        planRole == PieceRoles.Spawn ? BoardRoles.Spawn
+        : planRole == PieceRoles.WoolRoom ? BoardRoles.Wool
         : id.StartsWith("hub") ? BoardRoles.Hub
         : id.StartsWith("frontline") ? BoardRoles.Frontline
         : id.StartsWith("wool") || id.StartsWith("spawn") ? BoardRoles.Approach

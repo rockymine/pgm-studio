@@ -3,7 +3,7 @@ using FastEndpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -15,7 +15,7 @@ public sealed class MapPlanGetEndpoint(MapRepository repo, MapArtifactStore arti
     {
         Get("/map/{slug}/plan");
         // The blob as stored; see SketchGetEndpoint for why the shape is declared rather than sent.
-        Description(b => b.Produces<PlanModel>(200, "application/json").Refuses(404));
+        Description(b => b.Produces<BoardModel>(200, "application/json").Refuses(404));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

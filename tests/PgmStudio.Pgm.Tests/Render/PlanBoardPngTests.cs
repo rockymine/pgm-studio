@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 
 namespace PgmStudio.Pgm.Tests.Render;
@@ -118,9 +118,9 @@ public sealed class PlanBoardPngTests
 
     private static byte[] ZoneBoard(string kind, int scale, out int width, out int height)
     {
-        var plan = new PlanModel();
+        var plan = new BoardModel();
         plan.Globals.Symmetry = "none";
-        plan.Zones.Add(new PlanZone { Id = "z-1", Rect = new CellRect(0, 0, 6, 6), Kind = kind });
+        plan.Zones.Add(new BoardZone { Id = "z-1", Rect = new CellRect(0, 0, 6, 6), Kind = kind });
         var png = PlanBoardPng.Render(plan, scale, pad: 0);
         (width, height) = Dimensions(png);
         return DecodePixels(png, width, height);
@@ -136,7 +136,7 @@ public sealed class PlanBoardPngTests
     public async Task A_zone_is_a_dashed_outline_over_paper()
     {
         const int scale = 10;
-        var pixels = ZoneBoard(PlanZoneKinds.Build, scale, out var width, out _);
+        var pixels = ZoneBoard(BoardZoneKinds.Build, scale, out var width, out _);
 
         // The top edge alternates ink and paper; the gaps and the interior are paper under a barely-there tint.
         var edge = Enumerable.Range(0, 6 * scale).Select(col => Rgb(pixels, width, col, 0)).ToList();
@@ -150,8 +150,8 @@ public sealed class PlanBoardPngTests
     public async Task A_water_lane_paints_exactly_as_a_build_zone_does()
     {
         const int scale = 10;
-        var zone = ZoneBoard(PlanZoneKinds.Build, scale, out _, out _);
-        var lane = ZoneBoard(PlanZoneKinds.WaterLane, scale, out _, out _);
+        var zone = ZoneBoard(BoardZoneKinds.Build, scale, out _, out _);
+        var lane = ZoneBoard(BoardZoneKinds.WaterLane, scale, out _, out _);
 
         await Assert.That(lane).IsEquivalentTo(zone);
     }

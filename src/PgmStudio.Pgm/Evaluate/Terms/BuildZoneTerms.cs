@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
@@ -114,7 +114,7 @@ public sealed class LongMiddle : ILayoutTerm
 internal sealed record MidBand(CellRect Rect, double Width, double Length, IReadOnlyList<string> Subjects)
 {
     /// <summary>A composed plan's <c>mid-band</c> zone.</summary>
-    public static MidBand? Read(PlanModel plan)
+    public static MidBand? Read(BoardModel plan)
     {
         if (plan.Zones.FirstOrDefault(z => z.Id == "mid-band") is not { } zone) return null;
         return Measured(zone.Rect, plan.Globals.Symmetry, plan.Globals.Cell, [zone.Id]);

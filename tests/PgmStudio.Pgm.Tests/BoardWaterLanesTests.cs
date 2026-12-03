@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -7,9 +7,9 @@ namespace PgmStudio.Pgm.Tests;
 /// first tick. The tests hold the line that separates it from a build zone — it compiles to its own intent,
 /// stays out of the buildable region, and takes no part in the starting board's connectivity.
 /// </summary>
-public sealed class PlanWaterLanesTests
+public sealed class BoardWaterLanesTests
 {
-    private static PlanModel Plan(string json) => PlanModel.Parse(json)!;
+    private static BoardModel Plan(string json) => BoardModel.Parse(json)!;
 
     private const string Unit = """
         "pieces":[ {"id":"lane","rect":[1,5,2,6]}, {"id":"wr","role":"wool-room","rect":[-3,5,2,2]} ],
@@ -17,7 +17,7 @@ public sealed class PlanWaterLanesTests
                        "wools":[ {"piece":"wr","at":[5,5]} ] }
         """;
 
-    private static PlanModel WithZones(string zones) =>
+    private static BoardModel WithZones(string zones) =>
         Plan($$"""{ "plan":2, "globals":{"cell":5,"symmetry":"rot_180"}, "zones":{{zones}}, {{Unit}} }""");
 
     [Test]
@@ -26,7 +26,7 @@ public sealed class PlanWaterLanesTests
         // Every zone authored before the kind existed has to keep reading exactly as it did.
         var plan = WithZones("""[ {"id":"mid","rect":[-3,-5,6,10]} ]""");
 
-        await Assert.That(plan.Zones.Single().KindOrDefault).IsEqualTo(PlanZoneKinds.Build);
+        await Assert.That(plan.Zones.Single().KindOrDefault).IsEqualTo(BoardZoneKinds.Build);
         await Assert.That(plan.BuildZones.Count()).IsEqualTo(1);
         await Assert.That(plan.WaterLanes.Count()).IsEqualTo(0);
     }
@@ -35,7 +35,7 @@ public sealed class PlanWaterLanesTests
     public async Task An_unknown_kind_folds_to_build()
     {
         var plan = WithZones("""[ {"id":"mid","kind":"trapdoor","rect":[-3,-5,6,10]} ]""");
-        await Assert.That(plan.Zones.Single().KindOrDefault).IsEqualTo(PlanZoneKinds.Build);
+        await Assert.That(plan.Zones.Single().KindOrDefault).IsEqualTo(BoardZoneKinds.Build);
     }
 
     [Test]
@@ -44,7 +44,7 @@ public sealed class PlanWaterLanesTests
         var plan = WithZones("""[ {"id":"far","kind":"water-lane","rect":[3,-2,2,4]} ]""");
         var reloaded = Plan(plan.ToJson());
 
-        await Assert.That(reloaded.Zones.Single().KindOrDefault).IsEqualTo(PlanZoneKinds.WaterLane);
+        await Assert.That(reloaded.Zones.Single().KindOrDefault).IsEqualTo(BoardZoneKinds.WaterLane);
         await Assert.That(reloaded.WaterLanes.Single().Id).IsEqualTo("far");
     }
 
@@ -54,7 +54,7 @@ public sealed class PlanWaterLanesTests
         var plan = WithZones("""
             [ {"id":"mid","rect":[-3,-5,6,10]}, {"id":"far","kind":"water-lane","rect":[3,-2,2,4]} ]
             """);
-        var (_, intent) = PlanCompiler.Compile(plan);
+        var (_, intent) = BoardCompiler.Compile(plan);
 
         // The build areas are the mid band's two orbit images; the lane is nowhere among them.
         await Assert.That(intent.Build!.Areas.Count).IsEqualTo(1);   // the band straddles the centre, so it self-maps
@@ -65,14 +65,14 @@ public sealed class PlanWaterLanesTests
     [Test]
     public async Task A_plan_with_no_lane_carries_no_lane_intent()
     {
-        var (_, intent) = PlanCompiler.Compile(WithZones("""[ {"id":"mid","rect":[-3,-5,6,10]} ]"""));
+        var (_, intent) = BoardCompiler.Compile(WithZones("""[ {"id":"mid","rect":[-3,-5,6,10]} ]"""));
         await Assert.That(intent.WaterLanes).IsNull();
     }
 
     [Test]
     public async Task A_lane_fans_by_symmetry_like_a_build_area()
     {
-        var (_, intent) = PlanCompiler.Compile(WithZones("""[ {"id":"far","kind":"water-lane","rect":[3,-2,2,4]} ]"""));
+        var (_, intent) = BoardCompiler.Compile(WithZones("""[ {"id":"far","kind":"water-lane","rect":[3,-2,2,4]} ]"""));
 
         // rect [3,-2,2,4] at cell 5 → blocks x 15..25, z -10..10; rotated 180° → x -25..-15, z -10..10.
         var lanes = intent.WaterLanes!.Rects.OrderBy(r => r.MinX).ToList();
@@ -87,7 +87,7 @@ public sealed class PlanWaterLanesTests
         // A lane opens void. Over a piece the columns already hold terrain, so that part of the rect adds
         // nothing and the drawing overstates the route.
         var plan = WithZones("""[ {"id":"far","kind":"water-lane","rect":[1,5,2,6]} ]""");
-        var findings = PlanValidator.Check(plan);
+        var findings = BoardValidator.Check(plan);
 
         await Assert.That(findings.Any(f => f.Rule == "BZ12" && f.SubjectIds.Contains("far"))).IsTrue();
     }
@@ -97,6 +97,6 @@ public sealed class PlanWaterLanesTests
     {
         // Build areas may overlap terrain by design, so the rule is the lane's alone.
         var plan = WithZones("""[ {"id":"mid","rect":[1,5,2,6]} ]""");
-        await Assert.That(PlanValidator.Check(plan).Any(f => f.Rule == "BZ12")).IsFalse();
+        await Assert.That(BoardValidator.Check(plan).Any(f => f.Rule == "BZ12")).IsFalse();
     }
 }

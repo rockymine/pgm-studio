@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 

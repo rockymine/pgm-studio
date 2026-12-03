@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;

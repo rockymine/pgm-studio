@@ -12,7 +12,7 @@ imported from.
 
 | Level | Is | Document | Authored in |
 |---|---|---|---|
-| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `PlanModel` — `*.plan.json` | outside the studio, or by the composer; compiled once |
+| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `BoardModel` — `*.plan.json` | outside the studio, or by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
 | **The play** | teams, spawns, protections, build regions, objectives and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
@@ -22,7 +22,7 @@ layout cannot — that this rectangle is a wool room, that these two pieces shar
 state things a layout can, like a curve or a one-block step. The same is true upward: a layout knows where
 every block of ground is and has no idea what any of it is for. That is why a finished map needs the ground,
 the play and the map, and why no one of them is "the" map; the board, where there was one, is what the first
-two were compiled from, and is kept as history (`docs/tools/plan.md`).
+two were compiled from, and is kept as history (`docs/tools/generator.md`, *The board it composes*).
 
 **The flow is one-way.** A plan compiles into a layout and an intent; a layout rasterizes into a world; an
 intent projects into the map document; the document writes out as `map.xml`. Nothing reads back up. There is
@@ -95,7 +95,7 @@ why Configure drops its Wool monuments step on a map that came from a sketch: th
 rather than authored.
 
 **Plan → layout and intent.** The generator composes a plan and compiles it into both halves at once
-(`PlanCompiler`), and the compile is pure: the same plan always compiles to the same pair. Abutting pieces of
+(`BoardCompiler`), and the compile is pure: the same plan always compiles to the same pair. Abutting pieces of
 equal height fuse into single polygons, so what arrives in Sketch is a board rather than a grid of rectangles.
 A plan is no longer imported into a map from outside.
 
@@ -439,7 +439,7 @@ separately addressable.
 
 | Document | Type | Where it lives | Read · written at |
 |---|---|---|---|
-| plan | `PlanModel` | its own layer, kept as history where a map was planned | `GET /map/{slug}/plan`; the `/plans` rows are read-only history. |
+| plan | `BoardModel` | its own layer, kept as history where a map was planned | `GET /map/{slug}/plan`; the `/plans` rows are read-only history. |
 | refinement | `Refinement` | its own layer, as the map's source stated it | `GET /map/{slug}/refinement`, `PUT /map/{slug}/source` |
 | places | `PlacesDocument` | its own layer, an admin's to write; a source that states none keeps the map's | `GET·PUT /map/{slug}/places`, `PUT /map/{slug}/source` |
 | sketch layout | `SketchLayout` | its own layer, whole | `GET·PUT /map/{slug}/sketch` |
@@ -590,7 +590,6 @@ once rather than one per round trip. `docs/refusals.md` has the envelope.
 
 | Document | Read it for |
 |---|---|
-| `plan.md` | the board: the plan document field by field, what a compile produces, the refusals |
 | `sketch.md` | the ground: shapes, groups, modifiers, themes, dressing — the largest tool |
 | `configure.md` | the play: the intent, the import path, the objective phases, the export gate |
 | `generator.md` | composed boards: the request, what a compose produces, the library and the browse feed |

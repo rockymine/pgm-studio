@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests;
@@ -11,12 +11,12 @@ namespace PgmStudio.Pgm.Tests;
 /// base height — a shape dropped by the union (a disjoint same-surface patch, say) leaves a terrain hole this
 /// test detects before the rasterizer or the export gate does.
 /// </summary>
-public sealed class PlanSeedCoverageTests
+public sealed class BoardSeedCoverageTests
 {
     [Test]
     public async Task Every_pieces_footprint_is_covered_by_a_shape_at_its_surface()
     {
-        var seeds = Directory.EnumerateFiles(PlanTestSupport.SeedDir(), "*.plan.json")
+        var seeds = Directory.EnumerateFiles(BoardTestSupport.SeedDir(), "*.plan.json")
             .OrderBy(p => p, StringComparer.Ordinal).ToList();
         await Assert.That(seeds.Count).IsGreaterThan(0);
 
@@ -24,9 +24,9 @@ public sealed class PlanSeedCoverageTests
         foreach (var path in seeds)
         {
             var seed = Path.GetFileName(path);
-            var plan = PlanModel.Parse(File.ReadAllText(path))!;
+            var plan = BoardModel.Parse(File.ReadAllText(path))!;
             var derived = ContactGraph.Build(plan);
-            var (layout, _) = PlanCompiler.Compile(plan);
+            var (layout, _) = BoardCompiler.Compile(plan);
             var shapes = SketchLayout.Stack(layout)[0].Shapes;
 
             foreach (var piece in derived.Pieces)

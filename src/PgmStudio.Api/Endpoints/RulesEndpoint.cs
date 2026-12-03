@@ -5,7 +5,7 @@ using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Api.Access;
@@ -58,7 +58,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
     internal static readonly Assembly[] Declaring =
     [
         typeof(ObjectiveRules).Assembly,        // Domain
-        typeof(PlanRules).Assembly,             // Pgm
+        typeof(BoardRules).Assembly,             // Pgm
         typeof(WingJointRules).Assembly,        // Minecraft
         typeof(MapExportComposer).Assembly,     // Export
         typeof(EditZoneRules).Assembly,        // Analysis

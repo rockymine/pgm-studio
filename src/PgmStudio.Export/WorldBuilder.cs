@@ -256,7 +256,7 @@ public static class WorldBuilder
             // of every image alike, which no rotation maps onto its partner.
             provenance.Claim(StructureStamper.FoundationCells(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ),
                              ProvenancePass.Structure, w.Stamp);
-            // One marker per wool room — the room is already one entry per orbit image (PlanCompiler fans
+            // One marker per wool room — the room is already one entry per orbit image (BoardCompiler fans
             // team-outer), so no orbit math is needed here to keep a mirrored board's markers matching.
             if (StampSwitches.On(w.StampsOff, StampSwitches.Marker))
                 pendingMarkers.Add(((frame.MinX + frame.MaxX) / 2, (frame.MinZ + frame.MaxZ) / 2,
@@ -797,7 +797,7 @@ public static class WorldBuilder
             StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), platformMinX, platformMinZ, platformMaxX, platformMaxZ);
             provenance.ClaimRect(platformMinX, platformMinZ, platformMaxX, platformMaxZ, ProvenancePass.Structure, owner);
 
-            // One marker per destroyable — already one orbit image per entry (PlanCompiler fans team-outer).
+            // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
                 markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), GoalMarkerShape.Cross));
             provenance.Claim(ax, az, ProvenancePass.Structure, owner);

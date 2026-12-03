@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>A piece resolved to block coordinates, with its plateau surface and mirror flag.</summary>
 public readonly record struct DerivedPiece(string Id, string Role, BlockRect Rect, int Surface, bool Mirrors);
@@ -45,7 +45,7 @@ public sealed record FrontlineEdge(string Piece, string Zone, int X1, int Z1, in
 /// <summary>
 /// The structure a plan implies but never stores: pieces in block coordinates, the pairwise land/gap
 /// connectivity, connected components (islands), the frontline (pieces facing a zone), and the fanned board
-/// graph reachability uses. Pure — computed from a <see cref="PlanModel"/>, cached on the instance.
+/// graph reachability uses. Pure — computed from a <see cref="BoardModel"/>, cached on the instance.
 /// </summary>
 public sealed class ContactGraph
 {
@@ -68,7 +68,7 @@ public sealed class ContactGraph
     public static bool Connects(ContactKind kind, int surfaceDelta) =>
         IsLandInterface(kind) || (kind == ContactKind.Overlap && surfaceDelta == 0);
 
-    public PlanModel Plan { get; }
+    public BoardModel Plan { get; }
     public int Cell { get; }
     public string Mode { get; }
     public IReadOnlyList<DerivedPiece> Pieces { get; }
@@ -95,7 +95,7 @@ public sealed class ContactGraph
 
     private readonly Dictionary<string, DerivedPiece> _byId;
 
-    private ContactGraph(PlanModel plan)
+    private ContactGraph(BoardModel plan)
     {
         Plan = plan;
         Cell = plan.Globals.Cell;
@@ -105,7 +105,7 @@ public sealed class ContactGraph
         // connectivity, so they never enter the derived structure. Filtering here is the single choke point
         // that keeps them out of Contacts/LandInterfaces/Components/Frontline/GapLinks/InterfaceSegments/
         // FrontlineEdges and everything downstream (the fanned graph and the compiler). d.Plan keeps them.
-        Pieces = plan.Pieces.Where(p => PlanRoles.IsGenerating(p.Role)).Select(p => new DerivedPiece(
+        Pieces = plan.Pieces.Where(p => PieceRoles.IsGenerating(p.Role)).Select(p => new DerivedPiece(
             p.Id, p.Role, ToBlock(p.Rect, Cell), p.Surface ?? plan.Globals.Surface, p.MirrorsOrDefault)).ToList();
         _byId = Pieces.ToDictionary(p => p.Id);
 
@@ -127,7 +127,7 @@ public sealed class ContactGraph
         FrontlineEdges = ComputeFrontlineEdges(plan, Cell, Pieces);
     }
 
-    public static ContactGraph Build(PlanModel plan) => new(plan);
+    public static ContactGraph Build(BoardModel plan) => new(plan);
 
     /// <summary>The derived piece for an id, or null when no generating piece carries it (a missing id or an
     /// annotation piece such as a buffer, which never enters the derived structure).</summary>
@@ -175,7 +175,7 @@ public sealed class ContactGraph
 
     // ── frontline + gap links (over build zones) ────────────────────────────────────────────────────────
 
-    private static HashSet<string> ComputeFrontline(PlanModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
+    private static HashSet<string> ComputeFrontline(BoardModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
     {
         var front = new HashSet<string>();
         foreach (var z in plan.BuildZones)
@@ -320,7 +320,7 @@ public sealed class ContactGraph
 
     // ── buildable regions (connected groups of build zones) ─────────────────────────────────────────────
 
-    private static List<BuildRegion> ComputeBuildRegions(PlanModel plan, int cell)
+    private static List<BuildRegion> ComputeBuildRegions(BoardModel plan, int cell)
     {
         var zones = plan.BuildZones.ToList();
         var rects = zones.Select(z => ToBlock(z.Rect, cell)).ToList();
@@ -373,7 +373,7 @@ public sealed class ContactGraph
     // ── overlay geometry (block-space segments the editor draws) ────────────────────────────────────────
 
     private static List<InterfaceSegment> BuildInterfaceSegments(
-        Dictionary<string, DerivedPiece> byId, IReadOnlyList<Contact> contacts, IReadOnlyList<PlanWall> walls)
+        Dictionary<string, DerivedPiece> byId, IReadOnlyList<Contact> contacts, IReadOnlyList<BoardWall> walls)
     {
         var list = new List<InterfaceSegment>();
         foreach (var c in contacts)
@@ -384,7 +384,7 @@ public sealed class ContactGraph
             // (exactly one side is a room) renders red; a marked wall pair renders as a heavy bar — a wall
             // across a narrow step is legal.
             bool woolRoom = IsLandInterface(c.Kind)
-                && (byId[c.A].Role == PlanRoles.WoolRoom) != (byId[c.B].Role == PlanRoles.WoolRoom);
+                && (byId[c.A].Role == PieceRoles.WoolRoom) != (byId[c.B].Role == PieceRoles.WoolRoom);
             var walled = IsLandInterface(c.Kind)
                 && walls.Any(w => (w.A == c.A && w.B == c.B) || (w.A == c.B && w.B == c.A));
             list.Add(new InterfaceSegment(
@@ -481,7 +481,7 @@ public sealed class ContactGraph
         return (mid, mid);
     }
 
-    private static List<FrontlineEdge> ComputeFrontlineEdges(PlanModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
+    private static List<FrontlineEdge> ComputeFrontlineEdges(BoardModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
     {
         var list = new List<FrontlineEdge>();
         foreach (var z in plan.BuildZones)

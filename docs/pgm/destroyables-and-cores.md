@@ -5,7 +5,7 @@ What PGM requires of its other two objective types — the **destroyable** (game
 the law and the measurements; the tools that author one are elsewhere.
 
 Read alongside:
-- `../tools/plan.md` — the plan schema. A destroyable and a core are two of its placement kinds, with their
+- `../tools/generator.md`, *The board it composes* — the board's schema. A destroyable and a core are two of its placement kinds, with their
   fields, defaults and the orbit-order gate stated there.
 - `../world-scan/objective-suggestion.md` — proposing both from a world scan, which §5's corpus study is the
   groundwork for.
@@ -613,7 +613,7 @@ the plan layer and the stamper for exactly that reason).
 
 An absolutely-placed goal has no plan-level footprint to judge in the first place — the plan carries no ground
 truth for it, only the sketch does, and the sketch is the one document the compiler never reads. The
-compile-time gate below is silent about it (`PlanValidator.Footprint` answers null, the same answer it gives a
+compile-time gate below is silent about it (`BoardValidator.Footprint` answers null, the same answer it gives a
 dangling piece reference, but for the opposite reason: there is deliberately no ground to check yet, not a typo
 to report); the export-time gate, over the ground the rasterizer actually produced, is where such a goal is
 checked for real, and it refuses a void placement exactly as it always has.
@@ -640,7 +640,7 @@ the *room frame* rather than the piece holding it matters — a spawn piece is o
 stamped on it, and refusing a goal at its far corner would be a refusal with no cause.
 
 **The rule is stated once and asked twice.** `ObjectivePlacement` (`Pgm/Plan`) holds it, and takes the two
-things a caller has to supply: what counts as land, and which stamped rooms are out of bounds. `PlanValidator`
+things a caller has to supply: what counts as land, and which stamped rooms are out of bounds. `BoardValidator`
 supplies the plan's pieces and the frames the compiler will stamp, which catches the fault before a build is
 spent. The second caller is `MapExportComposer`, over the ground the rasterizer actually produced — the only
 place a subtract, a modifier, or a sketch edited after its compile can be seen, since a plan that passed can

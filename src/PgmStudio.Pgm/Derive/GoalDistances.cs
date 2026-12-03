@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Derive;
@@ -39,9 +39,9 @@ public static class GoalDistances
 
     /// <summary>Every destroyable and core's walks, or empty where the symmetry is not order 2 (the only
     /// order those goals compile at) or the plan has no destroy goal or no spawn.</summary>
-    public static List<GoalWalk> Read(PlanModel plan) => Read(Ground(plan));
+    public static List<GoalWalk> Read(BoardModel plan) => Read(Ground(plan));
 
-    /// <inheritdoc cref="Read(PlanModel)"/>
+    /// <inheritdoc cref="Read(BoardModel)"/>
     public static List<GoalWalk> Read(GoalGround? board)
     {
         if (board is null) return [];
@@ -73,9 +73,9 @@ public static class GoalDistances
     /// included — a monument and its mirror are the pair every symmetric board carries, and the one the
     /// contest is usually measured by. By symmetry the walk from A to B's image equals the walk from B to
     /// A's, so the pair is stated once.</para></summary>
-    public static List<GoalPair> Pairs(PlanModel plan) => Pairs(Ground(plan));
+    public static List<GoalPair> Pairs(BoardModel plan) => Pairs(Ground(plan));
 
-    /// <inheritdoc cref="Pairs(PlanModel)"/>
+    /// <inheritdoc cref="Pairs(BoardModel)"/>
     public static List<GoalPair> Pairs(GoalGround? board)
     {
         if (board is null) return [];
@@ -131,7 +131,7 @@ public static class GoalDistances
     /// <summary>The closure a plan's goals are measured over, or null where there is nothing to measure:
     /// a symmetry that is not order 2 (the only order these goals compile at), no destroy goal, or no
     /// spawn to walk from.</summary>
-    public static GoalGround? Ground(PlanModel plan)
+    public static GoalGround? Ground(BoardModel plan)
     {
         var mode = plan.Globals.Symmetry;
         if (Symmetry.Order(mode) != 2) return null;
@@ -148,7 +148,7 @@ public static class GoalDistances
         // the intra-team terms walk would cut the route at the axis.
         var walkable = new HashSet<(int, int)>();
         foreach (var piece in plan.Pieces)
-            if (!PlanRoles.IsAnnotation(piece.Role))
+            if (!PieceRoles.IsAnnotation(piece.Role))
                 AddFanned(walkable, piece.Rect, mode);
         foreach (var zone in plan.BuildZones)
             AddFanned(walkable, zone.Rect, mode);

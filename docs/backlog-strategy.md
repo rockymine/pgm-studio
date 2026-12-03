@@ -228,7 +228,7 @@ Dressing phase authors it now, from the ids `GET /api/terrain/biomes` serves. Al
 different clothes — the client holding its own account of a shape the server publishes, or no account of it —
 and `B261` is the one that removes the class rather than an instance of it.
 
-**`PlanCompiler` fuses by surface height and drops every identity in the plan.** One `GroupBy(p => p.Surface)`
+**`BoardCompiler` fuses by surface height and drops every identity in the plan.** One `GroupBy(p => p.Surface)`
 followed by a rectilinear union fuses several pieces into one shape, so a wall's seam has no two pieces left
 to sit between. Fusing is deliberate — a compiled layout is a layout, not a copy of the plan — and two of the
 three things that rode on it have since been paid: a shape is named for its component's first piece and the
@@ -264,7 +264,7 @@ set it was read for (`FEATURES.md`). The two entries that read as this cause and
 the reading below.
 
 **A gate's verdict reaches the author under a name they cannot look up.** This cause is drained. It was
-never that `PlanValidator` ran only at the compile gate — `/plan/evaluate` builds its context from the same
+never that `BoardValidator` ran only at the compile gate — `/plan/evaluate` builds its context from the same
 `Check` and has carried the complaints as `lint` throughout; what an author missed mid-edit was the refusals'
 own sentences and ids, which the evaluator's one hard term replaced with the sentinel `STRUCT`. That shipped
 as `TN2`, and `WE34` — the same rule set never run forwards — as the seat read (`FEATURES.md`); the other two
@@ -289,7 +289,7 @@ them.** Each had been filed from a symptom that was real; none survived being me
 |---|---|---|
 | `B262` | a browser page per map over the eleven world reads | the pictures carry no coordinate frame — `TopDownRender` labels a scale and a size and never `minX`/`minZ`, while `TextGrid.Frame` rules every text read — so a gallery answers *whether* and never *where*, which is the half the author already has |
 | `B265` | `--provenance <path>` on the reads that take a region directory | nothing takes a render off a shipped world that way. Every read in `pgm-studio-mapgen` goes over HTTP, where the build holds `Built.Provenance`; the CLI's own uses are `--goldens` and `--scan-out`, over a corpus that never had a sidecar |
-| `B150` | a route that evaluates a stored map's sketch | `EvalContext` is a `PlanModel` and nothing else, and `BoardStructure` is piece-keyed throughout — a sketch would need a second deriver inventing a piece decomposition for polygons, not a rasterize-and-reuse. The author does not want a sketch scored |
+| `B150` | a route that evaluates a stored map's sketch | `EvalContext` is a `BoardModel` and nothing else, and `BoardStructure` is piece-keyed throughout — a sketch would need a second deriver inventing a piece decomposition for polygons, not a rasterize-and-reuse. The author does not want a sketch scored |
 | `B171` | how a wool approach attaches, in the shapes endpoint's terms | `/shapes/catalog` states no attachment at all, and `/plan/feasibility` — which does answer it — is a critic for *generated* boards, so a hand-drawn plan gets `producible: false` every time (`pgm-studio-mapgen/reports/opus5-coldharbour-authoring.md`) |
 
 **Two more left by being done rather than withdrawn (2026-09-07).** `TS79` asked whether `SK18` could read a
@@ -375,7 +375,7 @@ answers cost is worth recording, because it is not what the board's shape sugges
 | `B144` — height against paint? | **delegated** | ruled below, on `TS23`'s precedent |
 | `B70` — which view on a card? | **the section, as it is** | the entry withdrawn: an author knows a house by name, and the one worth looking at is a click from a 3-D view |
 | `WE13` — is a catalogue a map? | **no** | and the catalogue itself was not wanted either, so it went rather than gaining an exemption (`FEATURES.md`) |
-| `A8` — where does `PlanCompiler` belong? | **not yet** | deferred, with the reason stated: the answer is not known, and it is the one thing the split turns on |
+| `A8` — where does `BoardCompiler` belong? | **not yet** | deferred, with the reason stated: the answer is not known, and it is the one thing the split turns on |
 
 `TODO.md`'s eighth — whether a building's two ceilings should be one number — came back the same way: they
 stay apart for now, deliberately.

@@ -8,7 +8,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Plan;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 
 using PgmStudio.Domain;
@@ -165,7 +165,7 @@ public sealed class PlanSvgEndpoint(PlanStore store) : EndpointWithoutRequest<Sv
     {
         var row = await store.GetByIdAsync(Route<long>("id"), ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = PlanModel.Parse(row.PlanJson);
+        var plan = BoardModel.Parse(row.PlanJson);
         if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
         await Send.OkAsync(new SvgDto(PlanBoardSvg.Render(plan)), ct);
     }
@@ -198,7 +198,7 @@ public sealed class PlanAsciiEndpoint(PlanStore store) : EndpointWithoutRequest
     {
         var row = await store.GetByIdAsync(Route<long>("id"), ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = PlanModel.Parse(row.PlanJson);
+        var plan = BoardModel.Parse(row.PlanJson);
         if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
 
         HttpContext.Response.ContentType = "text/plain; charset=utf-8";
@@ -222,7 +222,7 @@ public sealed class PlanPngEndpoint(PlanStore store) : EndpointWithoutRequest
     {
         var row = await store.GetByIdAsync(Route<long>("id"), ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = PlanModel.Parse(row.PlanJson);
+        var plan = BoardModel.Parse(row.PlanJson);
         if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
 
         var png = PlanBoardPng.Render(plan);

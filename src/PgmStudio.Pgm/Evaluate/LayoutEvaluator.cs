@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Evaluate;
 
@@ -22,7 +22,7 @@ public static class LayoutEvaluator
     [
         // hard terms — the acceptance gate
         new StructuralIntegrity(),
-        new LintRejectTerm(PlanRules.CornerContact),
+        new LintRejectTerm(BoardRules.CornerContact),
         new LintRejectTerm(LayoutRules.CorridorWidth),
         new GapHopBand(),
         new BandWoolClearance(),
@@ -84,7 +84,7 @@ public static class LayoutEvaluator
 
     /// <summary>Build the context and evaluate a plan. Soft terms score against <paramref name="envelopes"/>,
     /// defaulting to the checked-in <see cref="SeedEnvelopes.Default"/>.</summary>
-    public static Evaluation Evaluate(PlanModel plan, EvaluationProfile profile, SeedEnvelopes? envelopes = null) =>
+    public static Evaluation Evaluate(BoardModel plan, EvaluationProfile profile, SeedEnvelopes? envelopes = null) =>
         Evaluate(EvalContext.Build(plan, envelopes ?? SeedEnvelopes.Default), profile);
 
     /// <summary>The composer's acceptance gate: run the enabled hard terms in order and return the first

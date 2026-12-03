@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Api.Tests;
 
@@ -18,8 +18,8 @@ public sealed class PlanStoreEndpointsTests
     public async Task A_stored_row_is_listed_read_and_drawn()
     {
         await ApiTestFactory.ResetSchemaAsync();
-        var plan = new PlanModel { Meta = new PlanMeta { Name = "kept" } };
-        plan.Pieces.Add(new PlanPiece { Id = "ground", Role = "piece", Rect = new(0, 2, 4, 3) });
+        var plan = new BoardModel { Meta = new BoardMeta { Name = "kept" } };
+        plan.Pieces.Add(new BoardPiece { Id = "ground", Role = "piece", Rect = new(0, 2, 4, 3) });
         await ApiTestFactory.ExecuteAsync(
             "INSERT INTO plan (name, origin, plan_json, content_hash, seed, composer_version, created_at, updated_at) "
             + $"VALUES ('kept', 'generated', '{plan.ToJson().Replace("'", "''")}', '{new string('0', 64)}', 7, 'walled-5', NOW(), NOW())");

@@ -2,7 +2,7 @@ using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -25,7 +25,7 @@ public sealed class SketchBoardCheckTests
 
     private static (string Layout, MapIntent Intent) Compiled(params string[] extraShapes)
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanModel.Parse(Banded)!);
+        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Banded)!);
         var node = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(layout, SketchLayout.Json))!;
         var shapes = node["layers"]![0]!["layout"]!["shapes"]!.AsArray();
         foreach (var shape in extraShapes) shapes.Add(System.Text.Json.Nodes.JsonNode.Parse(shape));
@@ -58,7 +58,7 @@ public sealed class SketchBoardCheckTests
             .DoesNotContain(LayoutRules.TeamGapWidth);
     }
 
-    private static readonly string[] Routes = [LayoutRules.NoBuildRegion, PlanRules.WoolUnreachable, LayoutRules.SpawnOnWoolRoute];
+    private static readonly string[] Routes = [LayoutRules.NoBuildRegion, BoardRules.WoolUnreachable, LayoutRules.SpawnOnWoolRoute];
 
     [Test]
     public async Task The_compiled_board_has_a_build_area_and_every_wool_a_route()
@@ -77,7 +77,7 @@ public sealed class SketchBoardCheckTests
         var findings = SketchBoardCheck.Check(layout, intent with { Build = null }).ToList();
 
         await Assert.That(findings.Count(finding => finding.Rule == LayoutRules.NoBuildRegion)).IsEqualTo(1);
-        await Assert.That(findings.Count(finding => finding.Rule == PlanRules.WoolUnreachable)).IsEqualTo(2)
+        await Assert.That(findings.Count(finding => finding.Rule == BoardRules.WoolUnreachable)).IsEqualTo(2)
             .Because("each team's wool is cut off from the one other team");
         await Assert.That(findings.Any(finding => finding.Rule == LayoutRules.SpawnOnWoolRoute)).IsFalse()
             .Because("with no build area there is no front line to walk from");
@@ -105,7 +105,7 @@ public sealed class SketchBoardCheckTests
 
         await Assert.That(findings.Where(finding => finding.Rule == LayoutRules.SpawnOnWoolRoute).SelectMany(finding => finding.Subjects!))
             .IsEquivalentTo(new[] { behind });
-        await Assert.That(findings.Any(finding => finding.Rule == PlanRules.WoolUnreachable)).IsFalse()
+        await Assert.That(findings.Any(finding => finding.Rule == BoardRules.WoolUnreachable)).IsFalse()
             .Because("a spawn's room is ground a capturing team may cross");
     }
 

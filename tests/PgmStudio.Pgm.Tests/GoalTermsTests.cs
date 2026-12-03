@@ -1,6 +1,6 @@
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -13,7 +13,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class GoalTermsTests
 {
-    private static EvalContext Context(string json) => EvalContext.Build(PlanModel.Parse(json)!);
+    private static EvalContext Context(string json) => EvalContext.Build(BoardModel.Parse(json)!);
 
     // One lane down +z with the spawn at the back and a monument on it — the destroy topology from the
     // GoalDistances tests, with the monument's position the knob the two cases turn.

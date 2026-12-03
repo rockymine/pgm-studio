@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Tests;
 /// optional structure parameters take their defaults, and PGM's required name is derived rather than asked
 /// for. The box itself is not compiled here — it needs the terrain, so the world-export path resolves it.
 /// </summary>
-public sealed class PlanDestroyablesTests
+public sealed class BoardDestroyablesTests
 {
     // rot_180 → order 2, so one authored marker is two destroyables: red's and blue's.
     private const string Json = """
@@ -27,7 +27,7 @@ public sealed class PlanDestroyablesTests
         """;
 
     private static List<DestroyableIntent> Compile(string json) =>
-        PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Destroyables!;
+        BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Destroyables!;
 
     [Test]
     public async Task One_authored_marker_fans_to_one_destroyable_per_team()
@@ -84,7 +84,7 @@ public sealed class PlanDestroyablesTests
     {
         // Every CTW map is this case: the intent must look exactly as it did before destroyables existed.
         var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", "");
-        await Assert.That(PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Destroyables).IsNull();
+        await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Destroyables).IsNull();
     }
 
     [Test]
@@ -92,7 +92,7 @@ public sealed class PlanDestroyablesTests
     {
         var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""",
             """{ "piece": "bar-w", "at": [5, 5], "style": "pyramid" }""");
-        var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
         await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("pyramid"))).IsTrue();
     }
 
@@ -100,7 +100,7 @@ public sealed class PlanDestroyablesTests
     public async Task A_marker_outside_its_piece_is_an_error()
     {
         var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", """{ "piece": "bar-w", "at": [45, 45] }""");
-        var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
         await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("destroyable"))).IsTrue();
     }
 
@@ -141,7 +141,7 @@ public sealed class PlanDestroyablesTests
     public async Task A_marker_with_no_piece_is_not_a_dangling_reference()
     {
         var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", """{ "piece": "", "at": [15, -20] }""");
-        var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
         await Assert.That(findings.Any(f =>
             f.Severity == Severity.Refusal && f.Message.Contains("unknown piece"))).IsFalse();
     }
@@ -159,7 +159,7 @@ public sealed class PlanDestroyablesTests
               "placements": { "spawns": [ { "piece": "", "at": [5, 5], "facing": "front" } ] }
             }
             """;
-        var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
         await Assert.That(findings.Any(f =>
             f.Severity == Severity.Refusal && f.Message.Contains("spawn names piece"))).IsTrue();
     }
@@ -172,14 +172,14 @@ public sealed class PlanDestroyablesTests
         // OB14 — at four teams PGM treats every goal as shared, and what that plays like is undecided; at
         // one team there is nobody to break it. The editor hides the tool, but a hand-written plan can ask.
         var json = Json.Replace("\"symmetry\": \"rot_180\"", $"\"symmetry\": \"{mode}\"");
-        var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
         await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains(", not 2"))).IsTrue();
         await Assert.That(Geom.Symmetry.Order(mode)).IsEqualTo(order);
 
         // And it compiles to nothing rather than to `order` shared goals. The structure preview compiles
         // plans mid-edit without validating, so a fanned result here would draw the very design the error
         // forbids — switching an authored plan to rot_90 would silently show four destroyables.
-        await Assert.That(PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Destroyables).IsNull();
+        await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Destroyables).IsNull();
     }
 
     [Test]
@@ -188,7 +188,7 @@ public sealed class PlanDestroyablesTests
         foreach (var mode in new[] { "rot_180", "mirror_x", "mirror_z" })
         {
             var json = Json.Replace("\"symmetry\": \"rot_180\"", $"\"symmetry\": \"{mode}\"");
-            var findings = PlanValidator.Check(PlanModel.Parse(json)!);
+            var findings = BoardValidator.Check(BoardModel.Parse(json)!);
             await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("two-team")))
                 .IsFalse().Because($"{mode} is a two-team symmetry");
         }

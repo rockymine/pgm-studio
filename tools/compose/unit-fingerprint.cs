@@ -10,7 +10,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 // one preset per size band, plus a second count inside the wide ones — the envelope is derived the way a
 // compose derives it, so the land and the corridor are the band's rather than a number picked here

@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Evaluate;
@@ -16,13 +16,13 @@ namespace PgmStudio.Pgm.Evaluate;
 /// </summary>
 public sealed class EvalContext
 {
-    private readonly PlanModel? _plan;
+    private readonly BoardModel? _plan;
     private readonly ContactGraph? _contacts;
     private readonly Findings? _findings;
 
     /// <summary>The plan the board was read off. A context read off another ground has none, and a term that
     /// asks for one is not a term that ground answers.</summary>
-    public PlanModel Plan => _plan ?? throw NoPlan();
+    public BoardModel Plan => _plan ?? throw NoPlan();
     public ContactGraph Contacts => _contacts ?? throw NoPlan();
     public Findings Findings => _findings ?? throw NoPlan();
     public SeedEnvelopes Envelopes { get; }
@@ -61,7 +61,7 @@ public sealed class EvalContext
     public PlanFlow.Result Flow => _flow.Value;
 
     private EvalContext(
-        PlanModel? plan, ContactGraph? contacts, Findings? findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
+        BoardModel? plan, ContactGraph? contacts, Findings? findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
         int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
         Func<BoardStructure, MidBand?> mid, Func<PlanFlow.Result> flow)
     {
@@ -81,10 +81,10 @@ public sealed class EvalContext
 
     /// <summary>Build the context for a plan, deriving the contact graph and running the structural validator
     /// once. Pass the authored <paramref name="envelopes"/> for soft scoring; omit for a hard-only gate.</summary>
-    public static EvalContext Build(PlanModel plan, SeedEnvelopes? envelopes = null)
+    public static EvalContext Build(BoardModel plan, SeedEnvelopes? envelopes = null)
     {
         var contacts = ContactGraph.Build(plan);
-        var findings = PlanValidator.Check(plan);
+        var findings = BoardValidator.Check(plan);
         var placed = plan.Placements;
         return new EvalContext(plan, contacts, findings, envelopes ?? SeedEnvelopes.Empty,
             Symmetry.Order(plan.Globals.Symmetry),

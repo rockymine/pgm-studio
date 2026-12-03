@@ -6,7 +6,7 @@ using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
@@ -37,7 +37,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <param name="Note">What this source is, in a sentence — a pass, the notes it answers — kept on the change it
 /// lands as. At most 1,000 characters.</param>
 public sealed record MapSourceRequest(
-    PlanModel? Plan = null,
+    BoardModel? Plan = null,
     SketchLayout? Layout = null,
     MapIntent? Intent = null,
     Refinement? Refinement = null,

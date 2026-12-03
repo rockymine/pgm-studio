@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 using TUnit.Assertions.Enums;
 

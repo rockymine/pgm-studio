@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Tests;
 /// height comes from the attack side (the wall pair member farther from the nearest wool marker). All in block
 /// coordinates, fanned across the symmetry orbit.
 /// </summary>
-public sealed class PlanStructuresTests
+public sealed class BoardStructuresTests
 {
     // A wool room (surface 13) over a two-step lane (mid 11, far 9); a wall on the mid|far elevation seam; a
     // separate spawn island carrying iron (renews) and a loose iron marker on 'far' (does not).
@@ -35,7 +35,7 @@ public sealed class PlanStructuresTests
 
     private static StructureIntent Structures()
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(Json)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(Json)!);
         return intent.Structures!;
     }
 
@@ -75,7 +75,7 @@ public sealed class PlanStructuresTests
     [Test]
     public async Task A_narrow_seam_is_still_the_way_into_a_room_and_carries_its_entrance()
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(NarrowEntryJson)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(NarrowEntryJson)!);
         var s = intent.Structures!;
 
         // The seam is Narrow, not Land: 2 cells of shared edge against a corridor minimum above it. It is
@@ -95,7 +95,7 @@ public sealed class PlanStructuresTests
     [Test]
     public async Task A_room_whose_only_seam_is_narrow_still_has_an_entry_to_cut_a_door_from()
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(NarrowEntryJson)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(NarrowEntryJson)!);
 
         // A wool's doors are the ones the cage is cut with, one per entry segment, and none from a plan means
         // the room is unreachable: the validator refuses on it. A room whose only seam is narrow answering
@@ -109,7 +109,7 @@ public sealed class PlanStructuresTests
     [Test]
     public async Task Spawn_piece_iron_rides_the_spawn_and_loose_iron_stays_a_directive()
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(Json)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(Json)!);
         var s = intent.Structures!;
         // Iron on the spawn piece is absent from the directives — it rides the spawn intent and resolves
         // beside the room at export (WX8), fanned with its spawn to both teams.
@@ -138,11 +138,11 @@ public sealed class PlanStructuresTests
         }
         """;
         // The unplaceable marker is this plan's only directive, so the intent carries no structures at all.
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(plan)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(plan)!);
         await Assert.That(intent.Structures?.IronCubes ?? []).IsEmpty();
 
         // The same marker two blocks further in has room for its cube and stamps one.
-        var (_, seated) = PlanCompiler.Compile(PlanModel.Parse(plan.Replace("[0.5, 0.5]", "[2.5, 2.5]"))!);
+        var (_, seated) = BoardCompiler.Compile(BoardModel.Parse(plan.Replace("[0.5, 0.5]", "[2.5, 2.5]"))!);
         await Assert.That(seated.Structures!.IronCubes.Select(c => (c.MinX, c.MinZ))).Contains((1, 1));
     }
 

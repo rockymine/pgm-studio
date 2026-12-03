@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
@@ -8,12 +8,12 @@ namespace PgmStudio.Pgm.Evaluate.Terms;
 internal static class TermEvidence
 {
     /// <summary>The cell rect of a piece or zone by id, or null if neither exists.</summary>
-    public static CellRect? Locate(PlanModel plan, string id) =>
+    public static CellRect? Locate(BoardModel plan, string id) =>
         plan.Pieces.FirstOrDefault(p => p.Id == id)?.Rect
         ?? plan.Zones.FirstOrDefault(z => z.Id == id)?.Rect;
 
     /// <summary>One <c>offender</c> rect per subject that resolves to a piece/zone (unknown ids are skipped).</summary>
-    public static List<Evidence> OffenderRects(PlanModel plan, IEnumerable<string> ids)
+    public static List<Evidence> OffenderRects(BoardModel plan, IEnumerable<string> ids)
     {
         var evidence = new List<Evidence>();
         foreach (var id in ids)

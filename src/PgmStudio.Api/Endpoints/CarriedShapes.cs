@@ -9,7 +9,7 @@ using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
@@ -68,7 +68,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(CompiledPlanDto), nameof(CompiledPlanDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),
         new(typeof(MapSourceDto), nameof(MapSourceDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
         new(typeof(MapSourceDto), nameof(MapSourceDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),
-        new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Plan), CarriedForm.Whole, [typeof(PlanModel)]),
+        new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Plan), CarriedForm.Whole, [typeof(BoardModel)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Refinement), CarriedForm.Whole, [typeof(Refinement)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
         new(typeof(MapChangeDocumentsDto), nameof(MapChangeDocumentsDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),
@@ -86,8 +86,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(StatedName), nameof(StatedName.Library), CarriedForm.Whole, [typeof(string), typeof(long)]),
 
         // What a converter reads in more than one shape: a person by name or by record.
-        new(typeof(PlanMeta), nameof(PlanMeta.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
-        new(typeof(PlanMeta), nameof(PlanMeta.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
+        new(typeof(BoardMeta), nameof(BoardMeta.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
+        new(typeof(BoardMeta), nameof(BoardMeta.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 

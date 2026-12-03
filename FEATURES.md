@@ -6291,6 +6291,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   hands a board over with is `IslandAssignment`. A source stating a `plan` is refused naming the layout and the
   intent. The API tests that made maps through the import read the seed's layout and intent. The test schema's
   reset keeps its ledger on a server with `lower_case_table_names` set. `docs/tools/flow.md`. (`RP137`)
+- **The generator's board is named a board (`TG8`)** — `PlanModel` and its parts, `PlanCompiler`, `PlanValidator`
+  and `PlanRules` are `BoardModel`, `BoardCompiler`, `BoardValidator` and `BoardRules` in `PgmStudio.Pgm.Boards`
+  (rule ids kept), and the piece roles are `PieceRoles`; `docs/tools/plan.md` folds into `docs/tools/generator.md`,
+  *The board it composes*. The stored plans and their routes stay as history, untouched, and nothing the generator
+  makes changes. The `TN` prefix is no longer issued. `docs/tools/generator.md`. (`TG8`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

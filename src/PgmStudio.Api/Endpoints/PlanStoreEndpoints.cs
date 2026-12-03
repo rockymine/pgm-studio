@@ -5,7 +5,7 @@ using PgmStudio.Data.Compose;
 using PgmStudio.Data.Plan;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Api.Endpoints;
 

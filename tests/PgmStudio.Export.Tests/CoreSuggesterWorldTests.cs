@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Analysis.Suggest;
 
@@ -34,8 +34,8 @@ public sealed class CoreSuggesterWorldTests
 
     private static (List<CoreSuggestion> Found, MapIntent Resolved) Detect(string json)
     {
-        var plan = PlanModel.Parse(json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
 
         // The plan's world is small and bounded, so sampling it is cheaper than teaching VoxelWorld to enumerate.
@@ -121,7 +121,7 @@ public sealed class CoreSuggesterWorldTests
     public async Task A_plan_with_no_core_yields_no_proposal()
     {
         // The terrain, spawn platforms and structures a plan builds must not read as a sealed lava container.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
             {
               "plan": 2,
               "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
@@ -129,7 +129,7 @@ public sealed class CoreSuggesterWorldTests
               "placements": { "spawns": [ { "piece": "bar-w", "at": [10, 10], "facing": "front" } ] }
             }
             """)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
 
         var world = new Dictionary<(int X, int Y, int Z), int>();

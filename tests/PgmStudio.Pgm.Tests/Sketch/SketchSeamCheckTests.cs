@@ -1,7 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -28,7 +28,7 @@ public sealed class SketchSeamCheckTests
 
     private static (string Layout, MapIntent Intent) Compiled(params string[] shapes)
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanModel.Parse(Banded)!);
+        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Banded)!);
         var node = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(layout, SketchLayout.Json))!;
         foreach (var shape in shapes.Prepend(Quay))
             node["layers"]![0]!["layout"]!["shapes"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse(shape));
@@ -55,7 +55,7 @@ public sealed class SketchSeamCheckTests
     private static readonly HashSet<string> Seams =
     [
         LayoutRules.CorridorWidth, LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
-        LayoutRules.WaterLaneOverGround, PlanRules.WallOnWoolRoom, PlanRules.WallAtJunction,
+        LayoutRules.WaterLaneOverGround, BoardRules.WallOnWoolRoom, BoardRules.WallAtJunction,
         LayoutRules.ApproachWallEdgeLength, LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
         LayoutRules.SpawnExitStep, LayoutRules.WoolEntryStep, LayoutRules.WoolDoorGround,
     ];
@@ -63,7 +63,7 @@ public sealed class SketchSeamCheckTests
     [Test]
     public async Task The_compiled_board_breaks_the_seams_its_plan_breaks()
     {
-        var plan = PlanValidator.Check(PlanModel.Parse(Banded)!).Where(finding => Seams.Contains(finding.Rule));
+        var plan = BoardValidator.Check(BoardModel.Parse(Banded)!).Where(finding => Seams.Contains(finding.Rule));
 
         await Assert.That(Check(intent => intent).Select(finding => finding.Rule).Order())
             .IsEquivalentTo(plan.Select(finding => finding.Rule).Order())
@@ -114,7 +114,7 @@ public sealed class SketchSeamCheckTests
     [Test]
     public async Task A_wall_beside_a_wools_region_is_refused()
     {
-        var finding = Check(intent => WithWall(intent, -10, -15, 10, -15)).Single(finding => finding.Rule == PlanRules.WallOnWoolRoom);
+        var finding = Check(intent => WithWall(intent, -10, -15, 10, -15)).Single(finding => finding.Rule == BoardRules.WallOnWoolRoom);
 
         await Assert.That(finding.Severity).IsEqualTo(Severity.Refusal);
     }
@@ -124,7 +124,7 @@ public sealed class SketchSeamCheckTests
     {
         var rules = Check(intent => WithWall(intent, 40, -15, 40, 15)).Select(finding => finding.Rule).ToList();
 
-        await Assert.That(rules).DoesNotContain(PlanRules.WallAtJunction)
+        await Assert.That(rules).DoesNotContain(BoardRules.WallAtJunction)
             .Because("both ends stand out over the void, though the line is longer than the ground it crosses");
         await Assert.That(rules).DoesNotContain(LayoutRules.ApproachWallEdgeLength);
     }
@@ -134,7 +134,7 @@ public sealed class SketchSeamCheckTests
     {
         var findings = Check(intent => WithWall(intent, 40, -3, 40, 3));
 
-        await Assert.That(findings.Select(finding => finding.Rule)).Contains(PlanRules.WallAtJunction);
+        await Assert.That(findings.Select(finding => finding.Rule)).Contains(BoardRules.WallAtJunction);
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.ApproachWallEdgeLength).Message)
             .Contains("6 blocks across, less than 10 blocks");
     }

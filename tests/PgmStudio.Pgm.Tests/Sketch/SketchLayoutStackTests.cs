@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -62,12 +62,12 @@ public sealed class SketchLayoutStackTests
     [Test]
     public async Task A_compiled_plan_emits_one_ground_layer()
     {
-        var plan = PlanModel.Parse(
+        var plan = BoardModel.Parse(
             @"{""plan"":1,""globals"":{""symmetry"":""rot_180""}," +
             @"""pieces"":[{""id"":""lane"",""kind"":""lane"",""rect"":[0,0,8,8]}]," +
             @"""placements"":{""spawns"":[{""piece"":""lane"",""at"":[1,5],""facing"":""front""}]}}")!;
 
-        var stack = SketchLayout.Stack(PlanCompiler.Compile(plan).Layout);
+        var stack = SketchLayout.Stack(BoardCompiler.Compile(plan).Layout);
         await Assert.That(stack.Count).IsEqualTo(1);
         await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
         await Assert.That(stack[0].BaseY).IsEqualTo(0);

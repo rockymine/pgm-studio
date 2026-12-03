@@ -154,7 +154,7 @@ picking the key out of the body by hand.
 **And a field says what it is, not only what type it is.** The schema publishes the docstrings the records
 carry, and a field with no `<param>` reaches a caller as a name and a type — with the type's own prose doing
 the fields' work, which reads as documented while telling an author nothing about the one field they have to
-fill. `PlanPiece` was the worked case: its blurb explained `rect`, `surface` and `mirrors` and said nothing
+fill. `BoardPiece` was the worked case: its blurb explained `rect`, `surface` and `mirrors` and said nothing
 about `role`, the one field a caller must fill and the one whose allowed words it could not guess.
 
 **Both directions carry it now.** Every field a write route reads and every field a route answers says what

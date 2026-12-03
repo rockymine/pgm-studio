@@ -309,7 +309,7 @@ public sealed class SchemaCompletenessTests
     [Arguments("ControlPointIntent", "size", "7")]
     [Arguments("SketchSetup", "mirror_mode", "\"rot_180\"")]
     [Arguments("Finding", "severity", "\"refusal\"")]
-    [Arguments("PlanReference", "opacity", "0.5")]
+    [Arguments("BoardReference", "opacity", "0.5")]
     public async Task A_stated_default_is_published(string record, string field, string published)
     {
         var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");

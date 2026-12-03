@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Shapes;
@@ -40,7 +40,7 @@ public static class ShapeClassifier
 {
     /// <summary>Classify the compound the piece <paramref name="roomPieceId"/> caps in <paramref name="plan"/>
     /// (buffers excluded from the terrain).</summary>
-    public static (CompoundForm? Family, int Width) Classify(PlanModel plan, string roomPieceId)
+    public static (CompoundForm? Family, int Width) Classify(BoardModel plan, string roomPieceId)
     {
         var (filled, room) = CellSets(plan, roomPieceId);
         return room is null ? (null, 0) : Classify(filled, room);
@@ -100,7 +100,7 @@ public static class ShapeClassifier
 
     /// <summary>The open (room-free) read of the corridor the piece <paramref name="roomPieceId"/> caps in
     /// <paramref name="plan"/> (one team unit's terrain — the k=0 image).</summary>
-    public static (LaneRead Read, int Width) ClassifyOpen(PlanModel plan, string roomPieceId)
+    public static (LaneRead Read, int Width) ClassifyOpen(BoardModel plan, string roomPieceId)
     {
         var (filled, room) = CellSets(plan, roomPieceId);
         return room is null ? (LaneRead.None, 0) : ClassifyOpen(filled, room);
@@ -266,12 +266,12 @@ public static class ShapeClassifier
     };
 
     // filled terrain (buffers excluded) + the room piece's cells (null when the piece is absent).
-    private static (HashSet<(int, int)> Filled, HashSet<(int, int)>? Room) CellSets(PlanModel plan, string roomPieceId)
+    private static (HashSet<(int, int)> Filled, HashSet<(int, int)>? Room) CellSets(BoardModel plan, string roomPieceId)
     {
         var filled = new HashSet<(int, int)>();
         foreach (var p in plan.Pieces)
         {
-            if (p.Role == PlanRoles.Buffer) continue;
+            if (p.Role == PieceRoles.Buffer) continue;
             for (var x = p.Rect.X; x < p.Rect.X + p.Rect.Width; x++)
                 for (var z = p.Rect.Z; z < p.Rect.Z + p.Rect.Height; z++) filled.Add((x, z));
         }

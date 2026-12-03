@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Derive;
@@ -11,20 +11,20 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// leads to.</summary>
 public sealed class PlanFlowTests
 {
-    private static PlanPiece P(string id, int x, int z, int w, int h, string role = PlanRoles.Piece) =>
+    private static BoardPiece P(string id, int x, int z, int w, int h, string role = PieceRoles.Piece) =>
         new() { Id = id, Role = role, Rect = new CellRect(x, z, w, h) };
 
     // A lane from spawn to the enemy wool, with the two ends mirrored by rot_180. The spawn hangs off the
     // lane rather than sitting on the way to the room, because a route to a wool never crosses a spawn (SP1)
     // and a board whose only way in does is one no side can walk.
-    private static PlanModel Board(params PlanPiece[] extra)
+    private static BoardModel Board(params BoardPiece[] extra)
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
         plan.Pieces =
         [
-            P("spawn", -2, -14, 4, 3, PlanRoles.Spawn),
+            P("spawn", -2, -14, 4, 3, PieceRoles.Spawn),
             P("lane", -2, -11, 4, 11),
-            P("room", -6, -11, 4, 4, PlanRoles.WoolRoom),
+            P("room", -6, -11, 4, 4, PieceRoles.WoolRoom),
             .. extra,
         ];
         plan.Placements.Spawns = [new SpawnMarker { Piece = "spawn", At = [2, 1] }];
@@ -174,7 +174,7 @@ public sealed class PlanFlowTests
         // the same board with the room in front of the spawn instead of behind it
         var forward = Board();
         forward.Pieces = [.. forward.Pieces.Select(piece => piece.Id == "room"
-            ? P("room", -6, -6, 4, 4, PlanRoles.WoolRoom) : piece)];
+            ? P("room", -6, -6, 4, 4, PieceRoles.WoolRoom) : piece)];
         var ahead = PlanFlow.Read(forward).Legs.Single();
 
         await Assert.That(behind.Chase).IsGreaterThan(0);

@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests;
 /// The core placement's compile: the destroyable's fan with the casing's own knobs, the corpus defaults, and
 /// the float/leak pair that only means something together (DC2).
 /// </summary>
-public sealed class PlanCoresTests
+public sealed class BoardCoresTests
 {
     private const string Json = """
         {
@@ -27,10 +27,10 @@ public sealed class PlanCoresTests
     private const string Marker = """{ "piece": "bar-w", "at": [5, 5] }""";
 
     private static List<CoreIntent> Compile(string json) =>
-        PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Cores!;
+        BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores!;
 
     private static IReadOnlyList<Finding> Validate(string json) =>
-        PlanValidator.Check(PlanModel.Parse(json)!);
+        BoardValidator.Check(BoardModel.Parse(json)!);
 
     private static bool Errors(IReadOnlyList<Finding> f, string contains) =>
         f.Any(x => x.Severity == Severity.Refusal && x.Message.Contains(contains));
@@ -186,14 +186,14 @@ public sealed class PlanCoresTests
         // OB14, same as destroyables — and the preview compiles unvalidated, so it must not draw four.
         var json = Json.Replace("\"symmetry\": \"rot_180\"", "\"symmetry\": \"rot_90\"");
         await Assert.That(Errors(Validate(json), ", not 2")).IsTrue();
-        await Assert.That(PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Cores).IsNull();
+        await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores).IsNull();
     }
 
     [Test]
     public async Task A_plan_with_no_core_carries_none_rather_than_an_empty_list()
     {
         var json = Json.Replace(Marker, "");
-        await Assert.That(PlanCompiler.Compile(PlanModel.Parse(json)!).Intent.Cores).IsNull();
+        await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores).IsNull();
     }
 
     [Test]
@@ -204,7 +204,7 @@ public sealed class PlanCoresTests
     }
 
     // A core is the destroyable's absolute-addressing exception, proved separately here because the two
-    // markers resolve through independent loops in `PlanCompiler` and a fix to one does not imply the other.
+    // markers resolve through independent loops in `BoardCompiler` and a fix to one does not imply the other.
     // `d.Piece("")` returns null there, and the core must not be dropped from the compiled intent for it.
     [Test]
     public async Task A_core_with_no_piece_compiles_by_absolute_board_position()

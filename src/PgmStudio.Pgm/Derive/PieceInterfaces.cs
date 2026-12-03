@@ -1,6 +1,6 @@
 namespace PgmStudio.Pgm.Derive;
 
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// The per-interface read: what happens along a piece edge, aggregated so a rule or a lint can quantify over

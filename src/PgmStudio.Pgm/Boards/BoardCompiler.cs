@@ -4,16 +4,16 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
-/// Compiles a <see cref="PlanModel"/> one-way into the pair the downstream pipeline consumes: a
+/// Compiles a <see cref="BoardModel"/> one-way into the pair the downstream pipeline consumes: a
 /// <see cref="SketchLayout"/> (terrain — land-connected pieces unioned into rectilinear shapes, grouped into
 /// mirror islands) and a <see cref="MapIntent"/> (teams/spawns/wools/build fanned from the authored team-0
 /// unit by symmetry). Pure + deterministic: the same plan compiles to the same pair on the server and in the
-/// editor. The validator's errors are checked separately (see <see cref="PlanValidator"/>).
+/// editor. The validator's errors are checked separately (see <see cref="BoardValidator"/>).
 /// </summary>
-public static class PlanCompiler
+public static class BoardCompiler
 {
     // Team slot palette, in orbit order (2 teams → red/blue, 4 → red/blue/yellow/green).
     private static readonly (string Id, string Name, string Color)[] Palette =
@@ -24,11 +24,11 @@ public static class PlanCompiler
     /// instead, so pieces fuse only with the pieces it names alike and the shape takes that name as its anchor —
     /// how a composed board keeps its hub, its front line and each approach as shapes of their own. A piece it
     /// names nothing for fuses by its component as without it.</summary>
-    public static (SketchLayout Layout, MapIntent Intent) Compile(PlanModel plan, Func<string, string?>? shapeOf = null)
+    public static (SketchLayout Layout, MapIntent Intent) Compile(BoardModel plan, Func<string, string?>? shapeOf = null)
     {
         // Declare the plan's negative space before reading it, so a compound's enclosed void is a buffer piece
-        // whether or not the author drew one (PlanVoids). Idempotent, so compiling twice changes nothing.
-        var declared = PlanVoids.Declare(plan);
+        // whether or not the author drew one (BoardVoids). Idempotent, so compiling twice changes nothing.
+        var declared = BoardVoids.Declare(plan);
         var d = ContactGraph.Build(declared);
         var layout = BuildLayout(declared, d, shapeOf);
         var intent = BuildIntent(declared, d, layout);
@@ -63,7 +63,7 @@ public static class PlanCompiler
     private static string CutShapeId(string buffer, int ring) =>
         ring == 0 ? $"{buffer}-cut" : $"{buffer}-cut-{ring + 1}";
 
-    private static SketchLayout BuildLayout(PlanModel plan, ContactGraph d, Func<string, string?>? shapeOf)
+    private static SketchLayout BuildLayout(BoardModel plan, ContactGraph d, Func<string, string?>? shapeOf)
     {
         var shapes = new List<SketchShape>();
         var islandShapes = new List<(bool Mirrors, string ShapeId)>();
@@ -99,12 +99,12 @@ public static class PlanCompiler
             }
         }
 
-        // Buffers state the negative space (PlanVoids): each becomes a subtract shape, so the ground a compound
+        // Buffers state the negative space (BoardVoids): each becomes a subtract shape, so the ground a compound
         // encircles stays void instead of taking the fill its outline implies. A buffer never takes terrain
         // away from a piece — it is clipped to what no generating piece covers, which is what keeps it the
         // inert annotation it has always been where it overlaps one.
         var terrain = d.Pieces.Select(p => (p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
-        foreach (var buffer in plan.Pieces.Where(p => p.Role == PlanRoles.Buffer))
+        foreach (var buffer in plan.Pieces.Where(p => p.Role == PieceRoles.Buffer))
         {
             var rect = ContactGraph.ToBlock(buffer.Rect, d.Cell);
             var patch = 0;
@@ -172,7 +172,7 @@ public static class PlanCompiler
 
     // ── intent: teams/spawns/wools/build fanned from team 0 ─────────────────────────────────────────────
 
-    private static MapIntent BuildIntent(PlanModel plan, ContactGraph d, SketchLayout layout)
+    private static MapIntent BuildIntent(BoardModel plan, ContactGraph d, SketchLayout layout)
     {
         var order = d.Order;
         var teams = Palette.Take(Math.Max(1, order))
@@ -190,7 +190,7 @@ public static class PlanCompiler
                 var s = plan.Placements.Spawns[spawnIndex];
                 var piece = d.Piece(s.Piece);
                 if (piece is null) continue;
-                var (bx, bz) = PlanMarkers.Block(piece.Value.Rect, s.At);
+                var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, s.At);
                 var (fx, fz) = BoardFacing(d, piece.Value, SpawnFacings.Direction(s.Facing));
                 var doors = PieceDoors.ForSpawn(d, s.Piece, s.Facing);
                 var (px, pz) = d.FanPoint(bx, bz, k);
@@ -214,10 +214,10 @@ public static class PlanCompiler
                     House = FanFootprint(d, piece.Value.Rect, s.Footprint, k) is { } spawnHouse ? RoomHouse.Over(spawnHouse) : null,
                     // Iron on a spawn-role piece rides the spawn — it resolves beside the room (WX8/WX9);
                     // iron elsewhere keeps the legacy StructureIntent path below.
-                    Iron = piece.Value.Role == PlanRoles.Spawn
+                    Iron = piece.Value.Role == PieceRoles.Spawn
                         ? [.. plan.Placements.Iron.Where(ir => ir.Piece == s.Piece).Select(ir =>
                             {
-                                var (ix, iz) = PlanMarkers.Block(piece.Value.Rect, ir.At);
+                                var (ix, iz) = BoardMarkers.Block(piece.Value.Rect, ir.At);
                                 var (fanX, fanZ) = d.FanPoint(ix, iz, k);
                                 return new Pt(fanX, piece.Value.Surface, fanZ);
                             })]
@@ -229,7 +229,7 @@ public static class PlanCompiler
                     // the doors as they stand, so this is where the turn has to happen.
                     Doors = [.. FanDoors(d, doors, bx, bz, k).Select(StatedDoor.Centred)],
                 });
-                if (piece.Value.Role == PlanRoles.Spawn && k == 0)
+                if (piece.Value.Role == PieceRoles.Spawn && k == 0)
                     spawnRooms[spawns.Count - 1] = AuthoredRoom(piece.Value.Surface, doors);
             }
 
@@ -242,7 +242,7 @@ public static class PlanCompiler
                 var w = plan.Placements.Wools[i];
                 var piece = d.Piece(w.Piece);
                 if (piece is null) continue;
-                var (bx, bz) = PlanMarkers.Block(piece.Value.Rect, w.At);
+                var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, w.At);
                 var (px, pz) = d.FanPoint(bx, bz, k);
                 var color = !string.IsNullOrEmpty(w.Color) ? w.Color
                     : i == 0 ? teams[k].Color
@@ -250,7 +250,7 @@ public static class PlanCompiler
                 var room = d.FanRect(piece.Value.Rect, k);
                 // A wool-room ROLE piece opens a door at each entry interface (WX6); a wool on a plain piece
                 // states none, and a cage with no door takes one on the side its build finds the most ground.
-                var isRoomPiece = piece.Value.Role == PlanRoles.WoolRoom;
+                var isRoomPiece = piece.Value.Role == PieceRoles.WoolRoom;
                 wools.Add(new WoolIntent
                 {
                     Owner = teams[k].Id,
@@ -395,7 +395,7 @@ public static class PlanCompiler
     ///
     /// <para>Null where the plan asks for none, and where it asks for a count the orbit cannot build — which
     /// the plan gate names rather than this silently rounding to one it can.</para></summary>
-    private static List<ControlPointIntent>? ControlPoints(PlanModel plan, ContactGraph d, List<SpawnIntent> spawns)
+    private static List<ControlPointIntent>? ControlPoints(BoardModel plan, ContactGraph d, List<SpawnIntent> spawns)
     {
         if (plan.Placements.ControlPoints is not { } count) return null;
         if (spawns.FirstOrDefault() is not { } entry) return null;
@@ -432,7 +432,7 @@ public static class PlanCompiler
     // Directives are computed once on the authored team-0 unit, then fanned to every orbit image in absolute
     // block coordinates (the world-export path stamps them verbatim). Fanning is deduplicated so a
     // self-symmetric directive lands once.
-    private static StructureIntent BuildStructures(PlanModel plan, ContactGraph d)
+    private static StructureIntent BuildStructures(BoardModel plan, ContactGraph d)
     {
         var s = new StructureIntent();
 
@@ -448,13 +448,13 @@ public static class PlanCompiler
         {
             var a = d.Piece(seg.A)!.Value;
             var b = d.Piece(seg.B)!.Value;
-            var room = a.Role == PlanRoles.WoolRoom ? a : b;
+            var room = a.Role == PieceRoles.WoolRoom ? a : b;
             entranceSegments.Add((room.Rect, seg.X1, seg.Z1, seg.X2, seg.Z2));
         }
         foreach (var edge in d.FrontlineEdges)
         {
             var piece = d.Piece(edge.Piece);
-            if (piece?.Role == PlanRoles.WoolRoom)
+            if (piece?.Role == PieceRoles.WoolRoom)
                 entranceSegments.Add((piece.Value.Rect, edge.X1, edge.Z1, edge.X2, edge.Z2));
         }
         for (var entrance = 0; entrance < entranceSegments.Count; entrance++)
@@ -483,7 +483,7 @@ public static class PlanCompiler
         // spawn-role piece that carries a spawn marker is absent here on purpose: it rides that
         // SpawnIntent's Iron list and resolves beside the room (WX8).
         var framedSpawnPieces = plan.Placements.Spawns
-            .Select(s => s.Piece).Where(id => d.Piece(id)?.Role == PlanRoles.Spawn).ToHashSet();
+            .Select(s => s.Piece).Where(id => d.Piece(id)?.Role == PieceRoles.Spawn).ToHashSet();
         var ironSeen = new HashSet<(int, int)>();
         for (var ironIndex = 0; ironIndex < plan.Placements.Iron.Count; ironIndex++)
         {
@@ -491,8 +491,8 @@ public static class PlanCompiler
             if (framedSpawnPieces.Contains(ir.Piece)) continue;
             var piece = d.Piece(ir.Piece);
             if (piece is null) continue;
-            var (bx, bz) = PlanMarkers.Block(piece.Value.Rect, ir.At);
-            var renew = piece.Value.Role == PlanRoles.Spawn;
+            var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, ir.At);
+            var renew = piece.Value.Role == PieceRoles.Spawn;
             for (var k = 0; k < d.Order; k++)
             {
                 // The piece bounds the cube, exactly as it bounds one beside a spawn room (WX8): a marker
@@ -633,12 +633,12 @@ public static class PlanCompiler
     // no built world to read yet — never the goal's real Y, which WorldBuilder resolves later against
     // the terrain the modifiers actually left (Float is what measures that gap; see DestroyableIntent.Float).
     // Null when a named piece does not resolve — the validator has already reported the dangling reference.
-    private static (double X, double Z, int Surface)? ResolveGoalAnchor(PlanModel plan, ContactGraph d, string pieceId, double[] at)
+    private static (double X, double Z, int Surface)? ResolveGoalAnchor(BoardModel plan, ContactGraph d, string pieceId, double[] at)
     {
         if (string.IsNullOrEmpty(pieceId)) return (at[0], at[1], plan.Globals.Surface);
         var piece = d.Piece(pieceId);
         if (piece is null) return null;
-        var (x, z) = PlanMarkers.Block(piece.Value.Rect, at);
+        var (x, z) = BoardMarkers.Block(piece.Value.Rect, at);
         return (x, z, piece.Value.Surface);
     }
 
@@ -654,7 +654,7 @@ public static class PlanCompiler
     // placement states none, which leaves the shell to RoomFrames' own default (WX1).
     private static Rect? FanFootprint(ContactGraph d, BlockRect piece, double[]? footprint, int k)
     {
-        if (PlanMarkers.Footprint(piece, footprint) is not { } stated) return null;
+        if (BoardMarkers.Footprint(piece, footprint) is not { } stated) return null;
         var fanned = d.FanRect(stated, k);
         return new Rect(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
     }

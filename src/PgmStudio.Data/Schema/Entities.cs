@@ -751,7 +751,7 @@ public static class ArtifactKind
     // it lives outside the entity-replace codec. A draft map with this artifact but no
     // layer_parquet is a sketch-in-progress; "finish" rasterizes it into the geometry artifacts (S2e).
     public const string SketchLayoutJson = "sketch_layout_json";
-    // The plan a map was planned from (docs/tools/plan.md), kept as read-only history: the cell-grid
+    // The plan a map was planned from (docs/tools/generator.md), kept as read-only history: the cell-grid
     // layout + globals. Like the sketch layout it lives outside the entity-replace codec; the map's
     // plan_source_id links back to the generator `plan` candidate it was authored from.
     public const string PlanJson = "plan_json";

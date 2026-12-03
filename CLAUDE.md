@@ -117,7 +117,7 @@ document rather than what a reader is looking for.
 
 | Folder | Holds |
 |---|---|
-| `tools/` | one document per studio tool, end to end — `flow.md` first, then `plan`, `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input, which is why each carries its endpoints. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
+| `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input, which is why each carries its endpoints. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
 | `generator/` | the layout-generation track — eight files, no others (below). |
 | `world-export/` | what the export **writes** into a world: `terrain-painting`, `structures`, `decoration`, `tree-corpus`, `sketch-world-export`, `ideas`. |
 | `world-scan/` | what the studio **reads** out of a world — `read-backs.md` is every read of a built world, the pictures, their text twins and the numbers, over HTTP and at the CLI, and `answer-shapes.md` which of them a model can subtract from; beside it, what it reads out of a world it did *not* build: monument and objective suggestion, terrain ground truth and steepness, the block palette, the corpus studies behind them. |
@@ -417,7 +417,6 @@ id is where that obligation is written down.
 
 | prefix | the document it obliges |
 |---|---|
-| `TN` | `docs/tools/plan.md` — the plan tool. Its second letter, because `TP` is terrain-painting law |
 | `TS` | `docs/tools/sketch.md` |
 | `TC` | `docs/tools/configure.md` |
 | `TE` | `docs/tools/edit.md` |
@@ -440,7 +439,7 @@ prefix of the document it rewrites more, and the same-commit rule still fixes th
 
 **No longer issued, and never renamed on the entries that carry them**: `B` — backend/pipeline/internals, 70
 of the 114 open entries when this was written, which is the reason a prefix now names a document rather than
-a layer — and `N` (→ `TC`), `S` (→ `TS`), `CV` (→ `C`), `P`, `A`, `M`. An id is a handle: renaming one breaks
+a layer — and `N` (→ `TC`), `S` (→ `TS`), `CV` (→ `C`), `TN` (the plan tool, retired with the plan → `TG`), `P`, `A`, `M`. An id is a handle: renaming one breaks
 every commit that cites it, so old entries keep theirs and only new ids follow the table.
 
 ## Gameplay decisions have a human oracle — ask before filing one

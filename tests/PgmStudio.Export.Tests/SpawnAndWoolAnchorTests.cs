@@ -1,10 +1,10 @@
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// <b>Where a spawn and a wool actually end up.</b> <c>PlanCompiler</c> writes a Y onto both markers, and it
+/// <b>Where a spawn and a wool actually end up.</b> <c>BoardCompiler</c> writes a Y onto both markers, and it
 /// is the piece's plan-space <c>Surface</c> — the flat nominal ground, the number the relief solve then
 /// abandons. Read as the answer, that is a bug: it is the same mistake the build ceiling made.
 ///
@@ -22,7 +22,7 @@ public sealed class SpawnAndWoolAnchorTests
     // The two rooms sit apart on x, because mirror_z fans each piece across z=0: laid on the same x they
     // would land on each other's ground and the higher surface would decide both floors, which measures the
     // fixture rather than the rule.
-    private static PlanModel PlanAt(int spawnSurface, int woolSurface) => PlanModel.Parse($$"""
+    private static BoardModel PlanAt(int spawnSurface, int woolSurface) => BoardModel.Parse($$"""
         { "plan":2, "globals":{"symmetry":"mirror_z","surface":9,"cell":5},
           "pieces":[
             {"id":"spawn-a","role":"spawn","rect":[-8,-14,6,6],"surface":{{spawnSurface}}},
@@ -35,9 +35,9 @@ public sealed class SpawnAndWoolAnchorTests
           } }
         """)!;
 
-    private static (double Spawn, double Wool) Built(PlanModel plan, MapIntent? substitute = null)
+    private static (double Spawn, double Wool) Built(BoardModel plan, MapIntent? substitute = null)
     {
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var built = WorldBuilder.Build(layout.ToJson(), substitute ?? intent);
         return (built.ResolvedIntent.Spawns[0].Point.Y, built.ResolvedIntent.Wools![0].Spawn.Y);
     }
@@ -62,7 +62,7 @@ public sealed class SpawnAndWoolAnchorTests
     public async Task Neither_anchor_reads_the_nominal_height_the_compiler_carried()
     {
         var plan = PlanAt(spawnSurface: 30, woolSurface: 24);
-        var (_, honest) = PlanCompiler.Compile(plan);
+        var (_, honest) = BoardCompiler.Compile(plan);
 
         var lying = honest with
         {
@@ -87,7 +87,7 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task The_resolved_spawn_and_wool_keep_what_they_were_stated_with()
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanAt(spawnSurface: 12, woolSurface: 12));
+        var (layout, intent) = BoardCompiler.Compile(PlanAt(spawnSurface: 12, woolSurface: 12));
         var stated = PlayIds.Assign(intent);
         var built = WorldBuilder.Build(layout.ToJson(), stated);
 

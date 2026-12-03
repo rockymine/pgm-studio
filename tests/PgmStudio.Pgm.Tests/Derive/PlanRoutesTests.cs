@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Derive;
@@ -10,23 +10,23 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// must report one, and a ring must report the two sides of it.</summary>
 public sealed class PlanRoutesTests
 {
-    private static PlanPiece P(string id, int x, int z, int w, int h) =>
-        new() { Id = id, Role = PlanRoles.Piece, Rect = new CellRect(x, z, w, h) };
+    private static BoardPiece P(string id, int x, int z, int w, int h) =>
+        new() { Id = id, Role = PieceRoles.Piece, Rect = new CellRect(x, z, w, h) };
 
-    private static PlanModel Plan(params PlanPiece[] pieces)
+    private static BoardModel Plan(params BoardPiece[] pieces)
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
         plan.Pieces = [.. pieces];
         return plan;
     }
 
     // A ring about a 3x3 hole: two ways from the west arm to the east arm.
-    private static PlanModel Ring() => Plan(
+    private static BoardModel Ring() => Plan(
         P("north", -3, -3, 6, 1), P("south", -3, 2, 6, 1),
         P("west", -3, -2, 1, 4), P("east", 2, -2, 1, 4));
 
     // The same ring, plus a second one far away that this journey never goes near.
-    private static PlanModel TwoRings() => Plan(
+    private static BoardModel TwoRings() => Plan(
         P("north", -3, -3, 6, 1), P("south", -3, 2, 6, 1),
         P("west", -3, -2, 1, 4), P("east", 2, -2, 1, 4),
         P("far-n", 20, -3, 6, 1), P("far-s", 20, 2, 6, 1),

@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -9,11 +9,11 @@ namespace PgmStudio.Pgm.Tests;
 /// the authored facing, so it reflects and rotates correctly with the orbit. The doors are a separate
 /// question — <see cref="PieceDoorsTests"/> — and a facing that names no wall is exactly why.
 /// </summary>
-public sealed class PlanCompilerSpawnFacingTests
+public sealed class BoardCompilerSpawnFacingTests
 {
     private static double RedYaw(string json)
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(json)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(json)!);
         return intent.Spawns.Single(s => s.Team == "red").Yaw;
     }
 
@@ -139,7 +139,7 @@ public sealed class PlanCompilerSpawnFacingTests
     {
         // The exporter never re-derives a door from the yaw: a diagonal yaw names no wall, so the walls the
         // compiler cut are stated, in the order it cut them.
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(Plan("front"))!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(Plan("front"))!);
         await Assert.That(intent.Spawns.Single(s => s.Team == "red").Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "-x" });
     }
 
@@ -149,7 +149,7 @@ public sealed class PlanCompilerSpawnFacingTests
         // The mirror image of 'sp' sits west of its own board piece, so its own open wall is EAST — the
         // opposite compass direction from red's — proving the fix is stated in the piece's local frame and
         // fanned, not written as a fixed world direction.
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(Plan("front"))!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(Plan("front"))!);
         var blue = intent.Spawns.Single(s => s.Team == "blue");
         await Assert.That(blue.Yaw).IsEqualTo(270d);   // right/east — rot_180's image of red's west-facing door
     }

@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Tests;
 /// world, over the ground the rasterizer actually produced — <c>OB17</c> (objective placement) and
 /// <c>OB19</c> (a tree, boulder or building standing inside a goal's clearance) — each answering <b>409</b>
 /// from the one composer, with the rule id a caller can act on. Every scenario here is one the compile gate
-/// never sees: none of these maps was authored through a plan, so <c>PlanValidator</c> never runs over them —
+/// never sees: none of these maps was authored through a plan, so <c>BoardValidator</c> never runs over them —
 /// proving the export gate is the only place that catches a destroy goal authored straight into Sketch.
 /// <para>A kit/material mismatch — an obsidian goal against an iron pickaxe — is not refused: an iron pickaxe
 /// breaks obsidian, it just does not drop it, so the goal is winnable and merely slow; a test below asserts

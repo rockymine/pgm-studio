@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Vocabulary;
 
@@ -10,20 +10,20 @@ namespace PgmStudio.Pgm.Tests.Render;
 /// tests survive a legend or a ruler changing.</summary>
 public sealed class PlanBoardAsciiTests
 {
-    private static PlanModel Plan(params PlanPiece[] pieces)
+    private static BoardModel Plan(params BoardPiece[] pieces)
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
         plan.Pieces = [.. pieces];
         return plan;
     }
 
-    private static PlanPiece P(string id, int x, int z, int w, int h, string role = PlanRoles.Piece) =>
+    private static BoardPiece P(string id, int x, int z, int w, int h, string role = PieceRoles.Piece) =>
         new() { Id = id, Role = role, Rect = new CellRect(x, z, w, h) };
 
     [Test]
     public async Task An_empty_plan_says_so_rather_than_drawing_nothing()
     {
-        var text = PlanBoardAscii.Render(new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "none" } });
+        var text = PlanBoardAscii.Render(new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "none" } });
         await Assert.That(text).Contains("draws nothing");
     }
 
@@ -46,8 +46,8 @@ public sealed class PlanBoardAsciiTests
             P("west", -2, -1, 1, 2), P("east", 1, -1, 1, 2));
         plan.Zones =
         [
-            new PlanZone { Id = "cross", Rect = new CellRect(-2, 2, 4, 1) },
-            new PlanZone { Id = "lane", Rect = new CellRect(-2, 3, 4, 1), Kind = PlanZoneKinds.WaterLane },
+            new BoardZone { Id = "cross", Rect = new CellRect(-2, 2, 4, 1) },
+            new BoardZone { Id = "lane", Rect = new CellRect(-2, 3, 4, 1), Kind = BoardZoneKinds.WaterLane },
         ];
         var text = PlanBoardAscii.Render(plan);
         await Assert.That(text).Contains(PlanBoardAscii.BuildZone);

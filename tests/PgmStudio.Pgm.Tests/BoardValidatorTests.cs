@@ -1,6 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -12,18 +12,18 @@ namespace PgmStudio.Pgm.Tests;
 /// (no per-seam width lint); a bare corner between separate areas lints PC-C. Each rule is exercised firing and
 /// not firing on synthetic fixtures; the three seed plans must be error-free.
 /// </summary>
-public sealed class PlanValidatorTests
+public sealed class BoardValidatorTests
 {
-    private static PlanModel Plan(string json) => PlanModel.Parse(json)!;
-    private static bool Err(PlanModel p, string needle) =>
-        PlanValidator.Check(p).Any(f => f.Severity == Severity.Refusal && f.Message.Contains(needle));
+    private static BoardModel Plan(string json) => BoardModel.Parse(json)!;
+    private static bool Err(BoardModel p, string needle) =>
+        BoardValidator.Check(p).Any(f => f.Severity == Severity.Refusal && f.Message.Contains(needle));
 
     /// <summary>Whether a plan is refused by a named rule. Preferred over <see cref="Err"/> wherever the rule
     /// has an id: a message is prose and may be reworded, and an id is the thing a caller acts on.</summary>
-    private static bool Refused(PlanModel p, string rule) =>
-        PlanValidator.Check(p).Any(f => f.Refuses && f.Rule == rule);
-    private static bool Lint(PlanModel p, string rule) =>
-        PlanValidator.Check(p).Any(f => f.Severity == Severity.Complaint && f.Rule == rule);
+    private static bool Refused(BoardModel p, string rule) =>
+        BoardValidator.Check(p).Any(f => f.Refuses && f.Rule == rule);
+    private static bool Lint(BoardModel p, string rule) =>
+        BoardValidator.Check(p).Any(f => f.Severity == Severity.Complaint && f.Rule == rule);
 
     // ── errors ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -36,7 +36,7 @@ public sealed class PlanValidatorTests
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,9]}, {"id":"b","role":"lane","rect":[10,0,10,10]} ] }
         """);
-        await Assert.That(PlanValidator.Check(p).Any(f => f.Severity == Severity.Refusal)).IsFalse();
+        await Assert.That(BoardValidator.Check(p).Any(f => f.Severity == Severity.Refusal)).IsFalse();
         await Assert.That(Lint(p, "PC-S")).IsFalse();
     }
 
@@ -80,7 +80,7 @@ public sealed class PlanValidatorTests
         { "plan":2, "globals":{"cell":1,"surface":9},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]}, {"id":"b","role":"mid","rect":[5,5,10,10],"surface":13} ] }
         """);
-        await Assert.That(Refused(p, PlanRules.SurfaceClash)).IsTrue();
+        await Assert.That(Refused(p, BoardRules.SurfaceClash)).IsTrue();
     }
 
     [Test]
@@ -98,8 +98,8 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]},
                      {"id":"b","role":"mid","rect":[0,15,10,10],"mirrors":false} ] }
         """);
-        await Assert.That(Refused(mixed, PlanRules.MixedMirrors)).IsTrue();
-        await Assert.That(Refused(apart, PlanRules.MixedMirrors)).IsFalse();
+        await Assert.That(Refused(mixed, BoardRules.MixedMirrors)).IsTrue();
+        await Assert.That(Refused(apart, BoardRules.MixedMirrors)).IsFalse();
     }
 
     [Test]
@@ -123,8 +123,8 @@ public sealed class PlanValidatorTests
           "walls":[ {"a":"approach","b":"hub"} ] }
         """);
 
-        await Assert.That(Refused(onTheRoom, PlanRules.WallOnWoolRoom)).IsTrue();
-        await Assert.That(Refused(anApproachOut, PlanRules.WallOnWoolRoom)).IsFalse();
+        await Assert.That(Refused(onTheRoom, BoardRules.WallOnWoolRoom)).IsTrue();
+        await Assert.That(Refused(anApproachOut, BoardRules.WallOnWoolRoom)).IsFalse();
     }
 
     [Test]
@@ -146,8 +146,8 @@ public sealed class PlanValidatorTests
         var onTheNeck = Plan("""{ "plan":2, "globals":{"cell":5,"symmetry":"none"},""" + pieces
                              + """ "walls":[ {"a":"neck","b":"arm"} ] }""");
 
-        await Assert.That(Lint(atTheT, PlanRules.WallAtJunction)).IsTrue();
-        await Assert.That(Lint(onTheNeck, PlanRules.WallAtJunction)).IsFalse();
+        await Assert.That(Lint(atTheT, BoardRules.WallAtJunction)).IsTrue();
+        await Assert.That(Lint(onTheNeck, BoardRules.WallAtJunction)).IsFalse();
     }
 
     [Test]
@@ -158,7 +158,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]} ],
           "placements":{ "spawns":[ {"piece":"a","at":[20,0],"facing":"front"} ] } }
         """);
-        await Assert.That(Refused(p, PlanRules.PlacementOutside)).IsTrue();
+        await Assert.That(Refused(p, BoardRules.PlacementOutside)).IsTrue();
     }
 
     [Test]
@@ -169,7 +169,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]} ],
           "placements":{ "wools":[ {"piece":"ghost","at":[0,0]} ] } }
         """);
-        await Assert.That(Refused(p, PlanRules.UnknownPiece)).IsTrue();
+        await Assert.That(Refused(p, BoardRules.UnknownPiece)).IsTrue();
     }
 
     [Test]
@@ -183,7 +183,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"w","role":"wool-room","rect":[0,0,10,10]} ],
           "placements":{ "wools":[ {"piece":"w","at":[1,1],"color":"chartreuse"} ] } }
         """);
-        await Assert.That(Refused(named, PlanRules.UnknownColor)).IsTrue();
+        await Assert.That(Refused(named, BoardRules.UnknownColor)).IsTrue();
 
         // Both spellings PGM itself accepts pass: it simplifies case and underscores, and reads LIGHT_GRAY as
         // the SILVER the wire carries.
@@ -194,7 +194,7 @@ public sealed class PlanValidatorTests
               "pieces":[ {"id":"w","role":"wool-room","rect":[0,0,10,10]} ],
               "placements":{ "wools":[ {"piece":"w","at":[1,1],"color":"{{written}}"} ] } }
             """);
-            await Assert.That(Refused(spelled, PlanRules.UnknownColor)).IsFalse();
+            await Assert.That(Refused(spelled, BoardRules.UnknownColor)).IsFalse();
         }
 
         // Saying nothing is the documented way to have one picked, so it is never the refusal.
@@ -203,7 +203,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"w","role":"wool-room","rect":[0,0,10,10]} ],
           "placements":{ "wools":[ {"piece":"w","at":[1,1]} ] } }
         """);
-        await Assert.That(Refused(unstated, PlanRules.UnknownColor)).IsFalse();
+        await Assert.That(Refused(unstated, BoardRules.UnknownColor)).IsFalse();
     }
 
     [Test]
@@ -215,7 +215,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"s","role":"lane","rect":[1,4,2,2]}, {"id":"w","role":"wool-room","rect":[10,10,2,2]} ],
           "placements":{ "spawns":[ {"piece":"s","at":[5,5],"facing":"front"} ], "wools":[ {"piece":"w","at":[5,5]} ] } }
         """);
-        await Assert.That(Refused(p, PlanRules.WoolUnreachable)).IsTrue();
+        await Assert.That(Refused(p, BoardRules.WoolUnreachable)).IsTrue();
     }
 
     [Test]
@@ -251,7 +251,7 @@ public sealed class PlanValidatorTests
 
         await Assert.That(Refused(p, "SP1")).IsFalse().Because("no wool is refused for a zone nobody declared");
 
-        var said = PlanValidator.Check(p).Where(f => f.Rule == "SP11").ToList();
+        var said = BoardValidator.Check(p).Where(f => f.Rule == "SP11").ToList();
         await Assert.That(said.Count).IsEqualTo(1).Because("the missing zone is stated once, not per wool");
         await Assert.That(said[0].Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(said[0].Message).Contains("has no build region");
@@ -280,8 +280,8 @@ public sealed class PlanValidatorTests
     {
         foreach (var name in new[] { "base-2island", "base-2wool", "base-4team" })
         {
-            var plan = Plan(PlanTestSupport.ReadSeed($"{name}.plan.json"));
-            var errors = PlanValidator.Check(plan).Where(f => f.Severity == Severity.Refusal).ToList();
+            var plan = Plan(BoardTestSupport.ReadSeed($"{name}.plan.json"));
+            var errors = BoardValidator.Check(plan).Where(f => f.Severity == Severity.Refusal).ToList();
             await Assert.That(errors).IsEmpty();
         }
     }
@@ -293,8 +293,8 @@ public sealed class PlanValidatorTests
         // makes its deliberate thin contacts walkable land interfaces — so its thin/corner
         // contacts fold into components: no errors, no PC-S (retired), and no PC-C (the corners now sit inside
         // one land component and are suppressed).
-        var plan = Plan(PlanTestSupport.ReadSeed("four-team-towers-big.plan.json"));
-        var findings = PlanValidator.Check(plan);
+        var plan = Plan(BoardTestSupport.ReadSeed("four-team-towers-big.plan.json"));
+        var findings = BoardValidator.Check(plan);
         await Assert.That(findings.Any(f => f.Severity == Severity.Refusal)).IsFalse();
         await Assert.That(findings.Any(f => f.Rule == "PC-S")).IsFalse();
         await Assert.That(findings.Any(f => f.Rule == "PC-C")).IsFalse();
@@ -309,7 +309,7 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]}, {"id":"b","role":"mid","rect":[5,5,10,10],"surface":13} ],
           "zones":[ {"id":"z","rect":[0,20,8,20]} ] }
         """);
-        var all = PlanValidator.Check(p);
+        var all = BoardValidator.Check(p);
 
         var overlap = all.First(f => f.Severity == Severity.Refusal && f.Message.Contains("stand at surfaces"));
         await Assert.That(overlap.SubjectIds).Contains("a");
@@ -332,8 +332,8 @@ public sealed class PlanValidatorTests
                      {"id":"b","role":"piece","rect":[0,20,10,10],"surface":13},
                      {"id":"buffer","role":"buffer","rect":[0,0,10,30]} ] }
         """);
-        await Assert.That(Refused(p, PlanRules.SurfaceClash)).IsFalse();
-        await Assert.That(PlanValidator.Check(p).Any(f => f.Severity == Severity.Refusal)).IsFalse();
+        await Assert.That(Refused(p, BoardRules.SurfaceClash)).IsFalse();
+        await Assert.That(BoardValidator.Check(p).Any(f => f.Severity == Severity.Refusal)).IsFalse();
     }
 
     /// <summary><c>EL1</c> is asked of a seam, not of a piece: two pieces meeting at a step of two or more
@@ -510,8 +510,8 @@ public sealed class PlanValidatorTests
 
     // ── the piece-interface lints (SP8/SP9/ST8/ST9/BZ11/FR8/CT12) ───────────────────────────────────────
 
-    private static int LintCount(PlanModel p, string rule) =>
-        PlanValidator.Check(p).Count(f => f.Severity == Severity.Complaint && f.Rule == rule);
+    private static int LintCount(BoardModel p, string rule) =>
+        BoardValidator.Check(p).Count(f => f.Severity == Severity.Complaint && f.Rule == rule);
 
     [Test]
     public async Task A_wool_room_approach_stepping_two_fires_WL11_on_every_entry()
@@ -548,7 +548,7 @@ public sealed class PlanValidatorTests
                      {"id":"approach","role":"lane","rect":[0,0,10,10],"surface":14} ],
           "placements":{ "wools":[ {"piece":"room","at":[5,5]} ] } }
         """);
-        var finding = PlanValidator.Check(wall).Single(f => f.Rule == "WL11");
+        var finding = BoardValidator.Check(wall).Single(f => f.Rule == "WL11");
         await Assert.That(finding.Message).Contains("drops 5 blocks");
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
 
@@ -558,7 +558,7 @@ public sealed class PlanValidatorTests
                      {"id":"approach","role":"lane","rect":[0,0,10,10],"surface":9} ],
           "placements":{ "wools":[ {"piece":"room","at":[5,5]} ] } }
         """);
-        await Assert.That(PlanValidator.Check(pit).Single(f => f.Rule == "WL11").Message)
+        await Assert.That(BoardValidator.Check(pit).Single(f => f.Rule == "WL11").Message)
             .Contains("climbs 5 blocks");
     }
 
@@ -724,14 +724,14 @@ public sealed class PlanValidatorTests
           "pieces":[ {"id":"s","role":"spawn","rect":{{rect}}} ],
           "placements":{ "spawns":[ {"id":"red","piece":"s","at":{{at}},"facing":"front"} ] } }
         """);
-        var edit = PlanValidator.Check(plan).Single(f => f.Rule == "ST9").Edit;
+        var edit = BoardValidator.Check(plan).Single(f => f.Rule == "ST9").Edit;
 
         await Assert.That(edit!.Document).IsEqualTo(MapDocuments.Plan);
         await Assert.That(edit.Path).IsEqualTo("placements.spawns[red].footprint");
         await Assert.That(edit.Op).IsEqualTo(DocumentEdit.Set);
         plan.Placements.Spawns[0].Footprint = edit.Value.Deserialize<double[]>();
         await Assert.That(Lint(plan, "ST9")).IsFalse();
-        await Assert.That(PlanValidator.Check(plan).Any(f => f.Refuses)).IsFalse();
+        await Assert.That(BoardValidator.Check(plan).Any(f => f.Refuses)).IsFalse();
     }
 
     /// <summary>The <c>ST10</c> edit is the rect that clears it, in either orientation and at any cell, keeping
@@ -747,7 +747,7 @@ public sealed class PlanValidatorTests
         { "plan":2, "globals":{"cell":{{cell}}},
           "pieces":[ {"id":"w","role":"wool-room","rect":{{rect}}} ] }
         """);
-        var edit = PlanValidator.Check(plan).Single(f => f.Rule == "ST10").Edit;
+        var edit = BoardValidator.Check(plan).Single(f => f.Rule == "ST10").Edit;
 
         await Assert.That(edit!.Path).IsEqualTo("pieces[w].rect");
         var value = edit.Value.Deserialize<int[]>()!;
@@ -768,7 +768,7 @@ public sealed class PlanValidatorTests
           "placements":{ "wools":[ {"id":"lime","piece":"w","at":[10,35]} ] } }
         """);
 
-        await Assert.That(PlanValidator.Check(plan).Single(f => f.Rule == "ST10").Edit).IsNull();
+        await Assert.That(BoardValidator.Check(plan).Single(f => f.Rule == "ST10").Edit).IsNull();
     }
 
     [Test]
@@ -967,7 +967,7 @@ public sealed class PlanValidatorTests
     /// <summary>The author's shifted <c>rot_180</c> board: one 60×30-block piece and its image, and a zone
     /// across the middle. Every case below is that board with a different zone, which is what makes the five
     /// comparable — the fault is the zone's reach, not the pieces.</summary>
-    private static PlanModel Shifted(string pieces, string zone) => Plan($$"""
+    private static BoardModel Shifted(string pieces, string zone) => Plan($$"""
     { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
       "pieces":[ {"id":"piece","role":"piece","rect":[-9,-10,12,6]},
                  {"id":"spawn","role":"spawn","rect":[-9,-10,2,2]}{{pieces}} ],
@@ -1008,7 +1008,7 @@ public sealed class PlanValidatorTests
           "placements":{"spawns":[{"team":0,"piece":"spawn","at":[5,5]}]} }
         """);
 
-        var finding = PlanValidator.Check(leaking).Single(f => f.Rule == "BZ9");
+        var finding = BoardValidator.Check(leaking).Single(f => f.Rule == "BZ9");
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(finding.Message).Contains("60 blocks");
         await Assert.That(finding.Message).Contains("x -45..-15 and 15..45");

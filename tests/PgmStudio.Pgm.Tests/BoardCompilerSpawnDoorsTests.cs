@@ -1,5 +1,5 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -10,11 +10,11 @@ namespace PgmStudio.Pgm.Tests;
 /// the stamper reads these words as they stand. Which walls the authored unit earns is
 /// <see cref="PieceDoorsTests"/>'s question; this is what happens to them afterwards.
 /// </summary>
-public sealed class PlanCompilerSpawnDoorsTests
+public sealed class BoardCompilerSpawnDoorsTests
 {
     private static Dictionary<string, string[]> DoorsByTeam(string json)
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(json)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(json)!);
         return intent.Spawns.ToDictionary(s => s.Team, s => s.Doors.Select(door => door.Edge).ToArray(), StringComparer.Ordinal);
     }
 
@@ -56,7 +56,7 @@ public sealed class PlanCompilerSpawnDoorsTests
     [Test]
     public async Task No_teams_door_opens_away_from_the_middle()
     {
-        var (_, intent) = PlanCompiler.Compile(PlanModel.Parse(Quarters)!);
+        var (_, intent) = BoardCompiler.Compile(BoardModel.Parse(Quarters)!);
         foreach (var spawn in intent.Spawns)
         foreach (var word in spawn.Doors.Select(door => door.Edge))
         {

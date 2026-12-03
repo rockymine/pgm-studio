@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using static PgmStudio.Pgm.Render.PlanBoardScene;
 using static PgmStudio.Pgm.Render.PlanBoardPalette;
 using PgmStudio.Vocabulary;
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Render;
 /// orbit images, in the four inks of <see cref="PlanBoardPalette"/> (the base unit at full strength, the fanned
 /// images at half), zones drawn as dashed outlines, and the spawn/wool/iron markers placed at their fanned
 /// cells. It carries no legend: a page showing boards draws <see cref="PlanBoardPalette.Key"/> once beside them.
-/// Pure over a <see cref="PlanModel"/>, the geometry built once by <see cref="PlanBoardScene"/> and shared with
+/// Pure over a <see cref="BoardModel"/>, the geometry built once by <see cref="PlanBoardScene"/> and shared with
 /// <see cref="PlanBoardPng"/> so the two encodings of one plan can never disagree with each other. The SVG paints
 /// no ground of its own: the page frames it on <c>--board-bg</c>, and every ink reads its <c>--board-*</c> token,
 /// falling back to the paper values where the SVG is shown outside the app. Each piece carries a
@@ -24,7 +24,7 @@ public static class PlanBoardSvg
 {
     /// <summary><b>scale</b> is pixels per proxy cell.
     /// <para><b>pad</b> — Pixel margin around the board.</para></summary>
-    public static string Render(PlanModel plan, int scale = 9, int pad = 10)
+    public static string Render(BoardModel plan, int scale = 9, int pad = 10)
     {
         var scene = PlanBoardScene.Build(plan);
         if (scene is null)

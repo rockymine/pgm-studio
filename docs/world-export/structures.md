@@ -108,7 +108,7 @@ its image are images of each other under every mirror and rotation. A plan place
 `building` shape — `{id}-building` for the room, `{id}-building-2` on for the rest — where a drag of any one moves
 the whole house (`wing` on `PATCH …/intent/pieces/{id}`). An intent stating a room's `footprint` is refused by name.
 
-Two authoring facts frame the rules. The plan format is generic over scale: `PlanGlobals.Cell` is
+Two authoring facts frame the rules. The plan format is generic over scale: `BoardGlobals.Cell` is
 any blocks-per-cell value (default 5), so a room piece has no fixed block size and every minimum
 below is stated in blocks. And markers snap to the **half-cell lattice**:
 a whole piece-relative offset is a cell corner, a `.5` offset a cell centre — so a marker's block
@@ -121,7 +121,7 @@ rounding it away.
 - **WX1** *The footprint is stated, and its default keeps ground in front of the door.* A wool-room or spawn
   piece carries a shell whose footprint is the **room the plan states** — the placement's `footprint`, in
   blocks from the piece's minimum corner, which the editor writes when the piece is drawn
-  (docs/tools/plan.md). Where it states none the piece is
+  (docs/tools/generator.md, *The board it composes*). Where it states none the piece is
   inset by **one block** on every side — the ring of clean floor a piece promises — and by up to **five** on
   each side a door opens through, which is an iron cube plus the standing room it holds to the wall.
   A 20×20 spawn piece facing −z therefore opens as an **18×14** room with somewhere for its iron to stand,
@@ -154,7 +154,7 @@ rounding it away.
   right of someone inside looking out through the wall (`RoomEdges.Handed`) — never from the low coordinate,
   because a rotation of the board carries a hand onto the same hand of the image and a coordinate onto the far
   end of it. A mirror turns a left hand into a right one, so the reflection travels with the room: whoever
-  fans the orbit — `PlanCompiler`, and `SymmetryExpander` for an intent that states one unit — asks
+  fans the orbit — `BoardCompiler`, and `SymmetryExpander` for an intent that states one unit — asks
   `Symmetry.Reflects(mode, image)` and records the answer on the spawn or wool (`reflected` on the intent), and
   `WorldBuilder.SpawnRoom`/`WoolFrame` carry it onto the frame (`RoomFrame.Reflected`). A reflected frame is
   laid out from the other hand — `RoomEdges.Handed(reflected, …)` — so the spare block, the narrowed door, the

@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Derive;
@@ -11,15 +11,15 @@ namespace PgmStudio.Pgm.Tests.Derive;
 public sealed class PlanNavTests
 {
     // A ring of four pieces about a 2×2 hole, plus a build zone hanging off one side, mirrored by rot_180.
-    private static PlanModel Ring()
+    private static BoardModel Ring()
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
         plan.Pieces =
         [
-            new PlanPiece { Id = "north", Role = PlanRoles.Piece, Rect = new CellRect(-2, -4, 4, 1) },
-            new PlanPiece { Id = "south", Role = PlanRoles.Piece, Rect = new CellRect(-2, -1, 4, 1) },
-            new PlanPiece { Id = "west",  Role = PlanRoles.Piece, Rect = new CellRect(-2, -3, 1, 2) },
-            new PlanPiece { Id = "east",  Role = PlanRoles.Piece, Rect = new CellRect(1, -3, 1, 2) },
+            new BoardPiece { Id = "north", Role = PieceRoles.Piece, Rect = new CellRect(-2, -4, 4, 1) },
+            new BoardPiece { Id = "south", Role = PieceRoles.Piece, Rect = new CellRect(-2, -1, 4, 1) },
+            new BoardPiece { Id = "west",  Role = PieceRoles.Piece, Rect = new CellRect(-2, -3, 1, 2) },
+            new BoardPiece { Id = "east",  Role = PieceRoles.Piece, Rect = new CellRect(1, -3, 1, 2) },
         ];
         return plan;
     }
@@ -48,15 +48,15 @@ public sealed class PlanNavTests
     }
 
     // Two islands with a three-cell gap and something spanning it. Unfanned, so the counts are the rects.
-    private static PlanModel Strait(string? zoneKind)
+    private static BoardModel Strait(string? zoneKind)
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "none", Surface = 9 } };
         plan.Pieces =
         [
-            new PlanPiece { Id = "left",  Role = PlanRoles.Piece, Rect = new CellRect(-4, 0, 2, 1) },
-            new PlanPiece { Id = "right", Role = PlanRoles.Piece, Rect = new CellRect(1, 0, 2, 1) },
+            new BoardPiece { Id = "left",  Role = PieceRoles.Piece, Rect = new CellRect(-4, 0, 2, 1) },
+            new BoardPiece { Id = "right", Role = PieceRoles.Piece, Rect = new CellRect(1, 0, 2, 1) },
         ];
-        plan.Zones = [new PlanZone { Id = "cross", Rect = new CellRect(-2, 0, 3, 1), Kind = zoneKind }];
+        plan.Zones = [new BoardZone { Id = "cross", Rect = new CellRect(-2, 0, 3, 1), Kind = zoneKind }];
         return plan;
     }
 
@@ -72,7 +72,7 @@ public sealed class PlanNavTests
     [Test]
     public async Task A_water_lane_does_not_bridge_it_unless_asked()
     {
-        var plan = Strait(PlanZoneKinds.WaterLane);
+        var plan = Strait(BoardZoneKinds.WaterLane);
         var nav = PlanNav.Of(plan);
         await Assert.That(nav.Bridge).IsEmpty().Because("a lane opens late, so no early journey walks it");
         await Assert.That(nav.Lane.Count).IsEqualTo(3).Because("it is still drawn");
@@ -115,7 +115,7 @@ public sealed class PlanNavTests
         var names = nav.Ground.Select(c => nav.PieceAt[c]).Distinct().ToList();
         await Assert.That(names).Contains("north");
         await Assert.That(names).Contains("north#1").Because("the orbit image carries its own name");
-        await Assert.That(nav.RoleOf["north"]).IsEqualTo(PlanRoles.Piece);
+        await Assert.That(nav.RoleOf["north"]).IsEqualTo(PieceRoles.Piece);
     }
 
     [Test]
@@ -153,7 +153,7 @@ public sealed class PlanNavTests
     [Test]
     public async Task An_empty_plan_reads_as_nothing_rather_than_throwing()
     {
-        var nav = PlanNav.Of(new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "rot_180" } });
+        var nav = PlanNav.Of(new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "rot_180" } });
         await Assert.That(nav.Navigable).IsEmpty();
         await Assert.That(nav.Holes).IsEmpty();
         await Assert.That(nav.Waypoints()).IsEmpty();
@@ -162,14 +162,14 @@ public sealed class PlanNavTests
     // ── whose ground it is ──────────────────────────────────────────────────────────────────────────────
     // A lane running west to east: each team spawns at its own end and defends the room at the other, which
     // rot_180 gives the mirror of. Everything is one row, so a barred room is a wall across the only way.
-    private static PlanModel Lane()
+    private static BoardModel Lane()
     {
-        var plan = new PlanModel { Globals = new PlanGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
+        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
         plan.Pieces =
         [
-            new PlanPiece { Id = "home",  Role = PlanRoles.Spawn,    Rect = new CellRect(-6, -1, 2, 1) },
-            new PlanPiece { Id = "road",  Role = PlanRoles.Piece,    Rect = new CellRect(-4, -1, 6, 1) },
-            new PlanPiece { Id = "vault", Role = PlanRoles.WoolRoom, Rect = new CellRect(-8, -1, 2, 1) },
+            new BoardPiece { Id = "home",  Role = PieceRoles.Spawn,    Rect = new CellRect(-6, -1, 2, 1) },
+            new BoardPiece { Id = "road",  Role = PieceRoles.Piece,    Rect = new CellRect(-4, -1, 6, 1) },
+            new BoardPiece { Id = "vault", Role = PieceRoles.WoolRoom, Rect = new CellRect(-8, -1, 2, 1) },
         ];
         return plan;   // the rule reads the pieces' roles, so no placement is needed to state it
 

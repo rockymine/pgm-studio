@@ -2,17 +2,17 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
 
 /// <summary>Everything one compose attempt produced, kept apart so tests can gate each step separately.</summary>
 public sealed record ComposedStages(
-    ComposeEnvelope Envelope, TeamUnit Unit, CrossingDesign Crossing, MidResult Mid, PlanModel Plan);
+    ComposeEnvelope Envelope, TeamUnit Unit, CrossingDesign Crossing, MidResult Mid, BoardModel Plan);
 
 /// <summary>
-/// Composes a full <see cref="PlanModel"/> from nothing but a player count and team shape, through the
+/// Composes a full <see cref="BoardModel"/> from nothing but a player count and team shape, through the
 /// partition-first box pipeline: derive the board envelope (<see cref="Envelope"/>), fix the crossing
 /// arithmetic (<see cref="MidCarver.Crossing"/>), allocate the team unit's box layout under the front
 /// guard (<see cref="TeamUnitAllocator"/>), fill it hub-first into labeled pieces + rooms
@@ -44,7 +44,7 @@ public static class Composer
     /// of slack against a cap of four, which is why nothing resamples against it.</para></summary>
     internal const int FrontSlackCapCells = 4;
 
-    public static PlanModel Compose(ComposeRequest request, IComposeRejectSink? rejects = null) =>
+    public static BoardModel Compose(ComposeRequest request, IComposeRejectSink? rejects = null) =>
         ComposeStages(request, rejects).Plan;
 
     public static ComposedStages ComposeStages(ComposeRequest request, IComposeRejectSink? rejects = null)
@@ -167,34 +167,34 @@ public static class Composer
 
     private static string Name(int playersPerTeam, int teams, ulong seed) => $"Composed p{playersPerTeam} t{teams} #{seed}";
 
-    internal static PlanModel Assemble(
+    internal static BoardModel Assemble(
         ComposeRequest request, ComposeEnvelope envelope, TeamUnit unit, MidResult mid,
         IReadOnlyList<ComposedWall> walls)
     {
-        var plan = new PlanModel
+        var plan = new BoardModel
         {
-            Globals = new PlanGlobals
+            Globals = new BoardGlobals
             {
                 Cell = envelope.Cell,
                 Symmetry = envelope.Symmetry,
                 Surface = envelope.Surface,
             },
         };
-        plan.Meta = new PlanMeta { Name = Name(request.PlayersPerTeam, request.Teams, request.Seed) };
+        plan.Meta = new BoardMeta { Name = Name(request.PlayersPerTeam, request.Teams, request.Seed) };
         plan.Globals.MaxPlayers = request.PlayersPerTeam;
 
         foreach (var piece in unit.Pieces)
-            plan.Pieces.Add(new PlanPiece { Id = piece.Id, Role = piece.Role, Rect = piece.Rect });
+            plan.Pieces.Add(new BoardPiece { Id = piece.Id, Role = piece.Role, Rect = piece.Rect });
         foreach (var stone in mid.Stones)
-            plan.Pieces.Add(new PlanPiece
+            plan.Pieces.Add(new BoardPiece
             {
                 Id = stone.Id,
-                Role = PlanRoles.Piece,
+                Role = PieceRoles.Piece,
                 Rect = stone.Rect,
                 Surface = stone.Surface == envelope.Surface ? null : stone.Surface,
             });
 
-        plan.Zones.Add(new PlanZone { Id = "mid-band", Rect = mid.BandRect });
+        plan.Zones.Add(new BoardZone { Id = "mid-band", Rect = mid.BandRect });
 
         plan.Placements.Spawns.Add(new SpawnMarker
         {
@@ -207,7 +207,7 @@ public static class Composer
                 Piece = wool.Piece, At = MarkerOffset(wool, plan.Globals.Cell),
             });
         foreach (var wall in walls)
-            plan.Walls.Add(new PlanWall { A = wall.Outer, B = wall.Inner });
+            plan.Walls.Add(new BoardWall { A = wall.Outer, B = wall.Inner });
 
         return plan;
     }

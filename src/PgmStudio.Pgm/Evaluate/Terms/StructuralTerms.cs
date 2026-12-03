@@ -1,12 +1,12 @@
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
 /// <summary>Structural well-formedness: any refusal the validator reports
 /// (different-surface overlap, a placement outside its piece, a wall off a real seam, a wool unreachable or
-/// only reachable through a spawn — SP1). These are the parse/topology errors <see cref="PlanValidator"/> owns;
+/// only reachable through a spawn — SP1). These are the parse/topology errors <see cref="BoardValidator"/> owns;
 /// this term surfaces them so the same gate that scores layout rules also blocks a plan that does not compile.
 ///
 /// <para><b>It has two readings, and they answer different questions.</b> <see cref="Measure"/> is the score:
@@ -49,10 +49,10 @@ public sealed class StructuralIntegrity : ILayoutTerm
     }
 }
 
-/// <summary>A hard reject on the presence of a specific <see cref="PlanValidator"/> lint finding: the composer
+/// <summary>A hard reject on the presence of a specific <see cref="BoardValidator"/> lint finding: the composer
 /// resamples rather than emit a plan carrying it. One instance per rejected rule id (the composer gate rejects
 /// on <c>WL2</c>, <c>PC-C</c>, <c>G2</c> — the geometric constructions almost always satisfy them, but a
-/// resample beats emitting a lint). The lint computation stays in <see cref="PlanValidator"/>; this term only
+/// resample beats emitting a lint). The lint computation stays in <see cref="BoardValidator"/>; this term only
 /// reads the finding it produced.</summary>
 public sealed class LintRejectTerm(string ruleId) : ILayoutTerm
 {

@@ -4,7 +4,7 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Views;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Painting;

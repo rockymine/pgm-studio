@@ -9,7 +9,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -733,7 +733,7 @@ public static class MapExportComposer
     private static string GoalName(string name, string owner) => name.Length > 0 ? name : owner;
 
     // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; BlockRect's max is
-    // exclusive (the same conversion PlanValidator's compile-time reading makes).
+    // exclusive (the same conversion BoardValidator's compile-time reading makes).
     private static BlockRect Rect(BlockBox box) => new(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
 
 }

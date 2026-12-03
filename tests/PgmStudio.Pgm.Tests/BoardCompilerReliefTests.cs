@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests;
@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests;
 /// annotation carries no ShapeIds membership of its own (it is kept out of the terrain-ring lists that assume
 /// one).
 /// </summary>
-public sealed class PlanCompilerReliefTests
+public sealed class BoardCompilerReliefTests
 {
     // A spawn piece abutting a large plain piece at the same surface, so the two fuse into one terrain shape
     // big enough for a modifier to move. rot_180 about the origin, so the whole authored half sits at positive
@@ -30,7 +30,7 @@ public sealed class PlanCompilerReliefTests
     /// intent.</summary>
     private static SketchLayout Compile()
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanModel.Parse(Json)!);
+        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Json)!);
         return SketchLayout.Parse(RoomShapes.Project(layout.ToJson(), intent))!;
     }
 

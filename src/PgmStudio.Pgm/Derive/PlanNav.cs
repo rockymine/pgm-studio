@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Vocabulary;
 
@@ -137,7 +137,7 @@ public sealed class PlanNav
 
     /// <summary><b>lanesNavigable</b> is whether a water lane counts as a crossing. Off by default: a lane opens
     /// partway through a match, so a route walked through one is not a route the opening is played on.</summary>
-    public static PlanNav Of(PlanModel plan, bool lanesNavigable = false)
+    public static PlanNav Of(BoardModel plan, bool lanesNavigable = false)
     {
         var scene = PlanBoardScene.Build(plan);
         var ground = new HashSet<(int X, int Z)>();
@@ -206,8 +206,8 @@ public sealed class PlanNav
         var pieceAt = board.Filled.ToDictionary(entry => entry.Key,
             entry => entry.Value.K == 0 ? entry.Value.Owner : $"{entry.Value.Owner}#{entry.Value.K}");
         var roleOf = board.Filled.Values.Select(value => value.Owner).Distinct().ToDictionary(owner => owner,
-            owner => board.SpawnOwners.Contains(owner) ? PlanRoles.Spawn
-                : board.WoolOwners.Contains(owner) ? PlanRoles.WoolRoom : PlanRoles.Piece);
+            owner => board.SpawnOwners.Contains(owner) ? PieceRoles.Spawn
+                : board.WoolOwners.Contains(owner) ? PieceRoles.WoolRoom : PieceRoles.Piece);
         var surfaceAt = ground.Concat(bridge).ToDictionary(cell => cell, _ => 0);
         var navigable = new HashSet<(int X, int Z)>(ground);
         navigable.UnionWith(bridge);

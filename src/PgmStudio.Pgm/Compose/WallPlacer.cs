@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -26,7 +26,7 @@ public static class WallPlacer
     /// <summary>The shortest straight lane, in cells on a <paramref name="cell"/>-block grid, that seats a wall
     /// between its hub end and its room: <c>ST8</c>'s nearest standoff behind the wall and one cell of lane in
     /// front of it, so the wall stands off the hub's side rather than at the junction.</summary>
-    public static int LaneCells(int cell) => (PlanValidator.WallStandoffMinBlocks + cell - 1) / cell + 1;
+    public static int LaneCells(int cell) => (BoardValidator.WallStandoffMinBlocks + cell - 1) / cell + 1;
 
     /// <summary>The unit with every seated wall's lane cut in two, and the walls.</summary>
     public static (TeamUnit Unit, IReadOnlyList<ComposedWall> Walls) Place(TeamUnit unit, int cell)
@@ -79,7 +79,7 @@ public static class WallPlacer
             fromRoom.TryGetValue(c, out var r) && fromFront.TryGetValue(c, out var f) && r + f == shortest;
 
         var region = pieces.Where(p => p.Box.Id == box.Id).ToList();
-        var approach = region.Where(p => p.Role != PlanRoles.WoolRoom).ToList();
+        var approach = region.Where(p => p.Role != PieceRoles.WoolRoom).ToList();
         var candidates = Qualifying(approach, owner, fromRoom, cell).ToList();
 
         if (Encloses(region))
@@ -112,17 +112,17 @@ public static class WallPlacer
         foreach (var (seam, cut) in Candidates(approach))
         {
             var mouth = (seam.Hi - seam.Lo) * cell;
-            if (mouth < PlanValidator.WallMouthMinBlocks || mouth > PlanValidator.WallMouthMaxBlocks) continue;
+            if (mouth < BoardValidator.WallMouthMinBlocks || mouth > BoardValidator.WallMouthMaxBlocks) continue;
             if (seam.Ends().Any(owner.ContainsKey)) continue;                      // ground past an end: rounded
             var faces = seam.Faces().ToList();
             if (faces.Any(f => !owner.ContainsKey(f.Before) || !owner.ContainsKey(f.After))) continue;
-            if (faces.Any(f => owner[f.Before].Role == PlanRoles.WoolRoom || owner[f.After].Role == PlanRoles.WoolRoom)) continue;
+            if (faces.Any(f => owner[f.Before].Role == PieceRoles.WoolRoom || owner[f.After].Role == PieceRoles.WoolRoom)) continue;
             // one piece each side, so the wall the plan names spans the whole seam
             if (faces.Select(f => owner[f.Before].Id).Distinct().Count() > 1
                 || faces.Select(f => owner[f.After].Id).Distinct().Count() > 1) continue;
             if (faces.Any(f => !fromRoom.ContainsKey(f.Before) || !fromRoom.ContainsKey(f.After))) continue;
             var standoff = faces.Min(f => Math.Min(fromRoom[f.Before], fromRoom[f.After])) * cell;
-            if (standoff < PlanValidator.WallStandoffMinBlocks) continue;         // against the room's door
+            if (standoff < BoardValidator.WallStandoffMinBlocks) continue;         // against the room's door
             yield return new Candidate(seam, cut, standoff);
         }
     }
@@ -216,7 +216,7 @@ public static class WallPlacer
     /// attack crosses, the entrance the defence holds.</summary>
     private static int Rank(int standoff)
     {
-        const int lo = PlanValidator.WallStandoffMinBlocks, hi = PlanValidator.WallStandoffMaxBlocks;
+        const int lo = BoardValidator.WallStandoffMinBlocks, hi = BoardValidator.WallStandoffMaxBlocks;
         return standoff <= hi ? Math.Abs(standoff - (lo + hi) / 2) : standoff - hi + (hi - lo);
     }
 

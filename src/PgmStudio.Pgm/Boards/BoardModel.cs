@@ -3,7 +3,7 @@ using System.Text.Json;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// The plan wire model (<c>*.plan.json</c>) — a mini-layout scale proxy: globals + a single team unit
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Plan;
 /// <see cref="Sketch.SketchLayout"/> and a <see cref="Authoring.MapIntent"/>. camelCase by default (Web
 /// options); reserved-word and snake-cased fields carry an explicit name.
 /// </summary>
-public sealed class PlanModel
+public sealed class BoardModel
 {
     /// <summary>The document's own shape version. <see cref="CurrentVersion"/> is what this build reads;
     /// anything else is refused rather than guessed at, because the units a number is in are not visible in
@@ -24,31 +24,31 @@ public sealed class PlanModel
     public const int CurrentVersion = 2;
 
     /// <summary>What the plan is called and any note beside it, or absent for an unnamed one.</summary>
-    [JsonPropertyName("meta")]       public PlanMeta? Meta { get; set; }
+    [JsonPropertyName("meta")]       public BoardMeta? Meta { get; set; }
 
     /// <summary>The board-wide parameters every piece is measured against: the cell scale, the symmetry the
     /// unit is fanned by, the player count and the base surface height.</summary>
-    [JsonPropertyName("globals")]    public PlanGlobals Globals { get; set; } = new();
+    [JsonPropertyName("globals")]    public BoardGlobals Globals { get; set; } = new();
 
     /// <summary>The team-0 unit's rectangles — the ground the board is made of. Symmetry fans the rest, so
     /// only one team's are authored.</summary>
-    [JsonPropertyName("pieces")]     public List<PlanPiece> Pieces { get; set; } = [];
+    [JsonPropertyName("pieces")]     public List<BoardPiece> Pieces { get; set; } = [];
 
     /// <summary>The rects over the void where players may bridge, build zones and water lanes alike.</summary>
-    [JsonPropertyName("zones")]      public List<PlanZone> Zones { get; set; } = [];
+    [JsonPropertyName("zones")]      public List<BoardZone> Zones { get; set; } = [];
 
     /// <summary>Where the team-0 unit's spawns, wools, iron, destroyables and cores stand.</summary>
-    [JsonPropertyName("placements")] public PlanPlacements Placements { get; set; } = new();
+    [JsonPropertyName("placements")] public BoardPlacements Placements { get; set; } = new();
 
     /// <summary>The barriers stamped along a piece interface — the one thing a plan authors deliberately at a
     /// seam, since a cliff is whatever two heights meeting produce.</summary>
-    [JsonPropertyName("walls")]      public List<PlanWall> Walls { get; set; } = [];
+    [JsonPropertyName("walls")]      public List<BoardWall> Walls { get; set; } = [];
 
-    /// <summary>Optional authoring annotation: the typed <see cref="PlanBox"/> envelopes grouping the pieces
+    /// <summary>Optional authoring annotation: the typed <see cref="BoardBox"/> envelopes grouping the pieces
     /// into the partition they realize. Like <see cref="Reference"/> it is read by authoring and reporting
     /// tools only — the compiler, the validator and the derivers ignore it, so a plan's compiled output does
     /// not depend on whether its boxes were drawn.</summary>
-    [JsonPropertyName("boxes")]      public List<PlanBox> Boxes { get; set; } = [];
+    [JsonPropertyName("boxes")]      public List<BoardBox> Boxes { get; set; } = [];
 
     // Terrain-paint theming lives on the sketch model, not here (docs/world-export/terrain-painting.md TP10):
     // the plan is the structural layer a generator emits, and paint is authored on the sketch where the
@@ -57,16 +57,16 @@ public sealed class PlanModel
     /// <summary>Optional provenance: the real map this plan was traced over, and where its top-down render
     /// sat under the grid. Purely authoring metadata — the compiler never reads it, so it has no effect on the
     /// compiled layout/intent. Absent for genuinely new (untraced) plans.</summary>
-    [JsonPropertyName("reference")]  public PlanReference? Reference { get; set; }
+    [JsonPropertyName("reference")]  public BoardReference? Reference { get; set; }
 
     /// <summary>The zones open from the first tick. Everything that asks where players may build, which
     /// pieces front a gap, or how the board is connected reads this rather than <see cref="Zones"/> — a water
     /// lane is none of those things until it opens.</summary>
-    [JsonIgnore] public IEnumerable<PlanZone> BuildZones => Zones.Where(z => z.IsBuild);
+    [JsonIgnore] public IEnumerable<BoardZone> BuildZones => Zones.Where(z => z.IsBuild);
 
     /// <summary>The zones that open mid-match — the authored water lanes (<c>docs/pgm/water-lanes.md</c>).
     /// They export as the lane region plus the shared include, and take no part in the starting board.</summary>
-    [JsonIgnore] public IEnumerable<PlanZone> WaterLanes => Zones.Where(z => z.IsWaterLane);
+    [JsonIgnore] public IEnumerable<BoardZone> WaterLanes => Zones.Where(z => z.IsWaterLane);
 
     /// <summary>How a plan is written, byte for byte, on every machine that writes one.
     ///
@@ -89,9 +89,9 @@ public sealed class PlanModel
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
-    public static PlanModel? Parse(string json)
+    public static BoardModel? Parse(string json)
     {
-        var model = JsonSerializer.Deserialize<PlanModel>(json, Json);
+        var model = JsonSerializer.Deserialize<BoardModel>(json, Json);
         model?.EnsureReadable();
         model?.Normalize();
         return model;
@@ -156,7 +156,7 @@ public sealed class PlanModel
     /// <summary>What a body states as a plan, or null where it states none. A body that will not read as one
     /// is the request's own fault (<c>RQ1</c>), answered where the body is read — so a reader only asking
     /// what the plan says takes it this way, and <see cref="Parse"/> stays the read that raises.</summary>
-    public static PlanModel? Stated(string json)
+    public static BoardModel? Stated(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try { return Parse(json); }
@@ -168,9 +168,9 @@ public sealed class PlanModel
     /// box kinds and zone kinds down to theirs.</summary>
     private void Normalize()
     {
-        foreach (var p in Pieces) p.Role = PlanRoles.Canonical(p.Role);
-        foreach (var b in Boxes) b.Kind = PlanBoxKinds.Canonical(b.Kind);
-        foreach (var z in Zones) z.Kind = PlanZoneKinds.Stored(z.Kind);
+        foreach (var p in Pieces) p.Role = PieceRoles.Canonical(p.Role);
+        foreach (var b in Boxes) b.Kind = BoardBoxKinds.Canonical(b.Kind);
+        foreach (var z in Zones) z.Kind = BoardZoneKinds.Stored(z.Kind);
         MintMarkerIds();
     }
 
@@ -196,7 +196,7 @@ public sealed class PlanModel
 }
 
 /// <summary>What a plan is called, for the editor's title bar and the library list.</summary>
-public sealed class PlanMeta
+public sealed class BoardMeta
 {
     /// <summary>The plan's name. It is the author's word rather than a key — a stored plan is addressed by
     /// its row id.</summary>
@@ -217,7 +217,7 @@ public sealed class PlanMeta
 /// the compiler). <see cref="Map"/> is the source map's slug. The render is auto-centred on the symmetry
 /// centre, then adjusted by <see cref="Offset"/> (a <c>[x, z]</c> nudge in proxy cells), <see cref="Scale"/>
 /// (about the centre) and <see cref="Opacity"/> (0–1 backdrop strength).</summary>
-public sealed class PlanReference
+public sealed class BoardReference
 {
     /// <summary>The source map's slug — the map whose top-down render sits under the grid.</summary>
     [JsonPropertyName("map")]     public string Map { get; set; } = "";
@@ -244,7 +244,7 @@ public sealed class PlanReference
 /// actually builds, derived in <c>WorldBuilder</c> (<see cref="PgmStudio.Domain.BuildCeiling"/>). A
 /// plan-level number would be a second source for one value, and the one that gets overwritten.
 /// <see cref="Surface"/> stays exactly as it was — load-bearing and correct as a plan-space concept.</para></summary>
-public sealed class PlanGlobals
+public sealed class BoardGlobals
 {
     /// <summary>Blocks per proxy cell — the scale every rect in the document is measured in. Four when a
     /// document does not say, which is the scale the composer draws on: the widths a board is built to are
@@ -272,7 +272,7 @@ public sealed class PlanGlobals
 /// <summary>A rectangular piece on the proxy grid. <see cref="Rect"/> is <c>[x, z, w, h]</c> in cells (x,z =
 /// the min corner). <see cref="Surface"/> overrides the global surface (a plateau). <see cref="Mirrors"/>
 /// (default true) marks the piece as fanned by symmetry; an on-axis neutral piece sets it false.</summary>
-public sealed class PlanPiece
+public sealed class BoardPiece
 {
     /// <summary>What the rest of the document calls this piece — a marker names the piece it stands on, and a
     /// finding indicts one by this.</summary>
@@ -282,8 +282,8 @@ public sealed class PlanPiece
     /// assembled graph; the three that are not carry intent the graph cannot show — a <c>wool-room</c> and a
     /// <c>spawn</c> become regions the export treats specially, and a <c>buffer</c> makes no terrain at all
     /// and states negative space. An unknown word reads as <c>piece</c>.</summary>
-    [WordSet(typeof(PlanRoles))]
-    [JsonPropertyName("role")]    public string Role { get; set; } = PlanRoles.Piece;
+    [WordSet(typeof(PieceRoles))]
+    [JsonPropertyName("role")]    public string Role { get; set; } = PieceRoles.Piece;
 
     /// <summary>The footprint, <c>[x, z, w, h]</c> in proxy cells, with <c>x,z</c> the minimum corner and the
     /// origin at the symmetry centre.</summary>
@@ -300,12 +300,12 @@ public sealed class PlanPiece
     [JsonIgnore] public bool MirrorsOrDefault => Mirrors ?? true;
 }
 
-/// <summary>The kinds a <see cref="PlanZone"/> may be. Both are a rect over the void that says where players
+/// <summary>The kinds a <see cref="BoardZone"/> may be. Both are a rect over the void that says where players
 /// may bridge; they differ in <b>when</b>. A <see cref="Build"/> zone is open from the first tick — the
 /// generator adds it to the buildable region. A <see cref="WaterLane"/> is closed at the first tick and opens
 /// mid-match, so it is deliberately left <i>out</i> of the buildable region: PGM's void rule keeps players out
 /// of it until water lands at <c>y=0</c> and the columns stop reading as void.</summary>
-public static class PlanZoneKinds
+public static class BoardZoneKinds
 {
     public const string Build = "build";
     public const string WaterLane = "water-lane";
@@ -326,12 +326,12 @@ public static class PlanZoneKinds
 /// <summary>A zone: a plain rect (<c>[x, z, w, h]</c> cells) over the void where players may bridge, with
 /// optional no-build <see cref="Holes"/> (a rect list in the same units).
 ///
-/// <para><see cref="Kind"/> says when it opens (see <see cref="PlanZoneKinds"/>). A build zone is buildable
+/// <para><see cref="Kind"/> says when it opens (see <see cref="BoardZoneKinds"/>). A build zone is buildable
 /// from the start and is what the gap-connectivity derivation reads; a water lane opens part-way through the
 /// match, so it contributes a late route rather than a starting one and is left out of that derivation
 /// entirely — treating it as a connection would tell the lint a map is joined up at a tick when it is
 /// not.</para></summary>
-public sealed class PlanZone
+public sealed class BoardZone
 {
     /// <summary>What the rest of the document calls this zone.</summary>
     [JsonPropertyName("id")]    public string Id { get; set; } = "";
@@ -346,11 +346,11 @@ public sealed class PlanZone
     /// of build zones serialises byte-for-byte as it did before the field existed — which matters because a
     /// composed plan's JSON is its identity (<see cref="Compose.ComposerFingerprint"/>), and a field that
     /// appeared on every zone would read as a geometry change in every board.</summary>
-    [WordSet(typeof(PlanZoneKinds))]
+    [WordSet(typeof(BoardZoneKinds))]
     [JsonPropertyName("kind")]  public string? Kind { get; set; }
 
-    [JsonIgnore] public string KindOrDefault => PlanZoneKinds.Canonical(Kind);
-    [JsonIgnore] public bool IsWaterLane => KindOrDefault == PlanZoneKinds.WaterLane;
+    [JsonIgnore] public string KindOrDefault => BoardZoneKinds.Canonical(Kind);
+    [JsonIgnore] public bool IsWaterLane => KindOrDefault == BoardZoneKinds.WaterLane;
     [JsonIgnore] public bool IsBuild => !IsWaterLane;
 }
 
@@ -362,17 +362,17 @@ public sealed class PlanZone
 /// <para>Membership is by <b>containment</b> — every generating piece wholly inside the rect — unless
 /// <see cref="Members"/> names the pieces explicitly, which a composed partition writes so a picked board
 /// opens with exactly the grouping that produced it. Authoring annotation throughout: nothing downstream of
-/// the editor reads it (see <see cref="PlanModel.Boxes"/>), so drawing a box can never change what a plan
+/// the editor reads it (see <see cref="BoardModel.Boxes"/>), so drawing a box can never change what a plan
 /// compiles to.</para></summary>
-public sealed class PlanBox
+public sealed class BoardBox
 {
     /// <summary>What the editor and the reporting tools call this box.</summary>
     [JsonPropertyName("id")]      public string Id { get; set; } = "";
 
     /// <summary>Which part of the partition its pieces realize — a spawn or wool approach, the hub compound they
     /// seat on, the frontline that fronts it, or the mid between the fanned images.</summary>
-    [WordSet(typeof(PlanBoxKinds))]
-    [JsonPropertyName("kind")]    public string Kind { get; set; } = PlanBoxKinds.Mid;
+    [WordSet(typeof(BoardBoxKinds))]
+    [JsonPropertyName("kind")]    public string Kind { get; set; } = BoardBoxKinds.Mid;
 
     /// <summary>The envelope, <c>[x, z, w, h]</c> in proxy cells, drawn around its members rather than filled
     /// by them.</summary>
@@ -402,7 +402,7 @@ public interface IPlanMarker
 
 /// <summary>The team-0 unit's objective markers; the compiler fans orbit images. Positions are piece-relative
 /// cells.</summary>
-public sealed class PlanPlacements
+public sealed class BoardPlacements
 {
     /// <summary>Where the team enters the board.</summary>
     [JsonPropertyName("spawns")]       public List<SpawnMarker> Spawns { get; set; } = [];
@@ -458,7 +458,7 @@ public sealed class SpawnMarker : IPlanMarker
     [JsonPropertyName("piece")]  public string Piece { get; set; } = "";
 
     /// <summary>Where on that piece, as an <c>[x, z]</c> offset in <b>blocks</b> from its minimum corner —
-    /// what <see cref="PlanMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
+    /// what <see cref="BoardMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
     /// half-block, so a marker can sit on a block grid line or at a block centre.</summary>
     [JsonPropertyName("at")]     public double[] At { get; set; } = [0, 0];
 
@@ -490,7 +490,7 @@ public sealed class WoolMarker : IPlanMarker
     [JsonPropertyName("piece")] public string Piece { get; set; } = "";
 
     /// <summary>Where on that piece, as an <c>[x, z]</c> offset in <b>blocks</b> from its minimum corner —
-    /// what <see cref="PlanMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
+    /// what <see cref="BoardMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
     /// half-block, so a marker can sit on a block grid line or at a block centre.</summary>
     [JsonPropertyName("at")]    public double[] At { get; set; } = [0, 0];
 
@@ -516,7 +516,7 @@ public sealed class IronMarker : IPlanMarker
     [JsonPropertyName("piece")] public string Piece { get; set; } = "";
 
     /// <summary>Where on that piece, as an <c>[x, z]</c> offset in <b>blocks</b> from its minimum corner —
-    /// what <see cref="PlanMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
+    /// what <see cref="BoardMarkers.Block"/> adds straight to the piece's own block coordinates. The lattice is
     /// half-block, so a marker can sit on a block grid line or at a block centre.</summary>
     [JsonPropertyName("at")]    public double[] At { get; set; } = [0, 0];
 }
@@ -621,7 +621,7 @@ public sealed class CoreMarker : IPlanMarker
 /// <summary>A land interface between pieces <see cref="A"/> and <see cref="B"/> marked as a pre-built approach
 /// wall (stamped as a full-lane-width bedrock barrier at export). The pair must actually share a land
 /// interface — a wall on a non-interface pair is a validation error.</summary>
-public sealed class PlanWall
+public sealed class BoardWall
 {
     /// <summary>One of the two pieces the wall stands between, by id — the one the author marked it
     /// from.</summary>
@@ -638,7 +638,7 @@ public sealed class PlanWall
 /// export snaps to (<c>PositionSnap.SnapHalfXZ</c>), so a whole offset is a block grid line and a <c>.5</c> a
 /// block centre. Cell rects state the board's ground and blocks state what stands on it, so the two frames
 /// are named rather than converted at each call site.</summary>
-public static class PlanMarkers
+public static class BoardMarkers
 {
     /// <summary>The marker's block position on a piece whose rect is already in blocks.</summary>
     public static (double X, double Z) Block(BlockRect piece, double[] at) =>

@@ -138,7 +138,7 @@ protection rectangle, so it is a contested resource nobody may contest — again
 and it supplies the rule id `B169`'s dead-ground entry was missing: SP2.
 
 **The two rules fail differently, and only one of them is still missing.** SP2 is implemented —
-`PlanValidator` lints a spawn against the back half of its piece — and the sketch asks it too: `GET /map/{slug}/findings` answers it off the intent's
+`BoardValidator` lints a spawn against the back half of its piece — and the sketch asks it too: `GET /map/{slug}/findings` answers it off the intent's
 spawns (`IntentCheck`), so the one read an authoring loop already makes carries it. A lint is still a complaint an author may ignore. SP7 has no code at all: it appears
 in `rules.md`, is served as prose by `GET /api/rules?rule=SP7`, and matches nothing in `src/`. Anything acting
 on this entry writes the SP7 check; writing a second SP2 is the failure mode.
@@ -170,8 +170,8 @@ its defence chests stand beside is answered as a **piece id** rather than a coor
 which face has the smaller coordinate, and only the piece it looks out at is invariant. That is the pattern
 every fanned decision should follow.
 
-**MG22 — Iron is authorable the same way and equally unasked-for.** `PlanPlacements.Iron` carries the
-markers, `PlanCompiler` resolves each into an `IronCube` through `RoomFrames.PlaceIron`, and
+**MG22 — Iron is authorable the same way and equally unasked-for.** `BoardPlacements.Iron` carries the
+markers, `BoardCompiler` resolves each into an `IronCube` through `RoomFrames.PlaceIron`, and
 `StructureStamper.StampIronCubeAt` builds it on the surface (ST2/ST3). The composer emits no iron markers, so no generated board carries a resource
 to fight over. Iron wants placing regularly through the map rather than once near a spawn — it is a reason to
 leave cover, which is the same argument as MG9 about trees.

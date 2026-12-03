@@ -23,7 +23,7 @@ at the cell folded into the board's primary image, so a mirrored map is painted 
 and the whole theme serializes to the theme JSON (`TerrainThemeJson`), the data a TP10 scope attaches to a
 shape. The model was first validated by a
 scratch prototype's figures (two real seeds — `mirror-tiny-map-cliff`, `isolated-spawn` — compiled through
-`PlanCompiler` and rasterized through `SketchRasterizer`) and is now covered by `TerrainPainterTests`. Rule
+`BoardCompiler` and rasterized through `SketchRasterizer`) and is now covered by `TerrainPainterTests`. Rule
 ids here are `TP*` (terrain paint), local to this file the way `structures.md` owns `WX*`. Read alongside:
 
 - `docs/tools/sketch.md` — the tool a theme is authored in (the Palette phase), and the layout it is stored on.

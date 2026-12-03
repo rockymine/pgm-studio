@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Sketch;
@@ -34,7 +34,7 @@ public static class SketchBoardCheck
                 for (var z = (int)Math.Floor(area.MinZ); z < (int)Math.Ceiling(area.MaxZ); z++)
                     zoneOf.TryAdd((x, z), area.Id);
         return new Findings([
-            .. PlanValidator.BoardEdges(structure, rooms, strait), .. PlanValidator.ZoneReach(structure, zoneOf), .. Hops(structure),
+            .. BoardValidator.BoardEdges(structure, rooms, strait), .. BoardValidator.ZoneReach(structure, zoneOf), .. Hops(structure),
             .. Routes(ground, intent),
         ]);
     }
@@ -70,7 +70,7 @@ public static class SketchBoardCheck
             var room = Region(wool.Protection).Where(closure.Contains).ToHashSet();
             foreach (var (team, walked) in reached.Where(entry => entry.Key != wool.Owner))
                 if (!room.Any(walked.Contains))
-                    yield return new Finding(PlanRules.WoolUnreachable,
+                    yield return new Finding(BoardRules.WoolUnreachable,
                         $"wool '{wool.Id}' of team '{wool.Owner}' has no route from the spawn of team '{team}'",
                         Subjects: [wool.Id]);
             if (ground.Build.Count == 0) continue;

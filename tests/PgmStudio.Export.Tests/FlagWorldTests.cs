@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -34,8 +34,8 @@ public sealed class FlagWorldTests
 
     private static BuiltWorld Build(FlagIntent flag)
     {
-        var plan = PlanModel.Parse(Json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(Json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent with { Flags = [flag] });
     }
 
@@ -124,8 +124,8 @@ public sealed class FlagWorldTests
     [Test]
     public async Task A_team_flag_fans_to_the_other_team_whose_banner_is_in_that_team_colour()
     {
-        var plan = PlanModel.Parse(Json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(Json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var red = intent.Teams![0];
         var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json),
             intent with { Flags = [new FlagIntent { Team = red.Id, Posts = [East] }] });

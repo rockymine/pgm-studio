@@ -1,5 +1,5 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -11,9 +11,9 @@ namespace PgmStudio.Pgm.Tests;
 ///
 /// <para>Ids are minted on parse, so a plan written before markers had identity gains it on load.</para>
 /// </summary>
-public sealed class PlanMarkerIdTests
+public sealed class BoardMarkerIdTests
 {
-    private static PlanModel Plan(string json) => PlanModel.Parse(json)!;
+    private static BoardModel Plan(string json) => BoardModel.Parse(json)!;
 
     [Test]
     public async Task A_plan_written_before_markers_had_ids_gains_them_on_load()
@@ -99,7 +99,7 @@ public sealed class PlanMarkerIdTests
           "pieces":[ {"id":"land","role":"piece","rect":[0,0,20,20]} ],
           "placements":{ "cores":[ {"id":"heart","piece":"land","at":[19,10],"size":5} ] } }
         """);
-        var finding = PlanValidator.Check(plan)
+        var finding = BoardValidator.Check(plan)
             .First(f => f.Severity == Severity.Refusal && f.Message.Contains("has void under part of it"));
         await Assert.That(finding.SubjectIds).Contains("heart");
         await Assert.That(finding.Message).Contains("'heart'");

@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -35,8 +35,8 @@ public sealed class ControlPointWorldTests
 
     private static BuiltWorld Build(params ControlPointIntent[] points)
     {
-        var plan = PlanModel.Parse(Json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(Json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         return WorldBuilder.Build(
             JsonSerializer.Serialize(layout, SketchLayout.Json),
             intent with { ControlPoints = [.. points] });
@@ -116,8 +116,8 @@ public sealed class ControlPointWorldTests
     /// alone — which is what an ordinary road is.</summary>
     private static BuiltWorld Paved(ControlPointIntent point, int acrossZ = 0)
     {
-        var plan = PlanModel.Parse(Json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(Json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         layout.Dressing = JsonSerializer.Deserialize<JsonElement>(Minecraft.Dressing.DressingJson.Serialize(
             new Minecraft.Dressing.DressingDoc
             {
@@ -220,8 +220,8 @@ public sealed class ControlPointWorldTests
     [Test]
     public async Task A_centre_and_one_side_export_as_a_three_hill_koth_board()
     {
-        var plan = PlanModel.Parse(Json)!;
-        var (layout, compiled) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(Json)!;
+        var (layout, compiled) = BoardCompiler.Compile(plan);
         // As an agent states it: the middle, and one side. The symmetry makes the third.
         var authored = compiled with
         {

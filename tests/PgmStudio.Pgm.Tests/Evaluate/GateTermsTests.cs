@@ -1,6 +1,6 @@
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests.Evaluate;
 
@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 /// </summary>
 public sealed class GateTermsTests
 {
-    private static EvalContext Ctx(string json) => EvalContext.Build(PlanModel.Parse(json)!);
+    private static EvalContext Ctx(string json) => EvalContext.Build(BoardModel.Parse(json)!);
 
     // ── StructuralIntegrity (STRUCT) ────────────────────────────────────────────────────────────────────
 
@@ -113,13 +113,13 @@ public sealed class GateTermsTests
         var ctx = Ctx(plan);
         await Assert.That(ctx.Contacts.GapLinks.Any(link => link.Hop == 0)).IsTrue();
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
-        await Assert.That(PlanValidator.Check(PlanModel.Parse(plan)!).Any(finding => finding.Rule == "G5")).IsFalse();
+        await Assert.That(BoardValidator.Check(BoardModel.Parse(plan)!).Any(finding => finding.Rule == "G5")).IsFalse();
     }
 
     [Test]
     public async Task Gap_hop_band_is_clean_on_a_seed_with_in_band_hops()
     {
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!);
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
     }
 
@@ -231,7 +231,7 @@ public sealed class GateTermsTests
 
     // Two wool rooms flanking the spawn in one row, cell 4. `between` is the cell width of a plain run piece
     // standing between the spawn and each room; 0 puts the rooms edge to edge with the spawn.
-    private static PlanModel Flanked(int between) => PlanModel.Parse($$$"""
+    private static BoardModel Flanked(int between) => BoardModel.Parse($$$"""
         {"plan":2,"globals":{"cell":4,"symmetry":"none"},
          "pieces":[
            {"id":"dye-w","role":"wool-room","rect":[{{{-13 - between}}},-26,5,4]},

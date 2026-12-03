@@ -1,5 +1,5 @@
 using PgmStudio.Geom.Render;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using static PgmStudio.Pgm.Render.PlanBoardScene;
 using static PgmStudio.Pgm.Render.PlanBoardPalette;
 using PgmStudio.Vocabulary;
@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Render;
 /// <see cref="PlanBoardScene"/>, so the two never draw two different plans. A vector card scales losslessly
 /// in a browser and an agent's image reader cannot open one; a raster is the one an agent asking for the
 /// "plan" stage image actually gets back, whether from the API (<c>GET /plans/{id}/png</c>) or from a
-/// generator writing its own <c>stages/plan.png</c> straight off the <see cref="PlanModel"/> it just built,
+/// generator writing its own <c>stages/plan.png</c> straight off the <see cref="BoardModel"/> it just built,
 /// with no HTTP round trip.
 /// </summary>
 public static class PlanBoardPng
@@ -24,7 +24,7 @@ public static class PlanBoardPng
     /// <summary><b>scale</b> is pixels per proxy cell. Raster has no lossless zoom, so this defaults higher than
     /// the SVG's own default — legible at the fixed size an image reader actually opens it at.
     /// <para><b>pad</b> — Pixel margin around the board.</para></summary>
-    public static byte[] Render(PlanModel plan, int scale = 14, int pad = 16)
+    public static byte[] Render(BoardModel plan, int scale = 14, int pad = 16)
     {
         var scene = PlanBoardScene.Build(plan);
         int width = scene is null ? 2 * pad : scene.Width * scale + 2 * pad;

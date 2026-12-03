@@ -264,7 +264,7 @@ changing several at once made the boards worse.
 ## The composer's own record: what a composed plan carries, and where its code lives
 
 - **G159 — A composed plan carries its voids before it is compiled.** The compiler declares a board's voids on
-  every compile (`PlanVoids`, `FEATURES.md`), so its holes are correct wherever it is built; `Composer.Compose`
+  every compile (`BoardVoids`, `FEATURES.md`), so its holes are correct wherever it is built; `Composer.Compose`
   returns pieces only, and the declaration appears when something compiles it. Running the same step at the end
   of `Composer.Assemble` makes a generated plan self-describing from birth — one line, no new geometry, and it
   cannot disagree with the compiler because it is the same step. The composer fingerprint digests the plan JSON,
@@ -286,9 +286,9 @@ changing several at once made the boards worse.
   generator references `Domain` and `Geom`, and within `Pgm` it hands its board over as a sketch and an intent
   (`ComposedSketch`), so it reaches `Pgm.Sketch` and `Pgm.Authoring` too. A `PgmStudio.Compose` would make `Pgm`'s
   charter true again and the generator's own dependencies enforceable (it can reach the codec and nothing
-  notices). Against it: a rename across every citation, and `PlanCompiler` — the plan → layout + intent seam —
+  notices). Against it: a rename across every citation, and `BoardCompiler` — the plan → layout + intent seam —
   would sit on a project boundary rather than inside one. **Deferred (author): not yet**, because which side
-  `PlanCompiler` belongs to is not yet known, and it is the one thing the split turns on; the answer arrives when
+  `BoardCompiler` belongs to is not yet known, and it is the one thing the split turns on; the answer arrives when
   the generator next needs a structural change. `docs/project-structure.md` §7.1.
 
 ## What a rule measures: the layout law the author ruled on
@@ -335,11 +335,11 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
   `docs/generator/audit.md` §8 lists thirteen rules where `rules.md` argues one thing and the check does another;
   for each, the author says which is right, and the losing half changes in the same commit. `docs/generator/`.
 
-- **G292 — A plan states a zone of rules.** A plan's `PlanZone` states build regions and water lanes; a third
+- **G292 — A plan states a zone of rules.** A plan's `BoardZone` states build regions and water lanes; a third
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
   generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
-  a spawn piece and the BZ rules read every zone a plan states (`PlanValidator.cs`), so a rule zone needs its own
+  a spawn piece and the BZ rules read every zone a plan states (`BoardValidator.cs`), so a rule zone needs its own
   place in `docs/generator/rules.md`, amended by its correction protocol.
 
 ## Scoring: the evaluator and the flow read

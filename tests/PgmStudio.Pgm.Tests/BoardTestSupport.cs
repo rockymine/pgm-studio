@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Tests;
 
 /// <summary>Shared helpers for the plan tests: locating the <c>tools/seeds</c> corpus, loading the
 /// checked-in seed pairs, and normalising a polygon ring so it compares winding- and start-independent.</summary>
-internal static class PlanTestSupport
+internal static class BoardTestSupport
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 

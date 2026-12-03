@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -45,12 +45,12 @@ public sealed class ShapeCatalogTests
     }
 
     // greedy horizontal-run merge per row for terrain; the wool is a 1×1 wool-room piece
-    private static PlanModel BuildPlan(string[] rows)
+    private static BoardModel BuildPlan(string[] rows)
     {
-        var plan = new PlanModel
+        var plan = new BoardModel
         {
-            Meta = new PlanMeta { Name = "catalog" },
-            Globals = new PlanGlobals { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9 },
+            Meta = new BoardMeta { Name = "catalog" },
+            Globals = new BoardGlobals { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9 },
         };
         (int, int)? wool = null;
         int pid = 0;
@@ -63,11 +63,11 @@ public sealed class ShapeCatalogTests
                 if (ch == 'w') wool = (x, z);
                 if (ch != 't') { x++; continue; }
                 int c0 = x; while (x < rows[z].Length && rows[z][x] == 't') x++;
-                plan.Pieces.Add(new PlanPiece { Id = $"t{++pid}", Role = PlanRoles.Piece, Rect = new(c0, z, x - c0, 1) });
+                plan.Pieces.Add(new BoardPiece { Id = $"t{++pid}", Role = PieceRoles.Piece, Rect = new(c0, z, x - c0, 1) });
             }
         }
         var w = wool!.Value;
-        plan.Pieces.Add(new PlanPiece { Id = "wool", Role = PlanRoles.WoolRoom, Rect = new(w.Item1, w.Item2, 1, 1) });
+        plan.Pieces.Add(new BoardPiece { Id = "wool", Role = PieceRoles.WoolRoom, Rect = new(w.Item1, w.Item2, 1, 1) });
         plan.Placements.Wools.Add(new WoolMarker { Piece = "wool", At = [0, 0] });
         return plan;
     }

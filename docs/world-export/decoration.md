@@ -1276,7 +1276,7 @@ pairing geometrically — and got it wrong. Now two images of one unit share an 
 `Image`, so the structure render colours a mirrored pair as one thing and a genuinely unpaired structure is
 what stands out.
 
-The id is minted **where the fan happens** rather than where the blocks land: `PlanCompiler` sets it as it
+The id is minted **where the fan happens** rather than where the blocks land: `BoardCompiler` sets it as it
 fans a plan's placements, `SymmetryExpander` sets it as it fills an intent that carries only one unit, and
 `WorldBuilder` gives a list index to anything that arrived without one. A stamper receiving an entry out
 of an already-fanned list cannot know which authored unit it came from and can only count, which is exactly

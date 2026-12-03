@@ -19,7 +19,7 @@ matching it. **What it defers:**
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
 | `audit.md` | The standing measured record of where the implementation and this model **disagree** — the evidence behind the open G-tasks. |
 | `ideas.md` | The G-track idea pool: open work not on the board. |
-| `../tools/plan.md` | The field-level `*.plan.json` schema, and the compile that imports one. |
+| `../tools/generator.md` | The board the composer works on, field by field (*The board it composes*), and the compile into a sketch. |
 
 **Where to check this against the code.** The studio is the twin: the Generator tool composes a board on
 demand, `GET /shapes/catalog` returns every shape card with its SVG, and `GET /shapes/probe` renders a single
@@ -322,7 +322,7 @@ through a spawn piece; at least one gap on every inter-team path; interface widt
 corridor minimum; and spawns kept some distance from the nearest frontline interface. These are what
 make a hand-edited plan checkable before anything tries to build it.
 
-The field-level schema and the editor that writes it are in `../tools/plan.md`.
+The board's field-level schema is in `../tools/generator.md`, *The board it composes*.
 
 ---
 
@@ -1663,7 +1663,7 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 | `BoxLayout` | `Compose/Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
 | `MidCarver` | `Compose/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
 | `ComposeGeometry` | `Compose/ComposeGeometry.cs` | fanning + the collinear-chain measurement. |
-| `PlanModel` | `Plan/PlanModel.cs` | the plan format. Its role and box-kind word sets, `PlanRoles` and `PlanBoxKinds`, are `PgmStudio.Vocabulary`'s. |
+| `BoardModel` | `Plan/BoardModel.cs` | the plan format. Its role and box-kind word sets, `PieceRoles` and `BoardBoxKinds`, are `PgmStudio.Vocabulary`'s. |
 
 **Gates** (`dotnet run <path>` — a file-based script; see `CLAUDE.md` on the runfile cache before
 measuring a `src/` change). Looking at a composed board is the studio's job, not a script's.
@@ -1685,4 +1685,4 @@ and it grows only through its correction protocol. The **measured envelopes** th
 terms score against are `seed-stats.md` / `seed-envelopes.md`. The **detailed deriver-measurable and
 evaluator-metric catalogue** is `evaluator.md`. Where the implementation is known to **disagree**
 with this model, the measured record is `audit.md`. The **plan schema and editor** are
-`../tools/plan.md`.
+`../tools/generator.md` (*The board it composes*).

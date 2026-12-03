@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -126,7 +126,7 @@ public sealed class BuildAndComposeGateChainTests
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Error).IsEqualTo("the board is not playable as drawn");
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(PlanRules.WoolUnreachable);
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(BoardRules.WoolUnreachable);
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule).Distinct())
             .IsEquivalentTo(SketchPlayCheck.Check(TwoPlatesAJumpApart, Sides()).Refusals.Select(finding => finding.Rule).Distinct());
     }

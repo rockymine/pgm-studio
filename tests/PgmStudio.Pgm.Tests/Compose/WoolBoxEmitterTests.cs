@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -72,9 +72,9 @@ public sealed class WoolBoxEmitterTests
         var (pieces, marker) = UnitPieces.Lay(a, 0, 0, "wool", "wool-room", new BoxRef("wool", BoxKind.Wool));
         var room = pieces.Single(p => p.Id == marker!.Piece);
         await Assert.That(room.Part).IsEqualTo(CompoundParts.Room);
-        await Assert.That(room.Role).IsEqualTo(PlanRoles.WoolRoom);   // part is distinct from the map role
+        await Assert.That(room.Role).IsEqualTo(PieceRoles.WoolRoom);   // part is distinct from the map role
         // terrain pieces keep the map-level piece role (the part is the shape-internal taxonomy)
-        await Assert.That(pieces.Where(p => p.Part != CompoundParts.Room).All(p => p.Role == PlanRoles.Piece)).IsTrue();
+        await Assert.That(pieces.Where(p => p.Part != CompoundParts.Room).All(p => p.Role == PieceRoles.Piece)).IsTrue();
     }
 
     [Test]

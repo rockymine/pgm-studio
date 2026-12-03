@@ -719,7 +719,7 @@ public sealed class SketchRecipeGateTests
     // ── SK27: one landform, a theme per step ──────────────────────────────────────────────────────────
 
     /// <summary>A layout holding one component's plateaus, each with the paint it states. The ids are the
-    /// ones <c>PlanCompiler</c> mints — <c>{component}-{surface}</c> over a stated thickness and no floor —
+    /// ones <c>BoardCompiler</c> mints — <c>{component}-{surface}</c> over a stated thickness and no floor —
     /// so what is read back here is what a compiled board carries.</summary>
     private static string Steps(string plateaus, string mapTheme = "moor") =>
         "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"

@@ -6,7 +6,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate.Terms;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// The plan rule ids a finding cites — the structural ones the validator owns itself. Rules it merely
@@ -14,7 +14,7 @@ namespace PgmStudio.Pgm.Plan;
 /// goal footprint cite <see cref="ObjectiveRules"/>, a room frame cites <see cref="RoomFrameRules"/>, and the
 /// lint table cites <see cref="LayoutRules"/>. Stable names, kept apart from any task-tracking id.
 /// </summary>
-public static class PlanRules
+public static class BoardRules
 {
 
 
@@ -115,7 +115,7 @@ public static class PlanRules
 /// validates the same on the server and in the editor. Lint rules are a small extensible table (see
 /// <see cref="LintRules"/>).
 /// </summary>
-public static class PlanValidator
+public static class BoardValidator
 {
     /// <summary>
     /// <b>Whether what the plan says is coherent</b> — the structural errors that block a compile and the lint
@@ -124,7 +124,7 @@ public static class PlanValidator
     /// blocking half reads <see cref="Findings.Refusals"/>. One entry point rather than several is the point: a
     /// rule added to this class is reached by every caller, instead of by whichever door its author found.
     /// </summary>
-    public static Findings Check(PlanModel plan)
+    public static Findings Check(BoardModel plan)
     {
         var d = ContactGraph.Build(plan);
         var findings = new List<Finding>();
@@ -135,7 +135,7 @@ public static class PlanValidator
 
     // ── errors (block the compile) ──────────────────────────────────────────────────────────────────────
 
-    private static IEnumerable<Finding> Errors(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> Errors(BoardModel plan, ContactGraph d)
     {
         var findings = new List<Finding>();
         void Error(string rule, string message, params string[] subjects) =>
@@ -148,10 +148,10 @@ public static class PlanValidator
 
         // PL15 — the shape version, first and alone: every coordinate below is read under the units this
         // version states, so a document from another one is refused rather than measured wrongly.
-        if (plan.Version != PlanModel.CurrentVersion)
+        if (plan.Version != BoardModel.CurrentVersion)
         {
-            Error(PlanRules.StaleVersion,
-                $"the plan states plan version {plan.Version}, not {PlanModel.CurrentVersion}");
+            Error(BoardRules.StaleVersion,
+                $"the plan states plan version {plan.Version}, not {BoardModel.CurrentVersion}");
             return findings;
         }
 
@@ -160,7 +160,7 @@ public static class PlanValidator
         // judgment and lint, not errors — see PC-C.)
         foreach (var c in d.Contacts)
             if (c.Kind == ContactKind.Overlap && c.SurfaceDelta != 0)
-                Error(PlanRules.SurfaceClash,
+                Error(BoardRules.SurfaceClash,
                     $"pieces '{c.A}' and '{c.B}' overlap and stand at surfaces {Math.Abs(c.SurfaceDelta)} blocks apart",
                     c.A, c.B);
 
@@ -171,7 +171,7 @@ public static class PlanValidator
         {
             var members = component.Select(id => d.Piece(id)!.Value).ToList();
             if (members.Select(p => p.Mirrors).Distinct().Count() > 1)
-                Error(PlanRules.MixedMirrors,
+                Error(BoardRules.MixedMirrors,
                     $"island of pieces {Wording.Ids(component)} has both pieces the symmetry copies and pieces it does "
                     + "not copy",
                     [.. component]);
@@ -258,7 +258,7 @@ public static class PlanValidator
         // stamping a pillar where the author asked for a cube is worse than saying the word is not a style.
         foreach (var b in plan.Placements.Destroyables)
             if (!string.IsNullOrEmpty(b.Style) && !DestroyableStyles.IsKnown(b.Style))
-                Error(PlanRules.UnknownStyle,
+                Error(BoardRules.UnknownStyle,
                     $"monument on piece '{b.Piece}' names the form '{b.Style}', which is not one of "
                     + string.Join(", ", DestroyableStyles.All),
                     b.Piece);
@@ -268,7 +268,7 @@ public static class PlanValidator
         // so silently substituting it would answer a different question from the one the plan asked.
         foreach (var w in plan.Placements.Wools)
             if (!string.IsNullOrEmpty(w.Color) && !WoolColors.IsColor(w.Color))
-                Error(PlanRules.UnknownColor,
+                Error(BoardRules.UnknownColor,
                     $"wool on piece '{w.Piece}' names the colour '{w.Color}', which is not one of "
                     + string.Join(", ", WoolColors.All),
                     w.Piece);
@@ -293,7 +293,7 @@ public static class PlanValidator
         foreach (var c in d.LandInterfaces) { landPairs.Add((c.A, c.B)); landPairs.Add((c.B, c.A)); }
         foreach (var w in plan.Walls)
             if (!landPairs.Contains((w.A, w.B)))
-                Error(PlanRules.WallWithoutSharedEdge,
+                Error(BoardRules.WallWithoutSharedEdge,
                     $"pieces '{w.A}' and '{w.B}' have an approach wall and no shared edge", w.A, w.B);
 
         // and only where no land runs on past either of its ends. A wall spans the interval two pieces share;
@@ -305,7 +305,7 @@ public static class PlanValidator
         {
             if (d.Piece(c.A) is not { } pa || d.Piece(c.B) is not { } pb) continue;
             if (FlankOf(d.Pieces, ContactGraph.WallFootprint(pa, pb)) is not { } flank) continue;
-            Complain(PlanRules.WallAtJunction,
+            Complain(BoardRules.WallAtJunction,
                 $"approach wall between pieces '{c.A}' and '{c.B}' has piece '{flank.Id}' running past its end",
                 c.A, c.B, flank.Id);
         }
@@ -314,8 +314,8 @@ public static class PlanValidator
         // the device belongs an approach out, not against the room it defends
         var roleOf = plan.Pieces.ToDictionary(piece => piece.Id, piece => piece.Role);
         foreach (var w in plan.Walls)
-            if (roleOf.GetValueOrDefault(w.A) == PlanRoles.WoolRoom || roleOf.GetValueOrDefault(w.B) == PlanRoles.WoolRoom)
-                Error(PlanRules.WallOnWoolRoom,
+            if (roleOf.GetValueOrDefault(w.A) == PieceRoles.WoolRoom || roleOf.GetValueOrDefault(w.B) == PieceRoles.WoolRoom)
+                Error(BoardRules.WallOnWoolRoom,
                     $"approach wall between pieces '{w.A}' and '{w.B}' touches the room piece of a wool",
                     w.A, w.B);
 
@@ -332,18 +332,18 @@ public static class PlanValidator
 
     // The stamped-room refusals (WX2/WX3/WX6 + monument capacity). Only role pieces are checked: a marker
     // on a plain piece keeps the legacy marker-anchored default room, which cannot refuse.
-    private static IEnumerable<Finding> RoomFrameErrors(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> RoomFrameErrors(BoardModel plan, ContactGraph d)
     {
         foreach (var w in plan.Placements.Wools)
         {
-            var frame = ResolveFrame(plan, d, "wool", w.Piece, PlanRoles.WoolRoom, w.At, w.Footprint, [],
+            var frame = ResolveFrame(plan, d, "wool", w.Piece, PieceRoles.WoolRoom, w.At, w.Footprint, [],
                 out var findings);
             foreach (var finding in findings) yield return finding;
             _ = frame;
         }
         foreach (var s in plan.Placements.Spawns)
         {
-            var room = ResolveFrame(plan, d, "spawn", s.Piece, PlanRoles.Spawn, s.At, s.Footprint,
+            var room = ResolveFrame(plan, d, "spawn", s.Piece, PieceRoles.Spawn, s.At, s.Footprint,
                 PieceDoors.ForSpawn(d, s.Piece, s.Facing), out var findings);
             foreach (var finding in findings) yield return finding;
             if (room is null) continue;
@@ -364,7 +364,7 @@ public static class PlanValidator
     // spawn — surfacing each WX refusal as an error finding. Null (with findings) on refusal, null
     // (without) when the piece is plain or missing.
     private static ResolvedRoom? ResolveFrame(
-        PlanModel plan, ContactGraph d, string kind, string pieceId, string role, double[] at,
+        BoardModel plan, ContactGraph d, string kind, string pieceId, string role, double[] at,
         double[]? footprint, IReadOnlyList<RoomEdge> spawnDoorEdges, out List<Finding> findings)
     {
         findings = [];
@@ -372,21 +372,21 @@ public static class PlanValidator
         if (piece is null || piece.Value.Role != role) return null;
 
         var rect = piece.Value.Rect;
-        var (markerX, markerZ) = PlanMarkers.Block(rect, at);
-        var isSpawn = role == PlanRoles.Spawn;
+        var (markerX, markerZ) = BoardMarkers.Block(rect, at);
+        var isSpawn = role == PieceRoles.Spawn;
         List<AskedDoor> doors = isSpawn
             ? [.. spawnDoorEdges.Select(edge => new AskedDoor(edge))]
-            : RoomFrames.EntryDoors(PlanCompiler.WoolEntrySegments(d, pieceId)
+            : RoomFrames.EntryDoors(BoardCompiler.WoolEntrySegments(d, pieceId)
                 .Select(seg => ((double)seg.MinX, (double)seg.MinZ, (double)seg.MaxX, (double)seg.MaxZ)), rect);
         List<(double X, double Z)> ironMarkers = isSpawn
             ? [.. plan.Placements.Iron.Where(ir => ir.Piece == pieceId)
-                .Select(ir => PlanMarkers.Block(rect, ir.At))]
+                .Select(ir => BoardMarkers.Block(rect, ir.At))]
             : [];
         // No shell, deliberately: a plan carries no room-style binding (structures.md §9), so the frame this
         // checks doors and entries against is the widest one any binding could leave — an interior with no
         // walls inset into it. A footprint that holds a room but not a shell is not refused anywhere; the
         // building simply does not stand on it.
-        var room = RoomFrames.ResolveRoom(rect, PlanMarkers.Footprint(rect, footprint), shellBound: false,
+        var room = RoomFrames.ResolveRoom(rect, BoardMarkers.Footprint(rect, footprint), shellBound: false,
             markerX, markerZ, doors, isSpawn, ironMarkers, out var refusal);
         if (refusal is not null)
             findings.Add(refusal with
@@ -403,21 +403,21 @@ public static class PlanValidator
         ContactGraph d, string kind, string pieceId, double[] at, List<Finding> findings, bool allowAbsolute = false)
     {
         // No piece named, and this kind allows it: `at` is an absolute board position, resolved for real
-        // against solved terrain at export (PlanCompiler.ResolveGoalAnchor). There is no piece footprint to
+        // against solved terrain at export (BoardCompiler.ResolveGoalAnchor). There is no piece footprint to
         // bound it against here — the placement's own OB17 gate is where a goal like this gets checked, and
         // only once the ground it needs actually exists.
         if (allowAbsolute && pieceId.Length == 0) return;
         var piece = d.Plan.Pieces.FirstOrDefault(p => p.Id == pieceId);
         if (piece is null)
         {
-            findings.Add(new Finding(PlanRules.UnknownPiece,
+            findings.Add(new Finding(BoardRules.UnknownPiece,
                 $"{kind} names piece '{pieceId}', which the plan does not have", Subjects: [pieceId]));
             return;
         }
         // A buffer is reserved empty space — it produces no terrain, so nothing may be placed on it.
-        if (PlanRoles.IsAnnotation(piece.Role))
+        if (PieceRoles.IsAnnotation(piece.Role))
         {
-            findings.Add(new Finding(PlanRules.PlacementOnBuffer,
+            findings.Add(new Finding(BoardRules.PlacementOnBuffer,
                 $"{kind} stands on buffer '{pieceId}'", Subjects: [pieceId]));
             return;
         }
@@ -425,14 +425,14 @@ public static class PlanValidator
         double x = at[0], z = at[1];
         int w = piece.Rect.Width * d.Cell, h = piece.Rect.Height * d.Cell;
         if (x < 0 || z < 0 || x > w || z > h)
-            findings.Add(new Finding(PlanRules.PlacementOutside,
+            findings.Add(new Finding(BoardRules.PlacementOutside,
                 $"{kind} on piece '{pieceId}' stands at ({x}, {z}), outside the piece's {w} by {h} blocks",
                 Subjects: [pieceId]));
     }
 
     // Build the fanned piece graph (land + gap edges), then check each wool node is reachable from a capturing
     // team's spawn, and that some frontline path reaches it without passing through a spawn piece.
-    private static IEnumerable<Finding> ReachabilityErrors(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> ReachabilityErrors(BoardModel plan, ContactGraph d)
     {
         var findings = new List<Finding>();
         var spawnPieces = plan.Placements.Spawns.Select(s => s.Piece).ToList();
@@ -464,7 +464,7 @@ public static class PlanValidator
                     if (captor == owner) continue;
                     var from = graph.Nodes.Where(n => n.Team == captor && spawnPieces.Contains(n.PieceId)).Select(n => n.Key);
                     if (!graph.Reachable(from, woolNode))
-                        findings.Add(new Finding(PlanRules.WoolUnreachable,
+                        findings.Add(new Finding(BoardRules.WoolUnreachable,
                             $"wool on piece '{wp}' of team {owner} has no route from the spawn of team {captor}",
                             Subjects: [wp]));
                 }
@@ -486,7 +486,7 @@ public static class PlanValidator
     // ── lint (never blocks; each cites a rule id) ───────────────────────────────────────────────────────
 
     /// <summary>The lint table — one entry per checked rule; add a rule by appending a delegate.</summary>
-    public static readonly IReadOnlyList<Func<PlanModel, ContactGraph, IEnumerable<Finding>>> LintRules =
+    public static readonly IReadOnlyList<Func<BoardModel, ContactGraph, IEnumerable<Finding>>> LintRules =
     [
         LintPcC, LintG2, LintG5, LintSp2, LintBz5, LintEl1, LintSt2, LintWx4, LintWx8, LintBz12,
         LintSp8, LintSp9, LintBz121, LintSt8, LintSt9, LintSt10, LintBz11, LintBoardEdges,
@@ -514,12 +514,12 @@ public static class PlanValidator
     // connection (no walkable corridor mouth). A corner as the pair's only relationship is a sneaky diagonal
     // between otherwise-separate areas; when the pieces already join the same land component through real
     // interfaces the corner is harmless, so it is suppressed.
-    private static IEnumerable<Finding> LintPcC(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintPcC(BoardModel plan, ContactGraph d)
     {
         var comp = ComponentIndex(d);
         foreach (var c in d.Contacts)
             if (c.Kind == ContactKind.Corner && !SameComponent(comp, c.A, c.B))
-                yield return Lint(PlanRules.CornerContact,
+                yield return Lint(BoardRules.CornerContact,
                     $"pieces '{c.A}' and '{c.B}' touch at a single point and share no edge", c.A, c.B);
     }
 
@@ -537,7 +537,7 @@ public static class PlanValidator
         comp.TryGetValue(a, out var ca) && comp.TryGetValue(b, out var cb) && ca == cb;
 
     // G2 — minimum corridor width 10: a build zone narrower than the corridor minimum in either dimension.
-    private static IEnumerable<Finding> LintG2(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintG2(BoardModel plan, ContactGraph d)
     {
         foreach (var z in plan.Zones)
         {
@@ -549,7 +549,7 @@ public static class PlanValidator
     }
 
     // G5 — void gaps between individual landmasses are 10–20 per hop.
-    private static IEnumerable<Finding> LintG5(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintG5(BoardModel plan, ContactGraph d)
     {
         foreach (var g in d.GapLinks)
         {
@@ -562,13 +562,13 @@ public static class PlanValidator
     }
 
     // SP2 — spawn near the back of its lane (toward the map edge), not the front half.
-    private static IEnumerable<Finding> LintSp2(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSp2(BoardModel plan, ContactGraph d)
     {
         foreach (var s in plan.Placements.Spawns)
         {
             var piece = d.Piece(s.Piece);
             if (piece is null) continue;
-            var (bx, bz) = PlanMarkers.Block(piece.Value.Rect, s.At);
+            var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, s.At);
             // back = the piece half farther from the centre along its dominant axis
             var r = piece.Value.Rect;
             bool zAxis = r.Depth >= r.Width;
@@ -581,7 +581,7 @@ public static class PlanValidator
     // BZ5 — zones never touch a spawn piece. Both kinds: a water lane reaching a spawn is the same fault
     // arriving later, and later is worse, because the defenders have already committed to the map they read
     // at the first tick.
-    private static IEnumerable<Finding> LintBz5(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintBz5(BoardModel plan, ContactGraph d)
     {
         var spawnPieces = plan.Placements.Spawns.Select(s => s.Piece).ToHashSet();
         foreach (var z in plan.Zones)
@@ -597,13 +597,13 @@ public static class PlanValidator
     // BZ12 — a water lane covers void, never terrain. A water lane is a build zone that opens later: water at
     // y=0 stops its columns reading as void. Over a piece the columns already hold terrain, so that part of the
     // lane changes nothing and the drawn rect overstates the route it adds.
-    private static IEnumerable<Finding> LintBz12(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintBz12(BoardModel plan, ContactGraph d)
     {
         foreach (var z in plan.WaterLanes)
         {
             var zr = ContactGraph.ToBlock(z.Rect, d.Cell);
             foreach (var p in d.Pieces)
-                if (PlanRoles.IsGenerating(p.Role) && Overlaps(p.Rect, zr))
+                if (PieceRoles.IsGenerating(p.Role) && Overlaps(p.Rect, zr))
                     yield return Lint(LayoutRules.WaterLaneOverGround, $"water lane '{z.Id}' overlaps piece '{p.Id}' that makes ground", z.Id, p.Id);
         }
     }
@@ -616,7 +616,7 @@ public static class PlanValidator
     // SP8 and WL11 are this rule asked at the two seams where the step decides a match — a spawn's egress and
     // a wool room's entry — and they say more about what crossing it costs. A seam either of them speaks for
     // is left to them, so one seam is named once by the most specific rule that owns it.
-    private static IEnumerable<Finding> LintEl1(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintEl1(BoardModel plan, ContactGraph d)
     {
         var spoken = SeamsSp8AndWl11Own(plan, d);
         foreach (var seam in PieceInterfaces.Seams(d))
@@ -625,7 +625,7 @@ public static class PlanValidator
             var a = d.Piece(seam.A);
             var b = d.Piece(seam.B);
             if (a is null || b is null) continue;
-            if (PlanRoles.IsAnnotation(a.Value.Role) || PlanRoles.IsAnnotation(b.Value.Role)) continue;
+            if (PieceRoles.IsAnnotation(a.Value.Role) || PieceRoles.IsAnnotation(b.Value.Role)) continue;
 
             var delta = Math.Abs(a.Value.Surface - b.Value.Surface);
             if (delta < 2) continue;
@@ -638,7 +638,7 @@ public static class PlanValidator
 
     /// <summary>The seams <see cref="LintSp8"/> and <see cref="LintBz121"/> already report, so <c>EL1</c> does
     /// not name them a second time in less detail.</summary>
-    private static HashSet<(string A, string B)> SeamsSp8AndWl11Own(PlanModel plan, ContactGraph d)
+    private static HashSet<(string A, string B)> SeamsSp8AndWl11Own(BoardModel plan, ContactGraph d)
     {
         var spoken = new HashSet<(string, string)>();
         foreach (var finding in LintSp8(plan, d).Concat(LintBz121(plan, d)))
@@ -649,14 +649,14 @@ public static class PlanValidator
     // ST2 — every iron marker belongs inside a spawn piece: iron there auto-renews in the export, and iron
     // anywhere else is a one-off block a team mines once. The whole cube must be inside, not just the marker
     // it centres on — a cube half in the spawn region renews half of itself.
-    private static IEnumerable<Finding> LintSt2(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSt2(BoardModel plan, ContactGraph d)
     {
-        var spawnPieces = d.Pieces.Where(p => p.Role == PlanRoles.Spawn).ToList();
+        var spawnPieces = d.Pieces.Where(p => p.Role == PieceRoles.Spawn).ToList();
         foreach (var ir in plan.Placements.Iron)
         {
             var piece = d.Piece(ir.Piece);
             if (piece is null) continue;                       // unknown-piece handled as a structural error
-            var (markerX, markerZ) = PlanMarkers.Block(piece.Value.Rect, ir.At);
+            var (markerX, markerZ) = BoardMarkers.Block(piece.Value.Rect, ir.At);
             var inside = spawnPieces.Any(spawn =>
                 RoomFrames.PlaceIron(markerX, markerZ, spawn.Rect).Placeable);
             if (!inside)
@@ -668,14 +668,14 @@ public static class PlanValidator
 
     // WX4 — a pad shifted off its marker to keep the wall clearance. The export follows the pad (the
     // emitted spawn/wool point moves with it), so the author is told rather than surprised.
-    private static IEnumerable<Finding> LintWx4(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintWx4(BoardModel plan, ContactGraph d)
     {
         foreach (var w in plan.Placements.Wools)
-            if (ResolveFrame(plan, d, "wool", w.Piece, PlanRoles.WoolRoom, w.At, w.Footprint, [], out _)
+            if (ResolveFrame(plan, d, "wool", w.Piece, PieceRoles.WoolRoom, w.At, w.Footprint, [], out _)
                 is { Frame.Pad.Shifted: true })
                 yield return Lint(RoomFrameRules.PadClearance, $"wool '{w.Id}' on piece '{w.Piece}' has its pad moved inward to keep 1 block from the walls of its room", w.Piece);
         foreach (var s in plan.Placements.Spawns)
-            if (ResolveFrame(plan, d, "spawn", s.Piece, PlanRoles.Spawn, s.At, s.Footprint,
+            if (ResolveFrame(plan, d, "spawn", s.Piece, PieceRoles.Spawn, s.At, s.Footprint,
                 PieceDoors.ForSpawn(d, s.Piece, s.Facing), out _) is { Frame.Pad.Shifted: true })
                 yield return Lint(RoomFrameRules.PadClearance, $"spawn '{s.Id}' on piece '{s.Piece}' has its pad moved inward to keep 1 block from the walls of its room", s.Piece);
     }
@@ -683,14 +683,14 @@ public static class PlanValidator
     // WX8/WX9 — an iron marker that resolves unplaceable. Every marker on the board is checked, whether it
     // rides a framed spawn piece or a piece carrying no room at all: the export stamps nothing for one, the
     // marker stays on the board where the author put it, and this is what says so.
-    private static IEnumerable<Finding> LintWx8(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintWx8(BoardModel plan, ContactGraph d)
     {
         var framedSpawnPieces = plan.Placements.Spawns
-            .Select(s => s.Piece).Where(id => d.Piece(id)?.Role == PlanRoles.Spawn).ToHashSet();
+            .Select(s => s.Piece).Where(id => d.Piece(id)?.Role == PieceRoles.Spawn).ToHashSet();
 
         foreach (var s in plan.Placements.Spawns)
         {
-            var room = ResolveFrame(plan, d, "spawn", s.Piece, PlanRoles.Spawn, s.At, s.Footprint,
+            var room = ResolveFrame(plan, d, "spawn", s.Piece, PieceRoles.Spawn, s.At, s.Footprint,
                 PieceDoors.ForSpawn(d, s.Piece, s.Facing), out _);
             if (room is null) continue;
             foreach (var iron in room.Iron.Where(i => !i.Placeable))
@@ -704,7 +704,7 @@ public static class PlanValidator
         {
             if (framedSpawnPieces.Contains(ir.Piece)) continue;
             if (d.Piece(ir.Piece) is not { } piece) continue;   // unknown piece is a structural error
-            var (markerX, markerZ) = PlanMarkers.Block(piece.Rect, ir.At);
+            var (markerX, markerZ) = BoardMarkers.Block(piece.Rect, ir.At);
             if (RoomFrames.PlaceIron(markerX, markerZ, piece.Rect).Placeable) continue;
             yield return Lint(RoomFrameRules.IronFit,
                 $"iron '{ir.Id}' at ({markerX}, {markerZ}) has its {RoomFrames.IronSpan} by "
@@ -715,7 +715,7 @@ public static class PlanValidator
     // SP8 — a spawn's egress steps two or more blocks and nothing bridges it: a Δ≥2 seam cannot be walked
     // up, so a player leaving the door cannot come back (and at Δ≥2 down, may not get out at all). Only the
     // seams ahead of the door are the egress; a cliff at the spawn's back is a legitimate wall.
-    private static IEnumerable<Finding> LintSp8(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSp8(BoardModel plan, ContactGraph d)
     {
         var seams = PieceInterfaces.Seams(d);
         foreach (var s in plan.Placements.Spawns)
@@ -745,11 +745,11 @@ public static class PlanValidator
     // a room that has no facing: a room has no front, so every entry interface is a door and all of them are
     // measured. The player who crosses one is the attacker — a team is kept out of its own wool — so the step
     // is met at the end of the run that decides the map, as a wall to build up or a drop with no way back.
-    private static IEnumerable<Finding> LintBz121(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintBz121(BoardModel plan, ContactGraph d)
     {
         var seams = PieceInterfaces.Seams(d);
         var rooms = plan.Placements.Wools.Select(wool => wool.Piece)
-            .Where(id => d.Piece(id) is { Role: PlanRoles.WoolRoom })
+            .Where(id => d.Piece(id) is { Role: PieceRoles.WoolRoom })
             .Distinct(StringComparer.Ordinal);
 
         foreach (var roomId in rooms)
@@ -758,7 +758,7 @@ public static class PlanValidator
             // The entry set the cage cuts its doors on, so a lint and a stamper cannot disagree about which
             // seam is a way in. A room reachable only over a build zone declares no land seam here, and that
             // is BZ5's business rather than this rule's.
-            var entries = PlanCompiler.WoolEntrySegments(d, roomId);
+            var entries = BoardCompiler.WoolEntrySegments(d, roomId);
             if (entries.Count == 0) continue;
 
             foreach (var seam in seams)
@@ -781,7 +781,7 @@ public static class PlanValidator
     // door's own line, because that is where every player leaving the spawn walks first. A build zone
     // counts as ground here — a gap-only spawn whose door opens onto its egress bridge is an authored
     // motif — while a buffer is exactly the declared emptiness this rule exists to keep off the doorstep.
-    private static IEnumerable<Finding> LintSp9(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSp9(BoardModel plan, ContactGraph d)
     {
         const int minAhead = 15;
         var zoneRects = plan.BuildZones.Select(z => ContactGraph.ToBlock(z.Rect, d.Cell)).ToList();
@@ -790,7 +790,7 @@ public static class PlanValidator
             var piece = d.Piece(s.Piece);
             if (piece is null) continue;
             var (dirX, dirZ) = DoorDirection(d, s);
-            var (markerX, markerZ) = PlanMarkers.Block(piece.Value.Rect, s.At);
+            var (markerX, markerZ) = BoardMarkers.Block(piece.Value.Rect, s.At);
 
             // walk the ray out of the spawn piece, then count crossable ground until the first bare block
             double x = markerX, z = markerZ;
@@ -818,14 +818,14 @@ public static class PlanValidator
     // ST8 — an approach wall's geometry: the interface it bars is a lane mouth (WallMouth*), and it stands in
     // front of the wool room's entrance (WallStandoff*). The full-span clause needs no check: the compiler
     // builds the wall across the whole interface.
-    private static IEnumerable<Finding> LintSt8(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSt8(BoardModel plan, ContactGraph d)
     {
         var seams = PieceInterfaces.Seams(d);
         foreach (var wall in seams.Where(seam => seam.Wall))
         {
             // a wall pair that includes the wool room itself is PL13's refusal — piling this lint on top of
             // that error would say one fault twice in two vocabularies
-            if (wall.RoleA == PlanRoles.WoolRoom || wall.RoleB == PlanRoles.WoolRoom) continue;
+            if (wall.RoleA == PieceRoles.WoolRoom || wall.RoleB == PieceRoles.WoolRoom) continue;
 
             if (wall.Length < WallMouthMinBlocks || wall.Length > WallMouthMaxBlocks)
                 yield return Lint(LayoutRules.ApproachWallEdgeLength,
@@ -839,8 +839,8 @@ public static class PlanValidator
             int? nearest = null;
             foreach (var entry in seams)
             {
-                if (entry.RoleA != PlanRoles.WoolRoom && entry.RoleB != PlanRoles.WoolRoom) continue;
-                var approach = entry.RoleA == PlanRoles.WoolRoom ? entry.B : entry.A;
+                if (entry.RoleA != PieceRoles.WoolRoom && entry.RoleB != PieceRoles.WoolRoom) continue;
+                var approach = entry.RoleA == PieceRoles.WoolRoom ? entry.B : entry.A;
                 if (approach != wall.A && approach != wall.B) continue;
                 if ((wall.X1 == wall.X2) != (entry.X1 == entry.X2)) continue;   // perpendicular: a flank wall
                 var standoff = SegmentGap(wall.X1, wall.Z1, wall.X2, wall.Z2, entry.X1, entry.Z1, entry.X2, entry.Z2);
@@ -864,7 +864,7 @@ public static class PlanValidator
     // ST9 — the building a role piece raises is at most 20×20 blocks. The footprint is what a player walks
     // into, so the cap is on the rectangle the shell actually stands on: the one the placement states, or the
     // one WX1 defaults from the piece where it states none.
-    private static IEnumerable<Finding> LintSt9(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSt9(BoardModel plan, ContactGraph d)
     {
         foreach (var room in RoleRooms(plan, d))
         {
@@ -880,10 +880,10 @@ public static class PlanValidator
     /// <summary>The <c>ST9</c> edit: the marker's footprint set to its room cut to the cap on each side, centred
     /// on the marker and kept inside the room it had. Null where the cut room would not resolve as the
     /// marker's room.</summary>
-    private static DocumentEdit? CappedFootprint(PlanModel plan, ContactGraph d, RoleRoom room, RoomFrame frame)
+    private static DocumentEdit? CappedFootprint(BoardModel plan, ContactGraph d, RoleRoom room, RoomFrame frame)
     {
         if (d.Piece(room.PieceId) is not { } piece) return null;
-        var (markerX, markerZ) = PlanMarkers.Block(piece.Rect, room.At);
+        var (markerX, markerZ) = BoardMarkers.Block(piece.Rect, room.At);
         static int Start(int min, int max, double marker)
         {
             var span = Math.Min(max - min, FootprintCap);
@@ -903,11 +903,11 @@ public static class PlanValidator
     // ST10 — a role piece is at most 20×30 blocks. The piece is the protection region and the ground the
     // building stands on, so an oversized one hands a team a field of immunity rather than a room; the
     // building it carries is capped separately (ST9).
-    private static IEnumerable<Finding> LintSt10(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintSt10(BoardModel plan, ContactGraph d)
     {
         foreach (var piece in d.Pieces)
         {
-            if (piece.Role is not (PlanRoles.WoolRoom or PlanRoles.Spawn)) continue;
+            if (piece.Role is not (PieceRoles.WoolRoom or PieceRoles.Spawn)) continue;
             var (across, along) = (Math.Min(piece.Rect.Width, piece.Rect.Depth),
                                    Math.Max(piece.Rect.Width, piece.Rect.Depth));
             if (across <= RegionCapAcross && along <= RegionCapAlong) continue;
@@ -920,7 +920,7 @@ public static class PlanValidator
     /// <summary>The <c>ST10</c> edit: the piece's rect cut to the cap in whole cells, its longer side taking
     /// the longer cap. The minimum corner stays, since every marker's <c>at</c> and every stated footprint is
     /// measured from it; null where one of them would fall outside the cut piece.</summary>
-    private static DocumentEdit? CutRegion(PlanModel plan, ContactGraph d, DerivedPiece piece)
+    private static DocumentEdit? CutRegion(BoardModel plan, ContactGraph d, DerivedPiece piece)
     {
         if (plan.Pieces.FirstOrDefault(stated => stated.Id == piece.Id) is not { } stated) return null;
         var rect = stated.Rect;
@@ -938,11 +938,11 @@ public static class PlanValidator
             .. plan.Placements.Destroyables, .. plan.Placements.Cores];
         foreach (var marker in markers.Where(marker => marker.Piece == piece.Id))
         {
-            var (x, z) = PlanMarkers.Block(piece.Rect, marker.At);
+            var (x, z) = BoardMarkers.Block(piece.Rect, marker.At);
             if (!Holds(x, z)) return null;
         }
         foreach (var footprint in RoleRooms(plan, d).Where(room => room.PieceId == piece.Id).Select(room => room.Footprint))
-            if (PlanMarkers.Footprint(piece.Rect, footprint) is { } building
+            if (BoardMarkers.Footprint(piece.Rect, footprint) is { } building
                 && (building.MinX < blocks.MinX || building.MinZ < blocks.MinZ
                     || building.MaxX > blocks.MaxX || building.MaxZ > blocks.MaxZ)) return null;
 
@@ -957,7 +957,7 @@ public static class PlanValidator
     private sealed record RoleRoom(string Kind, string List, string Marker, string PieceId, double[] At,
         double[]? Footprint, IReadOnlyList<RoomEdge> Doors);
 
-    private static IEnumerable<RoleRoom> RoleRooms(PlanModel plan, ContactGraph d)
+    private static IEnumerable<RoleRoom> RoleRooms(BoardModel plan, ContactGraph d)
     {
         static string Handle(string? id, int index) => string.IsNullOrEmpty(id) ? $"{index}" : id;
         for (var index = 0; index < plan.Placements.Wools.Count; index++)
@@ -973,13 +973,13 @@ public static class PlanValidator
         }
     }
 
-    private static string RoleOf(string kind) => kind == "spawn" ? PlanRoles.Spawn : PlanRoles.WoolRoom;
+    private static string RoleOf(string kind) => kind == "spawn" ? PieceRoles.Spawn : PieceRoles.WoolRoom;
 
     // BZ11 — one zone for a compact middle: several zones merging into one region whose union is itself a
     // plain rectangle is a stitched funnel one zone would have drawn — the author reads one crossing, the
     // player reads a patchwork. An L- or T-shaped union is a different thing: rectangles are the only shape
     // a zone comes in, so a non-rectangular region NEEDS several, and that decomposition is not stitching.
-    private static IEnumerable<Finding> LintBz11(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintBz11(BoardModel plan, ContactGraph d)
     {
         foreach (var region in d.BuildRegions)
         {
@@ -1044,14 +1044,14 @@ public static class PlanValidator
     // docks against, a frontline at least MinFrontlineBlocks wide, and every bridged pair of islands 15–40
     // blocks apart on a wool board. One delegate so the board is derived once; a plan the deriver cannot
     // read simply yields no board lint — the structural errors already name what is wrong with it.
-    private static IEnumerable<Finding> LintBoardEdges(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintBoardEdges(BoardModel plan, ContactGraph d)
     {
         BoardStructure board;
         try { board = BoardDeriver.Derive(plan); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
                                        or NullReferenceException or IndexOutOfRangeException or KeyNotFoundException)
         { return []; }
-        var goalPieces = plan.Pieces.Where(piece => piece.Role is PlanRoles.WoolRoom or PlanRoles.Spawn)
+        var goalPieces = plan.Pieces.Where(piece => piece.Role is PieceRoles.WoolRoom or PieceRoles.Spawn)
             .Select(piece => piece.Id).ToHashSet(StringComparer.Ordinal);
         return BoardEdges(board, goalPieces, plan.Placements.Wools.Count > 0 && Symmetry.Order(plan.Globals.Symmetry) == 2);
     }
@@ -1156,7 +1156,7 @@ public static class PlanValidator
     /// sideways into nothing. Read over the <b>fanned</b> board, because half of what a zone docks is often an
     /// image of what the plan states, and over the zone cells as connected regions, so an L- or T-shaped union
     /// is judged as the one crossing it is.</para></summary>
-    private static IEnumerable<Finding> LintZoneReach(PlanModel plan, ContactGraph d)
+    private static IEnumerable<Finding> LintZoneReach(BoardModel plan, ContactGraph d)
     {
         BoardStructure board;
         try { board = BoardDeriver.Derive(plan); }
@@ -1295,7 +1295,7 @@ public static class PlanValidator
     /// <summary>Every objective as ground rather than as a marker: the block rect the structure will cover,
     /// resolved from the marker's piece and offset. Both kinds resolve their unset fields to the same defaults
     /// the compiler would, so the rule judges the structure that gets built.</summary>
-    private static IEnumerable<PlacedGoal> PlacedGoals(PlanModel plan, ContactGraph d)
+    private static IEnumerable<PlacedGoal> PlacedGoals(BoardModel plan, ContactGraph d)
     {
         foreach (var b in plan.Placements.Destroyables)
         {
@@ -1324,7 +1324,7 @@ public static class PlanValidator
     {
         var piece = d.Piece(pieceId);
         if (piece is null) return null;
-        var (markerX, markerZ) = PlanMarkers.Block(piece.Value.Rect, at);
+        var (markerX, markerZ) = BoardMarkers.Block(piece.Value.Rect, at);
         // ObjectiveFootprint speaks the stamper's inclusive block box; BlockRect's max is exclusive.
         var box = ObjectiveFootprint.Centred(markerX, markerZ, width, depth);
         return new BlockRect(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
@@ -1333,14 +1333,14 @@ public static class PlanValidator
     /// <summary>The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame.
     /// These are the frames themselves rather than the pieces holding them — a piece is often much larger
     /// than the room it carries, and flagging a goal at its far corner would be a refusal with no cause.</summary>
-    private static IEnumerable<(string Kind, string Piece, BlockRect Frame)> ObjectiveRooms(PlanModel plan, ContactGraph d)
+    private static IEnumerable<(string Kind, string Piece, BlockRect Frame)> ObjectiveRooms(BoardModel plan, ContactGraph d)
     {
         foreach (var s in plan.Placements.Spawns)
-            if (ResolveFrame(plan, d, "spawn", s.Piece, PlanRoles.Spawn, s.At, s.Footprint,
+            if (ResolveFrame(plan, d, "spawn", s.Piece, PieceRoles.Spawn, s.At, s.Footprint,
                 PieceDoors.ForSpawn(d, s.Piece, s.Facing), out _) is { } room)
                 yield return ("spawn", s.Piece, Frame(room));
         foreach (var w in plan.Placements.Wools)
-            if (ResolveFrame(plan, d, "wool", w.Piece, PlanRoles.WoolRoom, w.At, w.Footprint, [], out _)
+            if (ResolveFrame(plan, d, "wool", w.Piece, PieceRoles.WoolRoom, w.At, w.Footprint, [], out _)
                 is { } room)
                 yield return ("wool room", w.Piece, Frame(room));
     }

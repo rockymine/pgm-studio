@@ -12,11 +12,11 @@ namespace PgmStudio.Vocabulary;
 /// part in connectivity. The one such role is <see cref="Buffer"/>, and it does reach the export, as the one
 /// thing an annotation can say there: <b>this ground is not terrain</b>. It states negative space —
 /// lane-to-lane spacing, the border reservation, and holes (a hole is an enclosed buffer) — which the
-/// compiler carves out of the union outline that would otherwise fill it (<c>PlanVoids</c>). It
+/// compiler carves out of the union outline that would otherwise fill it (<c>BoardVoids</c>). It
 /// never takes terrain from a generating piece: over one it stays inert, so a buffer can declare a void but
 /// never destroy ground. New non-generating roles are added by extending
 /// <see cref="Annotations"/>.</para></summary>
-public static class PlanRoles
+public static class PieceRoles
 {
     public const string Piece = "piece";
     public const string WoolRoom = "wool-room";

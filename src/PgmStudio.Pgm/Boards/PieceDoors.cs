@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// Which walls a role piece's room opens through (<c>WX6</c>). A room's doors are cut where its piece meets
@@ -51,7 +51,7 @@ public static class PieceDoors
     public static List<RoomEdge> ForWoolRoom(ContactGraph d, string pieceId, BlockRect room)
     {
         var edges = new List<RoomEdge>();
-        foreach (var seg in PlanCompiler.WoolEntrySegments(d, pieceId))
+        foreach (var seg in BoardCompiler.WoolEntrySegments(d, pieceId))
         {
             if (seg.MinX == seg.MaxX && seg.MinX == room.MinX) edges.Add(RoomEdge.NegX);
             else if (seg.MinX == seg.MaxX && seg.MinX == room.MaxX) edges.Add(RoomEdge.PosX);

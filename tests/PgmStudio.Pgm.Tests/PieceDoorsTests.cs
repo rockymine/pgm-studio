@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class PieceDoorsTests
 {
     private static List<RoomEdge> Doors(string json, string facing = "front") =>
-        PieceDoors.ForSpawn(ContactGraph.Build(PlanModel.Parse(json)!), "sp", facing);
+        PieceDoors.ForSpawn(ContactGraph.Build(BoardModel.Parse(json)!), "sp", facing);
 
     // A spawn in the board's north-west corner: 'east' abuts its +x wall, 'south' its +z wall, and the other
     // two sides are void. Widths differ so the ordering has something to sort by.

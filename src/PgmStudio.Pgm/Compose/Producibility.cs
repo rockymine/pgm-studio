@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -51,7 +51,7 @@ public sealed record PlanProducibility(
     /// <see cref="Findings.Refuses"/> rather than counting, so a unit finding added as a remark — one that
     /// observes something about the arrangement without putting it out of the composer's reach — does not
     /// silently turn a producible plan unproducible.</summary>
-    public bool IsProducible => Boxes.All(b => b.IsProducible || b.Kind == PlanBoxKinds.Mid) && !Unit.Refuses;
+    public bool IsProducible => Boxes.All(b => b.IsProducible || b.Kind == BoardBoxKinds.Mid) && !Unit.Refuses;
 }
 
 /// <summary>
@@ -117,11 +117,11 @@ public static class Producibility
     }
 
     /// <summary>Read every box in <paramref name="plan"/>.</summary>
-    public static IReadOnlyList<BoxProducibility> Read(PlanModel plan) =>
+    public static IReadOnlyList<BoxProducibility> Read(BoardModel plan) =>
         plan.Boxes.Select(b => Read(plan, b)).ToList();
 
     /// <summary>Read the whole plan — every box plus the unit-level rules.</summary>
-    public static PlanProducibility ReadPlan(PlanModel plan) => new(Read(plan), UnitFindings(plan));
+    public static PlanProducibility ReadPlan(BoardModel plan) => new(Read(plan), UnitFindings(plan));
 
     /// <summary>
     /// The growth frame an <b>authored</b> unit sits in. <see cref="Frame.For"/> fixes the sign per symmetry
@@ -147,13 +147,13 @@ public static class Producibility
     /// box-level overlap would report one wide contact where the face actually lands on two shoulders with a
     /// hole between them, which is the very distinction the spanning dock turns on.</para>
     /// </summary>
-    private static IReadOnlyList<int> FrontPatches(PlanModel plan, PlanBox hub, PlanBox front, Frame frame)
+    private static IReadOnlyList<int> FrontPatches(BoardModel plan, BoardBox hub, BoardBox front, Frame frame)
     {
         var h = frame.FromRect(hub.Rect);
         var f = frame.FromRect(front.Rect);
         // the hub's front row: the member pieces whose own u-start is the box's, i.e. those facing the axis
         var filled = new SortedSet<int>();
-        foreach (var piece in PlanBoxes.MembersOf(plan, hub))
+        foreach (var piece in BoardBoxes.MembersOf(plan, hub))
         {
             var p = frame.FromRect(piece.Rect);
             if (p.UMin != h.UMin) continue;
@@ -177,7 +177,7 @@ public static class Producibility
     /// predicate where one exists (<c>Composer.FrontFacesSymmetric</c>,
     /// <see cref="SeatGeometry.TooClose"/>) rather than restated here.
     /// </summary>
-    private static Findings UnitFindings(PlanModel plan)
+    private static Findings UnitFindings(BoardModel plan)
     {
         var findings = new List<Finding>();
         if (plan.Boxes.Count == 0) return findings;
@@ -186,7 +186,7 @@ public static class Producibility
         // the authored unit's own ground: a mid stone is generating terrain but belongs to the crossing, and
         // it sits across the axis, so a front-row read that counted it would measure the mid
         var terrain = plan.Pieces
-            .Where(p => PlanRoles.IsGenerating(p.Role) && !MidCarver.IsStone(p.Id))
+            .Where(p => PieceRoles.IsGenerating(p.Role) && !MidCarver.IsStone(p.Id))
             .Select(p => p.Rect).ToList();
         var frame = AuthoredFrame(symmetry, terrain);
 
@@ -201,8 +201,8 @@ public static class Producibility
         // the frontline's face: a sampled width seated anywhere along the hub's front edge, free to overhang it,
         // but every contact patch it makes with the hub's front terrain must be at least a lane wide — the
         // spanning dock, so a face reaching across a bay is anchored on both shoulders rather than cantilevered.
-        var hub = plan.Boxes.FirstOrDefault(b => b.Kind == PlanBoxKinds.Hub);
-        var front = plan.Boxes.FirstOrDefault(b => b.Kind == PlanBoxKinds.Frontline);
+        var hub = plan.Boxes.FirstOrDefault(b => b.Kind == BoardBoxKinds.Hub);
+        var front = plan.Boxes.FirstOrDefault(b => b.Kind == BoardBoxKinds.Frontline);
         if (hub is not null && front is not null)
         {
             var f = frame.FromRect(front.Rect);
@@ -221,7 +221,7 @@ public static class Producibility
         // held to the producible lane floor rather than the band's lane width, which keeps this from
         // over-reporting on a wide board. NB the measurand is the box ENVELOPE (corner-inclusive), which
         // is open to question: a donut's void margins can indict a placement whose emitted terrain keeps the gap.
-        var seats = plan.Boxes.Where(b => b.Kind is PlanBoxKinds.Wool or PlanBoxKinds.Spawn).ToList();
+        var seats = plan.Boxes.Where(b => b.Kind is BoardBoxKinds.Wool or BoardBoxKinds.Spawn).ToList();
         for (var i = 0; i < seats.Count; i++)
             for (var j = i + 1; j < seats.Count; j++)
                 if (SeatGeometry.TooClose(seats[i].Rect, seats[j].Rect, UnitTuning.WoolLaneWidthFloor))
@@ -234,15 +234,15 @@ public static class Producibility
 
     /// <summary>Read one box: group its members, derive its identity, search the declared parameter space, and
     /// report.</summary>
-    public static BoxProducibility Read(PlanModel plan, PlanBox box)
+    public static BoxProducibility Read(BoardModel plan, BoardBox box)
     {
-        var members = PlanBoxes.MembersOf(plan, box);
+        var members = BoardBoxes.MembersOf(plan, box);
         if (members.Count == 0)
             return new BoxProducibility(box.Id, box.Kind, "empty", null, null,
                 Findings.Of(new Finding(BoxRules.BoxEmpty, $"box '{box.Id}' groups no pieces", Subjects: [box.Id])));
 
-        var terrain = Mask(members.Where(p => p.Role == PlanRoles.Piece).Select(p => p.Rect));
-        var roomPieces = members.Where(p => p.Role is PlanRoles.WoolRoom or PlanRoles.Spawn).ToList();
+        var terrain = Mask(members.Where(p => p.Role == PieceRoles.Piece).Select(p => p.Rect));
+        var roomPieces = members.Where(p => p.Role is PieceRoles.WoolRoom or PieceRoles.Spawn).ToList();
         var roomCells = Mask(roomPieces.Select(p => p.Rect));
         var all = new HashSet<(int, int)>(terrain);
         all.UnionWith(roomCells);
@@ -252,7 +252,7 @@ public static class Producibility
 
         // The measurement, against the same constant the emitter reads. Independent of the search: a corridor
         // narrower than any lane the vocabulary has is worth saying even when a nearest miss also fires.
-        var laneWidthFloor = box.Kind == PlanBoxKinds.Wool ? UnitTuning.WoolLaneWidthFloor : FillProfiles.HubLaneWidthFloor;
+        var laneWidthFloor = box.Kind == BoardBoxKinds.Wool ? UnitTuning.WoolLaneWidthFloor : FillProfiles.HubLaneWidthFloor;
         var measured = Cells.MinRunWidthRaw(all, all);
         if (measured < laneWidthFloor)
             findings.Add(new Finding(BoxRules.BoxTooNarrow,
@@ -316,17 +316,17 @@ public static class Producibility
 
     /// <summary>Every tuple the declared production menus admit for this box kind, emitted into the box's own
     /// footprint by the real emitters. The menus are read as data — nothing here restates them.</summary>
-    private static IEnumerable<Candidate> Candidates(PlanBox box, IReadOnlySet<(int, int)> target, int measuredLaneWidth, int cell) =>
+    private static IEnumerable<Candidate> Candidates(BoardBox box, IReadOnlySet<(int, int)> target, int measuredLaneWidth, int cell) =>
         box.Kind switch
         {
-            PlanBoxKinds.Hub => HubCandidates(box, measuredLaneWidth, cell),
-            PlanBoxKinds.Frontline => FrontlineCandidates(box, measuredLaneWidth),
-            PlanBoxKinds.Wool => RoomCandidates(box, BoxKind.Wool, measuredLaneWidth),
-            PlanBoxKinds.Spawn => RoomCandidates(box, BoxKind.Spawn, measuredLaneWidth),
+            BoardBoxKinds.Hub => HubCandidates(box, measuredLaneWidth, cell),
+            BoardBoxKinds.Frontline => FrontlineCandidates(box, measuredLaneWidth),
+            BoardBoxKinds.Wool => RoomCandidates(box, BoxKind.Wool, measuredLaneWidth),
+            BoardBoxKinds.Spawn => RoomCandidates(box, BoxKind.Spawn, measuredLaneWidth),
             _ => [],
         };
 
-    private static IEnumerable<Candidate> HubCandidates(PlanBox box, int measuredLaneWidth, int cell)
+    private static IEnumerable<Candidate> HubCandidates(BoardBox box, int measuredLaneWidth, int cell)
     {
         var b = new Box(box.Id, BoxKind.Hub, box.Rect, box.Rect.Width * box.Rect.Height);
         foreach (var laneWidth in SearchWidths(measuredLaneWidth))
@@ -348,7 +348,7 @@ public static class Producibility
     /// arms are, so the widths the search admits are exactly the widths the composer draws. The uniform default
     /// (<c>null</c>) leads, and a form without arms yields only that.</summary>
     private static IEnumerable<IReadOnlyList<(int Start, int Width)>?> HubArmLayouts(
-        CompoundForm form, PlanBox box, int laneWidth)
+        CompoundForm form, BoardBox box, int laneWidth)
     {
         yield return null;
         if (form.Arms() == 0) yield break;
@@ -375,7 +375,7 @@ public static class Producibility
     /// <see cref="TeamUnitAllocator.ChooseHubWalls"/> over many seeds rather than restating its law (one side
     /// widened, within twice the narrowest, only where the hole has the slack). The even-walled ring
     /// (<c>null</c>) is always offered first, and a form without a ring yields only that.</summary>
-    private static IEnumerable<RingWalls?> HubWallVectors(CompoundForm form, PlanBox box, int laneWidth, int cell)
+    private static IEnumerable<RingWalls?> HubWallVectors(CompoundForm form, BoardBox box, int laneWidth, int cell)
     {
         yield return null;
         int w = box.Rect.Width, h = box.Rect.Height;
@@ -394,7 +394,7 @@ public static class Producibility
     private static string Widened(RingWalls? walls, int laneWidth) => walls is not { } v ? ""
         : $" walls {v.Top}/{v.Right}/{v.Bottom}/{v.Left}";
 
-    private static IEnumerable<Candidate> FrontlineCandidates(PlanBox box, int measuredLaneWidth)
+    private static IEnumerable<Candidate> FrontlineCandidates(BoardBox box, int measuredLaneWidth)
     {
         var b = new Box(box.Id, BoxKind.Frontline, box.Rect, box.Rect.Width * box.Rect.Height);
         foreach (var laneWidth in SearchWidths(measuredLaneWidth))
@@ -415,7 +415,7 @@ public static class Producibility
     /// widths within factor 2, bay 2–4, recesses ≤ a third of the spine). The canonical layout (<c>null</c>) is
     /// always offered first.</summary>
     private static IEnumerable<IReadOnlyList<(int Start, int Width)>?> ArmLayouts(
-        CompoundForm form, PlanBox box, BoxEdge mouth)
+        CompoundForm form, BoardBox box, BoxEdge mouth)
     {
         yield return null;                                   // the canonical fat L / symmetric twin
         if (form.Arms() == 0) yield break;
@@ -435,7 +435,7 @@ public static class Producibility
         return new(box.Rect.X + room.X, box.Rect.Z + room.Z, room.Width, room.Height);
     }
 
-    private static IEnumerable<Candidate> RoomCandidates(PlanBox box, BoxKind kind, int measuredLaneWidth)
+    private static IEnumerable<Candidate> RoomCandidates(BoardBox box, BoxKind kind, int measuredLaneWidth)
     {
         var b = new Box(box.Id, kind, box.Rect, box.Rect.Width * box.Rect.Height);
         foreach (var laneWidth in SearchWidths(measuredLaneWidth))
@@ -492,10 +492,10 @@ public static class Producibility
     /// data: it keys only off facts the search already produced (the box kind, the derived identity, the nearest
     /// form) and re-derives no geometry.</para>
     /// </summary>
-    private static Finding? ProportionGap(PlanBox box, string identity, NearestMiss nearest)
+    private static Finding? ProportionGap(BoardBox box, string identity, NearestMiss nearest)
     {
         if (FormToken(identity) is not { Length: > 0 } read || read != FormToken(nearest.Label)) return null;
-        var cites = box.Kind is PlanBoxKinds.Hub or PlanBoxKinds.Frontline ? "G105" : "G82";
+        var cites = box.Kind is BoardBoxKinds.Hub or BoardBoxKinds.Frontline ? "G105" : "G82";
         return new Finding(BoxRules.ProportionsOutOfReach,
             $"box '{box.Id}' has the shape of a {read}, and a part of it is not the one lane width a {read} builds " +
             "every part at", Subjects: [box.Id], Cites: cites);
@@ -514,7 +514,7 @@ public static class Producibility
     /// the smallest box any form on the menu fits: four near-identical "below the minimum" lines (one per mouth
     /// orientation) tell the author nothing the smallest one doesn't. Other refusal kinds report distinct
     /// reasons.</summary>
-    private static IEnumerable<Finding> Rejections(IReadOnlyList<Candidate> candidates, PlanBox box)
+    private static IEnumerable<Finding> Rejections(IReadOnlyList<Candidate> candidates, BoardBox box)
     {
         var rect = box.Rect;
         var tooSmall = candidates

@@ -82,12 +82,12 @@ public sealed class PlanBoardPaletteTests
     }
 
     [Test]
-    [Arguments(PlanRoles.Spawn, "spawn-room", BoardRoles.Spawn)]
-    [Arguments(PlanRoles.WoolRoom, "wool-a-room", BoardRoles.Wool)]
-    [Arguments(PlanRoles.Piece, "hub", BoardRoles.Hub)]
-    [Arguments(PlanRoles.Piece, "frontline", BoardRoles.Frontline)]
-    [Arguments(PlanRoles.Piece, "wool-a", BoardRoles.Approach)]
-    [Arguments(PlanRoles.Piece, "piece-7", BoardRoles.Other)]
+    [Arguments(PieceRoles.Spawn, "spawn-room", BoardRoles.Spawn)]
+    [Arguments(PieceRoles.WoolRoom, "wool-a-room", BoardRoles.Wool)]
+    [Arguments(PieceRoles.Piece, "hub", BoardRoles.Hub)]
+    [Arguments(PieceRoles.Piece, "frontline", BoardRoles.Frontline)]
+    [Arguments(PieceRoles.Piece, "wool-a", BoardRoles.Approach)]
+    [Arguments(PieceRoles.Piece, "piece-7", BoardRoles.Other)]
     public async Task A_piece_takes_its_board_role_from_its_authored_role_then_its_id(string planRole, string id, string expected)
     {
         await Assert.That(RoleOf(planRole, id)).IsEqualTo(expected);

@@ -1,6 +1,6 @@
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests.Evaluate;
 
@@ -31,7 +31,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task A_hard_violation_dominates_the_score_and_invalidates()
     {
-        var plan = PlanModel.Parse(ErrorPlanJson)!;
+        var plan = BoardModel.Parse(ErrorPlanJson)!;
         var eval = LayoutEvaluator.Evaluate(plan, EvaluationProfile.Default);
         await Assert.That(eval.IsValid).IsFalse();
         await Assert.That(eval.Score).IsGreaterThanOrEqualTo(LayoutEvaluator.HardPenalty);
@@ -41,7 +41,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task The_gate_returns_the_first_hard_violation()
     {
-        var violation = LayoutEvaluator.Gate(EvalContext.Build(PlanModel.Parse(ErrorPlanJson)!), EvaluationProfile.Default);
+        var violation = LayoutEvaluator.Gate(EvalContext.Build(BoardModel.Parse(ErrorPlanJson)!), EvaluationProfile.Default);
         await Assert.That(violation).IsNotNull();
         await Assert.That(violation!.RuleId).IsEqualTo("STRUCT");
     }
@@ -49,7 +49,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task Disabling_a_term_in_the_profile_skips_it()
     {
-        var ctx = EvalContext.Build(PlanModel.Parse(ErrorPlanJson)!);
+        var ctx = EvalContext.Build(BoardModel.Parse(ErrorPlanJson)!);
         var profile = EvaluationProfile.Default.With("structural-integrity", enabled: false);
         await Assert.That(LayoutEvaluator.Gate(ctx, profile)).IsNull();
     }

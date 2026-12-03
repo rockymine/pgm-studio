@@ -15,7 +15,7 @@ using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Render;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;

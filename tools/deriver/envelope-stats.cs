@@ -14,7 +14,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 // Held out of the teaching set: its wools do not attribute to islands (0 approaches / no lane), so it would
 // teach a degenerate band. Fold it back once its derivation is understood.
@@ -24,7 +24,7 @@ var authoredDir = Path.Combine("tools", "seeds");
 var tracedDir = Path.Combine(authoredDir, "traced");
 
 (string Name, EvalContext Ctx, bool Traced) Load(string f, bool traced) =>
-    (Path.GetFileName(f)[..^".plan.json".Length], EvalContext.Build(PlanModel.Parse(File.ReadAllText(f))!), traced);
+    (Path.GetFileName(f)[..^".plan.json".Length], EvalContext.Build(BoardModel.Parse(File.ReadAllText(f))!), traced);
 
 string Stem(string f) => Path.GetFileName(f)[..^".plan.json".Length];
 

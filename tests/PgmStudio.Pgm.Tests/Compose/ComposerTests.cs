@@ -1,14 +1,14 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
 
 /// <summary>
 /// The full pipeline (envelope → band-only crossing → allocated + filled unit → carved mid → assembled
-/// <see cref="PlanModel"/>), swept across seeds and player counts. Every composed board must: reproduce
+/// <see cref="BoardModel"/>), swept across seeds and player counts. Every composed board must: reproduce
 /// byte-identically on a second compose; validate with ZERO errors; carry no PC-C/G2/G5 lint; dock its
 /// stone-free band flush against the front faces (zero overlap) spanning exactly the front-face hull; and be
 /// CONNECTED — a flood from the spawn over land + band reaches every fanned spawn image. Separate
@@ -27,10 +27,10 @@ public sealed class ComposerTests
 
     /// <summary>The land a plan's pieces cover, in cells — the distinct cells, so a shared run counts once.
     /// The same reading the spend gate takes off the team unit, read back off the assembled plan.</summary>
-    private static int UnitLandCells(PlanModel plan)
+    private static int UnitLandCells(BoardModel plan)
     {
         var cells = new HashSet<(int, int)>();
-        foreach (var piece in plan.Pieces.Where(p => !PlanRoles.Annotations.Contains(p.Role)
+        foreach (var piece in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                   && !MidCarver.IsStone(p.Id)))
             for (var x = piece.Rect.X; x < piece.Rect.X + piece.Rect.Width; x++)
                 for (var z = piece.Rect.Z; z < piece.Rect.Z + piece.Rect.Height; z++)
@@ -85,7 +85,7 @@ public sealed class ComposerTests
         foreach (var (players, seed) in Sweep())
         {
             var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
-            var findings = PlanValidator.Check(plan);
+            var findings = BoardValidator.Check(plan);
             await Assert.That(findings.Any(f => f.Severity == Severity.Refusal)).IsFalse()
                 .Because($"errors @ {players}p seed {seed}");
             foreach (var rule in new[] { "PC-C", "G2", "G5" })
@@ -184,7 +184,7 @@ public sealed class ComposerTests
                 // the flush law: the band docks straight against the front faces and overlaps no piece of the
                 // unit. The stones it carries are inside it by construction — BZ7's sanctioned encasing.
                 var bandRect = stages.Mid.BandRect;
-                foreach (var p in stages.Plan.Pieces.Where(p => !PlanRoles.Annotations.Contains(p.Role)
+                foreach (var p in stages.Plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
                                                              && !MidCarver.IsStone(p.Id)))
                 {
                     var ox = Math.Min(p.Rect.X + p.Rect.Width, bandRect.X + bandRect.Width) - Math.Max(p.Rect.X, bandRect.X);
@@ -224,12 +224,12 @@ public sealed class ComposerTests
                 var order = Symmetry.Order(sym);
                 var axes = Symmetry.OrbitAxes(sym);
                 var walk = new HashSet<(int, int)>();
-                foreach (var p in plan.Pieces.Where(p => !PlanRoles.Annotations.Contains(p.Role)))
+                foreach (var p in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)))
                     for (var k = 0; k < order; k++) Rasterize(FanRect(p.Rect, axes, k), walk);
                 var band = plan.Zones.First(z => z.Id == "mid-band");
                 for (var k = 0; k < order; k++) Rasterize(FanRect(band.Rect, axes, k), walk);
 
-                var spawnPiece = plan.Pieces.First(p => p.Role == PlanRoles.Spawn);
+                var spawnPiece = plan.Pieces.First(p => p.Role == PieceRoles.Spawn);
                 var spawnCells = Enumerable.Range(0, order)
                     .Select(k => { var r = FanRect(spawnPiece.Rect, axes, k); return (r.X + r.Width / 2, r.Z + r.Height / 2); })
                     .ToList();

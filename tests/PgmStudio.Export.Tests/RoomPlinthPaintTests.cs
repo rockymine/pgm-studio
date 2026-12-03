@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Export.Tests;
 
@@ -103,7 +103,7 @@ public sealed class RoomPlinthPaintTests
     [Test]
     public async Task A_built_rooms_floor_course_is_the_boards_ground_and_not_raw_stone()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
             { "plan":2, "globals":{"symmetry":"mirror_z","surface":9,"cell":5},
               "pieces":[
                 {"id":"spawn-a","role":"spawn","rect":[-8,-14,6,6],"surface":12},
@@ -115,7 +115,7 @@ public sealed class RoomPlinthPaintTests
                 "wools":[{"piece":"wool-a","at":[2.5,2.5]}]
               } }
             """)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var (layout, intent) = BoardCompiler.Compile(plan);
 
         var doc = JsonNode.Parse(layout.ToJson())!.AsObject();
         doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(Crest()))! };

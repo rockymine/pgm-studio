@@ -14,7 +14,7 @@ until the phantom classifier made this one buildable.
 
 Read alongside:
 - `destroyables-and-cores.md` — the phantom destroyable (OB16) the first wiring is made of.
-- `../tools/plan.md` — the plan schema. A lane is a zone kind.
+- `../tools/generator.md`, *The board it composes* — the board's schema. A lane is a zone kind.
 - `new-map-authoring.md` §5 — the build slice a lane is deliberately not part of.
 
 ---
@@ -197,7 +197,7 @@ one: the server resolves it at load, so a map states the id and the behaviour ar
 makes the newest wiring also the cheapest — no `<actions>`/`<fill>`/`<trigger>` writer, no mode, no
 hidden destroyable.
 
-A lane is authored as a **zone kind** in the plan (`../tools/plan.md`). Both kinds are a rect over the
+A lane is a **zone kind** on the generator's board (`../tools/generator.md`, *The board it composes*). Both kinds are a rect over the
 void saying where players may bridge; they differ only in *when*:
 
 ```jsonc
@@ -212,7 +212,7 @@ serialises byte-for-byte as it did before the field existed. That matters beyond
 plan's JSON is its identity (`ComposerFingerprint`), and a field appearing on every zone would read as
 a geometry change in every board.
 
-`PlanCompiler` routes the two apart. Build zones fan into `BuildIntent.Areas` as before; water lanes
+`BoardCompiler` routes the two apart. Build zones fan into `BuildIntent.Areas` as before; water lanes
 fan into `WaterLaneIntent.Rects`, by the same symmetry and the same dedup, so a lane drawn on one side
 opens on every side. A lane's holes are dropped rather than carried: the fragment fills a flat region
 and has nowhere to put a cutout, so honouring one would promise something the export cannot deliver.
@@ -237,7 +237,7 @@ union never reaches.
 
 For the same reason a lane takes no part in the derivations that describe the **starting** board:
 gap connectivity, frontline, buildable regions, walkable surface and the fanned graph all read
-`PlanModel.BuildZones`, not `Zones`. Treating a lane as a connection would tell the lint the map is
+`BoardModel.BuildZones`, not `Zones`. Treating a lane as a connection would tell the lint the map is
 joined up at a tick when it is not.
 
 One lint is the lane's own. **BZ12 — a water lane covers void, never terrain.** A water lane is a build zone

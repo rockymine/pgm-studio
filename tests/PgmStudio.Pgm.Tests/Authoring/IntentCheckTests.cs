@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Authoring;
@@ -50,8 +50,8 @@ public sealed class IntentCheckTests
     {
         var found = IntentCheck.Check(new MapIntent());
 
-        await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, PlanRules.NoObjective });
-        await Assert.That(found.Single(finding => finding.Rule == PlanRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, BoardRules.NoObjective });
+        await Assert.That(found.Single(finding => finding.Rule == BoardRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
     }
 
     [Test]
@@ -70,7 +70,7 @@ public sealed class IntentCheckTests
 
         await Assert.That(Rules(found)).IsEquivalentTo(new[]
         {
-            PlanRules.UnknownColor, PlanRules.UnknownStyle, ObjectiveRules.FloatCap, ObjectiveRules.Casing, ObjectiveRules.Casing,
+            BoardRules.UnknownColor, BoardRules.UnknownStyle, ObjectiveRules.FloatCap, ObjectiveRules.Casing, ObjectiveRules.Casing,
         });
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
     }

@@ -4,7 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -31,7 +31,7 @@ public sealed class ScoreBoxWorldTests
 
     private static BuiltWorld Build()
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanModel.Parse(Json)!);
+        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Json)!);
         var team = intent.Teams![0].Id;
         return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json),
             intent with { ScoreBoxes = [new ScoreBoxIntent { Team = team, Box = Sunk }] });

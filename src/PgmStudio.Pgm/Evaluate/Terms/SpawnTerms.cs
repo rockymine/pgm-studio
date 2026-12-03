@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
@@ -100,7 +100,7 @@ public sealed class WoolRoomSpawnSeam : ILayoutTerm
     public TermScore Measure(EvalContext ctx)
     {
         var seams = PieceInterfaces.Seams(ctx.Contacts)
-            .Where(s => (s.RoleA, s.RoleB) is (PlanRoles.WoolRoom, PlanRoles.Spawn) or (PlanRoles.Spawn, PlanRoles.WoolRoom))
+            .Where(s => (s.RoleA, s.RoleB) is (PieceRoles.WoolRoom, PieceRoles.Spawn) or (PieceRoles.Spawn, PieceRoles.WoolRoom))
             .ToList();
         if (seams.Count == 0) return TermScores.Clean(this);
 

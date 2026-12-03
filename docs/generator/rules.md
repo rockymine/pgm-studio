@@ -210,7 +210,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   worse here than at a spawn: it is met at the end of the run that decides the map, either as a wall
   to build up or as a drop that cannot be climbed back out of. Lint every **entry** interface of a
   wool-room piece rather than a facing: a room has no front, and every seam an attacker can arrive
-  across is a door (`PlanCompiler.WoolEntrySegments`, the same set the cage cuts its doors on). A
+  across is a door (`BoardCompiler.WoolEntrySegments`, the same set the cage cuts its doors on). A
   room reached only over a build zone states no land seam and is not this rule's business but
   `BZ5`'s.
 
@@ -649,7 +649,7 @@ A narrow seam is legal connecting geometry per *Definitions*, so there is no per
 quality of an assembled footprint is measured by lane-chain analysis, not seam by seam.
 
 The corner lint is declared in code rather than stated here. `PC-C` is
-`PgmStudio.Pgm.Plan.PlanRules.CornerContact`, so `GET /api/rules?rule=PC-C` answers what it means and what to
+`PgmStudio.Pgm.Boards.BoardRules.CornerContact`, so `GET /api/rules?rule=PC-C` answers what it means and what to
 do about it, with the category and concerns every gate rule carries. A bare corner between pieces not already
 in the same land component is still linted, and the plan validator is the only thing that fires it — a rule a
 gate raises has to resolve in the catalogue, and a second statement of it in this file would be a copy free to
@@ -751,7 +751,7 @@ disagree with the one that runs.
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap
   is authored), so it sits out of build reach by construction. One marker per already-fanned goal
   entry — a wool room, a destroyable, a core, a point are each one list entry per symmetry-orbit image
-  (`PlanCompiler` fans team-outer) — so a mirrored board's markers match without the stamper
+  (`BoardCompiler` fans team-outer) — so a mirrored board's markers match without the stamper
   (`GoalMarkerStamper`) doing any orbit math of its own.
 
   **Three of the four are a constant colour and the fourth changes.** A wool room's marker is the
@@ -867,7 +867,7 @@ between its two exits rather than at one of them.
     smell. **Terrain, not what stands on it**: a house, a tree, a wool cage and a stamped structure are all
     excluded, or a taller shell would raise the ceiling that permits a taller shell.
 
-    Two things follow. A plan states no ceiling at all — `PlanGlobals` lost the field, because a plan-level
+    Two things follow. A plan states no ceiling at all — `BoardGlobals` lost the field, because a plan-level
     number would be a second source for one value and the one that gets overwritten. And **a goal marker's
     floor is the cap plus 5**, one rule for every goal kind, replacing the per-kind reasoning about how tall a
     destroyable's pillar or a core's casing happens to be. `G6`'s own observer note — "~5 above the build cap"
@@ -899,7 +899,7 @@ between its two exits rather than at one of them.
 18. **PC-C moved out of this file (2026-08-22).** No behaviour change: the corner lint fires on exactly the
     boards it fired on before. The rule had been stated inside another id's bullet, which is the id the parser
     reads such a line as, so `GET /api/rules?rule=PC-C` answered an empty list while the lint raised it and
-    `LayoutEvaluator` rejected boards for it. It is `PlanRules.CornerContact`, and this file cites it — the
+    `LayoutEvaluator` rejected boards for it. It is `BoardRules.CornerContact`, and this file cites it — the
     author's ruling that a rule may not live only in a markdown file, applied to the one layout id a gate
     raises under its own name.
 
@@ -956,13 +956,13 @@ between its two exits rather than at one of them.
     beside the monument. The plate is unchanged; only what stands on it moved.
 
 24. **`ST4`: the wall's chest face is derived, not authored (2026-08-24).** Author's call, closing
-    `B185`. The face was a plan mark — `PlanWall.Side`, `"a"` or `"b"`, defaulting to the wall's own `a` —
+    `B185`. The face was a plan mark — `BoardWall.Side`, `"a"` or `"b"`, defaulting to the wall's own `a` —
     and it was never checked against anything, so it came out backwards without a complaint. Worse, the
     vocabulary was not what authors wrote: `opus5-hollowbank`'s plan states `"side": "wool-approach"`, a
     piece id rather than `"a"`/`"b"`, so the field matched neither branch and fell through to `a`. The author
     had chosen a side and had not. It is now the **approach** side — the piece further from the wool over the
     walk graph, the same side `topY` is measured from — because a wall is where a defence is built and both
-    teams reach that line from the side the attack crosses. `PlanWall.Side` is deleted rather than kept as an
+    teams reach that line from the side the attack crosses. `BoardWall.Side` is deleted rather than kept as an
     override: nothing in the editor or the seeds ever set it, and a field that silently does nothing is the
     fault this closes. On `opus5-hollowbank` the wall at `(25,64)–(35,66)` moves its chest from z 65 facing
     +z, behind the bedrock from the lane, to z 64 facing −z, which is the way its wool room's own door at
@@ -1024,7 +1024,7 @@ between its two exits rather than at one of them.
     and what carries the weight moves to `BZ9`, which now names the fault it always meant — a stretch
     of zone beyond the last ground it meets — and says outright that partial face coverage, a zone
     wider than one face docking the mirrored corners, and the untouched span between two docked ends
-    are each right. `PlanValidator` raises it as a complaint; over the 76 authored boards it fires on
+    are each right. `BoardValidator` raises it as a complaint; over the 76 authored boards it fires on
     10, between 4 and 40 blocks each.
 
 ## Correction protocol
@@ -1259,7 +1259,7 @@ same commit.
     room's stays the wool's colour and a destroyable's or a core's stays its team's.
 
 43. **`ST4`: the wall's height is the ground's, not the plan's (2026-09-21).** Reported by the author off
-    `opus5c-emberhowe`, where the wall was **under the terrain it was meant to bar**. `PlanCompiler` set
+    `opus5c-emberhowe`, where the wall was **under the terrain it was meant to bar**. `BoardCompiler` set
     `topY` from `approach.Surface` — the number the *piece* was drawn at — and the stamper laid bedrock to
     it, so terrain that lifted the seam left the barrier buried while its own defence chest stood correctly
     on the ground above, because the chest reads the solved surface and the wall did not. On that board the
@@ -1299,14 +1299,14 @@ same commit.
 41. **`ST1`/`WX6`: a narrow seam is an entry (2026-09-19).** Wording correction, no change to what the rules
     require. Both read "land seam", which names a `ContactKind` as well as a class of interface, and
     `ContactGraph` had already settled which it meant: `IsLandInterface` answers `Land` **or** `Narrow`, and
-    the `WoolRoom` flag a segment carries is raised through that predicate. Two sites in `PlanCompiler` — the
+    the `WoolRoom` flag a segment carries is raised through that predicate. Two sites in `BoardCompiler` — the
     entrance-redstone loop and `WoolEntrySegments` — re-derived the test inline as `Kind: ContactKind.Land`
     and so read a flag they then disagreed with. A room whose only way in is under the ten-block corridor
     minimum consequently stamped no entrance line and, because `WoolEntrySegments` is what the exporter cuts
     cage doors from, no door either; `opus5-hushwater`'s `wool-a-room` is such a room, joined to `wool-a-t1`
     by an 8-block flush seam and to `wool-a-apron` by a 12-block one, and it carried one line where the
     board's other room carried two. Both rules now say full-width or narrower, both sites call the predicate,
-    and the composer's gate reads `PlanValidator` through the same path, so three of 120 recorded boards move
+    and the composer's gate reads `BoardValidator` through the same path, so three of 120 recorded boards move
     verdict and `ComposerVersion` is `body-first-2` (`WE128`).
 
 53. **A refused split carries a stone (2026-09-25).** Amendment 35's "a split band carries none" read the
@@ -1328,12 +1328,12 @@ same commit.
     behind its own lane, so no composed board moves and `ComposerVersion` stands (`G263`).
 
 55. **The water-lane lint is `BZ12` (2026-10-04).** Author's call: a water lane is a build zone that opens
-    later, so its one lint belongs to the build-zone family. `PlanValidator` raised it as `WL1`, which is the
+    later, so its one lint belongs to the build-zone family. `BoardValidator` raised it as `WL1`, which is the
     wool room's placement rule, so the rule page explained a different rule. Nothing it checks changed; `WL1`
     is no longer raised by anything and leaves the served catalogue.
 
 56. **`BZ5` is a rule again: a build zone never touches a spawn (2026-10-04).** Author's call. The text said
-    the prohibition was retired while `PlanValidator` kept raising it, so a reader looking the finding up was
+    the prohibition was retired while `BoardValidator` kept raising it, so a reader looking the finding up was
     told it was not a rule. The check is unchanged; the text now states what it checks.
 57. **`WL12` is three rules: `WL12`, `WL20` and `LN6` (2026-10-05).** Author's call. One id stated two of
     the three floors it checked and could not state them in one text. `WL12` keeps the 16-block gap toward

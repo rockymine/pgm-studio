@@ -1,7 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -13,10 +13,10 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchMeasuresTests
 {
-    private static (PlanModel Plan, string Layout, PgmStudio.Pgm.Authoring.MapIntent Intent) Compiled(string seed)
+    private static (BoardModel Plan, string Layout, PgmStudio.Pgm.Authoring.MapIntent Intent) Compiled(string seed)
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed(seed))!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed(seed))!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         return (plan, JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
     }
 

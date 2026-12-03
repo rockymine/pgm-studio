@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
@@ -57,7 +57,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task The_h_bars_form_one_component_the_square_another()
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.Components.Count).IsEqualTo(2);              // the land-connected H + the detached square
         var big = d.Components.OrderByDescending(c => c.Count).First();
@@ -72,7 +72,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task A_build_zone_gap_links_the_pieces_it_touches()
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!;
         var d = ContactGraph.Build(plan);
         // the mid-band zone links the square (piece-5) to the H's near bar (piece-3) across a 10-block void
         var links = d.GapLinks.Where(g => g.Zone == "mid-band").ToList();
@@ -88,7 +88,7 @@ public sealed class ContactGraphTests
         // a and b abut (land, border 10) and BOTH touch the zone below them; walkably-connected pieces
         // need no void crossing, so the zone yields no a–b gap link. c is a separate island the same zone
         // also touches → the cross-component links to it remain.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]},
                      {"id":"b","role":"lane","rect":[10,0,10,10]},
@@ -106,7 +106,7 @@ public sealed class ContactGraphTests
     {
         // a and b are disjoint (a 10-block void between them); the zone sits BELOW, abutting the bottom edge of
         // each. Their nearest connecting span runs above the zone (outside it), so the zone links neither.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]},
                      {"id":"b","role":"lane","rect":[20,0,10,10]} ],
@@ -120,7 +120,7 @@ public sealed class ContactGraphTests
     public async Task A_zone_spanning_the_void_between_two_pieces_still_links_them()
     {
         // the zone fills the 10-block void between a and b; their nearest span runs THROUGH it → one 10-hop link.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]},
                      {"id":"b","role":"lane","rect":[20,0,10,10]} ],
@@ -136,7 +136,7 @@ public sealed class ContactGraphTests
     {
         // a and c face each other across a wide zone, but b sits in the middle of that void — the a–c span runs
         // over b's interior, so a and c are not linked (a–b and b–c, each spanning their own clear void, are).
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]},
                      {"id":"b","role":"mid","rect":[20,0,10,10]},
@@ -155,7 +155,7 @@ public sealed class ContactGraphTests
         // the author's case: a spawn island abutting several lane fronts. Only the two zones that truly span the
         // void from the central island out to lane-4 / lane-5 (10 blocks each) survive; the abutting mid band's
         // out-of-zone spans (the two 15s) and the cross-map 40 are dropped.
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("isolated-spawn.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("isolated-spawn.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.GapLinks.Count).IsEqualTo(2);
         await Assert.That(d.GapLinks.All(g => g.Hop == 10)).IsTrue();
@@ -167,7 +167,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Frontline_is_the_pieces_abutting_a_zone()
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.Frontline).Contains("piece");             // the west bar abuts the mid band
         await Assert.That(d.Frontline).Contains("piece-2");           // the east bar abuts the mid band
@@ -178,7 +178,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Overlapping_zones_merge_into_one_region()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "zones":[ {"id":"z1","rect":[0,0,10,10]}, {"id":"z2","rect":[5,5,10,10]} ] }
         """)!;
@@ -192,7 +192,7 @@ public sealed class ContactGraphTests
     public async Task Edge_adjacent_zones_merge_into_one_region()
     {
         // z1 and z2 share the border x=10 over z∈[0,10] — a positive-length edge → one continuous region.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "zones":[ {"id":"z1","rect":[0,0,10,10]}, {"id":"z2","rect":[10,0,10,10]} ] }
         """)!;
@@ -205,7 +205,7 @@ public sealed class ContactGraphTests
     {
         // z1 and z2 meet only at the point (10,10): a lone diagonal is not a continuous buildable surface, so
         // they stay two regions (the same rule as a piece corner contact).
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "zones":[ {"id":"z1","rect":[0,0,10,10]}, {"id":"z2","rect":[10,10,10,10]} ] }
         """)!;
@@ -217,7 +217,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Disjoint_zones_do_not_merge()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "zones":[ {"id":"z1","rect":[0,0,10,10]}, {"id":"z2","rect":[20,0,10,10]} ] }
         """)!;
@@ -230,7 +230,7 @@ public sealed class ContactGraphTests
     {
         // a and b straddle a 30-block void; three edge-adjacent zones tile it into one region. The straight
         // nearest span is covered by the merged rects seam-to-seam → a and b gap-link across the chain.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]}, {"id":"b","role":"lane","rect":[40,0,10,10]} ],
           "zones":[ {"id":"z1","rect":[10,0,10,10]}, {"id":"z2","rect":[20,0,10,10]}, {"id":"z3","rect":[30,0,10,10]} ] }
@@ -246,7 +246,7 @@ public sealed class ContactGraphTests
     {
         // the middle zone is missing, so the void is not tiled: the two surviving zones each touch only one
         // piece and form separate regions → no a–b link.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,10,10]}, {"id":"b","role":"lane","rect":[40,0,10,10]} ],
           "zones":[ {"id":"z1","rect":[10,0,10,10]}, {"id":"z3","rect":[30,0,10,10]} ] }
@@ -276,7 +276,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Interface_segments_expose_land_and_narrow_contacts()
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
         var d = ContactGraph.Build(plan);
         // the H-bars connect via land interfaces → at least one land segment carrying the border length
         var land = d.InterfaceSegments.Where(s => s.Kind == ContactKind.Land).ToList();
@@ -284,7 +284,7 @@ public sealed class ContactGraphTests
         await Assert.That(land.All(s => s.Length >= ContactGraph.CorridorMin)).IsTrue();
 
         // a sub-corridor seam surfaces as a narrow segment (still a positive-length connector, not a corner)
-        var narrowPlan = PlanModel.Parse("""
+        var narrowPlan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,5]}, {"id":"b","role":"piece","rect":[10,0,10,5]} ] }
         """)!;
@@ -300,7 +300,7 @@ public sealed class ContactGraphTests
     public async Task A_narrow_seam_joins_two_pieces_into_one_component()
     {
         // a 5-block shared border is walkable terrain — the pair reads as one island, not two.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,5]}, {"id":"b","role":"piece","rect":[10,0,10,5]} ] }
         """)!;
@@ -314,7 +314,7 @@ public sealed class ContactGraphTests
     {
         // a 1x3 bar plus three stepped 1x1 pieces (distinct surfaces), each abutting over a 5-block border →
         // all four join through narrow land interfaces into a single component (the author's 2x3 staircase).
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":5,"surface":9},
           "pieces":[ {"id":"bar","role":"piece","rect":[0,0,1,3]},
                      {"id":"step1","role":"piece","rect":[1,0,1,1]},
@@ -331,7 +331,7 @@ public sealed class ContactGraphTests
     {
         // two pieces diagonally across the point (10,10): a corner contact never connects, so they stay two
         // components even though a walkable seam would (a positive shared border is required, a point is not).
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,10]},
                      {"id":"b","role":"piece","rect":[10,10,10,10]} ] }
@@ -345,7 +345,7 @@ public sealed class ContactGraphTests
     public async Task A_wall_mark_resolves_to_its_land_interface_and_flags_the_segment()
     {
         // a and b abut over a 10-block land border; a wall mark on the pair → one wall interface + a flagged segment.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,10]}, {"id":"b","role":"piece","rect":[10,0,10,10]} ],
           "walls":[ {"a":"b","b":"a"} ] }
@@ -361,7 +361,7 @@ public sealed class ContactGraphTests
     public async Task A_terrain_to_wool_room_land_seam_is_flagged_wool_room()
     {
         // a (piece) abuts b (wool-room) → the seam flags woolRoom; a wool-room↔wool-room seam does not.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,10]},
                      {"id":"b","role":"wool-room","rect":[10,0,10,10]},
@@ -390,7 +390,7 @@ public sealed class ContactGraphTests
         // a and b abut a buffer that sits between them (a–buffer and buffer–b would each be land seams if the
         // buffer were terrain). Because a buffer is non-generating it never enters the derived structure: it is
         // not a derived piece, appears in no relation, and does not merge a and b into one component.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,10,10]},
                      {"id":"buffer","role":"buffer","rect":[10,0,10,10]},
@@ -415,7 +415,7 @@ public sealed class ContactGraphTests
     public async Task Frontline_edges_face_the_zone_they_abut()
     {
         // lane sits above a zone, abutting on z=10; its facing edge is the bottom edge z=10.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2, "globals":{"cell":1},
           "pieces":[ {"id":"lane","role":"lane","rect":[0,0,20,10]} ],
           "zones":[ {"id":"z","rect":[0,10,20,10]} ] }

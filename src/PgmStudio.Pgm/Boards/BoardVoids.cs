@@ -2,13 +2,13 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
-/// The compile step that gives a plan's negative space a name (docs/tools/plan.md). Terrain is
+/// The compile step that gives a plan's negative space a name (docs/tools/generator.md). Terrain is
 /// stated by the pieces that generate it, so the ground a compound encircles and no piece covers — a ring hub's
 /// hole — is void by omission, and nothing in the document says so. This writes it down: every enclosed void
-/// becomes a <see cref="PlanRoles.Buffer"/> piece, the role that already means reserved empty space.
+/// becomes a <see cref="PieceRoles.Buffer"/> piece, the role that already means reserved empty space.
 ///
 /// <para><b>A hole is never scenery.</b> What a compound encircles is ground players go round — the middle of a
 /// <c>donut</c> wool room, the yard of a ring hub — and a board's walls are drawn to guard it, so it is stated
@@ -19,28 +19,28 @@ namespace PgmStudio.Pgm.Plan;
 /// already covers its voids is returned unchanged, and a buffer deleted from a generated plan comes back on
 /// the next compile.</para>
 /// </summary>
-public static class PlanVoids
+public static class BoardVoids
 {
     /// <summary>The plan with a buffer piece over every enclosed void it does not already cover. Returns the
     /// same instance when nothing is missing, so a caller can persist the result unconditionally and write
     /// only when the plan actually gained something.</summary>
-    public static PlanModel Declare(PlanModel plan)
+    public static BoardModel Declare(BoardModel plan)
     {
         var missing = Undeclared(plan);
         if (missing.Count == 0) return plan;
 
         // A fresh document rather than the caller's — a compile must not mutate the plan handed to it.
-        var declared = PlanModel.Parse(plan.ToJson())!;
+        var declared = BoardModel.Parse(plan.ToJson())!;
         var next = 1;
         var taken = plan.Pieces.Select(p => p.Id).ToHashSet();
         foreach (var (rect, mirrors) in missing)
         {
             string id;
             do { id = $"void-{next++}"; } while (!taken.Add(id));
-            declared.Pieces.Add(new PlanPiece
+            declared.Pieces.Add(new BoardPiece
             {
                 Id = id,
-                Role = PlanRoles.Buffer,
+                Role = PieceRoles.Buffer,
                 Rect = rect,
                 Mirrors = mirrors ? null : false,
             });
@@ -50,7 +50,7 @@ public static class PlanVoids
 
     /// <summary>The enclosed voids no buffer covers yet, as cell rects paired with the mirror flag of the
     /// compound enclosing them — what <see cref="Declare"/> adds. Empty when the plan declares everything.</summary>
-    public static IReadOnlyList<(CellRect Rect, bool Mirrors)> Undeclared(PlanModel plan)
+    public static IReadOnlyList<(CellRect Rect, bool Mirrors)> Undeclared(BoardModel plan)
     {
         var graph = ContactGraph.Build(plan);
         var cell = graph.Cell;
@@ -62,7 +62,7 @@ public static class PlanVoids
         // is a plateau and never reported.
         var ground = graph.Pieces.Select(p => Cells(p.Rect, cell)).ToList();
         var declared = plan.Pieces
-            .Where(p => p.Role == PlanRoles.Buffer)
+            .Where(p => p.Role == PieceRoles.Buffer)
             .Select(p => Bounds(p.Rect)).ToList();
 
         var found = new List<(CellRect, bool)>();

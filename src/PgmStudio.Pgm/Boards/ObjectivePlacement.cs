@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>A goal and the ground it covers, in the units the placement rule compares — the footprint the
 /// stamper will build, never the marker it is anchored on. <see cref="On"/> names what it stands on when the

@@ -1,5 +1,5 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -19,7 +19,7 @@ public sealed class FannedGraphTests
     // reachability question is answered by the team-0 pieces + the region they share.
     private static bool Reaches(string json, string fromPiece, string toPiece)
     {
-        var d = ContactGraph.Build(PlanModel.Parse(json)!);
+        var d = ContactGraph.Build(BoardModel.Parse(json)!);
         var graph = FannedGraph.Build(d);
         return graph.Reachable(new[] { (0, fromPiece) }, (0, toPiece));
     }
@@ -56,8 +56,8 @@ public sealed class FannedGraphTests
         // four-team-towers-big: the rot_90 pinwheel's centre zones from adjacent teams overlap/adjoin, forming
         // shared buildable regions that bridge one team's frontline to the next. With region-union connectivity
         // every cross-team wool is reachable (the per-zone model wrongly reported all 24 unreachable).
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("four-team-towers-big.plan.json"))!;
-        var reachErrors = PlanValidator.Check(plan)
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("four-team-towers-big.plan.json"))!;
+        var reachErrors = BoardValidator.Check(plan)
             .Count(f => f.Severity == Severity.Refusal && f.Message.Contains("unreachable"));
         await Assert.That(reachErrors).IsEqualTo(0);
     }
@@ -95,7 +95,7 @@ public sealed class FannedGraphTests
     public async Task The_two_graphs_answer_one_pair_alike(int surfaceA, int surfaceB, int landmasses)
     {
         var plan = Overlapping(surfaceA, surfaceB);
-        var rects = ContactGraph.Build(PlanModel.Parse(plan)!);
+        var rects = ContactGraph.Build(BoardModel.Parse(plan)!);
 
         await Assert.That(rects.Components.Count).IsEqualTo(landmasses);
         await Assert.That(Reaches(plan, "a", "b")).IsEqualTo(landmasses == 1);

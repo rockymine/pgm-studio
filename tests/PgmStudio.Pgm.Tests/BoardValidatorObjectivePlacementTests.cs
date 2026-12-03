@@ -1,5 +1,5 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
@@ -16,12 +16,12 @@ namespace PgmStudio.Pgm.Tests;
 /// exclusively while a footprint is an inclusive block box — so the edge cases are the point of the tests
 /// that pass, not only of the ones that fire.</para>
 /// </summary>
-public sealed class PlanValidatorObjectivePlacementTests
+public sealed class BoardValidatorObjectivePlacementTests
 {
-    private static PlanModel Plan(string json) => PlanModel.Parse(json)!;
+    private static BoardModel Plan(string json) => BoardModel.Parse(json)!;
 
-    private static bool Err(PlanModel plan, string needle) =>
-        PlanValidator.Check(plan).Any(f => f.Severity == Severity.Refusal && f.Message.Contains(needle));
+    private static bool Err(BoardModel plan, string needle) =>
+        BoardValidator.Check(plan).Any(f => f.Severity == Severity.Refusal && f.Message.Contains(needle));
 
     /// <summary>A 20×20 island with a two-team symmetry, so the objective tools are legal (OB14).</summary>
     private static string Land(string placements) => $$"""
@@ -134,14 +134,14 @@ public sealed class PlanValidatorObjectivePlacementTests
         var inSpawn = Plan(RoomBoard.Replace("CORE", """ "cores":[ {"piece":"home","at":[10,10],"size":5} ] """));
 
         foreach (var plan in new[] { overVoid, inSpawn })
-            await Assert.That(PlanValidator.Check(plan).Refuses).IsTrue();
+            await Assert.That(BoardValidator.Check(plan).Refuses).IsTrue();
     }
 
     [Test]
     public async Task The_refusal_names_the_pieces_so_the_editor_can_point_at_them()
     {
         var plan = Plan(RoomBoard.Replace("CORE", """ "cores":[ {"piece":"home","at":[10,10],"size":5} ] """));
-        var finding = PlanValidator.Check(plan)
+        var finding = BoardValidator.Check(plan)
             .First(f => f.Severity == Severity.Refusal && f.Message.Contains("overlaps the spawn room"));
         await Assert.That(finding.SubjectIds).Contains("home");
     }

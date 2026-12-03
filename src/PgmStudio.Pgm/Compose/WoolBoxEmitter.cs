@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Compose;
 /// The wool binding over <see cref="ShapeEmitter"/> — the composer's mirror of the categorizer's shape
 /// read. The emitter owns the family geometry; this binding fits it to a box: the minimum box in the dock's
 /// frame, and the turn that lays the mouth-up emission onto the edge the box docks. Laying the compound gives
-/// its room the <see cref="PlanRoles.WoolRoom"/> role (<see cref="UnitPieces.Lay(Compound, Box)"/>).
+/// its room the <see cref="PieceRoles.WoolRoom"/> role (<see cref="UnitPieces.Lay(Compound, Box)"/>).
 /// </summary>
 public static class WoolBoxEmitter
 {

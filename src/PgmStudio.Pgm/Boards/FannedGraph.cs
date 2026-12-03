@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-namespace PgmStudio.Pgm.Plan;
+namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// The whole symmetric board as a reachability graph: every piece fanned to each orbit image is a node, edges

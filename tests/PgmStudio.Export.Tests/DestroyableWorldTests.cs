@@ -4,7 +4,7 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -48,8 +48,8 @@ public sealed class DestroyableWorldTests
 
     private static BuiltWorld Built(string json)
     {
-        var plan = PlanModel.Parse(json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
     }
 
@@ -221,8 +221,8 @@ public sealed class DestroyableWorldTests
             }
             """;
 
-        var plan = PlanModel.Parse(json)!;
-        var (_, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(json)!;
+        var (_, intent) = BoardCompiler.Compile(plan);
         await Assert.That(intent.Destroyables!.Count).IsEqualTo(2);
 
         // The mesa: one polygon added by hand after compile, standing for a Sketch-authored `raise` shape —
@@ -272,8 +272,8 @@ public sealed class DestroyableWorldTests
             }
             """;
 
-        var plan = PlanModel.Parse(json)!;
-        var (_, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(json)!;
+        var (_, intent) = BoardCompiler.Compile(plan);
         await Assert.That(intent.Destroyables!.Count).IsEqualTo(2);
 
         // The mesa's own footprint and surface (`mesa`: rect [-118,-94,50,54] → block [-118,-94]..[-68,-40],

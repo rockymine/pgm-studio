@@ -1,6 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Authoring;
@@ -29,19 +29,19 @@ public static class IntentCheck
         if (intent.Spawns.Count == 0)
             findings.Add(new Finding(ExportRules.NoSpawn, "the map has no spawn"));
         if (wools.Count == 0 && goals.Count == 0 && cores.Count == 0 && (intent.ControlPoints ?? []).Count == 0)
-            findings.Add(new Finding(PlanRules.NoObjective, "the map has no wool, monument, core or capture point",
+            findings.Add(new Finding(BoardRules.NoObjective, "the map has no wool, monument, core or capture point",
                 Severity.Complaint));
 
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
             if (!string.IsNullOrEmpty(wool.Color) && !WoolColors.IsColor(wool.Color))
-                findings.Add(new Finding(PlanRules.UnknownColor,
+                findings.Add(new Finding(BoardRules.UnknownColor,
                     $"wool '{wool.Id}' names the colour '{wool.Color}', which is not one of {string.Join(", ", WoolColors.All)}",
                     Subjects: [wool.Id]));
 
         foreach (var goal in goals.Where(goal => Authored(goal.Stamp)))
         {
             if (!string.IsNullOrEmpty(goal.Style) && !DestroyableStyles.IsKnown(goal.Style))
-                findings.Add(new Finding(PlanRules.UnknownStyle,
+                findings.Add(new Finding(BoardRules.UnknownStyle,
                     $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)

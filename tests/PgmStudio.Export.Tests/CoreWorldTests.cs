@@ -5,7 +5,7 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -40,8 +40,8 @@ public sealed class CoreWorldTests
 
     private static (VoxelWorld World, MapIntent Resolved) Build(string json)
     {
-        var plan = PlanModel.Parse(json)!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(json)!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
         return (built.World, built.ResolvedIntent);
     }
@@ -165,7 +165,7 @@ public sealed class CoreWorldTests
         // Nothing declares a <gamemode>; the map reads as DTC off its modules alone.
         await Assert.That(reparsed.Gamemodes).IsEquivalentTo(new[] { Gamemodes.Dtc });
     }
-    /// <summary>A core assembled by hand — not through <see cref="PlanCompiler"/>, which fills every knob —
+    /// <summary>A core assembled by hand — not through <see cref="BoardCompiler"/>, which fills every knob —
     /// casts the same casing. The record's own defaults are the ones its plan-placement schema documents, so
     /// a caller that omits a key gets the modal core rather than a casing of no size: a <c>&lt;core&gt;</c>
     /// over a region holding nothing is a goal at zero health, and the export answers 200 for it.</summary>

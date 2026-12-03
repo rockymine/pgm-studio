@@ -1,7 +1,7 @@
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Render;
@@ -43,7 +43,7 @@ public static class PlanBoardAscii
     /// each block. A board wider than a terminal is unreadable at 1:1, and a plan's faults survive a halving —
     /// but a route one cell wide can be sampled away, so the default is the honest 1:1 and the caller decides.
     /// <para><b>width</b> — Wrap the key at this column.</para></summary>
-    public static string Render(PlanModel plan, IReadOnlyList<Overlay>? overlays = null, int every = 1, int width = 100)
+    public static string Render(BoardModel plan, IReadOnlyList<Overlay>? overlays = null, int every = 1, int width = 100)
     {
         var scene = PlanBoardScene.Build(plan);
         if (scene is null) return "(the plan draws nothing: no piece and no zone)\n";
@@ -195,8 +195,8 @@ public static class PlanBoardAscii
     {
         private static readonly (string Role, string Run)[] Runs =
         [
-            (PlanRoles.Spawn, "SXYZ"),
-            (PlanRoles.WoolRoom, "WVU"),
+            (PieceRoles.Spawn, "SXYZ"),
+            (PieceRoles.WoolRoom, "WVU"),
         ];
         private const string General = "ABCDEFGHJKLMNPQRT";
 

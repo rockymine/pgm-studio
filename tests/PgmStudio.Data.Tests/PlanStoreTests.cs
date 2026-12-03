@@ -1,7 +1,7 @@
 using LinqToDB;
 using PgmStudio.Data.Plan;
 using PgmStudio.Data.Schema;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Data.Tests;
 
@@ -15,7 +15,7 @@ public sealed class PlanStoreTests
 {
     private static PlanRow Row(string name, string origin, DateTime touched) => new()
     {
-        Name = name, Origin = origin, PlanJson = new PlanModel { Meta = new PlanMeta { Name = name } }.ToJson(),
+        Name = name, Origin = origin, PlanJson = new BoardModel { Meta = new BoardMeta { Name = name } }.ToJson(),
         ContentHash = new string('0', 64), CreatedAt = touched, UpdatedAt = touched,
     };
 

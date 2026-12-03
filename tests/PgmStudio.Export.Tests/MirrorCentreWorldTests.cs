@@ -1,7 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -45,7 +45,7 @@ public sealed class MirrorCentreWorldTests
 
     private static BuiltWorld Build(string json)
     {
-        var (layout, intent) = PlanCompiler.Compile(PlanModel.Parse(json)!);
+        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(json)!);
         return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
     }
 

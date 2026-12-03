@@ -1,6 +1,6 @@
 using System.Text;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Derive;
 
@@ -127,7 +127,7 @@ public static class PlanFlow
         public double Interference => Legs.Count == 0 ? 0 : Legs.Average(leg => leg.Interference);
     }
 
-    public static Result Read(PlanModel plan) => Read(PlanNav.Of(plan), () => BoardDeriver.Derive(plan));
+    public static Result Read(BoardModel plan) => Read(PlanNav.Of(plan), () => BoardDeriver.Derive(plan));
 
     /// <summary>The flow over <paramref name="nav"/>, the board's structure derived by <paramref name="board"/>
     /// where a leg asks which holes a defence may round.</summary>

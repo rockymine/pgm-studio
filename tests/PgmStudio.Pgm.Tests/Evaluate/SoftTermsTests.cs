@@ -1,6 +1,6 @@
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests.Evaluate;
 
@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 public sealed class SoftTermsTests
 {
     private static EvalContext Ctx(string json, SeedEnvelopes envelopes) =>
-        EvalContext.Build(PlanModel.Parse(json)!, envelopes);
+        EvalContext.Build(BoardModel.Parse(json)!, envelopes);
 
     // two wools on one connected lane piece, ~15 blocks apart by surface path (cell 5) — below WL7's band low
     private const string CloseWoolsJson = """
@@ -134,7 +134,7 @@ public sealed class SoftTermsTests
     {
         // the two-wool teaching seed carries a real band + spawn, so all three triangle terms measure; and a
         // teaching map sits inside the bands it taught, so each scores distance 0
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!, SeedEnvelopes.Default);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!, SeedEnvelopes.Default);
         foreach (SoftTerm term in new SoftTerm[]
                  {
                      new SpawnWoolSpread(), new WoolFrontDistance(), new WoolFrontBalance(),
@@ -167,7 +167,7 @@ public sealed class SoftTermsTests
     public async Task Uncrossed_middle_void_fires_on_the_overstretched_middle_and_cites_ct9()
     {
         // the double frontline leaves a long contested middle void with no crossing route — the rotation failure.
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("teaching/overstretched-middle-void.plan.json"))!, SeedEnvelopes.Default);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("teaching/overstretched-middle-void.plan.json"))!, SeedEnvelopes.Default);
         var score = new UncrossedMiddleVoid().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT9");
@@ -180,7 +180,7 @@ public sealed class SoftTermsTests
     public async Task Uncrossed_middle_void_is_clean_once_the_middle_is_crossable(string seed)
     {
         // each resolution supplies a crossing (bridge zone / rotation stone / move-closer) → no uncrossed void.
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed($"teaching/{seed}.plan.json"))!, SeedEnvelopes.Default);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed($"teaching/{seed}.plan.json"))!, SeedEnvelopes.Default);
         await Assert.That(new UncrossedMiddleVoid().Measure(ctx).Violation).IsNull();
     }
 
@@ -196,7 +196,7 @@ public sealed class SoftTermsTests
     {
         // base-2island carries contested mid stones; scored against a no-stones band [0,0] → out of band.
         var env = SeedEnvelopes.Load("""{"neutral-stepping-count":[0,0]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2island.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!, env);
         var score = new NeutralSteppingCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT4");
@@ -207,7 +207,7 @@ public sealed class SoftTermsTests
     {
         // base-2wool cuts its team side (intra zones); scored against a no-cuts band [0,0] → out of band.
         var env = SeedEnvelopes.Load("""{"isolation-cut-count":[0,0]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
         var score = new IsolationCutCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT5");
@@ -217,7 +217,7 @@ public sealed class SoftTermsTests
     public async Task Band_count_reads_the_front_front_crossings()
     {
         // isolated-spawn is one channelled crossing → a single team↔team band (a shared count, not per-team).
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("isolated-spawn.plan.json"))!, SeedEnvelopes.Default);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("isolated-spawn.plan.json"))!, SeedEnvelopes.Default);
         await Assert.That(new BandCount().Value(ctx)).IsEqualTo(1.0);
     }
 
@@ -226,11 +226,11 @@ public sealed class SoftTermsTests
     {
         // the derived frontline profile matches the authored examples: isolated-spawn's faces are flush-straight,
         // base-2island's step (offset).
-        var iso = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("isolated-spawn.plan.json"))!).Board.FrontlineRuns;
+        var iso = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("isolated-spawn.plan.json"))!).Board.FrontlineRuns;
         await Assert.That(iso).IsNotEmpty();
         await Assert.That(iso.All(r => r.Profile == "straight")).IsTrue();
 
-        var island = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2island.plan.json"))!).Board.FrontlineRuns;
+        var island = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!).Board.FrontlineRuns;
         await Assert.That(island.Any(r => r.Profile == "offset")).IsTrue();
     }
 
@@ -239,7 +239,7 @@ public sealed class SoftTermsTests
     {
         // base-4team presents two faces per team; against a one-face band [0,1] → out of band.
         var env = SeedEnvelopes.Load("""{"frontline-count":[0,1]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-4team.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-4team.plan.json"))!, env);
         var score = new FrontlineCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR4");
@@ -250,7 +250,7 @@ public sealed class SoftTermsTests
     {
         // rotate-wide-frontline's broad face (12 cells) against a narrow band [1,2] → out of band.
         var env = SeedEnvelopes.Load("""{"frontline-width":[1,2]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!, env);
         var score = new FrontlineWidth().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR6");
@@ -262,10 +262,10 @@ public sealed class SoftTermsTests
         // FR6's 6-8 cells is the wool board's figure. The same broad face on a board whose goals are
         // destroyables answers null — a destroy board's front is bounded by the ground its zone docks
         // (BZ9), not by a width — so it is neither scored nor banded.
-        var wool = PlanModel.Parse(PlanTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!;
+        var wool = BoardModel.Parse(BoardTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!;
         await Assert.That(new FrontlineWidth().Value(EvalContext.Build(wool))).IsNotNull();
 
-        var destroy = PlanModel.Parse(PlanTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!;
+        var destroy = BoardModel.Parse(BoardTestSupport.ReadSeed("rotate-wide-frontline.plan.json"))!;
         destroy.Placements.Wools.Clear();
         destroy.Placements.Destroyables.Add(new DestroyableMarker { Id = "d", Piece = destroy.Pieces[0].Id });
 
@@ -279,7 +279,7 @@ public sealed class SoftTermsTests
     {
         // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
         var env = SeedEnvelopes.Load("""{"lane-width":[100,200]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
         var score = new LaneWidth().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
@@ -310,7 +310,7 @@ public sealed class SoftTermsTests
     {
         // base-2wool derives two enclosed voids; scored against a no-holes band [0,0] → out of band → violation.
         var env = SeedEnvelopes.Load("""{"enclosed-void-count":[0,0]}""");
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!, env);
         var score = new EnclosedVoidCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT8");
@@ -373,7 +373,7 @@ public sealed class SoftTermsTests
     [Arguments("rotate-wide-frontline")]
     public async Task A_seed_lands_in_band_on_every_soft_term(string seed)
     {
-        var ctx = EvalContext.Build(PlanModel.Parse(PlanTestSupport.ReadSeed($"{seed}.plan.json"))!, SeedEnvelopes.Default);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed($"{seed}.plan.json"))!, SeedEnvelopes.Default);
         foreach (var term in LayoutEvaluator.AllTerms.OfType<SoftTerm>())
             await Assert.That(term.Measure(ctx).Violation).IsNull();
     }

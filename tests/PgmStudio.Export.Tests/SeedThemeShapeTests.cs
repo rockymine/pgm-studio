@@ -5,7 +5,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// <b>A seed teaches the shape it is written in.</b> <c>ruediger.layout.json</c> is the worked example
-/// <c>docs/tools/plan.md</c> calls "the one to read first", so a retired field in it is not a stale file —
+/// <c>docs/tools/generator.md</c> calls "the one to read first", so a retired field in it is not a stale file —
 /// it is a lesson in a model that no longer exists, given to every reader and every agent that opens it.
 ///
 /// <para>The readers upgrade a stored document in place, which is what makes the rot silent: a seed keeps

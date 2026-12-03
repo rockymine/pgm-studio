@@ -4,7 +4,7 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -41,8 +41,8 @@ public sealed class IsolatedSpawnStructuresWorldTests
 
     private static (VoxelWorld World, MapIntent Resolved, IReadOnlyDictionary<(int X, int Z), int> Surface) Build()
     {
-        var plan = PlanModel.Parse(File.ReadAllText(SeedPath()))!;
-        var (layout, intent) = PlanCompiler.Compile(plan);
+        var plan = BoardModel.Parse(File.ReadAllText(SeedPath()))!;
+        var (layout, intent) = BoardCompiler.Compile(plan);
         var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
         var built = WorldBuilder.Build(layoutJson, intent);
         var surface = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson)).SurfaceTop;

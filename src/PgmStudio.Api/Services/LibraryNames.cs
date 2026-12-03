@@ -8,7 +8,7 @@ using PgmStudio.Data.Theme;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Houses;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

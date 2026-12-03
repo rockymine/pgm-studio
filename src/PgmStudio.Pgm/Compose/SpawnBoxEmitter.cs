@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -8,14 +8,14 @@ namespace PgmStudio.Pgm.Compose;
 /// The spawn binding over <see cref="ShapeEmitter"/> — the <b>second box kind</b> after the wool box. A spawn
 /// is a compound ending in a room like a wool's, so the same emitter, classifier and mirror apply; it just
 /// admits a smaller <b>shape profile as data</b> (<see cref="FillMenu.For"/> = {I, L} only, small boxes per SP)
-/// and its room is a <see cref="PlanRoles.Spawn"/> room carrying the spawn marker rather than a wool room.
+/// and its room is a <see cref="PieceRoles.Spawn"/> room carrying the spawn marker rather than a wool room.
 /// Making the machinery explicit is the point: the profile (families + <see cref="Box"/>) is plain data the
 /// per-box shape menu and footprint budget read directly — this and the wool box are the first two rows of
 /// the per-kind profile table.
 ///
 /// <para><c>Fill</c> fills a plan-cell <see cref="Box"/> the same way the wool box does — emit mouth-up,
 /// turn onto the docking edge (<see cref="Compound.Turned"/>). Laying it gives the room the
-/// <see cref="PlanRoles.Spawn"/> role (<see cref="UnitPieces.Lay(Compound, Box)"/>); the marker's facing (SP3, toward the hub)
+/// <see cref="PieceRoles.Spawn"/> role (<see cref="UnitPieces.Lay(Compound, Box)"/>); the marker's facing (SP3, toward the hub)
 /// is the filler's.</para>
 /// </summary>
 public static class SpawnBoxEmitter

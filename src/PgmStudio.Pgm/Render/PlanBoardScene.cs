@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Render;
@@ -23,7 +23,7 @@ internal static class PlanBoardScene
 
     /// <summary>Null when the plan has no drawable geometry at all — both renderers fall back to an empty
     /// canvas in that case.</summary>
-    public static Scene? Build(PlanModel plan)
+    public static Scene? Build(BoardModel plan)
     {
         int order = Symmetry.Order(plan.Globals.Symmetry);
         string[] axes = Symmetry.OrbitAxes(plan.Globals.Symmetry);
@@ -37,7 +37,7 @@ internal static class PlanBoardScene
         var pieces = new List<PieceFan>();
         foreach (var p in plan.Pieces)
         {
-            if (PlanRoles.IsAnnotation(p.Role)) continue;
+            if (PieceRoles.IsAnnotation(p.Role)) continue;
             for (var k = 0; k < order; k++) pieces.Add(new PieceFan(Fan(p.Rect, axes, k), p.Id, p.Role, k));
         }
         var zones = new List<ZoneFan>();
@@ -91,7 +91,7 @@ internal static class PlanBoardScene
         // case `At` is already absolute about the symmetry centre.
         double bx, bz;
         if (marker.Piece.Length == 0) { bx = at[0] / (double)cell; bz = at[1] / (double)cell; }
-        else if (pieceRect.TryGetValue(marker.Piece, out var rect)) (bx, bz) = PlanMarkers.Cell(rect, at, cell);
+        else if (pieceRect.TryGetValue(marker.Piece, out var rect)) (bx, bz) = BoardMarkers.Cell(rect, at, cell);
         else return;
 
         for (var k = 0; k < order; k++)

@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -19,7 +19,7 @@ public sealed class WallPlacerTests
             new UnitPiece("frontline-t1", new CellRect(0, 0, 9, 3), Box: new BoxRef("frontline", BoxKind.Frontline)),
             new UnitPiece("hub-t1", new CellRect(0, 3, 9, 6), Box: new BoxRef("hub", BoxKind.Hub)),
             new UnitPiece("wool-a-t1", new CellRect(3, 9, 3, 6), Box: WoolBox),
-            new UnitPiece("wool-a-room", new CellRect(3, 15, 3, 2), WoolBox, PlanRoles.WoolRoom),
+            new UnitPiece("wool-a-room", new CellRect(3, 15, 3, 2), WoolBox, PieceRoles.WoolRoom),
         ],
         new Marker("hub-t1", 1, 1), "front",
         [new Marker("wool-a-room", 1, 1)]);
@@ -35,7 +35,7 @@ public sealed class WallPlacerTests
         // the lane keeps its width on both sides of the wall, and the wall stands off the room by ST8's window
         await Assert.That(outer.Rect.Width).IsEqualTo(inner.Rect.Width);
         var standoff = (15 - inner.Rect.Z) * 4;
-        await Assert.That(standoff).IsBetween(PlanValidator.WallStandoffMinBlocks, PlanValidator.WallStandoffMaxBlocks);
+        await Assert.That(standoff).IsBetween(BoardValidator.WallStandoffMinBlocks, BoardValidator.WallStandoffMaxBlocks);
         // and on the lane, never at the hub's side, where the hub runs past both ends
         await Assert.That(outer.Id).IsNotEqualTo("hub-t1");
     }
@@ -49,7 +49,7 @@ public sealed class WallPlacerTests
             [
                 .. Straight().Pieces.Where(p => p.Id is "frontline-t1" or "hub-t1"),
                 new UnitPiece("wool-a-t1", new CellRect(3, 9, 3, 2), Box: WoolBox),
-                new UnitPiece("wool-a-room", new CellRect(3, 11, 3, 2), WoolBox, PlanRoles.WoolRoom),
+                new UnitPiece("wool-a-room", new CellRect(3, 11, 3, 2), WoolBox, PieceRoles.WoolRoom),
             ],
         };
         await Assert.That(WallPlacer.Place(unit, cell: 4).Walls).IsEmpty();
@@ -68,7 +68,7 @@ public sealed class WallPlacerTests
             new UnitPiece("wool-b-t2", new CellRect(8, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
             new UnitPiece("wool-b-t3", new CellRect(14, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
             new UnitPiece("wool-b-t5", new CellRect(8, 9, 9, 3), Part: CompoundParts.RoomBar, Box: DonutBox),
-            new UnitPiece("wool-b-room", new CellRect(17, 9, 2, 3), DonutBox, PlanRoles.WoolRoom),
+            new UnitPiece("wool-b-room", new CellRect(17, 9, 2, 3), DonutBox, PieceRoles.WoolRoom),
         ],
         new Marker("hub-t1", 1, 1), "front",
         [new Marker("wool-b-room", 1, 1)]);
@@ -105,8 +105,8 @@ public sealed class WallPlacerTests
                 walled += perWool.Count;
                 foreach (var wool in perWool)
                     await Assert.That(wool.Count()).IsLessThanOrEqualTo(2).Because($"p{players} seed {seed} {wool.Key}");
-                var findings = PlanValidator.Check(plan)
-                    .Where(f => f.Rule is PlanRules.WallAtJunction or PlanRules.WallWithoutSharedEdge or PlanRules.WallOnWoolRoom)
+                var findings = BoardValidator.Check(plan)
+                    .Where(f => f.Rule is BoardRules.WallAtJunction or BoardRules.WallWithoutSharedEdge or BoardRules.WallOnWoolRoom)
                     .Select(f => f.Message).ToList();
                 await Assert.That(findings).IsEmpty().Because($"p{players} seed {seed}");
             }

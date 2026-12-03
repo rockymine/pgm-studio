@@ -150,7 +150,7 @@ The friction is that their names do not announce the order they come in.
 
 | # | Representation | Lives in | Is |
 |---|---|---|---|
-| 1 | `PlanModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, and a planned map's history |
+| 1 | `BoardModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, and a planned map's history |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Pgm/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |
@@ -178,7 +178,7 @@ genuinely differs: the type a blob deserializes to, and the default a map with n
 The flow between them is the one `docs/tools/flow.md` describes from the map's side:
 
 ```
- plan_json ──PlanCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
+ plan_json ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
                              + map_intent_json   │
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │
@@ -293,7 +293,7 @@ only `Domain` and `Geom`, so `PgmStudio.Compose` would add no dependency edge; t
 terms. What it would buy is
 that `Pgm`'s charter sentence becomes true again and the generator's own dependencies become visible (today it
 can reach the codec without anything noticing). What it costs is a rename across every citation and the
-`PlanCompiler` seam sitting on a boundary rather than inside one. **Recommendation: split it when the
+`BoardCompiler` seam sitting on a boundary rather than inside one. **Recommendation: split it when the
 generator next needs a structural change**, not as a standalone refactor.
 
 **7.2 — `MapIntent` → `Domain`?** It is a pure, zero-dependency data model and could join the other map models

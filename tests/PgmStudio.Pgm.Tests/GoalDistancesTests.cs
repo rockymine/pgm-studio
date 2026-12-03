@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class GoalDistancesTests
 {
-    private static PlanModel Plan(string json) => PlanModel.Parse(json)!;
+    private static BoardModel Plan(string json) => BoardModel.Parse(json)!;
 
     [Test]
     public async Task A_lane_board_reads_a_ratio_above_one_over_the_walk()
@@ -105,7 +105,7 @@ public sealed class GoalDistancesTests
 
     /// <summary>A lane with two goals on it, the second forward of the first. Their own pair and both
     /// against the images are what `Pairs` answers.</summary>
-    private static PlanModel TwoGoalLane() => Plan("""
+    private static BoardModel TwoGoalLane() => Plan("""
         { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
           "pieces":[
             { "id":"spawn","role":"spawn","rect":[-1,8,2,2],"surface":13 },

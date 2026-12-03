@@ -1,7 +1,7 @@
 #:project ../../src/PgmStudio.Pgm/PgmStudio.Pgm.csproj
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 // The reproduction gate: compose a board sweep and check that every composed board reads back as producible —
@@ -16,7 +16,7 @@ foreach (var players in new[] { 6, 8, 12, 16, 20, 30 })
         for (ulong seed = 1; seed <= 34; seed++)
         {
             boards++;
-            PlanModel plan;
+            BoardModel plan;
             ComposedStages stages;
             try { stages = Composer.ComposeStages(new ComposeRequest(players, 2, sym, seed, 5)); }
             catch (Exception ex) { threw++; findings.Add($"THREW p{players} {sym} s{seed}: {ex.GetType().Name} {ex.Message}"); continue; }
@@ -27,7 +27,7 @@ foreach (var players in new[] { 6, 8, 12, 16, 20, 30 })
             var read = Producibility.ReadPlan(plan);
             // the producibility search names the tuple that reproduced each box, so a widened ring is whichever
             // hub only reproduces at a non-uniform wall vector — read off the answer rather than re-measured
-            foreach (var b in read.Boxes.Where(b => b.Kind == PlanBoxKinds.Hub))
+            foreach (var b in read.Boxes.Where(b => b.Kind == BoardBoxKinds.Hub))
             {
                 hubs++;
                 if (b.Identity.StartsWith("Ring") || b.Identity.StartsWith("P")
@@ -35,7 +35,7 @@ foreach (var players in new[] { 6, 8, 12, 16, 20, 30 })
                 if (b.Producible?.Label.Contains("walls") == true) widened++;
             }
 
-            foreach (var b in read.Boxes.Where(b => !b.IsProducible && b.Kind != PlanBoxKinds.Mid))
+            foreach (var b in read.Boxes.Where(b => !b.IsProducible && b.Kind != BoardBoxKinds.Mid))
                 findings.Add($"p{players} {sym} s{seed} {b.BoxId} ({b.Kind}/{b.Identity}) "
                     + $"nearest {b.Nearest?.Label} {b.Nearest?.DifferingCells} cells"
                     + (b.Findings.Count == 0 ? "" : " | " + string.Join("; ", b.Findings.Select(f => $"{f.Rule}[{f.Cites}]"))));

@@ -69,7 +69,7 @@ Every orbit in the studio computes the same transform through the same leaf (`Pg
 it is asked three different questions, and conflating them is what makes the code look scattered.
 
 **The plan fans.** A plan *is* one orbit unit by definition — the author draws half a board — so
-`PlanCompiler` reads each placement once and emits one per orbit image, taking the team from the orbit index.
+`BoardCompiler` reads each placement once and emits one per orbit image, taking the team from the orbit index.
 Every kind fans there: spawns, wools, iron, destroyables, cores, build zones, walls. Nothing about a plan is
 ambiguous, because the plan is authored in the frame the orbit is defined in.
 

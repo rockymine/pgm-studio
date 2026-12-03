@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -71,7 +71,7 @@ public sealed class WoolBoxGrowthTests
         foreach (var wool in unit.Wools)
         {
             var room = unit.Pieces.Single(p => p.Id == wool.Piece);
-            await Assert.That(room.Role).IsEqualTo(PlanRoles.WoolRoom);
+            await Assert.That(room.Role).IsEqualTo(PieceRoles.WoolRoom);
             await Assert.That(room.Part).IsEqualTo(CompoundParts.Room);
         }
     }
@@ -130,7 +130,7 @@ public sealed class WoolBoxGrowthTests
                 if (boxPieces.Count == 0) continue;
 
                 var room = boxPieces.Single(p => p.Part == CompoundParts.Room);
-                await Assert.That(room.Role).IsEqualTo(PlanRoles.Spawn);
+                await Assert.That(room.Role).IsEqualTo(PieceRoles.Spawn);
 
                 var (filled, roomCells) = BoxCells(boxPieces, room.Id);
                 var family = ShapeClassifier.Classify(filled, roomCells).Family ?? throw new InvalidOperationException("no ground reaches the spawn room");
@@ -169,10 +169,10 @@ public sealed class WoolBoxGrowthTests
     [Test]
     public async Task Assembled_plans_carry_no_labels()
     {
-        // Assemble is the label boundary: PlanPiece has no part/box field, so the write is label-free —
+        // Assemble is the label boundary: BoardPiece has no part/box field, so the write is label-free —
         // this pins the pieces still carry their roles (the room) while nothing else leaks
         var plan = Composer.Compose(new ComposeRequest(16, teams: 2, seed: 7));
-        await Assert.That(plan.Pieces.Any(p => p.Role == PlanRoles.WoolRoom)).IsTrue();
+        await Assert.That(plan.Pieces.Any(p => p.Role == PieceRoles.WoolRoom)).IsTrue();
     }
 
     [Test]

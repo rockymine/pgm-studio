@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Tests;
 /// The plan wire model: parse round-trips, defaults (<c>mirrors</c> true, absent optional fields), and that
 /// the checked-in seed plans deserialise into the expected shape.
 /// </summary>
-public sealed class PlanModelTests
+public sealed class BoardModelTests
 {
     [Test]
     public async Task Parses_a_plan_and_round_trips_through_json()
@@ -27,7 +27,7 @@ public sealed class PlanModelTests
           }
         }
         """;
-        var plan = PlanModel.Parse(json)!;
+        var plan = BoardModel.Parse(json)!;
         await Assert.That(plan.Globals.Cell).IsEqualTo(5);
         await Assert.That(plan.Pieces.Count).IsEqualTo(2);
         await Assert.That(plan.Pieces[0].MirrorsOrDefault).IsTrue();     // absent → default true
@@ -37,7 +37,7 @@ public sealed class PlanModelTests
         await Assert.That(plan.Placements.Wools[0].Color).IsEqualTo("orange");
         await Assert.That(plan.Placements.Iron.Count).IsEqualTo(1);
 
-        var reparsed = PlanModel.Parse(plan.ToJson())!;
+        var reparsed = BoardModel.Parse(plan.ToJson())!;
         await Assert.That(reparsed.Pieces.Count).IsEqualTo(2);
         await Assert.That(reparsed.Placements.Spawns[0].Facing).IsEqualTo("front");
     }
@@ -45,7 +45,7 @@ public sealed class PlanModelTests
     [Test]
     public async Task Legacy_piece_roles_map_to_piece_and_intent_roles_survive()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2,
           "pieces":[ {"id":"a","role":"lane","rect":[0,0,2,2]},
                      {"id":"b","role":"hub","rect":[2,0,2,2]},
@@ -54,12 +54,12 @@ public sealed class PlanModelTests
                      {"id":"e","role":"spawn","rect":[8,0,2,2]},
                      {"id":"f","rect":[10,0,2,2]} ] }
         """)!;
-        await Assert.That(plan.Pieces[0].Role).IsEqualTo(PlanRoles.Piece);   // lane
-        await Assert.That(plan.Pieces[1].Role).IsEqualTo(PlanRoles.Piece);   // hub
-        await Assert.That(plan.Pieces[2].Role).IsEqualTo(PlanRoles.Piece);   // mid
-        await Assert.That(plan.Pieces[3].Role).IsEqualTo(PlanRoles.WoolRoom);
-        await Assert.That(plan.Pieces[4].Role).IsEqualTo(PlanRoles.Spawn);
-        await Assert.That(plan.Pieces[5].Role).IsEqualTo(PlanRoles.Piece);   // absent → default
+        await Assert.That(plan.Pieces[0].Role).IsEqualTo(PieceRoles.Piece);   // lane
+        await Assert.That(plan.Pieces[1].Role).IsEqualTo(PieceRoles.Piece);   // hub
+        await Assert.That(plan.Pieces[2].Role).IsEqualTo(PieceRoles.Piece);   // mid
+        await Assert.That(plan.Pieces[3].Role).IsEqualTo(PieceRoles.WoolRoom);
+        await Assert.That(plan.Pieces[4].Role).IsEqualTo(PieceRoles.Spawn);
+        await Assert.That(plan.Pieces[5].Role).IsEqualTo(PieceRoles.Piece);   // absent → default
     }
 
     [Test]
@@ -67,28 +67,28 @@ public sealed class PlanModelTests
     {
         // Canonical preserves the buffer annotation role (Normalize must not fold it to piece); an unknown role
         // still folds to piece.
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2,
           "pieces":[ {"id":"buffer","role":"buffer","rect":[0,0,2,2]},
                      {"id":"x","role":"nonsense","rect":[2,0,2,2]} ] }
         """)!;
-        await Assert.That(plan.Pieces[0].Role).IsEqualTo(PlanRoles.Buffer);   // survives Normalize
-        await Assert.That(plan.Pieces[1].Role).IsEqualTo(PlanRoles.Piece);    // unknown → piece
+        await Assert.That(plan.Pieces[0].Role).IsEqualTo(PieceRoles.Buffer);   // survives Normalize
+        await Assert.That(plan.Pieces[1].Role).IsEqualTo(PieceRoles.Piece);    // unknown → piece
 
-        var reparsed = PlanModel.Parse(plan.ToJson())!;
-        await Assert.That(reparsed.Pieces[0].Role).IsEqualTo(PlanRoles.Buffer);
+        var reparsed = BoardModel.Parse(plan.ToJson())!;
+        await Assert.That(reparsed.Pieces[0].Role).IsEqualTo(PieceRoles.Buffer);
 
-        await Assert.That(PlanRoles.Canonical("buffer")).IsEqualTo(PlanRoles.Buffer);
-        await Assert.That(PlanRoles.IsAnnotation(PlanRoles.Buffer)).IsTrue();
-        await Assert.That(PlanRoles.IsGenerating(PlanRoles.Buffer)).IsFalse();
-        await Assert.That(PlanRoles.IsAnnotation(PlanRoles.Piece)).IsFalse();
-        await Assert.That(PlanRoles.IsGenerating(PlanRoles.Piece)).IsTrue();
+        await Assert.That(PieceRoles.Canonical("buffer")).IsEqualTo(PieceRoles.Buffer);
+        await Assert.That(PieceRoles.IsAnnotation(PieceRoles.Buffer)).IsTrue();
+        await Assert.That(PieceRoles.IsGenerating(PieceRoles.Buffer)).IsFalse();
+        await Assert.That(PieceRoles.IsAnnotation(PieceRoles.Piece)).IsFalse();
+        await Assert.That(PieceRoles.IsGenerating(PieceRoles.Piece)).IsTrue();
     }
 
     [Test]
     public async Task Walls_parse_and_round_trip()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan":2,
           "pieces":[ {"id":"a","role":"piece","rect":[0,0,2,2]}, {"id":"b","role":"piece","rect":[2,0,2,2]} ],
           "walls":[ {"a":"a","b":"b"} ] }
@@ -97,7 +97,7 @@ public sealed class PlanModelTests
         await Assert.That(plan.Walls[0].A).IsEqualTo("a");
         await Assert.That(plan.Walls[0].B).IsEqualTo("b");
 
-        var reparsed = PlanModel.Parse(plan.ToJson())!;
+        var reparsed = BoardModel.Parse(plan.ToJson())!;
         await Assert.That(reparsed.Walls.Count).IsEqualTo(1);
         await Assert.That(reparsed.Walls[0].B).IsEqualTo("b");
     }
@@ -105,7 +105,7 @@ public sealed class PlanModelTests
     [Test]
     public async Task Absent_optional_color_is_null_and_defaults_apply()
     {
-        var plan = PlanModel.Parse("""{ "plan": 2, "placements": { "wools": [ { "piece": "a", "at": [0, 0] } ] } }""")!;
+        var plan = BoardModel.Parse("""{ "plan": 2, "placements": { "wools": [ { "piece": "a", "at": [0, 0] } ] } }""")!;
         await Assert.That(plan.Placements.Wools[0].Color).IsNull();
         await Assert.That(plan.Globals.Cell).IsEqualTo(4);              // default cell
         await Assert.That(plan.Globals.Symmetry).IsEqualTo("rot_180");
@@ -116,7 +116,7 @@ public sealed class PlanModelTests
     {
         foreach (var name in new[] { "base-2island", "base-2wool", "base-4team" })
         {
-            var plan = PlanModel.Parse(PlanTestSupport.ReadSeed($"{name}.plan.json"))!;
+            var plan = BoardModel.Parse(BoardTestSupport.ReadSeed($"{name}.plan.json"))!;
             await Assert.That(plan.Pieces.Count).IsGreaterThan(0);
             await Assert.That(plan.Placements.Spawns.Count).IsGreaterThan(0);
         }
@@ -132,7 +132,7 @@ public sealed class PlanModelTests
     [Test]
     public async Task A_plan_writes_the_same_line_ending_everywhere()
     {
-        var plan = PlanModel.Parse(PlanTestSupport.ReadSeed("base-2wool.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!;
         var json = plan.ToJson();
 
         await Assert.That(json).Contains("\n")
@@ -151,8 +151,8 @@ public sealed class PlanModelTests
     [Arguments("{\"plan\":2,\"pieces\":[{\"id\":\"a\",\"rect\":[0,0,2,2]},{\"id\":\"a\",\"rect\":[4,0,2,2]}]}", "pieces[1].id")]
     public async Task A_shape_the_reader_cannot_hold_is_refused_by_field(string json, string field)
     {
-        await Assert.That(PlanModel.Stated(json)).IsNull();
-        var fault = PlanModel.Unreadable(json);
+        await Assert.That(BoardModel.Stated(json)).IsNull();
+        var fault = BoardModel.Unreadable(json);
         await Assert.That(fault).IsTypeOf<PgmStudio.Domain.DocumentFault>();
         await Assert.That(((PgmStudio.Domain.DocumentFault)fault).Field).IsEqualTo(field);
     }

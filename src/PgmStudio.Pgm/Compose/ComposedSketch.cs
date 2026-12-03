@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Compose;
@@ -16,7 +16,7 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
     public static ComposedSketch Of(ComposedStages stages)
     {
         var boxOf = stages.Unit.Pieces.ToDictionary(piece => piece.Id, piece => BoxLayout.KeyOf(piece).Id);
-        var (layout, intent) = PlanCompiler.Compile(stages.Plan, id => boxOf.GetValueOrDefault(id));
+        var (layout, intent) = BoardCompiler.Compile(stages.Plan, id => boxOf.GetValueOrDefault(id));
         return new ComposedSketch(layout, intent);
     }
 }

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Tests;
 /// (named members vs containment), and the invariant that a box changes nothing downstream — a plan compiles
 /// and evaluates identically with or without its boxes drawn.
 /// </summary>
-public sealed class PlanBoxesTests
+public sealed class BoardBoxesTests
 {
     private const string Json = """
     {
@@ -35,9 +35,9 @@ public sealed class PlanBoxesTests
     [Test]
     public async Task Parses_boxes_and_round_trips_them()
     {
-        var plan = PlanModel.Parse(Json)!;
+        var plan = BoardModel.Parse(Json)!;
         await Assert.That(plan.Boxes.Count).IsEqualTo(2);
-        await Assert.That(plan.Boxes[0].Kind).IsEqualTo(PlanBoxKinds.Wool);
+        await Assert.That(plan.Boxes[0].Kind).IsEqualTo(BoardBoxKinds.Wool);
         await Assert.That(plan.Boxes[0].Rect).IsEqualTo(new CellRect(0, 0, 3, 2));
         await Assert.That(plan.Boxes[1].Members!).IsEquivalentTo(new[] { "far", "room" });
 
@@ -51,7 +51,7 @@ public sealed class PlanBoxesTests
         await Assert.That(wire.EnumerateArray().Select(e => e.GetInt32()).ToArray())
             .IsEquivalentTo(new[] { 0, 0, 3, 2 });
 
-        var reparsed = PlanModel.Parse(json)!;
+        var reparsed = BoardModel.Parse(json)!;
         await Assert.That(reparsed.Boxes.Count).IsEqualTo(2);
         await Assert.That(reparsed.Boxes[0].Rect).IsEqualTo(new CellRect(0, 0, 3, 2));
         await Assert.That(reparsed.Boxes[1].Members!.Count).IsEqualTo(2);
@@ -60,24 +60,24 @@ public sealed class PlanBoxesTests
     [Test]
     public async Task An_unknown_kind_loads_as_the_unclassified_mid()
     {
-        var plan = PlanModel.Parse("""
+        var plan = BoardModel.Parse("""
         { "plan": 2, "globals": {}, "pieces": [], "boxes": [ { "id": "b", "kind": "nonsense", "rect": [0,0,1,1] } ] }
         """)!;
-        await Assert.That(plan.Boxes[0].Kind).IsEqualTo(PlanBoxKinds.Mid);
+        await Assert.That(plan.Boxes[0].Kind).IsEqualTo(BoardBoxKinds.Mid);
     }
 
     [Test]
     public async Task A_plan_without_boxes_has_an_empty_list_not_null()
     {
-        var plan = PlanModel.Parse("""{ "plan": 2, "globals": {}, "pieces": [] }""")!;
+        var plan = BoardModel.Parse("""{ "plan": 2, "globals": {}, "pieces": [] }""")!;
         await Assert.That(plan.Boxes).IsEmpty();
     }
 
     [Test]
     public async Task Containment_membership_takes_the_generating_pieces_wholly_inside()
     {
-        var plan = PlanModel.Parse(Json)!;
-        var members = PlanBoxes.MembersOf(plan, plan.Boxes[0]).Select(p => p.Id).ToList();
+        var plan = BoardModel.Parse(Json)!;
+        var members = BoardBoxes.MembersOf(plan, plan.Boxes[0]).Select(p => p.Id).ToList();
         // `entry` + `room` are inside; `far` is outside; `gap` is inside but an annotation, never a member.
         await Assert.That(members).IsEquivalentTo(new[] { "entry", "room" });
     }
@@ -85,48 +85,48 @@ public sealed class PlanBoxesTests
     [Test]
     public async Task Named_members_win_over_containment_and_ignore_the_rect()
     {
-        var plan = PlanModel.Parse(Json)!;
+        var plan = BoardModel.Parse(Json)!;
         // The rect covers only `entry`'s first cell, but the named list is the answer.
-        var members = PlanBoxes.MembersOf(plan, plan.Boxes[1]).Select(p => p.Id).ToList();
+        var members = BoardBoxes.MembersOf(plan, plan.Boxes[1]).Select(p => p.Id).ToList();
         await Assert.That(members).IsEquivalentTo(new[] { "room", "far" });
     }
 
     [Test]
     public async Task A_named_member_that_no_longer_exists_is_skipped()
     {
-        var plan = PlanModel.Parse(Json)!;
+        var plan = BoardModel.Parse(Json)!;
         plan.Boxes[1].Members = ["room", "deleted"];
-        var members = PlanBoxes.MembersOf(plan, plan.Boxes[1]).Select(p => p.Id).ToList();
+        var members = BoardBoxes.MembersOf(plan, plan.Boxes[1]).Select(p => p.Id).ToList();
         await Assert.That(members).IsEquivalentTo(new[] { "room" });
     }
 
     [Test]
     public async Task Contains_counts_touching_edges_as_inside()
     {
-        await Assert.That(PlanBoxes.Contains(new(0, 0, 2, 2), new(0, 0, 2, 2))).IsTrue();     // exactly filling
-        await Assert.That(PlanBoxes.Contains(new(0, 0, 2, 2), new(1, 1, 1, 1))).IsTrue();
-        await Assert.That(PlanBoxes.Contains(new(0, 0, 2, 2), new(1, 1, 2, 1))).IsFalse();    // overhangs
-        await Assert.That(PlanBoxes.Contains(new(0, 0, 2, 2), new(-1, 0, 1, 1))).IsFalse();
+        await Assert.That(BoardBoxes.Contains(new(0, 0, 2, 2), new(0, 0, 2, 2))).IsTrue();     // exactly filling
+        await Assert.That(BoardBoxes.Contains(new(0, 0, 2, 2), new(1, 1, 1, 1))).IsTrue();
+        await Assert.That(BoardBoxes.Contains(new(0, 0, 2, 2), new(1, 1, 2, 1))).IsFalse();    // overhangs
+        await Assert.That(BoardBoxes.Contains(new(0, 0, 2, 2), new(-1, 0, 1, 1))).IsFalse();
     }
 
     [Test]
     public async Task Boxes_are_authoring_only_the_compiled_output_ignores_them()
     {
-        var withBoxes = PlanModel.Parse(
-            PlanTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var withBoxes = BoardModel.Parse(
+            BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         await Assert.That(withBoxes.Boxes).IsNotEmpty();
 
-        var without = PlanModel.Parse(withBoxes.ToJson())!;
+        var without = BoardModel.Parse(withBoxes.ToJson())!;
         without.Boxes = [];
 
-        var (layoutA, intentA) = PlanCompiler.Compile(withBoxes);
-        var (layoutB, intentB) = PlanCompiler.Compile(without);
+        var (layoutA, intentA) = BoardCompiler.Compile(withBoxes);
+        var (layoutB, intentB) = BoardCompiler.Compile(without);
         var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         await Assert.That(JsonSerializer.Serialize(layoutA, opts)).IsEqualTo(JsonSerializer.Serialize(layoutB, opts));
         await Assert.That(JsonSerializer.Serialize(intentA, opts)).IsEqualTo(JsonSerializer.Serialize(intentB, opts));
 
-        var findingsA = PlanValidator.Check(withBoxes).Select(f => f.Message).ToList();
-        var findingsB = PlanValidator.Check(without).Select(f => f.Message).ToList();
+        var findingsA = BoardValidator.Check(withBoxes).Select(f => f.Message).ToList();
+        var findingsB = BoardValidator.Check(without).Select(f => f.Message).ToList();
         await Assert.That(findingsA).IsEquivalentTo(findingsB);
     }
 }

@@ -1,5 +1,5 @@
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Plan;
+using PgmStudio.Pgm.Boards;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Vocabulary;
@@ -50,13 +50,13 @@ public sealed class PlanBoardSvgTests
     [Test]
     public async Task Every_piece_carries_its_role_class_and_ground_roles_share_the_ground_ink()
     {
-        var plan = new PlanModel();
+        var plan = new BoardModel();
         plan.Globals.Symmetry = "none";
-        plan.Pieces.Add(new PlanPiece { Id = "hub", Role = PlanRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
-        plan.Pieces.Add(new PlanPiece { Id = "frontline", Role = PlanRoles.Piece, Rect = new CellRect(4, 0, 4, 4) });
-        plan.Pieces.Add(new PlanPiece { Id = "wool-a", Role = PlanRoles.Piece, Rect = new CellRect(8, 0, 4, 4) });
-        plan.Pieces.Add(new PlanPiece { Id = "wool-a-room", Role = PlanRoles.WoolRoom, Rect = new CellRect(12, 0, 4, 4) });
-        plan.Pieces.Add(new PlanPiece { Id = "spawn-room", Role = PlanRoles.Spawn, Rect = new CellRect(16, 0, 4, 4) });
+        plan.Pieces.Add(new BoardPiece { Id = "hub", Role = PieceRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
+        plan.Pieces.Add(new BoardPiece { Id = "frontline", Role = PieceRoles.Piece, Rect = new CellRect(4, 0, 4, 4) });
+        plan.Pieces.Add(new BoardPiece { Id = "wool-a", Role = PieceRoles.Piece, Rect = new CellRect(8, 0, 4, 4) });
+        plan.Pieces.Add(new BoardPiece { Id = "wool-a-room", Role = PieceRoles.WoolRoom, Rect = new CellRect(12, 0, 4, 4) });
+        plan.Pieces.Add(new BoardPiece { Id = "spawn-room", Role = PieceRoles.Spawn, Rect = new CellRect(16, 0, 4, 4) });
 
         var svg = PlanBoardSvg.Render(plan);
 
@@ -71,11 +71,11 @@ public sealed class PlanBoardSvgTests
     [Test]
     public async Task A_zone_draws_as_a_dashed_outline_and_a_water_lane_draws_the_same()
     {
-        var plan = new PlanModel();
+        var plan = new BoardModel();
         plan.Globals.Symmetry = "none";
-        plan.Pieces.Add(new PlanPiece { Id = "hub", Role = PlanRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
-        plan.Zones.Add(new PlanZone { Id = "bz-1", Rect = new CellRect(4, 0, 4, 4) });
-        plan.Zones.Add(new PlanZone { Id = "wl-1", Rect = new CellRect(8, 0, 4, 4), Kind = PlanZoneKinds.WaterLane });
+        plan.Pieces.Add(new BoardPiece { Id = "hub", Role = PieceRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
+        plan.Zones.Add(new BoardZone { Id = "bz-1", Rect = new CellRect(4, 0, 4, 4) });
+        plan.Zones.Add(new BoardZone { Id = "wl-1", Rect = new CellRect(8, 0, 4, 4), Kind = BoardZoneKinds.WaterLane });
 
         var svg = PlanBoardSvg.Render(plan);
 
