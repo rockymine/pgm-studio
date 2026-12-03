@@ -10,7 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Library/**/*.json" LogicalName="library/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The resource name is the seed file's path under Library/ with forward slashes on every machine: the
+         seeder looks a file up by that name, and RecursiveDir carries the host's own separator. -->
+    <EmbeddedResource Include="Library/**/*.json"
+                      LogicalName="library/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>
