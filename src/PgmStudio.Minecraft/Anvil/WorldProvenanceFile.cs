@@ -41,9 +41,23 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("unit")] string Unit,
         [property: JsonPropertyName("image")] int Image);
 
+    /// <summary>One stretch of a Z row that one stage wrote at the same lowest and highest course.</summary>
+    private sealed record SpanRun(
+        [property: JsonPropertyName("z")] int Z,
+        [property: JsonPropertyName("minX")] int MinX,
+        [property: JsonPropertyName("maxX")] int MaxX,
+        [property: JsonPropertyName("floor")] int Floor,
+        [property: JsonPropertyName("top")] int Top);
+
+    /// <summary>One stage of the build record and the courses it wrote, as runs.</summary>
+    private sealed record StepEntry(
+        [property: JsonPropertyName("stage")] string Stage,
+        [property: JsonPropertyName("spans")] List<SpanRun> Spans);
+
     private sealed record Sidecar(
         [property: JsonPropertyName("owners")] List<OwnerEntry> Owners,
-        [property: JsonPropertyName("runs")] List<Run> Runs);
+        [property: JsonPropertyName("runs")] List<Run> Runs,
+        [property: JsonPropertyName("steps")] List<StepEntry>? Steps = null);
 
     /// <summary>Write the sidecar into <paramref name="regionDir"/>, creating it if needed.</summary>
     public static void Write(WorldProvenance provenance, string regionDir)
@@ -81,7 +95,40 @@ public static class WorldProvenanceFile
                 : (StampId?)null;
             provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, owner);
         }
+        foreach (var step in sidecar.Steps ?? [])
+        {
+            var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            foreach (var run in step.Spans)
+                for (var x = run.MinX; x <= run.MaxX; x++)
+                    spans[(x, run.Z)] = (run.Floor, run.Top);
+            provenance.AddStep(step.Stage, spans);
+        }
         return provenance;
+    }
+
+    /// <summary>One stage's spans grouped into maximal runs along X within each Z row that share a lowest and a
+    /// highest course.</summary>
+    private static List<SpanRun> EncodeSpans(IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> spans)
+    {
+        var runs = new List<SpanRun>();
+        foreach (var row in spans.GroupBy(entry => entry.Key.Z).OrderBy(group => group.Key))
+        {
+            var sorted = row.OrderBy(entry => entry.Key.X).ToList();
+            var runStartX = sorted[0].Key.X;
+            var runSpan = sorted[0].Value;
+            var previousX = runStartX;
+            for (var i = 1; i < sorted.Count; i++)
+            {
+                var (cell, span) = (sorted[i].Key, sorted[i].Value);
+                if (cell.X == previousX + 1 && span == runSpan) { previousX = cell.X; continue; }
+                runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.Top));
+                runStartX = cell.X;
+                runSpan = span;
+                previousX = cell.X;
+            }
+            runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.Top));
+        }
+        return runs;
     }
 
     /// <summary>Every claimed column, grouped into maximal same-pass, same-owner runs along X within each Z
@@ -122,6 +169,7 @@ public static class WorldProvenanceFile
 
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        return new Sidecar([.. owners], runs);
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans))).ToList();
+        return new Sidecar([.. owners], runs, steps);
     }
 }

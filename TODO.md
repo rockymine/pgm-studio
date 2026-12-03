@@ -27,10 +27,10 @@ board exceeds its cap on the author's call and takes nothing new until a step dr
 step 5 lands**. The bugs below wait behind it.
 
 ## Step 2. One record of the build, and claims by kind
-- [ ] **WE183 — Every stage writes an entry to the build record.** `WorldProvenance` keeps, per stage, the spans it
-  placed (floor and top per column), so a later stage reads what an earlier one laid and heights stay apart.
-  Paint and route entries join it; all of it is persisted in `provenance.json` and turned with the world through
-  `Symmetry`. One block has one owner. `docs/world-export/sketch-world-export.md`.
+- [~] **WE183 — Paint and route entries join the build record.** The paint stage files, per column, the band
+  stack and rule that decided its surface, and the dressing files every path's stroke as the route it laid, so
+  a later stage or a check reads what was painted and walked rather than re-deriving it.
+  `docs/world-export/sketch-world-export.md`.
 - [ ] **WE184 — Claims decide overlaps by kind.** The overlap table becomes data in `GroundClaims`, held per span:
   path paint never inside a building; a building touching a path is fine; a boulder may overlap a path by one
   block at its edge (`DR-ROAD` amended from 2); a path's end place, a cave mouth among them, is exempt from

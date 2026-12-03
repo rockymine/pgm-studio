@@ -58,10 +58,29 @@ public sealed class VoxelWorld
         return biomes;
     }
 
+    private Dictionary<(int X, int Z), (int Floor, int Top)>? _recording;
+
+    /// <summary>Start noting, for every column a block is set in, the lowest and the highest course set — what
+    /// one stage of a build wrote. A recording already running is discarded.</summary>
+    public void BeginRecording() => _recording = [];
+
+    /// <summary>Stop noting and answer what was set since <see cref="BeginRecording"/>: per column, the lowest
+    /// and the highest course a block was set at. Empty when nothing was set or nothing was recording.</summary>
+    public IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> EndRecording()
+    {
+        var recorded = _recording ?? [];
+        _recording = null;
+        return recorded;
+    }
+
     /// <summary>Set the block at world <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>.</summary>
     public void SetBlock(int x, int y, int z, int id, int data = 0)
     {
         if (y is < 0 or >= MaxHeight) throw new ArgumentOutOfRangeException(nameof(y), y, "y must be 0..255");
+        if (_recording is not null)
+            _recording[(x, z)] = _recording.TryGetValue((x, z), out var span)
+                ? (Math.Min(span.Floor, y), Math.Max(span.Top, y))
+                : (y, y);
         var chunk = ChunkAt(x, z, create: true)!;
         var sy = y >> 4;
         var ids = chunk.Ids[sy] ??= new ushort[4096];

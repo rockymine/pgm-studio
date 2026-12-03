@@ -151,6 +151,20 @@ public static class WorldBuilder
         var provenance = new WorldProvenance();
         provenance.Claim(terrain.SurfaceTop.Keys, ProvenancePass.Ground);
 
+        // ── The build record — which stage wrote which courses of each column ───────────────────────
+        // The ground is the first step, its spans read off the solid runs it was laid from (a run's top is
+        // exclusive, so its highest course is one under it). Every later stage is recorded off the world as it
+        // writes: StageBegins closes the stage running, files what it set, and opens the next.
+        provenance.AddStep("ground", GroundSpans(columns));
+        string? stage = null;
+        void StageBegins(string? next)
+        {
+            if (stage is not null) provenance.AddStep(stage, world.EndRecording());
+            stage = next;
+            if (next is not null) world.BeginRecording();
+        }
+        StageBegins("rooms");
+
         var teams = intent.Teams ?? [];
         var wools = intent.Wools ?? [];
         // The shells this map is finished with — one for every cage, one for every spawn (structures.md §9).
@@ -320,6 +334,7 @@ public static class WorldBuilder
         // Stamped after the cubes so an authoritative layout feature (an iron cube beside a spawn) wins any
         // footprint overlap. The room floors are not among them — they are the ground the rooms stand on and
         // were laid before them.
+        StageBegins("structures");
         built.AddRange(StampStructures(world, terrain.Ground, intent.Structures));
         ClaimStructures(provenance, intent.Structures);
 
@@ -350,6 +365,7 @@ public static class WorldBuilder
                         + $" and built at ({carried.X}, {carried.Y}, {carried.Z})",
                         Severity.Complaint, Subjects: [wools[i].Owner]));
 
+        StageBegins("goals");
         var resolvedDestroyables = StampDestroyables(
             world, terrain, intent.Destroyables, teams, pendingMarkers, pendingCeiling, provenance,
             built);
@@ -386,6 +402,7 @@ public static class WorldBuilder
         // whatever is drawn above. A layer's limit is its own shapes, so that is what it is given.
         var themeAt = options.ThemeAt;
         built.AddRange(TintOverSharedGround(terrain.SurfaceTop.Keys, intent, themeAt));
+        StageBegins("paint");
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent), symmetry.Canonical,
@@ -395,6 +412,7 @@ public static class WorldBuilder
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
         // through a column a stamp above claimed.
         var carveGround = terrain.Ground;
+        StageBegins("carves");
         CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
                          (x, z) => provenance.PassAt(x, z) is { } pass && pass != ProvenancePass.Ground,
@@ -405,6 +423,7 @@ public static class WorldBuilder
         // the point sits on rather than whatever the painter laid, and a generator is a place before it is a
         // clock. Nothing is claimed for it — a pad is one course of ground, which the dressing pass may still
         // grow flora beside.
+        StageBegins("spawner pads");
         StampSpawnerPads(world, intent);
 
         // ── Dressing — the terrain's life on top of its finish: flora over the soil, boulders bedded into
@@ -421,6 +440,7 @@ public static class WorldBuilder
         // floating thing is exactly the ground an author decorates.
         var groundTop = terrain.Ground;
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
+        StageBegins("dressing");
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
@@ -494,10 +514,12 @@ public static class WorldBuilder
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
+        StageBegins("score boxes");
         var resolvedBoxes = ClearScoreBoxes(world, intent, boardSymmetry);
 
         // ── The sky signs, now that every goal is placed ────────────────────────────────────────────
         // The altitude was decided with the terrain; what waited was where each marker stands.
+        StageBegins("markers");
         foreach (var (mx, mz, data, shape) in pendingMarkers)
             GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
         resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor);
@@ -512,6 +534,7 @@ public static class WorldBuilder
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
         // ── Observer platform (floating at the authored Y) ───────────────────────────────────────────
+        StageBegins("observer");
         int spawnX, spawnY, spawnZ;
         ObserverIntent? resolvedObserver = null;
         if (intent.Observer is { } obs)
@@ -546,6 +569,7 @@ public static class WorldBuilder
                 : (0, 0);
             (spawnX, spawnY, spawnZ) = (gx, Surface(gx, gz) + 1, gz);
         }
+        StageBegins(null);
 
         // `with`, never a fresh MapIntent, for the reason SymmetryExpander already records: a rebuild that
         // names its fields drops every slice added after it was written. This one had dropped WaterLanes —
@@ -574,6 +598,22 @@ public static class WorldBuilder
                               dressed, groundTop, madeLayers);
     }
 
+
+    /// <summary>The ground stage's courses per column: the lowest floor and the highest course of every solid run
+    /// laid there. A run's top is exclusive, so its highest course is one under it.</summary>
+    private static Dictionary<(int X, int Z), (int Floor, int Top)> GroundSpans(IReadOnlyList<ColumnSegment> columns)
+    {
+        var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        foreach (var run in columns)
+        {
+            if (run.YTop <= run.YFloor) continue;
+            var span = (Floor: run.YFloor, Top: run.YTop - 1);
+            spans[(run.X, run.Z)] = spans.TryGetValue((run.X, run.Z), out var seen)
+                ? (Math.Min(seen.Floor, span.Floor), Math.Max(seen.Top, span.Top))
+                : span;
+        }
+        return spans;
+    }
 
     /// <summary>Every made layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
     /// laid each segment at. It is the made thing's own record rather than a read of the world, which matters

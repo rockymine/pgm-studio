@@ -26,6 +26,10 @@ namespace PgmStudio.Minecraft.Anvil;
 /// </summary>
 public enum ProvenancePass { Ground, Structure, Made, Prop }
 
+/// <summary>One stage of a build and the courses it wrote: per column, the lowest and the highest course it set
+/// a block at. The ground stage's spans are the ground's own solid runs.</summary>
+public sealed record ProvenanceStep(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Spans);
+
 /// <summary>
 /// Which pass claimed each column of a world the studio built, and — for a <see cref="ProvenancePass.Structure"/>
 /// claim — which stamped thing did the claiming, recorded beside the voxels because a block carries no
@@ -64,6 +68,17 @@ public enum ProvenancePass { Ground, Structure, Made, Prop }
 public sealed class WorldProvenance
 {
     private readonly Dictionary<(int X, int Z), (ProvenancePass Pass, StampId? Owner)> _claims = [];
+    private readonly List<ProvenanceStep> _steps = [];
+
+    /// <summary>Record what one stage of the build wrote: per column, the lowest and the highest course it set a
+    /// block at. Steps are kept in the order they are added, which is the order the build ran them.</summary>
+    public void AddStep(string stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> spans)
+        => _steps.Add(new ProvenanceStep(stage, spans));
+
+    /// <summary>Every stage the build recorded, in build order — what a later stage, a check or a render reads
+    /// to know which stage laid which courses of a column, where the column claims answer only who claimed it
+    /// last.</summary>
+    public IReadOnlyList<ProvenanceStep> Steps => _steps;
 
     /// <summary>Claim one column. A later call for the same column overwrites an earlier one — the whole of
     /// how "placement order" is expressed. <paramref name="owner"/> null is a claim nothing identified: the

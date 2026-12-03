@@ -6254,6 +6254,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
   endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
   (`WE182`)
+- **The build records which stage wrote which courses (`WE183`)** — `WorldProvenance.Steps` lists every stage of
+  `BuildOn` in order with, per column, the lowest and the highest course it set a block at, noted by
+  `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The
+  steps are written into `provenance.json` beside the claims and read back. `docs/world-export/sketch-world-export.md`.
+  (`WE183`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

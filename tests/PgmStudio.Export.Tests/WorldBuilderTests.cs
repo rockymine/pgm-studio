@@ -91,6 +91,29 @@ public sealed class WorldBuilderTests
         await Assert.That(built.Provenance.PassAt(-20, 0)).IsEqualTo(ProvenancePass.Structure);
     }
 
+    // ── the build record ───────────────────────────────────────────────────────────────────────
+    [Test]
+    public async Task Every_stage_records_the_courses_it_wrote_in_build_order()
+    {
+        var built = WorldBuilder.Build(Layout, SampleIntent());
+        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
+
+        await Assert.That(stages[0]).IsEqualTo("ground");
+        await Assert.That(stages.IndexOf("rooms")).IsLessThan(stages.IndexOf("paint"));
+        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("dressing"));
+        await Assert.That(stages[^1]).IsEqualTo("observer");
+
+        // The ground under the red wool room spans the board's one course; the room stands on and over it.
+        var ground = built.Provenance.Steps[0].Spans[(-10, 10)];
+        var rooms = built.Provenance.Steps.Single(step => step.Stage == "rooms").Spans[(-10, 10)];
+        await Assert.That(ground).IsEqualTo((0, 0));
+        await Assert.That(rooms.Top).IsGreaterThan(ground.Top);
+
+        // The observer platform, stated at y20, is the observer stage's and no earlier stage's.
+        var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Spans[(0, 0)];
+        await Assert.That(observer.Floor).IsEqualTo(20);
+    }
+
     // ── the room cap ───────────────────────────────────────────────────────────────────────────
     [Test]
     public async Task A_room_of_either_kind_past_the_cap_is_told_so()

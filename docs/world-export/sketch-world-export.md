@@ -45,6 +45,14 @@ shells, the symmetry, the paint resolver, the carves, the props, the cells kept 
 biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
 sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own.
 
+**The build keeps a record of which stage wrote which courses.** Beside the column claims (which pass took a
+column last, and which stamp), `WorldProvenance.Steps` lists every stage in build order — `ground`, `rooms`,
+`structures`, `goals`, `paint`, `carves`, `spawner pads`, `dressing`, `score boxes`, `markers`, `observer` —
+each with, per column, the lowest and the highest course it set a block at. The ground's spans are read off the
+solid runs it was laid from; every later stage's are noted by the world as the stage writes
+(`VoxelWorld.BeginRecording` / `EndRecording`). The record is written into `region/provenance.json` with the
+claims, as runs along each row, and read back with them.
+
 ---
 
 ## 1. Terrain

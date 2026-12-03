@@ -199,4 +199,28 @@ public sealed class WorldProvenanceFileTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Test]
+    public async Task Every_step_reads_back_in_order_with_its_courses()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int Top)>
+            {
+                [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
+            });
+            written.AddStep("rooms", new Dictionary<(int X, int Z), (int Floor, int Top)> { [(1, 0)] = (5, 9) });
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Steps.Select(step => step.Stage).ToList()).IsEquivalentTo(new[] { "ground", "rooms" });
+            await Assert.That(read.Steps[0].Spans[(1, 0)]).IsEqualTo((0, 4));
+            await Assert.That(read.Steps[0].Spans[(2, 0)]).IsEqualTo((0, 6));
+            await Assert.That(read.Steps[1].Spans[(1, 0)]).IsEqualTo((5, 9));
+            await Assert.That(read.Steps[1].Spans.ContainsKey((0, 0))).IsFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }
