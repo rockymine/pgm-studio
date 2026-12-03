@@ -127,6 +127,17 @@ public static class WorldReadCatalog
             + "is still the void it is. The text scan names every roofed void, a building's included; a board "
             + "with no underground has no x-ray picture."),
 
+        new("record", null,
+            "The build record as text: every step of the build in order — `shapes`, each `modifier <id>`, "
+            + "`ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`, "
+            + "`observer` — with how many columns it wrote, the lowest and highest course it set, and the x and "
+            + "z it reached. The read for WHERE a build changed what: a stage that wrote nothing, or wrote "
+            + "where it should not have, shows here before any picture is drawn. Each name is a `stage` the "
+            + "renders take, and a world to walk is `GET …/stages`.",
+            "A step's courses are per column the lowest and the highest block it SET, so a stage that "
+            + "rewrites the surface — the paint — reads as the whole board even where it changed one block's "
+            + "kind, and a modifier that cut the ground reads as the courses it removed."),
+
         new("column", "--column",
             "One or more columns bedrock-to-sky, every block named, as text. THE WORKHORSE: every picture "
             + "beside it is a projection, and this is what is actually at a coordinate — which is why it is "

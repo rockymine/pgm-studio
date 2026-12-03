@@ -72,6 +72,12 @@ number and stage two blocks past its south edge. The answer is a ZIP of the worl
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
 
+**Every render draws any stage, and the record reads as text.** The renders built on the world read (`topdown`,
+`section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
+`?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
+the stages it has. `GET /api/map/{slug}/record` answers the build record as a table — each step's columns, courses
+and reach — so an agent sees which stage changed what without drawing a picture.
+
 ---
 
 ## 1. Terrain

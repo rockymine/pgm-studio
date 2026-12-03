@@ -72,6 +72,14 @@ public static class StagedWorld
         return WorldBuilder.Build(layoutJson, intent, stage);
     }
 
+    /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: <c>shapes</c>, a
+    /// <c>modifier &lt;id&gt;</c> for each modifier that is not switched off, then <see cref="Stages"/>.</summary>
+    public static IReadOnlyList<string> StagesOf(string layoutJson) =>
+        ["shapes",
+         .. (SketchLayout.Parse(layoutJson)?.Modifiers ?? []).Where(modifier => !modifier.Off)
+                                                              .Select(modifier => $"modifier {modifier.Id}"),
+         .. Stages];
+
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after, in build order, with the laid
     /// ground first.</summary>
     public static readonly IReadOnlyList<string> Stages =

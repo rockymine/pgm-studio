@@ -87,10 +87,11 @@ internal static class WorldReads
         return new WorldDocuments(System.Text.Encoding.UTF8.GetString(layout), intent, doc, identity);
     }
 
-    /// <summary>The world <paramref name="documents"/> build, with the map document projected onto it.</summary>
-    public static BuiltRead Build(MapRow map, WorldDocuments documents)
+    /// <summary>The world <paramref name="documents"/> build, with the map document projected onto it; given
+    /// <paramref name="stage"/>, the world as it stood at that stage of the build.</summary>
+    public static BuiltRead Build(MapRow map, WorldDocuments documents, string? stage = null)
     {
-        var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent);
+        var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage);
 
         // The overlays read a map document, and the one that describes this world is the projection of the
         // intent the build just resolved — spawns snapped to the structures it placed, goal locations filled
@@ -161,6 +162,12 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 
     /// <summary>The `layer` word, for the reads that project a column to one cell. Declared here rather than
     /// per endpoint so the four of them cannot describe the same word four ways.</summary>
+    /// <summary>The stage of the build to draw the world at, as the build record names it.</summary>
+    protected static QueryWord Stage => new("stage",
+        "Draw the world as it stood after this stage of the build: `shapes`, `modifier <id>`, `ground`, "
+        + "`structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes` or `observer`. "
+        + "Absent draws the finished world. `GET …/record` lists the stages a map has.");
+
     protected static QueryWord Storey => new("layer",
         "Draw one storey of a stacked board: the named sketch layer's own ground and everything standing on "
         + "it, up to whatever the next layer starts at. Absent draws the whole world, which on a stacked "
@@ -212,6 +219,16 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
 
+        var stage = Query<string?>("stage", isRequired: false) is { Length: > 0 } stated ? stated : null;
+        if (stage is not null && !StagedWorld.StagesOf(documents.LayoutJson).Contains(stage))
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "no such stage",
+                [new Vocabulary.Finding(RequestRules.Unreadable,
+                    $"the map has no stage '{stage}'; it has {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}",
+                    Field: "stage")], ct);
+            return;
+        }
+
         var wantsText = TextAnswer.Wanted(HttpContext);
         var name = wantsText ? null : PictureName(documents);
         if (name is not null)
@@ -234,7 +251,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
         using var turn = await TurnAsync(ct);
-        var read = WorldReads.Build(map, documents);
+        var read = WorldReads.Build(map, documents, stage);
 
         if (Storeyed && Query<string?>("layer", isRequired: false) is { Length: > 0 } asked)
         {
@@ -330,7 +347,7 @@ internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, 
     {
         Get("/map/{slug}/render/topdown");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/topdown"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             new QueryWord("subject", "What to draw. Absent draws them all together. `made` is the made "
                 + "things — a ship, a balloon, a crane — over the terrain they stand on or fly above, with "
                 + "nothing the dressing pass placed in the way.",
@@ -371,7 +388,7 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
     {
         Get("/map/{slug}/render/section");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/section"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             new QueryWord("axis", "Which way the cut runs. Absent runs along x.", ["x", "z"]),
             new QueryWord("from", "Where the cut starts along that axis. Absent is -64."),
             new QueryWord("to", "Where it ends. Absent is 64."),
@@ -442,7 +459,7 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
     {
         Get("/map/{slug}/render/heightmap");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/heightmap"));
-        Description(b => b.Png().AlsoText().Refuses(404, 422).Reads(
+        Description(b => b.Png().AlsoText().Refuses(404, 422).Reads(Stage, 
             new QueryWord("contour", "Blocks between contour lines. Absent draws one every 4."),
             new QueryWord("grey", "Present draws elevation in grey rather than in tone, for a board whose own "
                 + "palette fights the height reading."),
@@ -671,7 +688,7 @@ internal sealed class SurfaceReadEndpoint(MapRepository repo, MapReader reader, 
     {
         Get("/map/{slug}/render/surface");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/surface"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             Storey,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
     }
@@ -694,7 +711,7 @@ internal sealed class TraversabilityReadEndpoint(MapRepository repo, MapReader r
     {
         Get("/map/{slug}/render/traversability");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/traversability"));
-        Description(b => b.Png().Refuses(404, 422).Reads(new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
     }
 
     protected override string Empty => "the world has no ground column";
@@ -717,7 +734,7 @@ internal sealed class StructuresReadEndpoint(MapRepository repo, MapReader reade
     {
         Get("/map/{slug}/render/structures");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/structures"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             new QueryWord("minarea", "The smallest footprint counted as a structure, in blocks. Absent is 16."),
             Storey,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
@@ -741,7 +758,7 @@ internal sealed class MirrorReadEndpoint(MapRepository repo, MapReader reader, M
     {
         Get("/map/{slug}/render/mirror");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/mirror"));
-        Description(b => b.Png().Refuses(404, 422).Reads(
+        Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             new QueryWord("mode", "Which symmetry to compare against. Absent uses the one the board was laid "
                                 + "to — its layout's, or its intent's where the layout states none.",
                 SymmetryModes.All),
@@ -820,7 +837,7 @@ internal sealed class IsometricReadEndpoint(MapRepository repo, MapReader reader
     {
         Get("/map/{slug}/render/isometric");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/isometric"));
-        Description(b => b.Png().Refuses(400, 404, 422).Reads(Corner, Cube, Framing));
+        Description(b => b.Png().Refuses(400, 404, 422).Reads(Stage, Corner, Cube, Framing));
     }
 
     protected override byte[]? Draw(BuiltRead read) =>
@@ -837,7 +854,7 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
     {
         Get("/map/{slug}/render/xray");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/xray"));
-        Description(b => b.Png().AlsoText().Refuses(400, 404, 422).Reads(Corner, Cube, Framing));
+        Description(b => b.Png().AlsoText().Refuses(400, 404, 422).Reads(Stage, Corner, Cube, Framing));
     }
 
     protected override string Empty => Box is null ? "the board has no roofed void" : base.Empty;
@@ -1343,5 +1360,37 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
         await Send.OkAsync(new ThemeCensusResultDto(census.Themes, census.Palette,
             [.. census.ByTheme.Select(row => new ThemeCensusDto(row.Id, row.Cells, row.Share, row.Materials, row.MaterialCount))],
             [.. census.Adjacency.Select(border => new ThemeBorderDto(border.A, border.B, border.Cells))]), ct);
+    }
+}
+
+/// <summary>GET /api/map/{slug}/record — the build record as text: every step of the finished build in order,
+/// with how many columns it wrote, the lowest and the highest course it set, and the x and z it reached
+/// (<see cref="WorldProvenance.Steps"/>). Read off the same build every other read draws, so a step named here
+/// is a <c>stage</c> the renders and <c>GET …/stages</c> take.</summary>
+[Queued]
+internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : EndpointWithoutRequest
+{
+    public override void Configure()
+    {
+        Get("/map/{slug}/record");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("record"));
+        Description(b => b.PlainText().Refuses(404));
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        if (read is null)
+        {
+            await Refusals.WriteAsync(HttpContext, 404, "no world to read",
+                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                    "the map has no stored sketch layout")], ct);
+            return;
+        }
+
+        HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await HttpContext.Response.WriteAsync(BuildRecordText.Of(map.Slug, read.Built.Provenance), ct);
     }
 }

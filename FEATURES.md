@@ -6268,6 +6268,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   sixteen blocks apart, each signed with its stage, and answers the world folder as a ZIP with `stages.json`.
   `VoxelWorld.CopyInto` moves a world into another; `WorldFolder.WriteWorld` writes a world with no map on it.
   `docs/world-export/sketch-world-export.md`. (`WE194`)
+- **Every render draws any stage, and the build record reads as text (`WE194`)** — the world renders take
+  `?stage=<name>` (`BuiltWorlds.Of` keys the stage; an unknown one is 400 naming the map's stages,
+  `StagedWorld.StagesOf`), and `GET /api/map/{slug}/record` answers each step's columns, courses and reach as a
+  table (`BuildRecordText`). `docs/world-export/sketch-world-export.md`, `docs/world-scan/read-backs.md`. (`WE194`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

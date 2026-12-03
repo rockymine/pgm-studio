@@ -21,14 +21,23 @@ public static class BuiltWorlds
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The world these documents build — the one already built where they have been asked before.</summary>
-    public static BuiltWorld Of(string layoutJson, MapIntent intent)
+    /// <summary>The world these documents build — the one already built where they have been asked before. Given
+    /// <paramref name="stage"/>, the world as it stood at that stage of the build (<see cref="StagedWorld.BuildAt"/>),
+    /// which throws <see cref="ArgumentException"/> for a stage the map does not have.</summary>
+    public static BuiltWorld Of(string layoutJson, MapIntent intent, string? stage = null)
     {
         var key = new ArrayBufferWriter<byte>(layoutJson.Length + 2048);
         Compact(layoutJson, key);
         key.Write<byte>([0]);
         key.Write(JsonSerializer.SerializeToUtf8Bytes(intent, Json));
-        return Worlds.Of(key.WrittenSpan, () => WorldBuilder.Build(layoutJson, intent));
+        if (stage is not null)
+        {
+            key.Write<byte>([0]);
+            key.Write(Encoding.UTF8.GetBytes(stage));
+        }
+        return Worlds.Of(key.WrittenSpan, () => stage is null
+            ? WorldBuilder.Build(layoutJson, intent)
+            : StagedWorld.BuildAt(layoutJson, intent, stage));
     }
 
     /// <summary>The layout with its insignificant whitespace taken out, so the stored document and the same
