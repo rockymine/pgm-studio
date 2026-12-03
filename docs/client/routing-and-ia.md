@@ -42,8 +42,7 @@ shown, never name one.
 | `/not-found` | `NotFound` | 404 |
 
 Configure is carried twice, and the slug-less route is the origination surface: a map has no id until Import
-creates its row. The client has no plan surface — a plan reaches the studio only as an import
-(`POST /api/plan/compile`) and is otherwise read-only history. Blazor discovers routes from `@page`, so this
+creates its row. The client has no plan surface — a stored plan is read-only history. Blazor discovers routes from `@page`, so this
 table is the only inventory there is — nothing in the app enumerates them.
 
 ## How the client is served

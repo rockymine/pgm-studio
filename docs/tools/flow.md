@@ -56,9 +56,6 @@ Four ways in, and the difference between them is what exists before the studio d
 pieces — spawns, wool rooms, goals, build areas, walls — are placed in its Layout step, so a map begun here
 carries its ground and what it is played for in one document.
 
-**From a plan document.** A plan written outside the studio is compiled by `POST /plan/compile` into a layout
-and an intent, and stored as a map's source with them (`docs/tools/plan.md`). From then on the map is a sketch.
-
 **From the generator.** `/generator` browses a library of whole boards the composer made from a size band, a
 symmetry and a seed, 500 for each band and symmetry. Each is held as the sketch it is handed over as — a layout
 with a shape per box of the composer's team unit and the intent it is played by — and
@@ -78,7 +75,7 @@ this folder takes a map; these are what a caller with no map reaches for first.
 | `GET /maps/stage-counts` | how many maps sit at the sketch and configure stages, and how many there are in all | — |
 | `GET /kit.py` | a Python kit written from the studio's own schema: a constructor per shape a route takes, by the studio's field names, writing only what is stated and checking each word and type before anything is sent; `Studio`, a method per route under a name taken from it, which waits out a `429`, prints `warnings` and raises `Refusal`; `find()` over every description; `build()` through the constructors. Its `ETag` is the schema's hash | 304 `If-None-Match` names the kit's hash, which is current |
 | `DELETE /map/{slug}` | nothing — **204**, and the map is gone with everything stored under it: its teams, regions, authors, objectives, scans and every document it held, since each of those rows cascades from the map's. A world folder under a maps root is what a map was scanned from rather than something it holds, and stays; an imported one is offered as an import candidate again. The call for a driver cleaning up after a variant, or a spec re-driven under a corrected slug | 404 `RQ4` no map at that slug |
-| `PUT /map/{slug}/source[?dry=true&discard=]` | `{slug, change, replaced, edits, cells, islands, configureUrl}`, and on a dry run the `layout` and `intent` it would store — a whole map stored from its source, a layout and an intent, with the refinement applied onto them, as one change. **The authoring call for a headless caller**, not only the import one, and the whole of it: the refinement, the finish and the intent's projection run inside it. A map already at that slug is replaced, and only once the source has passed everything it is refused for; `?dry=true` decides all of it, answers the edits and stores nothing. A map made from a refinement refuses a source over a change it has not seen, and `?discard=` names the ones it drops. See *A map's source is the way in, and the way back in* below. Every document answers `RQ3` under the member it was stated as | 400 `not a slug` `RQ1` · 400 `no such change` `RQ1` naming `after` or `discard` · 400 `unreadable discard` · 400 `a plan is not a source` `RQ1` naming `plan`, whose compile is `POST /plan/compile` · 400 `no base` `RQ1` naming `layout` or `intent` · 400 `unreadable document` `RQ1` naming the first field each binder cannot read, under its member (`intent.modes[0]`) · 400 `no name given` · 400 `note too long` · 400 `invalid style or theme` · 400 a person nobody could be called · 403 `RQ8` a map at that slug the caller may not edit, or `places` stated by a caller who is neither an admin nor a token carrying the notes permission · 422 `refinement not applicable` `SR3`/`SR4`/`SR5`/`SR6`, or `RQ1` naming a room style stated as a prop style · 409 `changes not seen` `SR1`, one per edit a change the source has not seen made, handed over · 422 the drawing carries no ground `SK7` — a refused source stores nothing |
+| `PUT /map/{slug}/source[?dry=true&discard=]` | `{slug, change, replaced, edits, cells, islands, configureUrl}`, and on a dry run the `layout` and `intent` it would store — a whole map stored from its source, a layout and an intent, with the refinement applied onto them, as one change. **The authoring call for a headless caller**, not only the import one, and the whole of it: the refinement, the finish and the intent's projection run inside it. A map already at that slug is replaced, and only once the source has passed everything it is refused for; `?dry=true` decides all of it, answers the edits and stores nothing. A map made from a refinement refuses a source over a change it has not seen, and `?discard=` names the ones it drops. See *A map's source is the way in, and the way back in* below. Every document answers `RQ3` under the member it was stated as | 400 `not a slug` `RQ1` · 400 `no such change` `RQ1` naming `after` or `discard` · 400 `unreadable discard` · 400 `a plan is not a source` `RQ1` naming `plan` · 400 `no base` `RQ1` naming `layout` or `intent` · 400 `unreadable document` `RQ1` naming the first field each binder cannot read, under its member (`intent.modes[0]`) · 400 `no name given` · 400 `note too long` · 400 `invalid style or theme` · 400 a person nobody could be called · 403 `RQ8` a map at that slug the caller may not edit, or `places` stated by a caller who is neither an admin nor a token carrying the notes permission · 422 `refinement not applicable` `SR3`/`SR4`/`SR5`/`SR6`, or `RQ1` naming a room style stated as a prop style · 409 `changes not seen` `SR1`, one per edit a change the source has not seen made, handed over · 422 the drawing carries no ground `SK7` — a refused source stores nothing |
 | `GET /map/{slug}/refinement` | the refinement the map's source last stated, `{}` where it stated none; its `ETag` is the change that wrote it | 404 `RQ4` no map at that slug, or no source applied to it |
 
 ## The hand-offs
@@ -97,10 +94,10 @@ on a sketch-built map, the monuments themselves — and the `map.xml` is rendere
 why Configure drops its Wool monuments step on a map that came from a sketch: the answer is derived at build time
 rather than authored.
 
-**Plan → layout and intent.** `POST /api/plan/compile` turns the document into both halves at once, and it is
-pure: the same plan always compiles to the same pair. Abutting pieces of equal height fuse into single
-polygons, so what arrives in Sketch is a board rather than a grid of rectangles. It is the import: nothing is
-stored until the pair is stated as a map's source.
+**Plan → layout and intent.** The generator composes a plan and compiles it into both halves at once
+(`PlanCompiler`), and the compile is pure: the same plan always compiles to the same pair. Abutting pieces of
+equal height fuse into single polygons, so what arrives in Sketch is a board rather than a grid of rectangles.
+A plan is no longer imported into a map from outside.
 
 **The credits are the metadata route's, and an intent naming nobody says nothing about them.** A compiled
 intent states `authors` and leaves it empty, which is not the same as stating that a map has none — so the
@@ -124,8 +121,8 @@ stored under that slug is **replaced**, because a source names one map and stati
 stored there that the caller may not edit is refused `403 RQ8`, as every write to a map is (`docs/access.md`).
 
 **The base is a drawing and what it is played for.** A `layout` and an `intent` stated together are the base
-as they stand. A plan is compiled to that pair first, by `POST /plan/compile`, and a source stating a `plan` is
-refused naming that route. Half the pair, or neither half, is `400 no base` naming the member that is
+as they stand. A source stating a `plan` is refused: a map is built from a layout and an intent. Half the pair,
+or neither half, is `400 no base` naming the member that is
 missing.
 
 **The refinement is everything the base does not state, applied before anything is judged.** A compiled board
@@ -442,7 +439,7 @@ separately addressable.
 
 | Document | Type | Where it lives | Read · written at |
 |---|---|---|---|
-| plan | `PlanModel` | its own layer, kept as history where a map was planned | `GET /map/{slug}/plan`; the `/plans` rows are read-only history. `POST /plan/compile` makes a layout and an intent of one |
+| plan | `PlanModel` | its own layer, kept as history where a map was planned | `GET /map/{slug}/plan`; the `/plans` rows are read-only history. |
 | refinement | `Refinement` | its own layer, as the map's source stated it | `GET /map/{slug}/refinement`, `PUT /map/{slug}/source` |
 | places | `PlacesDocument` | its own layer, an admin's to write; a source that states none keeps the map's | `GET·PUT /map/{slug}/places`, `PUT /map/{slug}/source` |
 | sketch layout | `SketchLayout` | its own layer, whole | `GET·PUT /map/{slug}/sketch` |
@@ -570,9 +567,8 @@ dropped rather than reported. Posting `{"style": {…}}` where the body should b
 with a preview of the defaults.
 
 **A document endpoint takes the document itself, unwrapped.** Anything whose subject is one of the studio's
-own documents — a plan, a sketch, an intent, a paint, a terrain material, a whole theme, a room
-style — is posted as that document and nothing else. `POST /plan/compile` takes a plan; `POST
-/terrain/material-preview` takes a material; `POST /room-styles/preview-snapshot` takes a `HouseStyle`. There
+own documents — a sketch, an intent, a paint, a terrain material, a whole theme, a room style — is
+posted as that document and nothing else. `POST /terrain/material-preview` takes a material; `POST /room-styles/preview-snapshot` takes a `HouseStyle`. There
 is no envelope and no field to name.
 
 **A library endpoint takes a wrapper, because it carries more than the document.** Saving into the library

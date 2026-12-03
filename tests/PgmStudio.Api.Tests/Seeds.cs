@@ -14,4 +14,10 @@ internal static class Seeds
         }
         throw new FileNotFoundException($"seed {file} not found above the test binary");
     }
+
+    /// <summary>A seed board's layout and intent as one document, <c>{layout, intent}</c> — the pair a map's
+    /// source states, read from <c>&lt;name&gt;.layout.json</c> and <c>&lt;name&gt;.intent.json</c>.</summary>
+    public static System.Text.Json.JsonElement Compiled(string name) =>
+        System.Text.Json.JsonDocument.Parse(
+            "{\"layout\":" + Read(name + ".layout.json") + ",\"intent\":" + Read(name + ".intent.json") + "}").RootElement;
 }

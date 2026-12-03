@@ -30,7 +30,7 @@ public sealed class StructuralIntegrity : ILayoutTerm
     public TermKind Kind => TermKind.Hard;
 
     /// <summary>Every refusal the validator made, one violation each: the finding is the validator's own, so
-    /// the rule id and the sentence are the ones <c>/plan/compile</c> refuses under, and the evidence points at
+    /// the rule id and the sentence are the ones the plan validator refuses under, and the evidence points at
     /// that refusal's own subjects rather than at the union. Empty for a plan the validator accepts.</summary>
     public static IEnumerable<Violation> Each(EvalContext ctx) =>
         ctx.Findings.Refusals.Select(refusal =>

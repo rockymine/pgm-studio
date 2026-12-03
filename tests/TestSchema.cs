@@ -118,7 +118,9 @@ internal static class TestSchema
         while (await reader.ReadAsync())
         {
             var table = reader.GetString(0);
-            if (includeVersionInfo || table != "VersionInfo") tables.Add(table);
+            // Case aside: a server with lower_case_table_names set answers the ledger as `versioninfo`.
+            if (includeVersionInfo || !string.Equals(table, "VersionInfo", StringComparison.OrdinalIgnoreCase))
+                tables.Add(table);
         }
         return [.. tables];
     }

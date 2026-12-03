@@ -110,7 +110,7 @@ public sealed class ControlPointLayoutTests
     }
 
     /// <summary>A count the orbit cannot build is answered with nothing rather than with a number it can —
-    /// the plan gate names it (<c>PL16</c>) and the compiler places none.</summary>
+    /// the compiler places none.</summary>
     [Test]
     public async Task A_count_the_orbit_cannot_build_lays_out_nothing()
     {

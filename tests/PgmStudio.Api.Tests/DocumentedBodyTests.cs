@@ -67,26 +67,6 @@ public sealed class DocumentedBodyTests
                      + $"{(int)resp.StatusCode}: {await resp.Content.ReadAsStringAsync()}");
     }
 
-    /// <summary>The one example whose document makes a claim beyond "this is accepted". `plan.md` says its
-    /// worked plan compiles with no errors and no warnings, which is a stronger promise than a 200 and the
-    /// reason that block is worth carrying at all — a plan showing every element the format has is only
-    /// useful as a starting point if it is actually clean.</summary>
-    [Test]
-    public async Task The_worked_plan_compiles_with_no_warnings()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var plan = Examples().First(e => e.Route == "/api/plan/compile");
-
-        var resp = await client.PostAsync(
-            "/api/plan/compile", new StringContent(plan.Json, Encoding.UTF8, "application/json"));
-        var body = await resp.Content.ReadFromJsonAsync<CompileBody>();
-
-        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(body!.Warnings ?? []).IsEmpty()
-            .Because("plan.md says this document compiles with no errors and no warnings");
-    }
-
     /// <summary>A guard on the harness rather than on the API: a parser that silently matched nothing would
     /// make every test above pass by having nothing to run.</summary>
     [Test]
@@ -220,5 +200,4 @@ public sealed class DocumentedBodyTests
     }
 
     private sealed record Originated(string Slug);
-    private sealed record CompileBody(IReadOnlyList<string>? Warnings);
 }

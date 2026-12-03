@@ -150,7 +150,7 @@ The friction is that their names do not announce the order they come in.
 
 | # | Representation | Lives in | Is |
 |---|---|---|---|
-| 1 | `PlanModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, the import `POST /plan/compile` reads, and a planned map's history |
+| 1 | `PlanModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, and a planned map's history |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Pgm/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |

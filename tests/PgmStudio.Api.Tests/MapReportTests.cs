@@ -21,9 +21,7 @@ public sealed partial class MapReportTests
     private static async Task<string> StoredAsync(HttpClient client)
     {
         var slug = $"report-{Guid.NewGuid():N}"[..20];
-        var compiled = await (await client.PostAsync("/api/plan/compile",
-                new StringContent(Seeds.Read("base-2wool.plan.json"), System.Text.Encoding.UTF8, "application/json")))
-            .Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
         var resp = await client.PutAsJsonAsync($"/api/map/{slug}/source", new
         {
             layout = compiled.GetProperty("layout"),

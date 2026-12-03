@@ -74,7 +74,7 @@ public sealed class RulesEndpointTests
         await Assert.That(measured.Where(rule => rule.Rule != "WL14")
             .All(rule => rule is { Level: "measure", LevelSource: "tier" })).IsTrue();
         await Assert.That(measured.Single(rule => rule.Rule == "WL14").Level).IsNull();
-        await Assert.That(rules.Single(rule => rule.Rule == "PL1").Level).IsNull();
+        await Assert.That(rules.Single(rule => rule.Rule == "PL3").Level).IsNull();
     }
 
     /// <summary>A document field is marked in a fix and nowhere else: a meaning says what is wrong, and only
@@ -92,12 +92,12 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task A_gate_rule_says_what_to_do_about_it()
     {
-        var pl1 = (await RulesAsync("?rule=PL1")).Single();
+        var ex2 = (await RulesAsync("?rule=EX2")).Single();
 
-        await Assert.That(pl1.Family).IsEqualTo("PL");
-        await Assert.That(pl1.Owner).IsEqualTo("PgmStudio.Pgm.Plan.PlanRules.NoGroundPiece");
-        await Assert.That(pl1.Means).Contains("no piece that makes ground");
-        await Assert.That(pl1.Fix).IsNotNull();
+        await Assert.That(ex2.Family).IsEqualTo("EX");
+        await Assert.That(ex2.Owner).IsEqualTo("PgmStudio.Domain.ExportRules.NoSpawn");
+        await Assert.That(ex2.Means).Contains("no spawn");
+        await Assert.That(ex2.Fix).IsNotNull();
     }
 
     /// <summary>A number a rule's text states is the number the code checks: HP2 tells an author the least
@@ -212,12 +212,12 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task Concerns_narrow_rather_than_widen()
     {
-        var both = (await RulesAsync("?concerns=objective&concerns=plan")).Select(rule => rule.Rule).ToList();
+        var both = (await RulesAsync("?concerns=objective&concerns=board")).Select(rule => rule.Rule).ToList();
 
         await Assert.That(both).Contains("WX6");
         await Assert.That(both).Contains("PL9");
-        await Assert.That(both).DoesNotContain("EX1");        // the built world, not the plan
-        await Assert.That(both).DoesNotContain("PL5");        // the plan, but not an objective
+        await Assert.That(both).DoesNotContain("EX1");        // the built world, not the board
+        await Assert.That(both).DoesNotContain("PL5");        // the board, but not an objective
     }
 
     /// <summary>A word outside the closed set is refused rather than answered with nothing. An empty list is

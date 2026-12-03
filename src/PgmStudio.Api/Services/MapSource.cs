@@ -25,8 +25,7 @@ public sealed record MapSourceApplied(Refusal? Refusal, MapSourceDto? Answer = n
 
 /// <summary>
 /// A map stored from its source: the layout and the intent it is built from, and the refinement stating everything
-/// they cannot, applied onto them before anything is judged. A plan is compiled to that pair first, by
-/// <c>POST /plan/compile</c>, and is not a member of the source.
+/// they cannot, applied onto them before anything is judged. A plan is not a member of the source.
 ///
 /// <para>Everything the source can be refused for is decided before the stored map is touched: whether it states
 /// both halves of its base, whether each document binds onto its record, whether the refinement says what it
@@ -89,8 +88,8 @@ public static class MapSource
 
         if (stated.ContainsKey("plan"))
             return Refuse(400, "a plan is not a source", new Finding(RequestRules.Unreadable,
-                "the source states a `plan`, which a map is no longer built from: compile it with "
-                + "`POST /api/plan/compile` and state the `layout` and `intent` it answers", Field: "plan"));
+                "the source states a `plan`, which a map is not built from: state the `layout` and the `intent`",
+                Field: "plan"));
         var drawnLayout = Raw(stated["layout"]);
         var drawnIntent = Raw(stated["intent"]);
         var refinement = Raw(stated["refinement"]);

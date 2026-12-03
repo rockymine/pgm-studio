@@ -149,7 +149,7 @@ a rule that changed its name between the two would be two rules.
 
 | Family | Owns | Where |
 |---|---|---|
-| `PL*` | a plan imported into the studio and the board the generator composes; `PL3`, `PL9`, `PL10`, `PL13`, `PL14` and `PL17` are raised on the intent and the sketch too, and name their fields | `Pgm/Plan/PlanValidator.cs` → `PlanRules` |
+| `PL*` | the board the generator composes; `PL3`, `PL9`, `PL10`, `PL13`, `PL14` and `PL17` are raised on the intent and the sketch too, and name their fields | `Pgm/Plan/PlanValidator.cs` → `PlanRules` |
 | `BX*` | whether the generator could have built the boxes a plan draws, and the arrangement of the unit they make: `BX1`–`BX7` one box (no pieces, too narrow, no form for its kind, no form reproducing it, a width no single-lane form builds, too small, refused by every form) and `BX8`–`BX10` the unit (a front off the axis, a frontline meeting its hub in a narrow patch, two seats too close). A box room that differs from the generator's is `ST1`, the layout rule. Each reaches a caller as a complaint, and a finding whose gap an open task owns names it in `Cites` | `Pgm/Compose/BoxRules.cs` · `Pgm/Compose/Producibility.cs` |
 | `DC*` · `OB*` | destroyables, cores, goal placement, gamemodes. `OB24` is the one that needs the built world rather than the plan: two goals stamped into the same blocks, which the plan cannot see because it reads two placements at two coordinates and the volumes around them are the stamper's. Two are **complaints on a built world**: `DC3` a goal built in a material its own size is wrong for, `OB23` a goal topping out over the build ceiling — the world is built and the goal stands, which is what makes them complaints rather than declines. `OB19` is the decline beside them: the prop the pass turned away is not in the world at all. `OB25` is a third complaint on a built world and the only one about a field rather than a shape: a wool monument's location is filled from the air cell the capturing team's spawn structure stamped, so an authored one is replaced — three write paths take a location and every read answers it, which is what makes the replacement worth a sentence rather than a silence. On a map the studio did not build there is no stamp and the stated location is authoritative. `OB26` is a fourth, and is about the document rather than the world: a destroy map with no mode ladder, or with one none of its goals opted into, has no way to end — PGM lets the owner repair a destroyable unless the map says otherwise, a core has no `repairable` at all, and the obsidian an attacker drops is what the defender rebuilds with, so the material changing on a clock is the map's only answer. A complaint on `PL3`'s precedent: the map builds and loads, and how long a match may run is the author's `OB34` and `OB35` are **complaints on an intent save** and the pre-flight's *Wool teams* check: a wool without exactly one monument for each team but its defender, and a wool or monument on another team's island than its own (`docs/tools/configure.md`, *Objectives follow the islands*). `OB36` refuses the export of a map read from a world whose flag starts where its scan found no banner, since PGM does not load such a flag (`docs/pgm/flags.md` §2); a plan-built board stands its own. `OB37` and `OB38` are the float check over the built world, and refuse its export: a monument or core with less than its float of air under a column, and one with a column bare at y 0, where PGM's void rule refuses breaking it; a goal switching its `floatCheck` off is not asked (`docs/world-export/sketch-world-export.md` §5a). | `Domain/ObjectiveRules.cs` |
 | `WX*` | room frames — the footprint and where it sits on its piece, the pad, the doors, the iron, the shell's height against the build ceiling, a room left in the bedrock box (`WX14`, a complaint), and the chests and monument seats a room's house states — off its floor or on its pad (`WX15`), two on one cell (`WX16`), fewer seats than its team's wools (`WX17`). `WX3`/`WX4` are the pad's own and the fit that raises them is `Domain/SpawnPad.cs`, which a caller with no room reaches too; the ids stay with the resolver that reports them | `Domain/RoomFrames.cs` → `RoomFrameRules` |
@@ -211,7 +211,6 @@ The structural plan rules, in full:
 
 | Rule | Refused |
 |---|---|
-| `PL1` | no generating piece — there is no land to build |
 | `PL3` | no objective of any kind (**complaint** — which goal a map carries is the author's) |
 | `PL4` | two pieces claim the same ground at incompatible heights |
 | `PL5` | a placement names a piece the plan does not have |
@@ -224,7 +223,6 @@ The structural plan rules, in full:
 | `PL13` | a bedrock wall is drawn on the wool room's own interface — the wall and the room stamp through each other; place it ~15 blocks out, on the approach piece's outer interface |
 | `PL14` | a wool colour names something that is not a dye |
 | `PL15` | the document states a shape version this build does not read — every coordinate under it would be measured in the wrong unit, so it is refused rather than guessed at, and it is reported alone |
-| `PL16` | a capture-point count the board's own symmetry cannot lay out — a point belongs to nobody, so it has to be the same walk for every team, and only the centre of symmetry and a ring the orbit fans from one side point are |
 | `PL17` | land runs past a bedrock wall's end — one of the two walled pieces reaching past the interval they share, or a third piece the wall stands against at a T — so a player rounds it with one step off the corner (**complaint** — the board still builds, and where the line should sit instead is the author's). A wall sits between two pieces of the same width with nothing beyond its ends: put one the lane's own width between the two and wall that seam |
 
 And the building rules, which the dressing document and the room library are both held to:
@@ -522,7 +520,7 @@ which is not a landing place at all, so a document naming one is naming somethin
 **It is asked on every write that takes one of the documents an author writes.** The two library readers take
 it inside themselves, after their upgrade has run, because only they know when the retired names have been
 carried forward. The plan, the sketch layout and the intent have no upgrade step, so the reading is taken at
-the edge — `PUT …/sketch`, `PUT …/intent`, `POST /plan/compile` and `PUT …/source` — over the body **as
+the edge — `PUT …/sketch`, `PUT …/intent` and `PUT …/source` — over the body **as
 posted**, before any of them stores what it was sent, because the posted
 document is the only one the caller can correct.
 

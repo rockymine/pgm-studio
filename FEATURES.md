@@ -6286,6 +6286,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   team captures, stated or derived); `PL3`, `PL9`, `PL10`, `PL13`, `PL14`, `PL17`, `SP11`, `OB14` and `SK27` name the
   intent's and the sketch's fields rather than a plan's; the `plan` concern is `board` (how a board is arranged). The
   ids `PL2` and `PL8` are not reused. `docs/refusals.md`. (`RP137`)
+- **The plan import retires (`RP137`)** — `POST /api/plan/compile` and its service are gone, and with them
+  `PlanValidator.Completeness` and the two rules only it raised (`PL1`, `PL16`); the island assignment the generator
+  hands a board over with is `IslandAssignment`. A source stating a `plan` is refused naming the layout and the
+  intent. The API tests that made maps through the import read the seed's layout and intent. The test schema's
+  reset keeps its ledger on a server with `lower_case_table_names` set. `docs/tools/flow.md`. (`RP137`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

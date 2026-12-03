@@ -136,7 +136,7 @@ public sealed class ComposeMapEndpoint(
         }
 
         var sketch = ComposedBoardLibrary.SketchOf(board, req.Players);
-        PlanCompile.AssignIslands(sketch.Layout, sketch.Intent);
+        IslandAssignment.Assign(sketch.Layout, sketch.Intent);
         var source = JsonSerializer.Serialize(new
         {
             layout = sketch.Layout,

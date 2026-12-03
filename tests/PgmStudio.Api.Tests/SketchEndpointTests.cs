@@ -378,10 +378,7 @@ public sealed class SketchEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         // Compile a seed plan into the pair the pipeline consumes (the editor's Compile step).
-        var compile = await client.PostAsync("/api/plan/compile",
-            new StringContent(Seeds.Read("base-2wool.plan.json"), Encoding.UTF8, "application/json"));
-        await Assert.That(compile.IsSuccessStatusCode).IsTrue();
-        var compiled = await compile.Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
         var layoutJson = compiled.GetProperty("layout").GetRawText();
         var intentJson = compiled.GetProperty("intent").GetRawText();
 

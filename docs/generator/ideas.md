@@ -338,7 +338,7 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
 - **G292 — A plan states a zone of rules.** A plan's `PlanZone` states build regions and water lanes; a third
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
-  one-way import (`POST /plan/compile`) carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
+  generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
   a spawn piece and the BZ rules read every zone a plan states (`PlanValidator.cs`), so a rule zone needs its own
   place in `docs/generator/rules.md`, amended by its correction protocol.
 

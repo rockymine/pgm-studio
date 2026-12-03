@@ -39,15 +39,6 @@ public sealed class UnreadFieldTests
          "meta":{"name":"read whole","authors":["rockymine"]}}
         """;
 
-    private const string Plan = """
-        {"plan":2,"meta":{"name":"read whole"},
-         "globals":{"cell":5,"symmetry":"rot_180","maxPlayers":12,"surface":9},
-         "pieces":[{"id":"a","role":"spawn","rect":[0,0,4,4]}],
-         "zones":[],
-         "placements":{"spawns":[{"id":"sp","piece":"a","at":[10,10],"facing":"front"}],
-                       "wools":[],"iron":[],"destroyables":[],"cores":[]},
-         "walls":[],"boxes":[]}
-        """;
 
     [Test]
     public async Task A_document_read_whole_carries_no_unread_complaint()
@@ -58,7 +49,6 @@ public sealed class UnreadFieldTests
 
         await Silent(await client.PutAsync($"/api/map/{slug}/sketch", Json(Layout)), "PUT sketch");
         await Silent(await client.PutAsync($"/api/map/{slug}/intent", Json(Intent)), "PUT intent");
-        await Silent(await client.PostAsync("/api/plan/compile", Json(Plan)), "POST plan/compile");
     }
 
     /// <summary>The board that was actually lost: a rectangle stating the corner-and-extent keys the studio
@@ -121,18 +111,6 @@ public sealed class UnreadFieldTests
                 await client.PutAsync($"/api/map/{slug}/intent", Json(Intent.Replace("\"spawns\"", "\"spawnz\""))),
                 "PUT intent"))
             .IsEquivalentTo(["spawnz"]);
-    }
-
-    [Test]
-    public async Task A_misspelled_plan_global_is_named_at_the_compile_gate()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-
-        await Assert.That(await Unread(
-                await client.PostAsync("/api/plan/compile", Json(Plan.Replace("\"surface\"", "\"surfce\""))),
-                "POST plan/compile"))
-            .IsEquivalentTo(["globals.surfce"]);
     }
 
     /// <summary>The <c>RQ3</c> paths on a success, or an empty list where the response carries no complaints

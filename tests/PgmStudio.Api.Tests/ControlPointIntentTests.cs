@@ -46,10 +46,7 @@ public sealed class ControlPointIntentTests
         await ApiTestFactory.ResetSchemaAsync();
         var client = ApiTestFactory.Shared.CreateClient();
 
-        var compile = await client.PostAsync("/api/plan/compile",
-            new StringContent(Seeds.Read("base-2wool.plan.json"), Encoding.UTF8, "application/json"));
-        await Assert.That(compile.IsSuccessStatusCode).IsTrue().Because(await compile.Content.ReadAsStringAsync());
-        var compiled = await compile.Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
 
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = "Hill Board" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;

@@ -4,9 +4,8 @@
 
 A plan is a map's board at its coarsest scale: rectangles on a proxy grid, and the play pieces the finished map
 is played by, written as one document. It is neither a tool nor a stage. A map's one document is its sketch
-(`docs/tools/sketch.md`); a plan comes into a map only through the **one-way compile**, which turns it into the
-layout and the intent a map is built from, and the composer writes one internally on the way to the sketch it
-hands over (`docs/tools/generator.md`).
+(`docs/tools/sketch.md`); a plan comes into a map from no outside source. The composer writes one internally and
+compiles it into the layout and the intent of the sketch it hands over (`docs/tools/generator.md`).
 
 A plan is authored as **one symmetry unit**. Everything stated belongs to team 0; the compiler fans it into the
 other teams' images by the plan's symmetry mode. Nothing in the document is per-team, and there is no way to
@@ -32,11 +31,9 @@ normalises on load:
 unknown piece roles, box kinds and zone kinds fold to their canonical value, and every marker without an id
 is given one. A document written under an older vocabulary therefore loads cleanly rather than failing.
 
-Here is one carrying every element the format has, which compiles clean — no errors and no warnings. That
-claim is a test: `DocumentedBodyTests` posts this block to the route named on its fence and fails if the
-compile ever answers anything else.
+Here is one carrying every element the format has.
 
-```json POST /api/plan/compile
+```
 {
   "plan": 2,
   "meta": { "name": "Example board", "authors": ["Example author"],
@@ -278,7 +275,7 @@ marker.
 
 So the counts a board can state are the ones its own symmetry lays out: **1, one per team, or one per team
 plus a centre** — 1, 2 or 3 on two teams, with three the ordinary board, and 1, 4 or 5 on four. Any other
-count is `PL16`, and the compiler places none rather than rounding to a number it can. A board carrying a
+count, and the compiler places none rather than rounding to a number it can. A board carrying a
 count is a capture board to `PL3` like any other objective, and the score limit the export writes beside the
 points defaults to 750 (`docs/pgm/control-points.md`).
 
@@ -405,16 +402,17 @@ that does.
 
 The intent also carries the **structure directives** the world export stamps verbatim, computed on the
 authored unit and fanned in absolute block coordinates: the entrance redstone row inside each room along
-every entry seam, iron cubes, and the approach walls. On the way
-out of `POST /api/plan/compile` the endpoint additionally pre-fills island team ownership — a spawn's team owns
-its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
+every entry seam, iron cubes, and the approach walls. When the
+generator hands a board over it additionally pre-fills island team ownership (`IslandAssignment`) — a spawn's team
+owns its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
 
 ## Refusals and complaints
 
-Two questions are asked of a plan at the compile, and only they stop it.
+One question is asked of a plan the generator composes — whether its structure holds — and a candidate refused
+by it is not handed over.
 
-A refusal comes back as a list of findings, each naming the rule where it has one and the ids it indicts —
-moving the example's destroyable onto the wool-room piece answers:
+A refusal is a list of findings, each naming the rule where it has one and the ids it indicts — moving the
+example's destroyable onto the wool-room piece is refused as:
 
 ```json RefusalDto
 { "error": "plan not compilable",
@@ -427,7 +425,7 @@ moving the example's destroyable onto the wool-room piece answers:
 
 Every gate in the studio answers in that shape, and the rule ids are catalogued in `docs/refusals.md`.
 
-**Structural errors** (`PlanValidator.Check`) block a compile with 422, each citing a `PL*` rule where the check is the plan's own and the document's own id where it is not — `DC1`/`DC2` for a core, `OB14` for a two-team goal, `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
+**Structural errors** (`PlanValidator.Check`) refuse a candidate, each citing a `PL*` rule where the check is the plan's own and the document's own id where it is not — `DC1`/`DC2` for a core, `OB14` for a two-team goal, `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
 different surfaces; a placement referencing an unknown piece, a buffer, or a position outside its piece — a
 destroyable or a core with an empty `piece` is not this error, since an absolute goal names no piece to be
 unknown or outside of; a core with `float` set without `leak` or the reverse; a core lava footprint or height
@@ -447,15 +445,10 @@ protection region — but its footprint may not overhang the void, where the bui
 its blocks unbreakable; may not reach into a spawn room, whose protection denies breaking to every team
 including the attackers, making the map unwinnable with nothing anywhere reporting it; and may not reach into a
 wool room, whose own rules would cover it. An absolutely-placed goal carries no plan-level ground truth to
-judge this against, so the compile gate is silent about it and the export gate — over the ground the
+judge this against, so the plan validator is silent about it and the export gate — over the ground the
 rasterizer actually produced — is the one that answers.
 
-**Completeness** (`PlanValidator.Completeness`) asks whether the plan carries what a map cannot exist without.
-No generating piece is an error (`PL1`) and is reported alone. No spawn is an error: PGM would have nowhere to
-put a player. No objective of any kind is a complaint (`PL3`), returned on the success response under
-`warnings`, because which goal a map carries is the author's and one can still be set in Configure.
-
-**The lint is not asked at the compile.** `PlanValidator.LintRules` — `PC-C`, `G2`, `G5`, `SP2`, `BZ5`, `BZ12`,
+**The lint is not asked as a refusal.** `PlanValidator.LintRules` — `PC-C`, `G2`, `G5`, `SP2`, `BZ5`, `BZ12`,
 `EL1`, `ST2`, `WX4`, `WX8`, `SP8`, `WL11`, `SP9`, `ST8`, `ST11`, `ST9`, `ST10`, `BZ11`, `BZ9`, `FR9`, `FR8`,
 `CT12` — is the composer's and the evaluator's, which rank candidates by it. A compiled board is asked the same
 ids of its own ground once it is a map, off the sketch and the intent (`GET /map/{slug}/findings`,
@@ -463,10 +456,9 @@ ids of its own ground once it is a map, off the sketch and the intent (`GET /map
 
 ## The API
 
-Every endpoint is rooted at `/api`, and every one here is open to anyone: the compile stores nothing, and the
-rest read history.
+Every endpoint is rooted at `/api`, and every one here is open to anyone: they read history.
 
-```json POST /api/plan/compile
+```
 {
   "plan": 2, "meta": {"name": "Weirgate"},
   "globals": {"cell": 5, "symmetry": "rot_180", "maxPlayers": 8, "surface": 9},
@@ -482,7 +474,6 @@ rest read history.
 
 | Endpoint | Body | Answers | Fails with |
 |---|---|---|---|
-| `POST /plan/compile` | the document | `{layout, intent}`, each half serialized with its consumer's options so both can be posted on verbatim as a source's `layout` and `intent`; `warnings` rides beside them where the compile is complete enough to succeed and incomplete enough to remark on (today `PL3`, a map with no objective), and where the posted plan carried a field the reader has nowhere to keep (`RQ3`) | 422 `{findings}` structural or completeness errors · 400 malformed |
 | `GET /map/{slug}/plan` | — | the plan the map was built from, as stored, or `{}`. The `ETag` is its revision | 404 unknown map |
 | `GET /plans[?origin=generated\|authored\|imported]` | — | the stored plan rows' summaries, newest touched first, a generated row with the composer descriptor it was composed from | — |
 | `GET /plans/{id}` | — | the row plus its `planJson` | 404 |
@@ -491,27 +482,11 @@ rest read history.
 
 ## Driving it without the UI
 
-**A plan becomes a map in two calls**: the compile, and the source that stores what it answered, with the
-refinement stating what a plan cannot.
+**A plan is no longer made into a map.** A map is stored from its source — a layout and an intent
+(`PUT /api/map/{slug}/source`, `docs/tools/flow.md`'s § *A map's source is the way in, and the way back in*) — and
+a source stating a `plan` is refused. The seed plans below are the generator's and the tests' own.
 
-```
-POST   /api/plan/compile              <the plan document>   → {layout, intent} (+ warnings)
-PUT    /api/map/voidwatch/source      {layout, intent, refinement, origin, note}
-                                      → {slug, change, replaced, edits, cells, islands, configureUrl}
-```
-
-The store applies the refinement onto the pair, originates the map under the slug the route names, runs the
-finish that rasterizes the layout, stores the intent and projects the document from it, and writes the authors
-— so a caller sequences nothing, and a re-drive under the same slug **replaces** the map rather than leaving a
-second one behind it. `?dry=true` answers what a re-drive would change and stores nothing. A source stating a
-`plan` is refused naming the compile. The source, the refinement's members and what each refuses are
-`docs/tools/flow.md`'s § *A map's source is the way in, and the way back in*. The map is a sketch from then
-on, and it is edited as one.
-
-The map's authors reach the intent one of two ways: the plan states `meta.authors` and the compile carries
-them, or the refinement states them.
-
-The smallest plan that survives the gate needs one generating piece, one spawn marker, and — for a CTW map —
+The smallest plan that survives the validator needs one generating piece, one spawn marker, and — for a CTW map —
 a wool that is reachable from every capturing team's spawn by a route that does not pass through a spawn piece.
 `tools/seeds/base-2wool.plan.json` is that plan at its plainest.
 

@@ -47,9 +47,10 @@ step 5 lands**. The bugs below wait behind it.
 - [ ] **RP136 — The code is the one source of the rules.** `GET /api/rules` is the list; `docs/generator/rules.md`
   becomes a frozen history file; the families table in `docs/refusals.md` is generated from the catalogue and
   gated; rule tags are dropped; `CLAUDE.md`'s rules.md row is rewritten. `docs/refusals.md`.
-- [~] **RP137 — The plan import retires, and the rules that only checked it go.** `POST /api/plan/compile`, its
-  service and its tests' fixtures move to stating a layout and an intent; the PL rules no generator path raises
-  leave `PlanRules`; the generator keeps its internal model until it is next touched. `docs/tools/flow.md`.
+- [ ] **TG8 — The generator's board is named a board, and its document is the generator's.** `PlanModel`,
+  `PlanCompiler`, `PlanValidator` and `PlanRules` become `BoardModel`, `BoardCompiler`, `BoardValidator` and
+  `BoardRules` (ids kept); `docs/tools/plan.md` folds into `docs/tools/generator.md`. The stored plans and their
+  routes stay as history, untouched. Nothing the generator makes changes. `docs/tools/generator.md`.
 
 ## Step 4. The walked faults as rules, raised as complaints
 - [ ] **WE185 — Trees claim their blocks.** `DR-CLAIM` moves from a crown disc to the tree's block outline: no block

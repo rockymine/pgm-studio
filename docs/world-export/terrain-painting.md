@@ -402,8 +402,8 @@ enter it, the colour all of it wears and how many cells that is. It is asked of 
 with no shared island never takes the walk. A complaint rather than a refusal, because the map builds and the
 answer is the author's: state ownership per structure with a shape's own theme, split the land the tint is
 meant to distinguish, or leave the tint off the terrain. `IslandTeams` is populated **once, when it's
-cheapest** — the `/plan/compile` endpoint
-pre-fills it on the canonical decomposition (so ownership is derived at plan time, not re-derived at export),
+cheapest** — the generator pre-fills it (`IslandAssignment`) on the canonical decomposition when it hands a board
+over (so ownership is derived once, not re-derived at export),
 and the **configure step** overwrites it when the author clicks islands onto teams. Because every side keys
 on the one `IslandDetector` id space, the tint the export paints is exactly what configure shows — no second
 decomposition to drift. (This reproduces `BoardDeriver`'s ownership exactly: its islands are the same

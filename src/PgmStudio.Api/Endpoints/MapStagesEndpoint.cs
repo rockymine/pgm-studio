@@ -30,7 +30,10 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
     public override void Configure()
     {
         Get("/map/{slug}/stages");
-        Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(404));
+        Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(404).Reads(
+            new QueryWord("stages", "The stages to build the map at, comma-separated, in the order they stand along x: "
+                + "`shapes`, `modifier <id>`, `ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, "
+                + "`props`, `score boxes`, `observer`. `GET …/record` lists the stages a map has.", Required: true)));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

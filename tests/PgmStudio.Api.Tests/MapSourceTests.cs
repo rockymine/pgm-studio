@@ -298,10 +298,10 @@ public sealed class MapSourceTests
         await Assert.That(maps.EnumerateArray().Any(m => m.GetProperty("slug").GetString() == "nodoc")).IsFalse();
     }
 
-    /// <summary>A plan is not a source: it is compiled first, and a source stating one is refused naming the
-    /// route that does.</summary>
+    /// <summary>A plan is not a source: a source stating one is refused, naming the layout and the intent a map is
+    /// built from.</summary>
     [Test]
-    public async Task A_source_stating_a_plan_is_refused_naming_the_compile()
+    public async Task A_source_stating_a_plan_is_refused_naming_what_a_map_is_built_from()
     {
         using var client = await FreshAsync();
         var refused = await client.PutAsJsonAsync("/api/map/nodoc/source", new
@@ -313,7 +313,7 @@ public sealed class MapSourceTests
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var finding = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("plan");
-        await Assert.That(finding.GetProperty("message").GetString()).Contains("POST /api/plan/compile");
+        await Assert.That(finding.GetProperty("message").GetString()).Contains("state the `layout` and the `intent`");
     }
 
     /// <summary>One field the binder cannot read is a refusal naming it, not a default intent with no teams,
@@ -494,9 +494,7 @@ public sealed class MapSourceTests
     {
         using var client = await FreshAsync();
 
-        var compiled = await (await client.PostAsync("/api/plan/compile",
-                new StringContent(Seeds.Read("base-2wool.plan.json"), Encoding.UTF8, "application/json")))
-            .Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
         var resp = await client.PutAsJsonAsync("/api/map/twowool/source", new
         {
             layout = compiled.GetProperty("layout"),

@@ -377,7 +377,7 @@ nobody, so its position is the board's answer rather than a piece's, and the cou
 every anchor through `ControlPointLayout` — the centre of symmetry, and a side point on the bisector between
 two neighbouring spawns at the author's share of the way out. The orbit fans that one primary into the pair
 or the ring, so a plan-compiled intent carries the whole set. The counts a board's symmetry lays out are 1,
-one per team, or one per team plus a centre; any other is `PL16`.
+one per team, or one per team plus a centre; for any other the compiler places none.
 
 **A map's source states one point of each orbit, and the board's symmetry fans it.** A refinement's
 `controlPoints` are each placed once; every image is added with its pad's cells turned, named for its point and

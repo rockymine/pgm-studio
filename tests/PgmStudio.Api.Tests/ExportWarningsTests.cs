@@ -31,10 +31,7 @@ public sealed class ExportWarningsTests
     /// teams, spawns and wools the export gates ask for.</summary>
     private static async Task<string> DressedMapAsync(HttpClient client, string name)
     {
-        var compile = await client.PostAsync("/api/plan/compile",
-            new StringContent(Seeds.Read("base-2wool.plan.json"), Encoding.UTF8, "application/json"));
-        await Assert.That(compile.IsSuccessStatusCode).IsTrue().Because(await compile.Content.ReadAsStringAsync());
-        var compiled = await compile.Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
 
         var layout = JsonNode.Parse(compiled.GetProperty("layout").GetRawText())!.AsObject();
         layout["dressing"] = JsonNode.Parse(OffTheBoard);
@@ -122,9 +119,7 @@ public sealed class ExportWarningsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = TexturedFactory.Shared.CreateClient();
 
-        var compile = await client.PostAsync("/api/plan/compile",
-            new StringContent(Seeds.Read("base-2wool.plan.json"), Encoding.UTF8, "application/json"));
-        var compiled = await compile.Content.ReadFromJsonAsync<JsonElement>();
+        var compiled = Seeds.Compiled("base-2wool");
 
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = "Clean Export" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
