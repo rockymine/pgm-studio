@@ -15,13 +15,22 @@ public static class WorldFolder
     public static void Write(string directory, string levelName, string xml, BuiltWorld built, byte[]? picture,
                              long writtenAtMs)
     {
-        Directory.CreateDirectory(directory);
+        WriteWorld(directory, levelName, built.World, (built.SpawnX, built.SpawnY, built.SpawnZ), writtenAtMs);
         var regionDir = Path.Combine(directory, "region");
-        AnvilRegionWriter.Write(built.World, regionDir);
         WorldProvenanceFile.Write(built.Provenance, regionDir);
         DressingReportFile.Write(built.Declines, regionDir);
-        LevelDatWriter.Write(directory, levelName, built.SpawnX, built.SpawnY, built.SpawnZ, writtenAtMs);
         File.WriteAllBytes(Path.Combine(directory, "map.xml"), Encoding.UTF8.GetBytes(xml));
         if (picture is not null) File.WriteAllBytes(Path.Combine(directory, "map.png"), picture);
+    }
+
+    /// <summary>Write the blocks of <paramref name="world"/> alone — <c>level.dat</c> with its spawn and the
+    /// region files — into <paramref name="directory"/>: a world a server opens and a player walks, with no map
+    /// played on it, such as a map built at several of its stages (<see cref="StagedWorld"/>).</summary>
+    public static void WriteWorld(string directory, string levelName, VoxelWorld world,
+                                  (int X, int Y, int Z) spawn, long writtenAtMs)
+    {
+        Directory.CreateDirectory(directory);
+        AnvilRegionWriter.Write(world, Path.Combine(directory, "region"));
+        LevelDatWriter.Write(directory, levelName, spawn.X, spawn.Y, spawn.Z, writtenAtMs);
     }
 }

@@ -31,10 +31,10 @@ step 5 lands**. The bugs below wait behind it.
   stack and rule that decided its surface, and the dressing files every path's stroke as the route it laid, so
   a later stage or a check reads what was painted and walked rather than re-deriving it.
   `docs/world-export/sketch-world-export.md`.
-- [ ] **WE194 — A map built at any of its stages, side by side.** The reads that take `?step=N` (columns, relief)
-  and the renders take `?stage=<name>` too, built through `BuildOptions.StopAfter`; and a world folder holds a
-  chosen list of stages side by side along x, each a copy of the board at that stage, with a diff per stage (the
-  record's courses) — the author's way of seeing where a build went wrong. `docs/world-export/sketch-world-export.md`.
+- [~] **WE194 — The reads and renders take a stage.** The reads that take `?step=N` (columns, relief) and the
+  renders take `?stage=<name>` too, built through `StagedWorld.BuildAt`, and a read answers a stage's courses from
+  the build record as text, so an agent sees what one step changed without a picture.
+  `docs/world-export/sketch-world-export.md`.
 - [ ] **WE184 — Claims decide overlaps by kind.** The overlap table becomes data in `GroundClaims`, held per span:
   path paint never inside a building; a building touching a path is fine; a boulder may overlap a path by one
   block at its edge (`DR-ROAD` amended from 2); a path's end place, a cave mouth among them, is exempt from

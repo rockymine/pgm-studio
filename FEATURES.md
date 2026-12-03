@@ -6263,6 +6263,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   steps (`SketchRasterizer.GroundHistory`): `shapes`, then `modifier <id>` for each modifier that ran, with the
   courses its run raised or cut, filed ahead of the laid `ground`. `BuildOptions.StopAfter` stops a build after any
   stage and answers the world as it stood then. `docs/world-export/sketch-world-export.md`. (`WE183`)
+- **A map's stages walked side by side (`WE194`)** — `GET /api/map/{slug}/stages?stages=…` builds the map once per
+  stage named (`StagedWorld`: `shapes`, `modifier <id>`, `ground`, `rooms` … `observer`), stands the copies along x
+  sixteen blocks apart, each signed with its stage, and answers the world folder as a ZIP with `stages.json`.
+  `VoxelWorld.CopyInto` moves a world into another; `WorldFolder.WriteWorld` writes a world with no map on it.
+  `docs/world-export/sketch-world-export.md`. (`WE194`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

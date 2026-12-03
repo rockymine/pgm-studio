@@ -1,0 +1,61 @@
+using PgmStudio.Domain;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Pgm.Authoring;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>A map built at several of its stages, the copies side by side.</summary>
+public sealed class StagedWorldTests
+{
+    // A plate ten thick with a level raising x −10 to 10 to the top of course 29.
+    private const string Hill =
+        """
+        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+         "groups":[]} }],
+         "modifiers": [
+           { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
+             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+        """;
+
+    private static MapIntent Intent() => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-30, 11, -30), Yaw = 0 }],
+    };
+
+    private static int Top(Minecraft.Anvil.VoxelWorld world, int x, int z)
+    {
+        for (var y = 255; y >= 0; y--)
+            if (world.GetBlock(x, y, z).Id != 0) return y;
+        return -1;
+    }
+
+    [Test]
+    public async Task Each_stage_stands_beside_the_last_as_the_build_stood_then()
+    {
+        var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier hill", "rooms"]);
+
+        await Assert.That(staged.Copies.Select(copy => copy.Stage).ToList())
+            .IsEquivalentTo(new[] { "shapes", "modifier hill", "rooms" });
+        await Assert.That(staged.Copies[1].OffsetX).IsGreaterThan(staged.Copies[0].OffsetX + 80);
+        await Assert.That(staged.Copies[2].OffsetX).IsGreaterThan(staged.Copies[1].OffsetX + 80);
+
+        // Before the modifier the middle is the plate; after it, the middle stands raised.
+        var shapesTop = Top(staged.World, staged.Copies[0].OffsetX, 0);
+        var hillTop = Top(staged.World, staged.Copies[1].OffsetX, 0);
+        await Assert.That(shapesTop).IsEqualTo(9);
+        await Assert.That(hillTop).IsGreaterThan(shapesTop);
+
+        // Every copy is signed with its stage, two past the last chunk row the board holds (z 47), facing south.
+        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 49).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 50).Id).IsEqualTo(Blocks.WallSign);
+    }
+
+    [Test]
+    public async Task A_stage_the_map_does_not_have_is_refused()
+    {
+        await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "modifier river")).Throws<ArgumentException>();
+        await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "lofts")).Throws<ArgumentException>();
+    }
+}

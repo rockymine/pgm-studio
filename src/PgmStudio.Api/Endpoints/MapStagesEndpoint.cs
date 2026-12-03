@@ -1,0 +1,91 @@
+using System.IO.Compression;
+using System.Text.Json;
+using FastEndpoints;
+using Microsoft.AspNetCore.Http;
+using PgmStudio.Api.Access;
+using PgmStudio.Api.Http;
+using PgmStudio.Api.Services;
+using PgmStudio.Data.Map;
+using PgmStudio.Domain;
+using PgmStudio.Export;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Api.Endpoints;
+
+/// <summary>
+/// GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms — the map built at each of the stages named, the
+/// copies standing side by side along x in one world, each signed with its stage at its south edge
+/// (<see cref="StagedWorld"/>). A ZIP of the world folder: <c>level.dat</c>, <c>region/*.mca</c> and
+/// <c>stages.json</c>, naming each copy's stage and how far along x it stands. No map is played on it; it is a
+/// world to walk, so what each step of the build changed is seen in place. A stage is named as the build record
+/// names it: <c>shapes</c>, <c>modifier &lt;id&gt;</c>, <c>ground</c>, <c>rooms</c>, <c>structures</c>,
+/// <c>goals</c>, <c>paint</c>, <c>carves</c>, <c>spawner pads</c>, <c>dressing</c>, <c>score boxes</c>,
+/// <c>markers</c>, <c>observer</c>. 404 for a map with no stored sketch layout; 400 for a stage the map does not
+/// have.
+/// </summary>
+[Queued]
+[CostlyRead]
+public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : EndpointWithoutRequest
+{
+    public override void Configure()
+    {
+        Get("/map/{slug}/stages");
+        Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(404));
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        var slug = Route<string>("slug")!;
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+
+        var documents = await WorldReads.DocumentsAsync(map, reader, artifacts, ct);
+        if (documents is null)
+        {
+            await Refusals.WriteAsync(HttpContext, 404, "no world to read",
+                [new Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+            return;
+        }
+
+        var stages = (Query<string?>("stages", isRequired: false) ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (stages.Length == 0)
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "no stages named",
+                [new Finding(RequestRules.Unreadable, "`stages` names no stage", Field: "stages")], ct);
+            return;
+        }
+
+        StagedWorld.Staged staged;
+        try { staged = StagedWorld.SideBySide(documents.LayoutJson, documents.Intent, stages); }
+        catch (ArgumentException fault)
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "no such stage",
+                [new Finding(RequestRules.Unreadable, fault.Message, Field: "stages")], ct);
+            return;
+        }
+
+        var tmp = Path.Combine(Path.GetTempPath(), "stages_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            WorldFolder.WriteWorld(tmp, $"{slug} stages", staged.World, (staged.SpawnX, staged.SpawnY, staged.SpawnZ),
+                                   DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            using var zip = new MemoryStream();
+            using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                archive.CreateEntryFromFile(Path.Combine(tmp, "level.dat"), "level.dat");
+                foreach (var mca in Directory.GetFiles(Path.Combine(tmp, "region"), "*.mca"))
+                    archive.CreateEntryFromFile(mca, $"region/{Path.GetFileName(mca)}");
+                using var listing = archive.CreateEntry("stages.json").Open();
+                JsonSerializer.Serialize(listing, staged.Copies.Select(copy => new { stage = copy.Stage, offsetX = copy.OffsetX }));
+            }
+            HttpContext.Response.ContentType = "application/zip";
+            HttpContext.Response.Headers.ContentDisposition = ContentDispositionHeader.Attachment($"{slug}-stages.zip");
+            await HttpContext.Response.Body.WriteAsync(zip.ToArray(), ct);
+        }
+        finally
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, recursive: true);
+        }
+    }
+}

@@ -818,7 +818,7 @@ public sealed class AccessTests
     [
         "GET /api/users", "POST /api/auth/sign-out", "POST /api/auth/join", "GET /api/auth/discord/complete",
         "GET /api/notes", "GET /api/map/{slug}/notes", "GET /api/notes/pictures/{hash}", "GET /api/notes/handoff",
-        "GET /api/map/{slug}/export",
+        "GET /api/map/{slug}/export", "GET /api/map/{slug}/stages",
     ];
 
     [Test]
