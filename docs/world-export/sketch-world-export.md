@@ -38,9 +38,13 @@ The writer is the mirror of the reader.
 
 **The build is two halves joined at the ground.** `WorldBuilder.Build(layout, intent)` lays the sketch's ground
 (`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and which layers are made things)
-and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every stage after the ground — the
-rooms, the structures, the goals, the paint, the carves, the dressing, the markers, the biome and the observer
-platform — in that order. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
+and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every stage after the ground in
+this order: the **structures** (the houses the spawn and wool rooms are, their foundations, the walls and the
+iron cubes); the **gameplay** a match is played with, into the structures standing (each room's contents — the
+wool pad, chests and entrance line, the team's spawn pad and its monuments — the defence chests and entrance
+lines, the build-region outline, the goals, the capture points, the flags and the sky markers); the **paint**;
+the **carves**; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
+paths, the houses the dressing places); the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
 sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own.
@@ -50,8 +54,8 @@ column last, and which stamp), `WorldProvenance.Steps` lists every step in build
 the lowest and the highest course it wrote. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any modifier, then `modifier <id>` for each
 modifier that ran, with the courses its own run raised or cut. Then come `ground`, the laid result, and the
-stages `BuildOn` runs — `rooms`, `structures`, `goals`, `paint`, `carves`, `spawner pads`, `dressing`,
-`score boxes`, `markers`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
+stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`,
+`observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
 read back with them.
 

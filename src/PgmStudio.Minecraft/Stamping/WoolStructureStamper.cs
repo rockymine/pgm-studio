@@ -57,7 +57,16 @@ public sealed record WoolStructure
 /// <summary>Stamps a <see cref="WoolStructure"/> (docs/world-export/sketch-world-export.md §2).</summary>
 public static class WoolStructureStamper
 {
+    /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it
+    /// (<see cref="StampContents"/>).</summary>
     public static PlacedPad Stamp(VoxelWorld world, WoolStructure room)
+    {
+        StampShell(world, room);
+        return StampContents(world, room);
+    }
+
+    /// <summary>The building the room is: its foundation and, where the frame carries walls, its house.</summary>
+    public static void StampShell(VoxelWorld world, WoolStructure room)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ);
@@ -69,8 +78,13 @@ public static class WoolStructureStamper
         // for. The wool, the chests and the foundation are what a room is and go down either way.
         if (room.Shell is { } shell && frame.Wall > 0)
             HouseStamper.Stamp(world, frame, room.FloorY, shell, BlockColors.BlockDamage(room.WoolSlug), room.Wings);
+    }
 
-        // After the shell, so the pad is the floor the room's point sits on rather than whatever a style laid.
+    /// <summary>What the room is played with: the wool pad, the chests and the entrance line. After the shell,
+    /// so the pad is the floor the room's point sits on rather than whatever a style laid.</summary>
+    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room)
+    {
+        var frame = room.Frame;
         var placed = PadStamp.Lay(world, frame.Pad, room.FloorY, Blocks.Wool,
             BlockColors.BlockDamage(room.WoolSlug));
 

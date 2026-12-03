@@ -34,10 +34,10 @@ public sealed class StagedWorldTests
     [Test]
     public async Task Each_stage_stands_beside_the_last_as_the_build_stood_then()
     {
-        var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier hill", "rooms"]);
+        var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier hill", "gameplay"]);
 
         await Assert.That(staged.Copies.Select(copy => copy.Stage).ToList())
-            .IsEquivalentTo(new[] { "shapes", "modifier hill", "rooms" });
+            .IsEquivalentTo(new[] { "shapes", "modifier hill", "gameplay" });
         await Assert.That(staged.Copies[1].OffsetX).IsGreaterThan(staged.Copies[0].OffsetX + 80);
         await Assert.That(staged.Copies[2].OffsetX).IsGreaterThan(staged.Copies[1].OffsetX + 80);
 

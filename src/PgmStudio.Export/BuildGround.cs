@@ -43,7 +43,7 @@ public sealed record BuildGround(
 /// <param name="StackWater">The water the ground's modifier stack made, filled before any prop is placed; null
 /// where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
-/// <param name="StopAfter">The stage the build stops after (<c>ground</c>, <c>rooms</c>, … as the build record
+/// <param name="StopAfter">The stage the build stops after (<c>ground</c>, <c>structures</c>, … as the build record
 /// names them), answering the world as it stood then; null builds every stage. What a replay of the build to
 /// one of its stages asks for.</param>
 public sealed record BuildOptions(

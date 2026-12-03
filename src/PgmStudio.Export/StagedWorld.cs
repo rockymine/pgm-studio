@@ -12,7 +12,7 @@ namespace PgmStudio.Export;
 /// each step changed is seen in place.
 /// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any modifier),
 /// <c>modifier &lt;id&gt;</c> (the ground after that modifier), <c>ground</c>, or a stage of
-/// <see cref="WorldBuilder.BuildOn"/> (<c>rooms</c> … <c>observer</c>). Each copy is a build of its own, stopped at
+/// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>). Each copy is a build of its own, stopped at
 /// its stage, so it stands exactly as the full build stood at that point.</para></summary>
 public static class StagedWorld
 {
@@ -75,8 +75,7 @@ public static class StagedWorld
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after, in build order, with the laid
     /// ground first.</summary>
     public static readonly IReadOnlyList<string> Stages =
-        ["ground", "rooms", "structures", "goals", "paint", "carves", "spawner pads", "dressing", "score boxes",
-         "markers", "observer"];
+        ["ground", "structures", "gameplay", "paint", "carves", "spawner pads", "props", "score boxes", "observer"];
 
     // A stage's name over the sign's three remaining lines, at most fifteen characters each.
     private static IEnumerable<SignLine> Lines(string stage)

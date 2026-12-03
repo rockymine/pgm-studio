@@ -99,14 +99,15 @@ public sealed class WorldBuilderTests
         var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
 
         await Assert.That(stages[0]).IsEqualTo("shapes");
-        await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("rooms"));
-        await Assert.That(stages.IndexOf("rooms")).IsLessThan(stages.IndexOf("paint"));
-        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("dressing"));
+        await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("structures"));
+        await Assert.That(stages.IndexOf("structures")).IsLessThan(stages.IndexOf("gameplay"));
+        await Assert.That(stages.IndexOf("gameplay")).IsLessThan(stages.IndexOf("paint"));
+        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("props"));
         await Assert.That(stages[^1]).IsEqualTo("observer");
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
         var ground = built.Provenance.Steps.Single(step => step.Stage == "ground").Spans[(-10, 10)];
-        var rooms = built.Provenance.Steps.Single(step => step.Stage == "rooms").Spans[(-10, 10)];
+        var rooms = built.Provenance.Steps.Single(step => step.Stage == "structures").Spans[(-10, 10)];
         await Assert.That(ground).IsEqualTo((0, 0));
         await Assert.That(rooms.Top).IsGreaterThan(ground.Top);
 
@@ -142,15 +143,21 @@ public sealed class WorldBuilderTests
     [Test]
     public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
     {
-        var options = BuildOptions.OfSketch(Layout) with { StopAfter = "rooms" };
+        // After the structures the wool room's house stands and its wool pad is not laid yet; the gameplay
+        // stage lays it.
+        var shells = WorldBuilder.Build(Layout, SampleIntent(), "structures");
+        await Assert.That(shells.Provenance.Steps[^1].Stage).IsEqualTo("structures");
+        await Assert.That(shells.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
+
+        var options = BuildOptions.OfSketch(Layout) with { StopAfter = "gameplay" };
         var built = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), SampleIntent(), options);
 
-        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo("rooms");
+        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo("gameplay");
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer platform yet
 
         var full = WorldBuilder.Build(Layout, SampleIntent());
-        var roomsOfFull = full.Provenance.Steps.Single(step => step.Stage == "rooms").Spans;
+        var roomsOfFull = full.Provenance.Steps.Single(step => step.Stage == "gameplay").Spans;
         await Assert.That(built.Provenance.Steps[^1].Spans.Count).IsEqualTo(roomsOfFull.Count);
     }
 

@@ -18,9 +18,8 @@ namespace PgmStudio.Api.Endpoints;
 /// (<see cref="StagedWorld"/>). A ZIP of the world folder: <c>level.dat</c>, <c>region/*.mca</c> and
 /// <c>stages.json</c>, naming each copy's stage and how far along x it stands. No map is played on it; it is a
 /// world to walk, so what each step of the build changed is seen in place. A stage is named as the build record
-/// names it: <c>shapes</c>, <c>modifier &lt;id&gt;</c>, <c>ground</c>, <c>rooms</c>, <c>structures</c>,
-/// <c>goals</c>, <c>paint</c>, <c>carves</c>, <c>spawner pads</c>, <c>dressing</c>, <c>score boxes</c>,
-/// <c>markers</c>, <c>observer</c>. 404 for a map with no stored sketch layout; 400 for a stage the map does not
+/// names it: <c>shapes</c>, <c>modifier &lt;id&gt;</c>, <c>ground</c>, <c>structures</c>, <c>gameplay</c>,
+/// <c>paint</c>, <c>carves</c>, <c>spawner pads</c>, <c>props</c>, <c>score boxes</c>, <c>observer</c>. 404 for a map with no stored sketch layout; 400 for a stage the map does not
 /// have.
 /// </summary>
 [Queued]

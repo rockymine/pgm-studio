@@ -6264,7 +6264,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   courses its run raised or cut, filed ahead of the laid `ground`. `BuildOptions.StopAfter` stops a build after any
   stage and answers the world as it stood then. `docs/world-export/sketch-world-export.md`. (`WE183`)
 - **A map's stages walked side by side (`WE194`)** — `GET /api/map/{slug}/stages?stages=…` builds the map once per
-  stage named (`StagedWorld`: `shapes`, `modifier <id>`, `ground`, `rooms` … `observer`), stands the copies along x
+  stage named (`StagedWorld`: `shapes`, `modifier <id>`, `ground`, `structures` … `observer`), stands the copies along x
   sixteen blocks apart, each signed with its stage, and answers the world folder as a ZIP with `stages.json`.
   `VoxelWorld.CopyInto` moves a world into another; `WorldFolder.WriteWorld` writes a world with no map on it.
   `docs/world-export/sketch-world-export.md`. (`WE194`)

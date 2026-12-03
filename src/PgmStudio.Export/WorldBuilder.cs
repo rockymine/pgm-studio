@@ -216,12 +216,13 @@ public static class WorldBuilder
         }
 
         if (options.StopAfter == "ground") return Stopped();
-        StageBegins("rooms");
+        StageBegins("structures");
 
         // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
         var resolvedWools = new List<WoolIntent>(wools.Count);
         var woolFrame = new RoomFrame[wools.Count];
         var woolFloor = new int[wools.Count];
+        var woolRooms = new WoolStructure[wools.Count];
         for (var i = 0; i < wools.Count; i++)
         {
             var w = wools[i];
@@ -234,11 +235,13 @@ public static class WorldBuilder
             var fy = FrameFloor(frame, woolGround, shell);
             var (wings, unjoined) = RoomHouses.Of(w.House, frame, w.Protection, w.Id);
             built.AddRange(unjoined);
-            WoolStructureStamper.Stamp(world, new WoolStructure
+            // The house now; what is played in it with the gameplay stage below.
+            woolRooms[i] = new WoolStructure
             {
                 Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Shell = shell, Wings = wings,
                 Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
-            });
+            };
+            WoolStructureStamper.StampShell(world, woolRooms[i]);
             Raise(plinths, StructureStamper.FoundationTops(
                 woolGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
@@ -265,10 +268,11 @@ public static class WorldBuilder
         }
 
 
-        // ── Spawn rooms + monuments; capture each monument's world air-cell coord ────────────────────
-        // monLoc[(woolIndex, team)] = the air cell where that team places that wool.
+        // ── Spawn rooms — their houses; the pads and monuments come with the gameplay stage ────────────
+        // monLoc[(woolIndex, team)] = the air cell where that team places that wool, filled as the monuments go in.
         var monLoc = new Dictionary<(int Wool, string Team), Pt>();
         var resolvedSpawns = new List<SpawnIntent>(intent.Spawns.Count);
+        var spawnRooms = new List<(SpawnStructure Room, string Team, List<(WoolIntent w, int i)> Captured)>();
         for (var spawnIndex = 0; spawnIndex < intent.Spawns.Count; spawnIndex++)
         {
             var s = intent.Spawns[spawnIndex];
@@ -283,12 +287,15 @@ public static class WorldBuilder
 
             var captured = wools.Select((w, i) => (w, i))
                 .Where(x => Capturers(x.w, teams).Contains(s.Team)).ToList();
-            var placed = SpawnStructureStamper.Stamp(world, new SpawnStructure
+            // The house now; the pad and the monuments with the gameplay stage below.
+            var spawnRoom = new SpawnStructure
             {
                 Frame = frame, FloorY = fy, TeamColor = WoolDataForTeam(s.Team, teams),
                 CapturedWools = [.. captured.Select(x => ColorSlug(x.w, teams))], Shell = shell, Wings = wings,
                 Seats = RoomHouse.Interior(s.House, frame, out _).Monuments,
-            }).Monuments;
+            };
+            SpawnStructureStamper.StampShell(world, spawnRoom);
+            spawnRooms.Add((spawnRoom, s.Team, captured));
             Raise(plinths, StructureStamper.FoundationTops(
                 spawnGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
@@ -299,9 +306,6 @@ public static class WorldBuilder
             }
             provenance.Claim(StructureStamper.FoundationCells(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ),
                              ProvenancePass.Structure, s.Stamp);
-
-            for (var k = 0; k < placed.Count && k < captured.Count; k++)
-                monLoc[(captured[k].i, s.Team)] = new Pt(placed[k].X, placed[k].Y, placed[k].Z);
 
             // The spawn's renewable iron: each placeable cube beside the room (WX8); an unplaceable
             // marker stamps nothing — the validator already flagged it (WX9). Each cube is its own claim —
@@ -330,6 +334,25 @@ public static class WorldBuilder
 
         built.AddRange(BedrockBoxes(wools, woolStyle, intent.Spawns, spawnStyle));
 
+        // ── Plan-derived structures (iron cubes, approach walls) ──────────────────────────────────────
+        // Stamped after the cubes so an authoritative layout feature (an iron cube beside a spawn) wins any
+        // footprint overlap. The room floors are not among them — they are the ground the rooms stand on and
+        // were laid before them.
+        built.AddRange(StampStructures(world, terrain.Ground, intent.Structures));
+        ClaimStructures(provenance, intent.Structures);
+
+        // ── Gameplay — what a match is played with, into the structures standing: each room's contents (the
+        // wool pad, its chests and entrance line; the team's spawn pad and its monuments), the defence chests and
+        // entrance lines, the build-region outline, the goals, the capture points, the flags and the sky markers.
+        if (StageBegins("gameplay")) return Stopped();
+        for (var i = 0; i < wools.Count; i++)
+            WoolStructureStamper.StampContents(world, woolRooms[i]);
+        foreach (var (room, team, captured) in spawnRooms)
+        {
+            var placed = SpawnStructureStamper.StampContents(world, room).Monuments;
+            for (var k = 0; k < placed.Count && k < captured.Count; k++)
+                monLoc[(captured[k].i, team)] = new Pt(placed[k].X, placed[k].Y, placed[k].Z);
+        }
         // Fill each wool's monuments with the derived world locations.
         for (var i = 0; i < wools.Count; i++)
         {
@@ -350,13 +373,7 @@ public static class WorldBuilder
             };
         }
 
-        // ── Plan-derived structures (entrance redstone, iron cubes, approach walls) ─────────────────
-        // Stamped after the cubes so an authoritative layout feature (an iron cube beside a spawn) wins any
-        // footprint overlap. The room floors are not among them — they are the ground the rooms stand on and
-        // were laid before them.
-        if (StageBegins("structures")) return Stopped();
-        built.AddRange(StampStructures(world, terrain.Ground, intent.Structures));
-        ClaimStructures(provenance, intent.Structures);
+        StampMarkings(world, terrain.Ground, intent.Structures);
 
         // ── Build-region outline (ST5) — an unpowered redstone line in the void, one air block clear of the
         // region and of the terrain. Derived here rather than in the compiler because the clearance rule reads
@@ -385,7 +402,6 @@ public static class WorldBuilder
                         + $" and built at ({carried.X}, {carried.Y}, {carried.Z})",
                         Severity.Complaint, Subjects: [wools[i].Owner]));
 
-        if (StageBegins("goals")) return Stopped();
         var resolvedDestroyables = StampDestroyables(
             world, terrain, intent.Destroyables, teams, pendingMarkers, pendingCeiling, provenance,
             built);
@@ -406,6 +422,12 @@ public static class WorldBuilder
         var resolvedFlags = StampFlags(world, terrain,
             boardSymmetry is null ? intent.Flags : SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], boardSymmetry),
             intent.Teams, provenance);
+
+        foreach (var (mx, mz, data, shape) in pendingMarkers)
+            GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
+        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor);
+        foreach (var (kind, name, owner, box) in pendingCeiling)
+            OverCeiling(built, kind, name, owner, box, maxBuildHeight);
 
         // ── Terrain finish — dress the raw stone: team-tinted clay walls, quartz rims, grass surface.
         // Runs last so it reads the finished world; touches only stone, so bedrock and every stamp above stay
@@ -460,7 +482,7 @@ public static class WorldBuilder
         // floating thing is exactly the ground an author decorates.
         var groundTop = terrain.Ground;
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
-        if (StageBegins("dressing")) return Stopped();
+        if (StageBegins("props")) return Stopped();
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
@@ -539,13 +561,6 @@ public static class WorldBuilder
 
         // ── The sky signs, now that every goal is placed ────────────────────────────────────────────
         // The altitude was decided with the terrain; what waited was where each marker stands.
-        if (StageBegins("markers")) return Stopped();
-        foreach (var (mx, mz, data, shape) in pendingMarkers)
-            GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
-        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor);
-        foreach (var (kind, name, owner, box) in pendingCeiling)
-            OverCeiling(built, kind, name, owner, box, maxBuildHeight);
-
         // ── Biome — the one colour that costs no block. Every chunk the world holds takes its byte from the
         // map's field, folded through the same symmetry the painter uses so a mirrored board answers one
         // biome on both halves. It runs after every pass that could add a chunk, because a chunk that arrives
@@ -681,13 +696,20 @@ public static class WorldBuilder
                     + $"more than {RoomFrames.WallCoursesMax} blocks",
                     Severity.Complaint, Subjects: [w.Stamp.Unit]));
         }
-        foreach (var chest in s.Chests)
-            DefenseChest.Place(world, surface, chest.X, chest.Z, RoomEdges.OfWord(chest.Facing) ?? RoomEdge.PosZ);
         foreach (var ic in s.IronCubes)
             StructureStamper.StampIronCubeAt(world, surface, ic.MinX, ic.MinZ, RoomFrames.IronSpan);
+        return said;
+    }
+
+    // The plan-compiled pieces a match is played with rather than built: the defence chests and the entrance
+    // lines, stamped with the gameplay stage.
+    private static void StampMarkings(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, StructureIntent? s)
+    {
+        if (s is null) return;
+        foreach (var chest in s.Chests)
+            DefenseChest.Place(world, surface, chest.X, chest.Z, RoomEdges.OfWord(chest.Facing) ?? RoomEdge.PosZ);
         foreach (var line in s.RedstoneLines)
             StructureStamper.StampRedstoneLine(world, surface, line.X1, line.Z1, line.X2, line.Z2);
-        return said;
     }
 
     // Provenance for the same plan-derived structures StampStructures just stamped — a separate pass rather

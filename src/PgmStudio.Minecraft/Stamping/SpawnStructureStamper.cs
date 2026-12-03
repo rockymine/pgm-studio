@@ -52,7 +52,17 @@ public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<PlacedMonument> 
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
+    /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it
+    /// (<see cref="StampContents"/>).</summary>
     public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room)
+    {
+        StampShell(world, room);
+        return StampContents(world, room);
+    }
+
+    /// <summary>The building the room is: its foundation and, where the frame carries walls, its house with an
+    /// open doorway.</summary>
+    public static void StampShell(VoxelWorld world, SpawnStructure room)
     {
         var frame = room.Frame;
         if (room.Ground is { } ground)
@@ -68,8 +78,13 @@ public static class SpawnStructureStamper
         if (room.Shell is { } shell && frame.Wall > 0)
             HouseStamper.Stamp(world, frame, room.FloorY,
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings);
+    }
 
-        // After the shell, so the pad is the floor the spawn point sits on rather than whatever a style laid.
+    /// <summary>What the room is played with: the team's spawn pad and the monuments for the wools it captures.
+    /// After the shell, so the pad is the floor the spawn point sits on rather than whatever a style laid.</summary>
+    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room)
+    {
+        var frame = room.Frame;
         var point = PadStamp.Lay(world, frame.Pad, room.FloorY, Blocks.Wool, room.TeamColor);
 
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
