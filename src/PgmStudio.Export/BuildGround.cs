@@ -10,9 +10,13 @@ namespace PgmStudio.Export;
 
 /// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and which
 /// of the spans' layers are made things rather than ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
-/// reads the board through it, so a ground arriving from any source is built on the same way.</summary>
+/// reads the board through it, so a ground arriving from any source is built on the same way.
+/// <para><b>History</b> — how the ground was made, step by step, each with the courses it wrote per column, in
+/// the order it ran; the build record files these ahead of the laid ground. Null for a ground that states
+/// none.</para></summary>
 public sealed record BuildGround(
-    BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers)
+    BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers,
+    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>? History = null)
 {
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
     /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
@@ -22,7 +26,8 @@ public sealed record BuildGround(
     {
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         var madeLayers = SketchRasterizer.MadeLayers(SketchLayout.Stated(layoutJson));
-        return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers);
+        return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers,
+                               SketchRasterizer.GroundHistory(layoutJson));
     }
 }
 
@@ -38,6 +43,9 @@ public sealed record BuildGround(
 /// <param name="StackWater">The water the ground's modifier stack made, filled before any prop is placed; null
 /// where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
+/// <param name="StopAfter">The stage the build stops after (<c>ground</c>, <c>rooms</c>, … as the build record
+/// names them), answering the world as it stood then; null builds every stage. What a replay of the build to
+/// one of its stages asks for.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
     DressingSymmetry Symmetry,
@@ -46,7 +54,8 @@ public sealed record BuildOptions(
     IReadOnlyList<PlacedProp> Props,
     IReadOnlyCollection<(int X, int Z)> KeepClear,
     StackedWater? StackWater,
-    BiomeField? Biome)
+    BiomeField? Biome,
+    string? StopAfter = null)
 {
     /// <summary>Everything a sketch layout states for the stages after its ground.</summary>
     public static BuildOptions OfSketch(string layoutJson)

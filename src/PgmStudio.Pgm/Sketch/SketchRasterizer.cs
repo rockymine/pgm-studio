@@ -92,7 +92,16 @@ public static class SketchRasterizer
     /// <summary>As above, off the layout's JSON.</summary>
     public static IReadOnlyDictionary<(int X, int Z), WetColumn> WaterOf(string layoutJson) => WaterOf(SketchLayout.Parse(layoutJson));
 
-    private sealed record BuiltColumns(List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water);
+    private sealed record BuiltColumns(
+        List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water,
+        IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)> History);
+
+    /// <summary>How the ground was made, step by step, as the build record keeps it: <c>shapes</c> — the drawn
+    /// layers' solid runs before any modifier, per column the lowest floor and the highest course — and then one
+    /// step per modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per
+    /// column. Asked of the same build as the columns, so the two cannot disagree.</summary>
+    public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>
+        GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).History;
 
     private static BuiltColumns Built(SketchLayout? state)
         => state is null ? ColumnsOf(null) : Columns.Of(Encoding.UTF8.GetBytes(state.ToJson()), () => ColumnsOf(state));
@@ -103,8 +112,30 @@ public static class SketchRasterizer
     {
         var (cx, cz, axes) = FrameOf(state);
         var output = LayerSegments(state, cx, cz, axes);
-        var water = SketchTerraform.Run(state, output, axes, cx, cz);
-        return new BuiltColumns(Hang(state, Seat(state, output), cx, cz, axes), water);
+        var shapes = Courses(output);
+        var moves = new List<(string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        var water = SketchTerraform.Run(state, output, axes, cx, cz, moves: moves);
+        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>
+            { ("shapes", shapes) };
+        history.AddRange(moves.Select(move =>
+            ($"modifier {move.Id}", (IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)>)move.Courses)));
+        return new BuiltColumns(Hang(state, Seat(state, output), cx, cz, axes), water, history);
+    }
+
+    /// <summary>Per column, the lowest floor and the highest course of every solid run laid there. A run's top
+    /// is exclusive, so its highest course is one under it.</summary>
+    public static Dictionary<(int X, int Z), (int Floor, int Top)> Courses(IEnumerable<ColumnSegment> runs)
+    {
+        var courses = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        foreach (var run in runs)
+        {
+            if (run.YTop <= run.YFloor) continue;
+            var span = (Floor: run.YFloor, Top: run.YTop - 1);
+            courses[(run.X, run.Z)] = courses.TryGetValue((run.X, run.Z), out var seen)
+                ? (Math.Min(seen.Floor, span.Floor), Math.Max(seen.Top, span.Top))
+                : span;
+        }
+        return courses;
     }
 
     /// <summary>The carves a layout's stack states, in list order, each as the world build cuts it: a Tunnel, a

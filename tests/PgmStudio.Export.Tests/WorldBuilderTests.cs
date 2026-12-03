@@ -98,13 +98,14 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(Layout, SampleIntent());
         var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
 
-        await Assert.That(stages[0]).IsEqualTo("ground");
+        await Assert.That(stages[0]).IsEqualTo("shapes");
+        await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("rooms"));
         await Assert.That(stages.IndexOf("rooms")).IsLessThan(stages.IndexOf("paint"));
         await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("dressing"));
         await Assert.That(stages[^1]).IsEqualTo("observer");
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
-        var ground = built.Provenance.Steps[0].Spans[(-10, 10)];
+        var ground = built.Provenance.Steps.Single(step => step.Stage == "ground").Spans[(-10, 10)];
         var rooms = built.Provenance.Steps.Single(step => step.Stage == "rooms").Spans[(-10, 10)];
         await Assert.That(ground).IsEqualTo((0, 0));
         await Assert.That(rooms.Top).IsGreaterThan(ground.Top);
@@ -112,6 +113,45 @@ public sealed class WorldBuilderTests
         // The observer platform, stated at y20, is the observer stage's and no earlier stage's.
         var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Spans[(0, 0)];
         await Assert.That(observer.Floor).IsEqualTo(20);
+    }
+
+    [Test]
+    public async Task Each_modifier_records_the_courses_it_raised()
+    {
+        // A plate ten thick, with a level raising x −10 to 10 to the top of course 29.
+        const string hill =
+            """
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+             "groups":[]} }],
+             "modifiers": [
+               { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
+                 "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+            """;
+        var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
+        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
+
+        await Assert.That(stages.Take(3).ToList()).IsEquivalentTo(new[] { "shapes", "modifier hill", "ground" });
+        var shapes = built.Provenance.Steps[0].Spans[(0, 0)];
+        var raised = built.Provenance.Steps[1].Spans[(0, 0)];
+        await Assert.That(raised.Floor).IsEqualTo(shapes.Top + 1);
+        await Assert.That(raised.Top).IsGreaterThan(raised.Floor);
+        await Assert.That(built.Provenance.Steps[1].Spans.ContainsKey((30, 30))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
+    {
+        var options = BuildOptions.OfSketch(Layout) with { StopAfter = "rooms" };
+        var built = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), SampleIntent(), options);
+
+        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo("rooms");
+        await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
+        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer platform yet
+
+        var full = WorldBuilder.Build(Layout, SampleIntent());
+        var roomsOfFull = full.Provenance.Steps.Single(step => step.Stage == "rooms").Spans;
+        await Assert.That(built.Provenance.Steps[^1].Spans.Count).IsEqualTo(roomsOfFull.Count);
     }
 
     // ── the room cap ───────────────────────────────────────────────────────────────────────────

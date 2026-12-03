@@ -6259,6 +6259,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The
   steps are written into `provenance.json` beside the claims and read back. `docs/world-export/sketch-world-export.md`.
   (`WE183`)
+- **The ground's own history, and a build replayed to any stage (`WE183`)** — a sketch's ground arrives with its
+  steps (`SketchRasterizer.GroundHistory`): `shapes`, then `modifier <id>` for each modifier that ran, with the
+  courses its run raised or cut, filed ahead of the laid `ground`. `BuildOptions.StopAfter` stops a build after any
+  stage and answers the world as it stood then. `docs/world-export/sketch-world-export.md`. (`WE183`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

@@ -31,12 +31,15 @@ internal static class SketchTerraform
     /// answers the water the stack made: each wet cell and the height its surface stands at. A layout with no
     /// modifier makes no water and moves nothing but a room stating a height. Given <paramref name="changed"/>, it is filled
     /// with one count per modifier in list order: the columns whose rounded top that modifier's own run changed,
-    /// zero for one switched off or unknown.</summary>
+    /// zero for one switched off or unknown. Given <paramref name="moves"/>, it is filled with one entry per
+    /// modifier that ran, in list order: its id and, per column whose rounded top its own run changed, the courses
+    /// between the top it found and the top it left (the lower of the two to one under the higher).</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
-                                                      List<int>? changed = null)
+                                                      List<int>? changed = null,
+                                                      List<(string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves = null)
     {
-        var wet = RunStack(state, segments, axes, centreX, centreZ, changed);
+        var wet = RunStack(state, segments, axes, centreX, centreZ, changed, moves);
         StandRooms(state, segments);
         return wet;
     }
@@ -69,9 +72,11 @@ internal static class SketchTerraform
 
     private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
                                                                   IReadOnlyList<string> axes, double centreX, double centreZ,
-                                                                  List<int>? changed)
+                                                                  List<int>? changed,
+                                                                  List<(string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves)
     {
         var wet = new Dictionary<(int X, int Z), WetColumn>();
+        moves?.Clear();
         changed?.Clear();
         changed?.AddRange(new int[state?.Modifiers?.Count ?? 0]);
         if (state?.Modifiers is not { Count: > 0 } modifiers) return wet;
@@ -93,15 +98,16 @@ internal static class SketchTerraform
         var surfaces = new double[moving.Length];
         Array.Fill(surfaces, double.NaN);
         var owners = new int[moving.Length];
-        var previous = changed is null ? null : (double[])heights.Clone();
+        var previous = changed is null && moves is null ? null : (double[])heights.Clone();
         var leftCells = SketchRasterizer.ShapeCells(state, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
                                                                   .ToHashSet(StringComparer.Ordinal));
         foreach (var step in steps)
         {
             Apply(step.Spec, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
-            if (changed is null) continue;
-            changed[step.At] = Moved(previous!, heights);
-            Array.Copy(heights, previous!, heights.Length);
+            if (previous is null) continue;
+            if (changed is not null) changed[step.At] = Moved(previous, heights);
+            moves?.Add((step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving)));
+            Array.Copy(heights, previous, heights.Length);
         }
 
         HoldWater(moving, heights, surfaces, owners, owner => modifiers[owner].Op == ModifierOps.River);
@@ -238,6 +244,21 @@ internal static class SketchTerraform
             if (double.IsFinite(before[at]) && double.IsFinite(after[at])
                 && Math.Floor(before[at] + 0.5) != Math.Floor(after[at] + 0.5)) moved++;
         return moved;
+    }
+
+    /// <summary>Per column a step moved by a whole block once rounded, the courses between the top it found and
+    /// the top it left: from the lower of the two to one under the higher.</summary>
+    private static Dictionary<(int X, int Z), (int Floor, int Top)> MovedCourses(
+        double[] before, double[] after, KeyValuePair<(int X, int Z), int>[] cells)
+    {
+        var courses = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        for (var at = 0; at < before.Length; at++)
+        {
+            if (!double.IsFinite(before[at]) || !double.IsFinite(after[at])) continue;
+            var (found, left) = ((int)Math.Floor(before[at] + 0.5), (int)Math.Floor(after[at] + 0.5));
+            if (found != left) courses[cells[at].Key] = (Math.Min(found, left), Math.Max(found, left) - 1);
+        }
+        return courses;
     }
 
     private static bool Higher(ColumnSegment segment, ColumnSegment other) =>
