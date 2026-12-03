@@ -6250,6 +6250,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   stage after the ground; the map is read besides its intent only through `BuildOptions` (shells, symmetry, paint
   resolver, carves, props, kept-clear cells, stack water, biome). A ground from any other source is built on the
   same way. `docs/world-export/sketch-world-export.md`. (`WE181`)
+- **One writer for a world folder (`WE182`)** — `WorldFolder.Write` in `Export` writes `map.xml`, `map.png`,
+  `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
+  endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
+  (`WE182`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

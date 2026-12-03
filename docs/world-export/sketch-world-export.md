@@ -16,6 +16,11 @@ region/
   r.<x>.<z>.mca
 ```
 
+**The folder is written by `WorldFolder.Write`** in `Export`: `map.xml`, `map.png` where there is a picture,
+`level.dat`, and `region/` with the `.mca` files beside `provenance.json` and, when a prop dropped,
+`dressing-report.json`. The endpoint zips the folder it writes; a board script that builds through
+`WorldBuilder.BuildOn` keeps it as the world directory.
+
 **`map.png` is the picture a PGM server lists the map by**, 290 × 246 pixels, an overview of the playing area
 in the game's own block sprites (`MapPicture`). It is drawn by the eye `render/eye` draws with, from the kept
 view the author marked as the map's picture or, where none is marked, from the whole board seen above the

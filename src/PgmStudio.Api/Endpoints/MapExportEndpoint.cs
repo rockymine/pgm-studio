@@ -86,32 +86,24 @@ public sealed class MapExportEndpoint(
         await HttpContext.Response.Body.WriteAsync(zip, ct);
     }
 
-    /// <summary>Write the world to a temp folder, then zip <c>map.xml</c> + <c>map.png</c> + <c>level.dat</c> +
-    /// <c>region/*.mca</c> in memory. The archive is flat: what a server is handed is a world directory, so
-    /// its contents sit at the archive's top and the download is unpacked into a folder of the caller's
-    /// choosing rather than into one named for the slug.</summary>
+    /// <summary>Write the world folder to a temp directory (<see cref="WorldFolder.Write"/>), then zip
+    /// <c>map.xml</c> + <c>map.png</c> + <c>level.dat</c> + <c>region/*.mca</c> and the region's sidecars in
+    /// memory. The archive is flat: what a server is handed is a world directory, so its contents sit at the
+    /// archive's top and the download is unpacked into a folder of the caller's choosing rather than into one
+    /// named for the slug.</summary>
     private static byte[] BuildWorldZip(string slug, string xml, BuiltWorld built, byte[]? picture)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "world_" + Guid.NewGuid().ToString("N"));
         try
         {
+            WorldFolder.Write(tmp, slug, xml, built, picture, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             var regionDir = Path.Combine(tmp, "region");
-            AnvilRegionWriter.Write(built.World, regionDir);
-            // Beside the voxels, not inside them — the sidecar travels in the same zip a downloaded
-            // world does, so a render taken from the download later still gets the recorded reading.
-            WorldProvenanceFile.Write(built.Provenance, regionDir);
-            DressingReportFile.Write(built.Declines, regionDir);
-            LevelDatWriter.Write(tmp, slug, built.SpawnX, built.SpawnY, built.SpawnZ,
-                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
             using var ms = new MemoryStream();
             using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
             {
-                var xmlEntry = archive.CreateEntry("map.xml");
-                using (var s = xmlEntry.Open()) s.Write(Encoding.UTF8.GetBytes(xml));
-                if (picture is not null)
-                    using (var s = archive.CreateEntry("map.png").Open()) s.Write(picture);
-
+                AddFile(archive, Path.Combine(tmp, "map.xml"), "map.xml");
+                if (picture is not null) AddFile(archive, Path.Combine(tmp, "map.png"), "map.png");
                 AddFile(archive, Path.Combine(tmp, "level.dat"), "level.dat");
                 foreach (var mca in Directory.GetFiles(regionDir, "*.mca"))
                     AddFile(archive, mca, $"region/{Path.GetFileName(mca)}");

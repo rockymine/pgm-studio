@@ -27,9 +27,6 @@ board exceeds its cap on the author's call and takes nothing new until a step dr
 step 5 lands**. The bugs below wait behind it.
 
 ## Step 1. The seam: the engine builds on ground it is given
-- [ ] **WE182 — Writing a world folder moves to `Export`.** `MapExportEndpoint.BuildWorldZip` is private to the
-  web host; region files, `level.dat`, `provenance.json`, the dressing report and `map.xml` are written by one
-  `Export` call the endpoint and a board script both use. `docs/world-export/sketch-world-export.md`.
 
 ## Step 2. One record of the build, and claims by kind
 - [ ] **WE183 — Every stage writes an entry to the build record.** `WorldProvenance` keeps, per stage, the spans it

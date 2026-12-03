@@ -1,0 +1,44 @@
+using PgmStudio.Domain;
+using PgmStudio.Pgm.Authoring;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>A built world written as the directory a server is handed.</summary>
+public sealed class WorldFolderTests
+{
+    private const string Layout =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":1}],"groups":[]} }]}
+        """;
+
+    private static MapIntent Intent() => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns =
+        [
+            new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 0 },
+            new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 },
+        ],
+    };
+
+    [Test]
+    public async Task The_folder_holds_the_xml_the_level_and_the_regions_with_their_sidecar()
+    {
+        var built = WorldBuilder.Build(Layout, Intent());
+        var directory = Path.Combine(Path.GetTempPath(), "worldfolder_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            WorldFolder.Write(directory, "test", "<map/>", built, picture: null, writtenAtMs: 0);
+
+            await Assert.That(File.ReadAllText(Path.Combine(directory, "map.xml"))).IsEqualTo("<map/>");
+            await Assert.That(File.Exists(Path.Combine(directory, "level.dat"))).IsTrue();
+            await Assert.That(File.Exists(Path.Combine(directory, "map.png"))).IsFalse();
+            await Assert.That(Directory.GetFiles(Path.Combine(directory, "region"), "*.mca").Length).IsGreaterThan(0);
+            await Assert.That(File.Exists(Path.Combine(directory, "region", "provenance.json"))).IsTrue();
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+}
