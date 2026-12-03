@@ -1,13 +1,12 @@
 using System.Text.Json;
 using PgmStudio.Domain;
-using PgmStudio.Export;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Api.Services;
+namespace PgmStudio.Export;
 
 /// <summary>The gate everything a sketch's <b>finish</b> is made of runs through before the layout is stored:
 /// the house styles it binds and the terrain themes it registers. One gate because they enter together and

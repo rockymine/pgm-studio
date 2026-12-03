@@ -37,39 +37,14 @@ public static class MapFindings
     public static async Task<MapFindingsDto> OfAsync(
         MapArtifactStore artifacts, FeatureData feature, MapReader reader, MapRow map, CancellationToken ct)
     {
-        var findings = new List<Finding>();
         var layoutBytes = await artifacts.LoadLayoutAsync(map.Id, ct);
         var intent = await artifacts.LoadJsonAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var layoutJson = layoutBytes is { Length: > 0 } ? Encoding.UTF8.GetString(layoutBytes) : null;
 
-        // The play pieces are asked of the intent where the map holds one, since that is what it builds, and the
-        // board's structure and its seams of the ground its sketch builds.
-        if (intent is not null)
-        {
-            var layoutJson = layoutBytes is { Length: > 0 } ? Encoding.UTF8.GetString(layoutBytes) : null;
-            if (layoutJson is null)
-            {
-                findings.AddRange(IntentCheck.Check(intent));
-                findings.AddRange(RoomCheck.Check(intent, RoomStyleScope.StylesOf((SketchLayout?)null)));
-            }
-            else
-            {
-                var layout = SketchLayout.Parse(layoutJson);
-                // The board's play rules are the ones the export refuses on, asked here by the same call.
-                findings.AddRange(SketchPlayCheck.Check(layoutJson, intent));
-                var settled = WoolDoors.Settled(intent, layoutJson);
-                findings.AddRange(RoomCheck.Check(settled, RoomStyleScope.StylesOf(layout)));
-                findings.AddRange(SketchMeasures.Check(layoutJson, settled, layout?.Setup?.Board));
-            }
-        }
-
-        if (layoutBytes is { Length: > 0 })
-        {
-            var layoutJson = Encoding.UTF8.GetString(layoutBytes);
-            findings.AddRange(SketchMaterialGate.Check(layoutJson));
-            findings.AddRange(SketchFinish.Judge(layoutJson));
-        }
-
-        return new MapFindingsDto(map.Stage, findings, Unasked);
+        // Every check of the stored documents (Checks, CheckStation.Document): the play pieces of the intent, the
+        // board's play rules the export refuses on, the rooms, the measures, the materials and the finish.
+        var findings = Checks.Run(CheckStation.Document, new StoredDocuments(intent, layoutJson));
+        return new MapFindingsDto(map.Stage, [.. findings], Unasked);
     }
 
     /// <summary>The gates a read cannot reach, each with what it needs and where it is asked. Each judges the

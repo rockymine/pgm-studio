@@ -37,10 +37,11 @@ step 5 lands**. The bugs below wait behind it.
   `docs/world-export/decoration.md`.
 
 ## Step 3. One check runner, and the rules from code only
-- [~] **RP134 — Every station is run, and the gates move onto the runner.** The export asks the `World` station
-  once, right after the build, and objective placement and the float check are World checks, each named by its
-  gate and asked in order; `MapFindings` asks every station it can reach, the export asks `Document`, `Xml` and
-  `Walk` too, the stepwise ground asks `Ground` after each step, and `RoomCheck` becomes a check.
+- [~] **RP134 — Every station is run, and the gates move onto the runner.** The `Document` and `World` stations
+  are run: `GET /findings` asks Document, and the export asks World right after the build and Document after its
+  gates, refusing only on the board's play rules and carrying the rest as complaints; each check names its gate.
+  Still to do: an `Xml` station (the map-file lint) and a `Walk` station (traversability, kit reach, dead ground)
+  that the export and the pre-flight both ask; `Ground` lands with the stepwise ground (`WE189`).
   `docs/refusals.md`.
 
 ## Step 4. The walked faults as rules, raised as complaints

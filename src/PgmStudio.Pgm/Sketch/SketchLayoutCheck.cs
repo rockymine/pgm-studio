@@ -697,4 +697,15 @@ public static class SketchLayoutCheck
             if (plain[i].BaseY < plain[i - 1].BaseY)
                 yield return (plain[i - 1].Id ?? "", plain[i].Id ?? "");
     }
+
+    /// <summary>What a drawing is judged by when it is declared done: the document's own gate first, since what the
+    /// board names and does not have contributes no ground; then a board carrying no finish at all, which the gate
+    /// cannot see because each of its checks needs something stated to disagree with.</summary>
+    public static Findings Judge(string layoutJson)
+    {
+        var stated = SketchLayout.Stated(layoutJson);
+        var judged = Check(stated);
+        if (judged.Refuses) return judged;
+        return Unfinished(stated) is { } bare ? new Findings([.. judged, bare]) : judged;
+    }
 }

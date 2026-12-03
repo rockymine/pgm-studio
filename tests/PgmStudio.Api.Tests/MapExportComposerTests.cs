@@ -301,10 +301,12 @@ public sealed class MapExportComposerTests
         var export = await client.GetAsync($"/api/map/{slug}/export");
         await Assert.That(export.IsSuccessStatusCode).IsTrue().Because(await export.Content.ReadAsStringAsync());
 
-        // One line on the way out: the count, then the rule an author looks up. It stays OB19 rather than
-        // becoming a DR-* — the rule that names the goal, not the one that names the ground.
+        // One line on the way out: the count, then each rule an author looks up, the board's document complaints
+        // among them. It stays OB19 rather than becoming a DR-* — the rule that names the goal, not the one that
+        // names the ground.
         await Assert.That(export.Headers.TryGetValues("Pgm-Warnings", out var warnings)).IsTrue();
-        await Assert.That(warnings!.Single()).IsEqualTo("1 OB19");
+        await Assert.That(warnings!.Single().Split(' ')).Contains("OB19");
+        await Assert.That(warnings!.Single().Split(' ')).DoesNotContain("DR-KEEP");
 
         // And in full from the preview that runs the same pass, with the prop's own id as the subject the
         // canvas highlights.

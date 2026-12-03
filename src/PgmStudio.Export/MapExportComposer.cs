@@ -170,17 +170,20 @@ public static class MapExportComposer
         if (playable.Refuses)
             return Refuse("not a playable map", [.. playable.Refusals]);
 
-        // The board's play rules — its pieces, the walks a match needs over the ground and the build cells, and
-        // where the pieces meet that ground — asked by the call GET /findings answers, so a refusal the sketch
-        // shows is the refusal that stops its export.
-        if (SketchPlayCheck.Check(layoutJson, intent) is { Refuses: true } unplayable)
-            return Refuse("the board is not playable as drawn", [.. unplayable.Refusals]);
+        // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
+        // refusal the sketch shows is the refusal that stops its export. The board's play rules refuse here as they
+        // always have; every other document check rides on the export as a complaint, the way a rule is raised first.
+        var documentChecks = Checks.Each(CheckStation.Document, new StoredDocuments(intent, layoutJson));
+        if (documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
+            return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 
 
         TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
         var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
-        return new(null, sketchXml, built, doc, [.. playable.Complaints, .. worldChecks.SelectMany(asked => asked.Findings)]);
+        return new(null, sketchXml, built, doc, [.. playable.Complaints,
+            .. documentChecks.SelectMany(asked => asked.Findings).Select(finding => finding.AsComplaint()),
+            .. worldChecks.SelectMany(asked => asked.Findings)]);
     }
 
     // ── OB20 — every declared <gamemode> must resolve against PGM's own closed enum ────────────────────────

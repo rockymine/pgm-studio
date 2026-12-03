@@ -315,13 +315,31 @@ findings — is found by `Export.Checks` the way the rule catalogue finds rule i
 asks every check of that station whose parameter the input is. `Checks.At(station)` lists them. The stations are
 named by what has to exist before a check can be asked: `Document` (the layout and the intent), `Ground` (the
 ground after a step of its making), `World` (the `BuiltWorld` — the blocks, the build record, the claims and the
-resolved intent), `Xml` (the composed `map.xml`) and `Walk` (the walk over the built world). The export asks the
-`World` station once, after its gates (`MapExportComposer.BuildAndCompose`): its complaints ride on the export, and
-a refusal stops it like any gate. A check raises a complaint first; whether its rule ever stops the work is the
-rule's policy (*Which rules stop the work*), not the check's.
+resolved intent), `Xml` (the composed `map.xml`) and `Walk` (the walk over the built world). A check raises a
+complaint first; whether its rule ever stops the work is the rule's policy (*Which rules stop the work*), not the
+check's.
+
+**A check names the gate it is, and the first gate that refuses names the refusal.** `[Check]` carries a `Gate`,
+the short label an export's `error` reads (`"objective placement"`), and an `Order` among its station's checks;
+`Checks.Each(station, input)` answers each gate with what it raised, in that order. So moving a hand-wired gate onto
+the runner leaves the refusal a caller reads exactly as it was.
+
+**The export asks the `World` station right after the build and the `Document` station after its own gates.** The
+World checks refuse like any gate (`MapExportComposer.BuildAndCompose`). Of the Document checks the export refuses
+only on the board's play rules, as it always has; the rest ride on it as complaints in `Pgm-Warnings`, so a fault
+`GET /findings` shows is heard at the export too and no map that exported before is refused for it.
+`GET /map/{slug}/findings` asks the `Document` station and nothing else, since it builds nothing.
 
 | Station | Check | Rule |
 |---|---|---|
+| `Document` | `DocumentChecks.Pieces` — the play pieces of a map with no board, off its intent | `IntentCheck`'s |
+| `Document` | `DocumentChecks.BoardPlay` — the board's play rules; the export refuses on them | `SketchPlayCheck`'s |
+| `Document` | `DocumentChecks.Rooms` — the rooms in their shells, wool doors settled | `RoomCheck`'s |
+| `Document` | `DocumentChecks.Measures` — the board's measures against its settled intent | `SketchMeasures`' |
+| `Document` | `DocumentChecks.Materials` — the materials every style is made of | `SketchMaterialGate`'s |
+| `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
+| `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
+| `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
 | `World` | `WorldChecks.EveryWoolHasItsMonuments` — a capturing team with no spawn room has no monument to bring the wool to | `OB34` |
 
 ## Which rules stop the work

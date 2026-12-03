@@ -98,13 +98,7 @@ public static class SketchFinish
     /// <para>The document's own gate first: what the board names and does not have contributes no ground, so an
     /// island the author expected can be missing. Then a board carrying no finish at all, which the gate cannot
     /// see because each of its checks needs something stated to disagree with.</para></summary>
-    public static Findings Judge(string layoutJson)
-    {
-        var stated = SketchLayout.Stated(layoutJson);
-        var judged = SketchLayoutCheck.Check(stated);
-        if (judged.Refuses) return judged;
-        return SketchLayoutCheck.Unfinished(stated) is { } bare ? new Findings([.. judged, bare]) : judged;
-    }
+    public static Findings Judge(string layoutJson) => SketchLayoutCheck.Judge(layoutJson);
 
     /// <summary>Rasterize a finished sketch again where the stored layout or the intent has moved past the scan:
     /// a vertex moved, a coast bent, a shape redrawn or a room moved after Finish. Every read of the board's ground — editability,

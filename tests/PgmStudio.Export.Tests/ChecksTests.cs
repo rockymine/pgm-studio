@@ -29,6 +29,24 @@ public sealed class ChecksTests
     }
 
     [Test]
+    public async Task The_document_station_asks_its_checks_in_the_order_the_findings_read_lists_them()
+    {
+        await Assert.That(Checks.At(CheckStation.Document)).IsEquivalentTo(new[]
+        {
+            "DocumentChecks.Pieces", "DocumentChecks.BoardPlay", "DocumentChecks.Rooms",
+            "DocumentChecks.Measures", "DocumentChecks.Materials", "DocumentChecks.Finish",
+        }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task The_world_station_names_the_first_gate_that_refuses()
+    {
+        var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
+        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check" },
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task A_wool_whose_capturer_has_no_spawn_room_is_told_it_has_no_monument_for_them()
     {
         var raised = Checks.Run(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: false)));

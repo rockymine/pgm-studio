@@ -11,7 +11,7 @@ public static class WorldChecks
     /// <summary>Every wool has, in the built world, a monument for each team that captures it. The build seats a
     /// capturing team's monuments in that team's spawn room, so a team with no spawn room has nowhere to bring
     /// the wool: the room stands and the wool can never be placed.</summary>
-    /// <summary><b><c>OB17</c>, <c>OB20</c>, <c>OB22</c> — every objective stands on the ground the build laid</b>,
+    /// <summary><b><c>OB17</c>, <c>OB24</c>, <c>OB30</c>, <c>OB31</c> — every objective stands on the ground the build laid</b>,
     /// as <see cref="MapExportComposer.CheckGoalPlacement"/> answers it. First, because nothing after it means
     /// anything about a goal over the void.</summary>
     [Check(CheckStation.World, Gate = "objective placement", Order = 0)]
