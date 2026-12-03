@@ -147,20 +147,12 @@ public static class MapExportComposer
         var built = BuiltWorlds.Of(layoutJson, intent);
         var goals = built.ResolvedIntent;
 
-        // The ground this export ships, as the build itself read it. A sketch map's stored segments are
-        // whatever the last `sketch/finish` rasterized, and a subtract cut, a modifier or an edit after
-        // the finish each move where ground is without re-entering that stage — so the layout in hand is the
-        // only reading that describes the world about to be written, and it is the build's reading rather
-        // than a second one taken beside it.
-        var columns = built.Columns!;
-
-        // OB17 — asked against the ground the rasterizer actually produced, not the plan's rectangles. A map
-        // begun in Sketch never passes the compile gate at all, so this is the only place every export is
-        // checked.
-        if (RefuseObjectivePlacement(columns, goals, built.Shells) is { } placementRefusal) return placementRefusal;
-
-        // OB37, OB38 — every monument and core floats over the world just built, and stands over ground at y 0.
-        if (CheckGoalsFloat(built.World, goals) is { Count: > 0 } floating) return Refuse("objectives do not float", [.. floating]);
+        // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
+        // rasterizer produced (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
+        // that refuses names the refusal; a complaint rides on the composition.
+        var worldChecks = Checks.Each(CheckStation.World, built);
+        if (worldChecks.FirstOrDefault(asked => asked.Findings.Refuses) is { Gate: { } gate } refusing)
+            return Refuse(gate, [.. refusing.Findings.Refusals]);
 
         IntentGenerator.Apply(doc, goals);
         decorate?.Invoke(doc);
@@ -184,15 +176,11 @@ public static class MapExportComposer
         if (SketchPlayCheck.Check(layoutJson, intent) is { Refuses: true } unplayable)
             return Refuse("the board is not playable as drawn", [.. unplayable.Refusals]);
 
-        // Every check of the built world (Checks, CheckStation.World), asked once here. A check raises a complaint
-        // first; one its rule's policy makes a refusal stops the export like any gate.
-        var worldChecks = Checks.Run(CheckStation.World, built);
-        if (worldChecks.Refuses) return Refuse("the built world fails a check", [.. worldChecks.Where(f => f.Refuses)]);
 
         TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
         var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
-        return new(null, sketchXml, built, doc, [.. playable.Complaints, .. worldChecks]);
+        return new(null, sketchXml, built, doc, [.. playable.Complaints, .. worldChecks.SelectMany(asked => asked.Findings)]);
     }
 
     // ── OB20 — every declared <gamemode> must resolve against PGM's own closed enum ────────────────────────
@@ -473,13 +461,6 @@ public static class MapExportComposer
     }
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
-
-    private static ExportComposition? RefuseObjectivePlacement(
-        IReadOnlyList<ColumnSegment> columns, MapIntent goals, RoomShells shells)
-    {
-        var findings = CheckGoalPlacement(columns, goals, shells);
-        return findings.Count == 0 ? null : Refuse("objective placement", [.. findings]);
-    }
 
     /// <summary> <b><c>WX11</c> — every stamped structure the ground beside it falls away from.</b> A
     /// foundation seals the column under the whole footprint and levels it at the footprint's own highest, so
