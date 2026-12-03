@@ -26,8 +26,6 @@ seven pgmvox maps become rules, raised as complaints first. The design and the a
 board exceeds its cap on the author's call and takes nothing new until a step drains; **no maps are made until
 step 5 lands**. The bugs below wait behind it.
 
-## Step 1. The seam: the engine builds on ground it is given
-
 ## Step 2. One record of the build, and claims by kind
 - [ ] **WE183 — Every stage writes an entry to the build record.** `WorldProvenance` keeps, per stage, the spans it
   placed (floor and top per column), so a later stage reads what an earlier one laid and heights stay apart.
