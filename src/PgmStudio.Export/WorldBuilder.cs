@@ -120,16 +120,25 @@ public static class WorldBuilder
     }
 
     /// <summary>The world a layout and an intent build. The layout is read with the intent's rooms drawn in
-    /// (<see cref="RoomShapes.Project"/>), whichever road it came by.</summary>
+    /// (<see cref="RoomShapes.Project"/>), whichever road it came by; its ground is laid
+    /// (<see cref="BuildGround.OfSketch"/>) and built on (<see cref="BuildOn"/>).</summary>
     public static BuiltWorld Build(string layoutJson, MapIntent intent)
     {
         layoutJson = RoomShapes.Project(layoutJson, intent);
         intent = PgmStudio.Pgm.Sketch.WoolDoors.Settled(WithStampIds(intent), layoutJson);
-        var columns = SketchRasterizer.RasterizeColumns(layoutJson);
-        // Which layers are made things, read before the terrain so the terrain can answer where the GROUND
-        // is rather than what is highest. Everything below that rests on the board asks that question.
-        var madeLayers = SketchRasterizer.MadeLayers(SketchLayout.Stated(layoutJson));
-        var terrain = TerrainBuilder.Build(columns, madeLayers);
+        return BuildOn(BuildGround.OfSketch(layoutJson), intent, BuildOptions.OfSketch(layoutJson));
+    }
+
+    /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,
+    /// the carves, the dressing, the markers, the biome and the observer platform, in that order, each reading
+    /// what the stages before it placed. Every map the studio builds in full passes through here, whatever
+    /// its ground was made by.</summary>
+    public static BuiltWorld BuildOn(BuildGround ground, MapIntent intent, BuildOptions options)
+    {
+        intent = WithStampIds(intent);
+        var columns = ground.Columns;
+        var madeLayers = ground.MadeLayers;
+        var terrain = ground.Terrain;
         var world = terrain.World;
         int Surface(int x, int z) => PositionSnap.SurfaceY((x, z), terrain.Ground, 1);
 
@@ -145,7 +154,7 @@ public static class WorldBuilder
         var teams = intent.Teams ?? [];
         var wools = intent.Wools ?? [];
         // The shells this map is finished with — one for every cage, one for every spawn (structures.md §9).
-        var shells = RoomStyleScope.StylesOf(layoutJson);
+        var shells = options.Shells;
         var (woolStyle, spawnStyle) = shells;
 
         // ── The build ceiling, and the one altitude every goal marker hangs at ──────────────────────
@@ -353,7 +362,7 @@ public static class WorldBuilder
             StampControlPoints(world, terrain, intent.ControlPoints, provenance);
         // The board's symmetry, read once: the flag posts and score boxes fan across it, the painter folds every
         // cell into the primary image before a pattern samples it (TP21), and the dressing pass fans each prop.
-        var symmetry = DressingScope.SymmetryOf(layoutJson);
+        var symmetry = options.Symmetry;
         // Flags are stated on the intent alone, never fanned by a refinement, so their posts are fanned here: a
         // post's image is a banner PGM looks for as much as the post is.
         var boardSymmetry = intent.Symmetry
@@ -375,7 +384,7 @@ public static class WorldBuilder
         // stone-only invariant stood between the two, and that invariant is about what a block IS rather than
         // about which layer may address it: a ground theme filling in plain stone hands its whole column to
         // whatever is drawn above. A layer's limit is its own shapes, so that is what it is given.
-        var themeAt = TerrainThemeScope.ThemeAt(layoutJson);
+        var themeAt = options.ThemeAt;
         built.AddRange(TintOverSharedGround(terrain.SurfaceTop.Keys, intent, themeAt));
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
@@ -386,7 +395,7 @@ public static class WorldBuilder
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
         // through a column a stamp above claimed.
         var carveGround = terrain.Ground;
-        CaveCarver.Carve(world, SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)),
+        CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
                          (x, z) => provenance.PassAt(x, z) is { } pass && pass != ProvenancePass.Ground,
                          symmetry.Canonical);
@@ -414,8 +423,8 @@ public static class WorldBuilder
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
-            DressingScope.PropsOf(layoutJson),
-            DressingScope.KeptClearAt(world, groundTop, goals, shells, layoutJson),
+            options.Props,
+            DressingScope.KeptClearAt(world, groundTop, goals, shells, options.KeepClear),
             symmetry,
             DressingScope.GoalGroundAt(goals),
             DressingScope.GoalClearanceAt(goals),
@@ -426,7 +435,7 @@ public static class WorldBuilder
             (layer, x, z) => Materials.CliffAngle(
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             // The water the modifier stack made, filled before any prop is placed.
-            DressingScope.StackWaterOf(layoutJson)));
+            options.StackWater));
         // A dressing-placed building is a structure the author chose, not scenery the way a tree or a boulder
         // is (docs/world-export/decoration.md) — its footprint claims Structure last, over whatever ground
         // provenance the terrain under it carried, the same "later pass wins" rule every stamp above follows.
@@ -500,7 +509,7 @@ public static class WorldBuilder
         // biome on both halves. It runs after every pass that could add a chunk, because a chunk that arrives
         // later would otherwise keep the plains it was created with; it writes no blocks, so nothing above
         // cares that it ran at all.
-        BiomeScope.Paint(world, BiomeScope.FieldOf(layoutJson), symmetry.Canonical);
+        BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
         // ── Observer platform (floating at the authored Y) ───────────────────────────────────────────
         int spawnX, spawnY, spawnZ;

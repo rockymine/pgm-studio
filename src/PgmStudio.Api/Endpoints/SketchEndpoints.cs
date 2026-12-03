@@ -387,7 +387,8 @@ internal static class DressedBoard
     /// the resolved intent — the goals' boxes as the build actually stamped them.</summary>
     public static ClaimRaster.Grid Claims(BuiltWorld built, string layoutJson) =>
         ClaimRaster.Read(built.Dressing.Placements, built.Surface,
-            DressingScope.KeptClearAt(built.World, built.Surface, built.ResolvedIntent, built.Shells, layoutJson),
+            DressingScope.KeptClearAt(built.World, built.Surface, built.ResolvedIntent, built.Shells,
+                SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson))),
             DressingScope.GoalClearanceAt(built.ResolvedIntent));
 }
 

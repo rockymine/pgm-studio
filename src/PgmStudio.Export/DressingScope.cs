@@ -65,14 +65,15 @@ public static class DressingScope
     /// inference that a goal must stand somewhere protected. It <em>reads</em> a spawn's protection areas,
     /// because ground a player may not enter is ground a prop has no business standing on — but what it answers
     /// is the other thing.</para>
-    /// <para><b>layoutJson</b> — The sketch layout, for the shapes that mark themselves kept clear. Absent reads
-    /// the intent and the world alone, which is every board that marks none.</para>
+    /// <para><b>keepClear</b> — The cells of the shapes that mark themselves kept clear
+    /// (<see cref="SketchRasterizer.KeepClearCells"/>). Absent reads the intent and the world alone, which is
+    /// every board that marks none.</para>
     /// <para><b>shells</b> — What the board binds, so the door approaches are measured from the buildings that
     /// actually stand. Taken from the build rather than resolved here, because the build is what stamped
     /// them.</para></summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
-        RoomShells shells, string? layoutJson = null, int margin = 2)
+        RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null, int margin = 2)
     {
         var blocked = new Dictionary<(int X, int Z), KeepOut>();
 
@@ -122,9 +123,8 @@ public static class DressingScope
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
         // through a gate of has to keep its own columns and not a two-block verge either side of them.
-        if (layoutJson is { Length: > 0 })
-            foreach (var cell in SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)))
-                blocked[cell] = KeepOut.Structure;
+        foreach (var cell in keepClear ?? [])
+            blocked[cell] = KeepOut.Structure;
 
         // A column whose top block is not terrain is a stamp — a room floor, an approach wall, a monument. The
         // painter skips those for the same reason (TP6), and the dressing pass has even less business there.

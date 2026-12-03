@@ -61,6 +61,36 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));   // red = 14
     }
 
+    // ── building on a given ground ─────────────────────────────────────────────────────────────
+    [Test]
+    public async Task Building_on_the_sketch_ground_is_building_the_sketch()
+    {
+        var intent = SampleIntent();
+        var sketch = WorldBuilder.Build(Layout, intent);
+        var onGround = WorldBuilder.BuildOn(BuildGround.OfSketch(Layout), intent, BuildOptions.OfSketch(Layout));
+
+        await Assert.That(onGround.World.ColumnsDifferingFrom(sketch.World).Count()).IsEqualTo(0);
+        await Assert.That((onGround.SpawnX, onGround.SpawnY, onGround.SpawnZ))
+            .IsEqualTo((sketch.SpawnX, sketch.SpawnY, sketch.SpawnZ));
+    }
+
+    [Test]
+    public async Task A_ground_no_sketch_drew_takes_the_rooms_an_intent_states()
+    {
+        // A flat square laid column by column, the way a ground source other than the sketch hands one over.
+        var columns = new List<ColumnSegment>();
+        for (var x = -40; x <= 40; x++)
+            for (var z = -40; z <= 40; z++)
+                columns.Add(new ColumnSegment(x, z, 0, 1, "ground"));
+        var ground = new BuildGround(TerrainBuilder.Build(columns), columns, new HashSet<string>());
+
+        var built = WorldBuilder.BuildOn(ground, SampleIntent(), BuildOptions.OfSketch(Layout));
+
+        await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
+        await Assert.That(built.ResolvedIntent.Wools![0].Monuments.Count).IsEqualTo(1);
+        await Assert.That(built.Provenance.PassAt(-20, 0)).IsEqualTo(ProvenancePass.Structure);
+    }
+
     // ── the room cap ───────────────────────────────────────────────────────────────────────────
     [Test]
     public async Task A_room_of_either_kind_past_the_cap_is_told_so()

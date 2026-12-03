@@ -31,6 +31,15 @@ by the presence of the `sketch_layout_json` artifact (durable signal — `MapSta
 (`Blocks`/`Data`/`Add` nibble-packed sections; matches the studio's supported range, proto ≥1.4.0 / pre-1.13).
 The writer is the mirror of the reader.
 
+**The build is two halves joined at the ground.** `WorldBuilder.Build(layout, intent)` lays the sketch's ground
+(`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and which layers are made things)
+and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every stage after the ground — the
+rooms, the structures, the goals, the paint, the carves, the dressing, the markers, the biome and the observer
+platform — in that order. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
+shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
+biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
+sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own.
+
 ---
 
 ## 1. Terrain

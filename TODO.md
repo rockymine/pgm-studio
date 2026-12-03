@@ -27,11 +27,6 @@ board exceeds its cap on the author's call and takes nothing new until a step dr
 step 5 lands**. The bugs below wait behind it.
 
 ## Step 1. The seam: the engine builds on ground it is given
-- [ ] **WE181 — `WorldBuilder.Build` splits after the ground stage.** `Build(layoutJson, intent)` becomes the
-  sketch's ground (`SketchRasterizer` → `TerrainBuilder`) followed by `BuildOn(ground, intent, options)`, which
-  runs every later stage. The eight reads of the layout after the ground (room styles, symmetry, theme, carves,
-  props, kept-clear, stacked water, biome) move into the options record, which the sketch fills. Nothing a build
-  makes changes: the seed-world tests and `--goldens` hold. `docs/world-export/sketch-world-export.md`.
 - [ ] **WE182 — Writing a world folder moves to `Export`.** `MapExportEndpoint.BuildWorldZip` is private to the
   web host; region files, `level.dat`, `provenance.json`, the dressing report and `map.xml` are written by one
   `Export` call the endpoint and a board script both use. `docs/world-export/sketch-world-export.md`.

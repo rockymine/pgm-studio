@@ -1,0 +1,65 @@
+using PgmStudio.Geom;
+using PgmStudio.Geom.Relief;
+using PgmStudio.Minecraft;
+using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Minecraft.Painting;
+using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Pgm.Sketch;
+
+namespace PgmStudio.Export;
+
+/// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and which
+/// of the spans' layers are made things rather than ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
+/// reads the board through it, so a ground arriving from any source is built on the same way.</summary>
+public sealed record BuildGround(
+    BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers)
+{
+    /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
+    /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
+    /// read before the terrain is laid, so the terrain answers where the <em>ground</em> is rather than what is
+    /// highest.</summary>
+    public static BuildGround OfSketch(string layoutJson)
+    {
+        var columns = SketchRasterizer.RasterizeColumns(layoutJson);
+        var madeLayers = SketchRasterizer.MadeLayers(SketchLayout.Stated(layoutJson));
+        return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers);
+    }
+}
+
+/// <summary>What the stages after the ground read from a map besides its intent: the room shells, the symmetry
+/// every prop and paint cell is folded through, the paint resolver, the carves, the dressing, the cells kept
+/// clear of it, the water the ground holds, and the biome field.</summary>
+/// <param name="Shells">The building every wool room and every spawn room is finished with.</param>
+/// <param name="Symmetry">The frame every prop is fanned through and every paint cell folded into.</param>
+/// <param name="ThemeAt">The paint a cell of a layer takes.</param>
+/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground.</param>
+/// <param name="Props">Everything placed on the ground by hand: trees, boulders, buildings, strokes.</param>
+/// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly, with no margin.</param>
+/// <param name="StackWater">The water the ground's modifier stack made, filled before any prop is placed; null
+/// where there is none.</param>
+/// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
+public sealed record BuildOptions(
+    RoomShells Shells,
+    DressingSymmetry Symmetry,
+    Func<string, int, int, CellPaint> ThemeAt,
+    IReadOnlyList<CarveSpec> Carves,
+    IReadOnlyList<PlacedProp> Props,
+    IReadOnlyCollection<(int X, int Z)> KeepClear,
+    StackedWater? StackWater,
+    BiomeField? Biome)
+{
+    /// <summary>Everything a sketch layout states for the stages after its ground.</summary>
+    public static BuildOptions OfSketch(string layoutJson)
+    {
+        var stated = SketchLayout.Stated(layoutJson);
+        return new BuildOptions(
+            RoomStyleScope.StylesOf(layoutJson),
+            DressingScope.SymmetryOf(layoutJson),
+            TerrainThemeScope.ThemeAt(layoutJson),
+            SketchRasterizer.CarvesOf(stated),
+            DressingScope.PropsOf(layoutJson),
+            SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
+            DressingScope.StackWaterOf(layoutJson),
+            BiomeScope.FieldOf(layoutJson));
+    }
+}

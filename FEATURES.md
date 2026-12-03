@@ -6245,6 +6245,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   The composer never emits the shape, so no composed board moves. (`G263`)
 
 ## Sketch world-folder export (P9) — a playable `.mca` world for sketch-originated maps
+- **The engine builds on ground it is given (`WE181`)** — `WorldBuilder.Build(layout, intent)` lays the sketch's
+  ground (`BuildGround.OfSketch`) and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every
+  stage after the ground; the map is read besides its intent only through `BuildOptions` (shells, symmetry, paint
+  resolver, carves, props, kept-clear cells, stack water, biome). A ground from any other source is built on the
+  same way. `docs/world-export/sketch-world-export.md`. (`WE181`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested
