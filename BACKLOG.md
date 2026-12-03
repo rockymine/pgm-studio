@@ -23,8 +23,10 @@ untouched.
 ## Parked from the programme
 
 - [ ] **TC23 — A world uploaded with its `map.xml`.** *Parked (author): a studio map starts from an unconfigured world, so a world arriving with its `map.xml` waits.* `POST /map/upload` takes a zip of a world's `region/` and
-  its `map.xml` from any member, refused over a size cap, scanned as `import-url` scans; the stamps run over it
-  on export. The `map.xml` is read into an intent, on the author's call: teams, spawns, wools, monuments, cores,
+  its `map.xml` from any member, refused over a size cap, scanned as `import-url` scans. On export the studio
+  composes its `map.xml` and returns the world as uploaded: nothing is stamped, painted or dressed into it. A map
+  the studio builds in full may take its ground from a second ground source (`WE189`); that is not an upload.
+  The `map.xml` is read into an intent, on the author's call: teams, spawns, wools, monuments, cores,
   control points and build regions become intent pieces, configured in Configure as a world read from a scan is
   (D13), and what the studio cannot state is refused by name (`docs/tools/configure.md`, `docs/tools/flow.md`).
 
