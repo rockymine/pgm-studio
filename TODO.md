@@ -37,9 +37,10 @@ step 5 lands**. The bugs below wait behind it.
   `docs/world-export/decoration.md`.
 
 ## Step 3. One check runner, and the rules from code only
-- [ ] **RP134 — Checks attach at five stations.** `Checks.Run(station, input)` finds `[Check(station)]` methods the
-  way `RuleCatalog` finds rules: documents, ground after each step, built world with its record, composed
-  `map.xml`, the walk. `MapFindings` and the export gates call it instead of hand-kept lists. `docs/refusals.md`.
+- [~] **RP134 — Every station is run, and the gates move onto the runner.** `Checks.Run` and `[Check(station)]`
+  exist and the export asks the `World` station; `MapFindings` asks every station it can reach, the export asks
+  `Document`, `Xml` and `Walk` too, the stepwise ground asks `Ground` after each step, and the gates that read one
+  station's input (`CheckGoalsFloat`, `RoomCheck`, `ObjectivePlacement`) become checks. `docs/refusals.md`.
 - [ ] **RP135 — Every check answers `Findings`.** `Preflight.Check`, `MapValidity.Issue`, `Traversability` and
   `KitReach` results, the report's headline, and the gates returning `IReadOnlyList<Finding>` fold into
   `Findings` with a rule id. `docs/refusals.md`.

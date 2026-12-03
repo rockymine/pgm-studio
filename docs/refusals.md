@@ -300,6 +300,21 @@ a release, which is the shape this whole section exists to remove.
 An endpoint gates in one line — `if (await Refusals.StopAsync(http, 400, "invalid house style", findings, ct))
 return;` — which writes only the refusals, so a complaint never arrives dressed as one.
 
+**A check that reads a station's input is asked by the runner, not wired by hand.** A static method marked
+`[Check(station)]` (`Vocabulary.CheckAttribute`) — one parameter, the station's input or a type it is, answering
+findings — is found by `Export.Checks` the way the rule catalogue finds rule ids, and `Checks.Run(station, input)`
+asks every check of that station whose parameter the input is. `Checks.At(station)` lists them. The stations are
+named by what has to exist before a check can be asked: `Document` (the layout and the intent), `Ground` (the
+ground after a step of its making), `World` (the `BuiltWorld` — the blocks, the build record, the claims and the
+resolved intent), `Xml` (the composed `map.xml`) and `Walk` (the walk over the built world). The export asks the
+`World` station once, after its gates (`MapExportComposer.BuildAndCompose`): its complaints ride on the export, and
+a refusal stops it like any gate. A check raises a complaint first; whether its rule ever stops the work is the
+rule's policy (*Which rules stop the work*), not the check's.
+
+| Station | Check | Rule |
+|---|---|---|
+| `World` | `WorldChecks.EveryWoolHasItsMonuments` — a capturing team with no spawn room has no monument to bring the wool to | `OB34` |
+
 ## Which rules stop the work
 
 **A rule's level says what a finding citing it does on this studio: `refuse` stops the work wherever a gate asks,
@@ -808,7 +823,9 @@ message built elsewhere and passed through is read only where its builder is its
 
 ## Adding one
 
-A new gate writes findings; it does not write a shape. Name it `Check`, return `Findings`, put the rule id in
+A new gate writes findings; it does not write a shape. A check that reads one station's input is a method marked
+`[Check(station)]` and needs no caller (*How a gate is called*); a gate that stops one route is named `Check`
+and returns `Findings`. Either way, put the rule id in
 the `*Rules` class beside the rule that fires it — never as a literal at the throw site, which is how `OB20`
 spent a release as a bare string and `OB19` with no id at all, and **never as a second `const` aliasing one
 that exists**, which is what `ObjectivePlacement.Rule` and `DressingScope.Rule` were until the catalogue listed

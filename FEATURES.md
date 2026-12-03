@@ -6276,6 +6276,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   outer ring of its footprint on the paving, one block deep, and no deeper (`PlacedProp.RestsItsEdgeOnRoutes`; the
   author's ruling); deeper is `DR-ROAD`, whose catalogue sentence says so. The seat read (`ClaimRaster.Seat`) asks
   the same of a box. `docs/world-export/decoration.md`. (`WE184`)
+- **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
+  the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
+  `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,
+  `WorldChecks.EveryWoolHasItsMonuments`, raises `OB34` where a capturing team has no spawn room to seat its
+  monument. `docs/refusals.md`. (`RP134`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

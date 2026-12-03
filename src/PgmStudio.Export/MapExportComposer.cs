@@ -184,10 +184,15 @@ public static class MapExportComposer
         if (SketchPlayCheck.Check(layoutJson, intent) is { Refuses: true } unplayable)
             return Refuse("the board is not playable as drawn", [.. unplayable.Refusals]);
 
+        // Every check of the built world (Checks, CheckStation.World), asked once here. A check raises a complaint
+        // first; one its rule's policy makes a refusal stops the export like any gate.
+        var worldChecks = Checks.Run(CheckStation.World, built);
+        if (worldChecks.Refuses) return Refuse("the built world fails a check", [.. worldChecks.Where(f => f.Refuses)]);
+
         TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
         var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
-        return new(null, sketchXml, built, doc, [.. playable.Complaints]);
+        return new(null, sketchXml, built, doc, [.. playable.Complaints, .. worldChecks]);
     }
 
     // ── OB20 — every declared <gamemode> must resolve against PGM's own closed enum ────────────────────────
