@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Pgm.Tests;
@@ -49,21 +50,21 @@ public sealed class PreflightTests
     }
 
     [Test]
-    public async Task RoundTrip_passes_for_a_generated_map()
+    public async Task RoundTrip_raises_nothing_for_a_generated_map()
     {
         var check = Preflight.RoundTrip(Generated(FullIntent()));
-        await Assert.That(check.Status).IsEqualTo("pass");
-        await Assert.That(check.Key).IsEqualTo("round-trip");
+        await Assert.That(check.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task RoundTrip_fails_when_the_codec_rejects_the_document()
+    public async Task RoundTrip_refuses_with_EX7_when_the_codec_rejects_the_document()
     {
         // A rectangle region missing its required bounds_2d — the export codec throws, so the check fails.
         var doc = BaseDoc();
         ((Dict)doc["regions"]!)["bad"] = new Dict { ["id"] = "bad", ["type"] = "rectangle" };
         var check = Preflight.RoundTrip(doc);
-        await Assert.That(check.Status).IsEqualTo("fail");
+        await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RoundTrip);
+        await Assert.That(check.Refuses).IsTrue();
     }
 
     [Test]
@@ -71,12 +72,8 @@ public sealed class PreflightTests
     {
         var intent = FullIntent();
         var check = Preflight.Mirror(Generated(intent), intent);
-        await Assert.That(check.Status).IsEqualTo("pass");
-        // the four classifications the categorizer must read back
-        await Assert.That(check.Detail).Contains("spawn protection");
-        await Assert.That(check.Detail).Contains("wool rooms");
-        await Assert.That(check.Detail).Contains("build areas");
-        await Assert.That(check.Detail).Contains("wool monuments");
+        // the four classifications the categorizer must read back, and does
+        await Assert.That(check.Count).IsEqualTo(0);
     }
 
     [Test]
@@ -90,17 +87,17 @@ public sealed class PreflightTests
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
         };
         var check = Preflight.Mirror(Generated(intent), intent);
-        await Assert.That(check.Status).IsEqualTo("pass");
+        await Assert.That(check.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task Mirror_fails_when_a_declared_classification_is_missing()
+    public async Task Mirror_raises_EX8_when_a_declared_classification_is_missing()
     {
         // The intent declares spawn protection, but the document has no regions → the categorizer can't
         // recover spawn/protection, so the inverse property is violated.
         var intent = FullIntent();
         var check = Preflight.Mirror(BaseDoc(), intent);
-        await Assert.That(check.Status).IsEqualTo("fail");
-        await Assert.That(check.Detail).Contains("spawn protection");
+        await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RegionsReadBack);
+        await Assert.That(check.Single().Message).Contains("spawn protection");
     }
 }

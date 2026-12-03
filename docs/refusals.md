@@ -155,10 +155,10 @@ a rule that changed its name between the two would be two rules.
 | `CT` | CT1, CT4, CT5, CT8, CT9, CT12, CT13, CT14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `DC` | DC1, DC2, DC3 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
 | `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
-| `ED` | ED1, ED2, ED3, ED4 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
+| `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
-| `EX` | EX1, EX2, EX3, EX4, EX5, EX6 | `ExportRules` — The rule ids the export gate owns itself. |
-| `EZ` | EZ1, EZ2, EZ3, EZ4 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
+| `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8 | `ExportRules` — The rule ids the export gate owns itself. |
+| `EZ` | EZ1, EZ2, EZ3, EZ4, EZ5 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
 | `FR` | FR4, FR6, FR8, FR9 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `G` | G2, G5, G8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |

@@ -1,4 +1,8 @@
 
+using PgmStudio.Domain;
+using PgmStudio.Pgm.Editing;
+using PgmStudio.Vocabulary;
+
 namespace PgmStudio.Pgm;
 
 using Dict = Dictionary<string, object?>;
@@ -14,51 +18,43 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class MapValidity
 {
-    /// <summary>One validity finding. <see cref="Severity"/> is <c>"error"</c> (blocks export) or
-    /// <c>"warning"</c>; <see cref="Subject"/> names the offending entity (e.g. the wool colour).</summary>
-    public sealed record Issue(string Kind, string Subject, string Severity, string Message);
-
-    public sealed record Result(bool Valid, IReadOnlyList<Issue> Issues)
-    {
-        public IEnumerable<Issue> Errors => Issues.Where(i => i.Severity == "error");
-    }
-
-    public static Result Check(Dict doc) => Check(doc, null);
+    public static Findings Check(Dict doc) => Check(doc, null);
 
     /// <summary>
     /// Check a document, optionally alongside the <c>&lt;include&gt;</c> ids the map references. The includes
     /// are passed in rather than read from <paramref name="doc"/> because the document tree carries no key for
-    /// them — they live on the parsed <c>MapXml</c>.
+    /// them — they live on the parsed <c>MapXml</c>. A wool with no monument is a refusal (<c>OB34</c>): PGM will
+    /// not load the map.
     /// </summary>
-    public static Result Check(Dict doc, IReadOnlyList<string>? includes)
+    public static Findings Check(Dict doc, IReadOnlyList<string>? includes)
     {
-        var issues = new List<Issue>();
+        var findings = new List<Finding>();
         foreach (var wool in Wools(doc))
         {
             var color = wool.GetValueOrDefault("color") as string
                 ?? wool.GetValueOrDefault("id") as string ?? "wool";
             if (!HasMonument(wool))
-                issues.Add(new Issue("wool_monument", color, "error",
-                    $"Wool '{color}' has no monument — PGM requires a monument per wool (the block where a capturing team places the wool)."));
+                findings.Add(new Finding(ObjectiveRules.WoolCapturers,
+                    $"the {color} wool has no monument, and PGM requires one for each wool: the block where a capturing team places it",
+                    Subjects: [color]));
         }
-        issues.AddRange(UnresolvedIncludes(includes));
-        return new Result(issues.All(i => i.Severity != "error"), issues);
+        findings.AddRange(UnresolvedIncludes(includes));
+        return new Findings(findings);
     }
 
     /// <summary>
-    /// One warning per <c>&lt;include&gt;</c> the map references, because none of them can be resolved: PGM
+    /// One complaint per <c>&lt;include&gt;</c> the map references, because none of them can be resolved: PGM
     /// reads a fragment out of the server's includes directory, which ships with neither the map nor the
     /// corpus. Whatever rules the fragment defines are therefore absent from every analysis run over this
     /// document.
-    /// <para>A warning, never an error, and the category difference matters: an unresolved include is a map
+    /// <para>A complaint, never a refusal, and the category difference matters: an unresolved include is a map
     /// that PGM loads perfectly and this studio reads incompletely. Saying so is the honest report; blocking
     /// the export over it would be the studio refusing a map that works.</para>
     /// </summary>
-    private static IEnumerable<Issue> UnresolvedIncludes(IReadOnlyList<string>? includes) =>
-        (includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Issue(
-            "unresolved_include", id, "warning",
-            $"Include '{id}' is referenced but not resolved — its body lives in the server's includes directory, "
-            + "so any rules it defines are missing from this map as read here."));
+    private static IEnumerable<Finding> UnresolvedIncludes(IReadOnlyList<string>? includes) =>
+        (includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
+            $"the include '{id}' is referenced and not resolved: its body lives in the server's includes directory, "
+            + "so any rules it defines are missing from this map as read here", Severity.Complaint, Subjects: [id]));
 
     // Capturable iff at least one monument resolves to a block — an inline location or a
     // monument_region reference (the two forms PGM's required <monument> accepts).

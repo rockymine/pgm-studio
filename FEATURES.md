@@ -6301,6 +6301,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   summaries) and gated by `RefusalsFamiliesTableTests`, which `PGM_WRITE_DOCS=1` lets rewrite it; `rules.md` is
   `rules-history.md`, frozen history with its tags retired; a rule's argument is its constant's `<remarks>`.
   `docs/refusals.md`. (`RP136`)
+- **Pre-flight answers findings (`RP135`, first half)** — `GET /map/{slug}/preflight` carries `findings[]` in place of
+  pass, fail and skip rows: `EX7` the map file does not read back, `EX8` a region does not read back as set, `EZ5` a
+  placement over the void, `EZ2`, `EX1`, `OB34` and `OB35`. `EX7` and `EX1` are refusals and close the export, the
+  rest are complaints; the log says what each check looked at. `MapValidity` answers `Findings` (`OB34`, and `ED5`
+  for an include it cannot read), and the Review step lists the findings with the shared problem list.
+  `docs/tools/configure.md`. (`RP135`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

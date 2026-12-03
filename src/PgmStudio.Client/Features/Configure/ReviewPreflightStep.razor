@@ -28,13 +28,13 @@
         else
         {
           <div class="section-body">
-            @foreach (var c in Checks)
+            @if (Problems.Count == 0)
             {
-              <div class="step-row">
-                <span class="@DotClass(c.Status)"></span>
-                <span class="step-label">@c.Label</span>
-                <span class="step-detail">@c.Detail</span>
-              </div>
+              <EmptyState>No problems found.</EmptyState>
+            }
+            else
+            {
+              <ProblemList Problems="Problems" Bare OpenFirst />
             }
 
             @* The validated map — one static top-down image (islands · bridges · spawn↔wool connectivity). *@
@@ -111,17 +111,9 @@
               </p>
             }
 
-            @if (Blocked && Failed("traversability") is { } tf)
+            @if (Blocked && Blocking is { } blocking)
             {
-              <div class="panel-warning"><strong>Export blocked.</strong> @tf.Detail</div>
-            }
-            else if (Blocked && Failed("buildability") is { } bf)
-            {
-              <div class="panel-warning"><strong>Something is placed over the void.</strong> @bf.Detail</div>
-            }
-            else if (Blocked && Failed("round-trip") is { } rf)
-            {
-              <div class="panel-warning"><strong>Couldn't write the map file.</strong> @rf.Detail</div>
+              <div class="panel-warning"><strong>Export blocked.</strong> @blocking.Message (@blocking.Rule)</div>
             }
 
             <div class="console-wrap console-wrap--separated">

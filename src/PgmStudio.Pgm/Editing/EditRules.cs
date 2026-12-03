@@ -36,4 +36,11 @@ public static class EditRules
     /// sphere, point or block.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Request, RuleConcern.World)]
     public const string QuarterTurnOfACompound = "ED4";
+
+    /// <summary>The map references an include whose body the studio cannot read, so the rules it defines are
+    /// missing from every read of the map.</summary>
+    /// <remarks>Either state the include's rules in the map document itself, or leave the include and read the
+    /// map knowing those rules are not in it.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.World)]
+    public const string UnresolvedInclude = "ED5";
 }

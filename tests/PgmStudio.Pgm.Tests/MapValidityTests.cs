@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Pgm.Tests;
@@ -22,24 +23,22 @@ public sealed class MapValidityTests
     };
 
     [Test]
-    public async Task A_wool_with_a_monument_is_valid()
+    public async Task A_wool_with_a_monument_raises_nothing()
     {
         var doc = new Dict { ["wools"] = new List<object?> { Wool("red", MonumentAt(10, 1, 10)) } };
         var r = MapValidity.Check(doc);
-        await Assert.That(r.Valid).IsTrue();
-        await Assert.That(r.Issues.Count).IsEqualTo(0);
+        await Assert.That(r.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task A_wool_with_no_monument_is_an_error()
+    public async Task A_wool_with_no_monument_is_refused_by_OB34()
     {
         var doc = new Dict { ["wools"] = new List<object?> { Wool("red") } };
         var r = MapValidity.Check(doc);
-        await Assert.That(r.Valid).IsFalse();
-        await Assert.That(r.Issues.Count).IsEqualTo(1);
-        await Assert.That(r.Issues[0].Kind).IsEqualTo("wool_monument");
-        await Assert.That(r.Issues[0].Subject).IsEqualTo("red");
-        await Assert.That(r.Issues[0].Severity).IsEqualTo("error");
+        await Assert.That(r.Refuses).IsTrue();
+        await Assert.That(r.Count).IsEqualTo(1);
+        await Assert.That(r.Single().Rule).IsEqualTo(ObjectiveRules.WoolCapturers);
+        await Assert.That(r.Single().Subjects!.Single()).IsEqualTo("red");
     }
 
     [Test]
@@ -47,7 +46,7 @@ public sealed class MapValidityTests
     {
         var mon = new Dict { ["team"] = "blue", ["monument_region"] = "red-monument" };
         var doc = new Dict { ["wools"] = new List<object?> { Wool("red", mon) } };
-        await Assert.That(MapValidity.Check(doc).Valid).IsTrue();
+        await Assert.That(MapValidity.Check(doc).Refuses).IsFalse();
     }
 
     [Test]
@@ -55,13 +54,12 @@ public sealed class MapValidityTests
     {
         var doc = new Dict { ["wools"] = new List<object?> { Wool("red"), Wool("blue", MonumentAt(1, 1, 1)), Wool("green") } };
         var r = MapValidity.Check(doc);
-        await Assert.That(r.Valid).IsFalse();
-        await Assert.That(r.Errors.Count()).IsEqualTo(2);
+        await Assert.That(r.Count(finding => finding.Refuses)).IsEqualTo(2);
     }
 
     [Test]
-    public async Task No_wools_is_vacuously_valid()
+    public async Task No_wools_raises_nothing()
     {
-        await Assert.That(MapValidity.Check(new Dict()).Valid).IsTrue();
+        await Assert.That(MapValidity.Check(new Dict()).Count).IsEqualTo(0);
     }
 }

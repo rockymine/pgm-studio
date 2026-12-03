@@ -178,16 +178,8 @@ public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int Max
 public sealed record SlopesDto(Bounds2dDto Bounds, int Every, int Width, int Height, IReadOnlyList<string> Rows,
     int Walked, int Scrambled, int Barrier, IReadOnlyList<CellRunDto> Faces);
 
-/// <summary>One Review pre-flight finding. <c>Status</c> ∈ <c>"pass"</c> | <c>"fail"</c> | <c>"skip"</c>.</summary>
-/// <param name="Key">What the check is, for a caller branching on it.</param>
-/// <param name="Label">The check as an author reads it.</param>
-/// <param name="Status">Its verdict: <c>pass</c>, <c>fail</c> or <c>skip</c>.</param>
-/// <param name="Detail">What it found, with the numbers in it.</param>
-public sealed record PreflightCheckDto(string Key, string Label, string Status, string Detail);
-
-/// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: the generated-map
-/// checks (round-trip · mirror-consistency · buildability · traversability), the validate log, and the
-/// export verdict. <c>ExportReady</c> mirrors what <c>GET /xml</c> enforces (round-trip must not throw and
+/// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: what they found wrong, as
+/// findings, the validate log, and the export verdict. <c>ExportReady</c> mirrors what <c>GET /xml</c> enforces (round-trip must not throw and
 /// the spawn↔wool chain must be connected); mirror + buildability are advisory. Scoped to intent-authored
 /// maps (<c>IntentMap</c> false ⇒ a corpus map with nothing to pre-flight). Carries the traversability
 /// result for the connectivity mini-map.</summary>
@@ -195,13 +187,16 @@ public sealed record PreflightCheckDto(string Key, string Label, string Status, 
 /// has nothing to pre-flight.</param>
 /// <param name="ExportReady">Whether the export would go through — the round trip must not throw and the
 /// spawn↔wool chain must connect. The other two checks are advisory.</param>
-/// <param name="Checks">The four checks, each with its verdict.</param>
+/// <param name="Findings">What the checks found wrong, each a finding with its rule: the map file reading back
+/// (<c>EX7</c>), the regions reading back (<c>EX8</c>), placements over the void (<c>EZ5</c>), build areas short of
+/// their ground (<c>EZ2</c>), places nobody can reach (<c>EX1</c>) and the wools' teams (<c>OB34</c>, <c>OB35</c>).
+/// Empty for a map every check passes.</param>
 /// <param name="Log">What the validate pass wrote, line by line.</param>
 /// <param name="Traversability">The connectivity read, carried so the mini-map draws without a second
 /// call.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
-    IReadOnlyList<PreflightCheckDto> Checks, IReadOnlyList<string> Log,
+    IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<string> Log,
     TraversabilityDto? Traversability);
 
 /// <summary>What one region is <em>for</em>, derived from what points at it rather than declared on it.</summary>

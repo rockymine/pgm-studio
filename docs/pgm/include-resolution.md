@@ -79,6 +79,6 @@ what a player may do where. Analysis that reasons about rules should resolve; an
 about geometry — the islands, the layout generator, the seed corpus — reads what maps declare
 themselves and does not need to.
 
-Every id the corpus references resolves against the reference library, so the unresolved-include warning
-(`MapValidity`) is what it was designed to be: a report that *this* run had no library, not a permanent
+Every id the corpus references resolves against the reference library, so the unresolved-include complaint
+(`ED5`, raised by `MapValidity`) is what it was designed to be: a report that *this* run had no library, not a permanent
 gap.

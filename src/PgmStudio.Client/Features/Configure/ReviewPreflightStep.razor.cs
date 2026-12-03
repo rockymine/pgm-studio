@@ -6,6 +6,8 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components;
 using PgmStudio.Client.Models;
 using PgmStudio.Contracts;
+using PgmStudio.Client.Components;
+using PgmStudio.Vocabulary;
 using Sym = PgmStudio.Geom.Symmetry;
 using PgmStudio.Geom;
 
@@ -44,26 +46,21 @@ public partial class ReviewPreflightStep
         StateHasChanged();
     }
 
-    private IReadOnlyList<PreflightCheckDto> Checks => data?.Checks ?? [];
+    private IReadOnlyList<Finding> Found => data?.Findings ?? [];
+    private List<Problem> Problems => Problem.Of(Found);
     private bool Blocked => data is { IntentMap: true, ExportReady: false };
-    private PreflightCheckDto? Failed(string key) => Checks.FirstOrDefault(c => c.Key == key && c.Status == "fail");
-
-    private static string DotClass(string status) => status switch
-    {
-        "pass" => "step-dot step-dot--done",
-        "fail" => "step-dot step-dot--error",
-        _ => "step-dot",   // skip
-    };
+    // What closes the export is a refusal; every other finding is a complaint the map exports with.
+    private Finding? Blocking => Found.FirstOrDefault(f => f.Severity == Severity.Refusal);
 
     // Colour a console line by content — the log is plain text from the gate; error keywords win over the
     // success ones (so "not connected" reads as an error, not a "connected" success).
     // A check's line takes its check's status; the closing line says whether export is open.
     private string LineClass(string line)
     {
-        var status = Checks.FirstOrDefault(check => line.StartsWith(check.Label + ":", StringComparison.Ordinal))?.Status;
-        if (status == "fail" || line.StartsWith("Export is blocked", StringComparison.Ordinal)) return "console-line console-line--error";
-        if (status == "skip") return "console-line console-line--warning";
-        if (status == "pass" || line.StartsWith("Export is open", StringComparison.Ordinal)) return "console-line console-line--success";
+        var finding = Found.FirstOrDefault(f => line.StartsWith(f.Rule + ":", StringComparison.Ordinal));
+        if (finding is { Severity: Severity.Refusal } || line.StartsWith("Export is blocked", StringComparison.Ordinal)) return "console-line console-line--error";
+        if (finding is not null || line.Contains("can't be checked", StringComparison.Ordinal)) return "console-line console-line--warning";
+        if (line.StartsWith("Export is open", StringComparison.Ordinal)) return "console-line console-line--success";
         return "console-line console-line--info";
     }
 
