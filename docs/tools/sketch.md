@@ -2724,6 +2724,9 @@ between the walls (`WX4`), a wool room whose stated entries reach no wall (`WX6`
 default room around its marker in its place. A pad moved inward to clear the walls (`WX4`) and iron with no
 place for its cube (`WX8`) are complaints, and a spawn room seating fewer monuments than the wools its team
 captures is refused (`WX17`).
+A room is asked once, by its authored image, and a pad moved inward is complained of on that room and on every
+image of it: the message says the move holds for each, and its subjects carry every image's id so the editor marks them
+all.
 
 **And the board's structure is read off the ground the sketch builds** (`SketchBoardCheck`), one block to a
 cell: every column the layout raises, owned by the group that draws it, and every spawn and wool region, owned

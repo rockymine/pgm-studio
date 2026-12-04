@@ -32,7 +32,8 @@ public static class RoomCheck
             var frame = WorldBuilder.ResolvedWool(wool, style, out var refusal);
             if (refusal is not null) findings.Add(Refused(refusal, "wool", wool.Id));
             if (frame is null) continue;
-            if (frame.Pad.Shifted) findings.Add(Shifted("wool", wool.Id));
+            if (frame.Pad.Shifted)
+                findings.Add(Shifted("wool", wool.Id, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id)));
             findings.AddRange(Built("wool", wool.Id, wool.House, frame with { Reflected = wool.Reflected }, 0).Refused);
         }
 
@@ -42,7 +43,9 @@ public static class RoomCheck
             var room = WorldBuilder.ResolvedSpawn(spawn, style, out var refusal);
             if (refusal is not null) findings.Add(Refused(refusal, "spawn", spawn.Id));
             if (room is null) continue;
-            if (room.Frame.Pad.Shifted) findings.Add(Shifted("spawn", spawn.Id));
+            if (room.Frame.Pad.Shifted)
+                findings.Add(Shifted("spawn", spawn.Id,
+                    intent.Spawns.Where(image => SameUnit(image.Stamp, spawn.Stamp)).Select(image => image.Id)));
             foreach (var iron in room.Iron.Where(iron => !iron.Placeable))
                 findings.Add(new Finding(RoomFrameRules.IronFit,
                     $"iron at ({iron.MarkerX}, {iron.MarkerZ}) in the room of spawn '{spawn.Id}' has no place for its "
@@ -100,10 +103,22 @@ public static class RoomCheck
     private static Finding Refused(Finding refusal, string kind, string id) =>
         refusal with { Message = $"the {kind} room of '{id}' {refusal.Message}", Subjects = [id] };
 
-    private static Finding Shifted(string kind, string id) =>
-        new(RoomFrameRules.PadClearance,
-            $"the {kind} room of '{id}' has its pad moved inward to keep 1 block from its walls",
-            Severity.Complaint, Subjects: [id]);
+    /// <summary>Whether two stamps are images of one authored unit. An unstamped piece is its own unit.</summary>
+    private static bool SameUnit(StampId image, StampId authored) =>
+        !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;
+
+    /// <summary>The pad of a room moved inward, on <paramref name="id"/> and on every image of it that
+    /// <paramref name="images"/> names: the images are copies of one room, so the move holds for each.</summary>
+    private static Finding Shifted(string kind, string id, IEnumerable<string> images)
+    {
+        var units = images.Where(image => image.Length > 0).Distinct().ToList();
+        if (!units.Contains(id)) units.Insert(0, id);
+        var others = units.Where(unit => unit != id).ToList();
+        return new(RoomFrameRules.PadClearance,
+            $"the {kind} room of '{id}' has its pad moved inward to keep 1 block from its walls"
+            + (others.Count == 0 ? "" : $", as it is in every image of it ({string.Join(", ", others.Select(other => $"'{other}'"))})"),
+            Severity.Complaint, Subjects: units);
+    }
 }
 
 /// <summary>The interior a room is built with, as <see cref="RoomCheck.Interior"/> answers it: the

@@ -37,6 +37,23 @@ public sealed class RoomCheckTests
     }
 
     [Test]
+    public async Task A_pad_moved_in_a_room_is_complained_of_on_every_image_of_it()
+    {
+        WoolIntent Near(string id, int image) => Wool(id) with
+        {
+            Stamp = new StampId("wool", "wool-lime", image), Spawn = new Pt(35.5, 12, 10.5),
+        };
+        var intent = Clean() with { Wools = [Near("wool-lime", 0), Near("wool-lime-2", 1)] };
+
+        var found = RoomCheck.Check(intent, RoomShells.BuiltIn).Where(finding => finding.Rule == RoomFrameRules.PadClearance).ToList();
+
+        await Assert.That(found.Count).IsEqualTo(1);
+        await Assert.That(found[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(found[0].Subjects!).IsEquivalentTo(new[] { "wool-lime", "wool-lime-2" });
+        await Assert.That(found[0].Message).Contains("every image of it ('wool-lime-2')");
+    }
+
+    [Test]
     public async Task A_house_reaching_off_its_region_is_refused_and_named_by_its_room()
     {
         var off = Clean() with { Spawns = [Spawn() with { House = RoomHouse.Over(new Rect(12, 4, 24, 16)) }] };
