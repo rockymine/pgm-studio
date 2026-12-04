@@ -6311,6 +6311,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   ground there stood under it or over it (`SketchRasterizer.LoftSides`), so a road through a hill cuts the
   hill back to its sides; ground an earlier standing shape claimed is still met at its rim and not moved.
   `docs/tools/sketch.md`.
+- **A side may fall as well as rise** — a side's `rise` range may reach under nought, as `[-3, 4]`: a station
+  that draws a negative rise lays a far point under the line and the side cuts down to it, so one side drops
+  away from a road along one stretch and climbs along the next. `docs/tools/sketch.md`.
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

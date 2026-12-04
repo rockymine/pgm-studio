@@ -201,6 +201,33 @@ public sealed class SketchSidesTests
     }
 
     [Test]
+    public async Task A_side_whose_rise_spans_nought_falls_at_some_stations_and_climbs_at_others()
+    {
+        const int thick = 12;
+        const string board = """
+        {
+          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "layers": [{ "id": "ground", "base_y": 0, "layout": {
+            "shapes": [
+              { "id": "plate", "type": "rectangle", "operation": "add",
+                "min_x": 0, "min_z": 0, "max_x": 90, "max_z": 40, "base_height": 12, "floor": 0 },
+              { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+                "base_height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
+                "sides": { "left": { "setback": [4, 6], "rise": [-3, 4] }, "right": { "setback": [4, 6], "rise": [-3, 4] } } }
+            ],
+            "groups": []
+          } }]
+        }
+        """;
+
+        var moved = Tops(board).Where(column => column.Value != thick).ToList();
+
+        await Assert.That(moved.Count(column => column.Value < thick)).IsGreaterThan(60);
+        await Assert.That(moved.Count(column => column.Value > thick)).IsGreaterThan(60);
+        await Assert.That(moved.All(column => column.Value >= thick - 3 && column.Value <= thick + 4)).IsTrue();
+    }
+
+    [Test]
     public async Task A_shelved_side_has_three_points_across_at_most_and_is_uneven_along_the_line()
     {
         var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);

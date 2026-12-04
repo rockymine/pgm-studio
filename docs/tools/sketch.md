@@ -474,6 +474,19 @@ sheer face where the side ends under it.
            "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
 ```
 
+**A side falls where its drawn rise is under nought.** A `rise` whose least is negative, as `[-3, 4]`, has some
+stations draw a far point under the line and others one over it, so the side drops away from the road along
+one stretch and climbs from it along the next, the far points still held to 0.8 of a course a block between
+neighbours. A falling side cuts the ground it is stated over down to the loft, and never under a column's
+floor.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "causeway", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+ "base_height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
+ "sides": {"left": {"setback": [4, 6], "rise": [-3, 4]},
+           "right": {"setback": [4, 6], "rise": [-3, 4]}}}
+```
+
 The lofted columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
 drawn half through `Symmetry.ApplyCell`. A polyline stating `sides` stands as one stating `height_mode: level`
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
