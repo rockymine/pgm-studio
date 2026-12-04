@@ -9761,6 +9761,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   band as a complaint with its number, never summed into a score; compiled from a seed, the sketch measures
   what its plan does. (`Pgm/Sketch/SketchMeasures`, `Pgm/Evaluate/EvalContext`, `Pgm/Evaluate/BoardWalks`,
   `docs/tools/sketch.md`)
+- **A place states what it is for and how high it stands (`TS239`).** An optional `kind` (`PlaceKinds`: a
+  line's `road`, `crest` or `path`, a box's `room`, a box's or a ring's `flat`, `hall`, `lane` or `stair`) and an
+  optional height — `floor` on a box or a ring, a third coordinate `[x, z, y]` on a point's or every point of a
+  line's points; a wrong word, a kind the shape does not take or a height on the wrong shape is refused `RQ1`.
+  The place panel sets kind and floor. Nothing builds from them on a sketch board. (`Vocabulary/PlaceKinds`,
+  `Contracts/PlacesDtos`, `Api/Services/PlacesCheck`, `docs/tools/sketch.md`)
 - **A place holds one thread, and the list counts what is new (`TS186`).** A picked place's panel shows its
   thread under its fields over one text box, and a second `place` note on it is refused 409 `RQ5`; a place's row
   carries a speech bubble, filled with the count of messages new to the caller or an outline once read. `MapNoteDto.unread`

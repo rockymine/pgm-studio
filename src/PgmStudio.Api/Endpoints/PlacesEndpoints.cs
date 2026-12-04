@@ -34,8 +34,8 @@ public sealed class PlacesGetEndpoint(MapRepository repo, MapArtifactStore artif
 
 /// <summary>PUT /api/map/{slug}/places — replace the map's places, as one change in its history: an admin's, or a
 /// token's carrying the notes permission, the same people the places' threads are with. Refused where a
-/// place has no id or shares one, its shape is not one or carries the wrong number of points, or it holds a play
-/// piece the map has none of (<see cref="PlacesCheck"/>).</summary>
+/// place has no id or shares one, its shape is not one or carries the wrong number of points, its height or its
+/// kind does not fit its shape, or it holds a play piece the map has none of (<see cref="PlacesCheck"/>).</summary>
 public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()

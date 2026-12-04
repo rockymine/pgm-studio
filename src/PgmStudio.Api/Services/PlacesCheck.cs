@@ -9,9 +9,10 @@ namespace PgmStudio.Api.Services;
 
 /// <summary>
 /// What refuses a map's places document: one that does not bind, a place with no id, two places stating one id,
-/// a shape that is not one or that carries the wrong number of points, and a place holding a play piece the map
-/// has none of. A name may be empty and a place may hold nothing; the document stores what an author is still
-/// drawing.
+/// a shape that is not one or that carries the wrong number of points, a height on the wrong shape or on some of a
+/// line's points and not the rest, a kind that is not one or not one the shape takes, and a place holding a play
+/// piece the map has none of. A name may be empty and a place may hold nothing; the document stores what an author
+/// is still drawing.
 /// </summary>
 public static class PlacesCheck
 {
@@ -46,8 +47,36 @@ public static class PlacesCheck
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the {place.Shape} at {field} has {count} points, and a {place.Shape} takes "
                     + (least == most ? $"{least}" : $"{least} or more"), Field: $"{field}.points"));
-            if (place.Points?.Any(point => point is not { Length: 2 }) is true)
-                refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z]", Field: $"{field}.points"));
+            var raised = place.Points?.Count(point => point is { Length: 3 }) ?? 0;
+            if (place.Points?.Any(point => point is not { Length: 2 or 3 } || !point.All(double.IsFinite)) is true)
+                refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z] or [x, z, y]",
+                    Field: $"{field}.points"));
+            else if (raised > 0 && place.Shape is PlaceShapes.Box or PlaceShapes.Ring)
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the {place.Shape} at {field} gives its points a height, and a {place.Shape} states its `floor`",
+                    Field: $"{field}.points"));
+            else if (raised > 0 && raised < count)
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the {place.Shape} at {field} gives {raised} of its {count} points a height, and a {place.Shape} "
+                    + "gives every point one or none", Field: $"{field}.points"));
+
+            if (place.Floor is { } floor && !double.IsFinite(floor))
+                refused.Add(new Finding(RequestRules.Unreadable, $"the `floor` of {field} is not a finite number",
+                    Field: $"{field}.floor"));
+            else if (place.Floor is not null && place.Shape is PlaceShapes.Point or PlaceShapes.Line)
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the {place.Shape} at {field} states a `floor`, and a {place.Shape} carries its height on its points",
+                    Field: $"{field}.floor"));
+
+            if (place.Kind is { } kind && !PlaceKinds.All.Contains(kind))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the `kind` of {field} is '{kind}', not one of {string.Join(", ", PlaceKinds.All)}",
+                    Field: $"{field}.kind"));
+            else if (place.Kind is { } placed && PlaceShapes.All.Contains(place.Shape)
+                     && !PlaceKinds.Shapes(placed).Contains(place.Shape))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the {placed} at {field} is a {place.Shape}, and a {placed} is a "
+                    + string.Join(" or ", PlaceKinds.Shapes(placed)), Field: $"{field}.kind"));
 
             if (place.Holds is { Length: > 0 } held && !pieces.Contains(held))
                 refused.Add(new Finding(RequestRules.NoSuchSubject,

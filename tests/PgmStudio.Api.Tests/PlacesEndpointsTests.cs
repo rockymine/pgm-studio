@@ -84,6 +84,62 @@ public sealed class PlacesEndpointsTests
     }
 
     [Test]
+    public async Task A_kind_and_a_height_come_back_as_they_were_sent_and_a_place_without_them_states_neither()
+    {
+        var (client, slug) = await BoardAsync();
+        const string stated = """
+            {"places":[{"id":"road","name":"Road","shape":"line","kind":"road","points":[[-0.5,-0.5,30],[6,12,30],[14,26,31.5]]},
+                       {"id":"forecourt","name":"Forecourt","shape":"ring","kind":"flat","floor":30,"points":[[-60,22],[-30,18],[-10,24]]},
+                       {"id":"wool-a","name":"Wool room A","shape":"box","kind":"room","floor":50,"points":[[-62,112],[-52,121]]},
+                       {"id":"middle","name":"Middle","shape":"point","points":[[0,30,2]]},
+                       {"id":"track","name":"Hill track","shape":"line","points":[[5,10],[5,40]]}]}
+            """;
+        var put = await PutAsync(client, slug, stated);
+        await Assert.That(put.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await put.Content.ReadAsStringAsync());
+
+        var places = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/places")).GetProperty("places");
+        await Assert.That(places[0].GetProperty("kind").GetString()).IsEqualTo("road");
+        await Assert.That(places[0].GetProperty("points")[2][2].GetDouble()).IsEqualTo(31.5);
+        await Assert.That(places[1].GetProperty("floor").GetDouble()).IsEqualTo(30);
+        await Assert.That(places[2].GetProperty("kind").GetString()).IsEqualTo("room");
+        await Assert.That(places[3].GetProperty("points")[0].GetArrayLength()).IsEqualTo(3);
+        await Assert.That(places[4].TryGetProperty("kind", out _)).IsFalse();
+        await Assert.That(places[4].TryGetProperty("floor", out _)).IsFalse();
+        await Assert.That(places[4].GetProperty("points")[0].GetArrayLength()).IsEqualTo(2);
+
+        var typed = await client.GetFromJsonAsync<PgmStudio.Contracts.PlacesDocument>($"/api/map/{slug}/places");
+        await Assert.That(typed!.Places![1].Floor).IsEqualTo(30);
+        await Assert.That(typed.Places[4].Kind).IsNull();
+        await Assert.That(typed.Places[4].Floor).IsNull();
+    }
+
+    [Test]
+    public async Task A_kind_or_a_height_that_does_not_fit_its_place_is_refused()
+    {
+        var (client, slug) = await BoardAsync();
+        foreach (var (body, field) in new[]
+        {
+            ("""{"places":[{"id":"a","name":"A","shape":"line","kind":"village","points":[[0,0],[4,0]]}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","shape":"ring","kind":"road","points":[[0,0],[4,0],[4,4]]}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","shape":"point","kind":"flat","points":[[0,0]]}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","shape":"line","floor":30,"points":[[0,0],[4,0]]}]}""", "places[0].floor"),
+            ("""{"places":[{"id":"a","name":"A","shape":"box","points":[[0,0,30],[4,4,30]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"line","points":[[0,0,30],[4,0]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0,30,1]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"ring","floor":1e400,"points":[[0,0],[4,0],[4,4]]}]}""", "RQ1"),
+        })
+        {
+            var put = await PutAsync(client, slug, body);
+            var text = await put.Content.ReadAsStringAsync();
+            await Assert.That(put.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(text);
+            await Assert.That(text).Contains(field).Because(body);
+            await Assert.That(text).Contains("RQ1").Because(body);
+        }
+        var read = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/places");
+        await Assert.That(read.EnumerateObject().Any()).IsFalse().Because("a refused write stores nothing");
+    }
+
+    [Test]
     public async Task A_place_holds_one_thread_and_a_note_on_its_ground_is_tagged_with_it()
     {
         var (client, slug) = await BoardAsync();

@@ -126,18 +126,36 @@ not change the world the board builds — and a board loaded again over its own 
 **The map's places are a third artifact, `map_places_json`, and a kept one**: every write is a change in the
 map's history, diffed and restored beside the layout and the intent. A place is a name over its own shape — a
 `point`, a `box` between two corners, a `ring` of three points or more, or a `line` of two or more, in blocks —
-and, at most, the id of the play piece it holds. Places make no terrain and link to nothing else: a shape of the
-layout is redrawn as the ground is worked, so a place states its own geometry rather than naming one. What an
-author or an agent has to say about a place is the thread of a note on it. `area` is the ground the board is
-meant to fill, `[minX, minZ, maxX, maxZ]`, for an agent drawing a board that does not exist yet; a person's
-board is the size of what is drawn. `verdict` is where the places stand with the author — `proposed`, `changes`
-or `approved`, absent being `proposed` — and an agent builds on places the author approved; nothing the studio
-stores is refused for it.
+and, at most, the id of the play piece it holds. A place links to nothing else: a shape of the layout is redrawn
+as the ground is worked, so a place states its own geometry rather than naming one. What an author or an agent
+has to say about a place is the thread of a note on it. `area` is the ground the board is meant to fill,
+`[minX, minZ, maxX, maxZ]`, for an agent drawing a board that does not exist yet; a person's board is the size of
+what is drawn. `verdict` is where the places stand with the author — `proposed`, `changes` or `approved`, absent
+being `proposed` — and an agent builds on places the author approved; nothing the studio stores is refused for it.
+
+**A place may state what it is for, as a `kind`.** The kinds are the inputs of a stepwise board's ground, and each
+is drawn as the shape the step reading it takes: `road`, `crest` and `path` (a painted path, laid onto the
+surface and never cut) are lines; `room` is a box; `flat`, `hall`, `lane` and `stair` are a box or a ring. A point
+takes no kind: what a point marks is the play piece it holds. A place stating no kind is a mark and nothing more.
+
+**A place may state its height, and where it states it depends on its shape.** A box or a ring states one number,
+`floor`: the height it stands at in blocks, a flat's level or a room's or a space's floor block. A point and a
+line carry theirs on their points instead, as a third coordinate, `[x, z, y]`, because a road climbs knot by knot:
+every point of a line carries one, or none does. Nothing else about a place's ground goes in the document — loft
+frames, a space's headroom and cover, its openings and the tuning are a step's parameters, kept by the board
+script under the place's id.
+
+**On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
+and never the places. The stepwise ground stage (`WE189`, not built) is what will read an approved place's kind
+and height and build intended ground from it.
 
 ```json PUT /api/map/{slug}/places
 {"places": [
   {"id": "abbey-hill", "name": "Abbey Hill", "shape": "ring", "points": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]},
-  {"id": "hill-track", "name": "Hill track", "shape": "line", "points": [[0, -112], [-24, -94], [-40, -80]]}
+  {"id": "hill-track", "name": "Hill track", "shape": "line", "points": [[0, -112], [-24, -94], [-40, -80]]},
+  {"id": "main-road", "name": "Main road", "shape": "line", "kind": "road", "points": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]]},
+  {"id": "forecourt", "name": "Forecourt", "shape": "ring", "kind": "flat", "floor": 30, "points": [[-60, 22], [-30, 18], [-10, 24], [-4, 36]]},
+  {"id": "middle", "name": "Middle", "shape": "point", "points": [[0, 30, 2]]}
 ]}
 ```
 
@@ -989,8 +1007,8 @@ places for them.
 **Places draws the places over whatever the board holds**, top-down, with the notes step's marks — a point, a box,
 a lasso — and a polygon and a polyline beside them; each draws a place rather than ground. A drawn place is
 stored at once under the next free `place-{n}`, named *Place n*, and picked. The column lists the places, a click
-on one on the canvas or in the list picks it, and its panel names it, sets the play piece it holds and deletes
-it; every change stores the whole document through `PUT /map/{slug}/places`, so each is a change in the map's
+on one on the canvas or in the list picks it, and its panel names it, sets the play piece it holds, its kind
+from those its shape takes and, for a box or a ring, its floor, and deletes it; every change stores the whole document through `PUT /map/{slug}/places`, so each is a change in the map's
 history. Above the list, **Verdict** says where the places stand with the author.
 
 **A place holds one thread, and the list says which places have one.** A thread is about its place and nothing
@@ -2785,7 +2803,7 @@ Every endpoint is rooted at `/api`; a read is open to anyone and a write needs s
 | `PUT /map/{slug}/intent/pieces/{id}/line` | `{points: [[x, z], …], alone?}` — a wall's corners in order, two or more, on block corners | `{}` — the wall run through them, and every image of its unit through them carried by the symmetry step | **400 `RQ1`** fewer than two corners, a corner that is not `[x, z]`, two corners in a row on one point, a piece that is not a wall · **404 `RQ4`** the id names no piece · 409 · 422 |
 | `DELETE /map/{slug}/intent/pieces/{id}` | `?alone=true` to keep the other images | `{}` — the piece and every image of its unit taken out of the intent | **400 `RQ1`** a room's point, which goes with its room · **404 `RQ4`** the id names no piece · 409 · 422 |
 | `GET /map/{slug}/places` | — | the places as stored, or `{}`; the `ETag` is the revision to state on the next write | 404 |
-| `PUT /map/{slug}/places` | `{places: [{id, name, shape, points, holds?}], area?, verdict?}`; `?note=` kept on the change | `{}` — stored verbatim as one change in the map's history | **400 `RQ1`** a place with no id, a shape that is not `point`, `box`, `ring` or `line` or carries the wrong number of points, a point that is not `[x, z]`, an `area` whose max is not past its min, a `verdict` that is not `proposed`, `changes` or `approved` · **400 `RQ5`** two places stating one id · **400 `RQ4`** a place holding a play piece the map has none of · **403 `RQ8`** a caller who is neither an admin nor a token carrying the notes permission · **409 `RQ13`** a stale `If-Match` · 404 |
+| `PUT /map/{slug}/places` | `{places: [{id, name, shape, points, holds?, kind?, floor?}], area?, verdict?}`; `?note=` kept on the change | `{}` — stored verbatim as one change in the map's history | **400 `RQ1`** a place with no id, a shape that is not `point`, `box`, `ring` or `line` or carries the wrong number of points, a point that is not `[x, z]` or `[x, z, y]` in finite numbers, a height on a box's or a ring's points, a `floor` on a point or a line or not a finite number, a line giving some of its points a height and not the rest, a `kind` that is not one of `road`, `crest`, `path`, `flat`, `room`, `hall`, `lane` or `stair` or not one the place's shape takes, an `area` whose max is not past its min, a `verdict` that is not `proposed`, `changes` or `approved` · **400 `RQ5`** two places stating one id · **400 `RQ4`** a place holding a play piece the map has none of · **403 `RQ8`** a caller who is neither an admin nor a token carrying the notes permission · **409 `RQ13`** a stale `If-Match` · 404 |
 | `PUT /map/{slug}/sketch` | the layout | `{}` — a **verbatim replace**, which is what makes a deletion stick, but for the rooms: a room shape is stored as its `rooms` record and its rectangle is dropped; `warnings` rides beside it where the document names something it does not have (`SK3`/`SK4`/`SK5`) or carries a field the reader has nowhere to keep (`RQ3`). **The board's own geometry never refuses this write**: a drawing in progress is stored whatever it says, and every finding it raises rides back on `warnings`, `SK13` included. The `ETag` is the revision it landed at | 400 non-JSON, or 400 `{findings}` on a bound room style the house-style gate refuses · **409 `RQ5`** an `If-Match` naming a revision the layout is no longer at · 404 |
 | `POST /map/{slug}/sketch/finish` | — | `{slug, configureUrl}` — rasterizes to world geometry, moves the map to `stage=configure`. It runs the document gate over the stored layout, so the stage that declares the drawing done is also the last one to say what will not be built | 422 `SK6` nothing stored · 422 `SK7` nothing drawn · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 404 |
 | `DELETE /map/{slug}/discard-if-empty` | — | `{discarded}` — drops a draft still at its default name, credited to nobody but its originator, with nothing drawn | — |

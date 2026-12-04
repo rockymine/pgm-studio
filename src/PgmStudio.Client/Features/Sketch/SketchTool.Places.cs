@@ -135,13 +135,20 @@ public partial class SketchTool
     }
 }
 
-/// <summary>How a place is shown: the glyph for its shape, and its one thread.</summary>
+/// <summary>How a place is shown: the glyph for its shape, the name of its kind, and its one thread.</summary>
 public static class SketchPlaces
 {
     /// <summary>The thread pinned to <paramref name="placeId"/>, or null where it has none yet.</summary>
     public static MapNoteDto? Thread(IEnumerable<MapNoteDto> notes, string? placeId) =>
         placeId is null ? null
         : notes.FirstOrDefault(note => note.Anchor.Kind == NoteAnchors.Place && note.Anchor.Place == placeId);
+
+    /// <summary>What the screen calls a place's kind.</summary>
+    public static string KindLabel(string kind) => kind switch
+    {
+        PlaceKinds.Path => "Painted path",
+        _ => char.ToUpperInvariant(kind[0]) + kind[1..],
+    };
 
     public static string Icon(string shape) => shape switch
     {

@@ -1,6 +1,7 @@
 @namespace PgmStudio.Client.Features.Sketch
 
-@* The picked place: its name, the play piece it holds, and its notes under them, filling the panel. *@
+@* The picked place: its name, the play piece it holds, what it is for and the floor of a box or a ring, and its
+   notes under them, filling the panel. *@
 
 <Inspector Class="workspace-inspector--place">
   <DetailHeader Icon="@SketchPlaces.Icon(Place.Shape)" Label="Place" />
@@ -14,6 +15,18 @@
       <Field Label="Holds" Half>
         <Select Slim="false" Options="Pieces" Placeholder="Nothing" Value="@(Place.Holds ?? "")" ValueChanged="Held" />
       </Field>
+      @if (Kinds.Count > 0)
+      {
+        <Field Label="Kind" Half>
+          <Select Slim="false" Options="Kinds" Placeholder="A mark" Value="@(Place.Kind ?? "")" ValueChanged="Kinded" />
+        </Field>
+      }
+      @if (Place.Shape is PlaceShapes.Box or PlaceShapes.Ring)
+      {
+        <Field Label="Floor" Half>
+          <NumberField Value="Place.Floor" ValueChanged="Floored" OnCleared="Unfloored" placeholder="No floor" />
+        </Field>
+      }
     </div>
     @if (!string.IsNullOrEmpty(Note))
     {
@@ -41,6 +54,16 @@
 
     private Task Renamed(ChangeEventArgs change) =>
         OnChange.InvokeAsync(Place with { Name = change.Value?.ToString()?.Trim() ?? "" });
+
+    private IReadOnlyList<SelectOption> Kinds =>
+        Select.Words(PlaceKinds.All.Where(kind => PlaceKinds.Shapes(kind).Contains(Place.Shape)), SketchPlaces.KindLabel);
+
+    private Task Kinded(string kind) =>
+        OnChange.InvokeAsync(Place with { Kind = string.IsNullOrEmpty(kind) ? null : kind });
+
+    private Task Floored(double floor) => OnChange.InvokeAsync(Place with { Floor = floor });
+
+    private Task Unfloored() => OnChange.InvokeAsync(Place with { Floor = null });
 
     private Task Held(string held) =>
         OnChange.InvokeAsync(Place with { Holds = string.IsNullOrEmpty(held) ? null : held });

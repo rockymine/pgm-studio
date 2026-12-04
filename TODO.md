@@ -57,8 +57,6 @@ step 5 lands**. The bugs below wait behind it.
   ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
 
 ## Step 5. The stepwise ground in C#
-- [ ] **TS239 — Places gain a kind and a height**, both optional, and nothing else; `docs/tools/sketch.md`'s "places
-  make no terrain" is amended for stepwise boards. `docs/tools/sketch.md`.
 - [ ] **WE189 — The stepwise ground stage.** Road, flats, first-pass lofts, crests, mesh, caves, underground
   spaces, rocks and water, read from places and fanned through `Symmetry`, as a second ground source for
   `BuildOn`. Broken into entries before it starts. `docs/world-export/sketch-world-export.md`.
