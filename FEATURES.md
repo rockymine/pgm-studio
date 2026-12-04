@@ -6268,6 +6268,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `BuildGround.OfSteps` lays the last ground step with every block kept, its buried runs on the layer of the
   `GroundSpace` they floor, one history entry per ground step, and `MapExportComposer.ComposeBuilt` is the export
   leg over a world built from any ground. `docs/world-export/stepwise-ground.md`. (`WE198`)
+- **The geometry the stepwise ground's flats and mesh stand on (`WE199`, `WE201`)** — in `Geom/Algorithms`:
+  `Loft.Blocks`, Arceon's loft through frames of clicks over a natural cubic `BezierSpline`, answering the block
+  under every sample; `Morphology` (dilate, erode, close, open, fill holes, cross element, the outside unset);
+  `DistanceTransform.Nearest`, the nearest source cell with scipy's tie order; `Delaunay.Triangulate`
+  (Bowyer–Watson) with `Triangulation.Raster` reading heights over any triangulation, the nearest point's
+  outside the hull; and `Gaussian.Blur`, cut at 4σ and mirrored at the edge. Each matches pgmvox's reading on
+  the same inputs. `docs/world-export/stepwise-ground.md`. (`WE199`, `WE201`)
 - **The build records which stage wrote which courses (`WE183`)** — `WorldProvenance.Steps` lists every stage of
   `BuildOn` in order with, per column, the lowest and the highest course it set a block at, noted by
   `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The

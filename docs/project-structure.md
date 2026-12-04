@@ -108,7 +108,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,612 | flat |
 | `Export` | 33 | 6,563 | flat |
-| `Geom` | 72 | 8,731 | `Algorithms/` 23 · `Relief/` 14 · `Render/` 7 · 28 at root |
+| `Geom` | 77 | 9,200 | `Algorithms/` 28 · `Relief/` 14 · `Render/` 7 · 28 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 98 | 7,374 | `Migrations/` 97 · 1 at root |
 | `Minecraft` | 124 | 25,869 | `Render/` 23 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
