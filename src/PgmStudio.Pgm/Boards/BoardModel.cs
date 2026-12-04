@@ -118,7 +118,7 @@ public sealed class BoardModel
             if (!ids.Add(piece.Id)) throw new PgmStudio.Domain.DocumentFault($"pieces[{i}].id", $"is '{piece.Id}', the same as another piece's");
         }
 
-        foreach (var (field, markers) in new (string, IReadOnlyList<IPlanMarker?>)[]
+        foreach (var (field, markers) in new (string, IReadOnlyList<IBoardMarker?>)[]
                  {
                      ("placements.spawns", Placements.Spawns), ("placements.wools", Placements.Wools),
                      ("placements.iron", Placements.Iron), ("placements.destroyables", Placements.Destroyables),
@@ -363,7 +363,7 @@ public sealed class BoardBox
 /// (<see cref="DestroyableMarker"/>/<see cref="CoreMarker"/>) — the one exception to "the piece it
 /// stands on", since those two need not stand on a piece at all.</para>
 /// </summary>
-public interface IPlanMarker
+public interface IBoardMarker
 {
     string Id { get; set; }
     string Piece { get; }
@@ -403,7 +403,7 @@ public sealed class BoardPlacements
 
     /// <summary>Every marker with the word for its kind — the order ids are minted in, and the one place a
     /// pass over "all the markers" is written.</summary>
-    public IEnumerable<(string Kind, IPlanMarker Marker)> All()
+    public IEnumerable<(string Kind, IBoardMarker Marker)> All()
     {
         foreach (var spawn in Spawns) yield return ("spawn", spawn);
         foreach (var wool in Wools) yield return ("wool", wool);
@@ -418,7 +418,7 @@ public sealed class BoardPlacements
 /// orbit image. The offset
 /// is in blocks on a half-block lattice (0.5 steps) so a marker can sit at a block centre; whole
 /// integers (the common case) round-trip verbatim.</summary>
-public sealed class SpawnMarker : IPlanMarker
+public sealed class SpawnMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -450,7 +450,7 @@ public sealed class SpawnMarker : IPlanMarker
 
 /// <summary>A wool on <see cref="Piece"/> at piece-relative block offset <see cref="At"/>. <see cref="Color"/> is optional;
 /// empty = auto (the team's first wool takes the team colour, later wools take distinct dyes).</summary>
-public sealed class WoolMarker : IPlanMarker
+public sealed class WoolMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -476,7 +476,7 @@ public sealed class WoolMarker : IPlanMarker
 }
 
 /// <summary>An iron (resource) marker on <see cref="Piece"/> at piece-relative block offset <see cref="At"/>.</summary>
-public sealed class IronMarker : IPlanMarker
+public sealed class IronMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -506,7 +506,7 @@ public sealed class IronMarker : IPlanMarker
 /// corpus's own centre of mass — a bare <c>{ piece, at }</c> or <c>{ at }</c> is a valid, typical
 /// destroyable.</para>
 /// </summary>
-public sealed class DestroyableMarker : IPlanMarker
+public sealed class DestroyableMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -549,7 +549,7 @@ public sealed class DestroyableMarker : IPlanMarker
 /// players must dig — <c>max(0, leak − float)</c>. Setting one without the other says nothing, so authoring
 /// either requires both.</para>
 /// </summary>
-public sealed class CoreMarker : IPlanMarker
+public sealed class CoreMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>

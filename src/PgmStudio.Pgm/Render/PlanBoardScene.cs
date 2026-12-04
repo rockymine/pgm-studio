@@ -82,7 +82,7 @@ internal static class PlanBoardScene
     }
 
     private static void FanMarker(List<MarkerFan> markers, IReadOnlyDictionary<string, CellRect> pieceRect,
-        IPlanMarker marker, string[] axes, int order, int cell, string kind, string? color)
+        IBoardMarker marker, string[] axes, int order, int cell, string kind, string? color)
     {
         var at = marker.At;
         if (at.Length < 2) return;

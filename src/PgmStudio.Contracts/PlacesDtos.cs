@@ -14,7 +14,7 @@ namespace PgmStudio.Contracts;
 public sealed record PlacesDocument(
     List<Place>? Places = null,
     double[]? Area = null,
-    [property: WordSet(typeof(PlanVerdicts))]
+    [property: WordSet(typeof(PlaceVerdicts))]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Verdict = null);
 
 /// <summary>One place: a name, the shape it is drawn as, the play piece it holds, and what it is for.</summary>
