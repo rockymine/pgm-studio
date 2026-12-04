@@ -6275,6 +6275,17 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (Bowyer–Watson) with `Triangulation.Raster` reading heights over any triangulation, the nearest point's
   outside the hull; and `Gaussian.Blur`, cut at 4σ and mirrored at the edge. Each matches pgmvox's reading on
   the same inputs. `docs/world-export/stepwise-ground.md`. (`WE199`, `WE201`)
+- **The stepwise ground's frame runs in C#, and the road is its first step (`WE195`)** — one `StepwiseGround`
+  (`Domain`) for a ground run in the studio and one read off a hand-over: a `StepwiseBoard` (symmetry, centre, the
+  drawn part as a `BlockRect`, the courses, the studio's own `Place`s, which moved to `Vocabulary`), the drawn
+  part's `StepBlocks` per step and a `GroundRecord` of `StepEntry`s (what each read, the runs it placed, the runs it
+  cut named by their owner). `StepwiseGround.Run(board, steps, stopAfter)` (`Pgm/Stepwise`) runs `GroundStep`s over a
+  `GroundVolume` holding one owner per block, every read and `StepWriter` write folded through `Symmetry.Cell`;
+  `Floor.Rectangle(top)` and `Road.Lay(placeId, RoadParameters)` — a natural-spline ribbon 4 wide and 2 thick,
+  bedded, a road from the centre run on through it, a branch snapped to the road it leaves.
+  `BuildGround.OfSteps` fans the drawn part over the whole board. On pgmvox's `feat-roads.json` after its road
+  step: 958 path columns on both sides, 0 differing in column or course, `MirrorReport` 0 unpaired.
+  `docs/world-export/stepwise-ground.md`. (`WE195`)
 - **The build records which stage wrote which courses (`WE183`)** — `WorldProvenance.Steps` lists every stage of
   `BuildOn` in order with, per column, the lowest and the highest course it set a block at, noted by
   `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The

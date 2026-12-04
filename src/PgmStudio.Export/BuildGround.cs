@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
@@ -32,28 +33,30 @@ public sealed record BuildGround(
     }
 
     /// <summary>The ground a stepwise process made, as its last ground step left it
-    /// (<see cref="StepwiseGround.Laid"/>): every block kept as it was handed over, bedrock and unbreakable courses
-    /// included. A cell's solid runs are its columns: the highest is on the <see cref="SketchLayer.GroundId"/>
-    /// layer, and each run under it — a lane's floor under its roof, a room's floor — on the layer of the
-    /// <paramref name="spaces"/> box its top course lies in, else on <c>under 1</c>, <c>under 2</c>, … counted
-    /// down from the surface. <see cref="History"/> holds one entry per ground step with the courses it changed
-    /// against the ground step before it.</summary>
+    /// (<see cref="StepwiseGround.Laid"/>), over the whole board: the drawn part and every image of it under the
+    /// board's symmetry, each block kept as the step left it, bedrock and unbreakable courses included. A cell's
+    /// solid runs are its columns: the highest is on the <see cref="SketchLayer.GroundId"/> layer, and each run under
+    /// it — a lane's floor under its roof, a room's floor — on the layer of the <paramref name="spaces"/> box its top
+    /// course lies in, else on <c>under 1</c>, <c>under 2</c>, … counted down from the surface.
+    /// <see cref="History"/> holds one entry per ground step with the courses it changed against the ground step
+    /// before it, the first against air.</summary>
     public static BuildGround OfSteps(StepwiseGround steps, IReadOnlyList<GroundSpace>? spaces = null)
     {
         var laid = steps.Laid;
         var world = steps.World(laid);
+        var bottom = steps.Board.Bottom;
+        var top = Math.Min(VoxelWorld.MaxHeight, bottom + steps.Board.Height);
+        var cells = steps.Cells().Select(cell => (cell.X, cell.Z, Column: steps.ColumnAt(cell.X, cell.Z)!.Value)).ToList();
         var columns = new List<ColumnSegment>();
-        var bottom = steps.Origin.Y;
-        var top = Math.Min(VoxelWorld.MaxHeight, steps.Origin.Y + steps.Size.Y);
-        foreach (var (x, z) in steps.Cells())
+        foreach (var (x, z, column) in cells)
         {
             var depth = 0;
             var y = top - 1;
             while (y >= bottom)
             {
-                if (steps.BlockAt(laid, x, y, z).Id == 0) { y--; continue; }
+                if (steps.BlockAt(laid, column, y).Id == 0) { y--; continue; }
                 var runTop = y + 1;
-                while (y >= bottom && steps.BlockAt(laid, x, y, z).Id != 0) y--;
+                while (y >= bottom && steps.BlockAt(laid, column, y).Id != 0) y--;
                 var layer = spaces?.FirstOrDefault(space => space.Holds(x, runTop - 1, z)).Layer
                             ?? (depth == 0 ? SketchLayer.GroundId : $"under {depth}");
                 columns.Add(new ColumnSegment(x, z, y + 1, runTop, layer));
@@ -62,15 +65,15 @@ public sealed record BuildGround(
         }
 
         var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
-        GroundStep? before = null;
+        StepBlocks? before = null;
         foreach (var step in steps.GroundSteps)
         {
             var changed = new Dictionary<(int X, int Z), (int Floor, int Top)>();
-            foreach (var (x, z) in steps.Cells())
+            foreach (var (x, z, column) in cells)
                 for (var y = bottom; y < top; y++)
                 {
-                    var now = steps.BlockAt(step, x, y, z);
-                    var was = before is null ? (0, 0) : steps.BlockAt(before, x, y, z);
+                    var now = steps.BlockAt(step, column, y);
+                    var was = before is null ? (0, 0) : steps.BlockAt(before, column, y);
                     if (now == was) continue;
                     changed[(x, z)] = changed.TryGetValue((x, z), out var span) ? (Math.Min(span.Floor, y), Math.Max(span.Top, y)) : (y, y);
                 }

@@ -16,5 +16,11 @@ public readonly record struct Vec3(double X, double Y, double Z)
 
     /// <summary>The same direction at unit length; a zero vector answers straight up, so a caller that has lost
     /// its heading grows upward rather than collapsing to a point.</summary>
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append($"X = {X}, Y = {Y}, Z = {Z}");
+        return true;
+    }
+
     public Vec3 Normalized => Length is var len && len > 1e-9 ? this * (1 / len) : new Vec3(0, 1, 0);
 }

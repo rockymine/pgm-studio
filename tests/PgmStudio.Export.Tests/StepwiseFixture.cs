@@ -1,5 +1,5 @@
+using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Export.Tests;
 
@@ -44,11 +44,12 @@ internal static class StepwiseFixture
             for (var y = 5; y <= 7; y++) Set(boxed, 4, y, z, Air);
         Set(boxed, 8, 0, 8, Unbreakable);
 
-        return new StepwiseGround("boxed", null, 0, 0, origin, size,
-            [(0, 0), (1, 0), (7, 0), (36, 0), (35, 14)],
-            [new GroundStep("1 the plate", GroundStep.Ground, plate),
-             new GroundStep("2 a mark", GroundStep.Marks, marked),
-             new GroundStep("3 the box", GroundStep.Ground, boxed)]);
+        var board = new StepwiseBoard("boxed", null, 0, 0, new BlockRect(origin.Item1, origin.Item3,
+            origin.Item1 + size.Item1, origin.Item3 + size.Item3), origin.Item2, size.Item2, []);
+        return new StepwiseGround(board, [(0, 0), (1, 0), (7, 0), (36, 0), (35, 14)],
+            [new StepBlocks("1 the plate", StepBlocks.Ground, plate),
+             new StepBlocks("2 a mark", StepBlocks.Marks, marked),
+             new StepBlocks("3 the box", StepBlocks.Ground, boxed)]);
 
         void Set(byte[] blocks, int x, int y, int z, int index) =>
             blocks[((x - origin.Item1) * size.Item3 + (z - origin.Item3)) * size.Item2 + y] = (byte)index;

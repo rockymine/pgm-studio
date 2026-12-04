@@ -146,8 +146,9 @@ frames, a space's headroom and cover, its openings and the tuning are a step's p
 script under the place's id.
 
 **On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
-and never the places. The stepwise ground stage (`WE195`, not built) is what will read an approved place's kind
-and height and build intended ground from it. What a place does reach is the paint: a paint rule held to a
+and never the places. The stepwise ground reads a place's kind and height and builds ground from it
+(`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
+kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
 its verdict.
 
