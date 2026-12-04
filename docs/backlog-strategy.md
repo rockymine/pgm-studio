@@ -489,8 +489,8 @@ question by the same name"*, applied, and the readings that ground was settled f
 Of the causes this section named earlier, the client reading its own schema closed with `C51` (`FEATURES.md`) and
 the compiler's lost identity is answered by `PL17`'s warning, so neither stands as a programme. What is left whole, after the walk, is **the layer
 word** (`B264`, `WE28`, `TS64` — a layer is first-class in the export and an afterthought everywhere
-else), and the pgmvox port (`TODO.md`) takes it over. The port's modifier list gives every terrain operation an id of its own, so all three retire when its
-Phase 2 lands rather than being built (`docs/pgmvox-port.md`). The two shop entries that remain (`PG15`, `PG16`) are independent
+else), and the sketch's modifier stack answers it: every terrain operation has an id of its own, so all three retired
+unbuilt with `M0086` (`docs/pgmvox-port.md`). The two shop entries that remain (`PG15`, `PG16`) are independent
 extensions of a landed slice rather than one cause, and are therefore roadmap rather than programme.
 
 **The rule over Phases 1 and 2.** A programme pulled up from `BACKLOG.md` is worked to its end before

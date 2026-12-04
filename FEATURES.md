@@ -6313,6 +6313,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   blocks do not pay for, each wool keeping its reading. `BuildZoneGap`, `DeadGround`, `GoalEdits` and `WoolTeams`
   return `Findings`. The report's headline is three measurements with no verdict, so it has nothing to fold.
   `docs/tools/configure.md`. (`RP135`)
+- **The one-system programme, written down (`RP138`)** — `docs/pgmvox-port.md` states it as settled: every rule,
+  game piece and ground step is C# here and pgmvox's copies are deleted (the copies named beside their studio
+  owners); the build's seam after the ground; a step moves with one uncommitted acceptance reading and no parity
+  test, a new idea starting in a board's C# script; a walked fault is a complaint first, promoted per rule through
+  `RulePolicy`; the record and the claims, and the overlap table by kind; the fixed port list; the migration's
+  seven steps with what has landed; pgmvox archived at the end, only the HTTP clients kept; decisions D24–D37
+  beside D1–D23. `docs/pgmvox-port.md`. (`RP138`)
 - **A narrow seam is the way into a room, so it carries a door and an entrance line (`WE128`).**
   `ContactGraph.IsLandInterface` answers `Land` **or** `Narrow` and the `WoolRoom` flag on a segment is
   raised through it, but the entrance-redstone loop and `WoolEntrySegments` in `PlanCompiler` each tested

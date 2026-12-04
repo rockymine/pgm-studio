@@ -1,477 +1,332 @@
-# Bringing pgmvox into the studio
+# One system: bringing pgmvox into the studio
 
-**This is the programme that moves pgmvox's capabilities into the studio, one at a time, until an agent driving
-pgmstudio.de builds boards of the quality pgmvox builds.** pgmvox is the Python library for freeform boards in
-`pgm-studio-mapgen` (`freeform/lib/pgmvox`, 0.30.0 on 15 October 2026). It stays where it is, as the laboratory:
-an operation is tried there on real boards, and moves here once it has earned its place. This document says what
-moves, in which order, into which part of the studio, how a move is proven, and which decisions are the author's.
-It expires when the last phase drains.
+**Every rule, game piece and ground step a map depends on is C# in this repository, and this document is the
+programme that makes it so.** pgmvox is the Python prototyping library in `pgm-studio-mapgen`
+(`freeform/lib/pgmvox`). It holds a second, mostly untested copy of seven of the studio's concepts, so a fault
+fixed in one comes back from the other; the roof stairs were fixed once in the studio and came back from pgmvox's
+copy.
 
-The evidence behind it lives in `pgm-studio-mapgen/analysis/freeform-vs-studio/`, and four of its pages were
-published: the report (*The Freeform Leap*), the *Studio 2.0 Fahrplan*, the *Recipe Inspector* and the *Grammar
-Swatch Book*. Where this document and those disagree, this one is later and wins.
+**The programme has one seam and one end state.** The seam splits the studio's build after the ground stage, so
+the ground can come from more than one source while everything after it stays one code path. The end state has
+the stepwise ground pgmvox proved written in C# as a second ground source, boards written as C# scripts, and
+nothing canonical left in Python.
 
-## The goal, and how it is measured
+The design and every decision behind it are `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/ARCHITECTURE.html`,
+settled by the author on 3 December 2026. The faults it answers are the author's walk of seven pgmvox maps,
+`maps-feedback.md` beside it, sorted into themes in `FEEDBACK-PLAN.md`. Where this document and those disagree on
+the programme, the architecture page wins; where they disagree on what the studio does now, the code wins. The
+order of work is `TODO.md`'s, which carries the open steps as tasks, and the document expires when the last of
+them drains.
 
-**The goal is a board built through the deployed studio that the author cannot tell apart, by quality, from one
-built with pgmvox.** Not the same board — the same ceiling. A person in the browser keeps what the studio gives
-today: every level stored, rendered, editable, diffable and handed back to the next agent run.
+## One system, one language
 
-**The test is the experiment of 10 October, run again at pgmvox's depth.** That experiment held the model, the
-brief, the lessons and twenty minutes equal, and the two tools made boards of comparable quality
-(`experiment/RESULTS.md`). The gap Riftwater showed came from the open substrate *and* from what was spent on
-it: Opus, hours per board, the author's review rounds and bespoke code. So the measure is the expensive run: a
-brief built twice at that depth, once on pgmstudio.de and once with pgmvox, and judged by the author.
+**pgmvox is called pgmvox, and its copies of studio concepts are deleted, not kept in step.** Several things in
+`pgm-studio-mapgen/freeform/lib` share a loose name, so this document names each by its path.
 
-**A second measure is the playtest's thirty faults.** Of the faults the author found on 10 October, the studio
-would have caught nine, partly caught four, and not caught or could not have built seventeen
-(`playtest-feedback-2026-10-10.md`). They are a measure, not a work list: **no phase of this programme adds a
-playtest check.** Each check is a rule to maintain and a refusal to explain, and the author's review catches
-these faults. A check found to be needed later is filed and built on its own, outside the programme.
-
-**Four things made the freeform boards good, and the port has to bring all four.** Operations are only the first.
-
-| | What it is | Where it lands here |
+| Name | Path | What it is |
 |---|---|---|
-| Vocabulary | anything can be built; a missing thing costs 5–60 lines, not a schema change | the ground document, its shapes, modifiers and placements (Phases 2–7), and the made thing as the escape hatch (Phase 8) |
-| The plan of places | places with a reason and a way in, numbers against targets, reviewed before a block is placed | the sketch as the one document, its places layer and its review sheet (Phase 1) |
-| Looking up close | one picture per place, and sections through it | framed renders (Phase 0) and reads after any step (Phase 2) |
-| Accumulation | every board's "what I wanted, how hard" table grew the library | the port protocol below, and the made-thing rule (Phase 8) |
+| pgmvox | `freeform/lib/pgmvox` | the Python library: world, ground, surface, scenery, buildings, play pieces, reads; also seven C# scripts in `data/` that call the studio (about 22,700 lines in 91 files) |
+| freeform boards | `freeform/lib/boards/*` | one folder per map, each a `gen.py` built by `pgmvox/run.py`, which also writes a `map.xml` |
+| studies | `freeform/lib/studies/*` | experiments on one question each; `studies/dtm-plot` is the stepwise work and the source of the seven walked maps |
+| stepwise pipeline | `pgmvox/ground/stepwise` | road, flats, lofts, mesh, caves and rocks in order, on a volume with a stage id per voxel; used only by `studies/dtm-plot`, and writes neither a world folder nor a `map.xml` (about 3,200 lines) |
+| layer-document pipeline | `pgmvox/document` | a second way to build a world inside pgmvox, from a layer document; one board and one example use it |
 
-## Where the two stand on 15 October
+**A concept has one owner, and for every concept a map depends on that owner is the studio.** The copies below are
+the ones the walk and the architecture page found. Each is deleted by the step of *The migration* that ports or
+replaces what it does, and a fixture script that pins a copy goes with the copy.
 
-**The studio's walk and game modes closed most of the gap in `d9abee1` (PR #59).** One reading of what a player
-walks through serves every walk (`WS84`); it climbs ladders and vines and swims a water column (`WS85`), takes
-the 1.8 running jump tick by tick in `PgmStudio.Geom.Jump` (`WS86`), and reads flag posts and score boxes as
-goals (`WS87`, `WS88`). A board states Capture the Flag, King of the Flag, conquest with hold or touch points,
-team deathmatch, its match's end, kill rewards, zones, portals and damage (`PG20`–`PG41`). Jump pads are the
-one movement piece still open (`PG24`); payload, free-for-all and the arcade courses pgmvox plays in order (a
-water drop, a parkour run) are the modes still pgmvox's alone.
-
-**What the studio already does better stays, and pgmvox takes it.** Strata that follow the land (`TP26`), the
-slope axis on every band stack (`TP24`), the relief solver for exact heights, the textured eye view with a text
-twin, houses with wings, porches and the window/door rule, the stamps (goal markers, build-zone outline,
-defence wall, wool-room loot, kit pairing), the gates and the `map.xml` codec. pgmvox already writes its blocks
-through the studio's Anvil writer and draws through its renderer.
-
-**What pgmvox has and the studio cannot say yet:**
-
-| Capability | Studio today | pgmvox | Phase |
+| Concept | Studio owner | pgmvox copy | Deleted at step |
 |---|---|---|---|
-| Plan | rectangles on a 5-block grid; no reasons | places with what, why and reach; targets; sections; versions with a because | 1 |
-| Ground | relief marks solved together; grain that never overrides a mark | ordered landform operations over drawn areas: terms, outline, mound, crater, level, profile, ridge, butte, spire, canyon, watercourse, lake, coast, grade, warp, gullies, lumps, shatter | 2 |
-| Paint | band stacks on depth, inward, height, slope | the same, plus paint layers by place and line, beds that dip and fold, wet beds, per-column undersides | 3 |
-| Underground | a whole-column subtract under a lid (`SK13` refuses the rest) | tunnels, chambers, galleries, shafts, bores in a 3D grid | 4 |
-| Play pieces | a goal sits where the plan's rectangle put it | pieces of any shape, anywhere on the land | 5 |
-| Houses | 61 styles, 28 with stair roofs, ten in clay; axis-aligned only | any heading, jetties, posts, chimneys, wood doors | 6 |
-| Lines | a relief line plus a stroke | walls, hedges and fences along a line; paths graded, paved, stepped and half-stepped; roads found to a grade | 6 |
-| Style | theme buckets: rim, wall, surface, fill, bedrock | a grammar over sections and faces, seven styles, one plan in any of them | 7 |
-| Bespoke things | seven prop kinds | anything | 8 |
+| Column provenance | `WorldProvenance`, saved as `provenance.json` | `core/provenance.py`, never saved, derived from stage colours | 7 |
+| Claims and stand-off | `GroundClaims`, `PlacementClaim`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
+| Build marker, monuments, walls | `BuildMarkerStamper`, `MonumentStamper`, `StructureStamper` | `objectives.build_marker`, three box builders, `map_ctw.defence_walls` | 5 |
+| Houses and roofs | `HouseStamper`, `Houses.RoofField` | `built/build.house`, `hamlet`, its `RoofField`; pinned by `data/export_roofs.cs` | 6 |
+| Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
+| Slope | `SurfaceGradient` | `terrain.slope_deg`; pinned by `data/export_slopes.cs` | 6 |
+| Layout rule numbers | the `LayoutRules` constants | `read/layout.py`, citing them by line number | 7 |
+| Kit, drops, build rule, `map.xml` | `MapStandards`, `IntentGenerator`, `MapXmlComposer` | `play/rules.py`, `play/mapxml.py` | 7 |
 
-## How a capability moves
+pgmvox also holds two pipelines, two half-turns and three box builders of its own, none of which is ported.
 
-**A capability moves when pgmvox has proven it, never before.** Proven means two boards use it, or the author
-asks for it. A capability one board used once stays in that board; pgmvox's own rule ("a thing written twice
-belongs in the library") is the same test one step earlier.
+## The seam: one ground stage, many sources, one path after it
 
-**It moves to C#, and there is one implementation of it afterwards.** The studio already holds the voxel world
-(`VoxelWorld`), the Anvil writer, the stamps, the rules and the codec in C#, and `PgmStudio.Geom` runs in the
-browser, so a ground modifier's preview in the client is the same code as the build. A Python service beside the
-studio would mean every operation twice and a second process on the 4 GB server; `CLAUDE.md`'s *one concept, one
-shape* forbids that for longer than a trial. Once an operation is in the studio, pgmvox keeps its copy only as
-the reference the parity test reads, and its README says where the studio's lives.
+**The build is split after the ground, because the ground is where boards differ and the game pieces are where
+they must agree.** A monument has to be a monument on every board, so everything from the first stamp onward is
+one code path, and the ground stage is the only part with more than one implementation.
 
-**Where it lands follows `CLAUDE.md`'s rule.** A 2.5D operation over a heightfield (a landform, a field, an
-area's distance) goes in `Geom`, because the client must reach it. An operation that writes blocks goes in
-`Minecraft`. What a map is played for goes in `Pgm` and writes the intent. A word three parties spell goes in
-`Vocabulary`.
+**The seam has landed.** `WorldBuilder.BuildOn(ground, intent, options)` runs every stage after the ground; a
+`BuildGround` carries the laid terrain, the solid span per cell and the ground's own history; `BuildOptions`
+carries everything else the build reads of a map (room shells, symmetry, paint resolver, carves, props, kept-clear
+cells, stack water, biome), so a ground source fills it or leaves it empty (`WE181`). `WorldFolder.Write` in
+`PgmStudio.Export` writes the world folder for the export endpoint and a board script alike (`WE182`).
+`docs/world-export/sketch-world-export.md` describes both.
 
-**Every move lands with a parity test.** pgmvox exports a fixture (the parameters and the heights or blocks they
-produce, as pgmvox's recipe experiment did for the Vale: 2,438 bytes reproducing 40,000 of 40,000 columns), and
-the C# test reproduces it column for column. Noise is the exception: the contract there is statistical
-(`cell`, `octaves`, `gain`, `seed` explicit, the finest octave refused under about five blocks on walkable
-ground), because a bitwise copy of numpy's generator is not worth having.
+**The sketch is one ground source and the stepwise ground is the second.** `BuildGround.OfSketch` lays the
+sketch's layers and runs its modifier stack. The stepwise ground stage — road, flats, lofts, crests, mesh, caves,
+underground spaces, rocks and water — is `WE189`, written in C# against the same `BuildGround`.
+
+**Three concerns have three owners.** The world build places blocks and records them. The XML composition projects
+the resolved intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
+cells it placed, which is how the resolved intent learns the positions the build actually used.
+
+**The order of ground steps is a process, not a template.** The record fixes what a step must report, never which
+steps exist, how many or in which order: a board with no caves, three roads or lofts before flats is as valid as
+any other. The checks on the ground test invariants, such as a step never cutting ground another step laid, and
+never a shape.
+
+**The stepwise ground reads places (`WE189`).** Every input of a stepwise board is already a named shape — a road as
+a line of knots, a spawn as a point, a flat as a ring with a base height, a room as a box, an underground hall as a
+ring with a floor — and the places document (`PUT /api/map/{slug}/places`) holds points, boxes, rings and lines. A
+place gains an optional kind and an optional height and nothing else (`TS239`); loft frames, cover, openings and
+tuning stay parameters of a step, in the board script, keyed by the place's id.
+
+**No whole built world is ever turned.** The studio turns every element at its source — coordinates through
+`PgmStudio.Geom.Symmetry`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
+`SketchRasterizer`, props and houses through `DressingSymmetry`, single blocks through `BlockGeometry.Turned` — and
+`VoxelWorld` has no whole-world turn. The stepwise ground (`WE189`) builds the drawn half and copies its columns to
+each image with `Symmetry.ApplyCell`, as the sketch ground does; raw ground has no facing, and everything with a
+facing is placed after the seam by code that already turns it.
+
+**An uploaded world is never built on: it gets XML only.** A world uploaded with its `map.xml` has the `map.xml`
+composed and the world returned as it came, with nothing stamped, painted or dressed (`TC23`, parked). A map the
+studio builds in full may take its ground from the stepwise source, and that is not an upload. No pgmvox-built
+ground is handed to the engine, even for a while.
+
+## The record and the claims
+
+**One block has one owner, and the record keeps heights per step.** A grass block belongs to the vegetation step
+or to the dressing step, never to both, and the record says which after the build. Because every entry keeps its
+column spans with a floor and a top, a loft over a road, a cave under a flat and a tree on a ledge stay
+distinguishable in one column, and "which step placed this block" has an answer for every block.
+
+**`WorldProvenance` is the record.** It says what stands where when the build is done, so the last write wins, and
+it is saved and read by every read of the world. `WorldProvenance.Steps` lists every stage of `BuildOn` in order
+with, per column, the lowest and highest course it wrote, and a sketch's ground files its own history ahead of the
+laid ground (`WE183`); a build replays to any stage and the stages render side by side (`WE194`). The paint stage's
+and the routes' entries are `WE183`'s open half.
+
+**`GroundClaims` is the permission.** It is asked while the dressing places things in priority order, so the first
+claimant keeps its cell, and it is not saved. The owner of a block is settled by the record; who may take or touch
+what is settled by the claims.
+
+**A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
+`path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round
+every rock, and moves a path's end to the nearest open column; a cave mouth's apron is claimed, so the path ends
+short by construction. The claim holds whole columns, ignores what holds them, and treats the place a path runs to
+as an obstacle to it.
+
+**The studio's claim book is already kind-aware.** A building ignores paving and a rock may stand in water, so
+the fault is in pgmvox's copy, not in the idea.
+
+**Which kinds may overlap is one table, and the studio's claim book is where it is held as data (`WE184`).** It
+reads as "the first, meeting the second"; "allowed at the edge" never means two owners, since the later thing takes
+the blocks it replaces and the record says so.
+
+| Pair | Rule | Owner of shared blocks | In the studio |
+|---|---|---|---|
+| Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | exempt from stand-offs with the stepwise paths (`WE184`, `WE189`) |
+| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building ignores paving, `DR-CROSS` if it cuts a road; paint inside a house is `WE184` |
+| Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
+| Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
+| Path and water | forbidden without a bridge | none | forbidden |
+| House and house, boulder, tree or water | forbidden, with the house's clearance ring | none | `DR-CLAIM` |
+| Boulder and water | allowed | the boulder | allowed |
+| Tree and tree | no shared block and no touching faces | none | `DR-CLAIM` tests a crown disc; blocks are `WE185` |
+| Anything but a path, and a cave mouth or a door | forbidden; an opening stays open | none | — |
+| Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |
+
+Claims held per span, as the record is, keep an opening from being closed by the wall round it; that half is
+`WE184`'s too.
+
+## One runner, and every walked fault a complaint first
+
+**A check attaches to a station and runs for every caller of it.** A station is named by what it reads —
+`Document`, `Ground`, `World`, `Xml`, `Walk` — and a check is a static method marked with its station, found by
+`Checks.Run` the way the rule catalogue finds rule ids (`RP134`). Five stations are five input types, not one
+interface. Every check answers `Findings` (`RP135`).
+
+**The rules come from the code alone.** `GET /api/rules` is the live list, the families table in `docs/refusals.md`
+is generated from the catalogue, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
+The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
+
+**The `Document` and `World` stations are asked; the others are open.** `GET /findings` asks `Document`, and the
+export asks `World` after the build and `Document` after its gates; the `Xml` and `Walk` stations are `RP134`'s open
+half, and `Ground` lands with `WE189`.
+
+**A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
+a static check takes the station's input and returns `Findings`; a test raises it by name. No caller changes, so
+a rule added once runs on sketch boards and stepwise boards alike.
+
+**A walked fault becomes a complaint, not a refusal.** It is listed and never blocks an export.
+
+**Promoting a complaint to a refusal is the author's decision, per rule, through `RulePolicy`.** No rule is
+promoted by the change that adds it.
+
+**Every such rule cites the fault it came from.** The author remains the oracle for gameplay rules, and no rule is
+invented from theory; a fault nobody walked is not a rule.
+
+**The walk's faults map onto rule families the catalogue already has.** Of the twenty, three are rules that exist
+but did not run on the pgmvox build: the wool monument (`OB34`, which the `World` station now asks of every
+export), the monument platform (`ST6`) and spawn sight (`SP3`), each stated in prose with no constant. The ids the
+rest take are minted by their tasks.
+
+| Fault from the walk | Family | Task |
+|---|---|---|
+| tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
+| bedrock under void; no unbreakable blocks under floating ground; defence walls inside an encased lane; an underground section not enclosed in bedrock, or its cover not 1–2 blocks | `EZ`, `ST` (`ST12`–`ST14`) | `WE186` |
+| a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml`; a spawn that does not see its objective's approach | `OB`, `ST`, `EX`, `SP` | `WE187` |
+| houses cut or colliding; boulders filling only air or cut later; a path ending nowhere; cave mouths closed or a cave with one exit; no void beside a lane; wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor, no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
+
+**Bedrock has three kinds, so the walk's bedrock rules do not conflict with amendment 29.** A floor lies under
+ground and never under void; a defence wall stands on an open-air approach, about twelve blocks before a wool room;
+an underground section is walled and roofed in bedrock with one or two blocks of other material over it, so nobody
+hides in the roof and digging shows at once. All three frame the build, so all three are `ST` and `EZ` rules and no
+underground family is opened (`WE186`).
+
+## How a step moves into the studio
+
+**A pgmvox step is rewritten in C#, read once against the Python, and the Python is deleted in the same change.**
+The comparison is an acceptance reading on one board, taken by the change and not committed as a test. A test that
+asserts two languages agree keeps both alive, and two implementations with a test between them are still two.
+
+**A step that draws noise is read against the Python statistically.** Its cell size, octaves, gain and seed are
+explicit (D6), and a bitwise copy of numpy's generator is not worth having.
+
+**A step lands where `CLAUDE.md`'s rule puts it.** A 2.5D operation over a heightfield goes in `Geom`, because the
+client must reach it; an operation that writes blocks goes in `Minecraft`; what a map is played for goes in `Pgm`
+and writes the intent; a word three parties spell goes in `Vocabulary`.
 
 **The studio's existing concept keeps its name, and pgmvox's is renamed to it.** A house heading extends
-`HouseStyle` and `PlacedProp`; a paint layer is a band stack with an area; a level is a layer. Where neither
-side has a name, D16 and the eight shape decisions below settle it, once, before the first operation
-lands.
+`HouseStyle` and `PlacedProp`, a paint layer is a band stack with an area, and pgmvox's level is a layer (D16).
 
-**A move is done when its document says so.** The commit that lands an operation updates the tool document
-that describes it, adds its `FEATURES.md` line, and is followed in `pgm-studio-mapgen` by one board rebuilt
-through the studio with it, as the evidence the capability arrived whole.
+**A step reports one entry of the record.** It is a function of the world so far, the record so far and its own
+parameters, and returns its name, what it read and the column spans it placed, each a column with a floor and a
+top as `ColumnSegment` already has. pgmvox's lofts are the model: they sat on the blocks the first step laid
+because they asked where the road and the flats were.
 
-## The shape it lands in
+**A new idea starts as a function in one board's C# script.** A board is a C# script in `pgm-studio-mapgen` at
+`specs/<slug>/`, beside the map's documents, that states its ground steps in order and runs with `dotnet run`; its
+world goes to `maps/<mode>/<name>/`, where every world goes. The renders and reads per step are the studio's own.
 
-**A map's ground is built in three stages, and each does one kind of thing (D17).** Shapes on layers make the
-masses, with full control over where they are and how high; modifiers, stacked in order, change what the shapes
-made; placements stand presets and schematics on the result. Painting the surface is apart from all three.
-Phase 2 builds it, and the concept page
-(https://claude.ai/artifact/PXyATVHg1XQ12BWoBmYaes) draws Terraform over it. Of this section the modifier stack
-runs in the studio: `modifiers[]` with Hill, Hollow, Level, Roughness, Ridge, Butte, Spire, Scarp, Canyon, Profile,
-River, Lake, Coast, Road, Lumps, Shatter, Gullies and Warp, masked by ellipses, outlines, lines and the board and
-fanned by the symmetry, listed
-and edited in Terraform (`docs/tools/sketch.md`, *The modifier stack*). The rest of it is not built yet. `pgmvox.document.layers` and
-`LAYER-DOCUMENT.md` (draft 4) are the laboratory it is drawn from, not its format.
+**The second board that needs an idea moves it into the engine, with an ordinary test of what it does.** That is
+pgmvox's own rule — a thing written twice belongs in the library — with one library instead of two.
 
-**Each thing has one word (D16).** A **layer** is where shapes sit, at a base height of its own. A **storey** is a
-building's floor and a **course** one row of a wall. A **band** is one of a theme's block layers, as a band
-stack already states them. A **modifier** is one terraform operation, and its **mask** the area it works in. A
-**placement** is a preset or a schematic put at a spot. What pgmvox calls a level is a layer here.
+**A board script finds the studio by a path relative to its own file.** The two repositories are sibling
+checkouts, so a script in `specs/<slug>/` opens with
+`#:project ../../../pgm-studio/src/PgmStudio.Export/PgmStudio.Export.csproj`; there is no machine path to
+configure. A gate beside `pgm-studio-mapgen/tools/boards-check.py` that compiles every script under `specs/`
+comes with step 5, since an engine rename can otherwise leave a board uncompilable with nothing saying so.
 
-**A shape states a top and a bottom.** The top is a y, or `on` another shape with a thickness, so a wall laid on
-the island follows the island up its slopes. The bottom is the layer's floor, down to whatever is under it, or, stated on the layer, an
-underside that tapers the way a floating island's does. Beside the drawing tools' rectangle, circle, polygon,
-lasso and polyline stand the primitives: box, cylinder, wedge, sphere and torus, each turned, tilted and sunk, as
-Stratum sets its monolith and its fallen obelisk. Draw keeps level, a shape's base height,
-and drape, which is `on`; raise and sink are modifiers.
+**The studio's `tools/` gets nothing new.** Map code is not studio code, and a probe stays in a scratchpad.
 
-**A modifier changes what is there, inside its mask, in the order the list gives.** Mound, crater, ridge, river,
-grade and noise are modifiers, and so is every carve: a tunnel with its mouths, a chamber, rooms with the halls
-between them, and a shaft. A modifier has an id, an operation, a mask (any shape kind, drawn in place or named),
-a mode (set, lift or cut), a join that says how the areas of one modifier merge, a seed and its numbers. A number
-may be a field expression; the modifier list in Terraform edits plain numbers and per-vertex arrays, and shows an
-expression without editing it.
+## What is ported from pgmvox
 
-**How a mask's outline is bent is a setting of the mask, not a modifier (D23).** Warp moves the ground the mask is
-measured on sideways, so the whole form bends, rim and crest together; rough wavers the rim; fray bites it block
-by block; lobes bulge it round its middle. Each changes the distance the mask gives, so every modifier drawn with
-that mask gets it, and the outline under edit keeps its straight sides and handles. The Warp modifier is another
-thing: it bends ground already built.
+**The port list is fixed.** Each item was checked against the studio's `src` first, and an item the studio already
+does is not ported again.
 
-**Every shape says what the modifiers do to it (D18).** `follow` lets them reshape it as ground. `hold` keeps its
-columns out of every modifier, so its form wins. `ride` keeps its form and moves it with the change in the ground
-under it. A ground shape follows and a primitive holds unless it says otherwise, so a hill raised beside a torus
-rises round it and leaves it a torus. A mask may also leave out shapes by id, and a primitive is roughened only
-by a modifier whose mask is that primitive.
-
-**The stages run in one order (D18).** The shapes that follow or hold are laid; the modifiers run, over the
-shapes that follow; the shapes that are `on` another are laid on the result, so `on` always means the ground
-after every modifier; the shapes that ride are moved; and the placements stand on the surfaces they name, which
-are finished too.
-
-**Every floor a player stands on is a surface, and a placement names the one it stands on.** A layer's ground, a
-deck and a carve's floor each publish theirs, so a house or a tree on a raised layer stands on that layer and not
-on the ground beneath it. The reads (`column`, `transect`, `slopes`, `incline`, `walk`) answer per surface, and the
-walk crosses from one surface to another.
-
-**What is placed is a preset or a schematic, each its own document.** Trees, boulders and houses are library
-presets. What an agent builds block by block, and what the sketch calls a made layer, is a schematic: JSON,
-loadable from the library, referenced by the map and never written into its terrain. An agent's brush, a field
-swept or a wall drawn, is a generator whose output is a schematic, placed like any other.
-
-**A recipe is a group of modifiers with the paint and placements that belong to them, placed as one (D22).** A
-volcano, a glacier, a caldera lake: its modifiers stand in the modifier list as one row that opens to edit them one
-at a time, its paint rules stand in Palette bound to its masks, and its placements in Decoration, each tagged with
-the recipe. Moving, turning or sizing it moves every part, and a few numbers on its row (size, turn, height, seed)
-are the ones it exposes. A recipe carries its paint and its placements wherever it is placed. It lays no blocks of
-its own and no play pieces. Recipes are library rows, as themes and patterns are, and the Fire and Ice Composer
-(https://claude.ai/artifact/Tf6EbuUvyxsPAXq61781K6) is the first set of them, still baked into heights.
-
-**The stored format is the sketch's, changed in three places (D19).** Symmetry is stated once in `setup`, and
-`layers[]` keep their shapes and base heights. A shape gains `top`, `bottom`, `on`, its relation to the
-modifiers and the primitive kinds, and a line's width is its full width. `relief`, keyed by group, becomes one
-top-level `modifiers[]`, each with its own id and seed. `placements[]` names a preset or schematic and the
-surface it stands on, and the `made` layers become schematics.
-
-**Every modifier is kept as it ran.** Its output is keyed by a hash of its numbers and everything before it, so an
-edit to modifier *k* re-runs from *k*, and every intermediate state can be rendered and read. A diff has two
-halves: the modifiers whose numbers changed, and the ones whose *effect* changed because the ground under them
-moved; on the Vale, moving one butte re-routed roads over 3,261 columns nobody touched.
-
-**The relief solver does not come with it.** Every modifier is one of pgmvox's operations. Exact heights, where
-the game needs them at a spawn floor, a wool room or a monument's plinth, are a shape's top, and the rules that
-only check marks (`RL1`–`RL6`) go with the marks.
-
-**Ground stays in columns; carves run after it in the block grid.** The column model is fast, runs in the browser
-and folds cleanly under symmetry, so shapes and the ground modifiers keep it. Tunnels, chambers, rooms and shafts
-run over `VoxelWorld`, so `SK13`'s cut-and-lid stops being the only way down. A primitive's body is cut into the runs
-of blocks a column meets, a layer holding more than one span of a column where a solid stands apart from the rest, so
-a primitive meets the ground, the paint, the walk and the symmetry through the machinery every shape uses.
-
-**The modifier list makes the old addressing work unnecessary.** `B264` (Configure cannot address a storey), `WE28`
-(a relief keyed by layer and group) and `TS64` (a made thing as one row in the layer strip) were the planned way
-to make terrain addressable. Every modifier has an id of its own and every made thing becomes a schematic, so the
-three are not built: they retired, on the author's call, with the migration `M0086`.
-
-**A stored map is carried to its nearest new form, not held to its old heights (D20).** Each mark, push, grain and
-height mode becomes the shape field or modifier it already is, and the migration writes into the map's history
-what it approximated or dropped. Before it runs, every deployed map's world, `map.xml` and sketch are archived in
-`pgm-studio-mapgen`, one folder a map.
-
-**Only an isolated objective or spawn is refused (D21).** A cave, a tunnel or a layer no player can reach may be
-intended, so it is at most a hint, and no measure is added for them until a built world or a playtest shows a
-problem.
-
-**The sketch will be the map's one document, and the box plan stops being a level.** The box plan began as the
-way into a capture-the-wool board, and keeping it beside the sketch is what makes a monument a plan marker that
-only a recompile moves, makes the relief ride beside shapes a recompile replaces, and makes `from-plan` merge
-and answer 409. In the sketch the play pieces are objects placed and dragged like houses and trees, each writing
-its entry of the intent, and the places are an annotation layer drawn over the ground that makes no terrain.
-Rectangles stay a way of drawing: the generator emits a sketch from its own piece model, and a box drawn on a
-grid is a sketch shape like any other. The stored plans are kept as history, read-only.
-
-**The places are the design, and they link to play, not to geometry.** A place — the village, the delta, the
-volcano — has a kind, what it is, why a player goes there, how it is reached, and its own rough geometry in
-blocks; it may name the intent object it holds (`PLAN-REVIEW-DESIGN.md`). It never names the shapes that realise
-it, since a shape is stretched and redrawn as the ground is worked. A modifier may take a place as its mask,
-so a volcano layer over the volcano place is one statement.
-
-**The intent stays the one source of play.** A play piece writes the intent and the intent writes the XML, as
-today; pgmvox's own `map.xml` builder is retired for any board that passes through the studio.
-
-## The order a map is made in
-
-**A map is made in eight phases, and each writes one thing and reads only what the phases before it wrote.** The
-order is the author's (D12). It follows what the pgmvox runs actually did, with the one step they kept in the
-agent's head written down first, and with the look stated before the review rather than first seen after the
-build. Traced on Abbeymoor, the layout was decided before `land.py` and its coordinates typed again in
-`plan.py`, and four of the seven points of the author's first review were paint, materials or dressing that no
-picture before the build showed (`pgm-studio-mapgen/analysis/freeform-vs-studio/experiment/REVIEW-1.md`).
-
-| # | Phase | Writes | Fixes |
+| Item | Studio | What is ported, and from where | Task |
 |---|---|---|---|
-| 1 | Idea | the brief | game mode, teams and their size, map size, symmetry, mood |
-| 2 | Places | the places layer, with spawns and objectives as rough points | where things go and the routes between them, each place with what it is and why a player goes there |
-| 3 | Terraform | land shapes, relief, water, caves | the ground, shaped round the places: outline, heights, which basins hold water and at what level, caves and their entrances |
-| 4 | Layout | exact play pieces, paths, plazas, house footprints | where each piece stands to the block |
-| 5 | Look | palette, a house style per area, tree and rock zones, biome | what each area is made of, as data |
-| 6 | Review | the author's notes and a verdict | the go, or the changes |
-| 7 | Build | the world | the paint applied, houses built, trees and dressing placed, objectives and markers stamped |
-| 8 | Play review | in-game notes, each tied to its place | the corrections |
+| The stepwise loft ground | missing | road, flats, lofts, crests and mesh from `pgmvox/ground/stepwise`, on the volume of `ground/arceon.py`: the ground stage itself | `WE189` |
+| What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE189`, `WE186` |
+| Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
+| Cumulus clouds in white glass | missing | the four puff shapes of `tools/sculpt/models.py`, laid as `surface/terrain.py` lays them, in the glass of `boards/hollowcrown/scripts/dressing.py`: white stained glass at the heart, light grey beneath, plain glass at the rim; a prop form with its lobes as data | `WE190` |
+| Boulders | four lobe forms placed by `Decorator` | the Arceon boulder brush (`ground/arceon.py`), laid at the slope's angle (`stepwise/rocks.py` `lie_on`) up to 45°, stray blocks pruned; steeper is a face, refused by `DR-STEEP` | `WE191` |
+| Snow | snow blocks and `HS17`, no snow pass | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | `WE192` |
+| Paint by place | a paint rule held near a modifier | the same limit, by a place | `WE193` |
+| Small-patch removal | missing | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | `WE193` |
+| Paint and route records | missing | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
+| Paint: slope bands, dipping beds, smoothed ground | `PaintRule`, `BedDip`, `SmoothedGround`, a slope read over a window | nothing | — |
+| Houses: the jettied storey and its posts, the chimney, a heading | corner posts per storey (`Storey.Post`) | an upper storey wider than the one below on posts, the small chimney standing out of the roof, and a heading on a placed house | `WE175`, `WE177`, `WE178`, `WE180` |
 
-**Places come before the ground because the ground is shaped round them.** Written down, the terraform reads
-where the village and the hill are instead of restating them, and a place moves without editing three files.
+**What is not ported.** pgmvox's houses and hamlets, its `map.xml` writer, its two half-turns, its landform copy and
+the layer-document pipeline are not ported; houses and trees come from the studio's own stampers. The stacked-disc
+clouds (flat discs at one height in a prop layer) and pgmvox's `cloud_deck` are the rejected kind. The roof fault is
+the studio's own logic, already fixed, and is not a port item.
 
-**Water and caves are terraform.** A pgmvox board already fixes its water levels in the land pass, and a cave
-holds resources or leads somewhere, so both are part of the ground the review judges (the author's ruling).
+## The migration in seven steps
 
-**The look is stated before the review and applied after it.** Palette, house styles, tree and rock zones and the
-biome are data the review sheet draws, so what the author reacted to after the build is on the sheet before it.
+**The migration ends in one language, and Python is untouched until the step that replaces it.** Steps 1 to 4 are
+studio work that helps the sketch boards at once; step 5 is the large one, and it has not been estimated: the
+stepwise pipeline is about 3,200 lines of Python leaning on numpy and scipy for distance fields, masks and noise,
+and where `PgmStudio.Geom` has no equivalent one is written.
 
-**The review is one sheet, measured on real ground.** It carries the places, the ground with its water and caves,
-the layout, the look's zones, and the walk and sight numbers read off the sketch's ground. A rough look at the
-places alone, after phase 2, is cheap and optional.
+**No maps are made until the stepwise ground is in C#.** The first complete stepwise map comes out of step 5, and
+no map is made by a handover in the meantime.
 
-**The build executes what was stated.** A correction found in play goes back to the phase that owns it.
+| Step | Built in the studio | Landed | Open | Deleted from Python |
+|---|---|---|---|---|
+| 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
+| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`) | paint and route entries (`WE183`); path paint inside a house, a path's end exempt from stand-offs (`WE184`) | nothing |
+| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document` and `World` asked (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Xml` and `Walk` stations (`RP134`) | nothing |
+| 4. The walked faults as rules | the faults above, each a complaint | `OB34` on every export | `WE185`–`WE188` | nothing |
+| 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE189`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
+| 6. The finish in C# | the port list's finish: glass clouds, the Arceon boulder, snow, paint by place, small patches, the jettied storey and the chimney | — | `WE190`–`WE193`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
+| 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 
-**A map may also start from one section.** Phases 2 to 5 run for the spawn or a monument's ground alone, the
-section is reviewed with its look fixed, and the rest of the map grows round it through the same phases, reusing
-that look. It needs a place that carries its own house style, tree kind and floor height, which phase 5 gives.
+## What happens to Python at the end
 
-## The phases
+**pgmvox is archived at a tag once the stepwise ground and the finish it proved are in C#.** Nothing canonical stays
+in Python.
 
-**Each phase ships on its own and leaves the studio usable.** A phase is pulled onto `TODO.md` as one group when
-the programme ahead of it drains (`docs/backlog-strategy.md`'s one-programme rule), and its entries get their ids
-then. Before any phase reaches pgmstudio.de, a migration dry run over every stored map and the browser gate run.
+**The freeform boards are not ported.** Their worlds are built already; they stay as built worlds, and
+`freeform/lib/boards` is frozen with pgmvox.
 
-### Phase 0 — in the live studio, with no new words
+**Only the HTTP clients remain.** `tools/drive.py` and a sketch board's `build-spec.py` drive the studio over HTTP
+and hold no rule, no game piece and no ground step, so they are a copy of nothing.
 
-**The quick wins need no new concept, and the author notices only better boards.**
+## The sketch ground the stepwise ground stands beside
 
-- The framed isometric shipped as `WS90`: `render/isometric` and `render/xray` take a `box`, so each place gets
-  its own picture, and the x-ray draws the rooms alone, as pgmvox's does.
-- The three rule tiers shipped as `RP128`: a rule's level may be `measure`, which never refuses and is read as
-  the number it measured against its range, and the families of D4's measures take it by default.
+**The sketch's ground is shapes on layers, then a modifier stack, with painting apart (D17).** Eighteen modifiers
+run in list order over the drawn shapes, each with an id, a mask, a mode and a seed; a shape follows, holds or rides
+the stack (D18); the primitives are shapes whose bodies the column model reads as runs of blocks; a layer hangs an
+underside; carves cut tunnels, chambers and shafts in the built world. `docs/tools/sketch.md` describes all of it,
+and `M0086` carried every stored relief into modifiers (D20). Because every modifier has an id of its own, the
+addressing work of `B264`, `WE28` and `TS64` retired unbuilt with that migration.
 
-A section along a bent or diagonal line is not ported. 47 of the 49 cutaways pgmvox's boards draw are straight
-cuts along x or z, which `render/section` already draws, and `transect` answers along any polyline in numbers.
-
-Jump pads (`PG24`) are not in this phase: the studio does not have them as a capability yet, and they stay a
-backlog entry of their own.
-
-### Phase 1 — one document: the sketch, its play pieces and its places
-
-**The sketch becomes the only document a map is drawn in, and the plan stops being a level.** A map is made in the
-order above: its places, then its ground with water and caves, then its layout and its look, then the review,
-then the build. Each step below leaves the studio usable, and the plan keeps working until its replacement has
-landed.
-
-- Play pieces as sketch objects: a spawn, a wool room, a monument, a core, iron, a build zone and a protection
-  zone placed, dragged and turned in the sketch, each writing its entry of the intent, so moving one recompiles
-  nothing. The intent is the one place a piece is stored, a drag moves its whole symmetry orbit, every piece has a
-  stable id (shipped as `TS174`), and Configure's detection flow stays for maps read from a world (D13). Pieces
-  are added in a Layout step of Draw, after its Ground step, and moved or turned from either step, every phase
-  drawing the same board; a room placed over no ground brings a rectangle of ground of its own, and rooms and
-  zones are rectangles only (D14).
-- The places: a document stored with the map and changed in its one history, drawn in a Plan step of Draw
-  before Ground with the notes step's tools on a layer that never rasterizes, each place naming at most the play
-  piece it holds; notes anchored to places, Review drawing them over its cameras, and a verdict (D15).
-- The look as data: a palette, a house style per area, tree and rock zones and the biome stated before the
-  review, drawn on the sheet, and applied by the build.
-- A working area an agent may state in the places document; a person's board is cropped to what it draws.
-- The generator emits a sketch, shipped as `TG7`. Its piece model stays its own (`docs/generator/model.md`) and ends
-  in a layout with a shape per box and an intent, and a candidate becomes a map in one step.
-- The rules move onto the sketch: the measures read off the sketch's rasterized ground, which never builds a
-  world, and the refusals asked between play pieces. `sight` is the one new read, parked (`TS191`); a place states no target numbers of its own, since the rule
-  measures already band each distance it would carry; in-game notes are tagged with
-  the place their ground falls in.
-- The plan retires: the Plan tool and `from-plan` go, every stored plan is kept read-only as history, and
-  `drive.py` and the skill move to sketch sources; the specs stay as they are (D11).
-
-**What the author notices:** a monument dragged where the landscape wants it, places with reasons reviewed
-before anything is built, and boards that stop looking alike because none of them starts as rectangles.
-
-### Phase 2 — shapes, modifiers and the ground
-
-**This is the largest phase and the one every later phase stands on.**
-
-- The document as D19 states it: shapes with a top, a bottom, `on` and their relation to the modifiers, the
-  primitives, the `modifiers[]` list with masks, modes, joins and seeds, numbers as fields, the cache, the
-  per-modifier delta and diff, and the existing reads taken after any modifier with `?step=`.
-- The migration that carries every stored sketch to its nearest new form, after the archive (D20). It is `M0086`: `WE28`,
-  `B264` and `TS64` retired with it.
-- The modifier list in Terraform: the modifiers listed, reordered, switched off, a mask dragged, and what a modifier
-  changed.
-- The ground operations, in the order `pgmvox-cleanup/INVENTORY.md` §4.3 ranks them by how much board code they
-  delete: the three primitives (a 1-D wandering line, a field made symmetric, nearest-on and scatter), field
-  terms, the island outline, level, mound and crater with `join` and `melt`, profile, ridge, butte and spire,
-  watercourse and lake, grade, then warp, gullies, lumps and shatter.
-- Noise as a modifier with its own mask, which is the lever `STUDIO-2-DESIGN.md` §11 found: grain on a marked board
-  moves 19% of columns and changes nothing a player sees.
-
-**What the author notices:** ground made of hills, canyons and rivers where they are drawn, editable one at a
-time. Shipped to the live studio with no beta (decision D3).
-
-### Phase 3 — paint, lay and water
-
-**Phase 3 has shipped: the surface is chosen by what the ground is.**
-
-- Paint rules: a layout's `paint[]`, a material chosen by slope, height band, noise and nearness to a modifier,
-  first match winning, so a River's sandy bank names the River (`docs/world-export/terrain-painting.md` §3.1b,
-  TP28).
-- Lay: a surface's soil thins by slope and a tread reads as a ledge (TP27); a height stack's beds dip and fold
-  beside `TP26`'s follow; a band stack that cycles is the `cycle` ending (§3.1).
-- Water: a River, Lake or Coast lays its own `bed_material`, and stack water beside void falls down the face
-  (`docs/tools/sketch.md`, *The modifier stack*).
-- A layer's underside, with a sheer side beside a rift, so a layer floats at its own height or rests on the
-  ground under it (`docs/tools/sketch.md` *A layer's underside*).
-
-### Phase 4 — space in three dimensions
-
-- Carve modifiers: a tunnel with cover, mouths and a level floor, a chamber and a shaft with its ladder, cut in the
-  built world and dressed as caves (`docs/tools/sketch.md`, *The modifier stack*); rooms joined by stepped halls,
-  a gallery and a bore are not ported yet.
-- The primitives in the block grid: a box, a cylinder, a wedge, a sphere and a torus, turned, tilted and sunk, and
-  the natural arch as a shape whose deck is a surface (`docs/tools/sketch.md`, *Solids*). They are shapes whose
-  bodies the column model reads as runs of blocks, a torus on its edge making two in a column; placing one by
-  dragging it out in the dock is not built, and the other `solid.py` forms (frustum, beam, prism, revolve, sheet) are
-  not ported.
-- The walk across surfaces over carved space: the walk reads the built world, so a tunnel is walked, and `SK13`
-  complains rather than refuses, because the cut-and-lid is no longer the only way down.
-
-**What the author notices:** crypts and mines without the lid trick.
-
-### Phase 5 — stamps and uploaded worlds
-
-- A control point and a wall as play pieces of any shape, beside the ones Phase 1 places: a control point is
-  a square or a disc, placed and sized in Layout (`TS213`), and a wall a polyline that bends at its corners
-  (`TS214`), on the author's ruling. Both shipped, as `TS213` and `TS214`.
-- Stamps as the last stage, each switchable per piece: goal marker, build-zone outline, defence wall, wool-room
-  loot, kit pairing, float check (`WE174`). The float check is pgmvox's over the built world — a monument or core
-  has its float of air under it and ground at y 0 — on by default, on the author's call. Shipped as `WE174`.
-- A world built elsewhere uploaded with its `map.xml`, read into the intent, with the stamps run over it on
-  export (`TC23`). `POST /map/import-folder` reads a server-side folder today; an upload route is what is
-  missing, and any member may use it, under a size cap. The `map.xml` is read into an intent rather than kept as a
-  document, on the author's call. The upload is parked for the time being.
-
-**What the author notices:** every pgmvox board playable with the studio's markers and outlines on it.
-
-### Phase 6 — built things
-
-- Houses: posts along a storey's wall, a jetty with setback and eave, a chimney and a heading in degrees on the
-  placed house (`houses/HOUSES.md`; `WE175`, `WE177`, `WE178`, `WE180`), in the backlog.
-  Wooden doors shipped as `WE179`, the laid head course as `WE176`. pgmvox's two house defects (door
-  before windows; the cell outside a door at any heading) are fixed on the way.
-- Line builds: a wall, hedge or fence along a line, with its crown following, level or graded, caps, crenels and
-  gaps.
-- Paths in two layers: the grade in the ground stage, the surface with stairs or half steps after the lay.
-- Routes found over the ground to a grade, and networks sharing a trunk. pgmvox takes twelve seconds for four
-  branches in Python, so this one is measured in C# before it is promised.
-- Props pgmvox proved: stalls, lamps, braziers, crop fields, rubble.
-
-### Phase 7 — the grammar
-
-**The grammar is the studio's themes taken a level up: rules over sections and faces, with the blocks in a
-separate style.** It lays courses down from a rim, a bay whole or not at all, fills that decline, decks on
-pillars, patterns along each straight run, marks and words.
-
-- Grammar styles as library rows, editable in the browser like themes; the rules stay code. The seven styles
-  (Brittlebush, Claywork, Terra, Marble, Foundry, Segment, Drastic) are the first rows.
-- A grammar layer that acts on any shape: a made section, a wall, a cliff face, a wool room. Faces on grown
-  ground (`grammar.dress`) come with it.
-- A sketch drawn in rectangles read as a grammar blueprint in one step, so a planned board is coloured the
-  moment it is drawn.
-- Facade patterns on masses and floor fields as carpets.
-- The decisions the grammar takes, shown: which fill each section got, which bays it refused and why. The
-  Recipe Inspector's grammar tab is the prototype.
-
-**What the author notices:** structural boards in any of seven styles from one plan, and villages that are not
-in a row.
-
-### Phase 8 — made things, and what keeps the library growing
-
-- `place.made`: a block volume with an anchor, footprint and turn, uploaded with the source that generated it,
-  moved and turned as an object, never run on the server. An imported world is a document of one made thing.
-- An agent's report ends with what it wanted and could not say. A made thing that a second board needs becomes a
-  library prop or an operation, through the protocol above.
-
-## What an agent does on pgmstudio.de, phase by phase
-
-**The order of work stays `ORDER-OF-WORK.md`'s, and each phase of this programme takes over one step of it from
-pgmvox.** Places and play pieces in the sketch, with targets (Phase 1); shapes and modifiers, then `slopes`, `incline` and `walk` read
-after the last one, posted again until the numbers meet their targets (Phase 2); carves and the x-ray (Phase 4);
-made ground and houses (Phases 6 and 7); stamps and gates (Phase 5). A step the studio cannot
-take yet is taken in pgmvox and uploaded, and the board's report says which.
-
-**The `pgm-board` skill and `AGENT-GUIDE.md` change with each phase.** The commit that ships a phase is followed by
-the skill's lookup table naming the new reads and layers, so the next run uses them without being told.
-
-## What stays in pgmvox
-
-- Every operation not yet ported, and every new one tried first.
-- The boards built on it, with their history; they are the evidence each move is tested against.
-- The reads of a world that is not a stored map, until the upload route of Phase 5 lands.
-- Its plan raster and walk graph, until the places layer carries polygons and storeys.
+**The rest of D17–D23 settles a document the sketch does not have yet, and no step of this programme builds it.**
+Placements of presets and schematics, schematics as documents of their own, a shape's `on`, recipes (D22) and a
+mask's warp, rough, fray and lobes (D23) are not built.
 
 ## The author's decisions
 
-**All twenty-three are taken.**
+**Every decision is taken, and none is open.** The ids are stable: tasks, documents and code cite them.
 
-| # | Decision | Blocks | Answer |
-|---|---|---|---|
-| D1 | Port to C#, or run pgmvox as a service beside the studio | 2 | **taken:** C#, one operation at a time, pgmvox as the laboratory |
-| D2 | Does the layer document replace the sketch (with a migration), or stand beside it first | 2 | **taken:** replace. The sketch's ground becomes the document D19 states, carried by the migration D20 describes |
-| D3 | Where the beta runs: a second instance on pgmstudio.de with a copy of the database, or a switch on the live one | 2 | **taken:** neither. There is no beta: the new ground document reaches the live studio when its migration has run clean in a dry run over every stored map |
-| D4 | Which rules are hard, which a hint, which a measure | 0 | **taken:** hard: valid XML and pieces, nothing built inside a house, a sensible goal, float and reach; hint: spacing, ground under a house, sketch overlaps, style; measure: walks, distances, gap widths, front lines (GO, WL, CT, LN, FR, MD) |
-| D5 | Phase order: the plan of places before the ground, or after it | 1 | **taken:** before; it is cheap, needs no engine, and the planning step is what made the freeform boards' places good |
-| D6 | The eight shape decisions (`INVENTORY.md` §5.6, P1–P8): names of places and paths, width as full width, units and one rounding step, noise as a statistical contract, every operation declaring its `mode`, its reads and writes, a seed per operation, symmetry stated once | 2 | **taken:** the inventory's proposals as written, before the first operation |
-| D7 | When the programme starts | all | **taken:** now, as the programme on `TODO.md`. `B264`, `WE28` and `TS64` retire with Phase 2, which redesigns how land is made; `TS130`, which waited on it, is on `TODO.md` |
-| D8 | Does the box plan stay a level beside the sketch | 1 | **taken:** no. The sketch is the one document: play pieces are sketch objects writing the intent, places an annotation layer, the generator emits a sketch, and the Plan tool retires |
-| D9 | What becomes of the stored plans (48 of 64 maps on pgmstudio.de hold one) | 1 | **taken:** kept, read-only, as history. Each map's sketch and intent carry its play forward; nothing reads the plan again |
-| D10 | Does `POST /plan/compile` stay, as a one-shot converter from rectangles | 1 | **taken:** no (3 December 2026). The plan is retired: a map is stated as a layout and an intent, and the route is gone |
-| D11 | Which of `pgm-studio-mapgen`'s 174 plan-and-refinement specs move to sketch sources | 1 | **taken:** none. They are experiments and stay frozen as they are; each keeps the layout and intent its import made, which is what it is built from |
-| D12 | The order a map is made in | 1 | **taken:** idea, places, terraform with water and caves, layout, look, review, build, play review; a map may also start from one section (*The order a map is made in*) |
-| D13 | Play pieces in the sketch: where a piece is stored, what a drag moves, how it is named, what Configure keeps | 1 | **taken:** the intent is the one store and the sketch draws from it; a drag moves the whole orbit; every piece has a stable id, migrated onto stored maps; imported maps keep Configure's detection flow |
-| D14 | Where play pieces are placed in the sketch, and what a room can be drawn as | 1 | **taken:** Draw has two steps, Ground and then Layout, one click apart in the bar, so the two can later fold into one. Layout holds the tools that add and delete a piece, and later the analysis of the layout; every piece and every shape is drawn in every phase, and a piece is picked, moved and turned from either step, so the two are one board seen for two jobs rather than two layers switched on and off. A spawn or wool room placed where no ground lies also draws an ordinary rectangle of ground under it, the size of the room, which Ground then shapes like any other; a build zone and a water lane stand over the void and bring none, and a goal, an iron cube or the observer placed over no ground is complained of. A spawn, a wool room, a build zone and a water lane are rectangles only, sized when they are drawn and resized from an edge or a corner afterwards (`TS179`) |
-| D15 | Where the places are drawn, what a place shows, and where its versions live | 1 | **taken:** Draw gains a Plan step before Ground, laid out as Review's Cameras step: the board top-down, the notes step's drawing tools, the places listed on the left and a place's thread on the right. Draw opens on Ground, and a new map on Plan. A place states what it holds and nothing more; whatever an agent has to say about it goes in its thread. Its versions are changes in the map's one history, and Review's Cameras step draws the places as an overlay, a note on ground being tagged with the place it falls in |
-| D16 | What the things are called | 2 | **taken:** a layer is where shapes sit; a storey is a building's floor and a course a wall's row; a band is one of a theme's block layers; a modifier is a terraform operation and its mask its area; a recipe is a group of modifiers with its paint and placements; a placement is a preset or schematic put at a spot |
-| D17 | Which stages build a map's ground, and what is kept out of the terrain document | 2 | **taken:** shapes on layers, then modifiers, then placements, with painting apart. Presets and schematics are documents of their own, referenced and never inlined; an agent's brush is a generator that outputs a schematic |
-| D18 | How a shape meets the modifiers, and the order the stages run | 2 | **taken:** each shape is `follow`, `hold` or `ride`, ground shapes following and primitives holding unless stated; shapes that follow or hold, then modifiers, then shapes `on` another (on the modified ground), then shapes that ride, then placements on their surfaces |
-| D19 | The stored format | 2 | **taken:** the sketch's document, with a top, a bottom, `on`, the modifier relation and the primitives on every shape, a line's full width, one top-level `modifiers[]` replacing the group-keyed relief, and `placements[]`; a modifier's number may be a field expression, which the modifier list shows and does not edit |
-| D20 | What the migration keeps | 2 | **taken:** each stored statement goes to its nearest new form and the map's history says what changed; no map is held to its old heights. Every deployed map's world, `map.xml` and sketch are archived in `pgm-studio-mapgen` first |
-| D21 | Which rules caves and layers bring | 4 | **taken:** an objective or spawn that is isolated is refused; everything else is a hint, an unreachable cave never a fault, and no measure is added until a world or a playtest shows one is needed |
-| D22 | What a combination of modifiers is, and what it carries | 2 | **taken:** a recipe, a library row as themes and patterns are: its modifiers, the paint rules bound to its masks and its placements, each landing in its own stage tagged with the recipe and placed, moved, turned and sized as one. It carries its paint and placements; it lays no blocks and no play pieces |
-| D23 | Whether bending a mask's outline is a modifier or a parameter | 2 | **taken:** a setting of the mask: warp, rough, fray and lobes change the distance it gives, so every modifier on that mask gets it |
-
-## What this does not decide
-
-**How much of a house style is data.** pgmvox's ten-slot archetype made its houses look right and the studio's 61
-styles make its houses varied; the archetype as a library row, with the styles mapped onto archetypes, is the
-obvious meeting point and has not been tried.
-
-**Whether the places layer replaces pgmvox's raster plan.** A design with polygons, storeys and per-place
-heights would; until Phase 1 has run on real boards, the raster stays the freeform planner.
-
-**The made thing's limits.** Size, how its source is stored, and whether it may be edited in the browser are
-settled when Phase 8 is pulled up.
+| # | Decision | Answer |
+|---|---|---|
+| D1 | Port to C#, or run pgmvox as a service beside the studio | **C#, and one language.** Every rule, game piece and ground step a map depends on is C# in this repository; pgmvox's copies are deleted; a step moves with one acceptance reading and no parity test; at the end nothing canonical is in Python (3 December 2026) |
+| D2 | Does the layer document replace the sketch, or stand beside it | **replace.** The sketch's ground became the modifier document, carried by the migration D20 describes |
+| D3 | Where a beta runs | **nowhere.** A new ground document reaches the live studio when its migration has run clean in a dry run over every stored map |
+| D4 | Which rules are hard, which a hint, which a measure | **hard:** valid XML and pieces, nothing built inside a house, a sensible goal, float and reach; **hint:** spacing, ground under a house, sketch overlaps, style; **measure:** walks, distances, gap widths, front lines (GO, WL, CT, LN, FR, MD) |
+| D5 | The plan of places before the ground, or after it | **before.** It is cheap, needs no engine, and the planning step is what made the freeform boards' places good |
+| D6 | The eight shape decisions (`INVENTORY.md` §5.6, P1–P8) | **the inventory's proposals as written:** names of places and paths, width as full width, units and one rounding step, noise as a statistical contract, every operation declaring its `mode`, its reads and writes, a seed per operation, symmetry stated once |
+| D7 | When the programme starts, and in what order | **now, as the programme on `TODO.md`, in the seven steps of *The migration*** (3 December 2026). `B264`, `WE28` and `TS64` retired with `M0086` |
+| D8 | Does the box plan stay a level beside the sketch | **no.** The sketch is the one document: play pieces are sketch objects writing the intent, places an annotation layer, the generator emits a sketch, and the Plan tool retires |
+| D9 | What becomes of the stored plans | **kept, read-only, as history.** Each map's sketch and intent carry its play forward; nothing reads the plan again |
+| D10 | Does `POST /plan/compile` stay as a converter from rectangles | **no** (3 December 2026). A map is stated as a layout and an intent, and the route is gone |
+| D11 | Which of `pgm-studio-mapgen`'s plan-and-refinement specs move to sketch sources | **none.** They are experiments, frozen as they are; each keeps the layout and intent its import made |
+| D12 | The order a map is made in | **idea, places, terraform with water and caves, layout, look, review, build, play review;** a map may also start from one section, its look fixed and reused as the rest grows round it |
+| D13 | Play pieces in the sketch: where stored, what a drag moves, how named, what Configure keeps | **the intent is the one store and the sketch draws from it;** a drag moves the whole orbit; every piece has a stable id; imported maps keep Configure's detection flow |
+| D14 | Where play pieces are placed in the sketch, and what a room can be drawn as | **Draw has a Ground and a Layout step, one board seen for two jobs.** Layout adds and deletes pieces, and a piece is picked, moved and turned from either step. A spawn or wool room placed over no ground brings a rectangle of ground the size of the room; a build zone and a water lane stand over the void and bring none; a goal, an iron cube or the observer over no ground is complained of. A spawn, a wool room, a build zone and a water lane are rectangles only, resized from an edge or a corner (`TS179`) |
+| D15 | Where the places are drawn, what a place shows, where its versions live | **a Plan step of Draw before Ground,** laid out as Review's Cameras step. A place states what it holds and nothing more; what an agent has to say about it goes in its thread; its versions are changes in the map's one history, and Review draws the places as an overlay |
+| D16 | What the things are called | **a layer** is where shapes sit; **a storey** is a building's floor and **a course** a wall's row; **a band** is one of a theme's block layers; **a modifier** is a terraform operation and **its mask** its area; **a recipe** is a group of modifiers with its paint and placements; **a placement** is a preset or schematic put at a spot |
+| D17 | Which stages build a map's ground, and what is kept out of the terrain document | **shapes on layers, then modifiers, then placements, with painting apart.** Presets and schematics are documents of their own, referenced and never inlined; an agent's brush is a generator that outputs a schematic |
+| D18 | How a shape meets the modifiers, and the order the stages run | **each shape follows, holds or rides,** ground following and primitives holding unless stated; shapes that follow or hold, then modifiers, then shapes `on` another, then shapes that ride, then placements on their surfaces |
+| D19 | The stored format | **the sketch's document,** with a top, a bottom, `on`, the modifier relation and the primitives on every shape, a line's full width, one top-level `modifiers[]` and `placements[]`; a modifier's number may be a field expression, shown and not edited |
+| D20 | What the migration keeps | **each stored statement goes to its nearest new form and the map's history says what changed;** no map is held to its old heights; every deployed map is archived in `pgm-studio-mapgen` first |
+| D21 | Which rules caves and layers bring | **an isolated objective or spawn is refused;** everything else is a hint, an unreachable cave never a fault |
+| D22 | What a combination of modifiers is | **a recipe,** a library row: its modifiers, the paint rules bound to its masks and its placements, placed, moved, turned and sized as one; it lays no blocks and no play pieces |
+| D23 | Whether bending a mask's outline is a modifier or a parameter | **a setting of the mask:** warp, rough, fray and lobes change the distance it gives, so every modifier on that mask gets it |
+| D24 | What a walked fault becomes | **a complaint,** listed and never blocking an export; promotion to a refusal is the author's per rule, through `RulePolicy`; every such rule cites its fault, and none is invented from theory |
+| D25 | How the record and the claims relate | **one block has one owner, the record keeps heights per step, and the record (`WorldProvenance`) and the permission (`GroundClaims`) stay two things** |
+| D26 | What an uploaded world gets | **its `map.xml`, and nothing else:** its blocks are never changed (`TC23`) |
+| D27 | What is ported from pgmvox | **the list in *What is ported from pgmvox*, fixed** |
+| D28 | What pgmvox is called | **pgmvox** |
+| D29 | Whether a pgmvox ground is handed to the engine meanwhile | **no.** No maps are made until the stepwise ground is in C# |
+| D30 | Where boards live | **board scripts in `pgm-studio-mapgen/specs/<slug>/`, found by a relative `#:project` path to the sibling checkout; worlds in `maps/<mode>/<name>/`;** the studio's `tools/` gets nothing new |
+| D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, `rules.md` is history, tags are dropped, and the families table in `docs/refusals.md` is generated from the catalogue |
+| D32 | Whether a built world is turned | **no whole-world turn.** The stepwise ground fans its halves through `Symmetry`, and pgmvox's two half-turns go with the Python |
+| D33 | Where bedrock's rules sit | **three kinds — floor, defence wall, enclosure of an underground section — and the enclosure stays in `ST` as `ST13` and `ST14`,** with no new family |
+| D34 | What happens to duplicate rules | **removed:** `EX2` and `WX17` stay, `PL2` and `PL8` go, their ids never reused |
+| D35 | How far a boulder may meet a path | **by one block at its edge,** the path staying passable |
+| D36 | What a place gains for the stepwise ground | **an optional kind and an optional height, and nothing else;** step parameters stay in the board script |
+| D37 | How steep a boulder may lie | **up to 45°;** steeper ground is a face, where `DR-STEEP` refuses it. On the seven walked maps 16 of the 19 rocks laid at the slope's angle sat at 0–41°, and the three over 45° (51°, 56°, 66°) would not be placed |
