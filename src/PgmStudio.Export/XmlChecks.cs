@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
@@ -15,8 +16,11 @@ using Dict = Dictionary<string, object?>;
 /// asked only what PGM refuses it at load for.</param>
 /// <param name="Banners">The blocks a scanned world holds a banner in, for a map that ships its own world; null
 /// where the studio builds the world and stands its own banners.</param>
+/// <param name="Includes">The <c>&lt;include&gt;</c> ids the map's XML names (<see cref="MapXmlComposer.Includes"/>);
+/// null where none is in hand.</param>
 public sealed record ComposedMap(
-    Dict Doc, MapIntent? Intent, bool Authored, IReadOnlyCollection<(int X, int Y, int Z)>? Banners = null);
+    Dict Doc, MapIntent? Intent, bool Authored, IReadOnlyCollection<(int X, int Y, int Z)>? Banners = null,
+    IReadOnlyList<string>? Includes = null);
 
 /// <summary>The checks of the composed <c>map.xml</c> document, asked by the export of every map and by the
 /// pre-flight of an authored one. The first gate that refuses names the export's refusal.</summary>
@@ -81,6 +85,15 @@ public static class XmlChecks
     public static IEnumerable<Finding> WoolMonuments(ComposedMap map) => map.Authored
         ? [.. MapValidity.Check(map.Doc), .. map.Intent is { } intent ? WoolTeams.Monuments(intent) : []]
         : Findings.None;
+
+    /// <summary><b><c>ED5</c> — every include the map names has a body the studio holds.</b> PGM reads a fragment
+    /// out of the server's includes directory, which ships with neither the map nor the studio, so each distinct id
+    /// the map names is one the studio reads the map without. A complaint, never a refusal: PGM loads the map and
+    /// the studio reads it incompletely (<c>docs/pgm/include-resolution.md</c>).</summary>
+    [Check(CheckStation.Xml, Gate = "unresolved include", Order = 7)]
+    public static IEnumerable<Finding> UnresolvedIncludes(ComposedMap map) =>
+        (map.Includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
+            $"the include '{id}' is referenced and its body is not in the studio", Severity.Complaint, Subjects: [id]));
 
     /// <summary><b><c>EX8</c> — every region the intent classifies reads back as that part</b>, asked of an authored
     /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c> and the build

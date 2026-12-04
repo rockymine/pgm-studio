@@ -14,6 +14,19 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class MapXmlComposer
 {
+    /// <summary>The <c>&lt;include&gt;</c> ids the map's XML names: those the document carries, and for an intent
+    /// map the standard ones the composition adds.</summary>
+    public static IReadOnlyList<string> Includes(Dict doc, bool isIntent)
+    {
+        var mx = Deserializer.FromDict(doc);
+        if (isIntent)
+        {
+            MapStandards.Apply(mx, null);
+            WaterLaneGenerator.EnsureInclude(mx);
+        }
+        return mx.Includes;
+    }
+
     /// <summary>The map's XML. <paramref name="worldBlocks"/> is every block id the map's world holds, which
     /// an intent map's <c>itemremove</c> reads its clutter from (<see cref="BlockDrops"/>); null where the world
     /// was never censused.</summary>

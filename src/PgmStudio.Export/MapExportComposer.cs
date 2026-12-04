@@ -85,7 +85,8 @@ public static class MapExportComposer
             // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
             // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
             var xmlChecks = Checks.Each(CheckStation.Xml,
-                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null));
+                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null,
+                    MapXmlComposer.Includes(doc, isIntent)));
             if (Refused(xmlChecks) is { } unloadable) return unloadable;
 
             IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
@@ -162,7 +163,8 @@ public static class MapExportComposer
         // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
-        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true));
+        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true,
+            Includes: MapXmlComposer.Includes(doc, isIntent: true)));
         if (Refused(xmlChecks) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (Refused(walkChecks) is { } cutOff) return cutOff;

@@ -1,6 +1,5 @@
 
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm;
@@ -18,15 +17,11 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class MapValidity
 {
-    public static Findings Check(Dict doc) => Check(doc, null);
-
     /// <summary>
-    /// Check a document, optionally alongside the <c>&lt;include&gt;</c> ids the map references. The includes
-    /// are passed in rather than read from <paramref name="doc"/> because the document tree carries no key for
-    /// them — they live on the parsed <c>MapXml</c>. A wool with no monument raises <c>OB34</c>: PGM will not load
-    /// the map. A complaint until the rule's level says otherwise.
+    /// Check a document. A wool with no monument raises <c>OB34</c>: PGM will not load the map. A complaint
+    /// until the rule's level says otherwise.
     /// </summary>
-    public static Findings Check(Dict doc, IReadOnlyList<string>? includes)
+    public static Findings Check(Dict doc)
     {
         var findings = new List<Finding>();
         foreach (var wool in Wools(doc))
@@ -37,22 +32,8 @@ public static class MapValidity
                 findings.Add(new Finding(ObjectiveRules.WoolCapturers,
                     $"the {color} wool has no monument", Severity.Complaint, Field: "wools", Subjects: [color]));
         }
-        findings.AddRange(UnresolvedIncludes(includes));
         return new Findings(findings);
     }
-
-    /// <summary>
-    /// One complaint per <c>&lt;include&gt;</c> the map references, because none of them can be resolved: PGM
-    /// reads a fragment out of the server's includes directory, which ships with neither the map nor the
-    /// corpus. Whatever rules the fragment defines are therefore absent from every analysis run over this
-    /// document.
-    /// <para>A complaint, never a refusal, and the category difference matters: an unresolved include is a map
-    /// that PGM loads perfectly and this studio reads incompletely. Saying so is the honest report; blocking
-    /// the export over it would be the studio refusing a map that works.</para>
-    /// </summary>
-    private static IEnumerable<Finding> UnresolvedIncludes(IReadOnlyList<string>? includes) =>
-        (includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
-            $"the include '{id}' is referenced and its body is not in the studio", Severity.Complaint, Subjects: [id]));
 
     // Capturable iff at least one monument resolves to a block — an inline location or a
     // monument_region reference (the two forms PGM's required <monument> accepts).

@@ -377,6 +377,7 @@ a station is listed there with nothing to wire.
 | `Xml` | `XmlChecks.ReadsBack` — the map file reads back as the document it was written from; gate `the map file does not read back` | `EX7` |
 | `Xml` | `XmlChecks.RegionsReadBack` — every region the intent classifies reads back as that part; gate `regions read back` | `EX8` |
 | `Xml` | `XmlChecks.SpawnPerTeam` — every team the document declares has a spawn naming it; gate `a spawn per team` | `EX9` |
+| `Xml` | `XmlChecks.UnresolvedIncludes` — every include the map names has a body the studio holds; gate `unresolved include` | `ED5` |
 | `Walk` | `WalkChecks.Traversable` — every spawn and objective reaches every other on foot; gate `not traversable` | `EX1` |
 | `Walk` | `WalkChecks.KitPaysForTheBridge` — each team's kit pays for the bridge to every wool it captures; gate `kit reach` | `OB39` |
 | `Walk` | `WalkChecks.NoDeadGround` — ground a player stands on that nobody may edit; gate `dead ground` | `EZ1` |

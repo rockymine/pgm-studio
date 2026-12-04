@@ -413,11 +413,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP140 — `ED5` is raised by nobody.** `MapValidity.Check(doc, includes)` has no caller, so a map naming an
-  include whose body the studio does not hold is never told so, while `docs/pgm/include-resolution.md` says it is.
-  Give the `Xml` station's `ComposedMap` the parsed `MapXml.Includes` and raise `ED5` from an `XmlChecks` method,
-  with a test that fails without it. Evidence: `grep -rn "MapValidity.Check(" src` finds only the one-argument
-  call in `XmlChecks.WoolMonuments`. `docs/refusals.md`.
 - [ ] **RP141 — The walk's ground is chosen in two places.** `FeatureData.WalkGroundAsync` and
   `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
   the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
