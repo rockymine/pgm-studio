@@ -157,6 +157,40 @@ public sealed class DecoratorTests
     }
 
     [Test]
+    public async Task A_route_is_its_line_end_to_end_and_the_courses_it_still_paves_in_order_along_it()
+    {
+        // The same road ending at a house: the courses under the house are the house's, so the route keeps only
+        // what carries its gravel when the pass ends.
+        var (world, top) = Plateau();
+        var tally = Decorator.Decorate(world, Context(top,
+        [
+            new StrokeProp
+            {
+                Id = "p", Points = [[16, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
+                Pave = new SolidMaterial(Blocks.Gravel),
+            },
+            new HouseProp
+            {
+                Id = "h", Wings = [new AuthoredWing([[12, 16], [20, 24]])],
+                Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
+            },
+        ]));
+
+        var route = tally.Laid.Single();
+        await Assert.That(route.Owner).IsEqualTo(new StampId(PropKinds.Stroke, "p", 0));
+        await Assert.That(route.ClaimsGround).IsTrue();
+        await Assert.That(route.From).IsEqualTo((16, 20));
+        await Assert.That(route.To).IsEqualTo((35, 20));
+        await Assert.That(route.Paved).IsNotEmpty();
+        await Assert.That(route.Paved.All(course => world.GetBlock(course.X, course.Y, course.Z).Id == Blocks.Gravel)).IsTrue();
+        await Assert.That(route.Paved.Any(course => course.X <= 20)).IsFalse();
+        // Along the stroke: x never runs back by more than the band's own width.
+        var xs = route.Paved.Select(course => course.X).ToList();
+        await Assert.That(xs.Zip(xs.Skip(1)).All(pair => pair.Second >= pair.First - 4)).IsTrue();
+        await Assert.That(xs[0]).IsLessThan(xs[^1]);
+    }
+
+    [Test]
     public async Task A_house_the_road_runs_past_is_declined_and_paint_is_not_a_road()
     {
         // The same road and a house in the middle of it: what was one way through the board becomes two dead
@@ -2682,9 +2716,12 @@ public sealed class DecoratorTests
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
-        await Assert.That(one with { Claimed = null, Outlined = null }).IsEqualTo(two with { Claimed = null, Outlined = null });
+        await Assert.That(one with { Claimed = null, Outlined = null, Routed = null })
+            .IsEqualTo(two with { Claimed = null, Outlined = null, Routed = null });
         await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
+        await Assert.That(one.Laid.SelectMany(route => route.Paved))
+            .IsEquivalentTo(two.Laid.SelectMany(route => route.Paved), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(one.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)))
             .IsEquivalentTo(two.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))

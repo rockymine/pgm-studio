@@ -9,8 +9,7 @@ using PgmStudio.Pgm.Sketch;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The theme census: a board's ground cells counted by the theme that paints them, resolved through
-/// the same shape and layer ownership <see cref="TerrainThemeScope"/> paints against.
+/// The theme census: a board's ground cells counted by the theme the build record says painted them.
 /// </summary>
 public sealed class ThemeCensusTests
 {
@@ -38,13 +37,14 @@ public sealed class ThemeCensusTests
         }.ToJson();
 
     // No WorldBuilder here: the census reads nothing a stamp places, so the terrain build and the painter
-    // are the whole of what a BuiltWorld needs to carry for it.
+    // filing into the record are the whole of what a BuiltWorld needs to carry for it.
     private static BuiltWorld Built(string layoutJson)
     {
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         var terrain = TerrainBuilder.Build(columns);
-        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson));
-        return new BuiltWorld(terrain.World, 0, 1, 0, new MapIntent(), new WorldProvenance(),
+        var record = new WorldProvenance();
+        TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson), record: record);
+        return new BuiltWorld(terrain.World, 0, 1, 0, new MapIntent(), record,
             RoomShells.BuiltIn, null, columns, default, terrain.Ground);
     }
 
@@ -57,7 +57,7 @@ public sealed class ThemeCensusTests
             Rect("r", 0, 0, 10, 10, "red"), Rect("b", 10, 0, 20, 10, "blue"));
         var built = Built(layoutJson);
 
-        var census = ThemeCensus.Compute(built, layoutJson);
+        var census = ThemeCensus.Compute(built);
 
         await Assert.That(census.Themes).IsEqualTo(2);
         await Assert.That(census.ByTheme.Sum(row => row.Cells)).IsEqualTo(built.Surface.Count);
@@ -74,10 +74,26 @@ public sealed class ThemeCensusTests
         var layoutJson = Layout(themes, "map", Rect("r", 0, 0, 10, 10, null));
         var built = Built(layoutJson);
 
-        var census = ThemeCensus.Compute(built, layoutJson);
+        var census = ThemeCensus.Compute(built);
 
         await Assert.That(census.Themes).IsEqualTo(1);
         await Assert.That(census.ByTheme[0].Cells).IsEqualTo(built.Surface.Count);
         await Assert.That(census.Adjacency).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_shape_made_of_a_material_is_counted_as_that_material_rather_than_the_map_default()
+    {
+        var themes = new Dictionary<string, JsonElement> { ["map"] = Surfaced(100) };
+        var made = Rect("m", 10, 0, 20, 10, null);
+        made.Material = JsonSerializer.Deserialize<JsonElement>("""{"kind":"solid","id":4}""");
+        var layoutJson = Layout(themes, "map", Rect("r", 0, 0, 10, 10, null), made);
+        var built = Built(layoutJson);
+
+        var census = ThemeCensus.Compute(built);
+
+        await Assert.That(census.ByTheme.Select(row => row.Id))
+            .IsEquivalentTo(new[] { "map", TerrainThemeScope.MaterialName("m") });
+        await Assert.That(census.ByTheme.Sum(row => row.Cells)).IsEqualTo(built.Surface.Count);
     }
 }

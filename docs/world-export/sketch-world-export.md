@@ -59,6 +59,24 @@ stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner 
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
 read back with them.
 
+**The record holds what the paint stage decided for every column.** Per layer and column, `WorldProvenance.Paint`
+files a `ProvenancePaint`: the theme whose band stack painted it (a theme id the layout names, the map default's
+id or `default`, or `material:<shape>` for a shape stating what it is made of), the band its top course fell in,
+and the id of the paint rule that laid its surface, or none where no rule met it. `provenance.json` writes each
+distinct triple once into a `paints` table and every layer as runs along each row naming a slot of it, so a board
+of a few hundred thousand columns costs a run per stretch painted alike rather than a string per column.
+
+**The record holds every route the props stage laid.** Each stroke image the dressing paves is a
+`ProvenanceRoute`: its owner (`stroke`, the prop's id, the orbit image), whether it claims its ground, its `line` —
+the cells its own centreline runs through from one end to the other — and its `paved` courses, in order along the
+stroke, keeping only those that still carry its block when the stage ends. A course a later prop wrote over, a
+house's floor or a boulder's foot, belongs to that prop and is not the route's. `From` and `To` are the line's
+ends. Routes are written as their owner's slot of the id table and flat lists of integers.
+
+**One block still has one owner.** The paint entries and the routes stand beside the column claims and the
+stage spans and claim nothing: the claims answer which pass and which stamp took a column last, the paint
+entries what the painter decided under it, and a route only the courses that are still its own.
+
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage of `BuildOn` (or
 `ground`), and the build answers the world as it stood when that stage finished; the record ends there too. The
 build is deterministic, so the same map built to two stages differs only by what the stages between them wrote.
@@ -76,7 +94,9 @@ with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map 
 `section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
 `?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
 the stages it has. `GET /api/map/{slug}/record` answers the build record as a table — each step's columns, courses
-and reach — so an agent sees which stage changed what without drawing a picture.
+and reach, then one row per layer, theme, band and rule the paint stage decided with the columns it holds, then
+one row per route with its ends, the length of its line and how many courses it still paves — so an agent sees
+which stage changed what without drawing a picture.
 
 ---
 

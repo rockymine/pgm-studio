@@ -43,7 +43,8 @@ public sealed class ChecksTests
     public async Task The_world_station_names_the_first_gate_that_refuses()
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
-        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check", "trees stand apart" },
+        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check",
+                                                "trees stand apart", "a stroke stays out of a building" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

@@ -26,16 +26,6 @@ seven pgmvox maps become rules, raised as complaints first. The design and the a
 board exceeds its cap on the author's call and takes nothing new until a step drains; **no maps are made until
 step 5 lands**. The bugs below wait behind it.
 
-## Step 2. One record of the build, and claims by kind
-- [~] **WE183 — Paint and route entries join the build record.** The paint stage files, per column, the band
-  stack and rule that decided its surface, and the dressing files every path's stroke as the route it laid, so
-  a later stage or a check reads what was painted and walked rather than re-deriving it.
-  `docs/world-export/sketch-world-export.md`.
-- [~] **WE184 — Claims decide the overlaps that remain.** Path paint is never inside a building: a check over the
-  build record and the claims (lands with RP134's stations); a path's end place, a cave mouth among them, is
-  exempt from stand-offs so a route reaches it (`WE209`).
-  `docs/world-export/decoration.md`.
-
 ## Step 3. One check runner, and the rules from code only
 - [~] **RP134 — Every station is run, and the gates move onto the runner.** The `Document` and `World` stations
   are run: `GET /findings` asks Document, and the export asks World right after the build and Document after its

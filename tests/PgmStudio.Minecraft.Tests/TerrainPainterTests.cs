@@ -325,6 +325,32 @@ public sealed class TerrainPainterTests
         await Assert.That(w.GetBlock(0, 0, 2)).IsEqualTo((Blocks.Bedrock, 0));
     }
 
+    [Test]
+    public async Task Every_painted_column_is_filed_with_its_theme_its_top_band_and_the_rule_that_laid_it()
+    {
+        // The same plateau, with a rule laying sand on the columns west of x 2 only.
+        var columns = new List<ColumnSegment>();
+        for (var x = 0; x < 5; x++)
+        for (var z = 0; z < 5; z++)
+            columns.Add(Seg(x, z, 1, 9));
+        var terrain = TerrainBuilder.Build(columns);
+        var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
+            Cells: new HashSet<(int X, int Z)>([(0, 2), (1, 2)]), Id: "beach");
+        var record = new Anvil.WorldProvenance();
+        TerrainPainter.Paint(terrain.World,
+            new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
+            (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"), record: record);
+
+        await Assert.That(record.Painted["ground"].Count).IsEqualTo(25);
+        await Assert.That(record.PaintAt("ground", 2, 2))
+            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Surface, null));
+        await Assert.That(record.PaintAt("ground", 0, 0))
+            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Rim, null));
+        await Assert.That(record.PaintAt("ground", 1, 2))
+            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Surface, "beach"));
+        await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
+    }
+
     // ── team tint (a material, on any bucket) ────────────────────────────────────────────────────────
 
     [Test]

@@ -6263,6 +6263,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   steps (`SketchRasterizer.GroundHistory`): `shapes`, then `modifier <id>` for each modifier that ran, with the
   courses its run raised or cut, filed ahead of the laid `ground`. `BuildOptions.StopAfter` stops a build after any
   stage and answers the world as it stood then. `docs/world-export/sketch-world-export.md`. (`WE183`)
+- **The build record holds what was painted and where paths went (`WE183`)** — the paint stage files per layer and
+  column the theme, the band its top course fell in and the paint rule that laid its surface (`ProvenancePaint`),
+  and the dressing files every stroke image as a `ProvenanceRoute`: its centreline cells end to end and the
+  courses it still paves. `provenance.json` interns the paint triples into a table and writes runs; `stroke` and
+  `themes/census` read the record rather than the layout, and `GET /api/map/{slug}/record` lists both.
+  `docs/world-export/sketch-world-export.md`, `docs/world-scan/read-backs.md`. (`WE183`)
 - **A map's stages walked side by side (`WE194`)** — `GET /api/map/{slug}/stages?stages=…` builds the map once per
   stage named (`StagedWorld`: `shapes`, `modifier <id>`, `ground`, `structures` … `observer`), stands the copies along x
   sixteen blocks apart, each signed with its stage, and answers the world folder as a ZIP with `stages.json`.
@@ -6283,6 +6289,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **A path's material is never inside a building (`WE184`)** — the `World` check
+  `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
+  route in the build record still paves under a house inside the outer ring of its footprint; the ring is the
+  edge a path may meet. `docs/world-export/decoration.md`. (`WE184`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,

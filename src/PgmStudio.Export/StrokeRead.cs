@@ -4,26 +4,23 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
 /// <summary>
 /// A drawn stroke, walked end to end — the paving as it was laid rather than the journey a walker would
-/// choose. <c>claimsGround: true</c> on a stroke makes every other prop keep its distance (<c>DR-ROAD</c>),
-/// and nothing read the stroke itself: <c>walk</c> answers the way a player finds between two points, which is not the way the
-/// author drew, and a picture of the board shows paving without saying what a player crossing it meets.
+/// choose. <c>walk</c> answers the way a player finds between two points, which is not the way the author drew,
+/// and a picture of the board shows paving without saying what a player crossing it meets.
 ///
-/// <para>The line walked is the stroke's <b>own</b> centreline, taken through the same spline and wander
-/// (<see cref="StrokeProp.Line"/>) and the same orbit fan (<see cref="DressingSymmetry.ImageRing"/>) the
-/// pass laid it with, so a curve is followed rather than cut across and the mirrored image is the road that
-/// image actually stands on. Whether a station is <b>paved</b> is read off the claim the pass recorded, since
-/// the style, the coverage and the seed decide which cells of the band take surface and none of the three can
-/// be reasoned about from the document.</para>
+/// <para>The line walked and the courses paved are the build record's route for the stroke's image
+/// (<see cref="WorldProvenance.Routes"/>): the centreline the pass laid it along, and the courses that still
+/// carry its paving when the props stage ends.</para>
 ///
 /// <para>Three things come back that a column read cannot say: the worst step between neighbouring stations,
 /// what the road is made of over its length, and where it stops being a road — a run of stations the paving
-/// does not reach, which is ground kept clear, coverage the style left out, or the road running off the
-/// board.</para>
+/// does not reach, which is ground kept clear, coverage the style left out, a building standing on it, or the
+/// road running off the board.</para>
 /// </summary>
 public static class StrokeRead
 {
@@ -48,24 +45,22 @@ public static class StrokeRead
         int Rises, int Falls, int WorstStep, IReadOnlyList<string> Events,
         IReadOnlyList<Run> Materials, int MaterialRuns, IReadOnlyList<Gap> Gaps);
 
-    /// <summary>The named stroke's <paramref name="image"/>-th road, walked. Null where the document carries
-    /// no stroke of that id — the caller's cue to name the ones it does.</summary>
-    public static Walked? Of(BuiltWorld built, string layoutJson, string id, int image)
+    /// <summary>The named stroke's <paramref name="image"/>-th road, walked. Null where the build record holds no
+    /// route of that id — the caller's cue to name the ones it does (<see cref="Ids"/>).</summary>
+    public static Walked? Of(BuiltWorld built, string id, int image)
     {
-        if (DressingScope.PropsOf(layoutJson).OfType<StrokeProp>().FirstOrDefault(prop => prop.Id == id)
-            is not { } stroke) return null;
+        var routes = built.Provenance.Routes
+            .Where(route => route.Owner.Kind == PropKinds.Stroke && route.Owner.Unit == id)
+            .OrderBy(route => route.Owner.Image).ToList();
+        if (routes.Count == 0) return null;
+        var route = routes.FirstOrDefault(each => each.Owner.Image == image)
+                    ?? (image > routes[^1].Owner.Image ? routes[^1] : routes[0]);
+        image = route.Owner.Image;
 
-        var symmetry = DressingScope.SymmetryOf(layoutJson);
-        var images = Math.Max(1, symmetry.Order);
-        image = Math.Clamp(image, 0, images - 1);
-
-        var paved = built.Dressing.Placements
-            .Where(claim => claim.Owner.Kind == "stroke" && claim.Owner.Unit == id && claim.Owner.Image == image)
-            .SelectMany(claim => claim.Cells).ToHashSet();
-
+        var paved = route.Paved.Select(course => (course.X, course.Z)).ToHashSet();
         var stations = new List<Station>();
         int? before = null;
-        foreach (var cell in Down(symmetry.ImageRing(stroke.Line(), image)))
+        foreach (var cell in route.Line)
         {
             var ground = built.Surface.TryGetValue(cell, out var top) ? top : (int?)null;
             int? step = before is { } prior && ground is { } here ? here - prior : null;
@@ -79,7 +74,7 @@ public static class StrokeRead
             .Select(station => $"{Word(station.Word)} {Signed(station.Step!.Value)} at ({station.X}, {station.Z})")
             .ToList();
 
-        return new Walked(id, image, images, stroke.ClaimsGround, stations,
+        return new Walked(id, image, routes.Count, route.ClaimsGround, stations,
             stations.Count(station => station.Paved),
             stations.Count(station => station.Step is > 0), stations.Count(station => station.Step is < 0),
             stations.Where(station => station.Step is not null)
@@ -87,30 +82,10 @@ public static class StrokeRead
             events, Materials(stations), Runs(stations), Gaps(stations));
     }
 
-    /// <summary>The centreline as the cells it runs through, in order and each once — the sampled spline
-    /// joined block by block, so a station is a block a player stands on rather than a sample point.</summary>
-    private static IEnumerable<(int X, int Z)> Down(IReadOnlyList<double[]> centerline)
-    {
-        (int X, int Z)? last = null;
-        foreach (var point in centerline)
-        {
-            var cell = ((int)Math.Floor(point[0]), (int)Math.Floor(point[1]));
-            if (last is { } previous)
-            {
-                foreach (var walked in Cells.Line(previous, cell).Skip(1))
-                {
-                    if (walked == last) continue;
-                    yield return walked;
-                    last = walked;
-                }
-            }
-            else
-            {
-                yield return cell;
-                last = cell;
-            }
-        }
-    }
+    /// <summary>The stroke ids the build record holds routes for, each once, in the order they were laid.</summary>
+    public static IReadOnlyList<string> Ids(BuiltWorld built) =>
+        [.. built.Provenance.Routes.Where(route => route.Owner.Kind == PropKinds.Stroke)
+                                   .Select(route => route.Owner.Unit).Distinct()];
 
     /// <summary>What the road is made of at a station: the first solid block under the recorded surface,
     /// which is the course a stroke's paving replaced.</summary>

@@ -26,6 +26,15 @@ public sealed class CellsTests
     }
 
     [Test]
+    public async Task Along_walks_a_polyline_block_by_block_each_cell_once_and_in_order()
+    {
+        var walked = Cells.Along([[0.5, 0.5], [0.7, 0.2], [3.5, 0.5], [3.5, 2.9]]);
+
+        await Assert.That(walked).IsEquivalentTo(new List<(int X, int Z)> { (0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2) },
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task BoundingBox_spans_every_cell()
     {
         // both bounding corners are occupied cells, so the extent counts them: x 2..5 is 4 cells wide.

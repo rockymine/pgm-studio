@@ -448,7 +448,7 @@ public static class WorldBuilder
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent), symmetry.Canonical,
-                             terrain.FloorByLayer, madeLayers);
+                             terrain.FloorByLayer, madeLayers, provenance);
 
         // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
@@ -510,6 +510,8 @@ public static class WorldBuilder
         // prop, not only the buildings — each carries the layer that says which pass it was.
         foreach (var claim in dressed.Placements)
             provenance.Claim(claim.Cells, claim.Pass, claim.Owner);
+        foreach (var route in dressed.Laid)
+            provenance.AddRoute(route);
 
         // ── A made thing's own columns, claimed last over what only ever touched the ground round them ──
         // The rasterizer laid a made thing, so without a claim of its own it reads as the ground under it: a

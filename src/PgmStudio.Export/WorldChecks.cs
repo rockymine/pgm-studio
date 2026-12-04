@@ -1,4 +1,6 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
@@ -50,4 +52,23 @@ public static class WorldChecks
             + $"({meeting.At.X}, {meeting.At.Y}, {meeting.At.Z}), a shared block or one beside the other by a face",
             Severity.Complaint, Field: "dressing.props",
             Subjects: [.. new[] { meeting.First.Owner.Unit, meeting.Second.Owner.Unit }.Distinct()]));
+
+    /// <summary><b><c>DR-INSIDE</c> — no stroke's material lies inside a building</b>: every course the build
+    /// record's routes still pave, under a house the record says owns the column and inside the outer ring of that
+    /// house's footprint. The outer ring is the edge, where a stroke may meet the house.</summary>
+    [Check(CheckStation.World, Gate = "a stroke stays out of a building", Order = 4)]
+    public static IEnumerable<Finding> StrokesStayOutOfBuildings(BuiltWorld built)
+    {
+        var provenance = built.Provenance;
+        foreach (var route in provenance.Routes)
+            foreach (var (x, _, z) in route.Paved)
+            {
+                if (provenance.PassAt(x, z) != ProvenancePass.Structure
+                    || provenance.OwnerAt(x, z) is not { Kind: PropKinds.House } house) continue;
+                if (Cells.N4((x, z)).Any(side => provenance.OwnerAt(side.Item1, side.Item2) != house)) continue;
+                yield return new Finding(DressingRules.StrokeInBuilding,
+                    $"stroke '{route.Owner.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
+                    Severity.Complaint, Field: "dressing.props", Subjects: [route.Owner.Unit, house.Unit]);
+            }
+    }
 }

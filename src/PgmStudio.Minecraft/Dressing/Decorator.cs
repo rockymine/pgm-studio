@@ -143,11 +143,16 @@ public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
     int Chests = 0,
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
-    IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null)
+    IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
+    IReadOnlyList<ProvenanceRoute>? Routed = null)
 {
     /// <summary>Every tree standing in the world with the blocks it landed, one per distinct trunk column of
     /// its orbit. Never null.</summary>
     public IReadOnlyList<TreeOutline> TreeOutlines => Outlined ?? [];
+
+    /// <summary>Every stroke image the pass laid, with the courses that still carry its block when the pass
+    /// ends — what the build record files as its routes. Never null.</summary>
+    public IReadOnlyList<ProvenanceRoute> Laid => Routed ?? [];
 
     /// <summary>Who built the copied trees standing in the world. Never null.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
@@ -252,10 +257,15 @@ public static class Decorator
         // board and a building may end one but not cross it (DR-CROSS). Paint is not a way, so only a stroke
         // that claims its ground is here.
         var roads = new List<(string Id, IReadOnlyList<(int X, int Z)> Cells)>();
+        var strokes = new List<(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, List<PavedCourse> Paved)>();
         foreach (var prop in context.Props.OfType<StrokeProp>())
         {
-            var result = PlaceStroke(world, context, prop, claims.On(prop.Layer));
-            Cover(result, "stroke", prop.Id);
+            var result = PlaceStroke(world, context, prop, claims.On(prop.Layer), out var laid);
+            Cover(result, PropKinds.Stroke, prop.Id);
+            for (var image = 0; image < laid.Count; image++)
+                if (laid[image].Line.Count > 0)
+                        strokes.Add((new StampId(PropKinds.Stroke, IdOf(prop.Id, propIndex), image), prop.ClaimsGround,
+                                 laid[image].Line, laid[image].Paved));
             if (prop.ClaimsGround)
                 foreach (var image in result.Images.Where(cells => cells.Count > 0))
                     roads.Add((prop.Id, image));
@@ -320,6 +330,12 @@ public static class Decorator
             propIndex++;
         }
 
+        // A stroke's course belongs to whatever wrote it last: a house's floor or a boulder's foot laid over the
+        // paving takes the block, so a route keeps only the courses still carrying what it laid.
+        var routes = strokes.Select(stroke => new ProvenanceRoute(stroke.Owner, stroke.ClaimsGround, stroke.Line,
+            [.. stroke.Paved.Where(course => world.GetBlock(course.X, course.Y, course.Z) == (course.Id, course.Data))
+                            .Select(course => (course.X, course.Y, course.Z))])).ToList();
+
         // Null rather than an empty list when nothing was raised or dropped, so a pass that placed a board
         // with nothing to report compares equal to a pass that was never asked to (the Finding.Subjects rule,
         // for the same reason).
@@ -329,6 +345,7 @@ public static class Decorator
             Declined = declined.Count > 0 ? declined : null,
             Builders = builders.Count > 0 ? builders : null,
             Outlined = trees.Trees.Count > 0 ? trees.Trees : null,
+            Routed = routes.Count > 0 ? routes : null,
         };
     }
 
@@ -372,18 +389,27 @@ public static class Decorator
     ///
     /// <para>Only a <see cref="StrokeProp.ClaimsGround"/> claims what it covers. A claim is what later props keep
     /// clear of, and paint is ground rather than a thing standing on it — so a painted forest floor is
-    /// planted over and a road is not.</para></summary>
-    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.Storey claims)
+    /// planted over and a road is not.</para>
+    /// <para><paramref name="laid"/> answers, per image, the cells the centreline runs through from end to end
+    /// and every course paved with the block it took, in order along the stroke.</para></summary>
+    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.Storey claims,
+        out List<(IReadOnlyList<(int X, int Z)> Line, List<PavedCourse> Paved)> laid)
     {
+        laid = [];
         var ground = context.GroundFor(path);
         if (path.Points.Count < 2) return Placed.None;
         var images = new List<List<(int X, int Z)>>();
+        var centerline = path.Line();
         var stroke = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed,
-            path.Wander, path.WanderLength).ToList();
+                path.Wander, path.WanderLength)
+            .OrderBy(cell => Polyline.Nearest(centerline, cell.X + 0.5, cell.Z + 0.5).Arc)
+            .ThenBy(cell => cell.X).ThenBy(cell => cell.Z)
+            .ToList();
 
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
         var cells = new List<(int X, int Z)>();
+        var paved = new List<PavedCourse>();
         foreach (var cell in stroke)
         {
             var (x, z) = context.Symmetry.ImageCell(cell.X, cell.Z, k);
@@ -414,11 +440,16 @@ public static class Decorator
             world.SetBlock(x, top - 1, z, id, data);
             if (path.ClaimsGround) claims.Claim(x, z, ClaimKind.Paving, path.Id);
             cells.Add((x, z));
+            paved.Add(new PavedCourse(x, top - 1, z, id, data));
         }
         images.Add(cells);
+        laid.Add((Cells.Along(context.Symmetry.ImageRing(centerline, k)), paved));
         }
         return new Placed(images.Sum(cells => cells.Count), images);
     }
+
+    /// <summary>One course a stroke paved and the block it laid there.</summary>
+    private readonly record struct PavedCourse(int X, int Y, int Z, int Id, int Data);
 
     // ── fluid (DR-WA) ───────────────────────────────────────────────────────────
     /// <summary>Cut a channel and fill it with water or lava. A fluid is the one prop that changes the ground

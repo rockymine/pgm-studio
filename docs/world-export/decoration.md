@@ -417,6 +417,12 @@ inside its walls, and the stroke simply ends where the wall does. What the claim
 above the buildings: a trunk, a rock or tall cover in the middle of the route is still refused, because a
 route with a tree in it is not a route.
 
+**A stroke's material is never inside a building (`DR-INSIDE`).** A path may meet a house at the outer ring of its
+footprint, and the house owns every block inside it. The `World` station's check
+(`WorldChecks.StrokesStayOutOfBuildings`) reads the build record's routes and raises a complaint, with its
+coordinates, for every course a route still paves in a column a house claims whose four neighbours that same
+house claims too. A course the house's floor wrote over is the house's, and is not the route's.
+
 **The road reaches further than its pavement: a standoff, stated per prop kind (`DR-ROAD`).** A trunk against
 the kerb reads as trees in the road rather than a road through trees, so a tree keeps **three blocks** of
 clear ground between its resting cells and the nearest cell a route claims (the author's number). A boulder

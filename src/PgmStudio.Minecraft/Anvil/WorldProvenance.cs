@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Painting;
 
 namespace PgmStudio.Minecraft.Anvil;
 
@@ -29,6 +30,24 @@ public enum ProvenancePass { Ground, Structure, Made, Prop }
 /// <summary>One stage of a build and the courses it wrote: per column, the lowest and the highest course it set
 /// a block at. The ground stage's spans are the ground's own solid runs.</summary>
 public sealed record ProvenanceStep(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Spans);
+
+/// <summary>What the paint stage decided for one column of one layer: the theme whose band stack painted it, the
+/// band its top course fell in, and the paint rule that laid its surface, or null where no rule met it.</summary>
+public readonly record struct ProvenancePaint(string Theme, TerrainBucket Surface, string? Rule);
+
+/// <summary>One image of a stroke as the props stage laid it: the cells its centreline runs through from one end to
+/// the other, and the courses it paved that still carry its block when the stage ends, in order along the
+/// stroke. A course a later prop wrote over — a house's floor, a boulder's foot — is that prop's and is not
+/// here.</summary>
+public sealed record ProvenanceRoute(
+    StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, IReadOnlyList<(int X, int Y, int Z)> Paved)
+{
+    /// <summary>Where the stroke starts: the first cell of its line.</summary>
+    public (int X, int Z) From => Line[0];
+
+    /// <summary>Where the stroke ends: the last cell of its line.</summary>
+    public (int X, int Z) To => Line[^1];
+}
 
 /// <summary>
 /// Which pass claimed each column of a world the studio built, and — for a <see cref="ProvenancePass.Structure"/>
@@ -69,6 +88,29 @@ public sealed class WorldProvenance
 {
     private readonly Dictionary<(int X, int Z), (ProvenancePass Pass, StampId? Owner)> _claims = [];
     private readonly List<ProvenanceStep> _steps = [];
+    private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
+    private readonly List<ProvenanceRoute> _routes = [];
+
+    /// <summary>Record what the paint stage decided for a column of a layer. A layer painted twice at one column
+    /// keeps the later answer.</summary>
+    public void Paint(string layer, int x, int z, ProvenancePaint paint)
+    {
+        if (!_paint.TryGetValue(layer, out var cells)) _paint[layer] = cells = [];
+        cells[(x, z)] = paint;
+    }
+
+    /// <summary>What the paint stage decided for a column of a layer, or null where it painted none.</summary>
+    public ProvenancePaint? PaintAt(string layer, int x, int z) =>
+        _paint.TryGetValue(layer, out var cells) && cells.TryGetValue((x, z), out var paint) ? paint : null;
+
+    /// <summary>Every layer the paint stage painted, each with what it decided per column.</summary>
+    public IReadOnlyDictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> Painted => _paint;
+
+    /// <summary>Record one image of a stroke the props stage laid.</summary>
+    public void AddRoute(ProvenanceRoute route) => _routes.Add(route);
+
+    /// <summary>Every stroke image the props stage laid, in the order it laid them.</summary>
+    public IReadOnlyList<ProvenanceRoute> Routes => _routes;
 
     /// <summary>Record what one stage of the build wrote: per column, the lowest and the highest course it set a
     /// block at. Steps are kept in the order they are added, which is the order the build ran them.</summary>

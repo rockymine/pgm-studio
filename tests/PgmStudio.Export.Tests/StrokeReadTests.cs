@@ -31,7 +31,7 @@ public sealed class StrokeReadTests
     };
 
     private static StrokeRead.Walked Walk(string layout, string id = "lane", int image = 0) =>
-        StrokeRead.Of(WorldBuilder.Build(layout, Intent()), layout, id, image)!;
+        StrokeRead.Of(WorldBuilder.Build(layout, Intent()), id, image)!;
 
     [Test]
     public async Task The_walk_follows_the_strokes_own_line_end_to_end()
@@ -122,8 +122,11 @@ public sealed class StrokeReadTests
     }
 
     [Test]
-    public async Task A_stroke_the_document_does_not_carry_has_no_road_to_walk()
+    public async Task A_stroke_the_record_does_not_carry_has_no_road_to_walk()
     {
-        await Assert.That(StrokeRead.Of(WorldBuilder.Build(Stepped, Intent()), Stepped, "nowhere", 0)).IsNull();
+        var built = WorldBuilder.Build(Stepped, Intent());
+
+        await Assert.That(StrokeRead.Of(built, "nowhere", 0)).IsNull();
+        await Assert.That(StrokeRead.Ids(built)).IsEquivalentTo(new[] { "lane" });
     }
 }
