@@ -64,11 +64,12 @@ goes with `WE211`.
   rastered by `Triangulation.Raster`, laid columns pinned, eased up to 0.6 toward a blur of σ 1.0 by distance
   from laid ground, raising only. A crest is a polyline laid first, read as rim. Accepted against
   `feat-roads.json` step 7. `docs/tools/sketch.md`.
-- [ ] **WE202 — Noise fades in from held ground, and water stands in closed hollows.** A shape states whether
-  the modifier stack may move it; a road, a flat and a shape with `frames` are held by default and a mesh is
-  not. A modifier's change is weighted 0 within 3 blocks of held ground and 1 from 10 in
-  `SketchTerraform.RunStack`, where today held ground is a hard edge. Closed hollows hold water through
-  `HoldWater`. Accepted against `boards/map-snow-r8.json`. `docs/tools/sketch.md`.
+- [ ] **WE202 — A modifier fades in from held ground, and a pit is a modifier over the mesh.** A shape states
+  whether the modifier stack may move it; a road, a flat and a shape with `frames` are held by default and a
+  mesh is not. A modifier's change is weighted 0 within 3 blocks of held ground and 1 from 10 in
+  `SketchTerraform.RunStack`, where today held ground is a hard edge. A pit is the existing `crater` modifier
+  drawn over the mesh, and standing water is the existing `lake`; neither gains a second way. Accepted against
+  `boards/map-snow-r8.json`. `docs/tools/sketch.md`.
 - [ ] **WE197 — The `Ground` station runs after every ground stage.** `BuildGround.OfSketch` asks
   `Checks.Run(CheckStation.Ground, …)` once per `GroundHistory` stage, and the findings ride on `BuildGround`
   into `BuiltWorld.Declined`. A family `GS`, all complaints: `GS1` a stage cuts only ground of a stage it

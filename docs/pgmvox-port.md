@@ -353,5 +353,5 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D47 | Who lofts | **an API caller only.** The browser's sketch tool is a 2D editor for quick iteration and gets no control for frames; it draws a lofted shape's outline and keeps its frames as stated |
 | D48 | Where a ground stage is recorded | **in the one build record, through the sketch's ground history;** the stepwise run frame is not a second record |
 | D49 | How wide a road is laid | **as the sketch's polyline lays it.** The building plugin's band is not imitated; the loft keeps the plugin's point spacing as pgmvox reads it |
-| D50 | What a cliff and a pit are | **a cliff is a loft of at most three points across, uneven along its line; a pit is noise in the mesh.** pgmvox's rows of equal ledges are not carried |
+| D50 | What a cliff and a pit are | **a cliff is a loft of at most three points across, uneven along its line; a pit is a `crater` modifier over the mesh,** which the stack may move where a held shape is not moved. pgmvox's rows of equal ledges are not carried |
 | D51 | Whether noise moves a shape | **a shape states it,** and a modifier fades in from held ground |
