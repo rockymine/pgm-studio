@@ -8,9 +8,13 @@ public readonly record struct TerrainBand(int LoY, int HiY, TerrainBucket Bucket
 /// <summary>What paints one cell: the theme its scope resolves to, and <see cref="BucketContext.Turn"/> — how
 /// the orbit image of that scope the cell lies on turns a direction, null on the authored image. The turn is
 /// the fan's, read from which image of a shape claimed the cell, so ground the author drew on the far half
-/// is painted exactly as drawn.</summary>
+/// is painted exactly as drawn. <see cref="Name"/> is what the build record calls the theme.</summary>
 public readonly record struct CellPaint(TerrainTheme Theme, Func<int, int, (int X, int Z)>? Turn = null,
-                                        IReadOnlyList<PaintRule>? Rules = null);
+                                        IReadOnlyList<PaintRule>? Rules = null, string Name = CellPaint.DefaultName)
+{
+    /// <summary>The name of a theme nothing named: the map default where the map states none.</summary>
+    public const string DefaultName = "default";
+}
 
 /// <summary>
 /// Terrain painting (docs/world-export/terrain-painting.md): dresses the raw stone a finished world exports —
@@ -46,19 +50,22 @@ public static class TerrainPainter
     /// finds that ground already finished and leaves it alone — and the storey under it never gets its own
     /// bands. Where a compile emits the ground first, that ground is not the bottom of every board: an
     /// undercroft appended after it is drawn later and stands lower, which is an authoring accident rather
-    /// than a statement about the stack.</para></summary>
+    /// than a statement about the stack.</para>
+    /// <para><paramref name="record"/>, where given, takes what was decided for every column of every layer
+    /// (<see cref="WorldProvenance.Paint"/>).</para></summary>
     public static void Paint(VoxelWorld world,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
-        IReadOnlySet<string>? madeLayers = null)
+        IReadOnlySet<string>? madeLayers = null, WorldProvenance? record = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => madeLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, tops, (x, z) => paintAt(layer, x, z), teamDamageAt, foldAt,
-                  floorByLayer?.GetValueOrDefault(layer));
+                  floorByLayer?.GetValueOrDefault(layer),
+                  record is null ? null : (x, z, paint) => record.Paint(layer, x, z, paint));
     }
 
     /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
@@ -74,11 +81,14 @@ public static class TerrainPainter
     /// <para><paramref name="foldAt"/> is the board's symmetry fold (TP21): a cell to the representative of its
     /// orbit, which is what a pattern samples at (<see cref="BucketContext.Sample"/>) so the two halves of a
     /// mirrored board are painted alike. Once per column rather than once per block — the fold is of the plane.
-    /// Unset, every cell samples itself, which is a board with no symmetry.</para></summary>
+    /// Unset, every cell samples itself, which is a board with no symmetry.</para>
+    /// <para><paramref name="noted"/> is told, per column, the theme, the band its top course fell in and the
+    /// rule that met it.</para></summary>
     public static void Paint(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
-        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null)
+        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null,
+        Action<int, int, ProvenancePaint>? noted = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
@@ -87,6 +97,8 @@ public static class TerrainPainter
             var sample = foldAt?.Invoke(cell.X, cell.Z) ?? cell;
             var paint = paintAt(cell.X, cell.Z);
             var rule = PaintRule.First(paint.Rules, cell, column, sample);
+            if (noted is not null && Resolve(column, paint.Theme) is { Count: > 0 } bands)
+                noted(cell.X, cell.Z, new ProvenancePaint(paint.Name, bands[^1].Bucket, rule?.Id));
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, column, paint.Theme, team(cell.X, cell.Z), sample,
                          profile.Ground, paint.Turn, rule))
             {

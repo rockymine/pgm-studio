@@ -55,7 +55,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_document_with_no_spawn_cannot_be_entered()
     {
-        var findings = MapExportComposer.Playable(null, Doc());
+        var findings = XmlChecks.Playable(null, Doc());
 
         await Assert.That(findings.Refuses).IsTrue();
         await Assert.That(findings.Single().Rule).IsEqualTo("EX2");
@@ -68,7 +68,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task What_the_intent_stated_and_the_document_lost_is_named_per_kind()
     {
-        var findings = MapExportComposer.Playable(Intent(spawns: 2, destroyables: 2), Doc());
+        var findings = XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), Doc());
 
         var lost = findings.Where(finding => finding.Rule == "EX3").ToList();
         await Assert.That(lost.Select(finding => finding.Field!)).IsEquivalentTo(new[] { "spawns", "destroyables" });
@@ -82,7 +82,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2, destroyables: 2), doc)).IsEmpty();
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), doc)).IsEmpty();
     }
 
     /// <summary>Only the kinds the intent actually states are compared. A CTW map carries no destroyables and
@@ -93,7 +93,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("wools", 2), ("teams", 2));
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)).IsEmpty();
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)).IsEmpty();
     }
 
     /// <summary>The author's ruling, and the only one in this gate: the three gamemodes the studio authors —
@@ -103,7 +103,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task An_objective_with_no_team_has_nobody_to_contest_it()
     {
-        var findings = MapExportComposer.Playable(null, Doc(("spawns", 2), ("wools", 2)));
+        var findings = XmlChecks.Playable(null, Doc(("spawns", 2), ("wools", 2)));
 
         var orphaned = findings.Single(finding => finding.Rule == "EX4");
         await Assert.That(orphaned.Field).IsEqualTo("teams");
@@ -116,7 +116,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_board_with_nothing_to_win_is_not_asked_who_would_win_it()
     {
-        await Assert.That(MapExportComposer.Playable(null, Doc(("spawns", 2)))).IsEmpty();
+        await Assert.That(XmlChecks.Playable(null, Doc(("spawns", 2)))).IsEmpty();
     }
 
     /// <summary>A corpus map is exempt, for the reason the traversability gate exempts one: <b>281 of the
@@ -169,7 +169,7 @@ public sealed class MapExportComposerPlayabilityTests
         var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
         doc.Remove("modes");
 
-        var findings = MapExportComposer.Playable(Intent(spawns: 2, destroyables: 2), doc);
+        var findings = XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
         await Assert.That(ladder.Message).Contains("has 2 destroy objectives and no `modes`");
     }
@@ -184,7 +184,7 @@ public sealed class MapExportComposerPlayabilityTests
         var doc = Doc(("spawns", 2), ("cores", 2), ("teams", 2));
         foreach (var core in doc["cores"] as List<object?> ?? []) ((Dict)core!).Remove("mode_changes");
 
-        var findings = MapExportComposer.Playable(Intent(spawns: 2), doc);
+        var findings = XmlChecks.Playable(Intent(spawns: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
         await Assert.That(ladder.Message).Contains("2 of the map's 2 destroy objectives");
     }
@@ -196,7 +196,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("wools", 2), ("teams", 2));
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
                                            .Any(f => f.Rule == ObjectiveRules.NoModeLadder)).IsFalse();
     }
 
@@ -219,7 +219,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_point_with_no_required_is_OB27()
     {
-        var findings = MapExportComposer.Playable(Intent(spawns: 2), Hills(("points", 1d)));
+        var findings = XmlChecks.Playable(Intent(spawns: 2), Hills(("points", 1d)));
 
         var ends = findings.Single(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch);
         await Assert.That(ends.Severity).IsEqualTo(Severity.Complaint);
@@ -233,7 +233,7 @@ public sealed class MapExportComposerPlayabilityTests
         var doc = Hills(("required", false), ("points", 1d));
         doc["score"] = new Dict { ["limit"] = 750L };
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch)).IsFalse();
     }
 
@@ -245,7 +245,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Hills(("show", false), ("points", 1d));
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch
                          || finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
@@ -257,7 +257,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_paying_point_with_no_score_element_is_OB28()
     {
-        var findings = MapExportComposer.Playable(Intent(spawns: 2), Hills(("required", false), ("points", 1d)));
+        var findings = XmlChecks.Playable(Intent(spawns: 2), Hills(("required", false), ("points", 1d)));
 
         var paid = findings.Single(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing);
         await Assert.That(paid.Severity).IsEqualTo(Severity.Complaint);
@@ -272,7 +272,7 @@ public sealed class MapExportComposerPlayabilityTests
         var doc = Hills(("required", false), ("points", 1d));
         doc["score"] = new Dict { ["kills"] = 0L, ["deaths"] = 0L };
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
 
@@ -283,7 +283,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Hills(("required", false), ("points", 0d));
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
 
@@ -317,7 +317,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_board_whose_shop_references_all_resolve_is_silent()
     {
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), Selling())
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), Selling())
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 
@@ -327,7 +327,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_keeper_naming_no_menu_refuses_the_export()
     {
-        var findings = MapExportComposer.Playable(
+        var findings = XmlChecks.Playable(
             Intent(spawns: 2), Selling(keeper: new Dict { ["shop"] = "upgrade-shop" }));
 
         var dangling = findings.Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
@@ -342,7 +342,7 @@ public sealed class MapExportComposerPlayabilityTests
     {
         var doc = Selling(keeper: new Dict { ["shop"] = "item-shop", ["region"] = "market-floor" });
 
-        var dangling = MapExportComposer.Playable(Intent(spawns: 2), doc)
+        var dangling = XmlChecks.Playable(Intent(spawns: 2), doc)
             .Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
         await Assert.That(dangling.SubjectIds).IsEquivalentTo(new[] { "market-floor" });
     }
@@ -354,7 +354,7 @@ public sealed class MapExportComposerPlayabilityTests
         var doc = Selling(keeper: new Dict { ["shop"] = "item-shop", ["region"] = "market-floor" });
         doc["regions"] = new Dict { ["market-floor"] = new Dict { ["id"] = "market-floor", ["type"] = "everywhere" } };
 
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), doc)
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 
@@ -369,7 +369,7 @@ public sealed class MapExportComposerPlayabilityTests
             ["action"] = "add-protection",
         };
 
-        var dangling = MapExportComposer.Playable(Intent(spawns: 2), Selling(icon: upgrade))
+        var dangling = XmlChecks.Playable(Intent(spawns: 2), Selling(icon: upgrade))
             .Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
         await Assert.That(dangling.Refuses).IsTrue();
         await Assert.That(dangling.SubjectIds).IsEquivalentTo(new[] { "add-protection" });
@@ -379,7 +379,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_board_that_sells_nothing_is_not_asked()
     {
-        await Assert.That(MapExportComposer.Playable(Intent(spawns: 2), Doc(("spawns", 2), ("teams", 2)))
+        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), Doc(("spawns", 2), ("teams", 2)))
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 }

@@ -129,7 +129,7 @@ internal sealed class MapReport(
         reads.AddRange(routes.Select(route => route.Read));
 
         reads.Add(Answered("themes", "themes/census?format=text",
-            () => ThemeCensus.Render(ThemeCensus.Compute(built, layoutJson))));
+            () => ThemeCensus.Render(ThemeCensus.Compute(built))));
         var claims = DressedBoard.Claims(built, layoutJson);
         reads.Add(Answered("claims", "POST sketch/dressing?format=text",
             () => ClaimRaster.Render(claims, built.Dressing.Placements.Count, built.Dressing.Declines)));

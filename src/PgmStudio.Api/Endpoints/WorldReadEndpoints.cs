@@ -1291,9 +1291,8 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
         var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
-        if (read is null || layout is null)
+        if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
@@ -1301,12 +1300,11 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var layoutJson = System.Text.Encoding.UTF8.GetString(layout);
         var id = Query<string?>("id", isRequired: false) ?? "";
-        var walked = StrokeRead.Of(read.Built, layoutJson, id, Query<int?>("image", isRequired: false) ?? 0);
+        var walked = StrokeRead.Of(read.Built, id, Query<int?>("image", isRequired: false) ?? 0);
         if (walked is null)
         {
-            var drawn = DressingScope.PropsOf(layoutJson).OfType<StrokeProp>().Select(stroke => stroke.Id).ToList();
+            var drawn = StrokeRead.Ids(read.Built);
             await Refusals.WriteAsync(HttpContext, 422, "no such stroke",
                 [new Vocabulary.Finding(RequestRules.NoSuchSubject,
                     drawn.Count == 0
@@ -1348,9 +1346,8 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
         var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
-        if (read is null || layout is null)
+        if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
@@ -1358,7 +1355,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
             return;
         }
 
-        var census = ThemeCensus.Compute(read.Built, System.Text.Encoding.UTF8.GetString(layout));
+        var census = ThemeCensus.Compute(read.Built);
         if (TextAnswer.Wanted(HttpContext))
         {
             await TextAnswer.WriteAsync(HttpContext, ThemeCensus.Render(census), ct);

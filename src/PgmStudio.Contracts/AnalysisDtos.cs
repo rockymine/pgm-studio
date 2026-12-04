@@ -179,18 +179,15 @@ public sealed record SlopesDto(Bounds2dDto Bounds, int Every, int Width, int Hei
     int Walked, int Scrambled, int Barrier, IReadOnlyList<CellRunDto> Faces);
 
 /// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: what they found wrong, as
-/// findings, the validate log, and the export verdict. <c>ExportReady</c> mirrors what <c>GET /xml</c> enforces (round-trip must not throw and
-/// the spawn↔wool chain must be connected); mirror + buildability are advisory. Scoped to intent-authored
-/// maps (<c>IntentMap</c> false ⇒ a corpus map with nothing to pre-flight). Carries the traversability
-/// result for the connectivity mini-map.</summary>
+/// findings, the validate log, and the export verdict. <c>ExportReady</c> is what the export would answer: false
+/// where a gate of the Xml or Walk station refuses. Scoped to intent-authored maps (<c>IntentMap</c> false ⇒ a
+/// corpus map with nothing to pre-flight). Carries the traversability result for the connectivity mini-map.</summary>
 /// <param name="IntentMap">Whether the map was authored from a stated intent. False is a corpus map, which
 /// has nothing to pre-flight.</param>
-/// <param name="ExportReady">Whether the export would go through — the round trip must not throw and the
-/// spawn↔wool chain must connect. The other two checks are advisory.</param>
-/// <param name="Findings">What the checks found wrong, each a finding with its rule: the map file reading back
-/// (<c>EX7</c>), the regions reading back (<c>EX8</c>), placements over the void (<c>EZ5</c>), build areas short of
-/// their ground (<c>EZ2</c>), places nobody can reach (<c>EX1</c>) and the wools' teams (<c>OB34</c>, <c>OB35</c>).
-/// Empty for a map every check passes.</param>
+/// <param name="ExportReady">Whether the export would go through: no gate of the Xml or Walk station refuses.</param>
+/// <param name="Findings">What the checks found wrong, each a finding with its rule: every finding of the Xml and
+/// Walk stations, placements over the void (<c>EZ5</c>), build areas short of their ground (<c>EZ2</c>) and the
+/// wools' teams (<c>OB34</c>, <c>OB35</c>). Empty for a map every check passes.</param>
 /// <param name="Log">What the validate pass wrote, line by line.</param>
 /// <param name="Traversability">The connectivity read, carried so the mini-map draws without a second
 /// call.</param>

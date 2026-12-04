@@ -117,6 +117,35 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task The_paint_stage_files_every_surface_column_and_the_props_stage_every_stroke_image()
+    {
+        // A plate ten thick under the half turn, with one paint rule laid everywhere and one road.
+        const string layout =
+            """
+            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+             "groups":[]}}],
+             "paint":[{"id":"sand","material":{"kind":"solid","id":12}}],
+             "dressing":{"props":[{"kind":"stroke","id":"lane","points":[[-30,-30],[-30,-5]],"radius":1,"seed":5,
+               "claimsGround":true,"pave":{"kind":"solid","id":13}}]}}
+            """;
+        var built = WorldBuilder.Build(layout, new MapIntent { Teams = SampleIntent().Teams });
+
+        var painted = built.Provenance.Painted["ground"];
+        await Assert.That(built.Surface.Keys.All(painted.ContainsKey)).IsTrue();
+        await Assert.That(painted[(-35, -35)].Theme).IsEqualTo(Minecraft.Painting.CellPaint.DefaultName);
+        await Assert.That(painted[(-35, -35)].Rule).IsEqualTo("sand");
+
+        var routes = built.Provenance.Routes;
+        await Assert.That(routes.Select(route => route.Owner.Image)).IsEquivalentTo(new[] { 0, 1 });
+        await Assert.That(routes[0].From).IsEqualTo((-30, -30));
+        await Assert.That(routes[1].From).IsEqualTo((30, 30));
+        await Assert.That(routes.All(route => route.Paved.Count > 0)).IsTrue();
+        foreach (var route in routes)
+            await Assert.That(route.Paved.All(course => built.World.GetBlock(course.X, course.Y, course.Z).Id == 13)).IsTrue();
+    }
+
+    [Test]
     public async Task Each_modifier_records_the_courses_it_raised()
     {
         // A plate ten thick, with a level raising x −10 to 10 to the top of course 29.

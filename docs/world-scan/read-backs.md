@@ -52,7 +52,7 @@ half a cube's width, 1 to 8, default 3.
 | `render/xray` | — | the underground: only what lines a void the ground roofs, ceilings lifted off; takes `corner` and `box` as the isometric does; `?format=text` answers the void scan — every roofed void, its size, its bounds and whether anything can walk into it |
 | `render/walk` | — | what reaching each cell costs from `from`, with the route to `to` over the top. `field` = `blocks` · `distance` · `drops`, `aim` = `travel`\|`reach`\|`comfort`, `team` whose walk it is |
 | `walk` | — | the same journey as numbers rather than as a picture, as JSON: `{reachable, distance, blocks, drops, worstDrop, aim, cells, places, steps, rises, falls, worstStep, beside}`. `?from=x,z&to=x,z`, `aim` and `team` as above; `?beside=N` (0–6) adds every distinct thing recorded within `N` cells of the route |
-| `record` | — | the build record as `text/plain`: every step of the build in order — `shapes`, each `modifier <id>`, `ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`, `observer` — with the columns it wrote, the lowest and highest course it set and the x and z it reached. Each name is a `stage` the renders take; `GET …/stages` stands chosen stages side by side as a world to walk |
+| `record` | — | the build record as `text/plain`: every step of the build in order — `shapes`, each `modifier <id>`, `ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`, `observer` — with the columns it wrote, the lowest and highest course it set and the x and z it reached; then what the paint stage decided, one row per layer, theme, band and rule with its columns and reach; then every route the props stage laid, with its ends, the length of its line and the courses it still paves. Each name is a `stage` the renders take; `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, rises, falls, worstStep, barriers, scrambles, drops, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table |
 | `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the worst step, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
@@ -326,9 +326,10 @@ asked.
 
 `walk` answers the journey a player finds between two points; a stroke marked `claimsGround: true` is the way
 the **author** drew, and until it was read back the only thing that ever looked at one was `DR-ROAD`, measuring
-every other prop's standoff to it. `stroke` walks the stroke itself: its own centreline, taken through the
-same spline and the same orbit fan the pass laid it with, so a curve is followed rather than cut across and
-the mirrored image is the road that image actually stands on.
+every other prop's standoff to it. `stroke` walks the stroke itself: the route the build record holds for that
+image, whose line is the stroke's own centreline taken through the same spline and the same orbit fan the pass
+laid it with, so a curve is followed rather than cut across and the mirrored image is the road that image
+actually stands on.
 
 Three answers come off it that no column read gives. The **step** between neighbouring blocks, classed the
 way every step in the studio is — a road with a `scramble +2` in it is a road a player hops up, and one with
@@ -336,15 +337,17 @@ a `BARRIER` is a road that stops being one. What it is **made of**, as the block
 most of it first, with the number of unbroken runs beside them: one run is a road of a single block, and a
 count near its own length is paving speckled over a patterned ground. And where the paving **does not
 reach** — each stretch from its first block to its last, which is ground the map keeps clear, coverage the
-style left out, or the line running off the board. Whether a block is paved is read off the claim the pass
-recorded, because the style, the coverage and the seed decide which cells of a band take surface and none of
-the three can be reasoned about from the document.
+style left out, a building standing on it, or the line running off the board. Whether a block is paved is read
+off the route's paved courses, because the style, the coverage and the seed decide which cells of a band take
+surface and none of the three can be reasoned about from the document. An id the record holds no route for is
+422 naming the strokes it does hold.
 
 ## What a theme census counts
 
-`themes/census` counts every ground cell of the built board by the theme that paints it, resolved the way
-`TerrainThemeScope` resolves it for the painter: a shape's own override where one claims the cell, the map
-default everywhere else. `render/surface` already reads a board against the tone families it was authored
+`themes/census` counts every ground cell of the built board by the theme that painted it, read off the build
+record's paint entry for the layer whose surface the cell shows: a shape's own theme where one claims the cell,
+`material:<shape>` where the shape states what it is made of, the map default everywhere else, and `unpainted`
+where the paint stage decided nothing. `render/surface` already reads a board against the tone families it was authored
 from, but only as a legend baked into a picture; this is the number a board that mashes its themes has no
 gate for.
 

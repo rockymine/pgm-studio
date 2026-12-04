@@ -6272,6 +6272,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   steps (`SketchRasterizer.GroundHistory`): `shapes`, then `modifier <id>` for each modifier that ran, with the
   courses its run raised or cut, filed ahead of the laid `ground`. `BuildOptions.StopAfter` stops a build after any
   stage and answers the world as it stood then. `docs/world-export/sketch-world-export.md`. (`WE183`)
+- **The build record holds what was painted and where paths went (`WE183`)** — the paint stage files per layer and
+  column the theme, the band its top course fell in and the paint rule that laid its surface (`ProvenancePaint`),
+  and the dressing files every stroke image as a `ProvenanceRoute`: its centreline cells end to end and the
+  courses it still paves. `provenance.json` interns the paint triples into a table and writes runs; `stroke` and
+  `themes/census` read the record rather than the layout, and `GET /api/map/{slug}/record` lists both.
+  `docs/world-export/sketch-world-export.md`, `docs/world-scan/read-backs.md`. (`WE183`)
 - **A map's stages walked side by side (`WE194`)** — `GET /api/map/{slug}/stages?stages=…` builds the map once per
   stage named (`StagedWorld`: `shapes`, `modifier <id>`, `ground`, `structures` … `observer`), stands the copies along x
   sixteen blocks apart, each signed with its stage, and answers the world folder as a ZIP with `stages.json`.
@@ -6292,11 +6298,31 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **A path's material is never inside a building (`WE184`)** — the `World` check
+  `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
+  route in the build record still paves under a house inside the outer ring of its footprint; the ring is the
+  edge a path may meet. `docs/world-export/decoration.md`. (`WE184`)
+- **Cumulus clouds in white glass (`WE190`)** — a `cloud` prop floats at the course its document states: one of four
+  lobe forms (`heap`, `bank`, `cluster`, `twin`; `CloudShapes`) laid by seed, in white stained glass at the heart,
+  light grey stained glass on the underside and plain glass at a ragged rim. It claims no ground column, is
+  recorded per course (`WorldProvenance.AloftAt`) so the top-down render reads the ground under it, and is turned
+  away whole by `DR-CUT` where any block would meet something standing. `docs/world-export/decoration.md`. (`WE190`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
-  `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,
-  `WorldChecks.EveryWoolHasItsMonuments`, raises `OB34` where a capturing team has no spawn room to seat its
-  monument. `docs/refusals.md`. (`RP134`)
+  `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.
+  (`RP134`)
+- **Every station but the ground is run (`RP134`)** — `GET /findings` asks the `Document` station (`DocumentChecks`
+  over `MapDocuments`), and its `unasked` names every gate registered at another station (`Checks.Gates`). The export
+  asks `World` after the build, then `Xml` over the composed document (`XmlChecks` over `ComposedMap`: `OB20`, `OB36`,
+  `EX2`–`EX4`, `OB26`–`OB28`, `SH1`, `EX7`, `EX8`) and `Walk` over the walk it writes (`WalkChecks` over `MapWalk`:
+  `EX1`, `OB39`, `EZ1`), then `Document`, refusing under the first gate that refuses (`Checks.FirstRefusing`) and
+  carrying the rest as complaints. `GET /preflight` asks the same Xml and Walk stations over the document the export
+  composes, so `exportReady` is the export's answer. `docs/refusals.md`. (`RP134`)
+- **One check of a wool's monuments (`RP134`)** — `XmlChecks.WoolMonuments` raises every `OB34`: a wool the composed
+  document carries with no monument (`MapValidity`), and a capturing team without one against the intent the document
+  was composed from (`WoolTeams.Monuments`), the resolved intent on a built board, so a capturing team whose spawn room
+  seated none is heard. The world check, the pre-flight's own call and `EX8`'s monument clause are gone; the pre-flight keeps
+  `OB35` (`WoolTeams.Islands`), which needs the scan's islands. `docs/refusals.md`. (`RP134`)
 - **The rules audit, first half (`RP137`)** — `PL2` merges into `EX2` (one "no spawn" rule; the export's rules move to
   `Domain/ExportRules.cs` so the intent check raises it), `PL8` into `WX17` (a spawn room seats fewer monuments than its
   team captures, stated or derived); `PL3`, `PL9`, `PL10`, `PL13`, `PL14`, `PL17`, `SP11`, `OB14` and `SK27` name the

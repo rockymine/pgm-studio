@@ -85,8 +85,7 @@ var row = StagedWorld.SideBySide(StagedWorld.StagesOf(steps),
 ```
 
 `MapExportComposer.ComposeBuilt` is the export leg after the build, the one `BuildAndCompose` runs for a sketch:
-every `World` check, the projection, the walk (`EX1`), the playability gate and the `Document` checks, then the
-XML. `specs/map-hybrid-r5/build.cs` is the first such board.
+the `World` station, the projection, the `Xml` and `Walk` stations and the `Document` station, then the XML. `specs/map-hybrid-r5/build.cs` is the first such board.
 
 ## Limits
 

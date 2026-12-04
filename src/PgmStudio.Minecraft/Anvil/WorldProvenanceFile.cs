@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Painting;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -20,6 +21,10 @@ namespace PgmStudio.Minecraft.Anvil;
 /// once into a small id table rather than once per run: every distinct owner string in the record gets one
 /// slot, and a run carries a slot number rather than the string, so an identity per column costs an int per
 /// run rather than a string per cell.</para>
+///
+/// <para>The paint stage's decisions are runs the same way, against a table of the distinct theme, band and rule
+/// triples a board paints with; a stroke image is its owner's slot, its line and its paved courses as flat
+/// integer lists.</para>
 /// </summary>
 public static class WorldProvenanceFile
 {
@@ -54,10 +59,42 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("stage")] string Stage,
         [property: JsonPropertyName("spans")] List<SpanRun> Spans);
 
+    /// <summary>One entry of the paint table: a theme, the band its column's top course fell in and the rule that
+    /// laid the surface, written once however many columns share them.</summary>
+    private sealed record PaintKey(
+        [property: JsonPropertyName("theme")] string Theme,
+        [property: JsonPropertyName("surface"), JsonConverter(typeof(JsonStringEnumConverter<TerrainBucket>))] TerrainBucket Surface,
+        [property: JsonPropertyName("rule"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule);
+
+    /// <summary>One stretch of a Z row that the paint stage decided alike, as a slot of the paint table.</summary>
+    private sealed record PaintRun(
+        [property: JsonPropertyName("z")] int Z,
+        [property: JsonPropertyName("minX")] int MinX,
+        [property: JsonPropertyName("maxX")] int MaxX,
+        [property: JsonPropertyName("paint")] int Paint);
+
+    /// <summary>One layer the paint stage painted, as runs.</summary>
+    private sealed record PaintLayer(
+        [property: JsonPropertyName("layer")] string Layer,
+        [property: JsonPropertyName("runs")] List<PaintRun> Runs);
+
+    /// <summary>One stroke image: its owner as a slot of the id table, its line as x, z pairs and its paved
+    /// courses as x, y, z triples, flat.</summary>
+    private sealed record RouteEntry(
+        [property: JsonPropertyName("owner")] int OwnerId,
+        [property: JsonPropertyName("claimsGround")] bool ClaimsGround,
+        [property: JsonPropertyName("line")] List<int> Line,
+        [property: JsonPropertyName("paved")] List<int> Paved);
+
     private sealed record Sidecar(
         [property: JsonPropertyName("owners")] List<OwnerEntry> Owners,
         [property: JsonPropertyName("runs")] List<Run> Runs,
-        [property: JsonPropertyName("steps")] List<StepEntry>? Steps = null);
+        [property: JsonPropertyName("steps")] List<StepEntry>? Steps = null,
+        [property: JsonPropertyName("paints")] List<PaintKey>? Paints = null,
+        [property: JsonPropertyName("paint")] List<PaintLayer>? Paint = null,
+        [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null,
+        [property: JsonPropertyName("aloft"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        List<SpanRun>? Aloft = null);
 
     /// <summary>Write the sidecar into <paramref name="regionDir"/>, creating it if needed.</summary>
     public static void Write(WorldProvenance provenance, string regionDir)
@@ -87,23 +124,39 @@ public static class WorldProvenanceFile
         if (sidecar?.Runs is null) return null;
 
         var owners = sidecar.Owners ?? [];
+        StampId? OwnerOf(int id) => id > 0 && id <= owners.Count
+            ? new StampId(owners[id - 1].Kind, owners[id - 1].Unit, owners[id - 1].Image)
+            : null;
         var provenance = new WorldProvenance();
         foreach (var run in sidecar.Runs)
-        {
-            var owner = run.OwnerId > 0 && run.OwnerId <= owners.Count
-                ? new StampId(owners[run.OwnerId - 1].Kind, owners[run.OwnerId - 1].Unit, owners[run.OwnerId - 1].Image)
-                : (StampId?)null;
-            provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, owner);
-        }
+            provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
         foreach (var step in sidecar.Steps ?? [])
-        {
-            var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
-            foreach (var run in step.Spans)
+            provenance.AddStep(step.Stage, Spans(step.Spans));
+        provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
+        var paints = sidecar.Paints ?? [];
+        foreach (var layer in sidecar.Paint ?? [])
+            foreach (var run in layer.Runs.Where(run => run.Paint >= 0 && run.Paint < paints.Count))
+            {
+                var key = paints[run.Paint];
                 for (var x = run.MinX; x <= run.MaxX; x++)
-                    spans[(x, run.Z)] = (run.Floor, run.Top);
-            provenance.AddStep(step.Stage, spans);
-        }
+                    provenance.Paint(layer.Layer, x, run.Z, new ProvenancePaint(key.Theme, key.Surface, key.Rule));
+            }
+        foreach (var route in sidecar.Routes ?? [])
+            if (OwnerOf(route.OwnerId) is { } owner && route.Line.Count >= 2)
+                provenance.AddRoute(new ProvenanceRoute(owner, route.ClaimsGround,
+                    [.. route.Line.Chunk(2).Where(pair => pair.Length == 2).Select(pair => (pair[0], pair[1]))],
+                    [.. route.Paved.Chunk(3).Where(triple => triple.Length == 3).Select(triple => (triple[0], triple[1], triple[2]))]));
         return provenance;
+    }
+
+    /// <summary>Span runs back out into one span per column.</summary>
+    private static Dictionary<(int X, int Z), (int Floor, int Top)> Spans(IEnumerable<SpanRun> runs)
+    {
+        var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        foreach (var run in runs)
+            for (var x = run.MinX; x <= run.MaxX; x++)
+                spans[(x, run.Z)] = (run.Floor, run.Top);
+        return spans;
     }
 
     /// <summary>One stage's spans grouped into maximal runs along X within each Z row that share a lowest and a
@@ -129,6 +182,47 @@ public static class WorldProvenanceFile
             runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.Top));
         }
         return runs;
+    }
+
+    /// <summary>The paint stage's columns, layer by layer, grouped into maximal runs along X within each Z row that
+    /// share one decision, with every distinct decision collapsed to one slot of the paint table.</summary>
+    private static (List<PaintKey> Paints, List<PaintLayer> Layers) EncodePaint(WorldProvenance provenance)
+    {
+        var slots = new Dictionary<ProvenancePaint, int>();
+        var layers = new List<PaintLayer>();
+        foreach (var (layer, cells) in provenance.Painted.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            var runs = new List<PaintRun>();
+            foreach (var row in cells.GroupBy(entry => entry.Key.Z).OrderBy(group => group.Key))
+            {
+                var sorted = row.OrderBy(entry => entry.Key.X).ToList();
+                var runStartX = sorted[0].Key.X;
+                var runPaint = sorted[0].Value;
+                var previousX = runStartX;
+                for (var i = 1; i < sorted.Count; i++)
+                {
+                    var (cell, paint) = (sorted[i].Key, sorted[i].Value);
+                    if (cell.X == previousX + 1 && paint == runPaint) { previousX = cell.X; continue; }
+                    runs.Add(new PaintRun(row.Key, runStartX, previousX, Slot(runPaint)));
+                    runStartX = cell.X;
+                    runPaint = paint;
+                    previousX = cell.X;
+                }
+                runs.Add(new PaintRun(row.Key, runStartX, previousX, Slot(runPaint)));
+            }
+            layers.Add(new PaintLayer(layer, runs));
+        }
+        var paints = new PaintKey[slots.Count];
+        foreach (var (paint, slot) in slots) paints[slot] = new PaintKey(paint.Theme, paint.Surface, paint.Rule);
+        return ([.. paints], layers);
+
+        int Slot(ProvenancePaint paint)
+        {
+            if (slots.TryGetValue(paint, out var slot)) return slot;
+            slot = slots.Count;
+            slots[paint] = slot;
+            return slot;
+        }
     }
 
     /// <summary>Every claimed column, grouped into maximal same-pass, same-owner runs along X within each Z
@@ -167,9 +261,15 @@ public static class WorldProvenanceFile
             runs.Add(new Run(row.Key, runStartX, previousX, (int)runPass, OwnerId(runOwner)));
         }
 
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans))).ToList();
+        var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
+            [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
+            [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();
+        var (paints, paint) = EncodePaint(provenance);
+
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans))).ToList();
-        return new Sidecar([.. owners], runs, steps);
+        return new Sidecar([.. owners], runs, steps, paints, paint, routes,
+                           provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null);
     }
 }

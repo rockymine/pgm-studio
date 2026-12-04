@@ -140,8 +140,11 @@ public static class SurfaceExtractors
         return (ids, data);
     }
 
+    /// <summary>The highest non-excluded block of each column, at or under <paramref name="maxBuildHeight"/>
+    /// and, where <paramref name="ceilingAt"/> answers one for a column, at or under that column's own.</summary>
     public static IEnumerable<SurfaceBlock> Surface(
-        IEnumerable<AnvilRegion.Chunk> chunks, ISet<int>? excludeIds = null, int? maxBuildHeight = null)
+        IEnumerable<AnvilRegion.Chunk> chunks, ISet<int>? excludeIds = null, int? maxBuildHeight = null,
+        Func<int, int, int?>? ceilingAt = null)
     {
         var exclude = excludeIds ?? new HashSet<int>();
         foreach (var chunk in chunks)
@@ -156,7 +159,8 @@ public static class SurfaceExtractors
                 for (var lx = 0; lx < 16; lx++)
                 {
                     var col = (lz << 4) | lx;
-                    for (var y = yTop; y >= 0; y--)
+                    var from = ceilingAt?.Invoke(baseX + lx, baseZ + lz) is { } ceiling ? Math.Min(yTop, ceiling) : yTop;
+                    for (var y = from; y >= 0; y--)
                     {
                         int id = ids[(y << 8) | col];
                         if (id == 0 || exclude.Contains(id)) continue;

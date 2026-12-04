@@ -154,7 +154,7 @@ a rule that changed its name between the two would be two rules.
 | `BZ` | BZ5, BZ6, BZ9, BZ11, BZ12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `CT` | CT1, CT4, CT5, CT8, CT9, CT12, CT13, CT14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `DC` | DC1, DC2, DC3 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
-| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
+| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-INSIDE, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
 | `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8 | `ExportRules` — The rule ids the export gate owns itself. |
@@ -209,11 +209,12 @@ rasterize into something that does not; `DR-PASS` re-opens it after a house land
 walkable; and coverage asks the question the four gates never do — not *can* a player get there, but *does
 any route go*. A board can pass every gate above it and read a third dead.
 
-**Where a gate is asked decides who meets it.** The export's whole chain for a sketch map — `OB20`, `SK2`,
-`OB17`, `OB37`/`OB38`, `EX1`, then `EX2`/`EX3`/`EX4` — is inside `MapExportComposer.BuildAndCompose`, the method the
-headless driver links directly, so a gate cannot fire on one front door and not the other. `Compose` keeps
-only the leg a map that ships its own world takes, and asks `EX1` there over the scanned segments; the sketch
-leg asks it over the ground that build just rasterized, because that is the world about to be written.
+**Where a gate is asked decides who meets it.** The export's whole chain for a sketch map — `SK2`, the `World`
+station, the `Xml` station, the `Walk` station, then the `Document` station — is inside
+`MapExportComposer.BuildAndCompose`, the method the headless driver links directly, so a gate cannot fire on one
+front door and not the other. `Compose` keeps only the leg a map that ships its own world takes, and asks the
+`Walk` station there over the scanned segments; the sketch leg asks it over the ground that build just
+rasterized, because that is the world about to be written.
 
 **A finer grain exists only because a coarser one does.** `DR-PASS`'s eight blocks are meaningful because the
 plan already said this ground is walked; `PL9`'s answer is meaningful because the intent already said which
@@ -324,11 +325,31 @@ the short label an export's `error` reads (`"objective placement"`), and an `Ord
 `Checks.Each(station, input)` answers each gate with what it raised, in that order. So moving a hand-wired gate onto
 the runner leaves the refusal a caller reads exactly as it was.
 
-**The export asks the `World` station right after the build and the `Document` station after its own gates.** The
-World checks refuse like any gate (`MapExportComposer.BuildAndCompose`). Of the Document checks the export refuses
-only on the board's play rules, as it always has; the rest ride on it as complaints in `Pgm-Warnings`, so a fault
-`GET /findings` shows is heard at the export too and no map that exported before is refused for it.
-`GET /map/{slug}/findings` asks the `Document` station and nothing else, since it builds nothing.
+**The export asks the `World` station right after the build, the `Xml` and `Walk` stations once the document is
+composed, and the `Document` station last.** The World, Xml and Walk checks refuse like any gate, the first that
+refuses naming the refusal (`Checks.FirstRefusing`), and what they complain of rides on the export in
+`Pgm-Warnings`. Of the Document checks the export refuses only on the board's play rules, as it always has; the
+rest ride on it as complaints, so a fault `GET /findings` shows is heard at the export too and no map that
+exported before is refused for it.
+
+**The Xml station reads the composed document (`ComposedMap`).** That is the map document the `map.xml` is
+written from, the intent it was composed from where one is in hand, whether the studio authored it, and the
+banners a scanned world holds. The sketch leg asks it after the resolved intent is projected and the driver's
+identity written, so the gamemode a driver states is the one judged. A map that ships its own world is asked only
+its gamemode, which PGM refuses at load whatever the map's origin.
+
+**The Walk station reads the walk over the map's world (`MapWalk`).** That is the document, the ground the walk
+runs over (`BuiltWalk` on a board the studio builds, the scan on any other), the edit pass over the same world,
+and goals the document cannot carry yet. Kit reach raises only `OB39`: a wool a team cannot walk to at all is
+traversability's to say.
+
+**The pre-flight asks the Xml and Walk stations the export asks.** `GET /map/{slug}/preflight` projects a drawn
+board's resolved intent onto its document as the export does, reads the walk through `FeatureData.WalkAsync`, and
+answers `exportReady` false exactly where a station gate refuses.
+
+**`GET /map/{slug}/findings` asks the `Document` station and nothing else, since it builds nothing.** Every gate
+registered at another station is named in its `unasked`, read off the runner (`Checks.Gates`), so a gate added to
+a station is listed there with nothing to wire.
 
 | Station | Check | Rule |
 |---|---|---|
@@ -340,7 +361,17 @@ only on the board's play rules, as it always has; the rest ride on it as complai
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
-| `World` | `WorldChecks.EveryWoolHasItsMonuments` — a capturing team with no spawn room has no monument to bring the wool to | `OB34` |
+| `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
+| `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
+| `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
+| `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
+| `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |
+| `Xml` | `XmlChecks.WoolMonuments` — every wool has a monument, and one for each team that captures it, against the intent the document was composed from; gate `wool monuments` | `OB34` |
+| `Xml` | `XmlChecks.ReadsBack` — the map file reads back as the document it was written from; gate `the map file does not read back` | `EX7` |
+| `Xml` | `XmlChecks.RegionsReadBack` — every region the intent classifies reads back as that part; gate `regions read back` | `EX8` |
+| `Walk` | `WalkChecks.Traversable` — every spawn and objective reaches every other on foot; gate `not traversable` | `EX1` |
+| `Walk` | `WalkChecks.KitPaysForTheBridge` — each team's kit pays for the bridge to every wool it captures; gate `kit reach` | `OB39` |
+| `Walk` | `WalkChecks.NoDeadGround` — ground a player stands on that nobody may edit; gate `dead ground` | `EZ1` |
 
 ## Which rules stop the work
 

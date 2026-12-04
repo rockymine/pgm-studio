@@ -184,6 +184,60 @@ public static class BoulderShapes
         => new(new Geom.Vec3(x, y, z), new Geom.Vec3(rx, ry, rz), erosion);
 }
 
+/// <summary>The four cumulus puffs a <see cref="CloudProp"/> takes. Each is a list of lobes, not a code path —
+/// see <see cref="CloudShapes"/>.</summary>
+public enum CloudForm
+{
+    /// <summary>A middling main lobe with five piled round it, one standing tall to the side.</summary>
+    Heap,
+    /// <summary>The widest, flattest main lobe, long and low, with one tall lobe on its shoulder.</summary>
+    Bank,
+    /// <summary>A small main lobe crowded by five others, so no one lobe leads.</summary>
+    Cluster,
+    /// <summary>A long main lobe carrying two tall lobes, one to either side of its middle.</summary>
+    Twin,
+}
+
+/// <summary>The lobe lists behind <see cref="CloudForm"/>: domes centred on one flat base, each a
+/// <c>(x, z, span, rise)</c> in the form's own unit, the first the main lobe. A dome is an ellipsoid of radii
+/// <c>span</c>, <c>rise</c> and <see cref="Depth"/> × <c>span</c> cut at its middle, so every cloud has the
+/// flat underside a cumulus has and a lumpy silhouette above it. No form answers itself across either axis.</summary>
+public static class CloudShapes
+{
+    /// <summary>How much shallower a lobe is across than along.</summary>
+    public const double Depth = 0.86;
+
+    private static readonly (double X, double Z, double Span, double Rise)[][] Puffs =
+    [
+        [(0, 0, 11, 5), (-6, -3, 7, 8), (5, 2, 8, 7), (10, -2, 5, 4), (-11, 3, 5, 4), (2, -7, 5, 5)],
+        [(0, 0, 13, 4), (-4, 4, 8, 8), (7, -3, 7, 6), (-12, -2, 6, 4), (13, 3, 5, 4)],
+        [(0, 0, 9, 6), (-7, 2, 8, 5), (6, -4, 6, 8), (12, 2, 5, 4), (-13, -3, 4, 4), (0, 8, 5, 4)],
+        [(0, 0, 12, 5), (-8, -4, 6, 7), (6, 5, 7, 8), (-14, 3, 5, 4), (11, -5, 4, 4)],
+    ];
+
+    /// <summary>The lobes of a cloud of <paramref name="form"/> whose main lobe spans <paramref name="size"/>
+    /// blocks, in the cloud's own frame with its base at <c>y = 0</c>. <paramref name="seed"/> picks one of the
+    /// eight ways the puff can lie — four quarter turns, mirrored or not — so two clouds of one form near each
+    /// other are not one cloud stamped twice.</summary>
+    public static IReadOnlyList<BlobLobe> Of(CloudForm form, double size, uint seed)
+    {
+        var puff = Puffs[Math.Clamp((int)form, 0, Puffs.Length - 1)];
+        var scale = size / puff[0].Span;
+        var turn = (int)(seed % 4);
+        var mirrored = seed / 4 % 2 == 1;
+        var lobes = new List<BlobLobe>(puff.Length);
+        foreach (var (lobeX, lobeZ, span, rise) in puff)
+        {
+            var (x, z) = (mirrored ? -lobeX : lobeX, lobeZ);
+            for (var quarter = 0; quarter < turn; quarter++) (x, z) = (-z, x);
+            var (alongX, alongZ) = turn % 2 == 0 ? (span, span * Depth) : (span * Depth, span);
+            lobes.Add(new BlobLobe(new Geom.Vec3(x * scale, 0, z * scale),
+                                   new Geom.Vec3(alongX * scale, rise * scale, alongZ * scale), 0));
+        }
+        return lobes;
+    }
+}
+
 /// <summary>
 /// A prop's recipe, named once and referenced by every placement that wears it.
 ///

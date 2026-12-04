@@ -37,6 +37,12 @@ public static class DressingRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string RouteCrossed = "DR-CROSS";
 
+    /// <summary>A stroke overlaps a building inside the outer ring of the building's footprint.</summary>
+    /// <remarks>Either move the building in <c>dressing.props</c> off the stroke, or change the <c>points</c> of the
+    /// stroke in <c>dressing.props</c> until the stroke ends at the outer ring of the building.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature)]
+    public const string StrokeInBuilding = "DR-INSIDE";
+
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks. A stroke's own
     /// coverage leaves cells out — a worn road is holes by design — and the question here is whether the road
     /// carries on past the building, not whether its paving is unbroken.</summary>
@@ -115,7 +121,7 @@ public static class DressingRules
     public const string NoSuchLayer = "DR-LAYER";
 
     /// <summary>A prop has 8 or more blocks cut off from its feet, or more than 50 percent of its blocks inside
-    /// something already standing.</summary>
+    /// something already standing, or a cloud has a block inside something already standing.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]

@@ -25,8 +25,8 @@ public sealed class ChecksTests
     [Test]
     public async Task A_world_check_is_registered_at_its_station_and_nowhere_else()
     {
-        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.EveryWoolHasItsMonuments");
-        await Assert.That(Checks.At(CheckStation.Document)).DoesNotContain("WorldChecks.EveryWoolHasItsMonuments");
+        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.ObjectivesFloat");
+        await Assert.That(Checks.At(CheckStation.Document)).DoesNotContain("WorldChecks.ObjectivesFloat");
     }
 
     [Test]
@@ -43,24 +43,25 @@ public sealed class ChecksTests
     public async Task The_world_station_names_the_first_gate_that_refuses()
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
-        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check", "trees stand apart" },
+        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
+                                                "trees stand apart", "a stroke stays out of a building" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task A_wool_whose_capturer_has_no_spawn_room_is_told_it_has_no_monument_for_them()
+    public async Task A_built_wool_whose_capturer_has_no_spawn_room_is_complained_of_by_the_composed_map()
     {
-        var raised = Checks.Run(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: false)));
+        var raised = ComposedOf(WorldBuilder.Build(Layout, Intent(blueSpawns: false)));
 
         var monument = raised.Single(finding => finding.Rule == ObjectiveRules.WoolCapturers);
         await Assert.That(monument.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(monument.Message).Contains("no monument for blue");
+        await Assert.That(monument.Message).Contains("red wool has no monument");
     }
 
     [Test]
-    public async Task A_wool_every_capturer_can_bring_home_raises_nothing()
+    public async Task A_built_wool_every_capturer_can_bring_home_raises_no_OB34()
     {
-        var raised = Checks.Run(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true)));
+        var raised = ComposedOf(WorldBuilder.Build(Layout, Intent(blueSpawns: true)));
         await Assert.That(raised.Any(finding => finding.Rule == ObjectiveRules.WoolCapturers)).IsFalse();
     }
 
@@ -93,5 +94,13 @@ public sealed class ChecksTests
 
         await Assert.That(built.Dressing.Trees).IsGreaterThan(10);
         await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == DressingRules.TreesTouch)).IsFalse();
+    }
+
+    /// <summary>The Xml station over the document a built board's resolved intent composes, as the export asks it.</summary>
+    private static Findings ComposedOf(BuiltWorld built)
+    {
+        var doc = new Dictionary<string, object?>();
+        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.ResolvedIntent, Authored: true));
     }
 }

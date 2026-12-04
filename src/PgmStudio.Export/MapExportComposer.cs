@@ -27,14 +27,14 @@ using PgmStudio.Geom;
 /// <para><b>Doc</b> — The composed map document, on success — what the XML was written from, and what a
 /// post-export read (the coverage measure, a headless driver's own analysis) consumes without re-parsing the XML
 /// it just wrote.</para>
-/// <para><b>Remarks</b> — What the playability gate said that stops nothing (<c>OB26</c>–<c>OB28</c>), on
-/// success, for the route to carry on the response beside the build's own declines.</para></summary>
+/// <para><b>Remarks</b> — What the stations asked said that stops nothing, on success, for the route to carry on
+/// the response beside the build's own declines.</para></summary>
 public sealed record ExportComposition(
     Refusal? Refusal, string? Xml, BuiltWorld? World, Dict? Doc = null, IReadOnlyList<Finding>? Remarks = null);
 
 /// <summary>
-/// The shared pipeline behind <c>GET /map/{slug}/xml</c> and <c>GET /map/{slug}/export</c>: the
-/// traversability gate, sketch-intent resolution, and XML composition — so the two routes can't drift, and
+/// The shared pipeline behind <c>GET /map/{slug}/xml</c> and <c>GET /map/{slug}/export</c>: the check
+/// stations, sketch-intent resolution, and XML composition — so the two routes can't drift, and
 /// the reviewed XML is exactly what ships. For a sketch map it builds the world and re-projects the resolved
 /// intent (snapped spawns + auto-derived monument locations) so the XML agrees with the world; the build +
 /// compose run under one guard, surfacing any failure as a structured error.
@@ -50,9 +50,9 @@ public static class MapExportComposer
     /// traversability check below (corpus maps have none and export unconditionally).
     /// <para><b>segments</b> — The map's scanned layer segments, for the traversability check. Only read when
     /// <paramref name="isIntent"/> is true; null when the map was never scanned.</para>
-    /// <para><b>intent</b> — The stored authoring intent. Required (and always non-null in practice) when
-    /// <paramref name="layoutBytes"/> is not null — a sketch-originated map resolves it against the world it
-    /// builds; ignored otherwise.</para>
+    /// <para><b>intent</b> — The stored authoring intent. Required when <paramref name="layoutBytes"/> is not
+    /// null — a sketch-originated map resolves it against the world it builds; on any other intent map it is what
+    /// the document was composed from.</para>
     /// <para><b>worldBlocks</b> — Every block id the scanned world holds, for a non-sketch intent map's
     /// <c>itemremove</c>. Ignored for a sketch map, which has no scanned world.</para>
     /// <para><b>resources</b> — The cached resource blocks, for a non-sketch intent map's renewables. Ignored for
@@ -60,12 +60,14 @@ public static class MapExportComposer
     /// <para><b>accounts</b> — The tree builders the layout names (<see cref="TreeBuilderCredits.Named"/>) that the
     /// caller resolved to accounts, so their credit is written by uuid. Null credits every one by name.</para>
     /// <para><b>banners</b> — The block every banner the world scan found stands in, for a non-sketch intent map's
-    /// flags (<see cref="BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para></summary>
+    /// flags (<see cref="XmlChecks.BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para>
+    /// <para><b>zones</b> — The edit pass over a non-sketch intent map's scan, for the dead-ground check. Null
+    /// where the map was never scanned.</para></summary>
     public static ExportComposition Compose(
         Dict doc, byte[]? layoutBytes, bool isIntent, SegmentIndex? segments, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
-        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null)
+        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null)
     {
         try
         {
@@ -76,34 +78,24 @@ public static class MapExportComposer
             if (layoutBytes is not null)
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts);
 
-            // OB20 — every declared <gamemode> against PGM's own closed enum. Checked first on this leg, and
-            // against every map regardless of origin or world state: it needs no ground and no built intent,
-            // and an id outside PGM's enum fails the whole map to load (MapInfoImpl.parseGamemodes) however
-            // clean everything else is.
-            if (RefuseUnknownGamemode(doc) is { } gamemodeRefusal) return gamemodeRefusal;
+            // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
+            // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
+            // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
+            var xmlChecks = Checks.Each(CheckStation.Xml,
+                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null));
+            if (Refused(xmlChecks) is { } unloadable) return unloadable;
 
-            // OB36 — PGM loads a flag only where a banner stands at its starting post, and an imported world's
-            // banners are the ones its scan found.
-            if (isIntent && BannerlessFlags(doc, banners ?? []).ToList() is { Count: > 0 } bannerless)
-                return Refuse("flag without a banner", bannerless);
-
-            // EX1 — an intent-authored map must be traversable before it can export (§9), judged over the
-            // world scanned into the store. A map that ships its own world has no authored ground to be held
-            // to, so it is exempt.
-            if (isIntent && RefuseUntraversable(doc, WorldWalk.Ground(doc, segments)) is { } cutOff) return cutOff;
-
-            // EX2 — asked of an intent-authored map that is not sketch-originated, where there is a document
-            // to read and no resolved intent to compare it against. A corpus map is exempt for the reason the
-            // traversability gate exempts it: 281 of the 1,616 maps in the two corpora declare no team at all,
-            // and an FFA map with none is not a broken map.
-            var playable = isIntent ? Playable(null, doc) : null;
-            if (playable is { Refuses: true })
-                return Refuse("not a playable map", [.. playable.Refusals]);
+            IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
+                ? Checks.Each(CheckStation.Walk, new MapWalk(doc, WorldWalk.Ground(doc, segments), zones))
+                : [];
+            if (Refused(walkChecks) is { } cutOff) return cutOff;
 
             // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
             // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
             var xml = MapXmlComposer.Compose(doc, isIntent, worldBlocks, resources);
-            return new(null, xml, null, Remarks: playable is null ? null : [.. playable.Complaints]);
+            return new(null, xml, null, Remarks: isIntent
+                ? [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)]
+                : null);
         }
         catch (DressingParseException ex)
         {
@@ -117,9 +109,7 @@ public static class MapExportComposer
     }
 
     /// <summary>The sketch leg of the export, and the one chain every caller runs so none can drift past
-    /// another's gates: refuse an unloadable gamemode, build the world,
-    /// gate the goals against the ground the rasterizer actually produced, project the resolved intent, judge
-    /// what the document says and whether it can be walked, compose the XML.
+    /// another's gates: refuse a board too large to build, build the world, then <see cref="ComposeBuilt"/>.
     /// <paramref name="decorate"/> runs after the intent is projected and before the document is judged —
     /// where a driver states identity the intent does not carry (name, version, objective, authors).
     /// Exceptions propagate; <see cref="Compose"/> is the caller that turns them into structured errors, and
@@ -133,9 +123,6 @@ public static class MapExportComposer
         Dict doc, string layoutJson, MapIntent intent, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
     {
-        // OB20 first, because it needs no ground and no built intent.
-        if (RefuseUnknownGamemode(doc) is { } gamemodeRefusal) return gamemodeRefusal;
-
         // SK2 — a board whose extent is past what the studio will realize is refused before the build, not
         // during it: the cost is paid per column of the extent whether or not ground is drawn there. Asked in
         // the shared leg, so a headless driver is refused by the same measure the HTTP export is.
@@ -147,8 +134,8 @@ public static class MapExportComposer
 
     /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
     /// layout's (<see cref="BuildAndCompose"/>) or one a board script built with <see cref="WorldBuilder.BuildOn"/>:
-    /// refuse an unloadable gamemode, ask every check of the built world, project the resolved intent, judge
-    /// whether it can be walked and whether it is the map stated, ask the document checks, compose the XML.
+    /// ask the World station of it, project the resolved intent, ask the Xml station of the document and the Walk
+    /// station of the world, ask the Document station of the stored documents, compose the XML.
     /// <paramref name="intent"/> is the intent as authored, which the document checks read;
     /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
     /// not one.</summary>
@@ -156,34 +143,25 @@ public static class MapExportComposer
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
     {
-        // OB20 — every declared <gamemode> against PGM's own closed enum: an id outside it fails the whole map to
-        // load (MapInfoImpl.parseGamemodes) however clean everything else is.
-        if (RefuseUnknownGamemode(doc) is { } gamemodeRefusal) return gamemodeRefusal;
-
         var goals = built.ResolvedIntent;
 
         // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
         // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
         // that refuses names the refusal; a complaint rides on the composition.
         var worldChecks = Checks.Each(CheckStation.World, built);
-        if (worldChecks.FirstOrDefault(asked => asked.Findings.Refuses) is { Gate: { } gate } refusing)
-            return Refuse(gate, [.. refusing.Findings.Refusals]);
+        if (Refused(worldChecks) is { } unbuildable) return unbuildable;
 
         IntentGenerator.Apply(doc, goals);
         decorate?.Invoke(doc);
+        TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
 
-        // EX1 — the map must be walkable from its spawns to everything a match needs (§9), over the world
-        // this export writes — its houses, trees and lava standing where they stand — bridged where the
-        // document the projection has just written grants building. It reads the spawns, wools and goals
-        // the slices emit, so it cannot be asked before them.
-        if (RefuseUntraversable(doc, BuiltWalk.Ground(built, doc)) is { } cutOff) return cutOff;
-
-        // EX2/EX3 — after the ground's gates, because it reads the document the slices have just written and
-        // compares it against the intent they were written from. Every gate above it quantifies over a
-        // collection and so passes a board with nothing on it.
-        var playable = Playable(goals, doc);
-        if (playable.Refuses)
-            return Refuse("not a playable map", [.. playable.Refusals]);
+        // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
+        // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
+        // read the spawns, wools and goals the slices emit, so neither can be asked before them.
+        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true));
+        if (Refused(xmlChecks) is { } unloadable) return unloadable;
+        var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
+        if (Refused(walkChecks) is { } cutOff) return cutOff;
 
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
         // refusal the sketch shows is the refusal that stops its export. The board's play rules refuse here as they
@@ -192,290 +170,22 @@ public static class MapExportComposer
         if (documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
             return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 
-        TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
-        var xml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
-        return new(null, xml, built, doc, [.. playable.Complaints,
+        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
+        return new(null, sketchXml, built, doc, [
+            .. xmlChecks.SelectMany(asked => asked.Findings),
+            .. walkChecks.SelectMany(asked => asked.Findings),
             .. documentChecks.SelectMany(asked => asked.Findings).Select(finding => finding.AsComplaint()),
             .. worldChecks.SelectMany(asked => asked.Findings)]);
-    }
-
-    // ── OB20 — every declared <gamemode> must resolve against PGM's own closed enum ────────────────────────
-
-    // ── EX2 · EX3 · EX4 — is this a map, and is it the map its author stated? ──────────────────────────────
-
-    /// <summary> Whether the document about to be written is a map at all, and whether it is the map the intent
-    /// stated. <para><b>Every other gate here quantifies over a collection, so a board with nothing on it
-    /// satisfies all of them.</b> <c>OB17</c> asks whether a goal stands in void, <c>OB19</c> whether a prop
-    /// crowds one, and the traversability check whether spawn and wool points reach each other — over empty
-    /// lists, each is vacuously true. Two authoring-trial boards exported clean on exactly that: a ten-line
-    /// <c>map.xml</c> with a name, a gamemode, an empty objective and a hunger rule, and every stage answered
-    /// 200.</para>
-    /// <para><b>The second question is the one those boards actually needed.</b> Their plan carried two spawns
-    /// and two destroyables. The author did state them; they were lost somewhere between the plan and the export,
-    /// which is a harder failure than an author writing nothing and is invisible to any gate reading one side
-    /// alone. This is the last point that sees both, so it is where the two are compared.</para>
-    /// <para><b>Almost nothing here is a judgement about how a map plays.</b> A map with no spawn cannot be
-    /// entered, which is mechanical; a count that went in and did not come out is arithmetic. The one ruling is
-    /// the author's and is stated as such: the three gamemodes the studio authors — CTW, DTM, DTC — are played by
-    /// teams, so a map that states an objective must state who contests it.</para>
-    /// <para>Whether a map needs an objective <em>at all</em> is still not asked here. <c>PL3</c> already says a
-    /// plan with no goal has nothing to win, as a complaint because which goal a map carries is the author's, and
-    /// a second copy of one rule under an export id is the duplication the shared vocabulary exists to prevent.
-    /// The complaints this gate does raise ride the export's <see cref="ExportComposition.Remarks"/>.</para>
-    /// <para><b>intent</b> — The resolved intent, where one is in hand. Null on a path that has only the
-    /// document, which leaves the carried-through comparison unasked rather than guessed at.</para></summary>
-    public static Findings Playable(MapIntent? intent, Dict doc)
-    {
-        var findings = new List<Finding>();
-
-        if (Entries(doc, "spawns").Count == 0)
-            findings.Add(new Finding(ExportRules.NoSpawn,
-                "the map has no spawn", Field: "spawns"));
-
-        // EX4 — the author's rule: the three gamemodes the studio authors are played by teams, so a map that
-        // states something to win must state who is contesting it. Asked of the objectives rather than of the
-        // <gamemode> element, because that element is derived from exactly these three lists and PGM does not
-        // read it to decide which modules run (OB7) — the objectives are what make it a CTW, DTM or DTC map.
-        // A board with no objective at all is not asked: it is unfinished rather than wrong, which is PL3's to
-        // say, and an FFA map is a shape the studio does not author.
-        var goals = Entries(doc, "wools").Count + Entries(doc, "destroyables").Count + Entries(doc, "cores").Count;
-        if (goals > 0 && Entries(doc, "teams").Count == 0)
-            findings.Add(new Finding(ExportRules.NoTeam,
-                $"the map declares {goals} objective{(goals == 1 ? "" : "s")} and no team",
-                Field: "teams"));
-
-        if (intent is not null)
-            foreach (var (field, stated, written) in new[]
-                     {
-                         ("spawns", intent.Spawns.Count, Entries(doc, "spawns").Count),
-                         ("teams", intent.Teams?.Count ?? 0, Entries(doc, "teams").Count),
-                         ("wools", intent.Wools?.Count ?? 0, Entries(doc, "wools").Count),
-                         ("destroyables", intent.Destroyables?.Count ?? 0, Entries(doc, "destroyables").Count),
-                         ("cores", intent.Cores?.Count ?? 0, Entries(doc, "cores").Count),
-                     })
-            {
-                if (stated > 0 && written == 0)
-                    findings.Add(new Finding(ExportRules.NotCarried,
-                        $"the game settings state {stated} entries in `{field}` and the document carries none",
-                        Field: field));
-            }
-
-        findings.AddRange(ModeLadder(doc));
-        findings.AddRange(CapturePoints(doc));
-        findings.AddRange(ShopReferences(doc));
-        return findings;
-    }
-
-    /// <summary><b><c>SH1</c> — a shop reference the document does not define.</b> PGM resolves three of them
-    /// at load and refuses the whole map on any that fails: a keeper's <c>shop</c> throws <i>"No shop with id
-    /// '…' could be found"</i> by name, and a keeper's <c>region</c> and an icon's <c>action</c> are feature
-    /// references whose <c>resolve()</c> throws when nothing answers. A map that will not load is not a map,
-    /// which is why this refuses beside <c>EX2</c> rather than complaining beside <c>OB27</c>.
-    ///
-    /// <para>Asked only of an intent-authored board, which is the whole of this gate's reach: such a board's
-    /// menus are exactly what its intent stated, so a reference outside that set resolves to nothing. An
-    /// imported map may take its menus from an <c>&lt;include&gt;</c> the parser reads without splicing —
-    /// fifteen corpus boards do, all under <c>other/bedwars/</c> — and never reaches here.</para>
-    ///
-    /// <para>The action half is the one an author can trip. The studio writes no <c>&lt;actions&gt;</c> block,
-    /// so any id on a shop icon names something no studio-built document holds.</para></summary>
-    private static IEnumerable<Finding> ShopReferences(Dict doc)
-    {
-        var shops = Entries(doc, "shops").OfType<Dict>().ToList();
-        var keepers = Entries(doc, "shopkeepers").OfType<Dict>().ToList();
-        if (shops.Count == 0 && keepers.Count == 0) yield break;
-
-        var menus = shops.Select(shop => shop.GetValueOrDefault("id") as string ?? "").ToHashSet();
-        var regions = (doc.GetValueOrDefault("regions") as Dict)?.Keys.ToHashSet() ?? [];
-
-        foreach (var missing in Named(keepers, "shop").Where(id => !menus.Contains(id)).Distinct())
-            yield return Dangling("a shopkeeper", "shop", missing);
-
-        foreach (var missing in Named(keepers, "region").Where(id => !regions.Contains(id)).Distinct())
-            yield return Dangling("a shopkeeper", "region", missing);
-
-        var actions = shops
-            .SelectMany(shop => Entries(shop, "categories").OfType<Dict>())
-            .SelectMany(category => Entries(category, "icons").OfType<Dict>())
-            .ToList();
-        foreach (var missing in Named(actions, "action").Distinct())
-            yield return Dangling("a shop icon", "action", missing);
-
-        static IEnumerable<string> Named(IEnumerable<Dict> entries, string key) =>
-            entries.Select(entry => (entry.GetValueOrDefault(key) as string ?? "").Trim())
-                   .Where(id => id.Length > 0);
-
-        static Finding Dangling(string subject, string field, string id) =>
-            new(ShopRules.ReferenceNotDefined,
-                $"{subject} names {field} '{id}', which the map does not have",
-                Field: "shops", Subjects: [id]);
-    }
-
-    /// <summary><b><c>OB27</c> and <c>OB28</c> — the two ways a capture board does not play as written.</b>
-    /// Both are read off the document alone, because both are facts about what PGM will do with it rather
-    /// than about any ground.
-    ///
-    /// <para>A point that leaves <c>required</c> off is a goal PGM requires, at every proto this studio reads,
-    /// and a competitor holding all of its required goals ends the match — so a one-hill map finishes on the
-    /// first capture. A point PGM never registers is outside it: <c>show="false"</c> clears the <c>stats</c>
-    /// option and <c>GoalMatchModule.addGoal</c> returns early without that, so a hidden point ends
-    /// nothing.</para>
-    ///
-    /// <para>A point that pays and has no <c>&lt;score&gt;</c> beside it pays nothing, because PGM builds the
-    /// score module only for a document carrying that element. Asked of the points that <em>pay</em>: a point
-    /// at <c>points="0"</c> is a payload's shape and scoring is not what it is for.</para>
-    ///
-    /// <para>Complaints on <c>OB26</c>'s precedent: the map compiles, builds and loads, and every point the
-    /// studio authors already carries both — so the only way to reach either is an imported map or a hand
-    /// edit.</para></summary>
-    private static IEnumerable<Finding> CapturePoints(Dict doc)
-    {
-        var points = Entries(doc, "control_points").OfType<Dict>()
-            .Where(point => point.GetValueOrDefault("show") is not false).ToList();
-        if (points.Count == 0) yield break;
-
-        var ends = points.Count(point => point.GetValueOrDefault("required") is null);
-        if (ends > 0)
-            yield return new Finding(ObjectiveRules.PointEndsTheMatch,
-                $"{ends} of the map's {points.Count} capture point{(points.Count == 1 ? "" : "s")} "
-                + $"{(ends == 1 ? "has" : "have")} no `required`",
-                Severity.Complaint, Field: "control_points");
-
-        var pays = points.Count(point => Num(point.GetValueOrDefault("points")) > 0
-                                      || Num(point.GetValueOrDefault("owner_points")) > 0);
-        if (pays > 0 && doc.GetValueOrDefault("score") is null)
-            yield return new Finding(ObjectiveRules.PointScoresIntoNothing,
-                $"{pays} of the map's capture points {(pays == 1 ? "pays its" : "pay their")} owner "
-                + "and the map declares no `score`",
-                Severity.Complaint, Field: "score");
-    }
-
-    private static double Num(object? value) => value switch
-    {
-        double number => number,
-        long number => number,
-        int number => number,
-        _ => 0,
-    };
-
-    /// <summary><b><c>OB26</c> — a destroy map with no way to end.</b> A monument or a core is obsidian
-    /// because obsidian reads as a goal, and that same slowness is what lets the defending team hold one for
-    /// the whole match. The map's own answer is the mode ladder, and it takes two halves: a
-    /// <c>&lt;modes&gt;</c> block, and each objective saying it takes them. Either half alone is the same map
-    /// as neither, so both are asked here — off the finished document, which is the only reading that sees
-    /// what was actually written rather than what an intent meant.
-    ///
-    /// <para>Asked of destroyables and cores alone. A wool is <em>carried</em> rather than broken, so a mode
-    /// has nothing to do to it and a CTW map needs no ladder however long it runs.</para>
-    ///
-    /// <para>A <b>complaint</b>, on <c>PL3</c>'s precedent: the map compiles, builds and loads, and how long a
-    /// match may run is the author's. The generator writes the ladder on every destroy map it makes, so the
-    /// only way to reach this is to have said no on purpose or by hand — and a refusal there would block an
-    /// author who meant it.</para></summary>
-    private static IEnumerable<Finding> ModeLadder(Dict doc)
-    {
-        var goals = Entries(doc, "destroyables").Concat(Entries(doc, "cores")).ToList();
-        if (goals.Count == 0) yield break;
-
-        if (Entries(doc, "modes").Count == 0)
-        {
-            yield return new Finding(ObjectiveRules.NoModeLadder,
-                $"the map has {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} and no `modes`",
-                Severity.Complaint, Field: "modes");
-            yield break;
-        }
-
-        var deaf = goals.Count(goal => goal is Dict d
-                                    && d.GetValueOrDefault("mode_changes") is not true
-                                    && d.GetValueOrDefault("modes") is null);
-        if (deaf > 0)
-            yield return new Finding(ObjectiveRules.NoModeLadder,
-                $"{deaf} of the map's {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} "
-                + $"{(deaf == 1 ? "has" : "have")} no `mode_changes` and no `modes`",
-                Severity.Complaint, Field: "modes");
-    }
-
-    /// <summary>One of the document's top-level lists, or an empty one. A key that is absent and a key holding
-    /// an empty list are the same answer to every question above, so they are not distinguished.</summary>
-    private static List<object?> Entries(Dict doc, string key) =>
-        doc.GetValueOrDefault(key) as List<object?> ?? [];
-
-    /// <summary>One refusal, for the layer above to answer in the one envelope every gate in the studio
-    /// refuses in. 409 is this composer's usual status — a document that is well-formed and conflicts with
-    /// what the map is — and the two that are not say so.</summary>
-    /// <summary><b><c>OB36</c> — every flag whose starting post has no banner in <paramref name="banners"/>.</b>
-    /// PGM looks for a banner in the block each place of the flag's default post is in, the composite's
-    /// <c>fallback</c> or its first post, and refuses the map without one (<c>docs/pgm/flags.md</c> §2). A place
-    /// stated as a point or a block is asked; a place stated as a wider region is not, since which of its blocks
-    /// holds the banner is the world's to say.</summary>
-    public static IEnumerable<Finding> BannerlessFlags(Dict doc, IReadOnlyCollection<(int X, int Y, int Z)> banners)
-    {
-        if (doc.GetValueOrDefault("flags") is not List<object?> { Count: > 0 }) yield break;
-        var map = Deserializer.FromDict(doc);
-        var standing = banners.ToHashSet();
-
-        foreach (var flag in map.Flags)
-        {
-            var start = StartingPost(flag.Post ?? map.FlagPosts.FirstOrDefault(post => post.Id == flag.PostId));
-            if (start is null) continue;
-            var places = Blocks(start, map.Regions).ToList();
-            if (places.Count == 0 || places.Any(standing.Contains)) continue;
-
-            var (x, y, z) = places[0];
-            yield return new Finding(ObjectiveRules.FlagWithoutBanner,
-                $"flag '{flag.Id}' starts at {x}, {y}, {z}, and the scanned world has no banner there",
-                Field: "flags", Subjects: [flag.Id]);
-        }
-
-        static FlagPost? StartingPost(FlagPost? post) => post is { IsComposite: true }
-            ? StartingPost(post.Posts.FirstOrDefault(child => post.Fallback.Length > 0 && child.Id == post.Fallback)
-                           ?? post.Posts[0])
-            : post;
-
-        static IEnumerable<(int X, int Y, int Z)> Blocks(FlagPost post, Dictionary<string, Region> regions)
-        {
-            if (post.Point is { } point) yield return Floored(point.X, point.Y, point.Z);
-            foreach (var id in post.RegionIds)
-                if (regions.GetValueOrDefault(id) is { Type: "block" or "point", PosX: { } x, PosY: { } y, PosZ: { } z })
-                    yield return Floored(x, y, z);
-        }
-
-        static (int, int, int) Floored(double x, double y, double z) =>
-            ((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z));
     }
 
     private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status = 409) =>
         new(new Refusal(status, error, findings), null, null);
 
-    private static ExportComposition? RefuseUnknownGamemode(Dict doc)
-    {
-        var declared = (doc.GetValueOrDefault("gamemode") as List<object?> ?? [])
-            .Select(g => g as string ?? "").Where(g => g.Length > 0).ToList();
-        var unknown = declared.Where(id => !Gamemodes.IsKnownId(id)).ToList();
-        if (unknown.Count == 0) return null;
-
-        return Refuse("unknown gamemode",
-        [
-            new Finding(ObjectiveRules.UnknownGamemode,
-                $"the map's `gamemode` names {Wording.Ids(unknown)}, "
-                + "which PGM does not have",
-                Field: "gamemode", Subjects: unknown),
-        ]);
-    }
-
-    // ── EX1 — can the map be walked? ──────────────────────────────────────────────────────────────────────
-
-    /// <summary>The traversability judgement, in the one shape both legs answer it in: the ground a walk runs
-    /// over, against the spawns, wools and goals the document declares. Null when everything a match needs
-    /// can reach everything else.</summary>
-    private static ExportComposition? RefuseUntraversable(Dict doc, WalkGround ground)
-    {
-        var walk = Traversability.Check(doc, ground);
-        if (walk.Connected) return null;
-
-        return Refuse("not traversable", [.. walk.Findings]);
-    }
+    /// <summary>The refusal the first refusing gate of <paramref name="asked"/> names, or null where none
+    /// refuses.</summary>
+    private static ExportComposition? Refused(IReadOnlyList<(string Gate, Findings Findings)> asked) =>
+        Checks.FirstRefusing(asked) is { } refusing ? Refuse(refusing.Gate, refusing.Refusals) : null;
 
     // ── OB17 — objective placement, over the ground the rasterizer actually produced ──────────────────────
 

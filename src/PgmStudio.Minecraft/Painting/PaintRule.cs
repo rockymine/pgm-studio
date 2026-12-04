@@ -16,9 +16,10 @@ namespace PgmStudio.Minecraft.Painting;
 /// <param name="HeightTo">The column's top course must stand at this y or below.</param>
 /// <param name="Noise">Where noise must read above a share, so a rule lays patches rather than a field.</param>
 /// <param name="Cells">The only cells it may lay on, or null for any: the ground near a modifier.</param>
+/// <param name="Id">What the layout's list names the rule by, which the build record names it by.</param>
 public sealed record PaintRule(
     TerrainMaterial Material, int Depth = 1, int? SlopeAbove = null, int? SlopeUpTo = null, int? HeightFrom = null,
-    int? HeightTo = null, PaintNoise? Noise = null, IReadOnlySet<(int X, int Z)>? Cells = null)
+    int? HeightTo = null, PaintNoise? Noise = null, IReadOnlySet<(int X, int Z)>? Cells = null, string Id = "")
 {
     /// <summary>Whether the rule lays on a column whose top course is <c>top − 1</c>, read at
     /// <paramref name="sample"/> for its noise so a mirrored board's halves meet the same rules.</summary>

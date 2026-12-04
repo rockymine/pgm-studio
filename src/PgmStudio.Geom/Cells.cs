@@ -40,6 +40,22 @@ public static class Cells
         }
     }
 
+    /// <summary>The cells a polyline of <c>[x, z]</c> points runs through, in order and each once: every point
+    /// floored to its cell and consecutive cells joined by <see cref="Line"/>, so a curve sampled at any spacing
+    /// is walked block by block.</summary>
+    public static List<(int X, int Z)> Along(IReadOnlyList<double[]> polyline)
+    {
+        var walked = new List<(int X, int Z)>();
+        foreach (var point in polyline)
+        {
+            var cell = ((int)Math.Floor(point[0]), (int)Math.Floor(point[1]));
+            if (walked.Count == 0) { walked.Add(cell); continue; }
+            foreach (var step in Line(walked[^1], cell).Skip(1))
+                if (step != walked[^1]) walked.Add(step);
+        }
+        return walked;
+    }
+
     /// <summary>The four orthogonal neighbours of <paramref name="c"/> (4-connectivity).</summary>
     public static IEnumerable<(int, int)> N4((int, int) c)
     {

@@ -29,5 +29,10 @@ namespace PgmStudio.Minecraft.Stamping;
 /// flora are <see cref="ProvenancePass.Prop"/> — placed rather than built, and they must not read as
 /// buildings.</param>
 /// <param name="Cells">Every column the thing covers, as the placement actually wrote it.</param>
+/// <param name="Aloft">The courses a thing that floats holds in each of its columns, lowest and highest
+/// inclusive, or null for a thing that stands on the ground. A floating thing — a cloud — owns those courses
+/// and not the columns: it is recorded as <see cref="WorldProvenance.ClaimAloft"/>, never as a column claim, so
+/// the house or the field under it keeps its own.</param>
 public readonly record struct PlacementClaim(
-    StampId Owner, ProvenancePass Pass, IReadOnlyList<(int X, int Z)> Cells);
+    StampId Owner, ProvenancePass Pass, IReadOnlyList<(int X, int Z)> Cells,
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)>? Aloft = null);

@@ -1,22 +1,23 @@
 using System.Text;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Export;
 
 /// <summary>
-/// Counts a built board's ground cells by the terrain-paint theme that colours them
+/// Counts a built board's ground cells by the terrain-paint theme that coloured them
 /// (docs/world-scan/read-backs.md, <c>GET /map/{slug}/themes/census</c>): how many cells each theme owns,
-/// what materials its cells carry in the finished world, and which theme borders which. Resolved through the
-/// same shape and layer ownership <see cref="TerrainThemeScope"/> paints against, so a census and the board
-/// it describes cannot disagree.
+/// what materials its cells carry in the finished world, and which theme borders which. The theme is the one the
+/// build record says painted the cell (<see cref="WorldProvenance.PaintAt"/>), on the layer whose surface the cell
+/// shows, so a census and the board it describes cannot disagree.
 /// </summary>
 public static class ThemeCensus
 {
-    /// <summary>One theme's share of the board — a registered theme id, or the map default where no shape
-    /// claims a cell. <see cref="Materials"/> is the distinct surface blocks its cells carry, as
-    /// <c>id:data name</c>, most frequent first and cut at twelve; <see cref="MaterialCount"/> is the true count
-    /// whether or not the list was cut.</summary>
+    /// <summary>One theme's share of the board — a registered theme id, the map default where no shape claims a
+    /// cell, <c>material:</c> and a shape's id where the shape states what it is made of, or <c>unpainted</c>
+    /// where the paint stage decided nothing. <see cref="Materials"/> is the distinct surface blocks its cells
+    /// carry, as <c>id:data name</c>, most frequent first and cut at twelve; <see cref="MaterialCount"/> is the true
+    /// count whether or not the list was cut.</summary>
     public sealed record Row(string Id, int Cells, double Share, IReadOnlyList<string> Materials, int MaterialCount);
 
     /// <summary>Two themes that share a border, <see cref="A"/> ordered before <see cref="B"/> so a pair is
@@ -31,32 +32,18 @@ public static class ThemeCensus
     // right and down neighbour cover every horizontal and vertical adjacency on the board exactly once.
     private static readonly (int Dx, int Dz)[] HalfNeighbours = [(1, 0), (0, 1)];
 
+    /// <summary>What the census calls a cell the paint stage decided nothing for.</summary>
+    public const string Unpainted = "unpainted";
+
     /// <summary>The census over every cell of <paramref name="built"/>'s surface.</summary>
-    public static Result Compute(BuiltWorld built, string layoutJson)
+    public static Result Compute(BuiltWorld built)
     {
-        var layout = SketchLayout.Parse(layoutJson);
-        var mapThemeId = layout?.MapTheme is { Length: > 0 } named ? named : "default";
-
-        // (layer, shape) → the theme id it paints with — the same walk TerrainThemeScope.ThemeAt takes,
-        // stopping short of resolving the id into a TerrainTheme: the census counts ids, not fill material.
-        var knownThemeIds = layout?.Themes?.Keys.ToHashSet() ?? [];
-        var shapeThemeId = new Dictionary<(string Layer, string Shape), string>();
-        foreach (var layer in SketchLayout.Stack(layout))
-            foreach (var shape in layer.Shapes)
-                if (shape.Theme is { } themeId && knownThemeIds.Contains(themeId))
-                    shapeThemeId[(layer.Id!, shape.Id)] = themeId;
-
-        var cellShape = shapeThemeId.Count == 0
-            ? new Dictionary<(string, int, int), (string Shape, int Image)>()
-            : SketchRasterizer.ShapeThemeOwners(layoutJson);
-
         var layerOf = LayerPerCell(built);
         var themeAt = new Dictionary<(int X, int Z), string>();
         foreach (var cell in built.Surface.Keys)
             themeAt[cell] = layerOf.TryGetValue(cell, out var layer)
-                && cellShape.TryGetValue((layer, cell.X, cell.Z), out var owner)
-                && shapeThemeId.TryGetValue((layer, owner.Shape), out var themeId)
-                ? themeId : mapThemeId;
+                && built.Provenance.PaintAt(layer, cell.X, cell.Z) is { } paint
+                ? paint.Theme : Unpainted;
 
         var cellsOf = new Dictionary<string, List<(int X, int Z)>>();
         foreach (var (cell, themeId) in themeAt)
@@ -138,8 +125,8 @@ public static class ThemeCensus
         return (0, 0);
     }
 
-    /// <summary>The layer whose own run reaches each surface cell's height — the storey
-    /// <see cref="TerrainThemeScope"/> painted that cell against, read back off the column segments the build
+    /// <summary>The layer whose own run reaches each surface cell's height — the storey the painter painted that
+    /// cell against, read back off the column segments the build
     /// stood on rather than re-derived. A cell <see cref="BuiltWorld.Surface"/> carries always has a segment
     /// reaching that exact height, because the surface is itself the tallest of them.</summary>
     private static Dictionary<(int X, int Z), string> LayerPerCell(BuiltWorld built)

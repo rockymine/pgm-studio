@@ -48,6 +48,19 @@ public static class Checks
             .Where(entry => entry.Station == station && entry.Reads.IsInstanceOfType(input))
             .Select(entry => (entry.Gate, new Findings((IEnumerable<Finding>)entry.Method.Invoke(null, [input])!)))];
 
+    /// <summary>The first gate among <paramref name="asked"/> that refuses, with what it refused, or null where
+    /// none does: the gate a refusal is named by.</summary>
+    public static (string Gate, IReadOnlyList<Finding> Refusals)? FirstRefusing(IReadOnlyList<(string Gate, Findings Findings)> asked) =>
+        asked.FirstOrDefault(entry => entry.Findings.Refuses) is { Gate: { } gate } refusing
+            ? (gate, [.. refusing.Findings.Refusals])
+            : null;
+
+    /// <summary>Every station a check is registered at, and the gates each names, in the checks' order.</summary>
+    public static IReadOnlyList<(CheckStation Station, IReadOnlyList<string> Gates)> Gates() =>
+        [.. Registered.Value.GroupBy(entry => entry.Station)
+            .OrderBy(group => group.Key)
+            .Select(group => (group.Key, (IReadOnlyList<string>)[.. group.Select(entry => entry.Gate).Distinct()]))];
+
     /// <summary>The type a check reads, refusing a method that is not one: a check takes exactly one parameter
     /// and answers findings.</summary>
     private static Type Valid(MethodInfo method)

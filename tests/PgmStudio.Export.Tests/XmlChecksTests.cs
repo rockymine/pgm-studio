@@ -1,18 +1,17 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Geom;
 
 /// <summary>
-/// The Review-phase pre-flight checks (<see cref="Preflight"/>): a generated map round-trips through the
-/// export codec with no field lost, and the categorizer recovers the intent's classification (generator
-/// and categorizer are inverses). Buildability + traversability are world-data checks composed by the
-/// endpoint, not here.
+/// The checks of the composed document (<see cref="XmlChecks"/>): a generated map round-trips through the
+/// export codec with no field lost, the categorizer recovers the intent's classification, and the station asks
+/// a map that ships its own world only what PGM refuses at load.
 /// </summary>
-public sealed class PreflightTests
+public sealed class XmlChecksTests
 {
     private static Dict BaseDoc() => new()
     {
@@ -52,7 +51,7 @@ public sealed class PreflightTests
     [Test]
     public async Task RoundTrip_raises_nothing_for_a_generated_map()
     {
-        var check = Preflight.RoundTrip(Generated(FullIntent()));
+        var check = XmlChecks.ReadsBack(new ComposedMap(Generated(FullIntent()), null, Authored: true)).ToList();
         await Assert.That(check.Count).IsEqualTo(0);
     }
 
@@ -62,7 +61,7 @@ public sealed class PreflightTests
         // A rectangle region missing its required bounds_2d — the export codec throws, so the check fails.
         var doc = BaseDoc();
         ((Dict)doc["regions"]!)["bad"] = new Dict { ["id"] = "bad", ["type"] = "rectangle" };
-        var check = Preflight.RoundTrip(doc);
+        var check = new PgmStudio.Vocabulary.Findings(XmlChecks.ReadsBack(new ComposedMap(doc, null, Authored: true)));
         await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RoundTrip);
         await Assert.That(check.Refuses).IsTrue();
     }
@@ -71,7 +70,7 @@ public sealed class PreflightTests
     public async Task Mirror_recovers_every_declared_classification()
     {
         var intent = FullIntent();
-        var check = Preflight.Mirror(Generated(intent), intent);
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
         // the four classifications the categorizer must read back, and does
         await Assert.That(check.Count).IsEqualTo(0);
     }
@@ -86,7 +85,7 @@ public sealed class PreflightTests
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
         };
-        var check = Preflight.Mirror(Generated(intent), intent);
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
         await Assert.That(check.Count).IsEqualTo(0);
     }
 
@@ -96,8 +95,62 @@ public sealed class PreflightTests
         // The intent declares spawn protection, but the document has no regions → the categorizer can't
         // recover spawn/protection, so the inverse property is violated.
         var intent = FullIntent();
-        var check = Preflight.Mirror(BaseDoc(), intent);
+        var check = XmlChecks.RegionsReadBack(new ComposedMap(BaseDoc(), intent, Authored: true)).ToList();
         await Assert.That(check.Single().Rule).IsEqualTo(ExportRules.RegionsReadBack);
         await Assert.That(check.Single().Message).Contains("spawn protection");
+    }
+
+    [Test]
+    public async Task A_map_whose_wools_each_have_a_monument_per_capturer_raises_no_OB34()
+    {
+        var intent = FullIntent();
+        await Assert.That(XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_capturer_without_a_monument_is_named_against_the_intent()
+    {
+        var intent = FullIntent() with
+        {
+            Teams = [.. FullIntent().Teams!, new TeamDef { Id = "green-team", Name = "Green", Color = "green" }],
+        };
+        var found = XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
+
+        await Assert.That(found).IsNotEmpty();
+        await Assert.That(found.All(finding => finding is { Rule: ObjectiveRules.WoolCapturers, Severity: PgmStudio.Vocabulary.Severity.Complaint })).IsTrue();
+        await Assert.That(found.Any(finding => finding.Message.Contains("no monument for green"))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_wool_the_document_carries_with_no_monument_is_complained_of()
+    {
+        var doc = BaseDoc();
+        doc["wools"] = new List<object?> { new Dict { ["id"] = "red", ["color"] = "red", ["monuments"] = new List<object?>() } };
+        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml, new ComposedMap(doc, null, Authored: true));
+
+        var monuments = asked.Single(entry => entry.Gate == "wool monuments").Findings;
+        await Assert.That(monuments.Single().Rule).IsEqualTo(ObjectiveRules.WoolCapturers);
+        await Assert.That(monuments.Refuses).IsFalse();
+    }
+
+    [Test]
+    public async Task The_station_asks_its_gates_in_order()
+    {
+        await Assert.That(PgmStudio.Export.Checks.At(PgmStudio.Vocabulary.CheckStation.Xml)).IsEquivalentTo(new[]
+        {
+            "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
+            "XmlChecks.RegionsReadBack",
+        }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task A_map_that_ships_its_own_world_is_asked_only_its_gamemode()
+    {
+        var doc = BaseDoc();
+        doc["gamemode"] = new List<object?> { "not-a-mode" };
+        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml, new ComposedMap(doc, FullIntent(), Authored: false));
+
+        await Assert.That(asked.Where(entry => entry.Findings.Count > 0).Select(entry => entry.Gate)).IsEquivalentTo(new[] { "unknown gamemode" });
+        await Assert.That(PgmStudio.Export.Checks.FirstRefusing(asked)?.Gate).IsEqualTo("unknown gamemode");
     }
 }

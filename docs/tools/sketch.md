@@ -1644,11 +1644,11 @@ sidebar is the list of what is placed, and the inspector edits either the select
 — the settings the next prop of that kind will start from.
 
 **The *Placed props* list is grouped by kind, and a row says what its prop is.** Each kind sits under a heading that
-counts it — *Paths and paint*, *Channels*, *Buildings*, *Trees*, *Boulders*, *Ground cover*, *Chests*, in that
+counts it — *Paths and paint*, *Channels*, *Buildings*, *Trees*, *Boulders*, *Ground cover*, *Chests*, *Clouds*, in that
 order — with the total beside the section's title, and a heading folds its rows away. Inside a heading the rows
 keep the order they were placed in. A generated tree reads as its species and height (*Spruce · 17*), a hand-built
 one as the library name it was pulled under and the courses it stands, a boulder as its form and size (*Round
-boulder · 3*), a stroke as its style, whether it is a path or paint, and its width, and a building as its shell;
+boulder · 3*), a cloud as its form and base course (*Heap cloud · y96*), a stroke as its style, whether it is a path or paint, and its width, and a building as its shell;
 the tag beside a marker is its position, beside a line its length, beside a building its footprint
 (`SketchDressingList`, naming each kind from `PropKindNames`). A prop picked on the canvas opens its heading and
 scrolls its row into view, and a row under the pointer or the keyboard's focus rings its prop on the board in the

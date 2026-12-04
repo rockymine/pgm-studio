@@ -33,6 +33,9 @@ public static class PropKinds
     /// <summary>One chest, holding the items its author stated.</summary>
     public const string Chest = "chest";
 
-    /// <summary>The seven.</summary>
-    public static readonly string[] All = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest];
+    /// <summary>One cumulus cloud in glass, floating at the height its author states.</summary>
+    public const string Cloud = "cloud";
+
+    /// <summary>The eight.</summary>
+    public static readonly string[] All = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud];
 }

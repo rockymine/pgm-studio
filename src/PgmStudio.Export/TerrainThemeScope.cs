@@ -55,15 +55,24 @@ public static class TerrainThemeScope
         // narrower statement; a document holding both is refused before it is stored (SK24), so the order
         // settles a case that only reaches a build unstored.
         var shapeTheme = new Dictionary<(string Layer, string Shape), TerrainTheme>();
+        var shapeName = new Dictionary<(string Layer, string Shape), string>();
         foreach (var layer in SketchLayout.Stack(layout))
             foreach (var s in layer.Shapes)
             {
-                if (MaterialOf(s) is { } material) shapeTheme[(layer.Id!, s.Id)] = TerrainTheme.OfMaterial(material, mapDefault);
-                else if (s.Theme is { } tid && themes.TryGetValue(tid, out var theme)) shapeTheme[(layer.Id!, s.Id)] = theme;
+                if (MaterialOf(s) is { } material)
+                {
+                    shapeTheme[(layer.Id!, s.Id)] = TerrainTheme.OfMaterial(material, mapDefault);
+                    shapeName[(layer.Id!, s.Id)] = MaterialName(s.Id);
+                }
+                else if (s.Theme is { } tid && themes.TryGetValue(tid, out var theme))
+                {
+                    shapeTheme[(layer.Id!, s.Id)] = theme;
+                    shapeName[(layer.Id!, s.Id)] = tid;
+                }
             }
 
         var rules = RulesOf(layout);
-        var plain = new CellPaint(mapDefault, Rules: rules);
+        var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
         if (shapeTheme.Count == 0) return (_, _, _) => plain;
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
@@ -80,13 +89,21 @@ public static class TerrainThemeScope
         return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
             && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme, mapDefault), turns[owner.Image],
-                                madeOf.Contains((layer, owner.Shape)) ? null : rules)
+                                madeOf.Contains((layer, owner.Shape)) ? null : rules, shapeName[(layer, owner.Shape)])
                 : plain;
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
                                                                             .Select(shape => (layer.Id!, shape.Id)))];
     }
+
+    /// <summary>What the build record calls the map default: the theme id the layout names, or
+    /// <see cref="CellPaint.DefaultName"/> where it names none.</summary>
+    public static string MapThemeName(SketchLayout? layout) =>
+        layout?.MapTheme is { Length: > 0 } named ? named : CellPaint.DefaultName;
+
+    /// <summary>What the build record calls the paint of a shape stating what it is made of.</summary>
+    public static string MaterialName(string shapeId) => $"material:{shapeId}";
 
     /// <summary>A layout's paint rules as the painter reads them, in order, with each <c>near</c> resolved to the
     /// cells beside its modifier. A rule switched off, or one whose material will not read, is left out; a layout
@@ -108,7 +125,8 @@ public static class TerrainThemeScope
                 HeightFrom: rule.Height is { Length: > 0 } height ? height[0] : null,
                 HeightTo: rule.Height is { Length: > 1 } to ? to[1] : null,
                 Noise: rule.Noise is { } noise ? new PaintNoise(Math.Max(1, noise.Cell), noise.Above, noise.Seed) : null,
-                Cells: rule.Near is { } near ? SketchRasterizer.NearCells(layout, near.Modifier, Math.Max(0, near.Width)) : null));
+                Cells: rule.Near is { } near ? SketchRasterizer.NearCells(layout, near.Modifier, Math.Max(0, near.Width)) : null,
+                Id: rule.Id));
         }
         return rules.Count == 0 ? null : rules;
     }

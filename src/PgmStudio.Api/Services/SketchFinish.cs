@@ -66,7 +66,7 @@ public static class SketchFinish
     /// finish would refuse never costs the board it was meant to replace.</summary>
     public static SketchPrepared Prepare(string layoutJson)
     {
-        var checkedBoard = Judge(layoutJson);
+        var checkedBoard = SketchLayoutCheck.Judge(layoutJson);
         if (checkedBoard.Refuses)
             return Refused(Refusal.At(422, "the board cannot be built as drawn", [.. checkedBoard.Refusals]));
 
@@ -91,14 +91,6 @@ public static class SketchFinish
         await repo.SetStageAsync(mapId, MapStage.Configure, ct);   // the draft has geometry → ready to configure
         return new(null, prepared.Cells.Count, prepared.Islands.Count, prepared.Judged);
     }
-
-    /// <summary>What a drawing is judged by when it is declared done. Finish refuses on it; the findings list
-    /// asks it of the layout as stored, so a board edited after Finish is judged as it is drawn now.
-    ///
-    /// <para>The document's own gate first: what the board names and does not have contributes no ground, so an
-    /// island the author expected can be missing. Then a board carrying no finish at all, which the gate cannot
-    /// see because each of its checks needs something stated to disagree with.</para></summary>
-    public static Findings Judge(string layoutJson) => SketchLayoutCheck.Judge(layoutJson);
 
     /// <summary>Rasterize a finished sketch again where the stored layout or the intent has moved past the scan:
     /// a vertex moved, a coast bent, a shape redrawn or a room moved after Finish. Every read of the board's ground — editability,

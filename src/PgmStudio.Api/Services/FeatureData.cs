@@ -137,6 +137,19 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
             ? PgmStudio.Export.BuiltWalk.Ground(built, doc)
             : WorldWalk.Ground(doc, await SegmentsAsync(mapId, ct), bbox: grid);
 
+    /// <summary>What the Walk station reads of a map (<see cref="PgmStudio.Export.MapWalk"/>): the built world's
+    /// walk and edit pass on a board the studio builds, the scan's on a map that ships its own world, where its
+    /// edit pass is read only when it was scanned. <paramref name="declared"/> is goals the document cannot carry
+    /// yet.</summary>
+    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, IReadOnlyList<NavPoint>? declared,
+        CancellationToken ct = default)
+    {
+        if (await BuiltAsync(mapId, ct) is ({ } built, _)) return PgmStudio.Export.MapWalk.Built(built, doc, declared);
+        var segments = await SegmentsAsync(mapId, ct);
+        var zones = segments is null ? null : (await ZonesAsync(mapId, doc, ct)).Zones;
+        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(doc, segments), zones, declared);
+    }
+
     /// <summary>The world a board the studio builds is, from its stored layout and intent, with the layout it
     /// was built from; null for a map that ships its own world. The same instance for as long as the documents
     /// are unchanged and the world is kept (<see cref="PgmStudio.Export.BuiltWorlds"/>).</summary>

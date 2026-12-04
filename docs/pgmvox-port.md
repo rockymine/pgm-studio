@@ -102,8 +102,9 @@ distinguishable in one column, and "which step placed this block" has an answer 
 **`WorldProvenance` is the record.** It says what stands where when the build is done, so the last write wins, and
 it is saved and read by every read of the world. `WorldProvenance.Steps` lists every stage of `BuildOn` in order
 with, per column, the lowest and highest course it wrote, and a sketch's ground files its own history ahead of the
-laid ground (`WE183`); a build replays to any stage and the stages render side by side (`WE194`). The paint stage's
-and the routes' entries are `WE183`'s open half.
+laid ground (`WE183`); a build replays to any stage and the stages render side by side (`WE194`). The paint stage
+files, per layer and column, the theme, band and rule that decided its surface, and every path files the line it
+ran and the courses it paved (`WE183`).
 
 **`GroundClaims` is the permission.** It is asked while the dressing places things in priority order, so the first
 claimant keeps its cell, and it is not saved. The owner of a block is settled by the record; who may take or touch
@@ -125,7 +126,7 @@ the blocks it replaces and the record says so.
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
 | Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | exempt from stand-offs with the stepwise paths (`WE209`) |
-| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building ignores paving, `DR-CROSS` if it cuts a road; paint inside a house is `WE184` |
+| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building ignores paving, `DR-CROSS` if it cuts a road; paint inside a house is `DR-INSIDE` (`WE184`) |
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
@@ -136,7 +137,7 @@ the blocks it replaces and the record says so.
 | Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |
 
 Claims held per span, as the record is, keep an opening from being closed by the wall round it; that half is
-`WE184`'s too.
+`WE209`'s.
 
 ## One runner, and every walked fault a complaint first
 
@@ -149,9 +150,9 @@ interface. Every check answers `Findings` (`RP135`).
 is generated from the catalogue, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
-**The `Document` and `World` stations are asked; the others are open.** `GET /findings` asks `Document`, and the
-export asks `World` after the build and `Document` after its gates; the `Xml` and `Walk` stations are `RP134`'s open
-half, and `Ground` lands with `WE197`.
+**Four stations are asked, and `Ground` is open.** `GET /findings` asks `Document`. The export asks `World` after
+the build, `Xml` and `Walk` once the document is composed, and `Document` last, and the pre-flight asks the same
+`Xml` and `Walk` stations (`RP134`). `Ground` lands with `WE197`.
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
 a static check takes the station's input and returns `Findings`; a test raises it by name. No caller changes, so
@@ -166,8 +167,8 @@ promoted by the change that adds it.
 invented from theory; a fault nobody walked is not a rule.
 
 **The walk's faults map onto rule families the catalogue already has.** Of the twenty, three are rules that exist
-but did not run on the pgmvox build: the wool monument (`OB34`, which the `World` station now asks of every
-export), the monument platform (`ST6`) and spawn sight (`SP3`), each stated in prose with no constant. The ids the
+but did not run on the pgmvox build: the wool monument (`OB34`, which the `Xml` station asks of every
+authored export), the monument platform (`ST6`) and spawn sight (`SP3`), each stated in prose with no constant. The ids the
 rest take are minted by their tasks.
 
 | Fault from the walk | Family | Task |
@@ -229,12 +230,12 @@ does is not ported again.
 | The stepwise loft ground | missing | road, flats, lofts, crests and mesh from `pgmvox/ground/stepwise`, on the volume of `ground/arceon.py`: the ground stage itself | `WE195`, `WE199` to `WE203` |
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
-| Cumulus clouds in white glass | missing | the four puff shapes of `tools/sculpt/models.py`, laid as `surface/terrain.py` lays them, in the glass of `boards/hollowcrown/scripts/dressing.py`: white stained glass at the heart, light grey beneath, plain glass at the rim; a prop form with its lobes as data | `WE190` |
+| Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim (`decoration.md` §8b) | — |
 | Boulders | four lobe forms placed by `Decorator` | the Arceon boulder brush (`ground/arceon.py`), laid at the slope's angle (`stepwise/rocks.py` `lie_on`) up to 45°, stray blocks pruned; steeper is a face, refused by `DR-STEEP` | `WE191` |
 | Snow | snow blocks and `HS17`, no snow pass | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | `WE192` |
 | Paint by place | a paint rule held near a modifier | the same limit, by a place | `WE193` |
 | Small-patch removal | missing | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | `WE193` |
-| Paint and route records | missing | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
+| Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
 | Paint: slope bands, dipping beds, smoothed ground | `PaintRule`, `BedDip`, `SmoothedGround`, a slope read over a window | nothing | — |
 | Houses: the jettied storey and its posts, the chimney, a heading | corner posts per storey (`Storey.Post`) | an upper storey wider than the one below on posts, the small chimney standing out of the roof, and a heading on a placed house | `WE175`, `WE177`, `WE178`, `WE180` |
 
@@ -256,11 +257,11 @@ no map is made by a handover in the meantime.
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
-| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`) | paint and route entries (`WE183`); path paint inside a house, a path's end exempt from stand-offs (`WE184`) | nothing |
-| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document` and `World` asked (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Xml` and `Walk` stations (`RP134`) | nothing |
+| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`) | a path's end exempt from stand-offs, claims per span (`WE209`) | nothing |
+| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Ground` station (`WE197`) | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34` on every export | `WE185`–`WE188` | nothing |
 | 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE195` to `WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
-| 6. The finish in C# | the port list's finish: glass clouds, the Arceon boulder, snow, paint by place, small patches, the jettied storey and the chimney | — | `WE190`–`WE193`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
+| 6. The finish in C# | the port list's finish: the Arceon boulder, snow, paint by place, small patches, the jettied storey and the chimney | — | `WE191`–`WE193`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 
 ## What happens to Python at the end

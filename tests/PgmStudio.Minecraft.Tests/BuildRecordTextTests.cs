@@ -26,4 +26,26 @@ public sealed class BuildRecordTextTests
         await Assert.That(lines[3]).Contains("paint");
         await Assert.That(lines[3].TrimEnd()).EndsWith("-");
     }
+
+    [Test]
+    public async Task Paint_reads_as_one_row_per_decision_and_a_route_as_its_ends_line_and_paved_courses()
+    {
+        var provenance = new WorldProvenance();
+        for (var x = 0; x < 6; x++)
+            provenance.Paint("ground", x, 0, new ProvenancePaint("meadow", Painting.TerrainBucket.Surface, x < 2 ? "scree" : null));
+        provenance.AddRoute(new ProvenanceRoute(new Domain.StampId("stroke", "lane", 0), true,
+            [(0, 0), (1, 0), (2, 0)], [(0, 7, 0), (1, 7, 0)]));
+
+        var text = BuildRecordText.Of("board", provenance);
+
+        await Assert.That(text).Contains("=== paint: 6 columns, 2 decisions ===");
+        var meadow = text.Split('\n').Single(line => line.Contains("meadow") && line.Contains("scree"));
+        await Assert.That(meadow).Contains("surface");
+        await Assert.That(meadow).Contains("0..1");
+        await Assert.That(text).Contains("=== routes: 1 ===");
+        var lane = text.Split('\n').Single(line => line.Contains("lane"));
+        await Assert.That(lane).Contains("(0, 0)");
+        await Assert.That(lane).Contains("(2, 0)");
+        await Assert.That(lane.TrimEnd()).EndsWith("3       2");
+    }
 }

@@ -339,11 +339,12 @@ public static class ClaimRaster
     /// <see cref="Domain.StampId.Kind"/>. The <b>first</b> claimant of a cell keeps it, which is
     /// <see cref="GroundClaims"/>'s own rule and not the provenance record's: a building ignores a route's
     /// claim and may stamp over pavement, so the cell a house stands on is still the road a tree keeps its
-    /// standoff from. Reading it the other way round would hide that road under the porch it runs to.</summary>
+    /// standoff from. Reading it the other way round would hide that road under the porch it runs to. A cloud
+    /// claims no ground and is not read.</summary>
     private static Dictionary<(int X, int Z), int> ClaimedClasses(IReadOnlyList<PlacementClaim> placements)
     {
         var claimed = new Dictionary<(int X, int Z), int>();
-        foreach (var claim in placements)
+        foreach (var claim in placements.Where(claim => claim.Aloft is null))
         {
             var claimedClass = claim.Pass == ProvenancePass.Structure ? Structure : claim.Owner.Kind switch
             {

@@ -19,6 +19,7 @@ public static class PropKindNames
         (PropKinds.Boulder, new("mountain", "Boulder", "Boulders", "The next click on the canvas places this.")),
         (PropKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas where this grows.")),
         (PropKinds.Chest, new("box", "Chest", "Chests", "The next click on the canvas places this.")),
+        (PropKinds.Cloud, new("ellipse", "Cloud", "Clouds", "Stated in the decoration document; drag it to move it.")),
     ];
 
     private static readonly Names Unknown = new("shapes", "Decoration", "Other", "Place this on the canvas.");

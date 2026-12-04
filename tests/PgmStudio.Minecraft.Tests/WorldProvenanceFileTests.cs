@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Painting;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Tests;
 
@@ -220,6 +221,55 @@ public sealed class WorldProvenanceFileTests
             await Assert.That(read.Steps[0].Spans[(2, 0)]).IsEqualTo((0, 6));
             await Assert.That(read.Steps[1].Spans[(1, 0)]).IsEqualTo((5, 9));
             await Assert.That(read.Steps[1].Spans.ContainsKey((0, 0))).IsFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Paint_entries_read_back_per_layer_and_column_with_one_table_row_per_decision()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var meadow = new ProvenancePaint("meadow", TerrainBucket.Surface, null);
+            var scree = new ProvenancePaint("meadow", TerrainBucket.Surface, "scree");
+            for (var x = 0; x < 40; x++)
+                for (var z = 0; z < 40; z++)
+                    written.Paint("ground", x, z, x < 20 ? meadow : scree);
+            written.Paint("deck", 5, 5, new ProvenancePaint("material:deck", TerrainBucket.Rim, null));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.PaintAt("ground", 3, 7)).IsEqualTo(meadow);
+            await Assert.That(read.PaintAt("ground", 33, 7)).IsEqualTo(scree);
+            await Assert.That(read.PaintAt("deck", 5, 5)!.Value.Surface).IsEqualTo(TerrainBucket.Rim);
+            await Assert.That(read.PaintAt("deck", 6, 5)).IsNull();
+            await Assert.That(read.Painted["ground"].Count).IsEqualTo(1600);
+            // A theme's name is written once per decision, not once per column.
+            var text = File.ReadAllText(Path.Combine(dir, "provenance.json"));
+            await Assert.That(text.Split("\"scree\"").Length - 1).IsEqualTo(1);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_route_reads_back_with_its_owner_line_ends_and_paved_courses_in_order()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var owner = new StampId(PropKinds.Stroke, "lane", 1);
+            written.AddRoute(new ProvenanceRoute(owner, true, [(0, 0), (1, 0), (2, 1)], [(0, 7, 0), (2, 8, 1), (1, 7, 0)]));
+            WorldProvenanceFile.Write(written, dir);
+
+            var route = WorldProvenanceFile.TryRead(dir)!.Routes.Single();
+            await Assert.That(route.Owner).IsEqualTo(owner);
+            await Assert.That(route.ClaimsGround).IsTrue();
+            await Assert.That(route.From).IsEqualTo((0, 0));
+            await Assert.That(route.To).IsEqualTo((2, 1));
+            await Assert.That(route.Paved).IsEquivalentTo(new[] { (0, 7, 0), (2, 8, 1), (1, 7, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
