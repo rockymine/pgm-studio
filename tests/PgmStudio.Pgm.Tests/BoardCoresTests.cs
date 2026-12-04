@@ -85,35 +85,6 @@ public sealed class BoardCoresTests
         await Assert.That(Compile(capped)[0].Height).IsEqualTo(6).Because("a cap is the sixth course");
     }
 
-    // ── OB22 — how far a goal may float ─────────────────────────────────────────────────
-    [Test]
-    public async Task A_float_over_the_cap_is_refused_and_the_cap_itself_stands()
-    {
-        var over = Json.Replace(Marker, Marked(ObjectiveDefaults.MaxFloat + 1));
-        var findings = Validate(over);
-        await Assert.That(findings.Any(f => f.Rule == ObjectiveRules.FloatCap)).IsTrue();
-        await Assert.That(Errors(findings, ObjectiveDefaults.MaxFloat.ToString())).IsTrue();
-
-        // At the cap exactly, a goal stands: the number is what a goal may float, not what it may not reach.
-        var atCap = Json.Replace(Marker, Marked(ObjectiveDefaults.MaxFloat));
-        await Assert.That(Validate(atCap).Any(f => f.Rule == ObjectiveRules.FloatCap)).IsFalse();
-
-        static string Marked(int floatBlocks) =>
-            $$"""{ "piece": "bar-w", "at": [5, 5], "float": {{floatBlocks}}, "leak": 5 }""";
-    }
-
-    [Test]
-    public async Task A_destroyables_float_is_capped_by_the_same_number()
-    {
-        // One rule over both goal kinds: the cap is about how far a player will climb, which does not depend
-        // on what is at the top of the climb.
-        var high = ObjectiveDefaults.MaxFloat + 4;
-        var json = Json
-            .Replace("\"cores\":", "\"destroyables\":")
-            .Replace(Marker, $$"""{ "piece": "bar-w", "at": [5, 5], "float": {{high}} }""");
-        await Assert.That(Validate(json).Any(f => f.Rule == ObjectiveRules.FloatCap)).IsTrue();
-    }
-
     // DC2 — the pair is one knob: together they say how far players dig to make the lava leak.
     [Test]
     [Arguments(6, 5, 0)]    // the defaults: leak < float, so a breached casing leaks on its own
@@ -130,40 +101,6 @@ public sealed class BoardCoresTests
     }
 
     [Test]
-    [Arguments("\"float\": 3")]
-    [Arguments("\"leak\": 3")]
-    public async Task Authoring_one_of_the_pair_without_the_other_is_an_error(string half)
-    {
-        // Silently pairing it with the other's default is a dig depth nobody chose.
-        var json = Json.Replace(Marker, $$"""{ "piece": "bar-w", "at": [5, 5], {{half}} }""");
-        await Assert.That(Errors(Validate(json), " and no ")).IsTrue();
-    }
-
-    [Test]
-    public async Task Authoring_both_halves_is_fine()
-    {
-        var json = Json.Replace(Marker, """{ "piece": "bar-w", "at": [5, 5], "float": 3, "leak": 5 }""");
-        await Assert.That(Errors(Validate(json), "without its pair")).IsFalse();
-        await Assert.That(Errors(Validate(Json), "without its pair")).IsFalse().Because("neither half is authored");
-    }
-
-    /// <summary><b>A casing with no lava in it cannot be written down.</b> A size and a wall
-    /// thickness would be two numbers that can contradict each other, and a 5
-    /// against a 3 leaves a solid block of obsidian nothing can leak. Stating the interior instead makes the
-    /// contradiction unrepresentable; what is left to check is the range, and a number outside it is named
-    /// rather than quietly clamped.</summary>
-    [Test]
-    [Arguments("lava", 1)]
-    [Arguments("lava", 6)]
-    [Arguments("lavaHeight", 1)]
-    [Arguments("lavaHeight", 9)]
-    public async Task A_core_outside_the_offered_range_is_an_error(string knob, int value)
-    {
-        var json = Json.Replace(Marker, $$"""{ "piece": "bar-w", "at": [5, 5], "{{knob}}": {{value}} }""");
-        await Assert.That(Errors(Validate(json), "not between")).IsTrue();
-    }
-
-    [Test]
     public async Task Every_offered_core_leaves_lava_inside_its_casing()
     {
         for (var lava = ObjectiveDefaults.MinCoreLava; lava <= ObjectiveDefaults.MaxCoreLava; lava++)
@@ -172,7 +109,6 @@ public sealed class BoardCoresTests
         {
             var json = Json.Replace(Marker,
                 $$"""{ "piece": "bar-w", "at": [5, 5], "lava": {{lava}}, "lavaHeight": {{height}}, "openTop": {{(open ? "true" : "false")}} }""");
-            await Assert.That(Errors(Validate(json), "outside")).IsFalse();
             var c = Compile(json)[0];
             await Assert.That(c.Size - 2 * c.Shell).IsEqualTo(lava);
             await Assert.That(c.Height - (open ? 1 : 2) * c.Shell).IsEqualTo(height)
@@ -181,11 +117,10 @@ public sealed class BoardCoresTests
     }
 
     [Test]
-    public async Task Cores_need_a_two_team_symmetry_and_compile_to_nothing_otherwise()
+    public async Task Cores_compile_to_nothing_without_a_two_team_symmetry()
     {
-        // OB14, same as destroyables — and the preview compiles unvalidated, so it must not draw four.
+        // A core is one team's to defend and the other's to break, so a four-team board draws none.
         var json = Json.Replace("\"symmetry\": \"rot_180\"", "\"symmetry\": \"rot_90\"");
-        await Assert.That(Errors(Validate(json), ", not 2")).IsTrue();
         await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores).IsNull();
     }
 

@@ -50,8 +50,8 @@ public sealed class IntentCheckTests
     {
         var found = IntentCheck.Check(new MapIntent());
 
-        await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, BoardRules.NoObjective });
-        await Assert.That(found.Single(finding => finding.Rule == BoardRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(Rules(found)).IsEquivalentTo(new[] { ExportRules.NoSpawn, ObjectiveRules.NoObjective });
+        await Assert.That(found.Single(finding => finding.Rule == ObjectiveRules.NoObjective).Severity).IsEqualTo(Severity.Complaint);
     }
 
     [Test]
@@ -70,9 +70,26 @@ public sealed class IntentCheckTests
 
         await Assert.That(Rules(found)).IsEquivalentTo(new[]
         {
-            BoardRules.UnknownColor, BoardRules.UnknownStyle, ObjectiveRules.FloatCap, ObjectiveRules.Casing, ObjectiveRules.Casing,
+            ObjectiveRules.UnknownColor, ObjectiveRules.UnknownStyle, ObjectiveRules.FloatCap, ObjectiveRules.Casing, ObjectiveRules.Casing,
         });
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
+    }
+
+    /// <summary>The cap is what a goal may float, so a goal at it stands, and one block more is refused for
+    /// a monument and a core alike.</summary>
+    [Test]
+    public async Task A_goal_floats_up_to_the_cap_and_no_further()
+    {
+        MapIntent Floating(int blocks) => Clean() with
+        {
+            Destroyables = [new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0), Float = blocks }],
+            Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Float = blocks }],
+        };
+
+        await Assert.That(Rules(IntentCheck.Check(Floating(ObjectiveDefaults.MaxFloat)))).DoesNotContain(ObjectiveRules.FloatCap);
+        var over = IntentCheck.Check(Floating(ObjectiveDefaults.MaxFloat + 1));
+        await Assert.That(over.Where(finding => finding.Rule == ObjectiveRules.FloatCap).SelectMany(finding => finding.Subjects ?? []))
+            .IsEquivalentTo(new[] { "monument-1", "core-1" });
     }
 
     [Test]

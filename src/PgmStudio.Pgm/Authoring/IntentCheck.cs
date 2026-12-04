@@ -7,9 +7,8 @@ namespace PgmStudio.Pgm.Authoring;
 
 /// <summary>
 /// The rules about the play pieces themselves, asked of the intent: what a map holds, what a goal or a wool
-/// states, and where a spawn, its iron and a room stand in the region they are placed on. Each is the rule the
-/// plan is asked under the same id, read off the pieces the map actually builds, so a map drawn on the sketch
-/// hears it too.
+/// states, and where a spawn, its iron and a room stand in the region they are placed on, each read off the
+/// pieces the map actually builds.
 ///
 /// <para>A unit is asked once, by its authored image — a spawn's mirror stands where the symmetry carries it
 /// and answers the same — and the board's symmetry is the intent's, or the sketch's where it states none.</para>
@@ -29,19 +28,19 @@ public static class IntentCheck
         if (intent.Spawns.Count == 0)
             findings.Add(new Finding(ExportRules.NoSpawn, "the map has no spawn"));
         if (wools.Count == 0 && goals.Count == 0 && cores.Count == 0 && (intent.ControlPoints ?? []).Count == 0)
-            findings.Add(new Finding(BoardRules.NoObjective, "the map has no wool, monument, core or capture point",
+            findings.Add(new Finding(ObjectiveRules.NoObjective, "the map has no wool, monument, core or capture point",
                 Severity.Complaint));
 
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
             if (!string.IsNullOrEmpty(wool.Color) && !WoolColors.IsColor(wool.Color))
-                findings.Add(new Finding(BoardRules.UnknownColor,
+                findings.Add(new Finding(ObjectiveRules.UnknownColor,
                     $"wool '{wool.Id}' names the colour '{wool.Color}', which is not one of {string.Join(", ", WoolColors.All)}",
                     Subjects: [wool.Id]));
 
         foreach (var goal in goals.Where(goal => Authored(goal.Stamp)))
         {
             if (!string.IsNullOrEmpty(goal.Style) && !DestroyableStyles.IsKnown(goal.Style))
-                findings.Add(new Finding(BoardRules.UnknownStyle,
+                findings.Add(new Finding(ObjectiveRules.UnknownStyle,
                     $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)

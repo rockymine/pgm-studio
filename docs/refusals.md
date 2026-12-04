@@ -144,8 +144,8 @@ and the response carries them whether or not the endpoint thought to, which is *
 ## The rule ids
 
 Ids are grouped by what they are about, never by which gate happens to ask. The same objective rule is asked at
-the compile gate against a plan's pieces and at the export gate against the ground the rasterizer produced, and
-a rule that changed its name between the two would be two rules.
+the composer's gate against a board's pieces and at the export gate against the ground the rasterizer produced,
+and a rule that changed its name between the two would be two rules.
 
 <!-- families: generated from the rule catalogue by RefusalsFamiliesTableTests; PGM_WRITE_DOCS=1 rewrites it -->
 | Family | Rules | Declared in |
@@ -171,7 +171,7 @@ a rule that changed its name between the two would be two rules.
 | `MD` | MD7, MD8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `OB` | OB14, OB17, OB19, OB20, OB22, OB23, OB24, OB25, OB26, OB27, OB28, OB29, OB30, OB31, OB32, OB33, OB34, OB35, OB36, OB37, OB38, OB39 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
 | `PC` | PC-C | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
-| `PL` | PL3, PL4, PL5, PL6, PL7, PL9, PL10, PL11, PL12, PL13, PL14, PL15, PL17 | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
+| `PL` | PL3, PL4, PL5, PL6, PL7, PL9, PL10, PL11, PL12, PL13, PL14, PL15, PL17 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md.<br>`BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
 | `PT` | PT1, PT2, PT3, PT4, PT5 | `TerrainThemeRules` — The terrain-paint rule ids TerrainThemeValidation cites — stable names for what a finding about a theme is about, the way HS* names a house-style fault. |
 | `RQ` | RQ1, RQ2, RQ3, RQ4, RQ5, RQ6, RQ7, RQ8, RQ9, RQ10, RQ11, RQ12, RQ13, RQ14, RQ15, RQ16, RQ17, RQ18, RQ19, RQ20, RQ21 | `RequestRules` — The rules a request itself fires, as opposed to a gate reading a document it understood. |
 | `SH` | SH1 | `ShopRules` — What a shop cannot be, beyond what its own elements say. |

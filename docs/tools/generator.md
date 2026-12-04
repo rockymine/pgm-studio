@@ -590,12 +590,10 @@ example's destroyable onto the wool-room piece is refused as:
 
 Every gate in the studio answers in that shape, and the rule ids are catalogued in `docs/refusals.md`.
 
-**Structural errors** (`BoardValidator.Check`) refuse a candidate, each citing a `PL*` rule where the check is the board's own and the document's own id where it is not — `DC1`/`DC2` for a core, `OB14` for a two-team goal, `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
+**Structural errors** (`BoardValidator.Check`) refuse a candidate, each citing a `PL*` rule where the check is the board's own and the document's own id where it is not — `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
 different surfaces; a placement referencing an unknown piece, a buffer, or a position outside its piece — a
 destroyable or a core with an empty `piece` is not this error, since an absolute goal names no piece to be
-unknown or outside of; a core with `float` set without `leak` or the reverse; a core lava footprint or height
-outside the range a core is chosen from; a destroyable style that names nothing; a wool colour that names no
-dye; destroyables or cores on a symmetry that is not order 2; a
+unknown or outside of; a
 wall on a pair that shares no land interface; a connected landmass mixing fanned and non-fanned pieces — the
 fan copies whole groups, so a `mirrors: false` piece must form its own group rather than touch mirrored
 land; a room-frame refusal on a role piece (too small to hold a room, a
