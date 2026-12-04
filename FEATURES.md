@@ -6658,6 +6658,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   house or a storey, and both editors offer it. A laid-log head is the timber `HS9` asks beam ends to come out of,
   and `HS4` and the face rules read it. `docs/world-export/structures.md` §7.6–§7.7, `docs/tools/library.md`.
   (`WE176`)
+- **Timber bays along a storey's wall (`WE175`)** — a storey's `bays` stands posts in its walls between the
+  corners, each run cut into the whole number of bays nearest its `period` so both ends land on a post and the bays
+  are even to within a block, laid out from both corners. A bay names its own post or takes the storey's, the head
+  course runs over it, and a window keeps a block of wall either side of it as it does off a corner. Absent is no
+  bays, so every stored style stamps as before (`SeededHouseStampTests`). `docs/world-export/structures.md` §7.9,
+  `docs/tools/library.md`. (`WE175`)
 - **The library's front page shows what it holds (`TL38`).** `/library` groups its nine kinds as *Terrain*,
   *Buildings* and *Nature*; each card is the pictures of the newest three entries over the kind's name, count
   and one-line description, the nine lists load in parallel, and a browse card is its picture over the entry's

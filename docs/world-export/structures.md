@@ -1220,6 +1220,34 @@ Check this section against the studio: the house-part library previews stamp a d
 `HouseStamper` and read it back out of the world, so where the prose here and the preview disagree, suspect
 the prose.
 
+### 7.9 The frame a storey shows
+
+**A storey may stand timber bays in its walls**, posts between its corners a `period` apart, the frame a
+half-timbered wall shows. Each run of wall is cut from corner to corner into the whole number of bays nearest the
+period, so both ends of a run land on a post and the bays are even to within a block: a thirteen-block run at a
+period of four is posted at every fourth block, and a run too short for two bays — a cottage's gable end — keeps
+only its corners. A run's posts are laid out from both corners, so its two halves mirror each other; only an odd
+run cut into an even number of bays has no middle block for its centre post, which then stands a block off.
+
+A bay post stands through the storey's clear in the bay's own `post`, or the storey's `post` where the bay names
+none, and a storey with no post lays no bays. The storey's head course runs over the posts and its corner posts
+keep the corners. A window keeps a block of wall either side of a bay post, the margin it keeps off a corner
+(`WallSegment.Seat`), so a period of four leaves each panel one-block windows and a period of five two-block
+ones. Bays are a storey's own: the ground floor of a timbered house stays masonry by naming none.
+
+A storey with its bays, as a house's style states it (`HouseFinishTests` parses this block and stamps it):
+
+```json
+{
+  "storeys": [
+    { "clear": 3 },
+    { "clear": 3, "bays": { "period": 4 } }
+  ]
+}
+```
+
+None is the field left out, which is how every style stored before bays existed reads; `"bays": null` is the same.
+
 
 ## 8. The library
 

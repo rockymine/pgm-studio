@@ -246,11 +246,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   parses Bukkit's (`WOOD`), so the prop needs one table between them. `docs/world-export/decoration.md` §8a;
   `docs/pgm/`.
 
-- [ ] **WE175 — Timber bays along a storey's wall.** `Storey.Bays`: a post every `period` blocks along a wall
-  (pgmvox: 4, upper storeys, long walls only), counted from the corners so both ends land on a post, in its own
-  material or the storey's `Post`. Stamped after the wall and before the windows, which `HouseWindows` then
-  keeps off a bay as it keeps them off a corner (`HouseStamper.cs:320`).
-
 - [ ] **WE177 — A jetty, a setback and an eave per storey.** `Storey.Jetty` (reach 1, joists as a laid log
   course) pushes an upper storey out over the one below; `Storey.Setback` steps it in; `Storey.Eave` hangs a
   course out at its head. The tiered tower and the half-timbered overhang of the Brittlebush boards. A reach

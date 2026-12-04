@@ -1119,6 +1119,12 @@ plateau — not to cover what a board can be finished in. A sketch's themes stil
 someone saves one out to the library, and the library never reaches back into a map that took a copy: bringing
 a board's copy up to date is copying the library's in again over the same name.
 
+**A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
+knobs as columns, and none of them holds a `bays` (`docs/world-export/structures.md` §7.9), so a library house
+cannot carry one, neither editor offers a control, and a house that wants them is a dressing prop's or a map's own
+style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
+columns, and the period and post controls in the storey editor beside its head.
+
 Windows and rails are chosen as blocks rather than as styles, which means the patterns a style can hold are not
 available to them. That is deliberate — their metadata is geometry, not material — but it does mean a window
 frame cannot be a voronoi.

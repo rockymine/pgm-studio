@@ -130,6 +130,40 @@ public sealed record BeamStyle
 }
 
 /// <summary>
+/// Timber posts standing in a storey's walls between its corners, a bay apart: the frame a half-timbered wall
+/// shows between its corner posts.
+///
+/// <para>Counted from both corners of each run, so both ends of a run land on a post and the run is divided
+/// into as many even bays as come nearest <see cref="Period"/>. A run too short for two bays takes none, which
+/// leaves a gable end's short wall to its corners.</para>
+/// </summary>
+public sealed record BayStyle
+{
+    /// <summary>How far apart the posts stand, in blocks, corner post to corner post. Two is the least that
+    /// leaves a panel between them.</summary>
+    public int Period { get; init; } = 4;
+
+    /// <summary>What the posts are, or null for the storey's own <see cref="Storey.Post"/>.</summary>
+    public TerrainMaterial? Post { get; init; }
+
+    /// <summary>The coordinates along a run from corner <paramref name="lo"/> to corner <paramref name="hi"/>
+    /// a post stands at between them — the corners themselves are the storey's own posts and are not
+    /// listed. The run is cut into the whole number of bays nearest <see cref="Period"/>, each bay the same
+    /// length to within a block, and laid out from both ends so a run's two halves mirror each other — all but a
+    /// middle post on an odd run cut into an even number of bays, which has no middle block to stand on.</summary>
+    public IEnumerable<int> Along(int lo, int hi)
+    {
+        var run = hi - lo;
+        var period = Math.Max(2, Period);
+        var bays = (int)Math.Round((double)run / period, MidpointRounding.AwayFromZero);
+        for (var index = 1; index < bays; index++)
+            yield return 2 * index <= bays ? lo + Share(index) : hi - Share(bays - index);
+
+        int Share(int count) => (int)Math.Round((double)count * run / bays, MidpointRounding.AwayFromZero);
+    }
+}
+
+/// <summary>
 /// One storey of a building: the air a player stands in, the walls around it, the windows through them and
 /// how its own floor is divided.
 ///
@@ -164,6 +198,11 @@ public sealed record Storey
     /// courses carry on to the top. A storey with something standing on it lays it in the course its slab sits
     /// in; the topmost spends one course more on it, under the eave.</summary>
     public TerrainMaterial? Head { get; init; }
+
+    /// <summary>Posts standing in this storey's walls between the corners, or null for walls that run
+    /// unbroken from corner to corner. A head course runs over them and windows keep a block off them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BayStyle? Bays { get; init; }
 
     /// <summary>The windows through that wall, or none.</summary>
     public WindowStyle? Windows { get; init; }
