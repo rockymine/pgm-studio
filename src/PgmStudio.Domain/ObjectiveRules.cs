@@ -155,9 +155,10 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Material)]
     public const string PointNeverChangesColour = "OB29";
 
-    /// <summary>A team's walk to a wool it captures needs more blocks placed than its spawn kit grants.</summary>
-    /// <remarks>Either add placeable blocks to the team's kit in <c>kits</c>, or shorten the gap the finding
-    /// names with ground or a bridge in <c>shapes</c>.</remarks>
+    /// <summary>The blocks a team places on its route to a wool it captures are more than its spawn kit
+    /// grants.</summary>
+    /// <remarks>Either add blocks to the <c>kits</c> of the team, or add ground to <c>shapes</c> across the gap the
+    /// finding names.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolBeyondTheKit = "OB39";
 }

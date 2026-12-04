@@ -75,8 +75,8 @@ public static class BoardRules
     public const string WallWithoutSharedEdge = "PL11";
 
     /// <summary>Ground runs past either end of an approach wall by 1 block or more.</summary>
-    /// <remarks>Either shrink the shape in <c>shapes</c> that runs past the wall until it ends where the wall ends,
-    /// or delete the wall from <c>structures.walls</c>.</remarks>
+    /// <remarks>Either shrink the <c>rect</c> of the shape in <c>shapes</c> that runs past the wall until it ends
+    /// where the wall ends, or delete the wall from <c>structures.walls</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Structure)]
     public const string WallAtJunction = "PL17";
 

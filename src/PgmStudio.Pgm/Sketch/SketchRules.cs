@@ -165,8 +165,8 @@ public static class SketchRules
 
     /// <summary>An island that stands at several surfaces has more than 1 palette or material across its
     /// shapes.</summary>
-    /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island by
-    /// cutting a notch through it in <c>shapes</c>.</remarks>
+    /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island in
+    /// <c>shapes</c> with a notch through it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
     public const string PlateausPaintedApart = "SK27";
 

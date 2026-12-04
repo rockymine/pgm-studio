@@ -140,10 +140,11 @@ public static class RoomFrameRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Objective)]
     public const string InteriorCellShared = "WX16";
 
-    /// <summary>A spawn room seats fewer wool monuments than the wools its team captures, whether its house states
-    /// the seats or the room's size gives them.</summary>
-    /// <remarks>Either add a seat to <c>house.monuments</c> for each wool the team captures, or widen the spawn's
-    /// room so it holds a seat for each, or delete a wool the team captures.</remarks>
+    /// <summary>The wool monument seats of a spawn room are fewer than the wools its team captures, whether its
+    /// house states the seats or the room's size gives them.</summary>
+    /// <remarks>Either add a seat to <c>house.monuments</c> for each wool the team captures, or change the
+    /// <c>footprint</c> of the spawn until its room holds them, or delete a wool from
+    /// <c>placements.wools</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string MonumentSeatsStated = "WX17";
 }

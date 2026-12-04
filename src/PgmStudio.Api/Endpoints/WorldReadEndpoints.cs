@@ -231,7 +231,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         {
             await Refusals.WriteAsync(HttpContext, 400, "no such stage",
                 [new Vocabulary.Finding(RequestRules.Unreadable,
-                    $"the map has no stage '{stage}'; it has {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}",
+                    $"the stage '{stage}' is not one of {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}",
                     Field: "stage")], ct);
             return;
         }

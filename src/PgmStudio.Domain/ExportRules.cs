@@ -41,12 +41,12 @@ public static class ExportRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.World)]
     public const string NoAuthor = "EX6";
 
-    /// <summary>The map file the studio writes does not read back as the document it was written from.</summary>
+    /// <summary>The map file the studio writes, read back, is not the document it was written from.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
     [Rule(RuleCategory.Internal, RuleConcern.World, RuleConcern.Studio)]
     public const string RoundTrip = "EX7";
 
-    /// <summary>A region the map file writes does not read back as the part the game settings gave it: a spawn's
+    /// <summary>A region the map file writes, read back, is not the part the game settings gave it: a spawn's
     /// protection, a wool room, a build area or a wool's monument.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
     [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio)]

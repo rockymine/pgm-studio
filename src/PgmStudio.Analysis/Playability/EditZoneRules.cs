@@ -35,8 +35,7 @@ public static class EditZoneRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
     public const string HeldLava = "EZ4";
 
-    /// <summary>A spawn, a wool or a wool monument stands over the void on a map built over the void. A complaint:
-    /// the export goes through.</summary>
+    /// <summary>A spawn, a wool or a wool monument has no ground under it on a map built over the void.</summary>
     /// <remarks>Either move it onto ground, or add a build region to <c>build.areas</c> under it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string OverTheVoid = "EZ5";

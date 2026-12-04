@@ -86,7 +86,7 @@ public sealed class FindingMessageTests
     [Test]
     public async Task Every_plan_check_names_its_thing()
     {
-        var path = Path.Combine(Source(), "PgmStudio.Pgm", "Plan", "BoardValidator.cs");
+        var path = Path.Combine(Source(), "PgmStudio.Pgm", "Boards", "BoardValidator.cs");
         var unnamed = Messages(File.ReadAllText(path), "Lint")
             .Where(message => !message.Text.Contains("'{}'", StringComparison.Ordinal) && !NamesThroughAHelper.IsMatch(message.Raw))
             .Select(message => $"BoardValidator.cs:{message.Line} \"{message.Text}\"");
