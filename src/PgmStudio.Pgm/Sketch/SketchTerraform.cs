@@ -38,27 +38,37 @@ internal static class SketchTerraform
     /// with one count per modifier in list order: the columns whose rounded top that modifier's own run changed,
     /// zero for one switched off or unknown. Given <paramref name="moves"/>, it is filled with one entry per
     /// modifier that ran, in list order: its place in the list, its id and, per column whose rounded top its own run changed, the courses
-    /// between the top it found and the top it left (the lower of the two to one under the higher).</summary>
+    /// between the top it found and the top it left (the lower of the two to one under the higher). The last
+    /// entry's top it left is the stack's own, with the banks raised to their water and the riders moved. Given
+    /// <paramref name="rooms"/>, it takes the courses each play room stating a height raised or cut.</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
                                                       IReadOnlySet<(int X, int Z)> lofted,
                                                       List<int>? changed = null,
-                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null)
+                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null,
+                                                      Dictionary<(int X, int Z), (int Floor, int TopCourse)>? rooms = null)
     {
         var wet = RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
-        StandRooms(state, segments);
+        StandRooms(state, segments, rooms);
         return wet;
     }
 
     /// <summary>Puts each play room stating a height at that height, whatever the drawn ground and the stack left
-    /// under it.</summary>
-    private static void StandRooms(SketchLayout? state, List<ColumnSegment> segments)
+    /// under it. Given <paramref name="moved"/>, it takes the courses between the top found and the top left
+    /// per column whose top changed.</summary>
+    private static void StandRooms(SketchLayout? state, List<ColumnSegment> segments,
+                                   Dictionary<(int X, int Z), (int Floor, int TopCourse)>? moved)
     {
         var (_, _, stated) = SketchRasterizer.RoomRelations(state);
         if (stated.Count == 0) return;
         foreach (var (cell, index) in TopsOf(state, segments))
             if (stated.TryGetValue(cell, out var top))
+            {
+                var found = segments[index].YTop;
                 segments[index] = segments[index] with { YTop = Math.Max(segments[index].YFloor, top) };
+                var left = segments[index].YTop;
+                if (moved is not null && found != left) moved[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
+            }
     }
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
@@ -110,8 +120,10 @@ internal static class SketchTerraform
         var previous = changed is null && moves is null && weights is null ? null : (double[])heights.Clone();
         var leftCells = SketchRasterizer.ShapeCells(state, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
                                                                   .ToHashSet(StringComparer.Ordinal));
+        var beforeLast = moves is null ? null : new double[heights.Length];
         foreach (var step in steps)
         {
+            if (beforeLast is not null) Array.Copy(previous!, beforeLast, heights.Length);
             Apply(step.Spec, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
             if (previous is null) continue;
             if (weights is not null)
@@ -153,6 +165,16 @@ internal static class SketchTerraform
             }
             if (double.IsFinite(surfaces[at]) && segments[index].YTop < surfaces[at])
                 wet[cell] = new WetColumn((int)Math.Floor(surfaces[at]), modifiers[owners[at]].Id);
+        }
+
+        // The stack settles once, after its last modifier: banks are raised to their water and riders moved. The
+        // last modifier's entry holds the courses from the ground it found to the ground the stack left.
+        if (moves is { Count: > 0 })
+        {
+            var left = moving.Select(entry => (double)segments[entry.Value].YTop).ToArray();
+            for (var at = 0; at < left.Length; at++)
+                if (!double.IsFinite(heights[at])) left[at] = double.NaN;
+            moves[^1] = moves[^1] with { Courses = MovedCourses(beforeLast!, left, moving) };
         }
         return wet;
     }

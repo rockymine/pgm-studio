@@ -6291,6 +6291,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   held line's lofted sides raised or cut are held with the line. A pit is a `crater` over the mesh and standing
   water a `lake`. Ground that is not a mesh's keeps its hard edge at held ground, so a document without `points`
   or `sides` builds as it did. `docs/tools/sketch.md`. (`WE202`)
+- **The `Ground` station is asked after every ground stage (`WE197`)** — `BuildGround.OfSketch` replays the
+  ground's history (`GroundStage.Replayed`) and asks `Checks.Run(CheckStation.Ground, …)` once per stage; the
+  findings ride on `BuildGround.Raised` into `BuiltWorld.Declined`. The family `GS`, all complaints: `GS1` a
+  stage cuts only ground of a stage it reads, `GS2` the record and the columns agree on every top course,
+  `GS3` no stage moves a column the drawn shapes do not cover. The record holds what the stack settles after
+  its last modifier, and a `rooms` stage where a play room stating a height moved its ground.
+  `docs/refusals.md`. (`WE197`)
 - **A shape with frames is lofted, and the middle is one chain (`WE199`)** — a polygon, a lasso or a polyline
   with `anchor_heights` gains `frames`, further lists of `[x, z, height]` points, and is laid as the surface
   through all of them (`ShapeLoft` over `Loft.Blocks`): closed rings on a polygon, open lines on a polyline, over

@@ -1106,13 +1106,15 @@ one course thick at its `floor`.
 Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order with
 every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
-among them. Then one stage per modifier that ran, `modifier <id>`. A name is the shape's or the modifier's own
+among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
+settled after it: the banks raised to their water and the shapes that ride. Last is `rooms`, where a play room
+stating a height raised or cut the ground it stands on. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
 **The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
-through that modifier, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
+through that modifier, `rooms` keeps the whole document, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
 `height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and

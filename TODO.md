@@ -64,11 +64,6 @@ goes with `WE211`.
   with pgmvox's world, each difference listed with its coordinates. What the comparison settles is in
   `SketchTerraform`: `FadeFrom` 3 and `FadeTo` 10, and whether ground that is not a mesh's should fade too.
   `docs/tools/sketch.md`.
-- [ ] **WE197 — The `Ground` station runs after every ground stage.** `BuildGround.OfSketch` asks
-  `Checks.Run(CheckStation.Ground, …)` once per `GroundHistory` stage, and the findings ride on `BuildGround`
-  into `BuiltWorld.Declined`. A family `GS`, all complaints: `GS1` a stage cuts only ground of a stage it
-  reads; `GS2` the record and the columns agree on every span's stage; `GS3` no run lies off the board's land.
-  `docs/refusals.md`.
 - [ ] **WE203 — The first lofted map is a stored sketch map.** pgmvox's `map-snow-r8` is stated as a layout,
   its places and its intent, stored through the API and built by the export with no script. Its world is
   compared once with the Python world, column by column, and each difference is listed with its coordinates.

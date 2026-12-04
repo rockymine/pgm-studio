@@ -20,7 +20,8 @@ namespace PgmStudio.Export;
 /// is which pass claimed each column, kept beside the voxels because a block cannot carry the answer itself — a
 /// caller writing the world to disk persists it alongside (<see cref="WorldProvenanceFile"/>) so a render reading
 /// the region back gets the same recorded answer a render taken right after the build already would.
-/// <para><b>Declined</b> — Everything the build could not do as it was authored: a goal whose material its own
+/// <para><b>Declined</b> — Everything the build could not do as it was authored: what a stage of the ground was
+/// complained of (<c>GS*</c>, <see cref="BuildGround.Raised"/>), a goal whose material its own
 /// size is wrong for or whose structure reaches over the build ceiling (<c>DC3</c>, <c>OB23</c>), and every prop
 /// the dressing pass did not place (a <c>DR-*</c> each), carrying the goal's or the prop's id as its subject.
 /// None of them stops the work — the world was built — and the two kinds are told apart by the severity each
@@ -212,9 +213,9 @@ public static class WorldBuilder
         // painter reads, which is the whole of what makes a room's ground the board's ground.
         var plinths = new Dictionary<(int X, int Z), int>();
 
-        // What the build could not raise as authored, in build order: the room loops below are the first to
-        // contribute, since a region with no house stated IS the building it raises.
-        var built = new List<Finding>();
+        // What the build could not raise as authored, in build order: what the ground's stages were complained
+        // of first, then the room loops below, since a region with no house stated IS the building it raises.
+        var built = new List<Finding>(ground.Raised ?? []);
 
         // The world as it stands at a stage the build was asked to stop after: what every stage so far laid,
         // with the intent as far as it was resolved, and the world spawn on the ground nearest the origin.

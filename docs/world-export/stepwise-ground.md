@@ -254,7 +254,8 @@ boards are stored sketch maps. Until then a board's lofted ground comes from a h
 **Two steps are written in C#, and tests are their only caller.** The floor and the road run in the studio; no
 board builds through them.
 
-**Nothing checks a step.** The `Ground` station is asked after each ground stage of a sketch by `WE197`.
+**Nothing checks a step of a hand-over.** The `Ground` station is asked after each ground stage of a sketch
+(`docs/refusals.md`), and `BuildGround.OfSteps` does not ask it.
 
 **A road's knots stand at block centres.** A road place's `[x, z]` is read as a clicked block, as the hand-over
 writes it; a place drawn at a fractional position in the studio is laid half a block from where it was drawn.

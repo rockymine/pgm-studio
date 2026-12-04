@@ -90,7 +90,7 @@ name, or after the first N modifiers as the layout reads' `?step=N`.
 
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
 builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; a stage of the ground's history — `shapes`,
-`shape <id>`, `modifier <id>` — cuts the layout with `SketchSteps.Through`, and `StagedWorld.StagesOf` reads those
+`shape <id>`, `modifier <id>`, `rooms` — cuts the layout with `SketchSteps.Through`, and `StagedWorld.StagesOf` reads those
 names from the history), and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
 name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,

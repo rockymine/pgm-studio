@@ -7,6 +7,7 @@ using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
@@ -15,21 +16,27 @@ namespace PgmStudio.Export;
 /// reads the board through it, so a ground arriving from any source is built on the same way.
 /// <para><b>History</b> — how the ground was made, step by step, each with the courses it wrote per column, in
 /// the order it ran; the build record files these ahead of the laid ground. Null for a ground that states
-/// none.</para></summary>
+/// none.</para>
+/// <para><b>Raised</b> — what the <see cref="CheckStation.Ground"/> station found, asked after each stage of
+/// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para></summary>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers,
-    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null)
+    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null,
+    IReadOnlyList<Finding>? Raised = null)
 {
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
     /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
     /// read before the terrain is laid, so the terrain answers where the <em>ground</em> is rather than what is
-    /// highest.</summary>
+    /// highest. The <see cref="CheckStation.Ground"/> station is asked once per stage of the history.</summary>
     public static BuildGround OfSketch(string layoutJson)
     {
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         var madeLayers = SketchRasterizer.MadeLayers(SketchLayout.Stated(layoutJson));
+        var raised = new List<Finding>();
+        foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
+            raised.AddRange(Checks.Run(CheckStation.Ground, stage));
         return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers,
-                               SketchRasterizer.GroundHistory(layoutJson));
+                               SketchRasterizer.GroundHistory(layoutJson), raised);
     }
 
     /// <summary>The ground a stepwise process made, as its last ground step left it

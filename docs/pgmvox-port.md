@@ -153,9 +153,10 @@ interface. Every check answers `Findings` (`RP135`).
 is generated from the catalogue, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
-**Four stations are asked, and `Ground` is open.** `GET /findings` asks `Document`. The export asks `World` after
+**All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
 the build, `Xml` and `Walk` once the document is composed, and `Document` last, and the pre-flight asks the same
-`Xml` and `Walk` stations (`RP134`). `Ground` lands with `WE197`.
+`Xml` and `Walk` stations (`RP134`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
+history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
 a static check takes the station's input and returns `Findings`; a test raises it by name. No caller changes, so
@@ -267,7 +268,7 @@ from pgmvox. The first map whose ground is all the studio's comes out of step 5 
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`) | a path's end exempt from stand-offs, claims per span (`WE209`) | nothing |
-| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Ground` station (`WE197`) | nothing |
+| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`–`WE188` | nothing |
 | 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Symmetry.ApplyCell`; boards as stored sketch maps | this document (`RP138`); a run frame, a floor and a road step that `WE211` deletes | places with a kind and a height (`TS239`); the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`); the one way in (`WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the Arceon boulder, the jettied storey and the chimney | the Arceon boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |

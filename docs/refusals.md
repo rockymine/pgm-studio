@@ -162,6 +162,7 @@ and a rule that changed its name between the two would be two rules.
 | `FR` | FR4, FR6, FR8, FR9 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `G` | G2, G5, G8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `GS` | GS1, GS2, GS3 | `GroundRules` — The rules of a sketch ground's making, asked of every stage of its history at the Ground station. |
 | `HJ` | HJ1, HJ2, HJ3, HJ4, HJ5 | `WingJointRules` — The wing-joint rule ids a refusal cites, catalogued in docs/world-export/structures.md. |
 | `HP` | HP1, HP2, HP3 | `HousePropRules` — The rule ids a placed building is refused by for its own shape, before the joint model (WingJointRules) is asked anything. |
 | `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22, HS23, HS24 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
@@ -332,6 +333,26 @@ refuses naming the refusal (`Checks.FirstRefusing`), and what they complain of r
 rest ride on it as complaints, so a fault `GET /findings` shows is heard at the export too and no map that
 exported before is refused for it.
 
+**The build asks the `Ground` station once for every stage of the ground's history.** `BuildGround.OfSketch`
+replays the history column by column (`GroundStage.Replayed`) and hands each stage to the station with what it
+cut and the land the drawn shapes laid, and the last stage with the record the history leaves and the columns
+the ground was built as. A span whose highest course already stands is a cut, and any other is a raise. What
+the checks raise rides on `BuildGround.Raised` into `BuiltWorld.Declined`, so it is read on the export beside
+every other complaint of the build. All three rules are complaints, since the ground is built whatever a stage
+did.
+
+**A stage cuts only ground of a stage it reads (`GS1`).** A mesh raises and cuts nothing. A standing shape cuts
+whatever its own outline is stated over, and its lofted sides cut the drawn shapes' ground and never another
+standing shape's. A modifier cuts every ground but a held shape's, so a `crater` over a mesh is a pit and one
+over a road is a finding. The play rooms stating a height stand whatever is under them. `GroundStage.Reads` is
+the whole table.
+
+**The record and the columns agree (`GS2`), and no stage leaves the land (`GS3`).** `GS2` is asked of the last
+stage: every column's top course is where the history leaves it, and neither holds a column the other lacks.
+`GS3` is asked of every stage: each column it raised or cut is one the first stage, `shapes`, laid. A column
+holding more than one run, or a run of a made or seated layer, is not replayed, since the history keeps one
+span a column and a seat moves a made thing after the stages.
+
 **The Xml station reads the composed document (`ComposedMap`).** That is the map document the `map.xml` is
 written from, the intent it was composed from where one is in hand, whether the studio authored it, and the
 banners a scanned world holds. The sketch leg asks it after the resolved intent is projected and the driver's
@@ -359,6 +380,9 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Measures` — the board's measures against its settled intent | `SketchMeasures`' |
 | `Document` | `DocumentChecks.Materials` — the materials every style is made of | `SketchMaterialGate`'s |
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
+| `Ground` | `GroundChecks.CutsOnlyWhatItReads` — a stage cuts only ground of a stage it reads; gate `a stage cuts only ground it reads` | `GS1` |
+| `Ground` | `GroundChecks.RecordAgreesWithColumns` — the last stage's record and the built columns hold the same top courses; gate `the record and the columns agree` | `GS2` |
+| `Ground` | `GroundChecks.StaysOnTheLand` — every column a stage moves is one the drawn shapes laid; gate `no run lies off the land` | `GS3` |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
 | `World` | `WorldChecks.MonumentsHavePlatforms` — every monument has the bedrock plate the stamper lays under it, read off the world; gate `a monument has its platform` | `ST6` |

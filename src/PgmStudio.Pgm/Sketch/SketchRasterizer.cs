@@ -94,17 +94,34 @@ public static class SketchRasterizer
 
     private sealed record BuiltColumns(
         List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water,
-        IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> History,
-        IReadOnlyList<(int Stood, int Modifiers)> Cuts);
+        IReadOnlyList<GroundStage> Stages,
+        IReadOnlyList<(int Stood, int Modifiers)> Cuts)
+    {
+        public IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> History { get; } =
+            [.. Stages.Select(stage => (stage.Stage, stage.Courses))];
+    }
 
     /// <summary>How the ground was made, stage by stage, as the build record keeps it: <c>shapes</c> — the drawn
     /// layers' solid runs before any standing shape settled and before any modifier, per column the lowest floor
     /// and the highest course — then one stage per standing shape in the order they settle
     /// (<see cref="StandingStages"/>), with the courses its settling raised or cut per column, and then one per
-    /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column.
+    /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column, and
+    /// last <c>rooms</c>, where a play room stating a height raised or cut the ground it stands on.
     /// Asked of the same build as the columns, so the two cannot disagree.</summary>
     public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
         GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).History;
+
+    /// <summary>The stages of <see cref="GroundHistory"/> as the <see cref="CheckStation.Ground"/> station reads
+    /// them, each with what it cut and the last with the record and the columns
+    /// (<see cref="GroundStage.Replayed"/>).</summary>
+    public static IReadOnlyList<GroundStage> GroundStages(string layoutJson)
+    {
+        var state = SketchLayout.Parse(layoutJson);
+        var built = Built(state);
+        var made = SketchLayout.Stack(state).Where(layer => layer.IsMade || layer.SeatsOnGround)
+                               .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
+        return GroundStage.Replayed(built.Stages, built.Segments, made);
+    }
 
     /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/> of its history: how
     /// many standing shapes have settled and how many entries of the modifier list are kept. Null for a name
@@ -126,20 +143,26 @@ public static class SketchRasterizer
     {
         var (cx, cz, axes) = FrameOf(state);
         var (output, drawn, stood, lofted) = LaidLayers(state, cx, cz, axes);
-        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
-            { ("shapes", Courses(drawn)) };
+        var none = new HashSet<(int X, int Z)>();
+        var history = new List<GroundStage> { new("shapes", Courses(drawn), GroundStageKind.Drawn, Held: false, none) };
         var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
-        var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves);
+        var rooms = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves, rooms: rooms);
         var cuts = new List<(int Stood, int Modifiers)> { (0, 0) };
-        foreach (var (stage, courses) in stood)
+        foreach (var stage in stood)
         {
-            history.Add((stage, courses));
+            history.Add(stage);
             cuts.Add((cuts.Count, 0));
         }
         foreach (var move in moves)
         {
-            history.Add(($"modifier {move.Id}", move.Courses));
+            history.Add(new GroundStage($"modifier {move.Id}", move.Courses, GroundStageKind.Modifier, Held: false, none));
             cuts.Add((stood.Count, move.At + 1));
+        }
+        if (rooms.Count > 0)
+        {
+            history.Add(new GroundStage(GroundStage.Rooms, rooms, GroundStageKind.Rooms, Held: true, none));
+            cuts.Add((stood.Count, state?.Modifiers?.Count ?? 0));
         }
         return new BuiltColumns(Hang(state, Seat(state, output), cx, cz, axes), water, history, cuts);
     }
@@ -213,10 +236,9 @@ public static class SketchRasterizer
     /// <summary>As <see cref="LayerSegments"/>, with how the standing shapes made it: <c>Drawn</c> is every layer
     /// before any of its standing shapes settled, the segments themselves where no shape stands, and <c>Stood</c> each standing shape in document order, layer
     /// by layer, under its stage name (<see cref="StandingStages"/>) with the courses its settling raised or cut
-    /// per column. <c>Lofted</c> are the columns a held line's lofted sides raised or cut, which the modifier
-    /// stack holds with the line.</summary>
-    private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn,
-                    List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood,
+    /// per column, as the <see cref="GroundStage"/> it is. <c>Lofted</c> are the columns a held line's lofted
+    /// sides raised or cut, which the modifier stack holds with the line.</summary>
+    private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn, List<GroundStage> Stood,
                     HashSet<(int X, int Z)> Lofted)
         LaidLayers(SketchLayout? state, double cx, double cz, IReadOnlyList<string> axes)
     {
@@ -225,7 +247,7 @@ public static class SketchRasterizer
             layers.Add((layer, RasterizeLayout(layer.Layout ?? new SketchShapes(), cx, cz, axes)));
         var output = new List<ColumnSegment>();
         var drawn = layers.Any(layer => layer.Ground.Drawn is not null) ? new List<ColumnSegment>() : output;
-        var stood = new List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
+        var stood = new List<GroundStage>();
         var names = StandingStages(state);
         var lofted = new HashSet<(int X, int Z)>();
         foreach (var (layer, ground) in layers)
@@ -241,11 +263,13 @@ public static class SketchRasterizer
                 foreach (var run in laid.Beneath)
                     into.Add(new ColumnSegment(run.X, run.Z, run.Floor + by, run.Top + by, layer.Id!));
             }
-            foreach (var (shape, courses) in ground.Stood)
+            foreach (var (shape, courses, sides) in ground.Stood)
             {
                 if (SideLoft.Is(shape) && Holds(shape)) lofted.UnionWith(courses.Keys);
-                stood.Add((names[stood.Count], courses.ToDictionary(course => course.Key,
-                                                                    course => (course.Value.Floor + by, course.Value.TopCourse + by))));
+                stood.Add(new GroundStage(
+                    names[stood.Count],
+                    courses.ToDictionary(course => course.Key, course => (course.Value.Floor + by, course.Value.TopCourse + by)),
+                    ShapeMesh.Is(shape) ? GroundStageKind.Mesh : GroundStageKind.Standing, Holds(shape), sides));
             }
         }
         return (output, drawn, stood, lofted);
@@ -785,17 +809,19 @@ public static class SketchRasterizer
     /// sphere hung over the layer's ground.
     /// <para><see cref="Drawn"/> is the layer before any standing shape settled, the layer itself where none
     /// stands, and <see cref="Stood"/> names each standing shape in document order with the courses its settling
-    /// raised or cut per column, its images' columns among them.</para></summary>
+    /// raised or cut per column, its images' columns among them, and the columns only its lofted sides
+    /// moved.</para></summary>
     private sealed record LayerGround(Dictionary<(int, int), (int Top, int Floor)> Cells, List<(int X, int Z, int Floor, int Top)> Beneath)
     {
         public LayerGround? Drawn { get; init; }
-        public IReadOnlyList<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood { get; init; } = [];
+        public IReadOnlyList<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses, HashSet<(int X, int Z)> Sides)> Stood { get; init; } = [];
     }
 
     /// <summary>One column a standing shape settled: which shape, by its place among the layer's shapes, on which
     /// of the layer's halves (0 the drawn one, then each image in the order it is met), the top it found and the
-    /// top it left, and whether the settling is what claimed the column.</summary>
-    private readonly record struct Settling(int Shape, int Half, (int X, int Z) Cell, int Was, int Now, bool Claims);
+    /// top it left, whether the settling is what claimed the column, and whether a lofted side of the shape made
+    /// it.</summary>
+    private readonly record struct Settling(int Shape, int Half, (int X, int Z) Cell, int Was, int Now, bool Claims, bool Side = false);
 
     /// <summary>One half of a layer: the drawn shapes' columns, or an image of them. <see cref="Claimed"/> is
     /// null for an image that is the drawn half's columns copied, which claims nothing against it.</summary>
@@ -873,7 +899,7 @@ public static class SketchRasterizer
                     if (image.Claimed!.Contains(cell) || !halves.Any(other => other.Cells.ContainsKey(cell))) continue;
                     if (!image.Cells.TryGetValue(cell, out var column)) image.Cells[cell] = column = Met(halves, cell);
                     if (seated.Top == column.Top) continue;
-                    settled.Add(new Settling(order, half, cell, column.Top, seated.Top, Claims: false));
+                    settled.Add(new Settling(order, half, cell, column.Top, seated.Top, Claims: false, Side: true));
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
@@ -910,7 +936,7 @@ public static class SketchRasterizer
         var before = new LayerGround(cells, Settle(cells, spare));
         var standing = touched.ToDictionary(cell => cell, cell => before.Cells[cell]);
 
-        var stood = new List<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
+        var stood = new List<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses, HashSet<(int X, int Z)> Sides)>();
         var settledBy = settled.ToLookup(found => found.Shape);
         foreach (var order in SettleOrder(shapes))
         {
@@ -928,7 +954,9 @@ public static class SketchRasterizer
                 else if (was.Floor != now.Floor) courses[cell] = (Math.Min(was.Floor, now.Floor), Math.Max(was.Floor, now.Floor) - 1);
                 standing[cell] = now;
             }
-            stood.Add((shapes[order], courses));
+            var lofted = settledBy[order].Where(found => found.Side).Select(found => found.Cell).ToHashSet();
+            lofted.ExceptWith(settledBy[order].Where(found => !found.Side).Select(found => found.Cell));
+            stood.Add((shapes[order], courses, lofted));
         }
         return laid with { Drawn = before, Stood = stood };
     }
@@ -1140,7 +1168,7 @@ public static class SketchRasterizer
                 sides[order] = LoftSides(shape, cells, claimed, [.. covered]);
                 foreach (var seated in sides[order])
                 {
-                    settled.Add(new Settling(order, half, seated.Cell, cells[seated.Cell].Top, seated.Top, Claims: false));
+                    settled.Add(new Settling(order, half, seated.Cell, cells[seated.Cell].Top, seated.Top, Claims: false, Side: true));
                     cells[seated.Cell] = (seated.Top, seated.Floor);
                 }
             }
