@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Text.Json;
 using FastEndpoints;
 using PgmStudio.Api.Services;

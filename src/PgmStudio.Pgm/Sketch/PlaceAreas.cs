@@ -55,18 +55,14 @@ public static class PlaceAreas
 
     /// <summary>The ids <paramref name="placesJson"/> names, whether or not each draws.</summary>
     public static IReadOnlySet<string> Ids(string? placesJson) =>
-        Read(placesJson).Select(place => place.Id).OfType<string>().ToHashSet(StringComparer.Ordinal);
+ Read(placesJson).Select(place => place.Id).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
-    private sealed record Stated(string? Id, string? Shape, double[][]? Points);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record StatedPlaces(List<Stated?>? Places);
-
-    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
-
-    private static IEnumerable<Stated> Read(string? placesJson)
+    private static IEnumerable<Place> Read(string? placesJson)
     {
         if (string.IsNullOrWhiteSpace(placesJson)) return [];
-        try { return JsonSerializer.Deserialize<StatedPlaces>(placesJson, Json)?.Places?.OfType<Stated>() ?? []; }
+        try { return JsonSerializer.Deserialize<PlacesDocument>(placesJson, Json)?.Places?.OfType<Place>() ?? []; }
         catch (JsonException) { return []; }
     }
 }

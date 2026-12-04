@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
-using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Contracts;
+namespace PgmStudio.Vocabulary;
 
 /// <summary>A map's places — the document <c>GET</c> and <c>PUT /map/{slug}/places</c> answer and take: what the
 /// map is for, drawn over its ground as named shapes. A sketch board builds no ground from them. Each write is a

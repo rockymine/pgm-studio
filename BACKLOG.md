@@ -407,10 +407,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP144 — The places document is read by one shape.** `src/PgmStudio.Pgm/Sketch/PlaceAreas.cs` reads a
-  map's places through private records that mirror the `Contracts` DTO, since `Pgm` cannot see `Contracts`. The
-  shape a place is read in (id, shape, points) moves to a leaf both reach, and the DTO and `PlaceAreas` read it.
-  `docs/project-structure.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
   kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename

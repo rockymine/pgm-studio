@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Pgm.Sketch;
