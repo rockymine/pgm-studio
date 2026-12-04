@@ -162,6 +162,7 @@ public sealed class WorldChecksTests
         await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
         await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);
         await Assert.That(rules).Contains(LayoutRules.WallUnderRoof);
+    }
 
     // A monument anchored on column (0, 0), its box floating 2 over ground whose first air is y 20, with the plate
     // laid under it unless told not to.
@@ -215,6 +216,7 @@ public sealed class WorldChecksTests
         var platform = asked.Single(entry => entry.Gate == "a monument has its platform").Findings;
         await Assert.That(platform.Single().Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(platform.Refuses).IsFalse();
+    }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
     private static BuiltWorld Stamped(params (int X, int Y, int Z)[] taken)

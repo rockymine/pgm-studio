@@ -132,7 +132,8 @@ public static class MapExportComposer
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
-        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson), intent, layoutJson, decorate, accounts);
+        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson), intent, layoutJson, decorate, accounts,
+                            placesJson);
     }
 
     /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
@@ -141,10 +142,10 @@ public static class MapExportComposer
     /// station of the world, ask the Document station of the stored documents, compose the XML.
     /// <paramref name="intent"/> is the intent as authored, which the document checks read;
     /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
-    /// not one.</summary>
+    /// not one; <paramref name="placesJson"/> is the map's places document, which a paint rule may be held to.</summary>
     public static ExportComposition ComposeBuilt(
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
-        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
         var goals = built.ResolvedIntent;
 

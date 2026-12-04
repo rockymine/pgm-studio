@@ -51,6 +51,22 @@ untouched.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
+- [ ] **WE217 — Whether a schematic stands whole.** *Parked on a decision.* A `SchematicProp` goes through
+  `Decorator.Fan` with the clip's allowance, as a tree does, so a hand-built body may lose up to 8 blocks or half
+  of itself to what stands there and still be placed. A house and a boulder are held whole (`DR-CUT`,
+  `WorldChecks.PropsStandWhole`). The question for the author: is a hand-built body held whole like a building.
+  With a yes, its loop in `src/PgmStudio.Minecraft/Dressing/Decorator.cs` passes `whole: true` and files a
+  `PropStamp`. `docs/world-export/decoration.md`.
+- [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* The stepwise Python lays a single
+  snow layer on exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
+  and `PT6` complains of any snow on a tree's block. The question for the author: is one layer on a crown wanted.
+  With a yes, a step after the `snow` stage lays it over the snow line and `PT6`'s tree half allows exactly one
+  layer on a leaf top. `docs/world-export/terrain-painting.md` §3.1d.
+- [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
+  makes.* `BoardVoids.Declare` mints marker ids as a side effect of `BoardModel.Parse`, so a composed board with an
+  enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
+  `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
+  not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
 - [ ] **WE214 — Which pass a schematic's columns are recorded under.** *Parked on a decision.* `Decorator`'s
   `Cover` records a schematic's columns as `ProvenancePass.Prop`, so the `?subject=made` render leaves a
   hand-built body out while it shows a made thing drawn out of layers (`WorldProvenance.cs`,
@@ -201,6 +217,15 @@ what is gathered here is the parked and dormant slices of the same surface.
   image of the piece, and its subjects carry each image's unit so the editor marks them all. Evidence: a
   half-turn board with wools at (-22.5, 88.5) and (22.5, -88.5), each 3 blocks from its room's far wall, raises
   one `WX4` and moves both pads a block. `docs/tools/sketch.md`.
+- [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
+  y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
+  column as ground for the void rule. Before it lands, read what the walk, `Editability` and the column readers
+  make of a block at y 0 there. Evidence: a board with a layer floored above 0 raises `EZ7` for that layer,
+  since nothing in the sketch build writes block 36. `docs/world-export/sketch-world-export.md`.
+- [ ] **TS241 — A paint rule is held to a place in the inspector.** `SketchPaintRuleInspector.razor` builds its
+  `near` choice from `ModifierIds` alone, while `PaintNearJson` carries `Place`. Add a place picker beside the
+  modifier's, fed from the map's places document, writing `near.place` and leaving `near.modifier` empty.
+  `docs/tools/sketch.md`.
 - [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
   (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
   preview of a house, a chest, a cloud or a schematic answers no count. `DressingPlacement` already holds
@@ -387,6 +412,20 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
   the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
   `docs/architecture.md`.
+- [ ] **RP143 — A goal is named in one place.** `WorldBuilder.GoalName(name, owner)` (`WorldBuilder.cs:1065`)
+  and `MapExportComposer.GoalName(name, owner)` (`MapExportComposer.cs:424`) are two private copies, and
+  `WorldChecks` writes `Id ?? Name` inline. One `GoalName` (id, else name, else owner) on the intent's goal
+  records in `Pgm`, asked by all three. `docs/world-export/structures.md`.
+- [ ] **RP144 — The places document is read by one shape.** `src/PgmStudio.Pgm/Sketch/PlaceAreas.cs` reads a
+  map's places through private records that mirror the `Contracts` DTO, since `Pgm` cannot see `Contracts`. The
+  shape a place is read in (id, shape, points) moves to a leaf both reach, and the DTO and `PlaceAreas` read it.
+  `docs/project-structure.md`.
+- [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
+  destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
+  kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename
+  `SketchEndpointTests.Compiled_plan_drives_the_full_create_layout_finish_intent_loop`, and reword
+  `docs/tools/configure.md`'s "an intent compiled afresh from a plan" to what stores a source today.
+  `docs/generator/vocabulary.md`.
 - [ ] **RP142 — Two types are named `StrokeRead`.** `PgmStudio.Pgm.Derive.StrokeRead`
   (`src/PgmStudio.Pgm/Derive/PlanRoutes.cs:52`) is a journey across a plan, cell to cell: its ways, its corridor
   and its forks. `PgmStudio.Export.StrokeRead` (`src/PgmStudio.Export/StrokeRead.cs`) is the walk down a built
