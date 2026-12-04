@@ -6307,6 +6307,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
 - **A lofted side reaches the line's last point** — the frame at the end of a polyline has the right of way,
   so a drawn station close before it gives way and the loft ends square on the road's end.
   `docs/tools/sketch.md`.
+- **A lofted side cuts as well as raises** — a lofted column stands at the loft's course whether the ordinary
+  ground there stood under it or over it (`SketchRasterizer.LoftSides`), so a road through a hill cuts the
+  hill back to its sides; ground an earlier standing shape claimed is still met at its rim and not moved.
+  `docs/tools/sketch.md`.
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

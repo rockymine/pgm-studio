@@ -456,10 +456,15 @@ with the loft or the band on three of its four sides.
 **A side meets ground that was laid before it at that ground's rim.** A frame that reaches a column an earlier
 standing shape claimed, within 8 blocks past its setback, ends there at that column's height, and one such
 frame alone is left out: laid ground is joined by a run of frames or by none. A frame that reaches the end of
-the land within 4 blocks past its setback is aimed 4 blocks beyond it. The lofts raise only columns that hold
-ground, never one a standing shape claimed nor the line's own band, and never lower one. A raised column
-within 3 blocks of claimed ground is graded toward that ground's rim, by its distance. A flat a road's side is
-to meet is therefore stated before the road.
+the land within 4 blocks past its setback is aimed 4 blocks beyond it. The lofts move only columns that hold
+ground, never one a standing shape claimed nor the line's own band. A lofted column within 3 blocks of claimed
+ground is graded toward that ground's rim, by its distance. A flat a road's side is to meet is therefore stated
+before the road.
+
+**A side cuts ground that stands over it as it raises ground that stands under it.** A lofted column stands at
+the loft's course whatever ordinary ground held it before, so a road stated through a hill has the hill cut
+back to its sides, and never under the column's floor. Past a side's far points the hill stands as it was, a
+sheer face where the side ends under it.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "lane", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
@@ -469,7 +474,7 @@ to meet is therefore stated before the road.
            "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
 ```
 
-The raised columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
+The lofted columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
 drawn half through `Symmetry.ApplyCell`. A polyline stating `sides` stands as one stating `height_mode: level`
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
 on any other kind, or a `setback` or `rise` that is not `[least, most]`, is `SK22`.

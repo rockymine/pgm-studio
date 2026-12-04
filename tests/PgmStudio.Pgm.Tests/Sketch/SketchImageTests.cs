@@ -8,7 +8,10 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class SketchImageTests
 {
     // The drawn part of a board, clear of every axis: a plate, and on it a road whose vertices stand at block
-    // centres, a tilted polygon, a circle, a standing pad and a mound with frames.
+    // centres and which passes through a hill of ordinary ground, a tilted polygon, a circle, a standing pad and
+    // a mound with frames.
+    private const int Hill = 15;
+
     private static string Board(string mode, bool sides) => $$"""
     {
       "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
@@ -19,7 +22,9 @@ public sealed class SketchImageTests
           { "id": "tilt", "type": "polygon", "operation": "add", "floor": 0,
             "vertices": [[32.5, 5.5], [40.5, 6.5], [41.5, 11.5], [33.5, 12.5]], "anchor_heights": [6, 9, 11, 7] },
           { "id": "knoll", "type": "circle", "operation": "add", "floor": 0, "base_height": 8,
-            "cx": 36.5, "cz": 21.5, "radius": 3.5 },
+            "center_x": 36.5, "center_z": 21.5, "radius": 3.5 },
+          { "id": "hill", "type": "circle", "operation": "add", "floor": 0, "base_height": {{Hill}},
+            "center_x": 67.5, "center_z": 15.5, "radius": 6.5 },
           { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "raise",
             "min_x": 44, "min_z": 20, "max_x": 48, "max_z": 24, "base_height": 2, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
@@ -35,10 +40,30 @@ public sealed class SketchImageTests
               [[106.5, 14.5, 12], [109.5, 14.5, 12], [109.5, 17.5, 12], [106.5, 17.5, 12]] ] }
         ],
         "groups": [ { "id": "part", "mirrors": true,
-                      "shapeIds": ["plate", "tilt", "knoll", "pad", "road", "path", "mound"] } ]
+                      "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "mound"] } ]
       } }]
     }
     """;
+
+    private static Dictionary<(int X, int Z), int> Tops(string mode, bool sides)
+    {
+        var tops = new Dictionary<(int X, int Z), int>();
+        foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides)))
+            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
+        return tops;
+    }
+
+    [Test]
+    public async Task The_roads_sides_cut_the_hill_it_passes_through()
+    {
+        var (with, without) = (Tops("rot_180", sides: true), Tops("rot_180", sides: false));
+
+        var cut = with.Where(column => column.Value < without[column.Key]).ToList();
+        await Assert.That(cut.Count).IsGreaterThan(40);
+        await Assert.That(cut.All(column => without[column.Key] == Hill)).IsTrue();
+        // The road climbs to 9 and its sides stand 4 over it at most.
+        await Assert.That(cut.All(column => column.Value <= 9 + 4)).IsTrue();
+    }
 
     [Test]
     [MatrixDataSource]
@@ -46,9 +71,7 @@ public sealed class SketchImageTests
         [Matrix("rot_180", "rot_90", "mirror_x", "mirror_z", "mirror_d1", "mirror_d2")] string mode,
         [Matrix(true, false)] bool sides)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
-        foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides)))
-            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
+        var tops = Tops(mode, sides);
 
         var unlike = new List<string>();
         foreach (var axis in Symmetry.OrbitAxes(mode))

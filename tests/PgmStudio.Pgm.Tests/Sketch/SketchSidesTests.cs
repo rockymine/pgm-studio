@@ -4,9 +4,9 @@ using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
-/// <summary>A polyline stating <c>sides</c> has ground lofted out from its edge: raised only, never over its own
-/// band nor over ground an earlier standing shape laid, graded to that ground's rim, and the same on every
-/// image.</summary>
+/// <summary>A polyline stating <c>sides</c> has ground lofted out from its edge: raised where it stood lower and
+/// cut where it stood higher, never over its own band nor over ground an earlier standing shape laid, graded to
+/// that ground's rim, and the same on every image.</summary>
 public sealed class SketchSidesTests
 {
     private const int Plate = 5;

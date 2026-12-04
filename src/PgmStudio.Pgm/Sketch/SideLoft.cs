@@ -9,7 +9,8 @@ namespace PgmStudio.Pgm.Sketch;
 /// one on its edge at the line's own height and one a setback out and a rise up, with at most one shelf between
 /// them, lofted in runs along the line. Where a side is the inside of a bend its frames draw together, and the
 /// deepest point of the bend takes a frame of its own that the frames before it give way to.
-/// A frame that meets ground an earlier standing shape laid ends on that ground's rim at its height.
+/// A frame that meets ground an earlier standing shape laid ends on that ground's rim at its height. The loft
+/// is where the ground stands afterwards, whether that is over what was there or under it.
 /// </summary>
 public static class SideLoft
 {
