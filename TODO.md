@@ -44,29 +44,37 @@ fixes in `BACKLOG.md` wait behind it.
 
 ## Step 5. The sketch states the lofted ground
 **A sketch map is the one way in, and the lofted ground is sketch shapes.** A road and a crest are polylines with
-`anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further frames, and the mesh
-is the one new shape type. The entries are in build order, each accepted once against the pgmvox board it names. Three hybrid
+`anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further `frames`, and the
+mesh is a polygon with `points`. No shape type is new. The entries are in build order, each accepted once against the pgmvox board it names. Three hybrid
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
-- [ ] **WE224 — Erected shapes are laid in an order by type, and each type is a stage.**
-  `SketchRasterizer.Erect` lays the height words first, then shapes with frames, then meshes; `GroundHistory` gains one
-  stage per type laid, so `StagedWorld` stops after any of them. A loft or a mesh is computed on the drawn half
-  and its columns copied through `Symmetry.ApplyCell`, group or no group. `docs/tools/sketch.md`.
+- [ ] **WE224 — Each standing shape is a stage of the one build record.** `SketchRasterizer.GroundHistory` gains
+  an entry per shape laid in `Erect`, in document order, after `shapes` and before the modifiers; a polygon
+  with `points` is laid last whatever its place in the document. `StagedWorld.StagesOf` reads its names from
+  that history and a sketch build stops after any of them, where today it re-derives them and cuts the
+  document (`SketchSteps.Through`). A shape with `frames` or `points` is computed on the drawn half and its
+  columns copied through `Symmetry.ApplyCell`. `docs/tools/sketch.md`.
 - [ ] **TS242 — A place is taken over as a shape.** `POST /api/map/{slug}/places/{id}/shape` writes an approved
   place into the layout with its own geometry: a line as a polyline, a ring as a polygon, each point's height as
   its `anchor_heights`, the place's kind choosing only the operation (`enclose` for an enclosure). The result is
   an ordinary shape: its heights are edited point by point and it takes `frames` like any other (`WE200`). It
   keeps the place's id, so a later read says which place it came from; a place that is not approved is refused.
   `docs/tools/sketch.md`.
-- [~] **WE195 — A road is a polyline, and the stepwise run frame is not its home.** `boards/feat-roads.json`'s
-  road is stated as a `polyline` with `anchor_heights` (a thickness over `floor`, so each knot's height less the
-  floor) and its columns compared once with `Stepwise/Road`'s 958. Where the band differs (a width of 4 laying
-  5 blocks, the spline) the polyline gains the field that closes it. `docs/tools/sketch.md`.
-- [~] **WE199 — Flat areas as sketch shapes.** A flat is a polygon stating `level`. What `flats.py` and
-  `shaped.py` lay beyond that (cliff, rings, wall, face cells) and `road.middle_plan`'s middle are each stated
-  with the shape fields that exist, and a form none can state is named with its measurement. Accepted against
+- [~] **WE195 — A road is a polyline.** `boards/feat-roads.json`'s road is stated as a `polyline` with
+  `anchor_heights` (a thickness over `floor`, so each knot's height less the floor) and laid by the sketch's
+  own band, which is not made to match pgmvox's width or spline. Its columns are compared once with
+  `Stepwise/Road`'s 958 and the differences counted. `docs/tools/sketch.md`.
+- [~] **WE199 — Flats, tilted flats and the middle.** A plain flat is a polygon stating `level` and a tilted one
+  a polygon with `anchor_heights`; a written pad is a shape with `frames` (`WE200`). The middle's frames are
+  joined into one chain across the centre line before they are lofted. pgmvox's `rings` generator, corner
+  tilts and frame jitter are not carried: 2, 0 and no effect on a level flat over 61 boards. Accepted against
   `boards/map-ctw-r5.json` after its flats step. `docs/tools/sketch.md`.
+- [ ] **WE227 — A cliff is a loft of few frames, uneven along its line.** A polyline states a foot line, a rise
+  and a setback, each as a range; the build derives a top line whose setback and height vary along the line
+  and at most one shelf between, so a section across has three points at most, with stations 3 to 5 apart as a
+  road's side has. A pit is a `Hollow` modifier over the mesh and no cliff. **Waits on the author's look at one
+  built cliff**: pgmvox's rows of equal ledges read as regular and are not the form. `docs/tools/sketch.md`.
 - [ ] **WE200 — A shape with further frames is lofted, and a road's sides are.** A polygon or a polyline with
   `anchor_heights` is one frame. It gains `frames`, further point lists with a height per point, and a shape
   stating any is laid as the surface through all of them by `Loft.Blocks`, in the erected pass; one stating
@@ -76,14 +84,17 @@ goes with `WE211`.
   last three blocks before a flat graded to its rim. The canvas has no control for `frames`: it draws the
   shape's outline and writes the field back as it was read. Accepted against `feat-roads.json` steps 3 and 4.
   `docs/tools/sketch.md`.
-- [~] **WE201 — The mesh is a shape type that fills what nothing laid.** `ShapeKinds.Mesh` over crest
-  polylines and the ground laid so far: a point every 3 blocks, eased 0.6 toward a blur of σ 1.0, bowls of 1.4
-  radii at σ 2.2, then tidied, calling `Delaunay.Triangulate`, `Triangulation.Raster` and `Gaussian.Blur`.
-  Accepted against `feat-roads.json` step 7. `docs/tools/sketch.md`.
-- [ ] **WE202 — The modifier stack reaches the mesh, and water stands in closed hollows.** A landform over a
-  mesh is weighted 0 within 3 blocks of laid ground and 1 at 10, faded from 6 to 18, in
-  `SketchTerraform.RunStack`; closed hollows hold water through its `HoldWater`. Accepted against
-  `boards/map-snow-r8.json`. `docs/tools/sketch.md`.
+- [~] **WE201 — The mesh is a polygon with points, filling what nothing laid.** A polygon gains `points`,
+  unordered, each with a height. The build adds derived ones (one per 3 by 3 on the rim of laid ground, the
+  board's edge) and a stated point overrides a derived one near it. The surface is `Delaunay.Triangulate`
+  rastered by `Triangulation.Raster`, laid columns pinned, eased up to 0.6 toward a blur of σ 1.0 by distance
+  from laid ground, raising only. A crest is a polyline laid first, read as rim. Accepted against
+  `feat-roads.json` step 7. `docs/tools/sketch.md`.
+- [ ] **WE202 — Noise fades in from held ground, and water stands in closed hollows.** A shape states whether
+  the modifier stack may move it; a road, a flat and a shape with `frames` are held by default and a mesh is
+  not. A modifier's change is weighted 0 within 3 blocks of held ground and 1 from 10 in
+  `SketchTerraform.RunStack`, where today held ground is a hard edge. Closed hollows hold water through
+  `HoldWater`. Accepted against `boards/map-snow-r8.json`. `docs/tools/sketch.md`.
 - [ ] **WE197 — The `Ground` station runs after every ground stage.** `BuildGround.OfSketch` asks
   `Checks.Run(CheckStation.Ground, …)` once per `GroundHistory` stage, and the findings ride on `BuildGround`
   into `BuiltWorld.Declined`. A family `GS`, all complaints: `GS1` a stage cuts only ground of a stage it

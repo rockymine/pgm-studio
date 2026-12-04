@@ -63,7 +63,7 @@ cells, stack water, biome), so a ground source fills it or leaves it empty (`WE1
 
 **The sketch is the one ground source, and the lofted ground is stated in it (`D38`).** `BuildGround.OfSketch` lays
 the sketch's layers and runs its modifier stack. The lofted ground — road, flats, lofts, crests, mesh, caves,
-underground sections and water — becomes sketch shapes, one new shape type, one new field and one new operation, as `WE224`
+underground sections and water — becomes sketch shapes, two new fields and one new operation, as `WE224`
 and `WE195` to `WE226`. `BuildGround.OfSteps` and the hand-over it reads serve three boards built by a script
 until `WE211` deletes them.
 
@@ -342,7 +342,7 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D36 | What a place gains for the stepwise ground | **an optional kind and an optional height, and nothing else;** step parameters stay in the board script |
 | D37 | How steep a boulder may lie | **up to 45°;** steeper ground is a face, where `DR-STEEP` refuses it. On the seven walked maps 16 of the 19 rocks laid at the slope's angle sat at 0–41°, and the three over 45° (51°, 56°, 66°) would not be placed |
 | D38 | Where the lofted ground is stated (4 December 2026; supersedes `D29` and the second ground source) | **in the sketch document, built by the sketch's ground stage.** No build-source type, no hand-over format and no finish document beside the layout; three hybrid maps built over a hand-over are the exception, and they become stored sketch maps |
-| D39 | What the stepwise forms are in a sketch | **a road and a crest are polylines with `anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further frames, and the mesh is the one new shape type.** A polygon with heights is a loft of one frame, so adding points to it makes a loft and no type changes A step is the build's word for laying one of them, never a document's |
+| D39 | What the stepwise forms are in a sketch | **a road and a crest are polylines with `anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further `frames` (ordered), and the mesh is a polygon with `points` (unordered). No shape type is new.** A polygon with heights is a loft of one frame, so adding points to it makes a loft and no type changes A step is the build's word for laying one of them, never a document's |
 | D40 | What an underground section is in a sketch | **a polygon with the operation `enclose`,** beside `add` and `subtract`: the floor's outline, height, cover and entries are stated and the build derives the air, the bands, the roof and the lips. A natural cave stays a carve |
 | D41 | How the section's bedrock is delivered | **as shapes laid as bedrock,** one for each band and one for the roof slab, never as a paint stack with bedrock in it |
 | D42 | How the section's walls are finished | **the team colour pattern as one band;** faces from pgmvox's grammar follow when walls are to be detailed |
@@ -351,3 +351,7 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D45 | Who states a loft's frames | **the build derives them from a road's edge,** as pgmvox's first pass does and with its numbers; a road states that its sides are lofted |
 | D46 | How a place and a shape meet | **a place is taken over as a shape.** An agent plans a map in places, and an approved place is written into the layout with its own points and heights; the two carry one format for that reason. The result is an ordinary shape, edited point by point and lofted by adding frames |
 | D47 | Who lofts | **an API caller only.** The browser's sketch tool is a 2D editor for quick iteration and gets no control for frames; it draws a lofted shape's outline and keeps its frames as stated |
+| D48 | Where a ground stage is recorded | **in the one build record, through the sketch's ground history;** the stepwise run frame is not a second record |
+| D49 | How wide a road is laid | **as the sketch's polyline lays it.** The building plugin's band is not imitated; the loft keeps the plugin's point spacing as pgmvox reads it |
+| D50 | What a cliff and a pit are | **a cliff is a loft of at most three points across, uneven along its line; a pit is noise in the mesh.** pgmvox's rows of equal ledges are not carried |
+| D51 | Whether noise moves a shape | **a shape states it,** and a modifier fades in from held ground |
