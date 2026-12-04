@@ -480,7 +480,7 @@ public static class Glossary
             "How steeply a roof climbs: blocks of rise for each block in from the wall.",
             [], ["roof form"]),
         new("place",
-            "A location on the map with a purpose of its own, such as a village or a lookout, which the author names.",
+            "A named shape on the map with a purpose of its own, such as a road, a flat or a lookout, which may state its kind and its height.",
             [], ["point", "region"]),
         new("plan",
             "A map described as pieces on a grid of cells: where the ground, spawns and objectives go, and how high each stands. It is imported by compiling it.",
