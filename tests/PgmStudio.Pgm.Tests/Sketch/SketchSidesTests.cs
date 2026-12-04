@@ -121,6 +121,58 @@ public sealed class SketchSidesTests
     }
 
     [Test]
+    public async Task A_shelved_side_has_three_points_across_at_most_and_is_uneven_along_the_line()
+    {
+        var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
+        var side = new SketchSide { Setback = [3, 6], Rise = [9, 13], Dramatic = true, Shelf = true };
+
+        var frames = SideLoft.Frames(line, 0, left: false, side, new Rng(7), (_, _) => 4, (_, _) => false, (_, _) => false);
+
+        await Assert.That(frames.All(frame => frame.Points.Length is 2 or 3)).IsTrue();
+        await Assert.That(frames.Count(frame => frame.Shelf is not null)).IsGreaterThan(1);
+        await Assert.That(frames.Count(frame => frame.Shelf is null)).IsGreaterThan(1);
+        await Assert.That(frames.Select(frame => frame.Far.Y).Distinct().Count()).IsGreaterThan(2);
+        foreach (var frame in frames.Where(frame => frame.Shelf is not null))
+        {
+            var shelf = frame.Shelf!.Value;
+            double Out(Vec3 point) => Math.Sqrt((point.X - frame.Edge.X) * (point.X - frame.Edge.X) + (point.Z - frame.Edge.Z) * (point.Z - frame.Edge.Z));
+            await Assert.That(shelf.Y).IsBetween(frame.Edge.Y, frame.Far.Y);
+            await Assert.That(Out(shelf)).IsLessThan(Out(frame.Far));
+        }
+    }
+
+    [Test]
+    public async Task A_line_without_a_band_lofts_its_side_from_the_ground_under_it()
+    {
+        const string cliff = """
+        {
+          "setup": { "mirror_mode": "none", "center": { "cx": 32, "cz": 32 } },
+          "layers": [{ "id": "ground", "base_y": 0, "layout": {
+            "shapes": [
+              { "id": "plate", "type": "rectangle", "operation": "add",
+                "min_x": 0, "min_z": 0, "max_x": 64, "max_z": 64, "base_height": 5, "floor": 0 },
+              { "id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "stroke_seed": 7,
+                "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
+                "sides": { "right": { "setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true } } }
+            ],
+            "groups": []
+          } }]
+        }
+        """;
+
+        var tops = Tops(cliff);
+        var raised = tops.Where(column => column.Value != Plate).ToList();
+
+        await Assert.That(SketchRasterizer.GroundHistory(cliff).Select(made => made.Stage).ToList())
+            .IsEquivalentTo(new[] { "shapes", "shape cliff" });
+        await Assert.That(raised.Count).IsGreaterThan(150);
+        // Walked from north to south the right side is the west: nothing east of the line is raised, and the
+        // face climbs to between 9 and 13 over the ground under the line.
+        await Assert.That(raised.All(column => column.Key.X <= 33 && column.Value > Plate)).IsTrue();
+        await Assert.That(raised.Max(column => column.Value)).IsBetween(Plate + 9, Plate + 13);
+    }
+
+    [Test]
     public async Task Sides_the_build_cannot_read_are_named()
     {
         var layout = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"

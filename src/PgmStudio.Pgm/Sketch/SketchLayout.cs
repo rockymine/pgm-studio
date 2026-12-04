@@ -359,6 +359,12 @@ public sealed class SketchSide
     /// an ordinary side holds them to 0.8.</summary>
     [JsonPropertyName("dramatic"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Dramatic { get; set; }
+
+    /// <summary>Whether a frame may carry one shelf between the line's edge and its far point, so a section
+    /// across the side has three points where it has two without. Which stations carry one, and where on the
+    /// frame it lies, is drawn.</summary>
+    [JsonPropertyName("shelf"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Shelf { get; set; }
 }
 
 /// <summary>One shape: a rectangle / circle / polygon (or lasso) with its set-algebra role.</summary>

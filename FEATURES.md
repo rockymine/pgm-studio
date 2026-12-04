@@ -6294,6 +6294,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `shape <id>` and are copied to every image through `Symmetry.ApplyCell`. The canvas keeps `frames` and `sides`
   as read. pgmvox's `feat-roads` roads stated so raise 958 columns to a mean course of 13.9 where its first
   pass raises 654 to 13.7. `docs/tools/sketch.md`. (`WE200`)
+- **A cliff is a line with one lofted, shelved side (`WE227`)** — a polyline of `radius` 0 is a cliff's foot
+  and lofts its side from the ground under it; a side stating `shelf` gives half its stations a third point
+  between foot and top (`SideLoft.Frame.Shelf`), so a section across has three points at most, and the top
+  line's setback and height are drawn at every station from the side's ranges. pgmvox's rows of equal ledges are
+  not carried. `docs/tools/sketch.md`. (`WE227`)
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

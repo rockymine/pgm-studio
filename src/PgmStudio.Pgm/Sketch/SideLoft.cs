@@ -6,7 +6,8 @@ namespace PgmStudio.Pgm.Sketch;
 
 /// <summary>
 /// The ground lofted out from a polyline's edge on the sides it states: frames of two points square to the line,
-/// one on its edge at the line's own height and one a setback out and a rise up, lofted in runs along the line.
+/// one on its edge at the line's own height and one a setback out and a rise up, with at most one shelf between
+/// them, lofted in runs along the line.
 /// A frame that meets ground an earlier standing shape laid ends on that ground's rim at its height.
 /// </summary>
 public static class SideLoft
@@ -58,13 +59,20 @@ public static class SideLoft
         static bool Range(double[]? stated) => stated is { Length: 2 } && stated[0] <= stated[1];
     }
 
-    /// <summary>One frame: its point on the line's edge, its far point, and whether the far point stands on the
-    /// rim of laid ground.</summary>
-    public sealed record Frame(Vec3 Edge, Vec3 Far, bool OnRim)
+    /// <summary>One frame: its point on the line's edge, its far point, whether the far point stands on the rim
+    /// of laid ground, and the shelf between the two where the side states one and the station drew one.</summary>
+    public sealed record Frame(Vec3 Edge, Vec3 Far, bool OnRim, Vec3? Shelf = null)
     {
-        /// <summary>The frame's points from the edge out.</summary>
-        public Vec3[] Points => [Edge, Far];
+        /// <summary>The frame's points from the edge out: two, or three with a shelf.</summary>
+        public Vec3[] Points => Shelf is { } shelf ? [Edge, shelf, Far] : [Edge, Far];
     }
+
+    /// <summary>The share of a shelved side's stations that draw a shelf.</summary>
+    public const double ShelfChance = 0.5;
+
+    /// <summary>How far along a frame, and how far up it, a shelf lies: the least and the most, as shares of
+    /// the frame's run and of its climb.</summary>
+    public const double ShelfLeast = 0.3, ShelfMost = 0.7;
 
     /// <summary>The frames of one side of <paramref name="centerline"/>, in order along it. A point's
     /// <c>Y</c> is the course its column tops at.</summary>
@@ -96,6 +104,9 @@ public static class SideLoft
             var read = at;
             for (var back = WalkStep; halfWidth > 0 && !own(Cell(read.X), Cell(read.Z)) && back <= 1; back += WalkStep)
                 read = (at.X + along.X * back * inward, at.Z + along.Z * back * inward);
+            // A shelved side draws for every station, laid or not, so leaving a frame out moves no other.
+            var shelved = side.Shelf && rng.Chance(ShelfChance);
+            var (shelfOut, shelfUp) = side.Shelf ? (rng.Range(ShelfLeast, ShelfMost), rng.Range(ShelfLeast, ShelfMost)) : (0, 0);
             if (top(Cell(read.X), Cell(read.Z)) is not { } course) continue;
 
             var edge = (X: at.X + normal.X * halfWidth, Z: at.Z + normal.Z * halfWidth);
@@ -147,6 +158,13 @@ public static class SideLoft
                     frame = frame with { Far = Click(Out(pulled), frame.Far.Y), OnRim = false };
                 }
                 if (Cross(before, frame)) continue;
+            }
+
+            if (shelved)
+            {
+                var (farX, farZ) = (frame.Far.X + 0.5, frame.Far.Z + 0.5);
+                var shelf = (edge.X + (farX - edge.X) * shelfOut, edge.Z + (farZ - edge.Z) * shelfOut);
+                frame = frame with { Shelf = Click(shelf, Math.Round(course + (frame.Far.Y - course) * shelfUp, MidpointRounding.AwayFromZero)) };
             }
 
             frames.Add(frame);

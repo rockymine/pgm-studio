@@ -53,11 +53,11 @@ goes with `WE211`.
   (`WE201`) is computed on the drawn half and its columns copied through `Symmetry.ApplyCell`, and it is laid
   last whatever its place in the document, a stage of `SketchRasterizer.GroundHistory` named `shape <id>`.
   `docs/tools/sketch.md`.
-- [ ] **WE227 — A cliff is a loft of few frames, uneven along its line.** A polyline states a foot line, a rise
-  and a setback, each as a range; the build derives a top line whose setback and height vary along the line
-  and at most one shelf between, so a section across has three points at most, with stations 3 to 5 apart as a
-  road's side has. A pit is a `Hollow` modifier over the mesh and no cliff. **Waits on the author's look at one
-  built cliff**: pgmvox's rows of equal ledges read as regular and are not the form. `docs/tools/sketch.md`.
+- [~] **WE227 — A cliff's form, on the author's look.** One built cliff waits to be looked at: a foot line
+  at x 30 to 33, z 2 to 62, its right side stating `setback` 3 to 6, `rise` 9 to 13, `dramatic` and `shelf`,
+  meeting a flat at course 16 down to z 37 and standing alone south of it. What the look settles is in
+  `SideLoft`: `ShelfChance` 0.5, `ShelfLeast` and `ShelfMost` 0.3 and 0.7, and whether one draw a station is
+  uneven enough along the line. `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a polygon with points, filling what nothing laid.** A polygon gains `points`,
   unordered, each with a height. The build adds derived ones (one per 3 by 3 on the rim of laid ground, the
   board's edge) and a stated point overrides a derived one near it. The surface is `Delaunay.Triangulate`

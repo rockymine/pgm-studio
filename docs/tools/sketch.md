@@ -458,6 +458,20 @@ drawn half through `Symmetry.ApplyCell`. A polyline stating `sides` stands as on
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
 on any other kind, or a `setback` or `rise` that is not `[least, most]`, is `SK22`.
 
+**A cliff is a line with one lofted side that may carry a shelf.** The polyline is the cliff's foot, with
+`radius` 0 where it lays no band of its own, and the side states the face: `setback` how far back the top lies,
+`rise` how high it stands, both drawn afresh at every station, so the top line wanders in plan and in height
+within the two ranges and the 1.6 a block a `dramatic` side allows. A side stating `shelf` gives half its
+stations, drawn, a third point between the foot and the top, 0.3 to 0.7 of the way out and 0.3 to 0.7 of the
+way up, so a section across the face has three points at most and no two stretches of it are alike. Where
+ground laid before the cliff stands within reach, the face ends on that ground's rim instead of at a drawn top.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "stroke_seed": 7,
+ "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
+ "sides": {"right": {"setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true}}}
+```
+
 pgmvox's `feat-roads` roads stated so on a bare floor, the sides' ranges taken from the board's band, raise 958
 columns on the drawn part to a mean top course of 13.9, between 9 and 19. pgmvox's first pass raises 654 there,
 with the board's flats standing, to a mean of 13.7, between 9 and 20. On the 504 columns both raise, 157 stand
@@ -3359,6 +3373,10 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 **`frames` and `sides` are stated over the API.** The canvas draws a lofted shape's outline and has no control
 for either field; an edit of the shape in the browser writes both back as they were read, so points moved on
 the canvas leave the frames where they were stated.
+
+**A cliff's form awaits the author's look (`WE227`).** The share of stations that carry a shelf, where a shelf
+lies on its frame and how far the top line may wander are first numbers. A cliff with no laid ground behind its
+top drops sheer on its far side to the ground that was there.
 
 **A lofted side leaves the inside of a tight bend unraised.** Where frames are left out so that none crosses its
 neighbour, the columns between the runs keep the ground they had.
