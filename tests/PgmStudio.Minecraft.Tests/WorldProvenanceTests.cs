@@ -133,4 +133,22 @@ public sealed class WorldProvenanceTests
         await Assert.That(provenance.PropVolumeAt(0, 0)).IsEqualTo(volume);
         await Assert.That(provenance.PropVolumeAt(1, 0)).IsFalse();
     }
+
+    [Test]
+    public async Task A_column_remembers_every_identified_claim_it_held_in_order()
+    {
+        var provenance = new WorldProvenance();
+        var spawn = new StampId("spawn", "red", 0);
+        var road = new StampId("stroke", "the-road", 0);
+        provenance.Claim(0, 0, ProvenancePass.Ground);
+        provenance.Claim(0, 0, ProvenancePass.Structure, spawn);
+        provenance.Claim(0, 0, ProvenancePass.Structure, spawn);
+        provenance.Claim(0, 0, ProvenancePass.Prop, road);
+
+        await Assert.That(provenance.OwnerAt(0, 0)).IsEqualTo(road);
+        await Assert.That(provenance.HeldAt(0, 0)).IsEquivalentTo(
+            new[] { (ProvenancePass.Structure, spawn), (ProvenancePass.Prop, road) },
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(provenance.HeldAt(1, 0)).IsEmpty();
+    }
 }

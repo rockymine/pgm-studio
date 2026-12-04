@@ -52,7 +52,8 @@ second source, a ground made in steps and handed over as one box of blocks per s
 (`docs/world-export/stepwise-ground.md`).
 
 **The build keeps a record of which stage wrote which courses.** Beside the column claims (which pass took a
-column last, and which stamp), `WorldProvenance.Steps` lists every step in build order, each with, per column,
+column last, and which stamp; `WorldProvenance.HeldAt` answers every identified claim the column held, in
+order, which the record's file does not keep), `WorldProvenance.Steps` lists every step in build order, each with, per column,
 the lowest and the highest course it wrote. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any modifier, then `modifier <id>` for each
 modifier that ran, with the courses its own run raised or cut. Then come `ground`, the laid result, and the
