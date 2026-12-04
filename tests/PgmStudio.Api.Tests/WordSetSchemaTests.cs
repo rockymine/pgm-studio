@@ -97,7 +97,8 @@ public sealed class WordSetSchemaTests
     }
 
     private static IEnumerable<Type> Records() =>
-        typeof(PgmStudio.Contracts.MapSummary).Assembly.GetTypes().Where(type => type.IsClass);
+        typeof(PgmStudio.Contracts.MapSummary).Assembly.GetTypes()
+            .Concat(typeof(PgmStudio.Vocabulary.Place).Assembly.GetTypes()).Where(type => type.IsClass);
 
     private static Type? Declared(PropertyInfo property) =>
         (property.GetCustomAttribute<WordSetAttribute>()

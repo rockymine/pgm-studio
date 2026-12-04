@@ -122,6 +122,30 @@ public sealed class XmlChecksTests
     }
 
     [Test]
+    public async Task Each_include_the_map_names_is_complained_of_once()
+    {
+        var map = new ComposedMap(BaseDoc(), null, Authored: true, Includes: ["global", "lanes", "global"]);
+        var found = XmlChecks.UnresolvedIncludes(map).ToList();
+
+        await Assert.That(found.Select(finding => finding.Subjects!.Single())).IsEquivalentTo(new[] { "global", "lanes" });
+        await Assert.That(found.All(finding => finding is { Rule: PgmStudio.Pgm.Editing.EditRules.UnresolvedInclude, Severity: PgmStudio.Vocabulary.Severity.Complaint })).IsTrue();
+    }
+
+    [Test]
+    public async Task The_station_asks_the_include_check_and_the_composition_names_the_standard_includes()
+    {
+        var doc = Generated(FullIntent());
+        var includes = MapXmlComposer.Includes(doc, isIntent: true);
+        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml,
+            new ComposedMap(doc, FullIntent(), Authored: true, Includes: includes));
+
+        await Assert.That(includes).IsNotEmpty();
+        var findings = asked.Single(entry => entry.Gate == "unresolved include").Findings;
+        await Assert.That(findings.Refuses).IsFalse();
+        await Assert.That(findings.Select(finding => finding.Subjects!.Single())).IsEquivalentTo(includes.Distinct());
+    }
+
+    [Test]
     public async Task A_wool_the_document_carries_with_no_monument_is_complained_of()
     {
         var doc = BaseDoc();
@@ -170,7 +194,7 @@ public sealed class XmlChecksTests
         await Assert.That(PgmStudio.Export.Checks.At(PgmStudio.Vocabulary.CheckStation.Xml)).IsEquivalentTo(new[]
         {
             "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
-            "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam",
+            "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam", "XmlChecks.UnresolvedIncludes",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

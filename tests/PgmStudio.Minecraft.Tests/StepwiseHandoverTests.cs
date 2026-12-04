@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -6,7 +7,7 @@ namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>A stepwise ground read off disk: the box's layout, the palette, and which step the build stands
 /// on.</summary>
-public sealed class StepwiseGroundTests
+public sealed class StepwiseHandoverTests
 {
     // A 3×4×2 box at (-1, 0, 5): one stone at (0, 2, 6) in the first step, a wool mark beside it in the second,
     // bedrock under the stone in the third.
@@ -43,8 +44,8 @@ public sealed class StepwiseGroundTests
         var steps = StepwiseGround.Read(Directory());
 
         await Assert.That(steps.Origin).IsEqualTo((-1, 0, 5));
-        await Assert.That(steps.Symmetry).IsNull();
-        await Assert.That((steps.CentreX, steps.CentreZ)).IsEqualTo((1.0, 6.5));
+        await Assert.That(steps.Board.Symmetry).IsNull();
+        await Assert.That((steps.Board.CentreX, steps.Board.CentreZ)).IsEqualTo((1.0, 6.5));
         await Assert.That(steps.BlockAt(steps.Steps[0], 0, 2, 6)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(steps.BlockAt(steps.Steps[0], 0, 2, 5)).IsEqualTo((0, 0));
         await Assert.That(steps.BlockAt(steps.Steps[1], 1, 2, 6)).IsEqualTo((35, 6));

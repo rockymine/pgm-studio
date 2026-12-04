@@ -800,12 +800,12 @@ public static class WorldBuilder
             var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials);
             if (correction is not null)
                 complaints.Add(new Finding(ObjectiveRules.StyleMaterial,
-                    $"monument '{GoalName(b.Name, b.Owner)}' {correction}",
+                    $"monument '{b.GoalName}' {correction}",
                     Severity.Complaint, Subjects: [owner.Unit]));
 
             ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials));
             provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
-            ceiling.Add(("monument", GoalName(b.Name, b.Owner), owner, box));
+            ceiling.Add(("monument", b.GoalName, owner, box));
 
             // A buried bedrock plate under the goal, so the monument cannot be undermined from below and the
             // ground under it cannot be mined away, and the defence chest set into the ground beside it.
@@ -1041,7 +1041,7 @@ public static class WorldBuilder
             var box = ObjectiveStamper.CoreBox(terrain.SurfaceFor(c.Layer), ax, az, c.Size, c.Height, c.Float);
             ObjectiveStamper.StampCore(world, box, Blocks.Obsidian, c.Shell, c.OpenTop);
             provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
-            ceiling.Add(("core", GoalName(c.Name, c.Owner), owner, box));
+            ceiling.Add(("core", c.GoalName, owner, box));
 
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
             // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
@@ -1077,11 +1077,6 @@ public static class WorldBuilder
             $"{kind} '{name}' tops out at y{box.MaxY}, more than the build ceiling of y{maxBuildHeight}",
             Severity.Complaint, Subjects: [owner.Unit]));
     }
-
-    /// <summary>What a goal is called in a complaint: its own name where it has one, else its owning team's,
-    /// so the sentence points at something the author can find rather than at a list index.</summary>
-    private static string GoalName(string? name, string? owner)
-        => !string.IsNullOrWhiteSpace(name) ? name : owner ?? "?";
 
     /// <summary>The XZ footprints (min/max inclusive) of the renewable iron cubes — the regions the map.xml
     /// renewables wiring covers so the mined ore regrows (ST2): every placeable spawn-side cube (WX8) plus

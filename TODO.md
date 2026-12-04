@@ -49,18 +49,8 @@ through `StepwiseGround.Read`, and its game pieces and its row of stages from th
 build order, each accepted against the pgmvox board it names and deleting the Python it replaces; the first whole
 map with its ground in C# is `WE203`.
 
-- [ ] **WE195 — The stepwise ground's frame, and the road as its first step.** A new `PgmStudio.Pgm/Stepwise/`:
-  `StepwiseBoard` (symmetry, centre, the drawn part as a `CellRect`, the places), `GroundVolume` (one owner per
-  block over the drawn part, every read and write folded through `Symmetry.Cell`), `GroundStep` (a name and a
-  function of the volume, the record so far and a `StepWriter`), `StepEntry` (name, what it read, the
-  `ColumnSegment` runs it placed and the runs it cut), `GroundRecord`, and `StepwiseGround.Run(board, steps,
-  stopAfter)`, answering the per-step record `BuildGround.OfSteps` already builds on (`Minecraft/Anvil/StepwiseGround`
-  and its `GroundStep`, read off disk today: the names are to be reconciled) with the drawn part fanned by
-  `Symmetry.ApplyCell`. `Geom/Algorithms/BezierSpline` is the curve. Two steps: `Floor.Rectangle(top)` and
-  `Road.Lay(placeId, RoadParameters)`, a `road` line place with heights laid 4 wide, 2 thick and bedded, a branch
-  snapped to the road it leaves. Accepted against pgmvox's `boards/feat-roads.json` after its road step: the same
-  path columns and heights, `MirrorReport` 0 across the seam. Deletes `arceon.py`'s spline and `road`, `road.py`'s
-  laying half and `sym.py`. `docs/world-export/stepwise-ground.md`, new.
+- [~] **WE195 — The Python the frame and the road replace is deleted.** pgmvox's `arceon.py` spline and `road`,
+  `road.py`'s laying half and `sym.py` are deleted once no board builds its ground through them.
 - [ ] **WE196 — A board is a C# script, and every one under `specs/` compiles.** `pgm-studio-mapgen`'s
   `specs/<slug>/build.cs` opens with `#:project ../../../pgm-studio/src/PgmStudio.Export/PgmStudio.Export.csproj`,
   reads `places.json` and `intent.json` as the API answers them, refuses a place that is not `approved`, states
@@ -140,5 +130,5 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
 
 ## Step 6. The finish in C#
 
-The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
-(`WE180`) wait in `BACKLOG.md` and are pulled up with this step.
+The jettied storey (`WE177`), the chimney (`WE178`) and a heading on a placed house (`WE180`) wait in
+`BACKLOG.md` and are pulled up with this step.

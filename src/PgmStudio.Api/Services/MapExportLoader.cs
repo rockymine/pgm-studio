@@ -31,9 +31,12 @@ public static class MapExportLoader
 
         var segments = isIntent ? await feature.SegmentsAsync(mapId, ct) : null;
 
-        // A sketch-originated map resolves the stored intent against the world it builds; any other intent map's
-        // document was composed from it.
-        MapIntent? intent = isIntent ? await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct) : null;
+        // A sketch-originated map resolves the stored intent against the world it builds, and one that states no
+        // game yet builds on an empty intent, so its checks say what is missing; any other intent map's document
+        // was composed from it.
+        MapIntent? intent = isIntent || layoutBytes is not null
+            ? await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct)
+            : null;
 
         // Only a non-sketch intent map draws on what the world scan recorded: the block ids the world holds and
         // its resource blocks. Read from the store, never by scanning the world on export.

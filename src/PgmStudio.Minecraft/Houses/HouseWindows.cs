@@ -295,12 +295,15 @@ public static class HouseWindows
     /// where the style names no host and any cell will do. Passed as a question rather than as the wall itself:
     /// the seater decides <em>where</em> a window goes and has no business knowing what a wall is made of, and
     /// the caller that does know can answer by resolving it.</para>
+    /// <para><b>keepOff</b> — Whether a cell of a run is one no window may take, or null where every cell
+    /// between the corners may: a bay post and the block either side of it. A run broken by such cells is
+    /// seated panel by panel, as a run broken by its host is.</para>
     /// <para><b>reflected</b> — Whether the building is a mirror image of the one authored, so each row is laid
     /// out from the other hand (<see cref="RoomEdges.Handed"/>).</para></summary>
     public static List<WindowSeat> Seats(
         WindowStyle style, IReadOnlyList<WallSegment> walls,
         int wallExtent, IReadOnlyList<WallOpening>? doors, bool reflected,
-        Func<WallSegment, int, bool>? hosts = null)
+        Func<WallSegment, int, bool>? hosts = null, Func<WallSegment, int, bool>? keepOff = null)
     {
         var seats = new List<WindowSeat>();
         if (style.Form == WindowForm.None) return seats;
@@ -319,8 +322,10 @@ public static class HouseWindows
             // the building, a reflected one counting from the other hand.
             var (seatLo, seatHi) = wall.Seat;
             int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected, seatLo, seatHi, fromLeft, span);
-            var placed = style.HostBlock >= 0 && hosts is not null
-                ? Panels(seatLo, seatHi, width, Math.Max(0, style.Spacing), along => hosts(wall, Axis(along)))
+            var hosted = style.HostBlock >= 0 && hosts is not null;
+            var placed = hosted || keepOff is not null
+                ? Panels(seatLo, seatHi, width, Math.Max(0, style.Spacing),
+                         along => (!hosted || hosts!(wall, Axis(along))) && keepOff?.Invoke(wall, Axis(along)) != true)
                 : Spread(seatLo, seatHi, width, Math.Max(0, style.Spacing));
             foreach (var lo in placed.Select(fromLeft => Axis(fromLeft, width)).Order())
                 if (!MeetsDoor(doors, wall, lo, width))

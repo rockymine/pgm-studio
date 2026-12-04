@@ -5,6 +5,8 @@ using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Pgm.Stepwise;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
 
@@ -37,6 +39,29 @@ public sealed class BuildGroundTests
         await Assert.That(named.Terrain.SurfaceFor("hall")[(0, 0)]).IsEqualTo(5);
         await Assert.That(named.Terrain.Ground[(0, 0)]).IsEqualTo(17);
         await Assert.That(named.Terrain.Ground[(10, 10)]).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task A_ground_run_in_the_studio_is_fanned_over_the_whole_board_one_history_entry_a_step()
+    {
+        var board = new StepwiseBoard("two roads", "rot_180", 0, 0, new BlockRect(-20, 0, 20, 30), 0, 32,
+        [
+            new Place("main", "the road", PlaceShapes.Line, [[-0.5, -0.5, 10], [6, 8, 10], [4, 15, 11], [-5, 21, 12]], Kind: PlaceKinds.Road),
+            new Place("branch", "to the camp", PlaceShapes.Line, [[-2, 18, 12], [-9, 20, 12], [-15, 24, 13]], Kind: PlaceKinds.Road),
+        ]);
+        var road = new RoadParameters(Width: 3);
+        var steps = StepwiseGround.Run(board,
+            [Floor.Rectangle(4), Road.Lay("main", road), Road.Lay("branch", road with { Leaves = "main" })]);
+
+        var ground = BuildGround.OfSteps(steps);
+
+        await Assert.That(ground.History!.Select(entry => entry.Stage).ToList())
+            .IsEquivalentTo(new[] { "floor", "road main", "road branch" });
+        await Assert.That(ground.Terrain.Ground.Count).IsEqualTo(40 * 60);
+        var unpaired = ground.Terrain.Ground.Count(cell => ground.Terrain.Ground[(-1 - cell.Key.X, -1 - cell.Key.Z)] != cell.Value);
+        await Assert.That(unpaired).IsEqualTo(0);
+        await Assert.That(ground.Terrain.Ground.Values.Max()).IsGreaterThan(4);
+        await Assert.That(steps.Record!.Entry("road branch")!.Read).IsEquivalentTo(new[] { "branch", "main" });
     }
 
     [Test]

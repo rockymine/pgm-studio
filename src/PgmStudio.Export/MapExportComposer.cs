@@ -85,7 +85,8 @@ public static class MapExportComposer
             // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
             // world has no authored ground to be held to, so it is asked only what PGM refuses at load.
             var xmlChecks = Checks.Each(CheckStation.Xml,
-                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null));
+                new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null,
+                    MapXmlComposer.Includes(doc, isIntent)));
             if (Refused(xmlChecks) is { } unloadable) return unloadable;
 
             IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
@@ -162,7 +163,8 @@ public static class MapExportComposer
         // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
-        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true));
+        var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true,
+            Includes: MapXmlComposer.Includes(doc, isIntent: true)));
         if (Refused(xmlChecks) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
         if (Refused(walkChecks) is { } cutOff) return cutOff;
@@ -359,9 +361,9 @@ public static class MapExportComposer
         }
         static bool Clear(int block) => block is Blocks.Air or Blocks.Chest;
         foreach (var goal in goals.Destroyables ?? [])
-            Ask("monument", goal.Id.Length > 0 ? goal.Id : goal.Name, goal.Box, goal.Float, goal.StampsOff);
+            Ask("monument", goal.GoalName, goal.Box, goal.Float, goal.StampsOff);
         foreach (var core in goals.Cores ?? [])
-            Ask("core", core.Id.Length > 0 ? core.Id : core.Name, core.Box, core.Float, core.StampsOff);
+            Ask("core", core.GoalName, core.Box, core.Float, core.StampsOff);
         return findings;
     }
 
@@ -398,10 +400,10 @@ public static class MapExportComposer
     {
         foreach (var destroyable in goals.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                yield return ("monument", GoalName(destroyable.Name, destroyable.Owner), box);
+                yield return ("monument", destroyable.GoalName, box);
         foreach (var core in goals.Cores ?? [])
             if (core.Box is { } box)
-                yield return ("core", GoalName(core.Name, core.Owner), box);
+                yield return ("core", core.GoalName, box);
     }
 
     // Every destroyable/core as ground rather than as a marker, from the resolved intent's own stamped box —
@@ -411,10 +413,10 @@ public static class MapExportComposer
     {
         foreach (var destroyable in goals.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                yield return new PlacedGoal("monument", GoalName(destroyable.Name, destroyable.Owner), Rect(box));
+                yield return new PlacedGoal("monument", destroyable.GoalName, Rect(box));
         foreach (var core in goals.Cores ?? [])
             if (core.Box is { } box)
-                yield return new PlacedGoal("core", GoalName(core.Name, core.Owner), Rect(box));
+                yield return new PlacedGoal("core", core.GoalName, Rect(box));
     }
 
     // The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame, read
@@ -435,8 +437,6 @@ public static class MapExportComposer
         }
         return keepOuts;
     }
-
-    private static string GoalName(string name, string owner) => name.Length > 0 ? name : owner;
 
     // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; BlockRect's max is
     // exclusive (the same conversion BoardValidator's compile-time reading makes).

@@ -839,6 +839,10 @@ public sealed record DestroyableIntent
     /// <summary>Required by PGM, which rejects a nameless destroyable; the compiler auto-names from the owner
     /// and index rather than pushing the burden to the author.</summary>
     public string Name { get; init; } = "";
+
+    /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
+    [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
+
     /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus.</summary>
     public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
     /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
@@ -903,6 +907,10 @@ public sealed record CoreIntent
     public string Owner { get; init; } = "";
     /// <summary>Optional: PGM auto-names a core per team, unlike a destroyable, which it rejects nameless.</summary>
     public string Name { get; init; } = "";
+
+    /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
+    [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
+
     /// <summary>The marker column. The casing is centred on it and floats above the terrain, so no Y is authored.</summary>
     public Pt Anchor { get; init; }
     /// <summary>The lava's own footprint, in blocks (2–5). A core is stated by its <b>interior</b> rather

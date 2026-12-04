@@ -39,5 +39,5 @@ public static class CoverageReads
         await feature.BuiltAsync(mapId, ct) is ({ } built, var layoutJson)
             ? Of(built, doc, () =>
                 GroundCoverage.Read(doc, BuiltWalk.Ground(built, doc), DressingScope.DecorCells(layoutJson), goals))
-            : GroundCoverage.Read(doc, await feature.WalkGroundAsync(mapId, doc, ct: ct), [], goals);
+            : GroundCoverage.Read(doc, (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, [], goals);
 }

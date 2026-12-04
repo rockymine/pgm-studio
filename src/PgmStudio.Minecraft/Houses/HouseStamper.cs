@@ -320,6 +320,8 @@ public static class HouseStamper
             var storey = levels[level];
             var wall = storey.Wall ?? style.Wall;
             var corner = storey.Post ?? style.Post;
+            var bays = BayPosts(plan, storey);
+            var bayPost = storey.Bays?.Post ?? corner;
             for (var course = 1; course <= storey.Courses(level == levels.Count - 1); course++)
                 foreach (var (x, z) in plan.Cells())
                     {
@@ -336,6 +338,7 @@ public static class HouseStamper
                         var turns = plan.OnCorner(x, z) || plan.OnInnerCorner(x, z);
                         if (turns && corner is { } post) Put(x, y, z, post, plan);
                         else if (storey.IsHead(course)) Put(x, y, z, storey.Head!, plan);
+                        else if (bayPost is not null && bays.Contains((x, z))) Put(x, y, z, bayPost, plan);
                         else PutPart(x, y, z, wall, course - 1, plan);
                     }
         }
@@ -349,9 +352,11 @@ public static class HouseStamper
             if (body.At(level) is not { } plan) break;
             var storey = levels[level];
             var windows = storey.Windows ?? style.Windows;
+            var bays = BayPosts(plan, storey);
             var seats = HouseWindows.Seats(
                 windows, plan.Segments, storey.Headroom, level == 0 ? openings : null, reflected,
-                Hosts(plan, storey.Wall ?? style.Wall, windows, bases[level]));
+                Hosts(plan, storey.Wall ?? style.Wall, windows, bases[level]),
+                bays.Count == 0 ? null : (segment, along) => NearBay(bays, segment, along));
             foreach (var seat in seats)
                 HouseWindows.Cut(world, seat with { Sill = seat.Sill + bases[level] }, windows, floorY);
         }
@@ -978,6 +983,25 @@ public static class HouseStamper
         var (inX, inZ) = wall.Inward;
         return (wallX + inX, wallZ + inZ);
     }
+
+    /// <summary>The wall cells of <paramref name="plan"/> a bay post of <paramref name="storey"/> stands in: every
+    /// run's posts between its corners, or none where the storey states no bays or has no post to lay them
+    /// in.</summary>
+    private static HashSet<(int X, int Z)> BayPosts(BuildingPlan plan, Storey storey)
+    {
+        var posts = new HashSet<(int X, int Z)>();
+        if (storey.Bays is not { } bays || (bays.Post ?? storey.Post) is null) return posts;
+        foreach (var wall in plan.Segments)
+            foreach (var along in bays.Along(wall.Lo, wall.Hi))
+                posts.Add(wall.Cell(along));
+        return posts;
+    }
+
+    /// <summary>Whether a cell of a run is a bay post or the block of wall either side of one — what a window
+    /// keeps off, as it keeps off a corner.</summary>
+    private static bool NearBay(HashSet<(int X, int Z)> posts, WallSegment wall, int along)
+        => posts.Contains(wall.Cell(along - 1)) || posts.Contains(wall.Cell(along))
+           || posts.Contains(wall.Cell(along + 1));
 
     /// <summary>The metadata a ladder on a wall takes: it faces <em>away</em> from the wall it hangs on, since
     /// the block behind it is what holds it up.</summary>

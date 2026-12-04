@@ -146,8 +146,9 @@ frames, a space's headroom and cover, its openings and the tuning are a step's p
 script under the place's id.
 
 **On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
-and never the places. The stepwise ground stage (`WE195`, not built) is what will read an approved place's kind
-and height and build intended ground from it. What a place does reach is the paint: a paint rule held to a
+and never the places. The stepwise ground reads a place's kind and height and builds ground from it
+(`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
+kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
 its verdict.
 
@@ -2724,6 +2725,9 @@ between the walls (`WX4`), a wool room whose stated entries reach no wall (`WX6`
 default room around its marker in its place. A pad moved inward to clear the walls (`WX4`) and iron with no
 place for its cube (`WX8`) are complaints, and a spawn room seating fewer monuments than the wools its team
 captures is refused (`WX17`).
+A room is asked once, by its authored image, and a pad moved inward is complained of on that room and on every
+image of it: the message says the move holds for each, and its subjects carry every image's id so the editor marks them
+all.
 
 **And the board's structure is read off the ground the sketch builds** (`SketchBoardCheck`), one block to a
 cell: every column the layout raises, owned by the group that draws it, and every spawn and wool region, owned

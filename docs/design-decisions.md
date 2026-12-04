@@ -95,6 +95,8 @@ verdict, the coverage read and the kit budget cannot disagree about which journe
 and they are handed the **ground** as one `WalkGround` — the built world's (`BuiltWalk`) on a board the
 studio builds, the scan's (`WorldWalk.Ground`) on a map that ships its own world — so they cannot disagree
 about where those journeys can go either.
+`FeatureData.WalkAsync` is the one place that choice is made: the pre-flight asks its whole answer and every read of
+the ground takes its `.Ground`.
 
 - *Where a goal comes from:* the document where it carries one, and the authored intent where it does not.
   A destroyable's region is the box the stamper built its blocks from, so a goal whose box is not cast yet

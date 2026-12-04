@@ -19,7 +19,7 @@ public sealed partial class MapParser
     /// <summary>
     /// Parse a <c>map.xml</c>. With no <paramref name="includes"/> library the map is read exactly as it is
     /// written, and whatever its <c>&lt;include&gt;</c> references define stays outside the document
-    /// (<see cref="MapXml.Includes"/> records them; <see cref="MapValidity"/> warns).
+    /// (<see cref="MapXml.Includes"/> records them; the export's <c>ED5</c> check complains).
     ///
     /// <para>With a library, the fragments are spliced in first, so the result describes the map <b>as the
     /// server plays it</b> rather than as its author wrote it. That is an <b>analysis</b> read and must not be

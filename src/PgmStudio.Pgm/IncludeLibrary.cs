@@ -7,8 +7,8 @@ namespace PgmStudio.Pgm;
 /// <c>&lt;id&gt;.xml</c> files. This is PGM's own arrangement — it resolves an include from
 /// <c>config.getIncludesDirectory()</c>, a server directory that ships with neither a map nor a map
 /// repository — so the library is configuration here too, and a studio with none configured simply does not
-/// resolve (<c>MapXml.Includes</c> still records what was referenced, and <see cref="MapValidity"/>
-/// still warns).
+/// resolve (<c>MapXml.Includes</c> still records what was referenced, and the export's <c>ED5</c>
+/// check still complains).
 ///
 /// <para>Resolution is <b>recursive</b>: a fragment may include another, and several do — <c>global</c> pulls
 /// in <c>sound-keys</c> and <c>overcast-pvp</c>, <c>kotf-comp</c> reaches <c>gapple-kill-reward</c> through

@@ -107,7 +107,7 @@ public sealed class PlacesEndpointsTests
         await Assert.That(places[4].TryGetProperty("floor", out _)).IsFalse();
         await Assert.That(places[4].GetProperty("points")[0].GetArrayLength()).IsEqualTo(2);
 
-        var typed = await client.GetFromJsonAsync<PgmStudio.Contracts.PlacesDocument>($"/api/map/{slug}/places");
+        var typed = await client.GetFromJsonAsync<PgmStudio.Vocabulary.PlacesDocument>($"/api/map/{slug}/places");
         await Assert.That(typed!.Places![1].Floor).IsEqualTo(30);
         await Assert.That(typed.Places[4].Kind).IsNull();
         await Assert.That(typed.Places[4].Floor).IsNull();

@@ -211,12 +211,6 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Dressing: what the pass can place
 
-- [ ] **WE215 — `WX4` says which images its pad moved on.** `RoomCheck.Check`
-  (`src/PgmStudio.Export/RoomCheck.cs:29`) asks only the authored image of a wool, so on a two-team board the
-  complaint names `wool-0-red` alone while the pad moved on both. The message says the move holds for every
-  image of the piece, and its subjects carry each image's unit so the editor marks them all. Evidence: a
-  half-turn board with wools at (-22.5, 88.5) and (22.5, -88.5), each 3 blocks from its room's far wall, raises
-  one `WX4` and moves both pads a block. `docs/tools/sketch.md`.
 - [ ] **TL49 — The library seeds an `arceon` boulder.** `src/PgmStudio.Minecraft/Library/boulders.json` holds
   recipes of the four lobe forms and none of the fifth, so a fresh library offers no Arceon rock to place. Add
   one seeded recipe (`form: "arceon"`, size 4, the stone palette its neighbours use) and its line in
@@ -251,11 +245,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   the fill's filter. Item names differ by path: the world takes 1.8 ids (`minecraft:planks`) and a 1.8 PGM
   parses Bukkit's (`WOOD`), so the prop needs one table between them. `docs/world-export/decoration.md` §8a;
   `docs/pgm/`.
-
-- [ ] **WE175 — Timber bays along a storey's wall.** `Storey.Bays`: a post every `period` blocks along a wall
-  (pgmvox: 4, upper storeys, long walls only), counted from the corners so both ends land on a post, in its own
-  material or the storey's `Post`. Stamped after the wall and before the windows, which `HouseWindows` then
-  keeps off a bay as it keeps them off a corner (`HouseStamper.cs:320`).
 
 - [ ] **WE177 — A jetty, a setback and an eave per storey.** `Storey.Jetty` (reach 1, joists as a laid log
   course) pushes an upper storey out over the one below; `Storey.Setback` steps it in; `Storey.Eave` hangs a
@@ -413,34 +402,19 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP140 — `ED5` is raised by nobody.** `MapValidity.Check(doc, includes)` has no caller, so a map naming an
-  include whose body the studio does not hold is never told so, while `docs/pgm/include-resolution.md` says it is.
-  Give the `Xml` station's `ComposedMap` the parsed `MapXml.Includes` and raise `ED5` from an `XmlChecks` method,
-  with a test that fails without it. Evidence: `grep -rn "MapValidity.Check(" src` finds only the one-argument
-  call in `XmlChecks.WoolMonuments`. `docs/refusals.md`.
-- [ ] **RP141 — The walk's ground is chosen in two places.** `FeatureData.WalkGroundAsync` and
-  `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
-  the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
-  `docs/architecture.md`.
-- [ ] **RP143 — A goal is named in one place.** `WorldBuilder.GoalName(name, owner)` (`WorldBuilder.cs:1065`)
-  and `MapExportComposer.GoalName(name, owner)` (`MapExportComposer.cs:424`) are two private copies, and
-  `WorldChecks` writes `Id ?? Name` inline. One `GoalName` (id, else name, else owner) on the intent's goal
-  records in `Pgm`, asked by all three. `docs/world-export/structures.md`.
-- [ ] **RP144 — The places document is read by one shape.** `src/PgmStudio.Pgm/Sketch/PlaceAreas.cs` reads a
-  map's places through private records that mirror the `Contracts` DTO, since `Pgm` cannot see `Contracts`. The
-  shape a place is read in (id, shape, points) moves to a leaf both reach, and the DTO and `PlaceAreas` read it.
-  `docs/project-structure.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
   kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename
   `SketchEndpointTests.Compiled_plan_drives_the_full_create_layout_finish_intent_loop`, and reword
   `docs/tools/configure.md`'s "an intent compiled afresh from a plan" to what stores a source today.
   `docs/generator/vocabulary.md`.
-- [ ] **RP142 — Two types are named `StrokeRead`.** `PgmStudio.Pgm.Derive.StrokeRead`
-  (`src/PgmStudio.Pgm/Derive/PlanRoutes.cs:52`) is a journey across a plan, cell to cell: its ways, its corridor
-  and its forks. `PgmStudio.Export.StrokeRead` (`src/PgmStudio.Export/StrokeRead.cs`) is the walk down a built
-  stroke's centreline. The first holds no stroke, so it takes the name its docstring already uses: `Journey`.
-  Rename it with its callers and the wire shape that carries it. `docs/world-scan/read-backs.md`.
+- [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
+  stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
+  (`ED5`) can report only the standard includes `MapXmlComposer.Includes` adds. Store the ids on the document,
+  with a migration that re-reads every stored source so no row is left without them, write them back in
+  `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
+  `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
+  what holds.
 - [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Seven renderers take
   `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
   arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every

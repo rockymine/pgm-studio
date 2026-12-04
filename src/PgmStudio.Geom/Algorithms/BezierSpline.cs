@@ -28,6 +28,9 @@ public sealed class BezierSpline
         Length = Measure();
     }
 
+    /// <summary>The knots the curve passes through, in order.</summary>
+    public IReadOnlyList<Vec3> Knots => _knots;
+
     /// <summary>The number of segments, the parameter's last value.</summary>
     public int Segments => _knots.Length - 1;
 

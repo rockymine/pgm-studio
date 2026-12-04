@@ -49,7 +49,7 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         IReadOnlyList<Finding> findings = segments is null
             ? []
             : [.. DeadGround.Check(zones,
-                  await feature.WalkGroundAsync(map.Id, doc, (zones.MinX, zones.MinZ, zones.MaxX, zones.MaxZ), ct), doc),
+                  (await feature.WalkAsync(map.Id, doc, grid: (zones.MinX, zones.MinZ, zones.MaxX, zones.MaxZ), ct: ct)).Ground, doc),
                .. GoalEdits.Check(doc, zones)];
 
         var rows = Enumerable.Range(0, zones.Height)
@@ -70,7 +70,7 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = Traversability.Check(doc, await feature.WalkGroundAsync(map.Id, doc, ct: ct), goals,
+        var res = Traversability.Check(doc, (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals,
             await feature.WoolSourcesAsync(map.Id, doc, ct));
         await Send.OkAsync(new TraversabilityDto(
             res.Connected, res.ComponentCount, [.. res.Findings], res.HaveLayers,
@@ -132,7 +132,7 @@ public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, Featu
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = KitReach.Check(doc, await feature.WalkGroundAsync(map.Id, doc, ct: ct), goals);
+        var res = KitReach.Check(doc, (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals);
         await Send.OkAsync(res, ct);
     }
 }
