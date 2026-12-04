@@ -109,9 +109,7 @@ public static class MapExportComposer
     }
 
     /// <summary>The sketch leg of the export, and the one chain every caller runs so none can drift past
-    /// another's gates: refuse a board too large to build, build the world, ask the World station of it, project
-    /// the resolved intent, ask the Xml station of the document and the Walk station of the world, ask the
-    /// Document station of the stored documents, compose the XML.
+    /// another's gates: refuse a board too large to build, build the world, then <see cref="ComposeBuilt"/>.
     /// <paramref name="decorate"/> runs after the intent is projected and before the document is judged —
     /// where a driver states identity the intent does not carry (name, version, objective, authors).
     /// Exceptions propagate; <see cref="Compose"/> is the caller that turns them into structured errors, and
@@ -131,11 +129,24 @@ public static class MapExportComposer
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
-        var built = BuiltWorlds.Of(layoutJson, intent);
+        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent), intent, layoutJson, decorate, accounts);
+    }
+
+    /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
+    /// layout's (<see cref="BuildAndCompose"/>) or one a board script built with <see cref="WorldBuilder.BuildOn"/>:
+    /// ask the World station of it, project the resolved intent, ask the Xml station of the document and the Walk
+    /// station of the world, ask the Document station of the stored documents, compose the XML.
+    /// <paramref name="intent"/> is the intent as authored, which the document checks read;
+    /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
+    /// not one.</summary>
+    public static ExportComposition ComposeBuilt(
+        Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
+    {
         var goals = built.ResolvedIntent;
 
         // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
-        // rasterizer produced (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
+        // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
         // that refuses names the refusal; a complaint rides on the composition.
         var worldChecks = Checks.Each(CheckStation.World, built);
         if (Refused(worldChecks) is { } unbuildable) return unbuildable;

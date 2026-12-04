@@ -47,7 +47,9 @@ the **carves**; the **spawner pads**, laid into the painted surface; the **props
 paths, the houses the dressing places); the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
-sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own.
+sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own: `BuildGround.OfSteps` is the
+second source, a ground made in steps and handed over as one box of blocks per step
+(`docs/world-export/stepwise-ground.md`).
 
 **The build keeps a record of which stage wrote which courses.** Beside the column claims (which pass took a
 column last, and which stamp), `WorldProvenance.Steps` lists every step in build order, each with, per column,
@@ -85,10 +87,23 @@ A stop inside the ground — after the first N modifiers — is the layout's own
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
 builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; `shapes` and `modifier <id>` cut
 the stack with `SketchSteps.Through`), and stands the copies along x, sixteen blocks apart, each signed with its
-number and stage two blocks past its south edge. The answer is a ZIP of the world folder — `level.dat`,
+number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
+name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
+
+**The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
+answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
+over `StagedWorld.BuildAt(layout, intent, stage)`. A stepwise ground passes `StagedWorld.BuildAt(steps, spaces,
+intent, options, stage)` instead, so its steps stand in the same row ahead of `ground` and the stages of `BuildOn`,
+each signed the same way (`StagedWorld.StagesOf(steps)` lists them).
+
+**The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
+intent, layoutJson?)` asks the `World` station of the world, projects the resolved intent, asks the `Xml` station of
+the document and the `Walk` station of the world, asks the `Document` station and writes the XML. `BuildAndCompose` is
+the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
+that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
 
 **Every render draws any stage, and the record reads as text.** The renders built on the world read (`topdown`,
 `section`, `heightmap`, `surface`, `traversability`, `structures`, `mirror`, `isometric`, `xray`) take
