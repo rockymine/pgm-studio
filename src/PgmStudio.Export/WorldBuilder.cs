@@ -133,6 +133,16 @@ public static class WorldBuilder
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
 
+    /// <summary>The layer whose surface is the ground's at a column, or the ground layer where none states it.</summary>
+    private static string GroundLayer(IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
+                                      IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
+    {
+        if (ground.TryGetValue((x, z), out var top))
+            foreach (var (layer, tops) in surfaceByLayer)
+                if (tops.TryGetValue((x, z), out var at) && at == top) return layer;
+        return SketchLayer.GroundId;
+    }
+
     /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,
     /// the carves, the dressing, the markers, the biome and the observer platform, in that order, each reading
     /// what the stages before it placed. Every map the studio builds in full passes through here, whatever
@@ -560,6 +570,13 @@ public static class WorldBuilder
                 $"made thing '{key.Layer}' and {key.Built} share the courses of {seen.Cells} "
                 + $"column{(seen.Cells == 1 ? "" : "s")}, first at ({seen.X}, {seen.Z})",
                 Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Layer, key.Unit] : [key.Layer]));
+
+        // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
+        // (TP30): only a column still claimed as ground takes it, at the terrain's own surface.
+        if (StageBegins("snow")) return Stopped();
+        SnowCover.Lay(world, groundTop,
+                      (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, groundTop, x, z), x, z).Theme.Snow,
+                      (x, z) => provenance.PassAt(x, z) == ProvenancePass.Ground);
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.

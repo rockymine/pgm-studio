@@ -34,7 +34,7 @@ ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behin
   build, `EX9` a spawn per team, a minted `SP3` that the spawn sees its objective's approach; `OB34` is already
   asked of every authored export at the `Xml` station. `docs/world-export/structures.md`.
 - [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
-  `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `PT6` snow, `HS23`-`HS25`, `WX18`, from
+  `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `HS23`-`HS25`, `WX18`, from
   ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
 
 ## Step 5. The stepwise ground in C#
@@ -135,7 +135,6 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
 
 ## Step 6. The finish in C#
 - [ ] **WE191 — The Arceon boulder**, laid at the slope's angle up to 45°. `docs/world-export/decoration.md`.
-- [ ] **WE192 — Snow on ground only**, smoothed, never stacked on trees. `docs/world-export/terrain-painting.md`.
 
 The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
 (`WE180`) wait in `BACKLOG.md` and are pulled up with this step.

@@ -129,7 +129,7 @@ public static class WorldReadCatalog
 
         new("record", null,
             "The build record as text: every step of the build in order — `shapes`, each `modifier <id>`, "
-            + "`ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`, "
+            + "`ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`, "
             + "`observer` — with how many columns it wrote, the lowest and highest course it set, and the x and "
             + "z it reached. The read for WHERE a build changed what: a stage that wrote nothing, or wrote "
             + "where it should not have, shows here before any picture is drawn. Each name is a `stage` the "

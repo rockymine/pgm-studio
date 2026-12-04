@@ -6323,6 +6323,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (12 unstated, 0 keeps every patch) takes the choice most of its kept neighbours hold (`SurfacePatches`); a held
   rule's columns are never settled, and ties go to the least folded cell, so a symmetric board settles alike. The
   top-down preview asks the same decision. `docs/world-export/terrain-painting.md` §3.1c. (`WE193`)
+- **Snow on the ground only (`WE192`, `PT6`)** — a theme's `snow` `{above, depth, reach}` lays snow in the build's
+  `snow` stage, after the props, on columns still claimed as ground and into air only (`SnowCover`): the ground
+  averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground
+  stands higher, one eighth where the snow ends, never over two blocks. The world check `WorldChecks.SnowLiesOnGround` complains (`PT6`) of snow on a
+  tree's block and of a column of snow over two blocks high. `docs/world-export/terrain-painting.md` §3.1d. (`WE192`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.

@@ -124,7 +124,7 @@ public static class StagedWorld
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after, in build order, with the laid
     /// ground first.</summary>
     public static readonly IReadOnlyList<string> Stages =
-        ["ground", "structures", "gameplay", "paint", "carves", "spawner pads", "props", "score boxes", "observer"];
+        ["ground", "structures", "gameplay", "paint", "carves", "spawner pads", "props", "snow", "score boxes", "observer"];
 
     /// <summary>The characters a sign line holds.</summary>
     public const int SignLineLength = 15;

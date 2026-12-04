@@ -45,7 +45,8 @@ public sealed class ChecksTests
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
         await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
-                                                "trees stand apart", "a stroke stays out of a building" },
+                                                "trees stand apart", "a stroke stays out of a building",
+                                                "snow lies on the ground" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -103,5 +104,41 @@ public sealed class ChecksTests
         var doc = new Dictionary<string, object?>();
         IntentGenerator.Apply(doc, built.ResolvedIntent);
         return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.ResolvedIntent, Authored: true));
+    }
+
+    [Test]
+    public async Task Snow_resting_on_a_tree_and_a_column_of_snow_over_two_blocks_are_each_named()
+    {
+        var built = WorldBuilder.Build(Layout, Intent(blueSpawns: true));
+        var tree = Tree("a", 5, 5, 4);
+        var top = built.Surface[(5, 5)];
+        foreach (var (x, y, z) in tree.Blocks) built.World.SetBlock(x, top + y - 1, z, Minecraft.Palette.Blocks.Log, 0);
+        built = built with { Dressing = built.Dressing with { Outlined = [tree with
+            { Blocks = [.. tree.Blocks.Select(block => (block.X, top + block.Y - 1, block.Z))] }] } };
+        built.World.SetBlock(5, top + 4, 5, Minecraft.Palette.Blocks.SnowLayer, 0);
+        for (var y = 0; y < 3; y++) built.World.SetBlock(-12, built.Surface[(-12, -12)] + y, -12, Minecraft.Palette.Blocks.SnowBlock, 0);
+
+        var snow = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == Minecraft.Painting.TerrainThemeRules.SnowOffGround).ToList();
+
+        await Assert.That(snow.Count).IsEqualTo(2);
+        await Assert.That(snow.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
+        await Assert.That(snow[0].Message).Contains($"(5, {top + 4}, 5)");
+        await Assert.That(snow[1].Message).Contains("(-12,");
+    }
+
+    [Test]
+    public async Task A_snowy_dressed_build_lays_snow_and_raises_no_snow_off_the_ground()
+    {
+        var layout = Layout.Replace("\"base_height\":1", "\"base_height\":8").TrimEnd()[..^1]
+            + ",\"themes\":{\"cold\":{\"snow\":{\"depth\":3}}},\"mapTheme\":\"cold\",\"dressing\":{\"props\":["
+            + string.Join(",", Enumerable.Range(0, 6).Select(i => $"{{\"kind\":\"tree\",\"id\":\"t{i}\",\"x\":{-25 + 9 * i},\"z\":5,\"seed\":{i}}}"))
+            + "]}}";
+        var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));
+
+        var snowy = built.Surface.Count(entry =>
+            built.World.GetBlock(entry.Key.X, entry.Value, entry.Key.Z).Id == Minecraft.Palette.Blocks.SnowLayer);
+        await Assert.That(built.Dressing.Trees).IsGreaterThan(0);
+        await Assert.That(snowy).IsGreaterThan(built.Surface.Count / 2);
+        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == Minecraft.Painting.TerrainThemeRules.SnowOffGround)).IsFalse();
     }
 }

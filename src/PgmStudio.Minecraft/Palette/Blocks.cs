@@ -91,4 +91,8 @@ public static class Blocks
     public const int Leaves = 18;
     public const int Leaves2 = 161;
     public const int Log2 = 162;
+
+    /// <summary>Snow: the layer, one to eight eighths of a block high (data 0–7), and the whole block.</summary>
+    public const int SnowLayer = 78;
+    public const int SnowBlock = 80;
 }

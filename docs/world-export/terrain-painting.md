@@ -545,6 +545,38 @@ strata, the fill and the wall under a settled column are the theme's as they wer
 "themes": { "meadow": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 }, "patchFloor": 20 } }
 ```
 
+### 3.1d Snow — on the ground only, smoothed, never on a tree
+
+**A theme stating `snow` lays snow on its ground once every prop stands (TP30).** The build's `snow` stage runs
+after `props` (`StagedWorld.Stages`), so a tree, a boulder or a house is standing when the snow falls, and it lays
+only on a column still claimed as ground (`ProvenancePass.Ground`), at the terrain's own surface, into air. A
+column a prop or a stamp claimed takes none, and a block standing in the course over the ground — a trunk, a
+flower — keeps its course and stops the snow there. Snow therefore never rests on a leaf or a log.
+
+**The snow surface is the ground averaged plus a depth, in eighths of a block.** `snow` is `{above, depth, reach}`:
+`above` is the snow line, the lowest y the ground's top course stands at to take snow (absent, every column the
+theme paints); `depth` the eighths laid over the ground averaged `reach` columns either side (2 and 6 unstated;
+`reach` 0 lays on the ground as it stands). The average is the ground TP26 follows (`SmoothedGround`), so snow drifts
+deeper at the foot of a step and thinner over its brow. A column takes whole snow blocks for every eight eighths and
+a snow layer for the rest (`SnowCover`).
+
+**The snow surface stands at most one eighth over a neighbour's, unless its own ground stands higher, and it
+fades out at its edge.** Every column beside one the snow does not fall on — under the snow line, painted by a theme
+stating none, or the void — takes one eighth, and the snow is lowered column by column until no column's snow
+surface stands more than one eighth over the snow beside it, except where the column's own ground already stands
+higher. On level ground the depth therefore changes by one eighth at most from a column to the next, the snow thins
+to a single layer where it ends instead of ending in a wall, and drift banked against the foot of a step stays,
+since the ground over the step stands higher still. A column a prop claimed does not end the snow: it is a hole
+in it, and the snow round a house runs to its walls at full depth. No column holds more than 16 eighths, two whole blocks
+(`SnowCover.Deepest`), and the world check `PT6` complains of snow resting on a block of a standing tree or of a
+column of snow over the board's ground more than two blocks high, wherever it came from — a theme painting its
+surface in snow blocks three courses deep raises it too.
+
+```json
+"themes": { "peak": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
+                      "snow": { "above": 60, "depth": 3, "reach": 6 } } }
+```
+
 ### 3.2 What a shape is made of, as against what paints the ground it is part of
 
 A theme is a recipe for **ground**, and which of its buckets a block takes is decided per column by whether
@@ -1085,4 +1117,6 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
 | **TP27** | The surface may state `soil`, its depth by slope — the first entry the column's slope is under gives its courses, none steeper than the last, so the rock under it shows on a face — and the paint reads a cell level with three of its four neighbours as a tread of at most 30° below 60° (`TerrainProfile.LedgeTread`, `LedgeFace`). |
 | **TP28** | A layout's `paint[]` lays a material over a column's top courses where its slope, height, noise or nearness to a modifier or a place say so; the first rule a column meets wins over its theme, a shape stating its own `material` takes none, and bedrock is never laid on (§3.1b). |
 | **TP29** | A connected patch of one decided surface smaller than its theme's `patchFloor` (12 unstated, 0 keeps every patch) takes the surface most of the kept ground round it holds, decided for every column before any is laid; a column a held rule decided is never settled, and ties go to the least folded cell so a symmetric board settles alike (§3.1c). |
+| **TP30** | A theme's `snow` `{above, depth, reach}` lays snow after the props on ground columns only, into air: the ground averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground stands higher, one eighth beside where the snow ends, and never over two blocks (§3.1d). |
+| **PT6** | *Snow rests on a tree, or a column of snow is more than two blocks high.* A world check over the built board: every standing tree's blocks (`DressingPlacement.TreeOutlines`) with snow directly over one, each named with the snow's coordinates, and the ground columns holding a run of snow over `SnowColumnMost` blocks, counted with the first. A complaint. |
 | **PT7** | *A paint rule is held to nothing.* Its `near` names a modifier the layout does not state, a place the map's places do not hold, both or neither, so it lays nothing. A document check and a complaint. |

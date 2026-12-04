@@ -232,7 +232,7 @@ does is not ported again.
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim (`decoration.md` §8b) | — |
 | Boulders | four lobe forms placed by `Decorator` | the Arceon boulder brush (`ground/arceon.py`), laid at the slope's angle (`stepwise/rocks.py` `lie_on`) up to 45°, stray blocks pruned; steeper is a face, refused by `DR-STEEP` | `WE191` |
-| Snow | snow blocks and `HS17`, no snow pass | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | `WE192` |
+| Snow | the `snow` stage (`SnowCover`, TP30) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`, TP29) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
@@ -261,7 +261,7 @@ no map is made by a handover in the meantime.
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Ground` station (`WE197`) | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34` on every export | `WE185`–`WE188` | nothing |
 | 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE195` to `WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
-| 6. The finish in C# | the port list's finish: the Arceon boulder, snow, the jettied storey and the chimney | — | `WE191`, `WE192`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
+| 6. The finish in C# | the port list's finish: the Arceon boulder, the jettied storey and the chimney | — | `WE191`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 
 ## What happens to Python at the end
