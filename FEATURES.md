@@ -11649,6 +11649,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
 - **Region grouping interaction** — Ctrl-click multi-select, Ctrl+G group/ungroup, shortcut registry,
   `POST /regions/group` + `/ungroup`. (ex-R1a; wire-after-group is parked.)
 
+- **The export asks every map's includes.** The `Xml` station complains `ED5` once per distinct `<include>` the
+  map's XML names (`XmlChecks.UnresolvedIncludes`, over `ComposedMap.Includes`), and a pad moved inward (`WX4`) is
+  complained of on every image of its room, its subjects naming each. (RP140, WE215)
+
 ## Data & ops (D)
 - **The client knows who it is (`RP77`).** Every top bar says who is signed in, with sign-in and sign-out,
   and an admin reaches `/admin/users`: add a player, change a role, take someone off, open an invitation and
