@@ -6275,6 +6275,16 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   the drawn half and on every image. `StagedWorld.StagesOf` reads its names from that history, and
   `SketchSteps.Through(layout, stage)` cuts the layout to stop the ground after any of them, so
   `GET /api/map/{slug}/stages` builds a map to any standing shape. `docs/tools/sketch.md`. (`WE224`)
+- **A polygon with points is a mesh, laid last on the drawn half (`WE201`, `WE224`)** — a polygon or a lasso
+  gains `points`, unordered `[x, z, height]`, and fills the ground of its outline that nothing laid
+  (`ShapeMesh.Courses`): derived points one per 3 by 3 on the rim of the ground that stays and on the board's
+  edge, a stated point overriding the derived ones within 4 blocks, `Delaunay.Triangulate` rastered by
+  `Triangulation.Raster`, eased up to 0.6 toward a blur of 1 block by distance from ground that stays, raising
+  only. It settles after every other standing shape of its layer (`SketchRasterizer.SettleOrder`) as the stage
+  `shape <id>`, its columns computed once and copied to each image through `Symmetry.ApplyCell`, the points
+  joined by their images so the surface crosses the centre line. The stack moves it unless it states
+  `relief_scope: hold`. It closes the wall a lofted side leaves where it ends over the floor.
+  `docs/tools/sketch.md`. (`WE201`, `WE224`)
 - **A shape with frames is lofted, and the middle is one chain (`WE199`)** — a polygon, a lasso or a polyline
   with `anchor_heights` gains `frames`, further lists of `[x, z, height]` points, and is laid as the surface
   through all of them (`ShapeLoft` over `Loft.Blocks`): closed rings on a polygon, open lines on a polyline, over

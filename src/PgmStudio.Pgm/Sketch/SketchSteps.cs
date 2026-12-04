@@ -33,9 +33,9 @@ public static class SketchSteps
         {
             var shapes = layers[at].Layout?.Shapes ?? [];
             var stated = document["layers"]?[at]?["layout"]?["shapes"] as JsonArray;
-            for (var order = 0; order < shapes.Count; order++)
+            foreach (var order in SketchRasterizer.SettleOrder(shapes))
             {
-                if (!SketchRasterizer.IsErected(shapes[order]) || ++standing <= cut.Stood) continue;
+                if (++standing <= cut.Stood) continue;
                 if (stated?[order] is not JsonObject shape) continue;
                 foreach (var word in SettlingWords) shape.Remove(word);
                 shape["base_height"] = 1;
@@ -45,8 +45,9 @@ public static class SketchSteps
     }
 
     /// <summary>What a standing shape states about how it settles: the word, the heights its top is read from
-    /// the frames it is lofted through, the sides it lofts and the skirt it eases in over.</summary>
-    private static readonly string[] SettlingWords = ["height_mode", "anchor_heights", "frames", "sides", "skirt"];
+    /// the frames it is lofted through, the sides it lofts, the points its mesh is laid through and the skirt it
+    /// eases in over.</summary>
+    private static readonly string[] SettlingWords = ["height_mode", "anchor_heights", "frames", "sides", "points", "skirt"];
 
     /// <summary>The layout keeping its first <paramref name="steps"/> modifiers that are not switched off, and
     /// every modifier standing before the last of them. Zero keeps none: the ground the shapes alone build. A

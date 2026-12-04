@@ -49,21 +49,16 @@ mesh is a polygon with `points`. No shape type is new. The entries are in build 
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
-- [~] **WE224 — A polygon with points is a stage laid last, on the drawn half.** A shape with `points`
-  (`WE201`) is computed on the drawn half and its columns copied through `Symmetry.ApplyCell`, and it is laid
-  last whatever its place in the document, a stage of `SketchRasterizer.GroundHistory` named `shape <id>`.
-  `docs/tools/sketch.md`.
 - [~] **WE227 — A cliff's form, on the author's look.** One built cliff waits to be looked at: a foot line
   at x 30 to 33, z 2 to 62, its right side stating `setback` 3 to 6, `rise` 9 to 13, `dramatic` and `shelf`,
   meeting a flat at course 16 down to z 37 and standing alone south of it. What the look settles is in
   `SideLoft`: `ShelfChance` 0.5, `ShelfLeast` and `ShelfMost` 0.3 and 0.7, and whether one draw a station is
   uneven enough along the line. `docs/tools/sketch.md`.
-- [~] **WE201 — The mesh is a polygon with points, filling what nothing laid.** A polygon gains `points`,
-  unordered, each with a height. The build adds derived ones (one per 3 by 3 on the rim of laid ground, the
-  board's edge) and a stated point overrides a derived one near it. The surface is `Delaunay.Triangulate`
-  rastered by `Triangulation.Raster`, laid columns pinned, eased up to 0.6 toward a blur of σ 1.0 by distance
-  from laid ground, raising only. A crest is a polyline laid first, read as rim. Accepted against
-  `feat-roads.json` step 7. `docs/tools/sketch.md`.
+- [~] **WE201 — The mesh is accepted against `feat-roads.json` step 7.** The board's roads, flats, middle and
+  crests are stated as a layout with one mesh polygon over its land, the board's `edges` heights as stated points
+  4 blocks past the outline, and the columns compared once with pgmvox's step 7, each difference listed with its
+  coordinates. What the comparison settles is in `ShapeMesh`: `PointSpacing` 3, `OverrideReach` 4 and the easing's
+  0.6 over 1 to 5 blocks. `docs/tools/sketch.md`.
 - [ ] **WE202 — A modifier fades in from held ground, and a pit is a modifier over the mesh.** A shape states
   whether the modifier stack may move it; a road, a flat and a shape with `frames` are held by default and a
   mesh is not. A modifier's change is weighted 0 within 3 blocks of held ground and 1 from 10 in

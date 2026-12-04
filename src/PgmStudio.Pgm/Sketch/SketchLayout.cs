@@ -460,7 +460,8 @@ public sealed class SketchShape
     /// the top the shape states — a city, a keep, a walled compound, whose floor is not terrain and is themed as
     /// a unit — and the ground round it is shaped up to its edge. Absent, the shape is part of the ground and
     /// the modifiers shape it (<see cref="ReliefScopes"/>).
-    /// <para>A shape that declares a <see cref="HeightMode"/> is held whatever this says.</para></summary>
+    /// <para>A shape that declares a <see cref="HeightMode"/> is held whatever this says, and a shape stating
+    /// <see cref="Points"/> is held only where it says <c>hold</c>.</para></summary>
     [JsonPropertyName("relief_scope")]   public string? ReliefScope { get; set; }
 
     /// <summary>The shape's thickness: its column spans <c>[floor, floor + base_height]</c>. Absent is the
@@ -490,6 +491,13 @@ public sealed class SketchShape
     /// <see cref="StrokeSeed"/> is the row the derivation draws from.</summary>
     [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SketchSides? Sides { get; set; }
+
+    /// <summary>The points a polygon's or a lasso's mesh is laid through, unordered, each
+    /// <c>[x, z, height]</c> with the height a thickness over <see cref="Floor"/>. A shape stating any fills
+    /// the ground of its outline that nothing else laid, after every other standing shape of its layer, and
+    /// the modifier stack moves it unless it states <c>relief_scope: hold</c>.</summary>
+    [JsonPropertyName("points"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][]? Points { get; set; }
 
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }

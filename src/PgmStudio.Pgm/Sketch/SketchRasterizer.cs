@@ -244,8 +244,16 @@ public static class SketchRasterizer
         return (output, drawn, stood);
     }
 
+    /// <summary>The places, among a layer's shapes, of its standing shapes in the order they settle: document
+    /// order, with every mesh after every other.</summary>
+    internal static List<int> SettleOrder(IReadOnlyList<SketchShape> shapes)
+    {
+        var standing = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order])).ToList();
+        return [.. standing.Where(order => !ShapeMesh.Is(shapes[order])), .. standing.Where(order => ShapeMesh.Is(shapes[order]))];
+    }
+
     /// <summary>The stage each standing shape is laid as, in the order they settle: layer by layer, and within a
-    /// layer in document order. A stage is <c>shape &lt;id&gt;</c>, and where an id is stated more than once the
+    /// layer in <see cref="SettleOrder"/>. A stage is <c>shape &lt;id&gt;</c>, and where an id is stated more than once the
     /// second and later take their count after it (<c>shape wall #2</c>), so every stage has a name of its
     /// own.</summary>
     internal static IReadOnlyList<string> StandingStages(SketchLayout? state)
@@ -253,7 +261,7 @@ public static class SketchRasterizer
         var names = new List<string>();
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var layer in SketchLayout.Stack(state))
-            foreach (var shape in (layer.Layout?.Shapes ?? []).Where(IsErected))
+            foreach (var shape in SettleOrder(layer.Layout?.Shapes ?? []).Select(order => layer.Layout!.Shapes![order]))
             {
                 var count = seen[shape.Id] = seen.GetValueOrDefault(shape.Id) + 1;
                 names.Add(count == 1 ? $"shape {shape.Id}" : $"shape {shape.Id} #{count}");
@@ -367,13 +375,13 @@ public static class SketchRasterizer
         => shape.Role is null && shape.Operation != "subtract"
            && (shape.ReliefScope == ReliefScopes.Hold
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
-               || IsErected(shape) && ModeOf(shape) == HeightModes.Level);
+               || IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) == HeightModes.Level);
 
     private static string? RideMode(SketchShape shape)
     {
         if (shape.Role is not null || shape.Operation == "subtract" || shape.ReliefScope == ReliefScopes.Hold) return null;
         if (shape.ReliefScope == ReliefScopes.Ride) return ReliefScopes.Ride;
-        return IsErected(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
+        return IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
     }
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
@@ -794,6 +802,7 @@ public static class SketchRasterizer
         // that declares how its top is decided is one meant to stand OUT of the ground rather than be part of
         // it, and it can only stand out of ground that already exists.
         var sides = new Dictionary<int, List<SideColumn>>();
+        var images = new List<(int Order, int Half, string Axis)>();
         Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0, axes, cx, cz, sides);
 
         if (metas.Count == 0)
@@ -815,6 +824,7 @@ public static class SketchRasterizer
                     Half = halves.Count, Claims = false,
                     Cell = Symmetry.ApplyCell(found.Cell.X, found.Cell.Z, axis, cx, cz),
                 }));
+                images.AddRange(Enumerable.Range(0, shapes.Count).Select(order => (order, halves.Count, axis)));
                 halves.Add(new LayerHalf(mirrored, null));
             }
         }
@@ -822,7 +832,6 @@ public static class SketchRasterizer
         {
             var orderOf = new Dictionary<string, int>();
             for (var order = shapes.Count - 1; order >= 0; order--) orderOf[shapes[order].Id] = order;
-            var sideImages = new List<(int Order, int Half, string Axis)>();
             foreach (var meta in metas.Where(m => m.Mirrors))
             {
                 var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
@@ -833,14 +842,14 @@ public static class SketchRasterizer
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
                     Erect(copy, mirrored, mirroredClaims, settled, half: halves.Count, axes, cx, cz);
-                    sideImages.AddRange(groupShapes.Where(sides.ContainsKey).Select(order => (order, halves.Count, axis)));
+                    images.AddRange(groupShapes.Select(order => (order, halves.Count, axis)));
                     halves.Add(new LayerHalf(copy, mirroredClaims));
                 }
             }
 
             // A lofted side is derived once, on the drawn half, and an image holds its columns copied: each
             // moves the ground standing at the cell it lands on, whichever half holds that ground.
-            foreach (var (order, half, axis) in sideImages.OrderBy(image => image.Order))
+            foreach (var (order, half, axis) in images.Where(image => sides.ContainsKey(image.Order)).OrderBy(image => image.Order))
                 foreach (var seated in sides[order])
                 {
                     var cell = Symmetry.ApplyCell(seated.Cell.X, seated.Cell.Z, axis, cx, cz);
@@ -852,6 +861,7 @@ public static class SketchRasterizer
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
+        LayMeshes(shapes, halves, images, settled, metas.Count == 0, axes, cx, cz);
 
         var cells = new Dictionary<(int, int), (int Top, int Floor)>();
         foreach (var half in halves)
@@ -886,9 +896,8 @@ public static class SketchRasterizer
 
         var stood = new List<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var settledBy = settled.ToLookup(found => found.Shape);
-        for (var order = 0; order < shapes.Count; order++)
+        foreach (var order in SettleOrder(shapes))
         {
-            if (!IsErected(shapes[order])) continue;
             var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var found in settledBy[order])
             {
@@ -906,6 +915,67 @@ public static class SketchRasterizer
             stood.Add((shapes[order], courses));
         }
         return laid with { Drawn = before, Stood = stood };
+    }
+
+    /// <summary>Lays every mesh of a layer, in document order, over the halves as every other shape left them.
+    /// A mesh raises the columns of its own outline on the drawn half that hold ground no shape claimed, no
+    /// standing shape settled and nothing raised over the mesh's own floor; all other ground stays. Its
+    /// columns are computed once and each image holds them copied through <see cref="Symmetry.ApplyCell"/>.
+    /// A mesh claims no column, so where the drawn columns and an image's lie over each other the taller
+    /// stands.</summary>
+    private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
+                                  List<(int Order, int Half, string Axis)> images, List<Settling> settled,
+                                  bool copied, IReadOnlyList<string> axes, double cx, double cz)
+    {
+        var meshes = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order]) && ShapeMesh.Is(shapes[order])).ToList();
+        if (meshes.Count == 0) return;
+
+        var drawn = halves[0];
+        var laid = new HashSet<(int, int)>(settled.Select(found => found.Cell));
+        for (var at = 0; at < halves.Count; at++)
+            if (halves[at].Claimed is { } claims) laid.UnionWith(claims);
+            else if (copied)
+                laid.UnionWith(drawn.Claimed!.Select(cell => Symmetry.ApplyCell(cell.Item1, cell.Item2, axes[at - 1], cx, cz)));
+
+        foreach (var order in meshes)
+        {
+            var shape = shapes[order];
+            var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
+            var own = new Dictionary<(int X, int Z), int>();
+            foreach (var cell in CellsOf(shape))
+                if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell) && Met(halves, cell).Top <= floor + 1)
+                    own[cell] = Met(halves, cell).Top - 1;
+            var mine = images.Where(image => image.Order == order).ToList();
+            var beyond = new HashSet<(int X, int Z)>();
+            foreach (var (_, _, axis) in mine)
+                beyond.UnionWith(own.Keys.Select(cell => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)));
+
+            int? Staying((int X, int Z) cell) =>
+                own.ContainsKey(cell) || beyond.Contains(cell) || !halves.Any(half => half.Cells.ContainsKey(cell))
+                    ? null : Met(halves, cell).Top - 1;
+            var courses = ShapeMesh.Courses(
+                own, Staying, beyond,
+                [.. shape.Points!.Select(point => (point[0], point[1], floor + point[2] - 1))],
+                [.. mine.Select(image => image.Axis).Distinct()
+                        .Select(axis => (Func<double, double, (double X, double Z)>)((x, z) => Symmetry.Apply(x, z, axis, cx, cz)))]);
+
+            foreach (var (cell, course) in courses.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z))
+            {
+                var column = drawn.Cells[cell];
+                if (course + 1 <= Math.Max(column.Top, own[cell] + 1)) continue;
+                settled.Add(new Settling(order, 0, cell, column.Top, course + 1, Claims: false));
+                drawn.Cells[cell] = (course + 1, column.Floor);
+                foreach (var (_, half, axis) in mine)
+                {
+                    var image = halves[half];
+                    var copy = Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz);
+                    if (!image.Cells.TryGetValue(copy, out var held) || held.Top >= course + 1) continue;
+                    settled.Add(new Settling(order, half, copy, held.Top, course + 1, Claims: false));
+                    image.Cells[copy] = (course + 1, held.Floor);
+                }
+            }
+            laid.UnionWith(settled.Select(found => found.Cell));
+        }
     }
 
     /// <summary>The column a layer's halves settle on at one cell. Between the drawn half and an image the
@@ -957,12 +1027,14 @@ public static class SketchRasterizer
         return beneath;
     }
 
-    /// <summary>Whether a shape says how its top is decided, by one of <see cref="HeightModes"/>. Anything else
+    /// <summary>Whether a shape says how its top is decided, by one of <see cref="HeightModes"/>, by frames,
+    /// by lofted sides or by a mesh's points. Anything else
     /// — including a word a later build knows and this one does not — is ordinary ground, which places terrain
     /// an author drew rather than terrain nobody asked for.</summary>
     internal static bool IsErected(SketchShape shape)
         => shape.Role is null && shape.Operation != "subtract" && !SketchSolids.Is(shape)
-           && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape));
+           && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape)
+               || ShapeMesh.Is(shape));
 
     /// <summary>The word a standing shape's top is measured by: the one it states, and <c>level</c> for a
     /// shape that stands by its <c>frames</c> alone.</summary>
@@ -991,7 +1063,7 @@ public static class SketchRasterizer
     {
         foreach (var (shape, order) in shapes)
         {
-            if (!IsErected(shape)) continue;
+            if (!IsErected(shape) || ShapeMesh.Is(shape)) continue;
             var mode = ModeOf(shape);
 
             var covered = RasterShape(shape).Select(cell => (cell.X, cell.Z))
@@ -2061,7 +2133,7 @@ public static class SketchRasterizer
                 Id = s.Id, Type = s.Type, Operation = s.Operation, Override = s.Override,
                 Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, BaseHeight = s.BaseHeight, Floor = s.Floor,
                 HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
-                Material = s.Material,
+                Material = s.Material, Points = s.Points,
             };
         }
         // Rectangle/circle/path: flatten the transformed footprint to a polygon (uniform height carried). A

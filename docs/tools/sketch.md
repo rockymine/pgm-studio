@@ -512,6 +512,49 @@ with the board's flats standing, to a mean of 13.7, between 9 and 20. On the 504
 at the same course and the mean difference is 1.0. The two draw from different rows, so no column is expected
 to match.
 
+**A polygon stating `points` is a mesh: it fills the ground of its outline that nothing laid.** `points` is an
+unordered list of `[x, z, height]`, the height a thickness over the shape's `floor` as a frame's is. The polygon
+lays its outline one course thick at its `floor`, and the mesh raises the columns of that outline that hold
+ground no other shape laid: none an override add or a standing shape claimed, none a lofted side moved, none
+standing over the mesh's own floor course. It raises only, and every other column stays as it stood.
+
+**The build adds derived points to the stated ones.** One stands on every 3 by 3 square of the rim of the ground
+that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
+ground, the board's edge, at the course they stand at. A derived point within 4 blocks of a stated one is left
+out, so a stated point beside the board's edge or beside a road's side is what the surface runs through there.
+A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
+of its points: it is laid before the mesh, as every standing shape is, and the mesh reads its rim.
+
+**The surface is the Delaunay triangles over the points, eased toward a blur of itself.** `ShapeMesh.Courses`
+triangulates the points (`Delaunay.Triangulate`), reads each column at its centre (`Triangulation.Raster`) and
+takes the nearest point's height past the triangles. Ground that stays is read at its own course, and the whole
+is blurred with a Gaussian of 1 block. A column takes the blur by a share that is nought within 1 block of
+ground that stays and grows to 0.6 at 5 blocks from it, so the mesh meets laid ground at its rim and the
+triangles' edges do not show in the open.
+
+**A mesh is laid last in its layer, whatever its place in the document.** Every other standing shape of the layer
+settles first, so the mesh reads a road's sides and a flat that are stated after it, and its stage,
+`shape <id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:
+on a board of a road with two sides and the land round it, no column of the mesh stands more than 2 courses
+from a neighbour where 100 and more did before it.
+
+**The mesh is computed on the drawn half, and an image holds its columns.** Each image of a mirroring group
+takes the drawn columns copied through `Symmetry.ApplyCell`, and where the drawn columns and an image's lie
+over each other the taller stands. The points are joined by their own images before they are triangulated and
+no derived point stands where the outline meets its own image, so the surface runs on across the board's centre
+line.
+
+**The modifier stack moves a mesh.** A mesh is ground like any drawn landmass: a `crater` over it is a pit and
+a `lake` over it is standing water. `relief_scope: hold` keeps it from the stack. `points` on a rectangle, a
+circle or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`, or holding a point that is
+not three numbers, is `SK22`.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "land", "type": "polygon", "operation": "add", "floor": 0,
+ "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]],
+ "points": [[70.5, 30.5, 20], [99.5, 0.5, 12], [20.5, -40.5, 9]]}
+```
+
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
 thickness is `Math.Round` of what it reads, ties away from zero — so a quad rising one course a cell builds a
 stair of single courses, and a shallower one climbs a course at a time too. `anchor_heights [8, 20]` over
@@ -1029,9 +1072,10 @@ by a fraction of a block, which is why the constants carry cross-referencing com
 
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
-shapes make it, where a shape stating a `height_mode`, `frames` or `sides` has laid only its outline, one course
-thick at its `floor`.
-Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order, each
+shapes make it, where a shape stating a `height_mode`, `frames`, `sides` or `points` has laid only its outline,
+one course thick at its `floor`.
+Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order with
+every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
@@ -1041,7 +1085,7 @@ on, so a stage is never named twice. A standing shape a subtract removed whole i
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
-`height_mode`, `anchor_heights`, `frames`, `sides` and `skirt`. The cut layout is an ordinary document, so every read of it is the
+`height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
@@ -3411,9 +3455,9 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 `hall`, a `lane` and a `stair`: they are taken over with the operation `enclose`, which the layout does not have
 (`WE205`).
 
-**`frames` and `sides` are stated over the API.** The canvas draws a lofted shape's outline and has no control
-for either field; an edit of the shape in the browser writes both back as they were read, so points moved on
-the canvas leave the frames where they were stated.
+**`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
+outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
+were read, so points moved on the canvas leave the frames and the mesh's points where they were stated.
 
 **A cliff's form awaits the author's look (`WE227`).** The share of stations that carry a shelf, where a shelf
 lies on its frame and how far the top line may wander are first numbers. A cliff with no laid ground behind its

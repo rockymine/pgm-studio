@@ -8,11 +8,16 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class SketchImageTests
 {
     // The drawn part of a board, clear of every axis: a plate, and on it a road whose vertices stand at block
-    // centres and which passes through a hill of ordinary ground, a tilted polygon, a circle, a standing pad and
-    // a mound with frames.
+    // centres and which passes through a hill of ordinary ground, a tilted polygon, a circle, a standing pad, a
+    // mound with frames and, where asked, a mesh over the plate.
     private const int Hill = 15;
 
-    private static string Board(string mode, bool sides) => $$"""
+    private const string Land = """
+        , { "id": "land", "type": "polygon", "operation": "add", "floor": 4,
+            "vertices": [[30, 4], [120, 4], [120, 28], [30, 28]], "points": [[56.5, 22.5, 6], [90.5, 22.5, 9]] }
+        """;
+
+    private static string Board(string mode, bool sides, bool mesh = false) => $$"""
     {
       "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
@@ -38,17 +43,18 @@ public sealed class SketchImageTests
             "frames": [
               [[102.5, 10.5, 8], [113.5, 10.5, 8], [113.5, 21.5, 8], [102.5, 21.5, 8]],
               [[106.5, 14.5, 12], [109.5, 14.5, 12], [109.5, 17.5, 12], [106.5, 17.5, 12]] ] }
+          {{(mesh ? Land : "")}}
         ],
         "groups": [ { "id": "part", "mirrors": true,
-                      "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "mound"] } ]
+                      "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "mound", "land"] } ]
       } }]
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string mode, bool sides)
+    private static Dictionary<(int X, int Z), int> Tops(string mode, bool sides, bool mesh = false)
     {
         var tops = new Dictionary<(int X, int Z), int>();
-        foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides)))
+        foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides, mesh)))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;
     }
@@ -69,9 +75,10 @@ public sealed class SketchImageTests
     [MatrixDataSource]
     public async Task Every_column_stands_as_its_image_does(
         [Matrix("rot_180", "rot_90", "mirror_x", "mirror_z", "mirror_d1", "mirror_d2")] string mode,
-        [Matrix(true, false)] bool sides)
+        [Matrix(true, false)] bool sides, [Matrix(true, false)] bool mesh)
     {
-        var tops = Tops(mode, sides);
+        var tops = Tops(mode, sides, mesh);
+        if (mesh) await Assert.That(tops.Count(column => column.Value != Tops(mode, sides)[column.Key])).IsGreaterThan(100);
 
         var unlike = new List<string>();
         foreach (var axis in Symmetry.OrbitAxes(mode))

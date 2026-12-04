@@ -273,6 +273,13 @@ test("snapShape carries height fields untouched", () => {
   assert.equal(s.floor, 5);
 });
 
+test("an edit keeps the points a mesh was read with", () => {
+  const points = [[1.5, 1.5, 6], [3.5, 2.5, 9]];
+  const mesh = { type: "polygon", vertices: [[0, 0], [8, 0], [8, 8], [0, 8]], floor: 2, points };
+  for (const edit of [s => translateShape(s, 3, 1), s => snapShape(s), s => scaleShape(s, 2, 2, [0, 0]), s => rotateShape(s, 90, [0, 0])])
+    assert.deepEqual(edit(mesh).points, points);
+});
+
 test("an edit keeps the frames and the sides a shape was read with", () => {
   const frames = [[[1, 1, 4], [3, 1, 4], [3, 3, 4]]];
   const sides = { left: { setback: [3, 5], rise: [1, 3] } };
