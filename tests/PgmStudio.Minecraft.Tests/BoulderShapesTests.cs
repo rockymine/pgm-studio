@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Dressing;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The lobes a boulder is filled from (docs/world-export/decoration.md §5). A boulder is a glacial erratic —
+/// The blocks a boulder is filled from (docs/world-export/decoration.md §5). A boulder is a glacial erratic —
 /// a mass carried here and left standing on the ground — so what these assert is the proportion that reads as
 /// weight: the bulk over the surface, a broad foot at it, a rock taller than a step, and a silhouette that is
 /// this rock's rather than the form's.
@@ -13,17 +13,8 @@ namespace PgmStudio.Minecraft.Tests;
 public sealed class BoulderShapesTests
 {
     /// <summary>The blocks a rock of this form and size fills, in its own frame with the ground at y = 0.</summary>
-    private static HashSet<(int X, int Y, int Z)> Rock(BoulderForm form, double size, uint seed)
-    {
-        var lobes = BoulderShapes.Of(form, size, seed);
-        var (min, max) = Blob.Bounds(lobes);
-        var cells = new HashSet<(int X, int Y, int Z)>();
-        for (var y = (int)Math.Floor(min.Y); y <= (int)Math.Ceiling(max.Y); y++)
-        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
-            if (Blob.Contains(lobes, new Vec3(x, y, z), seed)) cells.Add((x, y, z));
-        return cells;
-    }
+    private static HashSet<(int X, int Y, int Z)> Rock(BoulderForm form, double size, uint seed) =>
+        [.. BoulderShapes.Body(form, size, seed, (0, 0)).Select(block => (block.X, block.Y, block.Z))];
 
     [Test]
     public async Task An_erratic_stands_on_the_ground_and_is_only_bedded_into_it()

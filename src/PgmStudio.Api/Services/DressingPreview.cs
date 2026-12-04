@@ -159,7 +159,7 @@ public static class DressingPreview
             Prop: (PlacedProp)(template with { Form = form, Points = CardStroke }),
             Defaults: (string?)null))]);
 
-    /// <summary>The four boulder forms at card size, each an actual rock, under the names the library's seeded
+    /// <summary>The boulder forms at card size, each an actual rock, under the names the library's seeded
     /// boulders carry.</summary>
     public static IReadOnlyList<PropOptionDto> BoulderFormCards(BoulderProp template, TerrainTheme theme, int cell = 3)
         => SectionCards(theme, cell, [.. Enum.GetValues<BoulderForm>().Select(form => (
@@ -184,7 +184,7 @@ public static class DressingPreview
     private static readonly IReadOnlyDictionary<BoulderForm, string> BoulderFormLabels = new Dictionary<BoulderForm, string>
     {
         [BoulderForm.Round] = "Erratic", [BoulderForm.Angular] = "Shattered",
-        [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
+        [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn", [BoulderForm.Arceon] = "Arceon",
     };
 
     private static readonly IReadOnlyDictionary<StrokeStyle, string> StrokeStyleLabels = new Dictionary<StrokeStyle, string>

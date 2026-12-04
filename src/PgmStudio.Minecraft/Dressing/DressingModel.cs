@@ -54,7 +54,7 @@ public sealed record FloraSpec(
     IReadOnlyList<string>? Crops = null,
     double Ripeness = 1.0);
 
-/// <summary>The shape family a boulder takes. Each is a list of lobes, not a code path — see
+/// <summary>The shape family a boulder takes. Four are lists of lobes and one is the Arceon brush — see
 /// <see cref="BoulderShapes"/>.</summary>
 public enum BoulderForm
 {
@@ -66,6 +66,8 @@ public enum BoulderForm
     Outcrop,
     /// <summary>Three shrinking lobes stacked up — a cairn.</summary>
     Cairn,
+    /// <summary>The Arceon brush's lumpy icosphere, laid at the ground's angle.</summary>
+    Arceon,
 }
 
 /// <summary>
@@ -117,10 +119,29 @@ public sealed record TreeSpecies(
     }
 }
 
-/// <summary>The lobe lists behind <see cref="BoulderForm"/> — style-as-data, the same seam the structure
-/// presets use. A form is a shape, so it is a table rather than a branch.</summary>
+/// <summary>The blocks behind <see cref="BoulderForm"/>: four forms as lobe lists — style-as-data, the same seam
+/// the structure presets use — and <see cref="BoulderForm.Arceon"/> as <see cref="ArceonBoulder"/>.</summary>
 public static class BoulderShapes
 {
+    /// <summary>The blocks of a boulder of the given form at <paramref name="size"/> blocks of reach, as offsets
+    /// from its anchor with the first course over the ground at <c>y = 0</c>, on ground rising
+    /// <paramref name="rise"/> blocks per block. A lobe form stands upright and is buried below <c>y = 0</c>; an
+    /// Arceon boulder is laid on the rise (<see cref="ArceonBoulder.Laid"/>). Either way only the largest piece
+    /// joined face to face is answered.</summary>
+    public static List<(int X, int Y, int Z, bool Buried)> Body(BoulderForm form, double size, uint seed,
+                                                                (double X, double Z) rise)
+    {
+        if (form == BoulderForm.Arceon) return ArceonBoulder.Laid(size * 2, seed, rise);
+        var lobes = Of(form, size, seed);
+        var (min, max) = Blob.Bounds(lobes);
+        var cells = new List<(int X, int Y, int Z)>();
+        for (var y = (int)Math.Floor(min.Y); y <= (int)Math.Ceiling(max.Y); y++)
+        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
+        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
+            if (Blob.Contains(lobes, new Geom.Vec3(x, y, z), seed)) cells.Add((x, y, z));
+        return [.. BlockPieces.Largest(cells).Select(cell => (cell.X, cell.Y, cell.Z, cell.Y < 0))];
+    }
+
     /// <summary>The lobes of a boulder of the given form at <paramref name="size"/> blocks of reach, in the
     /// rock's own frame with the ground at <c>y = 0</c>.
     ///
@@ -134,7 +155,8 @@ public static class BoulderShapes
     /// standing near each other are one rock stamped twice while their lobes are identical. An erratic is a
     /// main mass with a haunch at its foot and a shoulder over it, both thrown out on hashed bearings, so the
     /// plan outline is a rounded irregular blob and the elevation leans. The proportions and what they were
-    /// chosen against are <c>docs/world-export/decoration.md</c> §5.</para></summary>
+    /// chosen against are <c>docs/world-export/decoration.md</c> §5. An Arceon boulder is built of no lobes
+    /// and answers none.</para></summary>
     public static IReadOnlyList<Geom.Algorithms.BlobLobe> Of(BoulderForm form, double size, uint seed) => form switch
     {
         BoulderForm.Angular => Erratic(size, seed, erosion: 0.45),
@@ -150,6 +172,7 @@ public static class BoulderShapes
             Lobe(-size * 0.15, size * 1.1, size * 0.1, size * 0.6, size * 0.45, size * 0.6, 0.2),
             Lobe(-size * 0.3, size * 1.7, size * 0.2, size * 0.36, size * 0.3, size * 0.36, 0.15),
         ],
+        BoulderForm.Arceon => [],
         _ => Erratic(size, seed, erosion: 0.16),
     };
 

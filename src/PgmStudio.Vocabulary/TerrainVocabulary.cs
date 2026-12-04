@@ -247,7 +247,10 @@ public static class BoulderForms
     /// <summary>Three shrinking lobes stacked up.</summary>
     public const string Cairn = "cairn";
 
-    public static readonly string[] All = [Round, Angular, Outcrop, Cairn];
+    /// <summary>The Arceon brush's lumpy icosphere, laid at the ground's angle.</summary>
+    public const string Arceon = "arceon";
+
+    public static readonly string[] All = [Round, Angular, Outcrop, Cairn, Arceon];
 
     /// <summary>The name a picker offers each form under.</summary>
     public static string Name(string? form) => Canonical(form) switch
@@ -255,6 +258,7 @@ public static class BoulderForms
         Angular => "Angular",
         Outcrop => "Outcrop",
         Cairn => "Cairn",
+        Arceon => "Arceon",
         _ => "Round",
     };
 
@@ -264,6 +268,7 @@ public static class BoulderForms
         Angular => "Broken up and heavily weathered.",
         Outcrop => "Wide flat lobes, half in the ground.",
         Cairn => "Three shrinking lobes stacked up.",
+        Arceon => "A lumpy round body laid along the slope.",
         _ => "One rounded mass, broadly facetted.",
     };
 

@@ -174,6 +174,23 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
+    public async Task An_arceon_boulder_stated_inline_previews_as_a_png()
+    {
+        // The worked example decoration.md gives for an Arceon boulder, posted as it is written there.
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var example = """
+            {"kind":"boulder","id":"slab-1","x":0,"z":0,"seed":7,"style":"arceon-4",
+             "styles":{"arceon-4":{"kind":"boulder","form":"arceon","size":4,"mossy":true}}}
+            """;
+        var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
+        var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",
+            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK)
+            .Because(await resp.Content.ReadAsStringAsync());
+        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+    }
+
+    [Test]
     public async Task A_prop_resting_on_a_named_layer_is_still_drawn_on_the_sample()
     {
         // Every prop placed on the canvas names the storey it rests on; the sample patch has one ground and no
@@ -288,7 +305,7 @@ public sealed class DressingPreviewTests
 
         await Assert.That(styles.Select(card => card.Key))
             .IsEquivalentTo(Enum.GetValues<StrokeStyle>().Select(style => style.ToString().ToLowerInvariant()));
-        await Assert.That(forms.Count).IsEqualTo(4);
+        await Assert.That(forms.Select(card => card.Key)).IsEquivalentTo(PgmStudio.Vocabulary.BoulderForms.All);
         await Assert.That(species.Select(card => card.Key)).IsEquivalentTo(DressingPalette.Species.Select(row => row.Name));
 
         foreach (var card in styles.Concat(forms).Concat(species))

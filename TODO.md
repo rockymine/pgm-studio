@@ -139,7 +139,6 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
   `pgmvox/ground/stepwise/`, `arceon.py`, their tests and `studies/dtm-plot/scripts/`. `docs/pgmvox-port.md`.
 
 ## Step 6. The finish in C#
-- [ ] **WE191 — The Arceon boulder**, laid at the slope's angle up to 45°. `docs/world-export/decoration.md`.
 
 The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
 (`WE180`) wait in `BACKLOG.md` and are pulled up with this step.

@@ -6358,6 +6358,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   or of a made thing over air over another run in its columns, a roof over the approach
   (`WorldChecks.ApproachWallsStandInTheOpen`). `WorldChecks.OverTheVoid` is the one reading of a void column, and
   `OB38` asks it too. `docs/world-export/structures.md` §10. (`WE186`)
+- **The Arceon boulder, laid at the slope's angle (`WE191`)** — a fifth boulder form, `arceon`: the Arceon brush's
+  lumpy icosphere drawn by seed at twice the rock's size (`Geom.ArceonBoulder`), tipped square to the ground's
+  climb under its cell (`SurfaceGradient.Rise`) up to 45°, each column carried down to one course under the
+  ground plane, and seated at its own cell's course. Every form keeps only its largest piece joined face to face
+  (`Geom.BlockPieces`). Ground over 45° is a face where `DR-STEEP` declines a boulder of any form.
+  `docs/world-export/decoration.md`. (`WE191`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.
