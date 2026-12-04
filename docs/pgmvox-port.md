@@ -63,7 +63,7 @@ cells, stack water, biome), so a ground source fills it or leaves it empty (`WE1
 
 **The sketch is one ground source and the stepwise ground is the second.** `BuildGround.OfSketch` lays the
 sketch's layers and runs its modifier stack. The stepwise ground stage — road, flats, lofts, crests, mesh, caves,
-underground spaces, rocks and water — is `WE189`, written in C# against the same `BuildGround`.
+underground spaces, rocks and water — is `WE195` to `WE211`, written in C# against the same `BuildGround`.
 
 **Three concerns have three owners.** The world build places blocks and records them. The XML composition projects
 the resolved intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
@@ -74,7 +74,7 @@ steps exist, how many or in which order: a board with no caves, three roads or l
 any other. The checks on the ground test invariants, such as a step never cutting ground another step laid, and
 never a shape.
 
-**The stepwise ground reads places (`WE189`).** Every input of a stepwise board is already a named shape — a road as
+**The stepwise ground reads places (`WE195`).** Every input of a stepwise board is already a named shape — a road as
 a line of knots, a spawn as a point, a flat as a ring with a base height, a room as a box, an underground hall as a
 ring with a floor — and the places document (`PUT /api/map/{slug}/places`) holds points, boxes, rings and lines. A
 place gains an optional kind and an optional height and nothing else (`TS239`); loft frames, cover, openings and
@@ -83,7 +83,7 @@ tuning stay parameters of a step, in the board script, keyed by the place's id.
 **No whole built world is ever turned.** The studio turns every element at its source — coordinates through
 `PgmStudio.Geom.Symmetry`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
 `SketchRasterizer`, props and houses through `DressingSymmetry`, single blocks through `BlockGeometry.Turned` — and
-`VoxelWorld` has no whole-world turn. The stepwise ground (`WE189`) builds the drawn half and copies its columns to
+`VoxelWorld` has no whole-world turn. The stepwise ground (`WE195`) builds the drawn half and copies its columns to
 each image with `Symmetry.ApplyCell`, as the sketch ground does; raw ground has no facing, and everything with a
 facing is placed after the seam by code that already turns it.
 
@@ -124,7 +124,7 @@ the blocks it replaces and the record says so.
 
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
-| Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | exempt from stand-offs with the stepwise paths (`WE184`, `WE189`) |
+| Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | exempt from stand-offs with the stepwise paths (`WE209`) |
 | Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building ignores paving, `DR-CROSS` if it cuts a road; paint inside a house is `WE184` |
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
@@ -151,7 +151,7 @@ The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`
 
 **The `Document` and `World` stations are asked; the others are open.** `GET /findings` asks `Document`, and the
 export asks `World` after the build and `Document` after its gates; the `Xml` and `Walk` stations are `RP134`'s open
-half, and `Ground` lands with `WE189`.
+half, and `Ground` lands with `WE197`.
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
 a static check takes the station's input and returns `Findings`; a test raises it by name. No caller changes, so
@@ -226,8 +226,8 @@ does is not ported again.
 
 | Item | Studio | What is ported, and from where | Task |
 |---|---|---|---|
-| The stepwise loft ground | missing | road, flats, lofts, crests and mesh from `pgmvox/ground/stepwise`, on the volume of `ground/arceon.py`: the ground stage itself | `WE189` |
-| What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE189`, `WE186` |
+| The stepwise loft ground | missing | road, flats, lofts, crests and mesh from `pgmvox/ground/stepwise`, on the volume of `ground/arceon.py`: the ground stage itself | `WE195`, `WE199` to `WE203` |
+| What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
 | Cumulus clouds in white glass | missing | the four puff shapes of `tools/sculpt/models.py`, laid as `surface/terrain.py` lays them, in the glass of `boards/hollowcrown/scripts/dressing.py`: white stained glass at the heart, light grey beneath, plain glass at the rim; a prop form with its lobes as data | `WE190` |
 | Boulders | four lobe forms placed by `Decorator` | the Arceon boulder brush (`ground/arceon.py`), laid at the slope's angle (`stepwise/rocks.py` `lie_on`) up to 45°, stray blocks pruned; steeper is a face, refused by `DR-STEEP` | `WE191` |
@@ -259,7 +259,7 @@ no map is made by a handover in the meantime.
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`) | paint and route entries (`WE183`); path paint inside a house, a path's end exempt from stand-offs (`WE184`) | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document` and `World` asked (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Xml` and `Walk` stations (`RP134`) | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34` on every export | `WE185`–`WE188` | nothing |
-| 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE189`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
+| 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE195` to `WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: glass clouds, the Arceon boulder, snow, paint by place, small patches, the jettied storey and the chimney | — | `WE190`–`WE193`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 

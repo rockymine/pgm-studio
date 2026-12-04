@@ -25,7 +25,7 @@ untouched.
 - [ ] **TC23 — A world uploaded with its `map.xml`.** *Parked (author): a studio map starts from an unconfigured world, so a world arriving with its `map.xml` waits.* `POST /map/upload` takes a zip of a world's `region/` and
   its `map.xml` from any member, refused over a size cap, scanned as `import-url` scans. On export the studio
   composes its `map.xml` and returns the world as uploaded: nothing is stamped, painted or dressed into it. A map
-  the studio builds in full may take its ground from a second ground source (`WE189`); that is not an upload.
+  the studio builds in full may take its ground from a second ground source (`WE195`); that is not an upload.
   The `map.xml` is read into an intent, on the author's call: teams, spawns, wools, monuments, cores,
   control points and build regions become intent pieces, configured in Configure as a world read from a scan is
   (D13), and what the studio cannot state is refused by name (`docs/tools/configure.md`, `docs/tools/flow.md`).
@@ -51,6 +51,12 @@ untouched.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
+- [ ] **WE212 — Where the studio holds a stepwise board's steps.** *Parked on a decision.* A stepwise map's
+  ground is stated by a board script in `pgm-studio-mapgen`, so `GET /map/{slug}/stages`, `?stage=` and
+  `GET /map/{slug}/record` cannot rebuild it: the studio holds no steps. Three ways: the map stores the ground's
+  runs and its record, and the views replay those; the map stores the step list as a document the studio runs;
+  or the per-step views stay the script's (`WE198`) and a stored stepwise map shows the build's nine stages
+  over a ground it takes as given. `docs/world-export/sketch-world-export.md`.
 - [ ] **RP139 — What the retired port phases held that the one-system port list does not carry.** *Parked
   (author's decision wanted): each item is kept as its own entry, or dropped.* The programme of 15 October
   listed capabilities the settled port list (`docs/pgmvox-port.md`, *What is ported*) neither ports nor rules

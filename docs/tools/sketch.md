@@ -146,7 +146,7 @@ frames, a space's headroom and cover, its openings and the tuning are a step's p
 script under the place's id.
 
 **On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
-and never the places. The stepwise ground stage (`WE189`, not built) is what will read an approved place's kind
+and never the places. The stepwise ground stage (`WE195`, not built) is what will read an approved place's kind
 and height and build intended ground from it.
 
 ```json PUT /api/map/{slug}/places
