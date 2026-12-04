@@ -55,7 +55,7 @@ checks.add("five stroke styles, each drawn", styles.length === 5 && styles.every
   styles.map(s => s.key).join(" "));
 checks.add("three channel forms, each drawn", fluidFormCards.length === 3 && fluidFormCards.every(f => f.svg?.includes("<rect")),
   fluidFormCards.map(f => f.key).join(" "));
-checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.includes("<rect")),
+checks.add("five boulder forms, each drawn", forms.length === 5 && forms.every(f => f.svg?.includes("<rect")),
   forms.map(f => f.key).join(" "));
 checks.add("every species drawn, and carrying its own proportions",
   species.length >= 6 && species.every(s => s.svg?.includes("<rect") && s.defaults?.includes("height")),
