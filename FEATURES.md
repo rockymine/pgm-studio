@@ -6304,6 +6304,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   stretch is a station whose frame the frames before it give way to. A column between the band and the loft,
   or closed in by them on three sides, takes its lowest lofted neighbour's course, so no column within the least setback of a bending road's edge
   keeps the ground it had. `docs/tools/sketch.md`.
+- **A lofted side reaches the line's last point** — the frame at the end of a polyline has the right of way,
+  so a drawn station close before it gives way and the loft ends square on the road's end.
+  `docs/tools/sketch.md`.
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

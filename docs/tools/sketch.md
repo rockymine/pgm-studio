@@ -444,6 +444,10 @@ the place it is least is a station of its own; two such places within 6 blocks a
 laid there is kept whatever it crowds or falls behind: the frames before it are taken out, last first, until it
 stands clear of the one before, and no frame after it removes it. Only another bay's frame is never taken out.
 
+**A side reaches the line's last point.** The frame at the end of the line has the right of way a bay's frame
+has, so the frames before it give way and the loft ends square on the line's end as it starts square on its
+first point.
+
 **A column the loft passes by beside the band stands with the loft.** A loft runs straight between two frames
 where the band's edge and the line of the far points curve. A column that touches the band and that no loft
 reached takes the lowest course of the lofted columns touching it, and so, one after another, does a column

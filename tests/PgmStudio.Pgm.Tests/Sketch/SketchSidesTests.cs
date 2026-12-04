@@ -191,6 +191,16 @@ public sealed class SketchSidesTests
     }
 
     [Test]
+    [MatrixDataSource]
+    public async Task The_sides_reach_both_ends_of_the_road([Matrix(1, 2, 3, 5, 8, 11, 13, 21)] int seed)
+    {
+        var (unraised, length) = UnraisedBesideTheBends(seed);
+
+        await Assert.That(unraised.Where(column => column.Arc <= EndStretch || column.Arc >= length - EndStretch)
+            .Select(column => column.Cell).ToList()).IsEmpty();
+    }
+
+    [Test]
     public async Task A_shelved_side_has_three_points_across_at_most_and_is_uneven_along_the_line()
     {
         var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);

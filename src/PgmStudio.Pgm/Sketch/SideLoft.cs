@@ -212,7 +212,7 @@ public static class SideLoft
     }
 
     /// <summary>The stations along the line in order, each with whether its frame has the right of way: the
-    /// drawn ones, and between them the bays.</summary>
+    /// drawn ones, between them the bays, and the line's last point, which has it as a bay does.</summary>
     private static IEnumerable<(double Station, bool Forced)> Stations(double length, Rng rng, IReadOnlyList<double> bays)
     {
         var bay = 0;
@@ -229,7 +229,7 @@ public static class SideLoft
             yield return (at, false);
         }
         foreach (var forced in Before(length)) yield return forced;
-        yield return (length, false);
+        yield return (length, true);
     }
 
     /// <summary>Where along the line a side is the inside of a bend, as arcs: points <see cref="BayOut"/> out
