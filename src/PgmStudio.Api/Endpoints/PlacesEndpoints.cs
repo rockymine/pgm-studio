@@ -8,6 +8,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
@@ -68,5 +69,41 @@ public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artif
         if (written.Refusal is { } refusal) { await Refusals.WriteAsync(HttpContext, refusal, ct); return; }
         Revisions.Answer(HttpContext, written.Revision!.Value);
         await Send.OkAsync(new AppliedDto(), ct);
+    }
+}
+
+/// <summary>POST /api/map/{slug}/places/{id}/shape — take one place over as a shape of the sketch layout
+/// (<see cref="PlaceShape"/>): its own points under its own id, its heights as the shape's. A write to the layout,
+/// so it is a map editor's, it is gated and stored as any shape write is, and the <c>If-Match</c> it guards is the
+/// layout's. Refused where the places are not approved, the place is a point, a painted path or an enclosure, or
+/// the layout already draws a shape under its id; 404 where the map has no place by that id.</summary>
+public sealed class PlaceShapeEndpoint(MapRepository repo, MapArtifactStore artifacts)
+    : EndpointWithoutRequest<PartWrittenDto>
+{
+    public override void Configure()
+    {
+        Post("/map/{slug}/places/{id}/shape");
+        Description(b => b.Accepts<PlaceShapeRequest>("application/json")
+                          .Produces<PartWrittenDto>(200, "application/json").Refuses(400, 404, 409));
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+        var places = await artifacts.LoadJsonAsync<PlacesDocument>(map.Id, ArtifactKind.PlacesJson, ct);
+        var id = Route<string>("id")!;
+        var outcome = await SketchGeometryWrite.RunAsync(repo, artifacts, HttpContext, ct, (layoutJson, stated) =>
+        {
+            PlaceShapeRequest? asked;
+            try { asked = stated.Deserialize<PlaceShapeRequest>(MapArtifactStore.Json); }
+            catch (JsonException) { asked = null; }
+            return asked is null
+                ? GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
+                    "the body is not `{layer?, group?, floor?, radius?}`: two names and two numbers"))
+                : PlaceShape.TakeOver(layoutJson, places, id, asked.Layer, asked.Group, asked.Floor, asked.Radius);
+        }, needsBody: true);
+        if (outcome.IsAnswered) return;
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "place", ct, id); return; }
+        await Send.OkAsync(new PartWrittenDto(outcome.Id), ct);
     }
 }

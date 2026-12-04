@@ -6259,6 +6259,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
   endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
   (`WE182`)
+- **A place is taken over as a shape (`TS242`)** — `POST /api/map/{slug}/places/{id}/shape` writes one place of
+  approved places into the layout under the place's own id (`PlaceShape.TakeOver`): a line as a `polyline`, a ring
+  as a `polygon`, a box as a `rectangle`, each height as a thickness over the shape's `floor` (`height + 1 − floor`)
+  on a shape stating `height_mode: level`. Places that are not approved, a point, a painted path, an enclosure and
+  an id the layout already draws are refused. `docs/tools/sketch.md`. (`TS242`)
 - **Each standing shape is a stage of the one build record (`WE224`)** — `SketchRasterizer.GroundHistory` holds,
   after `shapes` (the drawn layers before any standing shape settles) and before the modifiers, one stage per shape
   stating a `height_mode`, `shape <id>`, in the order they settle, with the courses its settling raised or cut on

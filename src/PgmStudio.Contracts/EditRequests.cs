@@ -371,3 +371,14 @@ public sealed record PieceSettingRequest(
     int? Number = null,
     bool? Flag = null,
     bool Alone = false);
+
+/// <summary>What <c>POST /map/{slug}/places/{id}/shape</c> takes: where in the layout the place is drawn, and
+/// what a place does not state about a shape.</summary>
+/// <param name="Layer">The layer the shape is drawn on. Absent draws it on the first layer of the stack.</param>
+/// <param name="Group">The group the shape joins, opened where the layer has none by that id. A layer that
+/// groups its shapes refuses a shape naming none.</param>
+/// <param name="Floor">Where the shape's base sits, in blocks, 0 or more. The place's heights are taken over as
+/// thicknesses above it. Absent is 0.</param>
+/// <param name="Radius">How far to each side of a line its shape is laid, in blocks. Absent is 2.</param>
+public sealed record PlaceShapeRequest(
+    string? Layer = null, string? Group = null, double? Floor = null, double? Radius = null);

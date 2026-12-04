@@ -1,0 +1,109 @@
+using System.Text.Json;
+using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Pgm.Tests.Sketch;
+
+/// <summary>A place taken over as a shape of the layout: its own geometry under its own id, its heights as
+/// thicknesses over the shape's floor.</summary>
+public sealed class PlaceShapeTests
+{
+    private const string Layout = """
+        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":40,"base_height":10}],
+           "groups":[]}}]}
+        """;
+
+    private static readonly Place Road = new("main-road", "Main road", PlaceShapes.Line,
+        [[4, 20, 12], [30, 20, 18], [56, 20, 18]], Kind: PlaceKinds.Road);
+
+    private static PlacesDocument Approved(params Place[] places) => new([.. places], Verdict: PlaceVerdicts.Approved);
+
+    private static Dictionary<(int X, int Z), int> Tops(string layoutJson) =>
+        SketchRasterizer.RasterizeColumns(layoutJson).ToDictionary(column => column.Cell, column => column.YTop);
+
+    [Test]
+    public async Task A_line_is_taken_over_as_a_polyline_under_its_own_id_whose_top_course_is_each_points_height()
+    {
+        var edit = PlaceShape.TakeOver(Layout, Approved(Road), "main-road", null, null, floor: 8, radius: null);
+
+        await Assert.That(edit.Id).IsEqualTo("main-road");
+        var shape = SketchLayout.Parse(edit.Layout!)!.Layers![0].Shapes.Single(drawn => drawn.Id == "main-road");
+        await Assert.That(shape.Type).IsEqualTo(ShapeKinds.Polyline);
+        await Assert.That(shape.AnchorHeights!).IsEquivalentTo(new double[] { 5, 11, 11 });
+        await Assert.That(shape.Radius).IsEqualTo(PlaceAreas.Reach);
+
+        var tops = Tops(edit.Layout!);
+        await Assert.That(tops[(4, 20)] - 1).IsEqualTo(12);
+        await Assert.That(tops[(30, 20)] - 1).IsEqualTo(18);
+        await Assert.That(tops[(50, 20)] - 1).IsEqualTo(18);
+        await Assert.That(tops[(30, 30)] - 1).IsEqualTo(9);
+    }
+
+    [Test]
+    public async Task A_ring_and_a_box_stand_with_their_top_course_at_the_places_floor()
+    {
+        var ring = new Place("yard", "Yard", PlaceShapes.Ring, [[10, 5], [20, 5], [20, 15], [10, 15]], Kind: PlaceKinds.Flat, Floor: 14);
+        var box = new Place("pad", "Pad", PlaceShapes.Box, [[40, 30], [30, 20]], Floor: 6);
+        var places = Approved(ring, box);
+
+        var withRing = PlaceShape.TakeOver(Layout, places, "yard", "ground", null, null, null);
+        var withBoth = PlaceShape.TakeOver(withRing.Layout, places, "pad", "ground", null, null, null);
+        var tops = Tops(withBoth.Layout!);
+
+        await Assert.That(tops[(15, 10)] - 1).IsEqualTo(14);
+        await Assert.That(tops[(35, 25)] - 1).IsEqualTo(6);
+    }
+
+    [Test]
+    public async Task A_place_stating_no_height_is_its_outline_alone()
+    {
+        var track = new Place("track", "Track", PlaceShapes.Line, [[4, 4], [20, 4]]);
+        var (shape, refusal) = PlaceShape.Of(track, 0, 2);
+
+        await Assert.That(refusal).IsNull();
+        await Assert.That(shape!.ContainsKey("height_mode") || shape.ContainsKey("anchor_heights") || shape.ContainsKey("floor")).IsFalse();
+    }
+
+    [Test]
+    public async Task Places_that_are_not_approved_are_refused()
+    {
+        foreach (var verdict in new[] { null, PlaceVerdicts.Proposed, PlaceVerdicts.Changes })
+        {
+            var edit = PlaceShape.TakeOver(Layout, new PlacesDocument([Road], Verdict: verdict), "main-road", null, null, 8, null);
+            await Assert.That(edit.Layout).IsNull();
+            await Assert.That(edit.Refusal?.Field).IsEqualTo("verdict");
+        }
+    }
+
+    [Test]
+    [Arguments(PlaceKinds.Room, PlaceShapes.Box)]
+    [Arguments(PlaceKinds.Hall, PlaceShapes.Ring)]
+    [Arguments(PlaceKinds.Lane, PlaceShapes.Ring)]
+    [Arguments(PlaceKinds.Stair, PlaceShapes.Box)]
+    [Arguments(PlaceKinds.Path, PlaceShapes.Line)]
+    public async Task An_enclosure_and_a_painted_path_are_refused_by_their_kind(string kind, string drawn)
+    {
+        double[][] points = drawn == PlaceShapes.Box ? [[0, 0], [8, 8]] : [[0, 0], [8, 0], [8, 8]];
+        var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: drawn == PlaceShapes.Line ? null : 12)),
+                                       "held", null, null, null, null);
+
+        await Assert.That(edit.Layout).IsNull();
+        await Assert.That(edit.Refusal?.Field).IsEqualTo("kind");
+    }
+
+    [Test]
+    public async Task A_point_a_height_under_the_floor_and_an_id_already_drawn_are_refused()
+    {
+        var mark = new Place("mark", "Mark", PlaceShapes.Point, [[3, 3, 12]]);
+        var plate = new Place("plate", "Plate", PlaceShapes.Box, [[0, 0], [4, 4]]);
+        var places = Approved(mark, Road, plate);
+
+        await Assert.That(PlaceShape.TakeOver(Layout, places, "mark", null, null, null, null).Refusal?.Field).IsEqualTo("shape");
+        await Assert.That(PlaceShape.TakeOver(Layout, places, "main-road", null, null, floor: 13, null).Refusal?.Field).IsEqualTo("floor");
+        await Assert.That(PlaceShape.TakeOver(Layout, places, "plate", null, null, null, null).Refusal?.Field).IsEqualTo("id");
+        await Assert.That(PlaceShape.TakeOver(Layout, places, "main-road", "sky", null, 8, null).Refusal?.Field).IsEqualTo("layer");
+        await Assert.That(PlaceShape.TakeOver(Layout, places, "nowhere", null, null, null, null).IsMissing).IsTrue();
+    }
+}

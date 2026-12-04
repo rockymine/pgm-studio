@@ -174,4 +174,62 @@ public sealed class PlacesEndpointsTests
         await Assert.That(written.GetProperty("anchor").GetProperty("place").GetString()).IsEqualTo("home")
             .Because("the block it names is inside the box the place is drawn as");
     }
+
+    private const string Planned = """
+        {"verdict":"approved","places":[
+           {"id":"main-road","name":"Main road","shape":"line","kind":"road","points":[[2,5,12],[20,5,16],[40,5,16]]},
+           {"id":"vault","name":"Vault","shape":"box","kind":"room","floor":4,"points":[[50,0],[58,8]]}]}
+        """;
+
+    private const string Ground = """
+        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":20,"base_height":10}],
+           "groups":[]}}]}
+        """;
+
+    private static Task<HttpResponseMessage> TakeOverAsync(HttpClient client, string slug, string place, string body = "{}") =>
+        client.PostAsync($"/api/map/{slug}/places/{place}/shape", new StringContent(body, Encoding.UTF8, "application/json"));
+
+    [Test]
+    public async Task An_approved_place_is_taken_over_as_a_shape_of_the_layout_under_its_own_id()
+    {
+        var (client, slug) = await BoardAsync();
+        var drawn = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(Ground, Encoding.UTF8, "application/json"));
+        await Assert.That(drawn.IsSuccessStatusCode).IsTrue().Because(await drawn.Content.ReadAsStringAsync());
+        await PutAsync(client, slug, Planned);
+
+        var taken = await TakeOverAsync(client, slug, "main-road", """{"floor": 8}""");
+        await Assert.That(taken.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await taken.Content.ReadAsStringAsync());
+        await Assert.That((await taken.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()).IsEqualTo("main-road");
+
+        var shape = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/sketch/shapes/main-road");
+        await Assert.That(shape.GetProperty("type").GetString()).IsEqualTo("polyline");
+        await Assert.That(shape.GetProperty("height_mode").GetString()).IsEqualTo("level");
+        await Assert.That(shape.GetProperty("anchor_heights").EnumerateArray().Select(height => height.GetDouble()))
+            .IsEquivalentTo(new double[] { 5, 9, 9 });
+
+        var again = await TakeOverAsync(client, slug, "main-road", """{"floor": 8}""");
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await again.Content.ReadAsStringAsync()).Contains("RQ5");
+    }
+
+    [Test]
+    public async Task A_place_that_is_not_approved_an_enclosure_and_an_id_no_place_has_are_turned_away()
+    {
+        var (client, slug) = await BoardAsync();
+        await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(Ground, Encoding.UTF8, "application/json"));
+
+        await PutAsync(client, slug, Planned.Replace("\"approved\"", "\"changes\""));
+        var early = await TakeOverAsync(client, slug, "main-road");
+        await Assert.That(early.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await early.Content.ReadAsStringAsync()).Contains("approved");
+
+        await PutAsync(client, slug, Planned);
+        var enclosure = await TakeOverAsync(client, slug, "vault");
+        await Assert.That(enclosure.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await enclosure.Content.ReadAsStringAsync()).Contains("enclose");
+
+        await Assert.That((await TakeOverAsync(client, slug, "nowhere")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
 }

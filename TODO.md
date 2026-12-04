@@ -53,12 +53,6 @@ goes with `WE211`.
   (`WE200`) or `points` (`WE201`) is computed on the drawn half and its columns copied through
   `Symmetry.ApplyCell`, and a polygon with `points` is laid last whatever its place in the document. Each is a
   stage of `SketchRasterizer.GroundHistory` named as a standing shape is, `shape <id>`. `docs/tools/sketch.md`.
-- [ ] **TS242 — A place is taken over as a shape.** `POST /api/map/{slug}/places/{id}/shape` writes an approved
-  place into the layout with its own geometry: a line as a polyline, a ring as a polygon, each point's height as
-  its `anchor_heights`, the place's kind choosing only the operation (`enclose` for an enclosure). The result is
-  an ordinary shape: its heights are edited point by point and it takes `frames` like any other (`WE200`). It
-  keeps the place's id, so a later read says which place it came from; a place that is not approved is refused.
-  `docs/tools/sketch.md`.
 - [~] **WE195 — A road is a polyline.** `boards/feat-roads.json`'s road is stated as a `polyline` with
   `anchor_heights` (a thickness over `floor`, so each knot's height less the floor) and laid by the sketch's
   own band, which is not made to match pgmvox's width or spline. Its columns are compared once with

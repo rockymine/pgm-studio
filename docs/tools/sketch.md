@@ -145,15 +145,15 @@ every point of a line carries one, or none does. Nothing else about a place's gr
 frames, a space's headroom and cover, its openings and the tuning are a step's parameters, kept by the board
 script under the place's id.
 
-**On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
-and never the places. The stepwise ground reads a place's kind and height and builds ground from it
+**On a sketch board places make no terrain of themselves**, whatever kind and height they state: the rasterizer
+reads the layout and never the places. The stepwise ground reads a place's kind and height and builds ground from it
 (`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
 kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
 its verdict.
 
 ```json PUT /api/map/{slug}/places
-{"places": [
+{"verdict": "approved", "places": [
   {"id": "abbey-hill", "name": "Abbey Hill", "shape": "ring", "points": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]},
   {"id": "hill-track", "name": "Hill track", "shape": "line", "points": [[0, -112], [-24, -94], [-40, -80]]},
   {"id": "main-road", "name": "Main road", "shape": "line", "kind": "road", "points": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]]},
@@ -161,6 +161,38 @@ its verdict.
   {"id": "middle", "name": "Middle", "shape": "point", "points": [[0, 30, 2]]}
 ]}
 ```
+
+**A place becomes ground by being taken over as a shape.** `POST /map/{slug}/places/{id}/shape` writes one place
+of approved places into the layout (`PlaceShape.TakeOver`): a `line` as a `polyline`, a `ring` as a `polygon` and a
+`box` as a `rectangle`, with the place's own points and under the place's own id, so a read of the shape says
+which place it came from. The kind chooses the operation and nothing else: a `road`, a `crest`, a `flat` and a place
+stating no kind are taken over with `add`. The result is an ordinary shape of the layout, patched, moved point by
+point and deleted through the shape routes, and the place is left as it was.
+
+**A place's height is absolute and a shape's is a thickness over its `floor`, so the take-over converts.** A place
+names the course its top block lies in; a shape's column spans `[floor, floor + thickness)`. Each height is
+therefore written as `height + 1 − floor`: a line's point heights as the polyline's `anchor_heights`, a ring's or
+a box's `floor` as the shape's `base_height`. The shape states `height_mode: level`, which reads its top from its
+own floor and not from the ground under it, so its top course is the place's height wherever it is drawn, and it
+is a stage of the ground's history (*What the rasterizer makes of it*). The body states the shape's `floor`, 0
+where it states none, and a height under it is refused. A place stating no height is taken over as its outline
+alone. The body also names the `layer` (the first of the stack where absent), the `group` the shape joins, as
+`POST …/layers/{layerId}/shapes` reads it, and a line's `radius`, its half-width, 2 blocks where absent, which is
+the reach a line place holds its ground within (`PlaceAreas.Reach`).
+
+```json POST /api/map/{slug}/places/{id}/shape
+{"floor": 24, "radius": 2}
+```
+
+Sent for `main-road` of the places above, that answers `{"id": "main-road"}`, and `GET /map/{slug}/sketch/shapes/main-road` then reads
+`"type": "polyline"`, `"vertices": [[-0.5, -0.5], [6, 12], [14, 26]]`, `"radius": 2`, `"height_mode": "level"`,
+`"floor": 24` and `"anchor_heights": [7, 7, 8]`: the knots at 30, 30 and 31 as 7, 7 and 8 courses over a floor
+of 24.
+
+**It refuses what is not yet a shape.** Places whose `verdict` is not `approved` are refused, since the author has
+not agreed to build on them. A `point` has no outline. A `path` is painted onto the ground and never laid. A
+`room`, a `hall`, a `lane` and a `stair` are enclosures, taken over with an operation the layout does not have
+(*Limits*). A place whose id a shape of the layout already carries is refused rather than drawn twice.
 
 **The notes an admin leaves in the Review phase are rows, not an artifact.** `map_note` holds one per note —
 its map by slug, what it is pinned to and its status — and `map_note_message` its thread, each message
@@ -2830,6 +2862,7 @@ Every endpoint is rooted at `/api`; a read is open to anyone and a write needs s
 | `DELETE /map/{slug}/intent/pieces/{id}` | `?alone=true` to keep the other images | `{}` — the piece and every image of its unit taken out of the intent | **400 `RQ1`** a room's point, which goes with its room · **404 `RQ4`** the id names no piece · 409 · 422 |
 | `GET /map/{slug}/places` | — | the places as stored, or `{}`; the `ETag` is the revision to state on the next write | 404 |
 | `PUT /map/{slug}/places` | `{places: [{id, name, shape, points, holds?, kind?, floor?}], area?, verdict?}`; `?note=` kept on the change | `{}` — stored verbatim as one change in the map's history | **400 `RQ1`** a place with no id, a shape that is not `point`, `box`, `ring` or `line` or carries the wrong number of points, a point that is not `[x, z]` or `[x, z, y]` in finite numbers, a height on a box's or a ring's points, a `floor` on a point or a line or not a finite number, a line giving some of its points a height and not the rest, a `kind` that is not one of `road`, `crest`, `path`, `flat`, `room`, `hall`, `lane` or `stair` or not one the place's shape takes, an `area` whose max is not past its min, a `verdict` that is not `proposed`, `changes` or `approved` · **400 `RQ5`** two places stating one id · **400 `RQ4`** a place holding a play piece the map has none of · **403 `RQ8`** a caller who is neither an admin nor a token carrying the notes permission · **409 `RQ13`** a stale `If-Match` · 404 |
+| `POST /map/{slug}/places/{id}/shape` | `{layer?, group?, floor?, radius?}` — take one approved place over as a shape of the layout | `{id}` — the shape's id, which is the place's; the layout is gated and stored as any shape write is, and the `ETag` is the layout's | **400 `RQ1`** places whose `verdict` is not `approved`, a `point`, a `path`, a `room`, `hall`, `lane` or `stair`, a `floor` under 0 or over one of the place's heights, a `radius` of 0 or less, a shape naming no `group` on a layer that groups its shapes · **400 `RQ5`** a shape of the layout already carries the place's id · **400 `RQ4`** the layout has no such `layer` · 400 `malformed body` `RQ1` · **409 `RQ13`** a stale `If-Match` · 404 the map, or no place by that id |
 | `PUT /map/{slug}/sketch` | the layout | `{}` — a **verbatim replace**, which is what makes a deletion stick, but for the rooms: a room shape is stored as its `rooms` record and its rectangle is dropped; `warnings` rides beside it where the document names something it does not have (`SK3`/`SK4`/`SK5`) or carries a field the reader has nowhere to keep (`RQ3`). **The board's own geometry never refuses this write**: a drawing in progress is stored whatever it says, and every finding it raises rides back on `warnings`, `SK13` included. The `ETag` is the revision it landed at | 400 non-JSON, or 400 `{findings}` on a bound room style the house-style gate refuses · **409 `RQ5`** an `If-Match` naming a revision the layout is no longer at · 404 |
 | `POST /map/{slug}/sketch/finish` | — | `{slug, configureUrl}` — rasterizes to world geometry, moves the map to `stage=configure`. It runs the document gate over the stored layout, so the stage that declares the drawing done is also the last one to say what will not be built | 422 `SK6` nothing stored · 422 `SK7` nothing drawn · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 404 |
 | `DELETE /map/{slug}/discard-if-empty` | — | `{discarded}` — drops a draft still at its default name, credited to nobody but its originator, with nothing drawn | — |
@@ -3199,6 +3232,10 @@ assignment. It states no modifiers, no dressing and no room styles, so it is not
 Sketch draws the ground and everything on it, and it does not know what any of it is *for*. It has no teams,
 no spawns, no objectives, no build regions and no protection: a map begun here reaches Configure with geometry
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
+
+**An enclosure place is not taken over as a shape.** `POST /map/{slug}/places/{id}/shape` refuses a `room`, a
+`hall`, a `lane` and a `stair`: they are taken over with the operation `enclose`, which the layout does not have
+(`WE205`).
 
 **A mask is a traced outline.** The canvas draws a mask by tracing it and edits it by its points; an ellipse area
 is written in the document and has no drawing tool, nor has a rectangle.

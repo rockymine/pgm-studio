@@ -46,6 +46,7 @@ public sealed class DocumentedBodyTests
             var slug = await OriginateMapAsync(client);
             route = route.Replace("{slug}", slug).Replace("{layerId}", "island");
             if (route.Contains("/notes/{id}")) route = route.Replace("{id}", await NoteAsync(client, slug));
+            if (route.EndsWith("/places/{id}/shape", StringComparison.Ordinal)) route = route.Replace("{id}", await PlaceAsync(client, slug));
             if (route.Contains("/changes/{number}")) route = route.Replace("{number}", await ChangeAsync(client, slug));
             if (route.Contains("/intent/pieces/{id}"))
                 route = route.Replace("{id}", await PieceAsync(client, slug, room: route.EndsWith("/house", StringComparison.Ordinal)
@@ -113,6 +114,16 @@ public sealed class DocumentedBodyTests
         var placed = await client.PostAsync($"/api/map/{slug}/intent/pieces", new StringContent(
             "{\"kind\":\"destroyable\",\"minX\":-12,\"minZ\":4,\"maxX\":-11,\"maxZ\":5}", Encoding.UTF8, "application/json"));
         return (await placed.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    /// <summary>An approved road place on that map, for the route that takes a place over.</summary>
+    private static async Task<string> PlaceAsync(HttpClient client, string slug)
+    {
+        var stored = await client.PutAsync($"/api/map/{slug}/places", new StringContent(
+            "{\"verdict\":\"approved\",\"places\":[{\"id\":\"main-road\",\"name\":\"Main road\",\"shape\":\"line\","
+            + "\"kind\":\"road\",\"points\":[[-0.5,-0.5,30],[6,12,30],[14,26,31]]}]}", Encoding.UTF8, "application/json"));
+        if (!stored.IsSuccessStatusCode) throw new InvalidOperationException($"no place stored: {await stored.Content.ReadAsStringAsync()}");
+        return "main-road";
     }
 
     /// <summary>A note on that map, for the routes that answer in a note's thread.</summary>
