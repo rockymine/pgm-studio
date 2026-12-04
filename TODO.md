@@ -49,29 +49,21 @@ mesh is a polygon with `points`. No shape type is new. The entries are in build 
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
-- [~] **WE224 — A shape with frames or points is a stage laid on the drawn half.** A shape with `frames`
-  (`WE200`) or `points` (`WE201`) is computed on the drawn half and its columns copied through
-  `Symmetry.ApplyCell`, and a polygon with `points` is laid last whatever its place in the document. Each is a
-  stage of `SketchRasterizer.GroundHistory` named as a standing shape is, `shape <id>`. `docs/tools/sketch.md`.
-- [~] **WE199 — Flats, tilted flats and the middle.** A plain flat is a polygon stating `level` and a tilted one
-  a polygon with `anchor_heights`; a written pad is a shape with `frames` (`WE200`). The middle's frames are
-  joined into one chain across the centre line before they are lofted. pgmvox's `rings` generator, corner
-  tilts and frame jitter are not carried: 2, 0 and no effect on a level flat over 61 boards. Accepted against
-  `boards/map-ctw-r5.json` after its flats step. `docs/tools/sketch.md`.
+- [~] **WE224 — A polygon with points is a stage laid last, on the drawn half.** A shape with `points`
+  (`WE201`) is computed on the drawn half and its columns copied through `Symmetry.ApplyCell`, and it is laid
+  last whatever its place in the document, a stage of `SketchRasterizer.GroundHistory` named `shape <id>`.
+  `docs/tools/sketch.md`.
 - [ ] **WE227 — A cliff is a loft of few frames, uneven along its line.** A polyline states a foot line, a rise
   and a setback, each as a range; the build derives a top line whose setback and height vary along the line
   and at most one shelf between, so a section across has three points at most, with stations 3 to 5 apart as a
   road's side has. A pit is a `Hollow` modifier over the mesh and no cliff. **Waits on the author's look at one
   built cliff**: pgmvox's rows of equal ledges read as regular and are not the form. `docs/tools/sketch.md`.
-- [ ] **WE200 — A shape with further frames is lofted, and a road's sides are.** A polygon or a polyline with
-  `anchor_heights` is one frame. It gains `frames`, further point lists with a height per point, and a shape
-  stating any is laid as the surface through all of them by `Loft.Blocks`, in the erected pass; one stating
-  none is laid as it is today. A polyline also states that its sides are lofted, and the build derives those
-  frames from the road's edge as pgmvox's first pass does: stations 3 to 5 apart, clicks never crossing nor
-  crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a dramatic side, the
-  last three blocks before a flat graded to its rim. The canvas has no control for `frames`: it draws the
-  shape's outline and writes the field back as it was read. Accepted against `feat-roads.json` steps 3 and 4.
-  `docs/tools/sketch.md`.
+- [ ] **WE200 — A road's sides are lofted.** A polyline states that its sides are lofted, and the build
+  derives those frames from the road's edge as pgmvox's first pass does: stations 3 to 5 apart, clicks never
+  crossing nor crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a
+  dramatic side, the last three blocks before a flat graded to its rim. The canvas has no control for `frames`:
+  it draws the shape's outline and writes the field back as it was read. Accepted against `feat-roads.json`
+  steps 3 and 4. `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a polygon with points, filling what nothing laid.** A polygon gains `points`,
   unordered, each with a height. The build adds derived ones (one per 3 by 3 on the rim of laid ground, the
   board's edge) and a stated point overrides a derived one near it. The surface is `Delaunay.Triangulate`

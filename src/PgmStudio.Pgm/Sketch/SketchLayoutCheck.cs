@@ -282,6 +282,11 @@ public static class SketchLayoutCheck
                     $"{Named(shape)} {unread}",
                     Severity.Complaint, Field: $"{where}.anchor_heights", Subjects: Ids(shape)));
 
+            if (ShapeLoft.Unread(shape) is { } unlofted)
+                findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
+                    $"{Named(shape)} {unlofted}",
+                    Severity.Complaint, Field: $"{where}.frames", Subjects: Ids(shape)));
+
             if (Unbuildable(shape) is { } height)
                 findings.Add(new Finding(SketchRules.UnbuildableHeight,
                     $"{Named(shape)} {height}",

@@ -369,6 +369,59 @@ columns 573 stand at the same course, 108 one higher in the sketch and 12 one lo
 through the heights, which dips under a run of level knots and swells between climbing ones, and the band grades
 straight along its arc. The band is not made to match either.
 
+**A flat is a polygon standing level, and a tilted one states a height at every corner.** A plain flat states
+`height_mode: level` with its `floor` and `base_height`, so its top is cut at one course whatever ground stands
+under it; a tilted one states `anchor_heights` beside the word and its top is the plane through them, read from
+its own `floor`.
+
+**A shape stating `frames` is lofted through them.** A polygon, a lasso or a polyline with a height at each of
+its own points is one frame, and `frames` lists further ones in order, each a list of `[x, z, height]` points
+with the height a thickness over the shape's `floor`, as `anchor_heights` is. The build lays one surface from
+the first frame to the last (`Loft.Blocks`, through `ShapeLoft`): a spline along every frame, the frames brought
+to one point count, and a spline from frame to frame through each point in turn. A point is the middle of the
+top course of its column, so the surface runs through every point stated. A polygon's and a lasso's frames are
+closed rings, which makes a mound of an outline with a ring inside it; a polyline's are open lines, which makes
+a pad of rows.
+
+**The shape covers its own outline, and the loft is its top.** The columns are those the polygon's ring or the
+polyline's band holds, as for any shape, so `radius` is how far a lofted polyline reaches. A column of the
+outline no sample of the loft fell in reads the nearest column one did: the inside of a mound's last ring
+stands at that ring's height. A shape stating `frames` stands as one stating `height_mode: level` does unless
+it states another word, is a stage of the ground under its own id, and is held from the modifiers. Frames that
+cannot be read are `SK22`: a rectangle or a circle stating any, a shape without a height at each of its own
+points, a point that is not three numbers.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "knoll", "type": "polygon", "operation": "add", "floor": 4,
+ "vertices": [[10, -12], [34, -12], [34, 12], [10, 12]], "anchor_heights": [2, 2, 2, 2],
+ "frames": [[[16.5, -6.5, 8], [28.5, -6.5, 8], [28.5, 5.5, 8], [16.5, 5.5, 8]],
+            [[20.5, -2.5, 12], [24.5, -2.5, 12], [24.5, 1.5, 12], [20.5, 1.5, 12]]]}
+```
+
+**An image holds the columns of the drawn half.** The loft is laid once, from the frames as stated, and a
+mirroring group's image reads its thickness off the shape itself at the point each of its own cells came from,
+as a graded road's image does.
+
+**A line on the board's centre line is lofted as one chain across it.** A polyline whose own points are their
+own image under the board's symmetry — each in place under a mirror, the list reversed under a turn — is the
+middle of the board. The images of its further frames are joined ahead of it, last frame first, and the whole
+chain is lofted as one surface, so the ground is level across the centre line where two lofts meeting there
+would crease.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "middle", "type": "polyline", "operation": "add", "floor": 0, "radius": 10,
+ "vertices": [[-10.65, 5.54], [-5.32, 2.77], [0, 0], [5.32, -2.77], [10.65, -5.54]],
+ "anchor_heights": [32, 31, 31, 31, 32],
+ "frames": [[[-7.91, 8.62, 32], [-1.47, 5.84, 31], [5.39, 1.7, 31], [10.49, -1.51, 32]],
+            [[-1.86, 9.42, 31], [7.67, 3.9, 31]]]}
+```
+
+That is the middle of pgmvox's `map-ctw-r5` board: three rows of 5, 4 and 2 clicks at courses 30 and 31, the
+first across the centre of a half-turn board. Laid over a floor at course 4, every one of the 162 columns
+pgmvox's flats step raises on its drawn part but one stands at the same course in the sketch; the one, at
+(-11, 6), lies outside the band of radius 10. The band holds 80 further columns on that part the loft does not
+reach, which stand at the nearest lofted column's height.
+
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
 thickness is `Math.Round` of what it reads, ties away from zero — so a quad rising one course a cell builds a
 stair of single courses, and a shallower one climbs a course at a time too. `anchor_heights [8, 20]` over
@@ -879,7 +932,8 @@ by a fraction of a block, which is why the constants carry cross-referencing com
 
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
-shapes make it, where a shape stating a `height_mode` has laid only its outline, one course thick at its `floor`.
+shapes make it, where a shape stating a `height_mode` or `frames` has laid only its outline, one course thick at
+its `floor`.
 Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`. A name is the shape's or the modifier's own
@@ -890,7 +944,7 @@ on, so a stage is never named twice. A standing shape a subtract removed whole i
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
-`height_mode`, `anchor_heights` and `skirt`. The cut layout is an ordinary document, so every read of it is the
+`height_mode`, `anchor_heights`, `frames` and `skirt`. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.

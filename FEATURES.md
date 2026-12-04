@@ -6275,6 +6275,16 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   the drawn half and on every image. `StagedWorld.StagesOf` reads its names from that history, and
   `SketchSteps.Through(layout, stage)` cuts the layout to stop the ground after any of them, so
   `GET /api/map/{slug}/stages` builds a map to any standing shape. `docs/tools/sketch.md`. (`WE224`)
+- **A shape with frames is lofted, and the middle is one chain (`WE199`)** — a polygon, a lasso or a polyline
+  with `anchor_heights` gains `frames`, further lists of `[x, z, height]` points, and is laid as the surface
+  through all of them (`ShapeLoft` over `Loft.Blocks`): closed rings on a polygon, open lines on a polyline, over
+  the shape's own outline, a column no sample fell in reading the nearest one. It stands level unless it states
+  another word and is a stage `shape <id>`; a group's image reads the drawn shape's thickness
+  (`SketchShape.ImageThickness`). A polyline whose own points are their own image lies on the centre line, and
+  its frames' images are joined ahead of it into one chain. Unreadable frames are `SK22`. A plain flat is a
+  polygon standing `level` and a tilted one states `anchor_heights`. pgmvox's `map-ctw-r5` middle stated so:
+  161 of the 162 columns its flats step raises stand at the same course, the other outside the band.
+  `docs/tools/sketch.md`. (`WE199`)
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

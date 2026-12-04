@@ -359,7 +359,7 @@ public static class SketchRasterizer
         {
             yield return (shape, shape);
             if (!mirroring.Contains(shape)) continue;
-            foreach (var axis in axes) yield return (shape, MirrorShape(shape, axis, cx, cz));
+            foreach (var axis in axes) yield return (shape, MirrorShape(shape, axis, cx, cz, axes));
         }
     }
 
@@ -367,13 +367,13 @@ public static class SketchRasterizer
         => shape.Role is null && shape.Operation != "subtract"
            && (shape.ReliefScope == ReliefScopes.Hold
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
-               || IsErected(shape) && shape.HeightMode!.ToLowerInvariant() == HeightModes.Level);
+               || IsErected(shape) && ModeOf(shape) == HeightModes.Level);
 
     private static string? RideMode(SketchShape shape)
     {
         if (shape.Role is not null || shape.Operation == "subtract" || shape.ReliefScope == ReliefScopes.Hold) return null;
         if (shape.ReliefScope == ReliefScopes.Ride) return ReliefScopes.Ride;
-        return IsErected(shape) && shape.HeightMode!.ToLowerInvariant() is var mode && mode != HeightModes.Level ? mode : null;
+        return IsErected(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
     }
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
@@ -736,7 +736,7 @@ public static class SketchRasterizer
             if (metas.Count == 0)
             {
                 for (var image = 1; image <= axes.Length; image++)
-                    foreach (var s in shapes) Claim(MirrorShape(s, axes[image - 1], cx, cz), image);
+                    foreach (var s in shapes) Claim(MirrorShape(s, axes[image - 1], cx, cz, axes), image);
             }
             else
             {
@@ -744,7 +744,7 @@ public static class SketchRasterizer
                 foreach (var meta in metas.Where(m => m.Mirrors))
                     foreach (var id in meta.ShapeIds.Where(byId.ContainsKey))
                         for (var image = 1; image <= axes.Length; image++)
-                            Claim(MirrorShape(byId[id], axes[image - 1], cx, cz), image);
+                            Claim(MirrorShape(byId[id], axes[image - 1], cx, cz, axes), image);
             }
         }
         return claimed.Where(entry => entry.Value.Owner is not null)
@@ -792,7 +792,7 @@ public static class SketchRasterizer
         // Erected shapes go on after the ordinary ground, which is the whole of what makes them erected: a shape
         // that declares how its top is decided is one meant to stand OUT of the ground rather than be part of
         // it, and it can only stand out of ground that already exists.
-        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0);
+        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0, axes, cx, cz);
 
         if (metas.Count == 0)
         {
@@ -825,11 +825,11 @@ public static class SketchRasterizer
                 var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
                 foreach (var axis in axes)
                 {
-                    var mirrored = groupShapes.Select(order => (Shape: MirrorShape(shapes[order], axis, cx, cz), order)).ToList();
+                    var mirrored = groupShapes.Select(order => (Shape: MirrorShape(shapes[order], axis, cx, cz, axes), order)).ToList();
                     var copy = RasterGroup(mirrored.Select(image => image.Shape), out var mirroredClaims, spare);
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
-                    Erect(copy, mirrored, mirroredClaims, settled, half: halves.Count);
+                    Erect(copy, mirrored, mirroredClaims, settled, half: halves.Count, axes, cx, cz);
                     halves.Add(new LayerHalf(copy, mirroredClaims));
                 }
             }
@@ -944,7 +944,12 @@ public static class SketchRasterizer
     /// an author drew rather than terrain nobody asked for.</summary>
     internal static bool IsErected(SketchShape shape)
         => shape.Role is null && shape.Operation != "subtract" && !SketchSolids.Is(shape)
-           && HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant());
+           && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape));
+
+    /// <summary>The word a standing shape's top is measured by: the one it states, and <c>level</c> for a
+    /// shape that stands by its <c>frames</c> alone.</summary>
+    private static string ModeOf(SketchShape shape)
+        => shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : HeightModes.Level;
 
     /// <summary>
     /// Applies the shapes that declare how their top is decided, over the ground the ordinary shapes have made.
@@ -962,12 +967,13 @@ public static class SketchRasterizer
     /// instead of digging into its high side and standing as a cliff on its low one.</para>
     /// </summary>
     private static void Erect(Dictionary<(int, int), (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
-                              HashSet<(int, int)> claimed, List<Settling> settled, int half)
+                              HashSet<(int, int)> claimed, List<Settling> settled, int half,
+                              IReadOnlyList<string> axes, double cx, double cz)
     {
         foreach (var (shape, order) in shapes)
         {
             if (!IsErected(shape)) continue;
-            var mode = shape.HeightMode!.ToLowerInvariant();
+            var mode = ModeOf(shape);
 
             var covered = RasterShape(shape).Select(cell => (cell.X, cell.Z))
                                             .Where(cells.ContainsKey).ToList();
@@ -977,7 +983,7 @@ public static class SketchRasterizer
             // a triangulation of per-vertex anchors. The word says what that surface is measured FROM; it does
             // not say the surface is flat, and reading one number here is what silently levelled a tilted
             // polygon the moment it was erected.
-            var surface = HeightFn(shape);
+            var surface = HeightFn(shape, axes, cx, cz);
             var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
 
             // What a relative mode measures from, read BEFORE any of it is moved: the middle of the ground the
@@ -1779,7 +1785,7 @@ public static class SketchRasterizer
             foreach (var (x, z) in RasterRing(ring)) yield return (x, z, floor + 1, floor);
             yield break;
         }
-        var height = HeightFn(s);
+        var height = HeightFn(s, [], 0, 0);
         foreach (var (x, z) in RasterRing(ring))
         {
             // Away from zero, not to even. A cell's thickness is the surface read at its centre, and a
@@ -1801,9 +1807,10 @@ public static class SketchRasterizer
     // of it — points in a Bézier fringe fall back to the nearest vertex inside Interpolate. A polyline's
     // vertices are its centreline and enclose nothing, so every cell of the band around it is somewhere
     // ALONG the line and the heights interpolate over the arc instead.
-    private static Func<double, double, double> HeightFn(SketchShape s)
+    private static Func<double, double, double> HeightFn(SketchShape s, IReadOnlyList<string> axes, double cx, double cz)
     {
         if (s.ImageThickness is { } carried) return carried;
+        if (ShapeLoft.Is(s)) return ShapeLoft.Thickness(s, axes, cx, cz);
         if ((s.Type == ShapeKinds.Polygon || s.Type == ShapeKinds.Lasso) && s.Vertices is { Length: >= 3 } verts
             && s.AnchorHeights is { } ah && ah.Length == verts.Length)
         {
@@ -1916,9 +1923,19 @@ public static class SketchRasterizer
     /// image beside its geometry: an image whose paint is dropped is ground the map default finishes, and both
     /// grains of paint — the <c>theme</c> and the <c>material</c> — have to survive, since a scope resolver
     /// asks whether a shape states either.</summary>
-    private static SketchShape MirrorShape(SketchShape s, string axis, double cx, double cz)
+    private static SketchShape MirrorShape(SketchShape s, string axis, double cx, double cz, IReadOnlyList<string> axes)
     {
         if (SketchSolids.Is(s)) return SketchSolids.Mirror(s, axis, cx, cz);
+        // An image whose outline no longer carries the heights its source states point by point reads its
+        // thickness off the source, at the point each of the image's own came from: a graded path, whose band
+        // has no point per knot, and a shape with frames, whose loft is laid once and copied.
+        Func<double, double, double>? carried = null;
+        if (ShapeLoft.Is(s) || s.Type == ShapeKinds.Polyline && s.AnchorHeights is not null)
+        {
+            var thickness = new Lazy<Func<double, double, double>>(() => HeightFn(s, axes, cx, cz));
+            var back = Symmetry.Inverse(axis);
+            carried = (x, z) => { var (fromX, fromZ) = Symmetry.Apply(x, z, back, cx, cz); return thickness.Value(fromX, fromZ); };
+        }
         // Polygon/lasso: transform vertices + Bézier handles in place, keeping anchor_heights index-aligned
         // (height is invariant) so a per-vertex surface mirrors correctly.
         if ((s.Type == "polygon" || s.Type == "lasso") && s.Vertices is { } verts)
@@ -1938,6 +1955,7 @@ public static class SketchRasterizer
             }
             return new SketchShape
             {
+                ImageThickness = carried,
                 Id = s.Id, Type = s.Type, Operation = s.Operation, Override = s.Override,
                 Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, BaseHeight = s.BaseHeight, Floor = s.Floor,
                 HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
@@ -1947,18 +1965,10 @@ public static class SketchRasterizer
         // Rectangle/circle/path: flatten the transformed footprint to a polygon (uniform height carried). A
         // path mirrors as its band rather than as its centerline: a reflection reverses handedness, so
         // re-deriving the band on the far side would swap which edge a rough or tapered width was drawn on.
-        // The band's outline has no point per knot, so a graded path's image reads its thickness off the path
-        // itself, at the point each of the image's own came from.
         var ring = RingOf(s).Select(p => { var (x, z) = Symmetry.Apply(p[0], p[1], axis, cx, cz); return new[] { x, z }; }).ToArray();
-        Func<double, double, double>? graded = null;
-        if (s.Type == ShapeKinds.Polyline && s.AnchorHeights is not null)
-        {
-            var (thickness, back) = (HeightFn(s), Symmetry.Inverse(axis));
-            graded = (x, z) => { var (fromX, fromZ) = Symmetry.Apply(x, z, back, cx, cz); return thickness(fromX, fromZ); };
-        }
         return new SketchShape
         {
-            ImageThickness = graded,
+            ImageThickness = carried,
             Id = s.Id, Type = "polygon", Operation = s.Operation, Override = s.Override,
             Vertices = ring, BaseHeight = s.BaseHeight, Floor = s.Floor,
             HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,

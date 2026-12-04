@@ -439,6 +439,15 @@ public sealed class SketchShape
     /// <summary>Where the shape's base sits, in blocks.</summary>
     [JsonPropertyName("floor")]          public double? Floor { get; set; }
 
+    /// <summary>Further frames the shape's surface is lofted through, in order, each a list of
+    /// <c>[x, z, height]</c> points with the height a thickness over <see cref="Floor"/> as
+    /// <see cref="AnchorHeights"/> is. The shape's own points with their heights are the first frame. A
+    /// polygon's and a lasso's frames are closed rings and a polyline's are open lines. A shape stating any
+    /// stands as one stating <c>height_mode: level</c> does unless it states another word, covers its own
+    /// outline, and has the loft's surface for its top.</summary>
+    [JsonPropertyName("frames"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][][]? Frames { get; set; }
+
     /// <summary>On a symmetry image whose outline no longer carries the heights its source states point by
     /// point, the source's thickness read at the point each of the image's own was copied from. Never
     /// stored.</summary>
