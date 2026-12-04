@@ -248,7 +248,8 @@ internal static class MapChangeRead
     /// before.</summary>
     public static BuiltWorld Build(IReadOnlyDictionary<string, byte[]> documents) => BuiltWorlds.Of(
         Text(documents, ArtifactKind.SketchLayoutJson)!,
-        Text(documents, ArtifactKind.MapIntentJson) is { } intent ? IntentWrite.Stated(intent) ?? new() : new());
+        Text(documents, ArtifactKind.MapIntentJson) is { } intent ? IntentWrite.Stated(intent) ?? new() : new(),
+        placesJson: Text(documents, ArtifactKind.PlacesJson));
 
     public static string Text(MapChangesDto changes)
     {

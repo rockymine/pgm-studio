@@ -134,12 +134,43 @@ public sealed class XmlChecksTests
     }
 
     [Test]
+    public async Task A_map_whose_teams_each_have_a_spawn_raises_no_EX9()
+    {
+        var intent = FullIntent();
+        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(Generated(intent), intent, Authored: true))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_team_without_a_spawn_is_complained_of_by_name()
+    {
+        var intent = FullIntent() with { Spawns = [FullIntent().Spawns[0]] };
+        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml,
+            new ComposedMap(Generated(intent), intent, Authored: true));
+
+        var spawns = asked.Single(entry => entry.Gate == "a spawn per team").Findings;
+        await Assert.That(spawns.Single().Rule).IsEqualTo(ExportRules.TeamWithoutSpawn);
+        await Assert.That(spawns.Single().Message).IsEqualTo("team 'blue-team' has no spawn");
+        await Assert.That(spawns.Refuses).IsFalse();
+    }
+
+    [Test]
+    public async Task A_map_with_no_spawn_at_all_is_left_to_EX2()
+    {
+        var intent = FullIntent() with { Spawns = [] };
+        var doc = Generated(intent);
+
+        await Assert.That(XmlChecks.SpawnPerTeam(new ComposedMap(doc, intent, Authored: true))).IsEmpty();
+        await Assert.That(XmlChecks.IsAMap(new ComposedMap(doc, intent, Authored: true)).Select(finding => finding.Rule))
+            .Contains(ExportRules.NoSpawn);
+    }
+
+    [Test]
     public async Task The_station_asks_its_gates_in_order()
     {
         await Assert.That(PgmStudio.Export.Checks.At(PgmStudio.Vocabulary.CheckStation.Xml)).IsEquivalentTo(new[]
         {
             "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
-            "XmlChecks.RegionsReadBack",
+            "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

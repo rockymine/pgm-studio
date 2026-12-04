@@ -144,8 +144,8 @@ and the response carries them whether or not the endpoint thought to, which is *
 ## The rule ids
 
 Ids are grouped by what they are about, never by which gate happens to ask. The same objective rule is asked at
-the compile gate against a plan's pieces and at the export gate against the ground the rasterizer produced, and
-a rule that changed its name between the two would be two rules.
+the composer's gate against a board's pieces and at the export gate against the ground the rasterizer produced,
+and a rule that changed its name between the two would be two rules.
 
 <!-- families: generated from the rule catalogue by RefusalsFamiliesTableTests; PGM_WRITE_DOCS=1 rewrites it -->
 | Family | Rules | Declared in |
@@ -154,31 +154,31 @@ a rule that changed its name between the two would be two rules.
 | `BZ` | BZ5, BZ6, BZ9, BZ11, BZ12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `CT` | CT1, CT4, CT5, CT8, CT9, CT12, CT13, CT14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `DC` | DC1, DC2, DC3 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
-| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-INSIDE, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
+| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-END, DR-FACE, DR-HELD, DR-INSIDE, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
 | `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
-| `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8 | `ExportRules` — The rule ids the export gate owns itself. |
-| `EZ` | EZ1, EZ2, EZ3, EZ4, EZ5 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
+| `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9 | `ExportRules` — The rule ids the export gate owns itself. |
+| `EZ` | EZ1, EZ2, EZ3, EZ4, EZ5, EZ6, EZ7 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
 | `FR` | FR4, FR6, FR8, FR9 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `G` | G2, G5, G8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `HJ` | HJ1, HJ2, HJ3, HJ4, HJ5 | `WingJointRules` — The wing-joint rule ids a refusal cites, catalogued in docs/world-export/structures.md. |
 | `HP` | HP1, HP2, HP3 | `HousePropRules` — The rule ids a placed building is refused by for its own shape, before the joint model (WingJointRules) is asked anything. |
-| `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
+| `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22, HS23, HS24 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
 | `IM` | IM1, IM2, IM3, IM4, IM5, IM6, IM7 | `ImportRules` — What the import refuses that is neither the request's shape nor the studio's own fault: the world it was pointed at is one the studio will not or cannot take. |
 | `LB` | LB1, LB2, LB3, LB4, LB5, LB6, LB7 | `LibraryRules` — The library's own refusals: what a pattern is, what a slot binds, what a row is called and whose it is. |
 | `LN` | LN1, LN2, LN5, LN6 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `MD` | MD7, MD8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `OB` | OB14, OB17, OB19, OB20, OB22, OB23, OB24, OB25, OB26, OB27, OB28, OB29, OB30, OB31, OB32, OB33, OB34, OB35, OB36, OB37, OB38, OB39 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
 | `PC` | PC-C | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
-| `PL` | PL3, PL4, PL5, PL6, PL7, PL9, PL10, PL11, PL12, PL13, PL14, PL15, PL17 | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
-| `PT` | PT1, PT2, PT3, PT4, PT5 | `TerrainThemeRules` — The terrain-paint rule ids TerrainThemeValidation cites — stable names for what a finding about a theme is about, the way HS* names a house-style fault. |
+| `PL` | PL3, PL4, PL5, PL6, PL7, PL9, PL10, PL11, PL12, PL13, PL14, PL15, PL17 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md.<br>`BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
+| `PT` | PT1, PT2, PT3, PT4, PT5, PT6, PT7 | `TerrainThemeRules` — The terrain-paint rule ids TerrainThemeValidation cites — stable names for what a finding about a theme is about, the way HS* names a house-style fault. |
 | `RQ` | RQ1, RQ2, RQ3, RQ4, RQ5, RQ6, RQ7, RQ8, RQ9, RQ10, RQ11, RQ12, RQ13, RQ14, RQ15, RQ16, RQ17, RQ18, RQ19, RQ20, RQ21 | `RequestRules` — The rules a request itself fires, as opposed to a gate reading a document it understood. |
 | `SH` | SH1 | `ShopRules` — What a shop cannot be, beyond what its own elements say. |
 | `SK` | SK2, SK3, SK4, SK5, SK6, SK7, SK8, SK9, SK10, SK11, SK12, SK13, SK15, SK16, SK17, SK18, SK19, SK20, SK21, SK22, SK23, SK24, SK25, SK26, SK27, SK28, SK31 | `SketchRules` — The sketch document's own rule ids — what a layout is refused for, and what it is told about a layout that builds but does not build what it says. |
-| `SP` | SP1, SP2, SP8, SP9, SP10, SP11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `SP` | SP1, SP2, SP3, SP8, SP9, SP10, SP11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `SR` | SR1, SR2, SR3, SR4, SR5, SR6, SR7, SR8 | `SourceRules` — The rules a map's source fires as it is applied. |
-| `ST` | ST1, ST2, ST4, ST8, ST9, ST10, ST11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `ST` | ST1, ST2, ST4, ST6, ST8, ST9, ST10, ST11, ST12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WL` | WL2, WL7, WL9, WL10, WL11, WL12, WL13, WL14, WL15, WL16, WL17, WL18, WL19, WL20, WL21 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WX` | WX1, WX2, WX3, WX4, WX5, WX6, WX7, WX8, WX9, WX10, WX11, WX12, WX13, WX14, WX15, WX16, WX17 | `RoomFrameRules` — The room-frame rule ids a refusal cites, from the WX checklist in docs/world-export/structures.md. |
 <!-- /families -->
@@ -279,7 +279,7 @@ type, because the interesting question is not how many findings there are.
 
 | Gate | Call |
 |---|---|
-| a plan's structure | `BoardValidator.Check(plan)` · `.Completeness(plan)` |
+| a board's structure | `BoardValidator.Check(plan)` |
 | a goal's ground | `ObjectivePlacement.Check(goals, isLand, keepOuts)` |
 | a house style | `HouseStyleValidation.Check(style)` |
 | a placed building | `house.Check()` |
@@ -288,7 +288,7 @@ type, because the interesting question is not how many findings there are.
 | a bound shell against the build ceiling | `RoomStyleScope.Check(style, field)` |
 | a roof's own materials | `HouseStyleValidation.CheckRoof(roof)` |
 
-A gate takes whatever it needs to answer — a plan alone, or goals plus the ground they stand on — so there is
+A gate takes whatever it needs to answer — a board alone, or goals plus the ground they stand on — so there is
 no interface, and forcing one would only make the context-carrying gates lie about what they read. What is
 uniform is the answer.
 
@@ -361,14 +361,22 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
+| `World` | `WorldChecks.MonumentsHavePlatforms` — every monument has the bedrock plate the stamper lays under it, read off the world; gate `a monument has its platform` | `ST6` |
 | `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
 | `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
+| `World` | `WorldChecks.SnowLiesOnGround` — no snow rests on a tree, and no column of snow stands over two blocks; gate `snow lies on the ground` | `PT6` |
+| `World` | `WorldChecks.BedrockLiesUnderGround` — no bedrock at y 0 with nothing over it; gate `bedrock lies under ground` | `EZ6` |
+| `World` | `WorldChecks.GroundOverTheVoidIsMarked` — ground over the void has a block at y 0; gate `ground over the void is marked` | `EZ7` |
+| `World` | `WorldChecks.ApproachWallsStandInTheOpen` — no ground or made thing roofs an approach wall; gate `an approach wall stands in the open` | `ST12` |
+| `World` | `WorldChecks.PropsStandWhole` — every block a building's or a boulder's stamp sets is in the finished world; gate `a building or a boulder stands whole` | `DR-CUT` |
+| `World` | `WorldChecks.RoadsEndAtPlaces` — each end of a road's line lies on an objective, a spawn, a wool room, a building, a cave mouth or another road; gate `a road ends at a place` | `DR-END` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |
 | `Xml` | `XmlChecks.WoolMonuments` — every wool has a monument, and one for each team that captures it, against the intent the document was composed from; gate `wool monuments` | `OB34` |
 | `Xml` | `XmlChecks.ReadsBack` — the map file reads back as the document it was written from; gate `the map file does not read back` | `EX7` |
 | `Xml` | `XmlChecks.RegionsReadBack` — every region the intent classifies reads back as that part; gate `regions read back` | `EX8` |
+| `Xml` | `XmlChecks.SpawnPerTeam` — every team the document declares has a spawn naming it; gate `a spawn per team` | `EX9` |
 | `Walk` | `WalkChecks.Traversable` — every spawn and objective reaches every other on foot; gate `not traversable` | `EX1` |
 | `Walk` | `WalkChecks.KitPaysForTheBridge` — each team's kit pays for the bridge to every wool it captures; gate `kit reach` | `OB39` |
 | `Walk` | `WalkChecks.NoDeadGround` — ground a player stands on that nobody may edit; gate `dead ground` | `EZ1` |

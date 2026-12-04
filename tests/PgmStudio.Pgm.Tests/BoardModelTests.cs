@@ -151,9 +151,7 @@ public sealed class BoardModelTests
     [Arguments("{\"plan\":2,\"pieces\":[{\"id\":\"a\",\"rect\":[0,0,2,2]},{\"id\":\"a\",\"rect\":[4,0,2,2]}]}", "pieces[1].id")]
     public async Task A_shape_the_reader_cannot_hold_is_refused_by_field(string json, string field)
     {
-        await Assert.That(BoardModel.Stated(json)).IsNull();
-        var fault = BoardModel.Unreadable(json);
-        await Assert.That(fault).IsTypeOf<PgmStudio.Domain.DocumentFault>();
-        await Assert.That(((PgmStudio.Domain.DocumentFault)fault).Field).IsEqualTo(field);
+        var fault = Assert.Throws<PgmStudio.Domain.DocumentFault>(() => BoardModel.Parse(json));
+        await Assert.That(fault.Field).IsEqualTo(field);
     }
 }

@@ -12,18 +12,13 @@ using PgmStudio.Pgm.Sketch;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>
-/// A map's source (<c>PUT /map/{slug}/source</c>): the base it is built from — a plan, which the studio compiles,
-/// or a drawn layout and intent — the refinement stating everything the base cannot, and what the source says
-/// about itself.
+/// A map's source (<c>PUT /map/{slug}/source</c>): the base it is built from, a drawn layout and intent; the
+/// refinement stating everything the base cannot; and what the source says about itself.
 ///
 /// <para>Each document is read as it was written, by the reader that takes it, so what binds to this record is
 /// the rest; the documents' types are here to name them in the schema.</para>
 /// </summary>
-/// <param name="Plan">The board as cell rectangles. Stated alone it is the base, compiled into the layout and the
-/// intent; stated beside a drawn layout and intent it is kept as the plan they were drawn from, and not
-/// compiled.</param>
-/// <param name="Layout">The drawing, where the board is its drawing rather than its plan's compile; stated with its
-/// intent.</param>
+/// <param name="Layout">The drawing; stated with its intent.</param>
 /// <param name="Intent">What the drawn board is played for; stated with its layout.</param>
 /// <param name="Refinement">Everything the base cannot state, applied onto it before anything is judged, and kept
 /// as the map's refinement.</param>
@@ -37,7 +32,6 @@ namespace PgmStudio.Api.Endpoints;
 /// <param name="Note">What this source is, in a sentence — a pass, the notes it answers — kept on the change it
 /// lands as. At most 1,000 characters.</param>
 public sealed record MapSourceRequest(
-    BoardModel? Plan = null,
     SketchLayout? Layout = null,
     MapIntent? Intent = null,
     Refinement? Refinement = null,
@@ -48,8 +42,8 @@ public sealed record MapSourceRequest(
     string? Note = null);
 
 /// <summary>
-/// PUT /api/map/{slug}/source — store a map from its source: a plan, which is compiled here, or a layout and an
-/// intent drawn without one, with the refinement stating everything the base cannot. One request compiles,
+/// PUT /api/map/{slug}/source — store a map from its source: a layout and an intent, with the refinement stating
+/// everything the base cannot. A source stating a <c>plan</c> is refused: a map is not built from one. One request
 /// applies the refinement — the outlines reshaped and bent in the document — gates, stores the documents as one
 /// change, rasterizes the drawing and projects the intent. A map already stored under the slug is replaced, by
 /// someone who may edit it, and keeps its notes, its history and its kept views.

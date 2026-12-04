@@ -106,6 +106,25 @@ public static class XmlChecks
             parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts[..^1])} and {parts[^1]}";
     }
 
+    /// <summary><b><c>EX9</c> — every team the document declares has a spawn naming it</b>, asked of an authored map.
+    /// A document with no spawn at all is <c>EX2</c>'s and is not asked again here.</summary>
+    [Check(CheckStation.Xml, Gate = "a spawn per team", Order = 6)]
+    public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map)
+    {
+        if (!map.Authored) yield break;
+        var spawns = Entries(map.Doc, "spawns");
+        if (spawns.Count == 0) yield break;
+        var spawned = spawns.OfType<Dict>().Select(spawn => spawn.GetValueOrDefault("team") as string ?? "").ToHashSet();
+        foreach (var team in Entries(map.Doc, "teams").OfType<Dict>())
+        {
+            var id = team.GetValueOrDefault("id") as string ?? "";
+            if (id.Length == 0 || spawned.Contains(id)) continue;
+            yield return new Finding(ExportRules.TeamWithoutSpawn,
+                $"team '{id}' has no spawn",
+                Severity.Complaint, Field: "spawns", Subjects: [id]);
+        }
+    }
+
     /// <summary>Whether the document about to be written is a map at all, and whether it is the map the intent
     /// stated: a spawn (<c>EX2</c>), a team where there is an objective (<c>EX4</c>), every kind of piece the
     /// intent states carried into the document (<c>EX3</c>), and the document-only faults of its objectives and

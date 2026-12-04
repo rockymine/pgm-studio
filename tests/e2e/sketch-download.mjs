@@ -10,12 +10,10 @@ import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE } from "
 const seed = await readSeed();
 const checks = new Checks("sketch download");
 
-// A board built from the seed's plan, carrying the plan's game settings and never built into a world.
-const compiled = await api("/plan/compile", { method: "POST", body: seed.planJson });
+// A board drawn from the seed's composed layout, carrying its game settings and never built into a world.
 const unbuilt = await api("/sketch", { method: "POST", body: { name: "E2E download" } });
-await api(`/map/${unbuilt.slug}/sketch`, { method: "PUT", body: compiled.layout });
-const intent = { ...compiled.intent, meta: { ...compiled.intent.meta, authors: [{ name: "E2E fixture" }] } };
-await api(`/map/${unbuilt.slug}/intent`, { method: "PUT", body: intent });
+await api(`/map/${unbuilt.slug}/sketch`, { method: "PUT", body: seed.layout });
+await api(`/map/${unbuilt.slug}/intent`, { method: "PUT", body: seed.intent });
 
 const browser = await openBrowser();
 const page = await newPage(browser);
@@ -33,7 +31,7 @@ checks.add("the map now has its world", (await api(`/map/${unbuilt.slug}/state`)
 checks.section("a map with no game settings says why and saves nothing");
 // A draft of its own: the layout alone, with no intent beside it.
 const unset = await api("/sketch", { method: "POST", body: { name: "E2E no settings" } });
-await api(`/map/${unset.slug}/sketch`, { method: "PUT", body: compiled.layout });
+await api(`/map/${unset.slug}/sketch`, { method: "PUT", body: seed.layout });
 let unexpected = null;
 page.on("download", (file) => { unexpected = file.suggestedFilename(); });
 await page.goto(`${BASE}/maps/${unset.slug}/sketch`, { waitUntil: "networkidle" });
@@ -104,7 +102,7 @@ checks.add("Layout's next phase is Terraform", true);
 
 checks.section("Review's last step builds the world and continues in Configure");
 const drawn = await api("/sketch", { method: "POST", body: { name: "E2E finish" } });
-await api(`/map/${drawn.slug}/sketch`, { method: "PUT", body: compiled.layout });
+await api(`/map/${drawn.slug}/sketch`, { method: "PUT", body: seed.layout });
 await page.goto(`${BASE}/maps/${drawn.slug}/sketch?phase=review&step=notes`, { waitUntil: "networkidle" });
 await page.click(".editor-stage--button");
 await page.waitForFunction(() => !document.querySelector('.editor-menu [title^="Checking"]'), null, { timeout: 10000 });

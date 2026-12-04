@@ -144,6 +144,17 @@ public static class HouseStyleRules
     /// slab.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Style, RuleConcern.Material)]
     public const string RoofOfSlabs = "HS22";
+
+    /// <summary>A house is built of glowstone.</summary>
+    /// <remarks>Change the material the finding names to a block that is not glowstone.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Style, RuleConcern.Material)]
+    public const string GlowstoneLight = "HS23";
+
+    /// <summary>A floor of a house is built of a checker of a dirt block and cobblestone.</summary>
+    /// <remarks>Change the checker the finding names to one whose squares are not a dirt block and
+    /// cobblestone.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Style, RuleConcern.Material)]
+    public const string DirtAndCobbleFloor = "HS24";
 }
 
 /// <summary>
@@ -195,6 +206,8 @@ public static class HouseStyleValidation
         CheckCheckerAgainstPosts(style, findings);
         CheckFaces(style, findings);
         CheckFloors(style, findings);
+        CheckGlowstone(style, findings);
+        CheckFloorChecker(style, findings);
         return findings;
     }
 
@@ -554,6 +567,62 @@ public static class HouseStyleValidation
             findings.Add(new Finding(HouseStyleRules.FloorlessStorey,
                 $"storey {at} of the house has no deck other than air and no field laid over it",
                 Severity.Complaint, Field: $"storeys[{at}].deck"));
+        }
+    }
+
+    private const int Glowstone = 89;
+
+    /// <summary>HS23 — glowstone anywhere a style names a material, its floors included. One finding per field.</summary>
+    private static void CheckGlowstone(HouseStyle style, List<Finding> findings)
+    {
+        foreach (var named in NamedMaterials(style).Concat(FloorMaterials(style)).GroupBy(entry => entry.Field))
+            if (named.SelectMany(entry => Materials.Laid(entry.Material)).Any(block => block.Id == Glowstone))
+                findings.Add(new Finding(HouseStyleRules.GlowstoneLight,
+                    $"the `{named.Key}` of the house is built of glowstone",
+                    Severity.Complaint, Field: named.Key));
+    }
+
+    /// <summary>HS24 — a floor checkered in a dirt block and cobblestone: grass, dirt of any kind, farmland,
+    /// mycelium or a grass path against cobblestone or mossy cobblestone, looked for through a layered stack.</summary>
+    private static void CheckFloorChecker(HouseStyle style, List<Finding> findings)
+    {
+        static bool Dirt(TerrainMaterial square) => SingleBlock(square) is { } block
+            && (block.Id == Blocks.Dirt || BlockRoles.IsSurfacing(block.Id));
+        static bool Cobble(TerrainMaterial square) => SingleBlock(square) is { Id: Blocks.Cobblestone or MossyCobblestone };
+        static bool DirtAndCobble(TerrainMaterial material) => material switch
+        {
+            CheckerMaterial checker => (Dirt(checker.Even) && Cobble(checker.Odd)) || (Cobble(checker.Even) && Dirt(checker.Odd)),
+            LayeredMaterial layered => (layered.Stack?.Bands ?? []).Any(band => DirtAndCobble(band.Material)),
+            _ => false,
+        };
+
+        foreach (var floor in FloorMaterials(style).Where(entry => DirtAndCobble(entry.Material))
+                     .Select(entry => entry.Field).Distinct())
+            findings.Add(new Finding(HouseStyleRules.DirtAndCobbleFloor,
+                $"the `{floor}` of the house is a checker of a dirt block and cobblestone",
+                Severity.Complaint, Field: floor));
+    }
+
+    private const int MossyCobblestone = 48;
+
+    /// <summary>Every material a floor is laid in, with the field it was named in: the plate's top course, each
+    /// storey's deck, and the field, border and inlay of every floor surface.</summary>
+    private static IEnumerable<(string Field, TerrainMaterial Material)> FloorMaterials(HouseStyle style)
+    {
+        yield return ("foundation.plate", style.Foundation.Deck);
+        foreach (var zone in Zones("foundation.surface", style.Foundation.Surface)) yield return zone;
+        for (var at = 0; at < style.Storeys.Count; at++)
+        {
+            if (style.Storeys[at].Deck is { } deck) yield return ($"storeys[{at}].deck", deck);
+            if (style.Storeys[at].Surface is { } surface)
+                foreach (var zone in Zones($"storeys[{at}].surface", surface)) yield return zone;
+        }
+
+        static IEnumerable<(string Field, TerrainMaterial Material)> Zones(string at, FloorSurface surface)
+        {
+            if (surface.Field is { } field) yield return ($"{at}.field", field);
+            if (surface.Border is { } border) yield return ($"{at}.border", border);
+            if (surface.Inlay is { } inlay) yield return ($"{at}.inlay", inlay);
         }
     }
 

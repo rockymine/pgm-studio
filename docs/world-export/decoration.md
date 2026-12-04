@@ -171,13 +171,21 @@ one stage rather than four:
 
 ### 2.1 Being clipped, and being cut in two (`DR-CUT`)
 
+**A building and a boulder are placed whole.** Each states its stamp, every block it sets at each image of its
+orbit: a building the blocks its stamp wrote, a boulder every block it covers whether or not the cell found air.
+The pass files them (`DressingPlacement.WholeStamps`, `PropStamp`), and the `World` station's
+`WorldChecks.PropsStandWhole` raises a `DR-CUT` complaint for every image whose stamp the finished world does not
+hold block for block — whatever took the block, a rock's cell that met the ground, a tree or a boulder written
+into a wall, a score box cleared through a roof. The finding names the prop, how many blocks of its stamp are
+missing and the first. For a building or a boulder the allowance is nought; what follows is the allowance every
+other prop is held to.
+
 A prop written into whatever air is left comes out in one of two states, and only one of them is a fault.
 
-**Truncated** is a prop with a face taken off it. A rock pushed against a wall fills the air beside the wall
-and stops; every block it places still stands on the ground or on another of its own blocks, and what a
-player sees is a rock against a wall — which is what an author putting a rock against a wall meant. It can
-cost a great deal of the prop and still be right: measured against a wall two blocks off its centre, an
-erratic of size 7 loses **36% of its 1,089 blocks** and severs none of them.
+**Truncated** is a prop with a face taken off it. A crown pushed against a wall fills the air beside the wall
+and stops; every block it places still stands on the ground or on another of its own blocks. A rock is held
+whole instead: measured against a wall two blocks off its centre, an erratic of size 7 loses **36% of its
+1,089 blocks** and severs none of them, and those blocks are what its `DR-CUT` names.
 
 **Cut in two** is a prop whose obstruction took out the blocks that joined a piece of it to the rest. A limb
 runs into a wall, the cells inside the wall are skipped, and the far half of that limb — still in open air,
@@ -191,7 +199,7 @@ longer are. Face adjacency, because a block joined to its neighbour at a corner 
 its own faces and is seen straight past.
 
 The threshold is `DressingRules.ClipSevered` blocks cut away, not a share of the prop — a share is the
-truncation measure, and it is the boulder's answer rather than this one. Against a wall taller than the tree:
+truncation measure. Against a wall taller than the tree:
 
 | prop | clearance from the wall | of | blocked | cut off | `DR-CUT` |
 |---|---|---|---|---|---|
@@ -201,7 +209,6 @@ truncation measure, and it is the boulder's answer rather than this one. Against
 | acacia, height 20 | 12 | 665 | — | — | — |
 | oak, height 32 | 4 | 4,343 | 1,093 | 24 | raised |
 | dark oak, height 32 | 6 | 6,560 | 1,181 | 16 | raised |
-| erratic, size 4–10 | 2 | — | 51–1,060 | 0 | — |
 
 The dark oak row is the whole case for that arm: **5,379 of its 6,560 blocks are in the world**, the 18% the
 wall blocked is nowhere near the half that raises the other arm, and sixteen blocks are floating. No measure
@@ -219,7 +226,7 @@ neighbours, an oak of height 10 puts **35 of its 142 blocks in the world**, bloc
 
 So the rule has a second arm, and it is a share after all — not of what landed but of what the ground
 blocked. Past `DressingRules.ClipBlockedShare` of the body inside something already standing, what stands
-there is not the prop that was placed. A third is a rock against a wall and stays silent; over half is a prop
+there is not the prop that was placed. A third is a crown against a wall and stays silent; over half is a prop
 the ground swallowed. The two arms share one finding, which names which reading raised it.
 
 A prop is left exactly as the clip left it, floating piece included. This is a complaint: the author moves
@@ -422,6 +429,14 @@ footprint, and the house owns every block inside it. The `World` station's check
 (`WorldChecks.StrokesStayOutOfBuildings`) reads the build record's routes and raises a complaint, with its
 coordinates, for every course a route still paves in a column a house claims whose four neighbours that same
 house claims too. A course the house's floor wrote over is the house's, and is not the route's.
+
+**A road ends at a place (`DR-END`).** Each end of the line of every route that claims its ground lies on a
+column the build record claims for an objective, a spawn, a wool room or a building, on a cave mouth, or on the
+line of another road. A cave mouth is a column the `carves` stage emptied up to the ground's top course, so a
+tunnel that passes under the end with its roof kept is not one. The `World` station's
+`WorldChecks.RoadsEndAtPlaces` raises a complaint for every end that lies on none of them, with its coordinates.
+A stroke that does not claim its ground is paint rather than a way, and has no end to answer for. The map's
+places are not handed to the build, so a road ending on a place that holds no stamp is named.
 
 **The road reaches further than its pavement: a standoff, stated per prop kind (`DR-ROAD`).** A trunk against
 the kerb reads as trees in the road rather than a road through trees, so a tree keeps **three blocks** of
@@ -659,11 +674,39 @@ built from two blocks — the species' log and its leaf — so anything else a r
 a bush at the foot) and anything that is not a tree at all has nowhere to go but a copied body, which is the
 one recipe carrying an arbitrary `[x, y, z, id, data]`. Measured over the 81 copied bodies in
 `pgm-studio-mapgen/specs`: 44 are genuinely cut from a world, logs and leaves only; 37 are hand-written, and 27
-of those carry a block the generative forms cannot emit. Hand-built props are not wanted (the author's ruling),
-so the tree library records each copied row's cut — the world, the foot there, the time — and refuses a
-`copied` save without one (`DR-COPY`, `docs/tools/library.md`); no second form word takes the hand-written
-bodies. A map's own dressing registry holds its copy of a recipe and carries no cut — only the builder the cut
-named, below — so a body written straight into a document's `styles` is not asked this question.
+of those carry a block the generative forms cannot emit. The library takes no hand-built prop (the author's
+ruling), so it records each copied row's cut — the world, the foot there, the time — and refuses a `copied`
+save without one (`DR-COPY`, `docs/tools/library.md`); no second form word takes the hand-written bodies.
+
+**A map's registry keeps the cut a copied tree was pulled with.** A pull carries the library row's cut into the
+recipe as `cut`, `{world, x, y, z, at}`, beside its `builder`, so a copied tree in a map is one the library can
+name. The cut is carried, never checked against the library: the export has no database, and a map built next
+year builds from what its document holds.
+
+**A body that names no cut is a schematic, not a copied tree.** A map builds whatever prop it needs, and the
+library's ruling is the library's alone, so a map's `styles` takes a hand-built body and marks it as one. A
+recipe `{"kind":"tree","form":"copied","body":…}` stating no `cut` is read as `{"kind":"schematic","body":…}`,
+its `builder` kept and the tree knobs a copy never reads dropped, and every tree placement wearing it becomes a
+schematic placement. A write stores it in that shape, and `M0097` carried every stored layout, refinement and
+recorded document into it: a stored copied recipe whose body is a cut library row's — the same blocks at the same
+offsets, or the same once the planks are left out and each is moved to its own lowest corner — was given that
+row's cut and stayed a tree, and every other became a schematic.
+
+**A schematic is stamped as it is, the way a copied tree is.** `SchematicStyle` carries the `body` and the
+`builder`, nothing else; `SchematicProp` carries `x`, `z`, a seed and its `style` key. The stamp is the copied
+tree's own (`Decorator.Stamped`): the foot course rests on the ground and is asked about ground, protection,
+claims and roads like any point prop's, leaves take the no-decay bit, a facing turns with the orbit, and it
+stands three blocks off a road as a tree does. Three tree rules do not reach it: it is not asked to stand in
+soil (`DR-ROOT`), it is not held a block apart from the trees' own blocks (`DR-TOUCH`), and the foliage
+render does not read it, since each of those is about a trunk and a crown. `DR-FACE` does reach it, since a vine side with nothing
+behind it falls off a schematic as off a tree. Its builder is credited as the original builder of the
+schematics (`DressingPlacement.SchematicBuilders`, `sketch-world-export.md` §4a).
+
+```json
+{"kind":"schematic","id":"cart-1","x":4,"z":-6,"seed":1,"style":"schematic-3",
+ "styles":{"schematic-3":{"kind":"schematic",
+   "body":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}}}
+```
 
 **The second tree is copied, and it decides nothing about its own shape.** A `TreeForm.Copied` recipe carries
 a `body` — every block of a tree an author built, as `[x, y, z, id, data]` offsets from its foot, the lowest

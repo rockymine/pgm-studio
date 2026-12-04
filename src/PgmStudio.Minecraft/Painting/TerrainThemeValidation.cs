@@ -42,6 +42,22 @@ public static class TerrainThemeRules
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain)]
     public const string TintOverSharedGround = "PT5";
 
+    /// <summary>Snow rests on a block of a tree, or a column of snow is more than 2 blocks high.</summary>
+    /// <remarks>Either change the <c>surface.material</c> of the palette that lays the snow to a block that is not
+    /// snow, or move the tree the finding names in <c>dressing.props</c>.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain)]
+    public const string SnowOffGround = "PT6";
+
+    /// <summary>The most whole blocks a column of snow stands, <see cref="SnowOffGround"/>'s number (author).</summary>
+    public const int SnowColumnMost = 2;
+
+    /// <summary>A paint rule's <c>near</c> names a modifier or one of the map's places that does not exist, names
+    /// both, or names neither.</summary>
+    /// <remarks>Either change the <c>near.modifier</c> or the <c>near.place</c> of the paint rule to an id the map
+    /// has, or delete the <c>near</c> from the <c>paint</c> entry.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Theme, RuleConcern.Terrain)]
+    public const string HeldToNothing = "PT7";
+
     /// <summary>The finest period a sampled pattern may vary over, in blocks — <see cref="BrushTooFine"/>'s
     /// one number (author).</summary>
     public const int BrushFloor = 2;

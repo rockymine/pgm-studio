@@ -69,9 +69,8 @@ public sealed class DressingJsonTests
     {
         var doc = new DressingDoc
         {
-            Props = [new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1, StyleKey = "cut",
-                                    Style = new TreeStyle { Form = TreeForm.Copied, Body = [[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]] } }],
-            Styles = { ["cut"] = new TreeStyle { Form = TreeForm.Copied, Body = [[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]] } },
+            Props = [new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1, StyleKey = "cut", Style = Cut }],
+            Styles = { ["cut"] = Cut },
         };
         var json = DressingJson.Serialize(doc);
         await Assert.That(json).Contains("\"form\":\"copied\"");
@@ -81,15 +80,68 @@ public sealed class DressingJsonTests
         await Assert.That(tree.Style.Form).IsEqualTo(TreeForm.Copied);
         await Assert.That(tree.Style.BodyHeight).IsEqualTo(2);
         await Assert.That(tree.Style.BodyCells.Count()).IsEqualTo(2);
+        await Assert.That(tree.Style.Cut).IsEqualTo(Cut.Cut);
 
         // Stated inline rather than under a key — the fields spread on the placement, the way a document
         // written before recipes had names states them — the recipe is named by what it is and how much of
         // it there is.
         var inline = DressingJson.Deserialize("""
             {"props":[{"kind":"tree","id":"t","x":1,"z":1,"seed":3,
-              "form":"copied","body":[[0,0,0,17,12],[0,1,0,18,4]]}]}
+              "form":"copied","body":[[0,0,0,17,12],[0,1,0,18,4]],"cut":{"world":"showcase","x":8,"y":1,"z":-493}}]}
             """);
         await Assert.That(((TreeProp)inline.Props[0]).StyleKey).IsEqualTo("copied-2");
+    }
+
+    private static readonly TreeStyle Cut = new()
+    {
+        Form = TreeForm.Copied, Body = [[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], Cut = new WorldCut("showcase", 8, 1, -493),
+    };
+
+    /// <summary>A copied recipe that names no cut is a body somebody wrote by hand: it is read as a schematic,
+    /// keeping its body and its builder and dropping the tree knobs, and every tree placement wearing it is
+    /// read as a schematic placement — both in the registry and spread inline on a placement.</summary>
+    [Test]
+    public async Task A_copied_body_naming_no_cut_is_read_as_a_schematic()
+    {
+        var doc = DressingJson.Deserialize("""
+            {"props":[{"kind":"tree","id":"cart","x":4,"z":-6,"seed":1,"style":"made"},
+                      {"kind":"tree","id":"oak","x":9,"z":9,"seed":1,"style":"oak"}],
+             "styles":{"made":{"kind":"tree","form":"copied","species":"oak","height":9,
+                               "body":[[0,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"},
+                       "oak":{"kind":"tree","species":"oak","height":12}}}
+            """);
+        var made = (SchematicStyle)doc.Styles["made"];
+        await Assert.That(made.BodyHeight).IsEqualTo(2);
+        await Assert.That(made.Builder).IsEqualTo("rockymine");
+        var cart = (SchematicProp)doc.Props.Single(prop => prop.Id == "cart");
+        await Assert.That((cart.X, cart.Z, cart.StyleKey)).IsEqualTo((4, -6, "made"));
+        await Assert.That(cart.Style).IsEqualTo(made);
+        await Assert.That(doc.Props.Single(prop => prop.Id == "oak")).IsTypeOf<TreeProp>();
+
+        await Assert.That(DressingJson.SerializeStyle(made))
+            .IsEqualTo("""{"kind":"schematic","body":[[0,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}""");
+
+        var inline = DressingJson.Deserialize("""
+            {"props":[{"kind":"tree","id":"t","x":1,"z":1,"seed":3,"form":"copied","body":[[0,0,0,5,0],[0,1,0,85,0]]}]}
+            """);
+        await Assert.That(inline.Props[0]).IsTypeOf<SchematicProp>();
+        await Assert.That(((SchematicProp)inline.Props[0]).StyleKey).IsEqualTo("schematic-2");
+    }
+
+    /// <summary>A schematic stated as one reads back as it was written.</summary>
+    [Test]
+    public async Task A_schematic_round_trips_with_its_body_and_builder()
+    {
+        var style = new SchematicStyle { Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [0, 1, 0, 85, 0]], Builder = "rockymine" };
+        var doc = new DressingDoc
+        {
+            Props = [new SchematicProp { Id = "cart", X = 4, Z = -6, Seed = 1, StyleKey = "cart", Style = style }],
+            Styles = { ["cart"] = style },
+        };
+        var back = DressingJson.Deserialize(DressingJson.Serialize(doc));
+        var cart = (SchematicProp)back.Props[0];
+        await Assert.That(cart.Style.BodyCells.Count()).IsEqualTo(3);
+        await Assert.That(cart.Style.Builder).IsEqualTo("rockymine");
     }
 
     /// <summary>A copied tree carries who built it into the map's registry, and one nobody named writes no
@@ -97,7 +149,7 @@ public sealed class DressingJsonTests
     [Test]
     public async Task A_copied_trees_builder_is_written_only_when_it_names_one()
     {
-        var built = new TreeStyle { Form = TreeForm.Copied, Body = [[0, 0, 0, 17, 12]], Builder = "rockymine" };
+        var built = Cut with { Builder = "rockymine" };
         var json = DressingJson.SerializeStyle(built);
         await Assert.That(json).Contains("\"builder\":\"rockymine\"");
         var doc = DressingJson.Deserialize("""{"props":[],"styles":{"cut":""" + json + "}}");

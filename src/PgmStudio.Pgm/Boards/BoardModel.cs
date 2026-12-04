@@ -55,8 +55,7 @@ public sealed class BoardModel
     // geometry is final. Any `themes`/`mapTheme`/`themeScopes` on a plan blob are simply ignored on parse.
 
     /// <summary>Optional provenance: the real map this plan was traced over, and where its top-down render
-    /// sat under the grid. Purely authoring metadata — the compiler never reads it, so it has no effect on the
-    /// compiled layout/intent. Absent for genuinely new (untraced) plans.</summary>
+    /// sat under the grid. Nothing reads it.</summary>
     [JsonPropertyName("reference")]  public BoardReference? Reference { get; set; }
 
     /// <summary>The zones open from the first tick. Everything that asks where players may build, which
@@ -68,18 +67,12 @@ public sealed class BoardModel
     /// They export as the lane region plus the shared include, and take no part in the starting board.</summary>
     [JsonIgnore] public IEnumerable<BoardZone> WaterLanes => Zones.Where(z => z.IsWaterLane);
 
-    /// <summary>How a plan is written, byte for byte, on every machine that writes one.
+    /// <summary>How a board is written, byte for byte, on every machine that writes one.
     ///
-    /// <para><c>NewLine</c> is pinned for the same reason <c>Program.cs</c> pins the culture: a plan is a wire
-    /// format and a stored artifact, and neither may depend on the host it was written from. Indented output
-    /// defaults to <see cref="Environment.NewLine"/>, so the same plan serialized on Windows and on Linux
-    /// differs in every line ending while meaning exactly the same thing — enough to make one plan two
-    /// documents to anything comparing or digesting the bytes.</para>
-    ///
-    /// <para>The repository's <c>eol=lf</c> does not cover this. That governs files git tracks; a plan is
-    /// hashed as a string and stored as a database artifact, and neither passes through git to be normalised.
-    /// Left unpinned it took every composer fingerprint on a Windows checkout out of step with a record taken
-    /// on Linux.</para></summary>
+    /// <para><c>NewLine</c> is pinned for the same reason <c>Program.cs</c> pins the culture: the composer
+    /// fingerprint digests these bytes, so they may not depend on the host they were written from. Indented
+    /// output defaults to <see cref="Environment.NewLine"/>, and the repository's <c>eol=lf</c> does not reach a
+    /// string that never passes through git.</para></summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -125,7 +118,7 @@ public sealed class BoardModel
             if (!ids.Add(piece.Id)) throw new PgmStudio.Domain.DocumentFault($"pieces[{i}].id", $"is '{piece.Id}', the same as another piece's");
         }
 
-        foreach (var (field, markers) in new (string, IReadOnlyList<IPlanMarker?>)[]
+        foreach (var (field, markers) in new (string, IReadOnlyList<IBoardMarker?>)[]
                  {
                      ("placements.spawns", Placements.Spawns), ("placements.wools", Placements.Wools),
                      ("placements.iron", Placements.Iron), ("placements.destroyables", Placements.Destroyables),
@@ -138,29 +131,6 @@ public sealed class BoardModel
                 if (marker.At is not [_, _])
                     throw new PgmStudio.Domain.DocumentFault($"{field}[{i}].at", $"holds {marker.At?.Length ?? 0} numbers, not 2");
             }
-    }
-
-    /// <summary>Why <paramref name="json"/> is not a plan, in the reader's own words, for a caller whose
-    /// <see cref="Stated"/> came back null: empty, not JSON, or a document <see cref="EnsureReadable"/>
-    /// refused.</summary>
-    public static JsonException Unreadable(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return new JsonException("is empty");
-        try
-        {
-            return Parse(json) is null ? new JsonException("is null") : new JsonException("is a plan document");
-        }
-        catch (JsonException fault) { return fault; }
-    }
-
-    /// <summary>What a body states as a plan, or null where it states none. A body that will not read as one
-    /// is the request's own fault (<c>RQ1</c>), answered where the body is read — so a reader only asking
-    /// what the plan says takes it this way, and <see cref="Parse"/> stays the read that raises.</summary>
-    public static BoardModel? Stated(string json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return null;
-        try { return Parse(json); }
-        catch (JsonException) { return null; }
     }
 
     /// <summary>Fold legacy/unknown piece roles down to their canonical value, so plans authored under the
@@ -195,7 +165,7 @@ public sealed class BoardModel
     }
 }
 
-/// <summary>What a plan is called, for the editor's title bar and the library list.</summary>
+/// <summary>What a board is called, and who made it.</summary>
 public sealed class BoardMeta
 {
     /// <summary>The plan's name. It is the author's word rather than a key — a stored plan is addressed by
@@ -213,8 +183,8 @@ public sealed class BoardMeta
     [JsonPropertyName("contributors")] public List<Authoring.AuthorIntent>? Contributors { get; set; }
 }
 
-/// <summary>Tracing provenance for a plan drawn over a real map's top-down render (authoring-only; ignored by
-/// the compiler). <see cref="Map"/> is the source map's slug. The render is auto-centred on the symmetry
+/// <summary>Tracing provenance a seed or stored plan states for the real map it was drawn over. Nothing reads
+/// it. <see cref="Map"/> is the source map's slug. The render is auto-centred on the symmetry
 /// centre, then adjusted by <see cref="Offset"/> (a <c>[x, z]</c> nudge in proxy cells), <see cref="Scale"/>
 /// (about the centre) and <see cref="Opacity"/> (0–1 backdrop strength).</summary>
 public sealed class BoardReference
@@ -393,7 +363,7 @@ public sealed class BoardBox
 /// (<see cref="DestroyableMarker"/>/<see cref="CoreMarker"/>) — the one exception to "the piece it
 /// stands on", since those two need not stand on a piece at all.</para>
 /// </summary>
-public interface IPlanMarker
+public interface IBoardMarker
 {
     string Id { get; set; }
     string Piece { get; }
@@ -433,7 +403,7 @@ public sealed class BoardPlacements
 
     /// <summary>Every marker with the word for its kind — the order ids are minted in, and the one place a
     /// pass over "all the markers" is written.</summary>
-    public IEnumerable<(string Kind, IPlanMarker Marker)> All()
+    public IEnumerable<(string Kind, IBoardMarker Marker)> All()
     {
         foreach (var spawn in Spawns) yield return ("spawn", spawn);
         foreach (var wool in Wools) yield return ("wool", wool);
@@ -448,7 +418,7 @@ public sealed class BoardPlacements
 /// orbit image. The offset
 /// is in blocks on a half-block lattice (0.5 steps) so a marker can sit at a block centre; whole
 /// integers (the common case) round-trip verbatim.</summary>
-public sealed class SpawnMarker : IPlanMarker
+public sealed class SpawnMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -480,7 +450,7 @@ public sealed class SpawnMarker : IPlanMarker
 
 /// <summary>A wool on <see cref="Piece"/> at piece-relative block offset <see cref="At"/>. <see cref="Color"/> is optional;
 /// empty = auto (the team's first wool takes the team colour, later wools take distinct dyes).</summary>
-public sealed class WoolMarker : IPlanMarker
+public sealed class WoolMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -506,7 +476,7 @@ public sealed class WoolMarker : IPlanMarker
 }
 
 /// <summary>An iron (resource) marker on <see cref="Piece"/> at piece-relative block offset <see cref="At"/>.</summary>
-public sealed class IronMarker : IPlanMarker
+public sealed class IronMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -536,7 +506,7 @@ public sealed class IronMarker : IPlanMarker
 /// corpus's own centre of mass — a bare <c>{ piece, at }</c> or <c>{ at }</c> is a valid, typical
 /// destroyable.</para>
 /// </summary>
-public sealed class DestroyableMarker : IPlanMarker
+public sealed class DestroyableMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>
@@ -579,7 +549,7 @@ public sealed class DestroyableMarker : IPlanMarker
 /// players must dig — <c>max(0, leak − float)</c>. Setting one without the other says nothing, so authoring
 /// either requires both.</para>
 /// </summary>
-public sealed class CoreMarker : IPlanMarker
+public sealed class CoreMarker : IBoardMarker
 {
     /// <summary>What a finding indicts this marker by, and what an agent holding a reference to it names.
     /// Minted by the editor where the author does not state one.</summary>

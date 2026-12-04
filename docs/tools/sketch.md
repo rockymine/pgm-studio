@@ -147,7 +147,9 @@ script under the place's id.
 
 **On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
 and never the places. The stepwise ground stage (`WE195`, not built) is what will read an approved place's kind
-and height and build intended ground from it.
+and height and build intended ground from it. What a place does reach is the paint: a paint rule held to a
+place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
+its verdict.
 
 ```json PUT /api/map/{slug}/places
 {"places": [
@@ -1962,13 +1964,15 @@ The three geometries are visible in the shape of the entries: a marker carries `
 wings, each the two opposite corners of a rectangle. `pave` and `bank` are full terrain materials, so any of the fourteen kinds
 in `library.md` may stand there.
 
-**What a prop is *made of* is named once, beside the placements.** A tree, a boulder and a building each carry
+**What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a schematic each carry
 a `style` key into the document's own `styles` registry, and the registry states each recipe once — a board
 carrying hundreds of trees over a few dozen recipes stores the recipes and not the repetition, and changing one
 changes every placement wearing it. A recipe names its kind the way a placement does, so one registry holds all
-three; the key is read off the recipe (`oak-10`, `copied-716`, `angular-6`), so it says what
+four; the key is read off the recipe (`oak-10`, `copied-716`, `schematic-40`, `angular-6`), so it says what
 it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. A
-copied tree's key counts its blocks, which is the one thing about a cut body that reads at a glance.
+copied tree's key and a schematic's count their blocks, which is the one thing about a body that reads at a
+glance. A hand-built body is a schematic: a copied tree recipe stating no `cut` is read as one
+(`docs/world-export/decoration.md` §6).
 
 A key naming no recipe is a **refusal**, not a fallback: a tree built as a stock oak because its recipe went
 missing is a map that differs from the one the author drew, and nothing downstream could tell. A document
@@ -2365,7 +2369,7 @@ in the same two registers: a style or theme its own materials cannot honour **re
 everything the document says that the build cannot is a **complaint** riding back on the 200. Anything less
 would make the small route the way to get past the big route's gate.
 
-**And a typed body is what publishes the model.** `PlacedProp` on the wire puts the seven prop kinds, their
+**And a typed body is what publishes the model.** `PlacedProp` on the wire puts the nine prop kinds, their
 knobs and their recipes into `/api/openapi/v1.json` — where the dressing document had no field named at all
 — and `TerrainTheme`, `HouseStyle`, `BiomeField`, `SketchLayer`, `SketchGroup` and
 `SketchShape` reach it from the sketch rather than only from a preview route or, in the biome's case, from
@@ -2846,7 +2850,7 @@ in the same two registers.
 | `POST /map/{slug}/sketch/shapes/{shapeId}/vertices` | `{id, index, vertices}` — add one point after the vertex `after` names, and answer where it landed. Body `{after, x?, z?}`; stating no point puts it at the **midpoint of that edge**, which is a new corner half way along a wall with nothing else moved. The last vertex's edge closes a ring; a route — a stroke, a fluid channel — has no edge after its last point | 400 as above · 409 · 404 the id names no shape or prop |
 | `DELETE /map/{slug}/sketch/shapes/{shapeId}/vertices/{index}` | `{id, index, vertices}` — take one point out, leaving every other where it was drawn | 400 `the edit cannot be made` `RQ1` — as above, plus a ring down to its last three, since two points draw no ground, or a route down to its last two · 409 · 404 the id names no shape or prop |
 | `DELETE /map/{slug}/sketch/shapes/{shapeId}` | `{id}` — rub one shape out, and take it out of every group that listed it | 409 · 404 the id names no shape |
-| `GET /map/{slug}/sketch/props` | `{props[], styles{}}` — every placement the map carries and the recipes they name, typed as `PlacedProp` so the seven kinds, their knobs and their styles are in the published schema. The recipes ride with the placements because a placement naming a key nobody can resolve is not readable on its own | 400 `unreadable dressing` `DR-DOC` · 404 |
+| `GET /map/{slug}/sketch/props` | `{props[], styles{}}` — every placement the map carries and the recipes they name, typed as `PlacedProp` so the nine kinds, their knobs and their styles are in the published schema. The recipes ride with the placements because a placement naming a key nobody can resolve is not readable on its own | 400 `unreadable dressing` `DR-DOC` · 404 |
 | `POST /map/{slug}/sketch/props` | `{id}` — place one prop, without sending the board it stands on. A body stating a free id keeps it; one stating none, or one already taken, is minted `{kind}-{n}`. The placement goes on the end, since the pass runs in placement order and an addition has not been placed before anything. Its `style` is read the way the stored document's are: a key names the recipe the map's registry holds under it, and a recipe stated inline — a house's shell as an object, a tree's or a boulder's fields spread on the placement — is lifted into the registry under a key read off it | 400 `malformed prop` `RQ1` (the message names every kind) · **400 `malformed prop` `DR-DOC` a `style` key the registry holds no recipe under** · 400 `invalid style or theme` `HS*`/`PT*` · 409 stale `If-Match` · 404 |
 | `PATCH /map/{slug}/sketch/props/{propId}` | `{id}` — replace one placement, keeping its position in the pass's order and the id it is addressed by. Editing a prop must not move it past what the pass places after it | 400 as above · 409 · **404 the id names no placement** |
 | `DELETE /map/{slug}/sketch/props/{propId}` | `{id}` — take one placement off the board. The recipe it named stays in the registry, since a key is shared by every placement wearing it | 409 · **404 the id names no placement** |

@@ -122,13 +122,25 @@ public static class WorldBuilder
     /// <summary>The world a layout and an intent build. The layout is read with the intent's rooms drawn in
     /// (<see cref="RoomShapes.Project"/>), whichever road it came by; its ground is laid
     /// (<see cref="BuildGround.OfSketch"/>) and built on (<see cref="BuildOn"/>), to the end or to the stage
-    /// <paramref name="stopAfter"/> names (<see cref="BuildOptions.StopAfter"/>).</summary>
-    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null)
+    /// <paramref name="stopAfter"/> names (<see cref="BuildOptions.StopAfter"/>). <paramref name="placesJson"/> is
+    /// the map's places document, which a paint rule held to a place reads.</summary>
+    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null,
+                                   string? placesJson = null)
     {
         layoutJson = RoomShapes.Project(layoutJson, intent);
         intent = PgmStudio.Pgm.Sketch.WoolDoors.Settled(WithStampIds(intent), layoutJson);
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
-                       BuildOptions.OfSketch(layoutJson) with { StopAfter = stopAfter });
+                       BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
+    }
+
+    /// <summary>The layer whose surface is the ground's at a column, or the ground layer where none states it.</summary>
+    private static string GroundLayer(IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
+                                      IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
+    {
+        if (ground.TryGetValue((x, z), out var top))
+            foreach (var (layer, tops) in surfaceByLayer)
+                if (tops.TryGetValue((x, z), out var at) && at == top) return layer;
+        return SketchLayer.GroundId;
     }
 
     /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,
@@ -454,7 +466,7 @@ public static class WorldBuilder
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
         // through a column a stamp above claimed.
         var carveGround = terrain.Ground;
-        if (StageBegins("carves")) return Stopped();
+        if (StageBegins(StagedWorld.Carves)) return Stopped();
         CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
                          (x, z) => provenance.PassAt(x, z) is { } pass && pass != ProvenancePass.Ground,
@@ -558,6 +570,13 @@ public static class WorldBuilder
                 $"made thing '{key.Layer}' and {key.Built} share the courses of {seen.Cells} "
                 + $"column{(seen.Cells == 1 ? "" : "s")}, first at ({seen.X}, {seen.Z})",
                 Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Layer, key.Unit] : [key.Layer]));
+
+        // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
+        // (TP30): only a column still claimed as ground takes it, at the terrain's own surface.
+        if (StageBegins("snow")) return Stopped();
+        SnowCover.Lay(world, groundTop,
+                      (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, groundTop, x, z), x, z).Theme.Snow,
+                      (x, z) => provenance.PassAt(x, z) == ProvenancePass.Ground);
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
@@ -796,11 +815,10 @@ public static class WorldBuilder
             // and the goal did not choose it, so on a goal near a lip it overhangs ground that is not the
             // goal's, and a plate reading that square takes its tallest column: one read per objective, used
             // by both, is what stops the two from disagreeing about which ground this goal stands on.
-            var (platformMinX, platformMinZ, platformMaxX, platformMaxZ) =
-                ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize);
-            StructureStamper.StampPlatform(world, box.MinY - b.Float, platformMinX, platformMinZ, platformMaxX, platformMaxZ);
-            StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), platformMinX, platformMinZ, platformMaxX, platformMaxZ);
-            provenance.ClaimRect(platformMinX, platformMinZ, platformMaxX, platformMaxZ, ProvenancePass.Structure, owner);
+            var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
+            StructureStamper.StampPlatform(world, plate);
+            StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ);
+            provenance.ClaimRect(plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ, ProvenancePass.Structure, owner);
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))

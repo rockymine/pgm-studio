@@ -708,3 +708,12 @@ test("a marker's reach is its recipe's, so the hit test follows what stands ther
   assert.equal(propReach(small, doc.styles), Math.max(3, 12 * 0.35));
   assert.equal(propReach(tall, doc.styles), 40 * 0.35);
 });
+
+test("a schematic is a marker whose reach is its body's widest offset", () => {
+  const styles = { cart: { kind: "schematic", body: [[0, 0, 0, 5, 0], [-6, 0, 2, 5, 0], [1, 3, 4, 85, 0]] } };
+  const placed = { kind: "schematic", id: "s", x: 4, z: 4, seed: 0, style: "cart" };
+
+  assert.ok(isMarker(placed));
+  assert.equal(propReach(placed, styles), 6);
+  assert.equal(propReach({ ...placed, style: "" }, styles), 2);
+});

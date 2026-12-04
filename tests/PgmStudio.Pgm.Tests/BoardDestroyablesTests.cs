@@ -88,15 +88,6 @@ public sealed class BoardDestroyablesTests
     }
 
     [Test]
-    public async Task An_unknown_style_is_an_error_not_a_silent_default()
-    {
-        var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""",
-            """{ "piece": "bar-w", "at": [5, 5], "style": "pyramid" }""");
-        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-        await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("pyramid"))).IsTrue();
-    }
-
-    [Test]
     public async Task A_marker_outside_its_piece_is_an_error()
     {
         var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", """{ "piece": "bar-w", "at": [45, 45] }""");
@@ -167,31 +158,13 @@ public sealed class BoardDestroyablesTests
     [Test]
     [Arguments("rot_90", 4)]
     [Arguments("none", 1)]
-    public async Task A_destroyable_needs_a_two_team_symmetry(string mode, int order)
+    public async Task A_destroyable_compiles_to_nothing_without_a_two_team_symmetry(string mode, int order)
     {
-        // OB14 — at four teams PGM treats every goal as shared, and what that plays like is undecided; at
-        // one team there is nobody to break it. The editor hides the tool, but a hand-written plan can ask.
+        // At four teams PGM treats every goal as shared, and at one there is nobody to break it, so the board
+        // compiles to no destroyable rather than to `order` shared goals.
         var json = Json.Replace("\"symmetry\": \"rot_180\"", $"\"symmetry\": \"{mode}\"");
-        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-        await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains(", not 2"))).IsTrue();
         await Assert.That(Geom.Symmetry.Order(mode)).IsEqualTo(order);
-
-        // And it compiles to nothing rather than to `order` shared goals. The structure preview compiles
-        // plans mid-edit without validating, so a fanned result here would draw the very design the error
-        // forbids — switching an authored plan to rot_90 would silently show four destroyables.
         await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Destroyables).IsNull();
-    }
-
-    [Test]
-    public async Task The_two_team_symmetries_are_accepted()
-    {
-        foreach (var mode in new[] { "rot_180", "mirror_x", "mirror_z" })
-        {
-            var json = Json.Replace("\"symmetry\": \"rot_180\"", $"\"symmetry\": \"{mode}\"");
-            var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-            await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("two-team")))
-                .IsFalse().Because($"{mode} is a two-team symmetry");
-        }
     }
 
     [Test]

@@ -121,14 +121,15 @@ public sealed record BuildOptions(
     BiomeField? Biome,
     string? StopAfter = null)
 {
-    /// <summary>Everything a sketch layout states for the stages after its ground.</summary>
-    public static BuildOptions OfSketch(string layoutJson)
+    /// <summary>Everything a sketch layout states for the stages after its ground, with the map's places a paint
+    /// rule may be held to.</summary>
+    public static BuildOptions OfSketch(string layoutJson, string? placesJson = null)
     {
         var stated = SketchLayout.Stated(layoutJson);
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
             DressingScope.SymmetryOf(layoutJson),
-            TerrainThemeScope.ThemeAt(layoutJson),
+            TerrainThemeScope.ThemeAt(layoutJson, placesJson),
             SketchRasterizer.CarvesOf(stated),
             DressingScope.PropsOf(layoutJson),
             SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),

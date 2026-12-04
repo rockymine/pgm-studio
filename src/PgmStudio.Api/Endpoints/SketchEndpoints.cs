@@ -200,7 +200,8 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
         Complaints.Add(HttpContext, SketchLayoutCheck.Check(layoutJson).AsComplaints());
 
         TerrainPreview.SketchPaint painted;
-        try { painted = TerrainPreview.SketchPaintCells(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct)); }
+        try { painted = TerrainPreview.SketchPaintCells(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+                                                        await artifacts.LoadPlacesAsync(map.Id, ct)); }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
                                           or OverflowException or KeyNotFoundException)
@@ -262,7 +263,8 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         SketchPreview preview;
         try
         {
-            var built = BuiltWorlds.Of(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct));
+            var built = BuiltWorlds.Of(layoutJson, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+                                       placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             preview = SketchPreviews.Of(built, layout);
             Complaints.Add(HttpContext, preview.Layout.AsComplaints());
             Complaints.Add(HttpContext, built.Declines);
@@ -370,7 +372,8 @@ internal static class DressedBoard
         try
         {
             built = BuiltWorlds.Of(layoutJson,
-                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct));
+                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct),
+                placesJson: await artifacts.LoadPlacesAsync(mapId, ct));
         }
         catch (DressingParseException fault)
         { await Refusals.WriteAsync(http, 422, "dressing document invalid", [fault.Finding], ct); return null; }

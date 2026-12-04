@@ -23,24 +23,31 @@ and every game piece lives once, in this repository's C#; `pgm-studio-mapgen`'s 
 copies of them; the stepwise lofted ground moves in as a second ground source; the faults the author walked on
 seven pgmvox maps become rules, raised as complaints first. The design and the author's decisions are
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/ARCHITECTURE.html`. The programme's order is the point, so the
-board exceeds its cap on the author's call and takes nothing new until a step drains; **no maps are made until
-step 5 lands**. The bugs below wait behind it.
+board exceeds its cap on the author's call and takes nothing new until a step drains; **no map is made with its
+ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behind it.
 
 ## Step 4. The walked faults as rules, raised as complaints
-- [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
-  floating ground; `ST12`: defence walls only on open-air approaches; `ST13`: an underground section is enclosed
-  in bedrock; `ST14`: 1-2 blocks of other cover over that bedrock. `docs/world-export/structures.md`.
-- [ ] **WE187 — Every build runs its objective rules.** A minted `ST6` (a monument has its platform) on every
-  build, `EX9` a spawn per team, a minted `SP3` that the spawn sees its objective's approach; `OB34` is already
-  asked of every authored export at the `Xml` station. `docs/world-export/structures.md`.
-- [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
-  `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `PT6` snow, `HS23`-`HS25`, `WX18`, from
-  ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
+- [~] **WE186 — An underground section is boxed in bedrock.** `ST13`: a section's walls and roof are bedrock, open
+  only at its named openings; `ST14`: 1 to 2 blocks of other material over that bedrock. Two `World` checks in
+  `WorldChecks`, once `BuiltWorld` carries each section's box and named openings (`WE205`); a built world alone
+  cannot tell a hollow under the ground from the air under an overhang. `docs/world-export/structures.md` §10.
+- [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
+  check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
+  `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
+  complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
+  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
+- [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits waits for a
+  record of what each carve opened, the carves stage filing one span set for all of them. `LN7` void beside a wool
+  lane waits for a lane the build knows (`WE195` on). `WL22` entrances too close waits for the author's distance.
+  `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
+  every house. `docs/world-export/decoration.md`.
 
 ## Step 5. The stepwise ground in C#
-**No hybrid map is planned or generated until the author has looked at a stepwise build stage by stage.** The
-entries are in build order, each accepted against the pgmvox board it names and deleting the Python it replaces;
-the first whole map is `WE203`.
+**The author walks a stepwise build stage by stage first, and the board that serves that is built.**
+`map-hybrid-r5` stands on branch `claude/hybrid-map` of `pgm-studio-mapgen`: its ground steps come from pgmvox
+through `StepwiseGround.Read`, and its game pieces and its row of stages from this repository. The entries are in
+build order, each accepted against the pgmvox board it names and deleting the Python it replaces; the first whole
+map with its ground in C# is `WE203`.
 
 - [ ] **WE195 — The stepwise ground's frame, and the road as its first step.** A new `PgmStudio.Pgm/Stepwise/`:
   `StepwiseBoard` (symmetry, centre, the drawn part as a `CellRect`, the places), `GroundVolume` (one owner per
@@ -133,20 +140,6 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
 
 ## Step 6. The finish in C#
 - [ ] **WE191 — The Arceon boulder**, laid at the slope's angle up to 45°. `docs/world-export/decoration.md`.
-- [ ] **WE192 — Snow on ground only**, smoothed, never stacked on trees. `docs/world-export/terrain-painting.md`.
-- [ ] **WE193 — Paint by place, and patches under 12 columns dropped.** `docs/world-export/terrain-painting.md`.
-  The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
-  (`WE180`) wait in `BACKLOG.md` and are pulled up with this step.
 
-## Bugs: what the studio does wrong now
-**The author put the bugs first**: each entry is the product doing something wrong today, on a page a person
-uses or in what a build writes. They are worked before the fixes and the user experience that wait in
-`BACKLOG.md`.
-
-- [ ] **WE134 — A map's own dressing registry still takes a hand-written `copied` body.** The tree library
-  refuses a `copied` save carrying no cut (`DR-COPY`), but a map's `dressing.styles` takes
-  `{"kind":"tree","form":"copied","body":…}` as written and nothing asks where the body came from.
-  **The author's ruling:** "hand-built props are not wanted" is the library's rule only. A map builds whatever
-  prop it needs, and a hand-built one is marked as such: it is a **schematic** (`docs/pgmvox-port.md`, D17), so
-  an inline body that names no library tree is stored and served as a schematic rather than as a `copied` tree.
-  `docs/world-export/decoration.md`.
+The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
+(`WE180`) wait in `BACKLOG.md` and are pulled up with this step.

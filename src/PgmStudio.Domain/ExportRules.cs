@@ -51,4 +51,9 @@ public static class ExportRules
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
     [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio)]
     public const string RegionsReadBack = "EX8";
+
+    /// <summary>A team the map declares has no spawn.</summary>
+    /// <remarks>Add a spawn for the team to the <c>spawns</c> of the game settings.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn)]
+    public const string TeamWithoutSpawn = "EX9";
 }

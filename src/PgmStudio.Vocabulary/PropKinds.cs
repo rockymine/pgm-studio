@@ -36,6 +36,10 @@ public static class PropKinds
     /// <summary>One cumulus cloud in glass, floating at the height its author states.</summary>
     public const string Cloud = "cloud";
 
-    /// <summary>The eight.</summary>
-    public static readonly string[] All = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud];
+    /// <summary>One hand-built body, stamped from the blocks a map states as it is: whatever an author or an
+    /// agent built by hand that no library recipe grows.</summary>
+    public const string Schematic = "schematic";
+
+    /// <summary>The nine.</summary>
+    public static readonly string[] All = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Schematic];
 }

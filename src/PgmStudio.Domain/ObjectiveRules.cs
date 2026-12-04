@@ -4,13 +4,31 @@ namespace PgmStudio.Domain;
 /// <summary>
 /// The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in <c>docs/pgm/destroyables-and-cores.md</c>.
 ///
-/// <para>These are the <b>objective's own</b> rules rather than the plan's, which is why they live here and
-/// not beside the validator that happens to ask them: the same rule is asked at the compile gate against a
-/// plan's pieces and at the export gate against the ground the rasterizer produced, and a rule that changed
-/// its name between the two would be two rules. Stable forever, and kept apart from any task-tracking id.</para>
+/// <para>These are the <b>objective's own</b> rules rather than the board's, which is why they live here and
+/// not beside a check that happens to ask them: the same rule is asked of the intent, of a board's pieces at
+/// the composer's gate and of the ground the rasterizer produced at the export gate, and a rule that changed
+/// its name between them would be two rules. Stable forever, and kept apart from any task-tracking id.</para>
 /// </summary>
 public static class ObjectiveRules
 {
+    /// <summary>A map has no objective.</summary>
+    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c> or a capture
+    /// point to <c>controlPoints</c> of the game settings.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string NoObjective = "PL3";
+
+    /// <summary>A monument's form is not one of the six monument forms.</summary>
+    /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
+    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>column-plus</c>.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
+    public const string UnknownStyle = "PL10";
+
+    /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
+    /// <remarks>Either change the <c>color</c> of the wool in <c>wools</c> to one of the sixteen dye names, or set
+    /// the <c>color</c> of the wool to <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
+    public const string UnknownColor = "PL14";
+
     /// <summary>The lava footprint or the lava height of a core is not between 2 and 5 blocks.</summary>
     /// <remarks>Set the <c>lava</c> and the <c>lavaHeight</c> of the core in <c>placements.cores</c> to between 2
     /// and 5 blocks.</remarks>

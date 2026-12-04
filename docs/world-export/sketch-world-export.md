@@ -44,7 +44,7 @@ iron cubes); the **gameplay** a match is played with, into the structures standi
 wool pad, chests and entrance line, the team's spawn pad and its monuments — the defence chests and entrance
 lines, the build-region outline, the goals, the capture points, the flags and the sky markers); the **paint**;
 the **carves**; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
-paths, the houses the dressing places); the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
+paths, the houses the dressing places); the **snow** a theme states (`terrain-painting.md` §3.1c); the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
 sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own: `BuildGround.OfSteps` is the
@@ -56,7 +56,7 @@ column last, and which stamp), `WorldProvenance.Steps` lists every step in build
 the lowest and the highest course it wrote. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any modifier, then `modifier <id>` for each
 modifier that ran, with the courses its own run raised or cut. Then come `ground`, the laid result, and the
-stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `score boxes`,
+stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`,
 `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
 read back with them.
@@ -192,6 +192,12 @@ the ground it stands on is mined out from under it. One course is the whole of t
 reads as a wall grown out of the floor rather than as a plate under it — and the span is fixed rather than
 matched to the structure, because what it stops is a shaft rather than the goal.
 
+**Every build reads the plate back** (`ST6`, a complaint). The `World` station's
+`WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `StructureStamper.Platform`
+for the square the stamper laid, and names every column of it with no bedrock at the plate's course, with the
+first one's coordinates. A carve that cut the plate after it was laid is heard there, and so is a goal
+whose ground is too shallow to bury a plate under, since the stamper lays none.
+
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
 bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `float`/`leak`
 pair asks for is bounded by the terrain the board has, not by a slab the stamper put there. The chest below
@@ -295,24 +301,25 @@ world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` 
 
 ## 4a. Credits in `map.xml`
 
-**A map the studio builds credits the builders of its trees, beside the people it states, and nobody else.**
+**A map the studio builds credits the builders of its trees and schematics, beside the people it states, and nobody else.**
 `map.xml`'s `<authors>` and `<contributors>` are the map's own people, stated in Configure's Identity phase
 (`docs/tools/configure.md`). The studio is a tool the author uses and is not one of them, so it never names
-itself in the document. The one contributor the export adds after the stated people is **the builder of every
-copied tree that stands in the world** (`TreeBuilderCredits`), read off the map on its way out and never
-stored.
+itself in the document. The contributors the export adds after the stated people are **the builder of every
+copied tree and every schematic that stands in the world** (`BuilderCredits`), read off the map on its way out
+and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
 tree on the same map is not theirs. A copied tree cut from a world whose builder was named carries the name as
 `builder` (`decoration.md` §6), and the dressing pass reports the builders of the trees that landed. A tree
-declined everywhere credits nobody, since it is not in the map. A corpus map is left as its authors credited
-it.
+declined everywhere credits nobody, since it is not in the map. A schematic's builder is credited the same way
+as `Original builder of the schematics`, and a person who built both a tree and a schematic on one map is
+credited once, for the trees. A corpus map is left as its authors credited it.
 
 A person the map already credits, in either role and by name or account, is not credited a second time. A
 builder whose name an account answers is written by `uuid`, which `GET /map/{slug}/xml` and
 `GET /map/{slug}/export` look up before the build; one that answers nothing is written as a pseudonym. Both
 routes are open to anyone and a map's recipes may name anyone, so one export looks up at most four builders
-(`TreeBuilderCredits.MaxResolved`) and the rest are credited by name. With the showcase's trees on a board, the
+(`BuilderCredits.MaxResolved`) and the rest are credited by name. With the showcase's trees on a board, the
 block reads:
 
 ```xml

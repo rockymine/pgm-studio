@@ -42,7 +42,7 @@ public sealed class SketchPaintRuleJson
     [JsonPropertyName("noise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PaintNoiseJson? Noise { get; set; }
 
-    /// <summary>Only near one modifier: the ground within a width of its mask.</summary>
+    /// <summary>Only near one modifier or one place: the ground within a width of its shape.</summary>
     [JsonPropertyName("near"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PaintNearJson? Near { get; set; }
 }
@@ -60,13 +60,20 @@ public sealed class PaintNoiseJson
     [JsonPropertyName("seed")] public int Seed { get; set; } = 1;
 }
 
-/// <summary>The ground near one modifier: within <see cref="Width"/> blocks of its mask, a line's band or an
-/// outline's rim, on every image the symmetry fans it to.</summary>
+/// <summary>The ground near one holder — a modifier of the layout or a place of the map's places — within
+/// <see cref="Width"/> blocks of its shape, on every image the symmetry fans it to. A rule names exactly one.</summary>
 public sealed class PaintNearJson
 {
-    /// <summary>The id of the modifier the rule lays beside.</summary>
-    [JsonPropertyName("modifier")] public string Modifier { get; set; } = "";
+    /// <summary>The id of the modifier the rule lays beside: within the width of its mask, a line's band or an
+    /// outline's rim.</summary>
+    [JsonPropertyName("modifier"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Modifier { get; set; }
 
-    /// <summary>How far past the mask's edge the rule reaches, in blocks; the inside is near too.</summary>
+    /// <summary>The id of the place the rule lays beside: inside a ring or a box and within the width past its
+    /// edge, or within the width of a line or a point.</summary>
+    [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Place { get; set; }
+
+    /// <summary>How far past the holder's edge the rule reaches, in blocks; the inside is near too.</summary>
     [JsonPropertyName("width")] public double Width { get; set; } = 3;
 }

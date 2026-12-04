@@ -99,6 +99,7 @@ public partial class SketchDressingList
             PropKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
             PropKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
             PropKinds.Cloud => new Row(id, $"{Capital(Field(prop, "form", "heap"))} cloud · y{Whole(Number(prop, "y", 0))}", Cell(prop), "Position"),
+            PropKinds.Schematic => new Row(id, SchematicLabel(prop, recipe), Cell(prop), "Position"),
             _ => new Row(id, Capital(kind), "", ""),
         };
     }
@@ -120,6 +121,13 @@ public partial class SketchDressingList
             return BodyHeight(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
         }
         return $"{Capital(Field(recipe, TreeFields.Species, PropFields.OakSpecies))} · {Whole(Number(recipe, TreeFields.Height, 12))}";
+    }
+
+    /// <summary>A schematic by the key it is stated under and the courses it stands.</summary>
+    private static string SchematicLabel(JsonElement prop, JsonElement recipe)
+    {
+        var name = Words(Field(prop, PropFields.Style, PropKinds.Schematic));
+        return recipe.ValueKind == JsonValueKind.Object && BodyHeight(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
     }
 
     private static string BoulderLabel(JsonElement recipe)

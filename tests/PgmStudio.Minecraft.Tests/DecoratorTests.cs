@@ -370,6 +370,32 @@ public sealed class DecoratorTests
         }
     }
 
+    /// <summary>A schematic is stamped block for block, turned with its image, on any ground — stone asks no
+    /// rooting of it — and its builder is reported for the schematics, never for the trees.</summary>
+    [Test]
+    public async Task A_schematic_stands_block_for_block_on_any_ground_and_credits_its_builder()
+    {
+        var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
+        var cart = new SchematicStyle
+        {
+            Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast], [0, 1, 0, Blocks.Leaves, 8]],
+            Builder = "rockymine",
+        };
+        var placed = Decorator.Decorate(world, Context(top,
+            [new SchematicProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
+            symmetry: "rot_90", centerX: 30, centerZ: 30));
+
+        await Assert.That(placed.Schematics).IsEqualTo(4);
+        await Assert.That(placed.Trees).IsEqualTo(0);
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((5, 0));
+        await Assert.That(world.GetBlock(21, 9, 20)).IsEqualTo((164, Blocks.StairEast));
+        await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
+        await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
+        await Assert.That(placed.TreeBuilders).IsEmpty();
+        await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == PropKinds.Schematic)).IsEqualTo(4);
+    }
+
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
     /// never for a tree declined everywhere, which is not in the map to be credited for.</summary>
     [Test]
@@ -537,25 +563,45 @@ public sealed class DecoratorTests
         await Assert.That(report.Trees).IsEqualTo(1);                     // and it is not declined
     }
 
-    /// <summary>The other half of the same rule: a rock flattened along a wall is still a rock. It loses far
-    /// more of itself than the tree above does and says nothing, because a solid mass truncated at a face
-    /// severs nothing — every block that lands is still joined to the ground.</summary>
+    /// <summary><b>A boulder is placed whole.</b> Its stamp states every block it covers, so a rock flattened
+    /// along a wall carries the blocks the wall kept as missing, and the clip's allowance a tree is held to says
+    /// nothing about it: what a whole prop lacks is the World check's to name.</summary>
     [Test]
-    public async Task A_boulder_flattened_against_a_wall_says_nothing()
+    public async Task A_boulder_flattened_against_a_wall_states_the_blocks_the_wall_kept()
     {
         var (bare, bareTop) = Wall(gap: 40);
-        Decorator.Decorate(bare, Context(bareTop, [Erratic()]));
-        var whole = Rock(bare);
-
+        var open = Decorator.Decorate(bare, Context(bareTop, [Erratic()]));
         var (world, top) = Wall(gap: 2);
         var report = Decorator.Decorate(world, Context(top, [Erratic()]));
 
-        await Assert.That(Rock(world)).IsLessThan(whole * 4 / 5);         // the wall really did cut it
+        var stamp = report.WholeStamps.Single();
+        await Assert.That(stamp.Owner).IsEqualTo(new StampId(PropKinds.Boulder, "rock", 0));
+        await Assert.That(open.WholeStamps.Single().Missing(bare)).IsEmpty();
+        await Assert.That(stamp.Missing(world).Count()).IsGreaterThan(0);
+        await Assert.That(stamp.Missing(world).All(block => world.GetBlock(block.X, block.Y, block.Z).Id == Blocks.IronBlock))
+            .IsTrue();
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsFalse();
 
         static BoulderProp Erratic() => new() { Id = "rock", X = 0, Z = 0, Seed = 7,
-            Style = new BoulderStyle { Size = 7, Mossy = false } };
-        static int Rock(VoxelWorld world) => Cells(world).Count(block => block.Id == Blocks.Stone && block.Y >= 8);
+            Style = new BoulderStyle { Size = 7, Mossy = false, Rock = new SolidMaterial(Blocks.Cobblestone) } };
+    }
+
+    /// <summary>A building's stamp is every block it set, and a block taken from it afterwards is missing.</summary>
+    [Test]
+    public async Task A_house_states_the_blocks_it_stamped_and_a_block_taken_later_is_missing()
+    {
+        var (world, top) = Plateau();
+        var report = Decorator.Decorate(world, Context(top,
+            [new HouseProp { Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])], Style = new HouseStyle() }]));
+
+        var stamp = report.WholeStamps.Single();
+        await Assert.That(stamp.Owner).IsEqualTo(new StampId(PropKinds.House, "h", 0));
+        await Assert.That(stamp.Blocks.Count).IsGreaterThan(100);
+        await Assert.That(stamp.Missing(world)).IsEmpty();
+
+        var wall = stamp.Blocks.First(block => block.Y > 8);
+        world.SetBlock(wall.X, wall.Y, wall.Z, Blocks.Air);
+        await Assert.That(stamp.Missing(world).Single()).IsEqualTo(wall);
     }
 
     /// <summary>And a small tree at the same clearance the big one is named at. A crown two or three blocks
@@ -2716,8 +2762,10 @@ public sealed class DecoratorTests
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
-        await Assert.That(one with { Claimed = null, Outlined = null, Routed = null })
-            .IsEqualTo(two with { Claimed = null, Outlined = null, Routed = null });
+        await Assert.That(one with { Claimed = null, Outlined = null, Routed = null, Stamped = null })
+            .IsEqualTo(two with { Claimed = null, Outlined = null, Routed = null, Stamped = null });
+        await Assert.That(one.WholeStamps.SelectMany(stamp => stamp.Blocks))
+            .IsEquivalentTo(two.WholeStamps.SelectMany(stamp => stamp.Blocks), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
         await Assert.That(one.Laid.SelectMany(route => route.Paved))
@@ -3117,8 +3165,8 @@ public sealed class PropRecipeTests
         // collide: the second is numbered rather than quietly becoming the first.
         var doc = DressingJson.Deserialize("""
             {"props":[
-              {"kind":"tree","id":"a","x":0,"z":0,"form":"copied","body":[[0,0,0,17,0],[0,1,0,18,0]]},
-              {"kind":"tree","id":"b","x":9,"z":0,"form":"copied","body":[[0,0,0,17,1],[0,1,0,18,1]]}]}
+              {"kind":"tree","id":"a","x":0,"z":0,"form":"copied","body":[[0,0,0,17,0],[0,1,0,18,0]],"cut":{"world":"w","x":0,"y":1,"z":0}},
+              {"kind":"tree","id":"b","x":9,"z":0,"form":"copied","body":[[0,0,0,17,1],[0,1,0,18,1]],"cut":{"world":"w","x":9,"y":1,"z":0}}]}
             """);
         await Assert.That(doc.Styles.Count).IsEqualTo(2);
         await Assert.That(doc.Props.OfType<TreeProp>().Select(tree => tree.Style.BodyCells.First().Data))

@@ -18,7 +18,11 @@ public sealed class SmoothedGround
     /// <summary>The mean surface top of the footprint cells within <paramref name="reach"/> cells of
     /// <c>(x, z)</c> in both directions, rounded to a whole course — or null where the window holds no ground
     /// at all.</summary>
-    public int? Height(int x, int z, int reach) => table.Value.Mean(x, z, Math.Max(0, reach));
+    public int? Height(int x, int z, int reach) =>
+        Level(x, z, reach) is { } level ? (int)Math.Round(level, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary><see cref="Height"/> before it is rounded: the mean surface top in blocks.</summary>
+    public double? Level(int x, int z, int reach) => table.Value.Mean(x, z, Math.Max(0, reach));
 
     /// <summary>Running totals of the surface tops and of the footprint cells, one row and one column wider than
     /// the footprint's bounding box so a window's sum is four lookups however large it is.</summary>
@@ -47,7 +51,7 @@ public sealed class SmoothedGround
             return new Table(minX, minZ, width, depth, tops, cells);
         }
 
-        public int? Mean(int x, int z, int reach)
+        public double? Mean(int x, int z, int reach)
         {
             int stride = depth + 1;
             int i0 = Math.Clamp(x - minX - reach, 0, width), i1 = Math.Clamp(x - minX + reach + 1, 0, width);
@@ -56,7 +60,7 @@ public sealed class SmoothedGround
             var count = cells[i1 * stride + j1] - cells[i0 * stride + j1] - cells[i1 * stride + j0] + cells[i0 * stride + j0];
             if (count == 0) return null;
             var total = tops[i1 * stride + j1] - tops[i0 * stride + j1] - tops[i1 * stride + j0] + tops[i0 * stride + j0];
-            return (int)Math.Round((double)total / count, MidpointRounding.AwayFromZero);
+            return (double)total / count;
         }
     }
 }

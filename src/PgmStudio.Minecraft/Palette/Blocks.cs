@@ -16,6 +16,9 @@ public static class Blocks
     public const int Water = 8;              // flowing; a filled channel bed is stationary water
     public const int StationaryWater = 9;
     public const int Cobweb = 30;
+    /// <summary>Block 36, the moving piston. PGM takes every one out on load and remembers those at y 0, so one
+    /// there marks its column as ground without showing.</summary>
+    public const int PistonMoving = 36;
     public const int Sand = 12;
     public const int Gravel = 13;
     public const int Mycelium = 110;
@@ -91,4 +94,8 @@ public static class Blocks
     public const int Leaves = 18;
     public const int Leaves2 = 161;
     public const int Log2 = 162;
+
+    /// <summary>Snow: the layer, one to eight eighths of a block high (data 0–7), and the whole block.</summary>
+    public const int SnowLayer = 78;
+    public const int SnowBlock = 80;
 }

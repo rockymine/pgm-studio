@@ -10,20 +10,12 @@ namespace PgmStudio.Pgm.Boards;
 
 /// <summary>
 /// The board rule ids a finding cites — the structural ones the board validator owns itself. Rules it merely
-/// <em>enforces</em> for another document keep that document's own id instead: a core, a two-team goal and a
-/// goal footprint cite <see cref="ObjectiveRules"/>, a room frame cites <see cref="RoomFrameRules"/>, and the
+/// <em>enforces</em> for another document keep that document's own id instead: a goal footprint cites
+/// <see cref="ObjectiveRules"/>, a room frame cites <see cref="RoomFrameRules"/>, and the
 /// lint table cites <see cref="LayoutRules"/>. Stable names, kept apart from any task-tracking id.
 /// </summary>
 public static class BoardRules
 {
-
-
-    /// <summary>A map has no objective.</summary>
-    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c> or a capture
-    /// point to <c>controlPoints</c> of the game settings.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
-    public const string NoObjective = "PL3";
-
     /// <summary>A piece overlaps another piece that stands at a different surface.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until they no longer overlap,
     /// or set the <c>surface</c> of the two pieces to the same value.</remarks>
@@ -55,18 +47,6 @@ public static class BoardRules
     /// region to <c>build.areas</c> or <c>zones</c> that touches both.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolUnreachable = "PL9";
-
-    /// <summary>A monument's form is not one of the six monument forms.</summary>
-    /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
-    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>column-plus</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
-    public const string UnknownStyle = "PL10";
-
-    /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
-    /// <remarks>Either change the <c>color</c> of the wool in <c>wools</c> to one of the sixteen dye names, or set
-    /// the <c>color</c> of the wool to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective)]
-    public const string UnknownColor = "PL14";
 
     /// <summary>A wall names a pair of pieces that has no shared edge.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until the pair has a shared
@@ -107,13 +87,12 @@ public static class BoardRules
 }
 
 /// <summary>
-/// The plan validator: structural <b>errors</b> that block a compile (unreachable wool, a wool path only
-/// through a spawn piece, a placement outside its piece, different-surface piece overlaps) and non-blocking
-/// <b>lint</b> that cites a provisional layout rule by id — including corner contacts (PC-C), which never form a
-/// land interface but are author judgment, not blockers. (Narrow seams are legal connecting geometry, so there
-/// is no per-seam width lint — corridor quality of the assembled footprint is a later concern.) Pure — a plan
-/// validates the same on the server and in the editor. Lint rules are a small extensible table (see
-/// <see cref="LintRules"/>).
+/// The board validator, which the composer's gate asks of every candidate: structural <b>errors</b> that refuse
+/// a board (unreachable wool, a wool path only through a spawn piece, a placement outside its piece,
+/// different-surface piece overlaps) and non-blocking <b>lint</b> that cites a provisional layout rule by id —
+/// including corner contacts (PC-C), which never form a land interface but are author judgment, not blockers.
+/// Narrow seams are legal connecting geometry, so there is no per-seam width lint. Lint rules are a small
+/// extensible table (see <see cref="LintRules"/>).
 /// </summary>
 public static class BoardValidator
 {
@@ -187,48 +166,6 @@ public static class BoardValidator
         foreach (var b in plan.Placements.Destroyables) CheckInside(d, "monument", b.Piece, b.At, findings, allowAbsolute: true);
         foreach (var c in plan.Placements.Cores) CheckInside(d, "core", c.Piece, c.At, findings, allowAbsolute: true);
 
-        // OB22 — how far a goal may float. Both defaults are floors — enough that a goal reads as a monument
-        // rather than as terrain — and a stated float had no ceiling at all, so one number put a goal wherever
-        // an author typed. Asked of the stated value, which is what a plan knows: the derived question, whether
-        // the structure's own box clears the map's build ceiling, needs terrain the plan has not solved yet and
-        // is answered at the build (OB23).
-        foreach (var b in plan.Placements.Destroyables)
-            if (b.Float is { } floated && floated > ObjectiveDefaults.MaxFloat)
-                Error(ObjectiveRules.FloatCap,
-                    $"monument on piece '{b.Piece}' has a float of {floated} blocks, "
-                    + $"more than {ObjectiveDefaults.MaxFloat} blocks", b.Piece);
-        foreach (var c in plan.Placements.Cores)
-            if (c.Float is { } floated && floated > ObjectiveDefaults.MaxFloat)
-                Error(ObjectiveRules.FloatCap,
-                    $"core on piece '{c.Piece}' has a float of {floated} blocks, "
-                    + $"more than {ObjectiveDefaults.MaxFloat} blocks", c.Piece);
-
-        // DC2 — float and leak are one knob: together they say how far players must dig under the core
-        // (max(0, leak + 1 − float)). Authoring one alone silently pairs it with the other's default, which is
-        // a dig depth nobody chose — so ask for both or neither.
-        foreach (var c in plan.Placements.Cores)
-            if (c.Float is null != c.Leak is null)
-                Error(ObjectiveRules.PairedKnobs,
-                    $"core on piece '{c.Piece}' has a {(c.Float is null ? "leak" : "float")} "
-                    + $"and no {(c.Float is null ? "float" : "leak")}", c.Piece);
-
-        // A core is stated by its interior and chosen from a closed range, so a casing with no lava in it is
-        // not a thing that can be written down. What is left to check is the range itself: a number outside
-        // it is an authoring error to name rather than a value to quietly clamp.
-        foreach (var c in plan.Placements.Cores)
-        {
-            if (c.Lava is { } lava && (lava < ObjectiveDefaults.MinCoreLava || lava > ObjectiveDefaults.MaxCoreLava))
-                Error(ObjectiveRules.Casing,
-                    $"core on piece '{c.Piece}' has a lava footprint of {lava} blocks, not between "
-                    + $"{ObjectiveDefaults.MinCoreLava} and {ObjectiveDefaults.MaxCoreLava} blocks", c.Piece);
-            if (c.LavaHeight is { } height
-                && (height < ObjectiveDefaults.MinCoreLavaHeight || height > ObjectiveDefaults.MaxCoreLavaHeight))
-                Error(ObjectiveRules.Casing,
-                    $"core on piece '{c.Piece}' has a lava height of {height} blocks, not between "
-                    + $"{ObjectiveDefaults.MinCoreLavaHeight} and {ObjectiveDefaults.MaxCoreLavaHeight} blocks",
-                    c.Piece);
-        }
-
         // OB17 — where a goal may not stand. A destroyable and a core go almost anywhere; the exceptions are
         // the three places the map stops working, and all three are decided by the structure's FOOTPRINT
         // rather than by its marker, which is why a marker legally inside its piece can still be wrong.
@@ -253,40 +190,6 @@ public static class BoardValidator
             (x, z) => d.Pieces.Any(piece => x >= piece.Rect.MinX && x < piece.Rect.MaxX
                                          && z >= piece.Rect.MinZ && z < piece.Rect.MaxZ),
             [.. ObjectiveRooms(plan, d).Select(room => new GoalKeepOut(room.Kind, room.Piece, room.Frame))]));
-
-        // An unknown style names no structure, so the compiler would have to invent one — and silently
-        // stamping a pillar where the author asked for a cube is worse than saying the word is not a style.
-        foreach (var b in plan.Placements.Destroyables)
-            if (!string.IsNullOrEmpty(b.Style) && !DestroyableStyles.IsKnown(b.Style))
-                Error(BoardRules.UnknownStyle,
-                    $"monument on piece '{b.Piece}' names the form '{b.Style}', which is not one of "
-                    + string.Join(", ", DestroyableStyles.All),
-                    b.Piece);
-
-        // A colour PGM cannot resolve makes the wool unplaceable rather than mis-coloured, and the compiler
-        // has no honest fallback: the auto-assignment it would otherwise use is what an absent colour asks for,
-        // so silently substituting it would answer a different question from the one the plan asked.
-        foreach (var w in plan.Placements.Wools)
-            if (!string.IsNullOrEmpty(w.Color) && !WoolColors.IsColor(w.Color))
-                Error(BoardRules.UnknownColor,
-                    $"wool on piece '{w.Piece}' names the colour '{w.Color}', which is not one of "
-                    + string.Join(", ", WoolColors.All),
-                    w.Piece);
-
-        // OB14 — a destroyable is one team's to defend and every other team's to break, which only means
-        // something at two teams: PGM marks a goal shared exactly when the count is not 2, and what a shared
-        // DTM goal should play like is undecided. The editor hides the tool outside order 2, but a
-        // hand-written plan can still ask; compiling it would invent an answer to an open design question.
-        if (Symmetry.Order(plan.Globals.Symmetry) != 2)
-            foreach (var kind in new[]
-                     {
-                         plan.Placements.Destroyables.Count > 0 ? "monuments" : null,
-                         plan.Placements.Cores.Count > 0 ? "cores" : null,
-                     }.Where(k => k is not null))
-                Error(ObjectiveRules.TwoTeamOnly,
-                    $"the plan has {kind} and its `globals.symmetry` `{plan.Globals.Symmetry}` gives "
-                    + $"{Symmetry.Order(plan.Globals.Symmetry)} "
-                    + $"{(Symmetry.Order(plan.Globals.Symmetry) == 1 ? "team" : "teams")}, not 2");
 
         // a wall mark must land on a real shared land interface (else there is no lane seam to build across)
         var landPairs = new HashSet<(string, string)>();

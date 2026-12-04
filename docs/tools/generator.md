@@ -53,7 +53,7 @@ A composed board is named by five values and no geometry.
 | Field | Default | Is |
 |---|---|---|
 | `players` | 12 | The team size, clamped 6–47. The only size input, and its job is to name a **size band** — nano 6–13, micro 14–21, milli 22–31, centi 32 and up — which is what the land budget and every structural ladder read. Two counts in one band compose the **same board** from the same seed, differing only in the plan's name and `maxPlayers` (`Composer.Label`), so the library holds a board once per band and a card is labelled with the count asked for. A count above centi's range is clamped into it because centi is the top of the ladder. |
-| `teams` | 2 | 2 or 4 at the plan tier. The library holds two-team boards only and the feed answers 400 `RQ1` on any other count, naming the field — a board that is not the one asked for is worse than no board. |
+| `teams` | 2 | 2 or 4 at the type level. The library holds two-team boards only and the feed answers 400 `RQ1` on any other count, naming the field — a board that is not the one asked for is worse than no board. |
 | `symmetry` | `rot_180` | `rot_180` or `mirror_z`, the two the library holds. `mirror_x` and `rot_90` are legal `ComposeRequest` values but the feed answers 400. |
 | `cell` | 4 | Blocks per proxy cell — the plan grid's scale. The library holds the default cell only. |
 | `seed` | — | Any unsigned 64-bit integer. Drives every draw the composer makes; the library holds seeds from 0 up. |
@@ -118,8 +118,8 @@ hub, at the end of the back edge nearer the donut, because a donut draws a unit 
 
 **What a compose hands over is a sketch, not a plan.** The plan is the composer's own working document: the
 gate is asked of it, and then it is compiled once into what a map is made from (`ComposedSketch`) — a sketch
-layout and the intent it is played by. The compile is the plan import's (`BoardCompiler`) with one
-difference: abutting pieces fuse **by box** rather than by height. The hub's pieces are one shape, the front
+layout and the intent it is played by. The compile is `BoardCompiler`'s, told to fuse abutting pieces **by box**
+rather than by height. The hub's pieces are one shape, the front
 line's another, each wool approach and the spawn their own, each named for its box and its surface; a piece in no
 box — a mid stone — fuses with its own component as a plan's does. Every shape stays in the one mirrored group, so
 the Sketch tool moves the unit as a whole and a box is picked and reshaped alone.
@@ -196,7 +196,9 @@ normalises on load:
 unknown piece roles, box kinds and zone kinds fold to their canonical value, and every marker without an id
 is given one. A document written under an older vocabulary therefore loads cleanly rather than failing.
 
-Here is one carrying every element the format has.
+Here is one carrying every element the format has. The composer writes only part of it — pieces, the one
+`mid-band` zone, a spawn and its wools as markers, and walls — and the rest is what the seed boards and the
+stored plans state.
 
 ```
 {
@@ -590,12 +592,10 @@ example's destroyable onto the wool-room piece is refused as:
 
 Every gate in the studio answers in that shape, and the rule ids are catalogued in `docs/refusals.md`.
 
-**Structural errors** (`BoardValidator.Check`) refuse a candidate, each citing a `PL*` rule where the check is the board's own and the document's own id where it is not — `DC1`/`DC2` for a core, `OB14` for a two-team goal, `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
+**Structural errors** (`BoardValidator.Check`) refuse a candidate, each citing a `PL*` rule where the check is the board's own and the document's own id where it is not — `OB17` for a goal footprint, `WX*` for a room frame. `PL15` comes first and alone: a document naming a shape version this build does not read has every coordinate below it measured in the wrong unit, so nothing else is asked of it. The rest are: overlapping pieces at
 different surfaces; a placement referencing an unknown piece, a buffer, or a position outside its piece — a
 destroyable or a core with an empty `piece` is not this error, since an absolute goal names no piece to be
-unknown or outside of; a core with `float` set without `leak` or the reverse; a core lava footprint or height
-outside the range a core is chosen from; a destroyable style that names nothing; a wool colour that names no
-dye; destroyables or cores on a symmetry that is not order 2; a
+unknown or outside of; a
 wall on a pair that shares no land interface; a connected landmass mixing fanned and non-fanned pieces — the
 fan copies whole groups, so a `mirrors: false` piece must form its own group rather than touch mirrored
 land; a room-frame refusal on a role piece (too small to hold a room, a
@@ -871,7 +871,7 @@ right is to make a map of it and reshape it in the Sketch tool, where each box i
 **Two of the four symmetries and one of the two team counts are unreachable.** The feed composes `rot_180` and
 `mirror_z` at two teams. `mirror_x`, `rot_90` and every team count but two are legal at the type level and
 refused at the endpoint, so the four-team board the model describes cannot be produced through this tool at
-all — it is authored at the plan tier instead, which is where a four-team capture board is built.
+all — it is drawn in the Sketch tool instead, which is where a four-team capture board is built.
 
 **The composer reaches less of the shape vocabulary than the emitter builds**, and the gap is plumbing rather
 than geometry. `ShapeEmitter.Emit` takes five placement knobs — a second donut attachment, a moved attachment,

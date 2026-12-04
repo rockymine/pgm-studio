@@ -51,17 +51,19 @@ public static class MapExportLoader
         }
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
-        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners, zones);
+        var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
+        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners,
+                                         zones, places);
     }
 
-    /// <summary>The account behind each tree builder the layout names (<see cref="TreeBuilderCredits.Named"/>, which
+    /// <summary>The account behind each builder the layout names (<see cref="BuilderCredits.Named"/>, which
     /// bounds how many), where one answers. A dressing document that does not parse names nobody here; the
     /// composer refuses it by name.</summary>
     private static async Task<IReadOnlyDictionary<string, (string Uuid, string Name)>> AccountsAsync(
         string layoutJson, PlayerLookup players, CancellationToken ct)
     {
         IReadOnlyList<string> named;
-        try { named = TreeBuilderCredits.Named(layoutJson); }
+        try { named = BuilderCredits.Named(layoutJson); }
         catch (DressingParseException) { named = []; }
 
         var accounts = new Dictionary<string, (string Uuid, string Name)>(StringComparer.OrdinalIgnoreCase);

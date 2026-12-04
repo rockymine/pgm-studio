@@ -601,4 +601,40 @@ public sealed class TerrainThemeScopeTests
         await Assert.That((rules[1].Depth, rules[1].Cells is not null)).IsEqualTo((2, true));
         await Assert.That(rules[2].Noise).IsEqualTo(new PaintNoise(8, 0.6, 2));
     }
+
+    private const string HeldLayout = """
+        { "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+          "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [
+            { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "base_height": 4 } ],
+            "groups": [] } } ],
+          "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0, 0], [8, 0]], "width": 4 } ] } } ],
+          "paint": [ { "id": "yard", "material": { "kind": "solid", "id": 12 }, "near": { "place": "yard", "width": 0 } } ] }
+        """;
+
+    private const string HeldPlaces = """
+        {"places": [ {"id": "yard", "name": "Yard", "shape": "box", "points": [[2, 2], [6, 6]]} ]}
+        """;
+
+    /// <summary>A rule held to a place lays inside that place's area, and only there.</summary>
+    [Test]
+    public async Task A_rule_held_to_a_place_lays_inside_its_area()
+    {
+        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Pgm.Sketch.PlaceAreas.Of(HeldPlaces))![0].Cells!;
+
+        await Assert.That(cells.Contains((4, 4))).IsTrue();
+        await Assert.That(cells.Contains((2, 2))).IsTrue();
+        await Assert.That(cells.Contains((8, 8))).IsFalse();
+        await Assert.That(cells.Contains((-5, -5))).IsTrue().Because("the board's rot_180 symmetry carries the place round");
+    }
+
+    [Test]
+    public async Task A_rule_held_to_a_place_the_map_does_not_have_is_named()
+    {
+        var held = TerrainThemeScope.HeldToNothing(new MapDocuments(null, HeldLayout, null)).ToList();
+        await Assert.That(held.Single().Rule).IsEqualTo(TerrainThemeRules.HeldToNothing);
+        await Assert.That(held.Single().Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(TerrainThemeScope.HeldToNothing(new MapDocuments(null, HeldLayout, HeldPlaces))).IsEmpty();
+        await Assert.That(TerrainThemeScope.HeldToNothing(
+            new MapDocuments(null, HeldLayout.Replace("\"place\": \"yard\"", "\"modifier\": \"river\""), null))).IsEmpty();
+    }
 }

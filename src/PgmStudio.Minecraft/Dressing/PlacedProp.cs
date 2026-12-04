@@ -33,6 +33,7 @@ namespace PgmStudio.Minecraft.Dressing;
 [JsonDerivedType(typeof(HouseProp), PropKinds.House)]
 [JsonDerivedType(typeof(ChestProp), PropKinds.Chest)]
 [JsonDerivedType(typeof(CloudProp), PropKinds.Cloud)]
+[JsonDerivedType(typeof(SchematicProp), PropKinds.Schematic)]
 public abstract record PlacedProp
 {
     /// <summary>Stable id, so a canvas can select, move and delete one prop among many.</summary>
@@ -275,6 +276,27 @@ public sealed record TreeProp : PlacedProp
     /// <summary>A trunk stands off the road by three blocks (the author's ruling): nearer and the canopy closes
     /// over the route, which stops reading as a road through trees and starts reading as trees in the
     /// road.</summary>
+    public override int RouteStandoff => 3;
+}
+
+/// <summary>One hand-built body, standing where it was placed: a <see cref="SchematicStyle"/>'s body stamped as it is.
+/// It is seated, claimed and fanned round the symmetry the way every point prop is, and stands off a road as
+/// a tree does.</summary>
+public sealed record SchematicProp : PlacedProp
+{
+    /// <summary>A schematic seats with the trees, after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
+    public override int PlacementOrder => 4;
+
+    public int X { get; init; }
+    public int Z { get; init; }
+
+    /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
+    [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
+
+    /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
+    [JsonIgnore] public SchematicStyle Style { get; init; } = new();
+
+    /// <summary>Three blocks off a road, as a tree stands.</summary>
     public override int RouteStandoff => 3;
 }
 

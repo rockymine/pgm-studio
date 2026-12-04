@@ -5,7 +5,7 @@ namespace PgmStudio.Vocabulary;
 /// or approved to build on. The places document states one, the Places step sets it, and an agent reads it before
 /// it builds; nothing the studio stores is refused for it.
 /// </summary>
-public static class PlanVerdicts
+public static class PlaceVerdicts
 {
     /// <summary>Drawn, and waiting for the author to read it.</summary>
     public const string Proposed = "proposed";
@@ -16,6 +16,6 @@ public static class PlanVerdicts
     /// <summary>Approved: the board may be built on it.</summary>
     public const string Approved = "approved";
 
-    /// <summary>Every verdict, in the order a plan meets them.</summary>
+    /// <summary>Every verdict, in the order a place meets them.</summary>
     public static readonly string[] All = [Proposed, Changes, Approved];
 }

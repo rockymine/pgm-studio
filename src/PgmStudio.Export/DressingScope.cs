@@ -5,6 +5,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
@@ -308,13 +309,14 @@ public static class DressingScope
     private static Func<int, int, bool> EitherOf(Func<int, int, bool> first, Func<int, int, bool> second)
         => (x, z) => first(x, z) || second(x, z);
 
-    // The three prop kinds a clearance turns away; everything else (a path, a channel, a flower field) is
+    // The prop kinds a clearance turns away; everything else (a path, a channel, a flower field) is
     // generated rather than authored the same way, and flora's own clearance rule lives in Decorator.
     private static string? ClearanceKind(PlacedProp prop) => prop switch
     {
         TreeProp => "tree",
         BoulderProp => "boulder",
         HouseProp => "building",
+        SchematicProp => PropKinds.Schematic,
         _ => null,
     };
 
@@ -358,8 +360,8 @@ public static class DressingScope
     }
 
     // The footprint each prop kind roots or covers, turned to one image of the orbit: a single point for a
-    // tree or a boulder — the cell a trunk stands on is what matters here, the same resting cell Decorator's
-    // own Seats reads, not the crown that may freely overhang a goal — and the whole rectangle for a building,
+    // tree, a boulder or a schematic — the cell a trunk stands on is what matters here, the same resting cell
+    // Decorator's own Seats reads, not the crown that may freely overhang a goal — and the whole rectangle for a building,
     // since its floor covers every column beneath it. Deliberately the wall rectangle alone rather than
     // <see cref="HouseStamper.StampedExtent"/>: OB19 asks whether a building stands too close to a goal, which
     // is a question about the room someone drew, not about how far its eaves happen to overhang it.
@@ -372,6 +374,9 @@ public static class DressingScope
                 break;
             case BoulderProp boulder:
                 yield return symmetry.ImageCell(boulder.X, boulder.Z, image);
+                break;
+            case SchematicProp schematic:
+                yield return symmetry.ImageCell(schematic.X, schematic.Z, image);
                 break;
             case HouseProp house:
                 if (house.Plan() is { } plan)

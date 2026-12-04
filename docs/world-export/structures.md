@@ -32,6 +32,12 @@ sketch canvas shows the pieces as locked annotations, so the ground around one c
 piece being moved. What a stamp is made of is shared — both kinds come from the same room-style library and
 the same `HouseStamper` — but who authors one is not.
 
+**A structural stamp an objective needs is read back from every build.** The bedrock plate under a destroyable
+(`ST6`) is asked at the `World` station of each build and complained of where a column of it holds no bedrock
+(`docs/world-export/sketch-world-export.md` §2c); a team declared with no spawn in the composed `map.xml` is `EX9`,
+asked at the `Xml` station. That a spawn sees the approach to the objectives its team plays for is stated as `SP3`
+and asked by no check: no read of the built world says what an eye standing at a spawn sees (`WE187`).
+
 **Every `WX` id is declared in `RoomFrameRules` (`PgmStudio.Domain.RoomFrames`), and this section is the
 account rather than the declaration.** The constant is where a rule's own two sentences live — what it holds
 and what to do about it — because that is what `GET /api/rules?family=WX` answers and what a finding's id
@@ -90,7 +96,7 @@ footprint corner. A house stating neither, and a room stating no house, has them
 stack in each interior corner, and the seats corners first and then along the back wall (§6). That is the shape the
 code reads and the shape stored rows already have, so an absent list is the derived one and no row changes. One
 resolve answers both lists for every caller — `RoomFrames.Interior`, reached through `RoomHouse.Interior`: the
-stampers stock and seat from it, `RoomCheck` and the plan validator count its seats, and `GET
+stampers stock and seat from it, `RoomCheck` and the board validator count its seats, and `GET
 …/intent/pieces/{id}/interior` answers it. A stated cell stands where it is stated; a chest opens along the door's
 axis away from the nearer wall on it, toward the door where both are equally far, which is how a corner chest has
 always opened, and a stated seat hugs its nearest wall, the back wall, the door wall and then the left-hand side
@@ -140,7 +146,7 @@ rounding it away.
   (`RoomShells`, resolved once by the build and carried on `BuiltWorld.Shells`) rather than assuming a shell:
   the goal keep-outs, the dressing pass's door approaches and the renewable iron footprints all name the room
   the export stamps. A plan is the exception and states it — a plan carries no binding, so the plan preview
-  and the plan validator resolve the widest and the narrowest room a binding could leave, deliberately.
+  and the board validator resolve the widest and the narrowest room a binding could leave, deliberately.
 
   The shell's orientation is the rect's own; the fanned rect orients the orbit images.
 
@@ -1171,12 +1177,13 @@ it found it. None is `"beams": {"block": -1}`, which is also the default; `"beam
 
 ### 7.8 What a building is not built of
 
-Four rules are about the blocks rather than the pieces, and they read one walk: every block a face can lay,
+Six rules are about the blocks rather than the pieces, and four of them read one walk: every block a face can lay,
 the drawing patterns' fixtures included (`Materials.Laid`) — a wall run's stripes, a diagonal's, a frame's edge
 and fill, a laid or checkered log — over every band of every wall the style states, the gable, the roof, the
 verge and a porch canopy laid in its own block. A stripe of ore in a wall run is ore in the wall whatever drew
-it there, so a walk that stopped at the patterns that pick from a set would miss it. `HS5` refuses; `HS15`–`HS17`
-are the author's verdicts on how a house looks and complain.
+it there, so a walk that stopped at the patterns that pick from a set would miss it. `HS23` takes the same walk
+over the floors as well, and `HS24` reads the floors alone. `HS5` refuses; `HS15`–`HS17`, `HS23` and `HS24` are
+the author's verdicts on how a house looks and complain.
 
 - **`HS5` — no ore**, anywhere a style names a block: stone with something in it is ground a map is dug out of.
 - **`HS16` — no wall or gable in a block that surfaces ground**: grass, podzol, mycelium and farmland, each the
@@ -1188,6 +1195,12 @@ are the author's verdicts on how a house looks and complain.
   the storey's corner posts runs into the posts at every corner, and frame and panel read as one mass; a panel
   that wants a checker wants a different log (author). A laid course of the posts' wood is the frame, not a
   checker, and is not asked.
+- **`HS23` — no glowstone**, anywhere a style names a block, its floors included: the author's ruling against
+  glowstone as a building's light. It complains once per field.
+- **`HS24` — no floor checkered in a dirt block and cobblestone.** A checker, alone or as a band of a layered
+  stack, whose one square is grass, dirt of any kind, farmland, mycelium or a grass path and whose other is
+  cobblestone or mossy cobblestone, laid in a floor: the plate's top course, a storey's deck, or the field, border
+  or inlay of a floor surface (author). The same checker in a wall is not asked.
 
 What a style never touches: the **platform** under a room (`StampFoundation`) and the **entrance redstone
 line** (ST1) belong to the plan-derived structures, not to a shell. The platform is level, at the highest
@@ -1345,3 +1358,49 @@ The step is **Theme's third**, after Create and Apply, because a room shell is f
 each kind all three answers in one select — the bedrock box, one of the library's room styles, or **no
 building** — and the row's ✕ returns it to the built-in, which is the one of the three that has no snapshot to
 clear.
+
+---
+
+## 10. Three kinds of bedrock
+
+**Bedrock in a built world is one of three things, each with its own purpose and its own rule: a floor under
+ground, an approach wall before a wool room, and the enclosure of an underground section.** All three frame the
+build rather than decorate it. Each rule is a complaint: the build is listed with it and the export goes ahead.
+A wool room on the surface lays no bedrock of its own (`ST1`, §2): its region's `enter` filter already keeps a
+player from tunnelling in, so none of the three is a room's.
+
+**The floor lies under ground and never under void (`EZ6`).** The painter lays the floor only in a column whose
+ground reaches y 0, so a column of void has no bedrock under it (`TP8`, `docs/world-export/terrain-painting.md`).
+`WorldChecks.BedrockLiesUnderGround` reads every column of the built world and complains of each patch of
+columns that hold bedrock from y 0 up with nothing but air over it: a floor laid under void. The patch is named by its count, its corners and its
+first column. A column an approach wall stands in is that wall's own bedrock and is not asked.
+
+**Ground over the void is marked at y 0 instead of floored (`EZ7`).** A floating island takes no bedrock floor;
+its columns carry block 36 (`Blocks.PistonMoving`) at y 0. PGM takes every block 36 out on load and remembers the
+ones at y 0, so the column reads as ground to the void rule and nothing shows under the island
+(`docs/pgm/filter-region-wiring.md`). `WorldChecks.GroundOverTheVoidIsMarked` complains, once per layer, of
+every column holding ground the build laid — a run on a layer that is not a made thing — where nothing stands at
+y 0; the layer is the one that drew the column's lowest run, and the first column is given with the height its
+ground starts at. The question "does PGM read this column as void" is answered in one place,
+`WorldChecks.OverTheVoid`, which `OB38` asks of a goal's columns and `EZ7` of the ground's.
+
+**`EZ7` is not `OB38` widened.** `OB38` refuses a monument or core over a column with nothing at y 0, because
+the void rule then refuses breaking the goal's block and the lava a core lets out, so the goal cannot be won.
+`EZ7` complains of ground: the island is still played, and the marker is how the author wants it finished.
+The two share the reading of a void column and differ in what stands in it and in what the finding costs.
+
+**An approach wall stands on an open-air approach (`ST12`).** The wall is the place a defence starts, about
+twelve blocks before a wool room (`ST4`, `ST8`, `ST11`); inside an encased lane or under a deck the defenders
+build their own. `WorldChecks.ApproachWallsStandInTheOpen` reads each wall's columns in the build's
+`Columns` and complains of a wall where a run of ground or of a made thing lies over air over another run in
+any of them: the roof of a lane, a deck, an island hanging over the approach. The finding names the roofing
+layer, how many of the wall's columns it covers and the first, at the height the roof starts. A wall carries no
+layer of its own, so a wall standing on the roof of a buried lane reads as a wall under it.
+
+**An underground section is enclosed in bedrock with one or two blocks of cover over it (`ST13`, `ST14`, open
+as `WE186`).** A section — a room, a hall or a lane held under the ground — is walled and roofed in bedrock,
+open only at its named openings, and the bedrock carries at least 1 and at most 2 blocks of other material
+outside it, so nobody hides in the roof and digging into it shows at once. The two rules are not checked yet: a
+built world states neither where a section is nor which of its openings are named, so a hollow under the ground
+cannot be told from the open air under an overhang. They read a section once the ground names its spaces and
+their openings (`WE205`, `WE207`).

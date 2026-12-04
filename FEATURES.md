@@ -3767,6 +3767,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
 - **A copied tree states no species (`TL35`).** A copied row stores none and its recipe writes none, `M0092` nulls
   every stored copied row's, the seed folder's `trees.json` carries none, and a template saved without one is
   refused `RQ1`. `docs/tools/library.md`.
+- **A hand-built body is a schematic (`WE134`).** A map's `dressing.styles` takes a body of blocks as
+  `{"kind":"schematic","body","builder"}`, stamped block for block the way a copied tree is and credited as the
+  original builder of the schematics; a copied tree recipe stating no `cut` is read as one, and a pull carries the
+  library row's cut into the recipe. `M0097` gave every stored copied recipe whose body is a cut row's that cut and
+  made every other a schematic, in current and recorded documents. `docs/world-export/decoration.md` §6.
 - **A material stated with a null is refused where it is stored (`RP98`).** `SketchMaterialGate` reads every
   material a layout states — a shape's, a paint rule's, a water's bed — and refuses one that will not read `RQ1` at
   its path, and the Python kit writes a `None` handed to a field that takes no null as unstated.
@@ -6298,6 +6303,28 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **Every build asks a monument for its plate and a team for its spawn (`WE187`, `ST6`, `EX9`)** — the `World` check
+  `WorldChecks.MonumentsHavePlatforms` reads the bedrock plate the stamper lays under each destroyable
+  (`StructureStamper.Platform`, the one box the stamper and the check share) back off the built world and complains
+  of every column without bedrock, with coordinates; the `Xml` check `XmlChecks.SpawnPerTeam` complains of a team
+  the composed `map.xml` declares with no spawn naming it, so the export and the pre-flight both list it. `SP3`, a
+  spawn sees the approach to its team's objectives, is a constant with its text. `docs/world-export/structures.md`,
+  `docs/world-export/sketch-world-export.md`, `docs/refusals.md`. (`WE187`)
+- **A building and a boulder stand whole (`WE188`, `DR-CUT`)** — each states its stamp, every block it sets at
+  each orbit image, a boulder every block it covers whether or not it found air (`DressingPlacement.WholeStamps`,
+  `PropStamp`); the World check `WorldChecks.PropsStandWhole` complains under `DR-CUT` of every image the finished
+  world does not hold block for block, with the count and the first missing block (the author's ruling: place
+  houses whole, boulders replace every block they cover). Every other prop keeps the clip's allowance.
+  `docs/world-export/decoration.md`. (`WE188`)
+- **A road ends at a place (`WE188`, `DR-END`)** — the World check `WorldChecks.RoadsEndAtPlaces` complains, with
+  coordinates, of every end of a ground-claiming route's line in the build record that lies on no column claimed
+  for an objective, a spawn, a wool room or a building, on no cave mouth the carves opened to the sky, and on no
+  other road's line (the author's walk: a path leads to the monument, reaches the cave).
+  `docs/world-export/decoration.md`. (`WE188`)
+- **No glowstone, and no floor checkered in dirt and cobblestone (`WE188`, `HS23`, `HS24`)** — a house style
+  built of glowstone anywhere, floors included, and a floor (the plate's top course, a deck, or a floor surface's
+  field, border or inlay) that is a checker of a dirt block and cobblestone are each a complaint naming the field
+  (the author's walk of the CTW map). `docs/world-export/structures.md`. (`WE188`)
 - **A path's material is never inside a building (`WE184`)** — the `World` check
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the
@@ -6307,6 +6334,30 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   light grey stained glass on the underside and plain glass at a ragged rim. It claims no ground column, is
   recorded per course (`WorldProvenance.AloftAt`) so the top-down render reads the ground under it, and is turned
   away whole by `DR-CUT` where any block would meet something standing. `docs/world-export/decoration.md`. (`WE190`)
+- **Paint by place (`WE193`, `PT7`)** — a paint rule's `near` names a modifier or a place of the map's places by
+  id: `{place, width}` lays within `width` of the ground the place holds (inside a box or a ring, within two
+  blocks of a point or a line, `PlaceAreas`), fanned by the board's symmetry. A note's mark falls in a place by the
+  same outline. A `near` naming nothing the map has, both kinds or neither is complained of as `PT7`
+  (`TerrainThemeScope.HeldToNothing`). Every build and paint read passes the places in. `docs/world-export/terrain-painting.md`
+  §3.1b. (`WE193`)
+- **Small patches take the ground round them (`WE193`)** — the painter decides every column's surface before it lays
+  one (`TerrainPainter.Decide`), and a 4-connected patch of one decided surface under the theme's `patchFloor`
+  (12 unstated, 0 keeps every patch) takes the choice most of its kept neighbours hold (`SurfacePatches`); a held
+  rule's columns are never settled, and ties go to the least folded cell, so a symmetric board settles alike. The
+  top-down preview asks the same decision. `docs/world-export/terrain-painting.md` §3.1c. (`WE193`)
+- **Snow on the ground only (`WE192`, `PT6`)** — a theme's `snow` `{above, depth, reach}` lays snow in the build's
+  `snow` stage, after the props, on columns still claimed as ground and into air only (`SnowCover`): the ground
+  averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground
+  stands higher, one eighth where the snow ends, never over two blocks. The world check `WorldChecks.SnowLiesOnGround` complains (`PT6`) of snow on a
+  tree's block and of a column of snow over two blocks high. `docs/world-export/terrain-painting.md` §3.1d. (`WE192`)
+- **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
+  `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
+  (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of
+  ground over the void with nothing at y 0, where the author marks an island with block 36
+  (`WorldChecks.GroundOverTheVoidIsMarked`, `Blocks.PistonMoving`); `ST12` an approach wall with a run of ground
+  or of a made thing over air over another run in its columns, a roof over the approach
+  (`WorldChecks.ApproachWallsStandInTheOpen`). `WorldChecks.OverTheVoid` is the one reading of a void column, and
+  `OB38` asks it too. `docs/world-export/structures.md` §10. (`WE186`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.

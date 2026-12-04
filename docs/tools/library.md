@@ -545,7 +545,8 @@ cutting them is the only way a `copied` row comes to exist: the seed files the f
 template species and the four erratics, and reads no world itself.
 
 **A cut can name who built the tree.** `--builder=<name>` records a Minecraft name on every cut the run files,
-answered as `cut.builder`; a pull carries it into the map's recipe as `builder`, and a map the tree stands on
+answered as `cut.builder`; a pull carries it into the map's recipe as `builder`, beside the cut itself as
+`cut`, and a map the tree stands on
 credits them as the original builder of the copied trees (`docs/world-export/sketch-world-export.md` §4a). Every tree of
 the showcase was built by rockymine, so a showcase row names them and a cut from another world names nobody
 until it is filed with the flag. The editor shows the name under the cut.

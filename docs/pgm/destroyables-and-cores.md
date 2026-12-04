@@ -241,8 +241,8 @@ eating a goal is worse than refusing the map.
 ## 4. Two teams, and what these objectives do not need
 
 **OB14 — a destroyable and a core are authored at orbit order 2 only.** `rot_180` and `mirror_*` get the
-placement kinds; `rot_90` does not, and the plan validator refuses a plan that places one outside order 2
-rather than compiling a map nobody has a design position on.
+placement kinds; `rot_90` does not, and the game settings check (`IntentCheck`) refuses a map that places one
+outside order 2 rather than building a map nobody has a design position on.
 
 PGM grounds the distinction exactly. Both objectives define `canComplete(team) { return team != getOwner(); }`,
 and both compute `isShared = competitors.filter(canComplete).count() != 1`. With N teams, N−1 competitors can
@@ -402,7 +402,7 @@ normal output, not an error.
 a monument rather than as terrain, and that breaking it means committing to the climb. Nothing stated the
 other end, so a single authored number put a goal wherever it was typed — and a goal high enough to need a
 tower under it is reached by a build project rather than by a raid. The cap is read against the **stated**
-value, which is what a plan knows, so it refuses at the compile gate for a destroyable and a core alike.
+value in the game settings (`IntentCheck`), for a destroyable and a core alike.
 
 **The corpus does not do this**, and the difference is worth stating because a detector that expects a gap will
 miss most real structures. Measured on the declared blocks themselves (not the cluster containing them), across
@@ -474,8 +474,8 @@ Therefore:
 `L = F` is the case the `+ 1` decides, costing exactly the one course the block centre does. Both are
 legitimate and both occur; the author picks. **Defaults: `float = 6`, `leak = 5`** — no dig, matching the
 corpus centre, which is why the correction was invisible for as long as it stood: both readings answer 0 at
-the shipped pair and part company only where an author states their own. The two must be authored together,
-because neither means anything alone.
+the shipped pair and part company only where an author states their own. The two mean nothing apart, and the
+game settings carry both on every core, an unstated one at its default, so no check raises `DC2`.
 
 ### OB8 — one box function, two consumers
 

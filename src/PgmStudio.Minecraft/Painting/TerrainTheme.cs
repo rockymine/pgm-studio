@@ -296,6 +296,18 @@ public static class Materials
         _ => null,
     };
 
+    /// <summary>The material a column's ground conditions pick out of <paramref name="material"/> at
+    /// <paramref name="ctx"/>: every stack read along the slope or the height followed to the band it lands in,
+    /// and the first material that is not such a stack answered. Two columns answering the same material show the
+    /// same surface, however its pattern varies the block.</summary>
+    public static TerrainMaterial Decided(TerrainMaterial material, in BucketContext ctx)
+    {
+        while (material is LayeredMaterial { Axis: BandAxis.Slope or BandAxis.Height } graded
+               && graded.Chosen(in ctx) is { } chosen)
+            material = chosen;
+        return material;
+    }
+
     /// <summary>What ground grading by nothing is taken to call a cliff, in degrees from level. The median of
     /// the 34 authored themes that do state it, which run 18° to 45°; the other 191 say nothing and this is
     /// what they are read at.</summary>
@@ -385,12 +397,17 @@ public sealed record LayeredMaterial(
     private const int FoldOctaves = 3;
     private const int FoldSeed = 171;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
+    public override (int Id, int Data) Resolve(in BucketContext ctx) =>
+        Chosen(in ctx)?.Resolve(in ctx) ?? (Blocks.Stone, 0);
+
+    /// <summary>The material this stack answers at <paramref name="ctx"/>: the band its axis lands in, else
+    /// <see cref="Beyond"/>; null where neither says anything and the block is stone.</summary>
+    public TerrainMaterial? Chosen(in BucketContext ctx)
     {
         // A stated layered carrying no stack is a document fault, not a crash: it falls through to the same
         // answer a voronoi with no bands gives, and the reader's unread walk is what names the field that was
         // written instead. Painting is called per column, so a throw here is a 500 on a whole request.
-        if (Stack is null) return Beyond?.Resolve(in ctx) ?? (Blocks.Stone, 0);
+        if (Stack is null) return Beyond;
         var step = Axis switch
         {
             BandAxis.Inward => ctx.Inset,
@@ -402,10 +419,8 @@ public sealed record LayeredMaterial(
         // there is no ring to be in, so the stack never gets asked.
         // A height stack that cycles has bands below its datum as well, so it is asked there.
         var cyclesBelow = Axis == BandAxis.Height && Stack.Ending == BandEnding.Cycle;
-        if (step < 0 && !cyclesBelow) return Beyond?.Resolve(in ctx) ?? (Blocks.Stone, 0);
-        return Stack.At(step).Material?.Resolve(in ctx)
-            ?? Beyond?.Resolve(in ctx)
-            ?? (Blocks.Stone, 0);
+        if (step < 0 && !cyclesBelow) return Beyond;
+        return Stack.At(step).Material ?? Beyond;
     }
 
     /// <summary>How far this column raises the datum of a height stack: <see cref="Follow"/> percent of the ground
@@ -571,6 +586,19 @@ public sealed record TerrainTheme
     /// the ground under it, resolved as <see cref="OverGround"/>. The paint then reads as paint: it finishes
     /// the top of the column and leaves the landmass's edge alone.</para></summary>
     public bool EdgesFromGround { get; init; }
+
+    /// <summary>The fewest columns a patch of one surface keeps (TP29): a connected patch of fewer columns, among
+    /// ground this theme paints, takes the surface of the ground around it. Absent is
+    /// <see cref="DefaultPatchFloor"/>; 0 keeps every patch.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PatchFloor { get; init; }
+
+    /// <summary>The patch floor a theme stating none paints with, in columns.</summary>
+    public const int DefaultPatchFloor = 12;
+
+    /// <summary>The snow this theme lays on its ground once the props stand (TP30); absent lays none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SnowFall? Snow { get; init; }
 
     /// <summary>Unthemed ground: stone in every bucket. What a map paints where no theme reaches, and what a
     /// bucket a theme leaves unbound resolves to.</summary>

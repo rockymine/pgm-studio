@@ -7,12 +7,12 @@ tool is used: each has its own document, listed at the end.
 ## Four levels of description
 
 A map is not one document. It is described at four grains, and three of them are documents a map holds,
-each owned by a different tool and stored separately; the fourth, the board, is a document a map may be
-imported from.
+each owned by a different tool and stored separately; the fourth, the board, is what the generator lays and
+compiles into the first two, and no map holds it.
 
 | Level | Is | Document | Authored in |
 |---|---|---|---|
-| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `BoardModel` — `*.plan.json` | outside the studio, or by the composer; compiled once |
+| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `BoardModel` — `*.plan.json` | by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
 | **The play** | teams, spawns, protections, build regions, objectives and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
@@ -478,8 +478,9 @@ authored before the thing it finishes exists,. It is also the half of a map a ge
 generator emits ground and play, never a theme — so the finish is always hand-authored, at the level where the geometry
 is final.
 
-**Water lanes** come only from a compiled plan. They survive a Configure save and generate their region, but
-nothing in Configure renders them, and no tool draws one.
+**Water lanes** are the Sketch tool's alone: Layout's dock drags one out under *Zones*, and the piece route
+(`POST /map/{slug}/intent/pieces`) adds one. They survive a Configure save and generate their region, but
+nothing in Configure renders them.
 
 **The shells stamped over spawns and wool rooms** come from the room styles bound in Sketch's Palette phase.
 Configure places the markers and draws the rooms; it cannot choose the building.
