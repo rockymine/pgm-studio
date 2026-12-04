@@ -64,11 +64,19 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string KeptClear = "DR-KEEP";
 
-    /// <summary>A prop overlaps the claim of a fluid, a road, a building or an earlier prop.</summary>
+    /// <summary>A prop overlaps the claim of a fluid, a road, a building, or a boulder or chest placed before
+    /// it.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until it no longer overlaps the claim, or move the
-    /// fluid, road, building or earlier prop that holds the claim in <c>dressing.props</c>.</remarks>
+    /// fluid, road, building, boulder or chest that holds the claim in <c>dressing.props</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string GroundTaken = "DR-CLAIM";
+
+    /// <summary>A block of a tree overlaps a block of another tree, or the two blocks touch by a face. Two blocks
+    /// that meet only at an edge or a corner pass.</summary>
+    /// <remarks>Move one of the two trees in <c>dressing.props</c> until no block of it is on or beside a block of
+    /// the other by a face.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature)]
+    public const string TreesTouch = "DR-TOUCH";
 
     /// <summary>How far past what it stamps a building holds the ground, in blocks — the author's number, and
     /// the one thing that separates two buildings that merely fail to overlap from two that leave a block of
@@ -215,8 +223,11 @@ public enum ClaimKind
     /// <summary>A raised building's stamped footprint, plus the <see cref="DressingRules.StructureClearance"/>
     /// ring it holds around it.</summary>
     Structure,
-    /// <summary>A seated tree's or boulder's cells — each an exclusion for the props after it.</summary>
+    /// <summary>A seated boulder's or chest's cells — each an exclusion for the props after it.</summary>
     Scatter,
+    /// <summary>The columns a seated tree's blocks stand in — an exclusion for every prop after it but another
+    /// tree, which is tested against the tree's blocks instead (<see cref="TreeClaims"/>).</summary>
+    Tree,
 }
 
 /// <summary>

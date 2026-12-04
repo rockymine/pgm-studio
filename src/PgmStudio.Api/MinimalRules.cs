@@ -30,8 +30,8 @@ public static class MinimalRules
         "ED2", "ED3", "ED4",
         // geometry that can be built at all
         "SK2", "SK4", "SK5", "SK7", "SK12", "SK21", "SK22", "SK23", "SK31", "PC-C", "PT3",
-        // one thing never inside another: a house in a house, a tree in a house
-        "SK18", "HJ1", "DR-CLAIM", "DR-CUT",
+        // one thing never inside another: a house in a house, a tree in a house, a tree in a tree
+        "SK18", "HJ1", "DR-CLAIM", "DR-CUT", "DR-TOUCH",
         // a house that can be stamped
         "HP1", "HP2", "HP3", "HJ2", "HJ3", "HJ4", "HJ5", "HS2", "HS8", "DR-SIZE", "DR-SITE",
         // a spawn or wool pad that fits its room

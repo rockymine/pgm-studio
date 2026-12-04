@@ -6276,6 +6276,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   outer ring of its footprint on the paving, one block deep, and no deeper (`PlacedProp.RestsItsEdgeOnRoutes`; the
   author's ruling); deeper is `DR-ROAD`, whose catalogue sentence says so. The seat read (`ClaimRaster.Seat`) asks
   the same of a box. `docs/world-export/decoration.md`. (`WE184`)
+- **Trees claim their blocks (`WE185`, `DR-TOUCH`)** — no block of a tree, trunk or leaf, stands on or beside,
+  by a face, a block of another tree; an edge or a corner touch passes (the author's ruling). The pass asks the
+  blocks a tree would stamp against every standing tree's in `TreeClaims` and declines a tree that would touch;
+  a tree's ground claim is the columns its blocks stand in, and another tree passes over it. The build keeps
+  each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
+  complains of every pair that shares or face-touches a block, with both trees' coordinates.
+  `docs/world-export/decoration.md`. (`WE185`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,

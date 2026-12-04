@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -38,4 +39,15 @@ public static class WorldChecks
                     Severity.Complaint, Subjects: [wool.Owner]);
         }
     }
+
+    /// <summary><b><c>DR-TOUCH</c> — no two standing trees share a block or touch by a face</b>, asked of every
+    /// tree the dressing pass landed.</summary>
+    [Check(CheckStation.World, Gate = "trees stand apart", Order = 3)]
+    public static IEnumerable<Finding> TreesStandApart(BuiltWorld built) =>
+        TreeClaims.Meetings(built.Dressing.TreeOutlines).Select(meeting => new Finding(DressingRules.TreesTouch,
+            $"tree '{meeting.First.Owner.Unit}' at ({meeting.First.Anchor.X}, {meeting.First.Anchor.Z}) and tree "
+            + $"'{meeting.Second.Owner.Unit}' at ({meeting.Second.Anchor.X}, {meeting.Second.Anchor.Z}) meet at "
+            + $"({meeting.At.X}, {meeting.At.Y}, {meeting.At.Z}), a shared block or one beside the other by a face",
+            Severity.Complaint, Field: "dressing.props",
+            Subjects: [.. new[] { meeting.First.Owner.Unit, meeting.Second.Owner.Unit }.Distinct()]));
 }

@@ -45,8 +45,6 @@ step 5 lands**. The bugs below wait behind it.
   `docs/refusals.md`.
 
 ## Step 4. The walked faults as rules, raised as complaints
-- [ ] **WE185 — Trees claim their blocks.** `DR-CLAIM` moves from a crown disc to the tree's block outline: no block
-  of one tree on or face-beside another's; diagonal contact allowed. `docs/world-export/decoration.md`.
 - [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
   floating ground; `ST12`: defence walls only on open-air approaches; `ST13`: an underground section is enclosed
   in bedrock; `ST14`: 1-2 blocks of other cover over that bedrock. `docs/world-export/structures.md`.

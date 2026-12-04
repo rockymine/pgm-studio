@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -42,7 +43,7 @@ public sealed class ChecksTests
     public async Task The_world_station_names_the_first_gate_that_refuses()
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
-        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check" },
+        await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float", "the built world fails a check", "trees stand apart" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -61,5 +62,36 @@ public sealed class ChecksTests
     {
         var raised = Checks.Run(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true)));
         await Assert.That(raised.Any(finding => finding.Rule == ObjectiveRules.WoolCapturers)).IsFalse();
+    }
+
+    private static TreeOutline Tree(string unit, int x, int z, int height) =>
+        new(new StampId("tree", unit, 0), (x, z), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
+
+    [Test]
+    public async Task Two_trees_beside_each_other_by_a_face_are_each_named_with_their_coordinates()
+    {
+        var built = WorldBuilder.Build(Layout, Intent(blueSpawns: true));
+        built = built with { Dressing = built.Dressing with { Outlined = [Tree("a", 5, 5, 4), Tree("b", 6, 5, 4), Tree("c", 7, 6, 4)] } };
+
+        var touching = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == DressingRules.TreesTouch).ToList();
+
+        await Assert.That(touching.Count).IsEqualTo(1);
+        await Assert.That(touching[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(touching[0].SubjectIds).IsEquivalentTo(new[] { "a", "b" });
+        await Assert.That(touching[0].Message).Contains("(5, 5)");
+        await Assert.That(touching[0].Message).Contains("(6, 5)");
+    }
+
+    [Test]
+    public async Task A_dressed_build_raises_no_trees_touching()
+    {
+        var layout = Layout.Replace("\"base_height\":1", "\"base_height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"props\":["
+            + string.Join(",", Enumerable.Range(0, 10).SelectMany(i => Enumerable.Range(0, 10).Select(j =>
+                $"{{\"kind\":\"tree\",\"id\":\"t{i}-{j}\",\"x\":{-30 + 3 * i},\"z\":{-30 + 3 * j},\"seed\":{i * 10 + j}}}")))
+            + "]}}";
+        var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));
+
+        await Assert.That(built.Dressing.Trees).IsGreaterThan(10);
+        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == DressingRules.TreesTouch)).IsFalse();
     }
 }

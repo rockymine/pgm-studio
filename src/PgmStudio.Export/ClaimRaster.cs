@@ -124,7 +124,9 @@ public static class ClaimRaster
     /// footprint taken out — <c>DR-CROSS</c> and <c>DR-WAY</c> — and are named in
     /// <see cref="Seating.Unasked"/>.</para>
     ///
-    /// <para>For a <b>tree</b>, <paramref name="roots"/> answers what the surface block at a cell is
+    /// <para>For a <b>tree</b>, another tree's cells are free ground and <c>DR-TOUCH</c> is named in
+    /// <see cref="Seating.Unasked"/>: the pass asks it of the blocks the tree would stamp.
+    /// <paramref name="roots"/> answers what the surface block at a cell is
     /// (<c>DR-ROOT</c>): a caller holding the built world passes it and every cell of rock, gravel or paving
     /// is refused, so the raster offers soil alone. A caller with no world passes null and the raster answers
     /// the other rules only.</para>
@@ -152,7 +154,7 @@ public static class ClaimRaster
             {
                 if (grid.Rows[row][column] == ' ') { line[column] = ' '; continue; }
                 var stopped = Stops(grid, near, after, standing is not null, PlacedProp.RestsItsEdgeOnRoutesOf(kind),
-                                    column, row, width, depth)
+                                    kind == "tree", column, row, width, depth)
                     ?? (standing is not null && level is not null && !Levels(grid, level, column, row, width, depth)
                         ? DressingRules.SiteNotLevel : null)
                     ?? (standing is null ? null : Blocked(grid, standing, column, row, width, depth))
@@ -165,7 +167,8 @@ public static class ClaimRaster
             rows.Add(new string(line));
         }
 
-        List<string> unasked = standing is null ? []
+        List<string> unasked = kind == "tree" ? [DressingRules.TreesTouch]
+            : standing is null ? []
             : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.SiteNotLevel]
             : [DressingRules.RouteCrossed, DressingRules.WayThrough];
         return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, standoff, width, depth,
@@ -194,9 +197,10 @@ public static class ClaimRaster
     /// places later is free ground for this one, because on the next pass that prop meets this claim rather
     /// than the other way round. A <paramref name="building"/> is asked what the pass asks a building: a goal's
     /// clearance and a door's approach, and no other ring of the keep-out mask; and it is raised over paving,
-    /// which is the road it is reached by.</summary>
-    private static string? Stops(Grid grid, bool[] near, int after, bool building, bool edgeOnRoutes, int column,
-        int row, int width, int depth)
+    /// which is the road it is reached by. A <paramref name="tree"/> passes over another tree's cells, since the
+    /// pass holds two trees apart by their blocks (<c>DR-TOUCH</c>) and not by the ground.</summary>
+    private static string? Stops(Grid grid, bool[] near, int after, bool building, bool edgeOnRoutes, bool tree,
+        int column, int row, int width, int depth)
     {
         for (var dz = 0; dz < depth; dz++)
             for (var dx = 0; dx < width; dx++)
@@ -210,6 +214,7 @@ public static class ClaimRaster
                     DoorApproach => DressingRules.KeptClear,
                     SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building ? null : DressingRules.KeptClear,
                     Route when building => null,
+                    Tree when tree => null,
                     Route when edgeOnRoutes => dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1
                         ? null : DressingRules.RoadStandoff,
                     null => DressingRules.NoGround,

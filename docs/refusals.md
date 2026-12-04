@@ -154,7 +154,7 @@ a rule that changed its name between the two would be two rules.
 | `BZ` | BZ5, BZ6, BZ9, BZ11, BZ12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `CT` | CT1, CT4, CT5, CT8, CT9, CT12, CT13, CT14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `DC` | DC1, DC2, DC3 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
-| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
+| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
 | `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8 | `ExportRules` — The rule ids the export gate owns itself. |
@@ -379,7 +379,7 @@ nothing is the fault a setting must not have.
 `PgmStudio.Api`): every rule in the categories `malformed`, `unknown`, `unfinished`, `forbidden`, `unavailable` and
 `internal`; the families `RQ`, `SR`, `IM` and `LB` whole; and a list kept from the rest, which is a map PGM loads
 with working objectives (`EX2`, `OB*` that make an objective sound, `DC3`), geometry that can be built at
-all (`SK2`, `SK4`, `SK5`, `SK7`, `SK31`), one thing never inside another (`SK18`, `HJ1`, `DR-CLAIM`, `DR-CUT`), a
+all (`SK2`, `SK4`, `SK5`, `SK7`, `SK31`), one thing never inside another (`SK18`, `HJ1`, `DR-CLAIM`, `DR-CUT`, `DR-TOUCH`), a
 house that can be stamped (`HP*`, `HJ2`–`HJ5`, `HS2`, `HS8`, `DR-SIZE`, `DR-SITE`) and pads that fit their rooms
 (`WX2`–`WX4`). Every other rule is a hint in that mode unless a level says otherwise. A building's clearance ring
 is not held in it either, so two buildings may stand wall to wall.

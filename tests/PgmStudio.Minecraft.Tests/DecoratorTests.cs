@@ -2682,7 +2682,9 @@ public sealed class DecoratorTests
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
-        await Assert.That(one with { Claimed = null }).IsEqualTo(two with { Claimed = null });
+        await Assert.That(one with { Claimed = null, Outlined = null }).IsEqualTo(two with { Claimed = null, Outlined = null });
+        await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
+            .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
         await Assert.That(one.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)))
             .IsEquivalentTo(two.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))

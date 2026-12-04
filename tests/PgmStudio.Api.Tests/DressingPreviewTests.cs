@@ -457,7 +457,8 @@ public sealed class DressingPreviewTests
 
         var tree = await (await PostSeatsAsync(client, slug, "?kind=tree")).Content
             .ReadFromJsonAsync<JsonElement>();
-        await Assert.That(tree.GetProperty("unasked").GetArrayLength()).IsEqualTo(0);
+        await Assert.That(tree.GetProperty("unasked").EnumerateArray().Select(rule => rule.GetString()!))
+            .IsEquivalentTo(["DR-TOUCH"]);
 
         var unknown = await PostSeatsAsync(client, slug, "?kind=house&width=5&style=nope");
         await Assert.That((int)unknown.StatusCode).IsEqualTo(422);

@@ -159,8 +159,10 @@ public sealed class ClaimRasterTests
 
         await Assert.That(ClaimRaster.Seat(flora, "tree", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("111");
         await Assert.That(ClaimRaster.Seat(tree, "flora", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("101");
-        await Assert.That(ClaimRaster.Seat(tree, "tree", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("101")
-            .Because("a prop of the same kind is an exclusion like any other");
+        var anotherTree = ClaimRaster.Seat(tree, "tree", standoff: 0, width: 1, depth: 1);
+        await Assert.That(anotherTree.Rows[0]).IsEqualTo("111")
+            .Because("two trees are held apart by their blocks, which the pass asks, and not by the ground");
+        await Assert.That(anotherTree.Unasked).Contains(DressingRules.TreesTouch);
     }
 
     private static HouseProp House(string id, int minX, int minZ, int maxX, int maxZ) =>

@@ -596,16 +596,29 @@ data bits. `TreeTemplate.Build` answers the vanilla tree's wood and leaves from 
 radius per course from `CanopyProfiles` (profile-as-data, the same seam `BoulderShapes` uses for a rock's
 form). A copy is read straight off its own body.
 
-**The ground a standing tree holds is the disc its crown covers.** A crown is leaves with gaps in it, so a
-claim made cell by cell leaves those gaps free, a second trunk seats between them, and the two crowns grow
-through each other — each clipping whatever the other wrote there first, which reads as one mass of foliage
-rather than as two trees.
+**Two trees are held apart by their blocks, not by their ground.** No block of a tree, trunk or leaf, stands
+on a block of another tree or beside one by a face; two blocks meeting only at an edge or a corner pass. Trees
+may stand in a group, and each still reads as its own tree, because no crown grows into another and no stamp
+writes over another tree's blocks. The rule is `DR-TOUCH` (author's ruling).
 
-The radius is `Decorator.CanopyRadius`, this tree's own farthest leaf under the same deterministic build the
-stamp writes with, so a copied body is measured rather than guessed at from its species. The disc is claimed
-on every image of the orbit and joins the placement's own cells, which is what keeps the pass and the seat
-raster answering the same ground; two trees therefore stand at least their two crowns apart, and `DR-CLAIM`
-is what says so when they do not.
+The blocks asked are the ones the stamp would write: once every image of the orbit has seated, each cell of
+the tree that finds air at its image is looked up, with its six face neighbours, in `TreeClaims`, the book of
+every block a standing tree landed. The lookup costs the candidate's own blocks, however many trees stand. A
+tree that would touch is declined whole, at every image, and the decline names the standing tree and the block
+it would meet. Two images of one orbit are asked against each other as well, except two on one trunk column,
+which are one tree on the axis.
+
+The ground a tree holds is the columns its blocks stand in, claimed as `ClaimKind.Tree`. Every later prop
+that is not a tree keeps off those columns as it keeps off any claim, and another tree passes over them,
+since its blocks are what decide. A trunk can therefore stand under a taller tree's crown where no leaf comes
+within a face of it. The seat raster (`POST …/sketch/seats?kind=tree`) answers another tree's columns as free
+ground and names `DR-TOUCH` under `unasked`, because the block test needs the candidate's own blocks.
+
+What each tree landed is kept on the build as `DressingPlacement.TreeOutlines`, one outline per distinct
+trunk column: its prop and image, its trunk column and every block it wrote. The World station's
+`WorldChecks.TreesStandApart` reads them and raises a `DR-TOUCH` complaint for every pair of trees that share
+a block or touch by a face, naming both trees and their trunk columns and the block where they meet, so the
+rule holds of the world as built and not only of the pass that placed it.
 
 **A tree stands in soil, and grass and the three dirts are what that means.** A tree is a thing that grew
 where it is, so the block under its trunk is the one that says so; on stone, gravel, clay or a path's paving a
@@ -1149,9 +1162,9 @@ rebuild a map's scenery.
 make no building, a house whose ground something already claimed, a house with a cell of its footprint over no
 ground, with no way past it
 or standing in a door's approach, across a drawn road or across a way the board is played along, a tree or a boulder whose site finds no ground, lands on a column the map
-keeps clear or one already claimed, or breaks its kind's road standoff — each appends one finding to
-`DressingPlacement.Declined`: a rule id (`DR-KEEP`, `DR-CLAIM`, `DR-SITE`, `DR-ROAD`, `DR-PASS`, `DR-CROSS`,
-`DR-WAY`, `DR-SIZE`, or
+keeps clear or one already claimed, a tree that would touch another tree's block by a face, or breaks its kind's road standoff — each appends one finding to
+`DressingPlacement.Declined`: a rule id (`DR-KEEP`, `DR-CLAIM`, `DR-TOUCH`, `DR-SITE`, `DR-ROAD`, `DR-PASS`,
+`DR-CROSS`, `DR-WAY`, `DR-SIZE`, or
 the building rule that refused a plan), one sentence naming the prop, the cell and the cause, the prop's id
 as its subject, and a severity — a decline for a prop the world was built without, a complaint for one that
 is in it and worth looking at.
@@ -1190,8 +1203,8 @@ mask and the pass read one number: the style is the house recipe `?style=` names
 `dressing.styles`, or the default building, and the limit it was asked against comes back as `slopeLimit`.
 
 What is left to the pass is the two that walk the board's routes and waypoints with the footprint taken out —
-`DR-CROSS` and `DR-WAY` — and the answer names them under `unasked` (and a `NOT ASKED` line in the text
-answer), so a seat marked `1` is never read as a promise the pass cannot break. `DR-DIG`, which reports the carve the stamp itself
+`DR-CROSS` and `DR-WAY` — and, for a tree, `DR-TOUCH`, which tests the blocks the tree would stamp; the answer
+names them under `unasked` (and a `NOT ASKED` line in the text answer), so a seat marked `1` is never read as a promise the pass cannot break. `DR-DIG`, which reports the carve the stamp itself
 makes, is the pass's too.
 
 Each one is a **`decline`**, the severity between a refusal and a complaint: the world was built, so nothing
