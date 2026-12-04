@@ -95,7 +95,7 @@ public static class ControlPointGenerator
         }
     }
 
-    // A touch point (pgmvox's TouchPoint): taken in the shortest capture there is by whoever leads on it, with no
+    // A touch point: taken in the shortest capture there is by whoever leads on it, with no
     // neutral state between owners, and played only by the players whose team does not hold it — so a step onto
     // it takes it however many of the holders stand there, and it stays taken until another team steps on.
     private static void Touch(Dict doc, Dict entry, string id)

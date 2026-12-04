@@ -80,7 +80,7 @@ public static class ObjectiveDefaults
     public static readonly string ControlPointCaptureTime = $"{ControlPointCaptureSeconds}s";
 
     /// <summary>How long a touch point takes to change hands: the shortest a capture can be, so a step onto it
-    /// is enough (pgmvox's <c>TouchPoint</c>).</summary>
+    /// is enough.</summary>
     public const string TouchCaptureTime = "0.1s";
 
     /// <summary>The score that ends a capture match. 750 is the modal corpus limit (44 of the 95 KotH maps

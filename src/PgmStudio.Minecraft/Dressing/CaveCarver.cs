@@ -6,7 +6,7 @@ namespace PgmStudio.Minecraft.Dressing;
 
 /// <summary>
 /// Cuts a board's carves into its built world after the paint, so a cave's walls are the theme's fill, and dresses
-/// what it cut the way pgmvox's <c>dress_cave</c> does: floors of gravel, andesite, clay and cobble, a mushroom here
+/// what it cut: floors of gravel, andesite, clay and cobble, a mushroom here
 /// and there, stalactites from the roof and ore in the faces. A carve never cuts water, the block under water,
 /// bedrock or a column the world's own passes claimed for a structure. Every draw is hashed at the folded cell, so the halves of a mirrored
 /// board are dressed alike.
