@@ -47,10 +47,10 @@ step 5 lands**. The bugs below wait behind it.
 ## Step 4. The walked faults as rules, raised as complaints
 - [ ] **WE185 — Trees claim their blocks.** `DR-CLAIM` moves from a crown disc to the tree's block outline: no block
   of one tree on or face-beside another's; diagonal contact allowed. `docs/world-export/decoration.md`.
-- [ ] **WE186 — Three kinds of bedrock.** `EZ5`: no bedrock under void; `EZ6`: block 36 or unbreakable blocks under
+- [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
   floating ground; `ST12`: defence walls only on open-air approaches; `ST13`: an underground section is enclosed
   in bedrock; `ST14`: 1-2 blocks of other cover over that bedrock. `docs/world-export/structures.md`.
-- [ ] **WE187 — Every build runs its objective rules.** `OB34` and a minted `ST6` on every build, `EX7` a spawn per
+- [ ] **WE187 — Every build runs its objective rules.** `OB34` and a minted `ST6` on every build, `EX9` a spawn per
   team, a minted `SP3` that the spawn sees its objective's approach. `docs/world-export/structures.md`.
 - [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
   `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `PT6` snow, `HS23`-`HS25`, `WX18`, from
