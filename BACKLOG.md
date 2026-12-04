@@ -423,11 +423,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `SketchEndpointTests.Compiled_plan_drives_the_full_create_layout_finish_intent_loop`, and reword
   `docs/tools/configure.md`'s "an intent compiled afresh from a plan" to what stores a source today.
   `docs/generator/vocabulary.md`.
-- [ ] **RP142 — Two types are named `StrokeRead`.** `PgmStudio.Pgm.Derive.StrokeRead`
-  (`src/PgmStudio.Pgm/Derive/PlanRoutes.cs:52`) is a journey across a plan, cell to cell: its ways, its corridor
-  and its forks. `PgmStudio.Export.StrokeRead` (`src/PgmStudio.Export/StrokeRead.cs`) is the walk down a built
-  stroke's centreline. The first holds no stroke, so it takes the name its docstring already uses: `Journey`.
-  Rename it with its callers and the wire shape that carries it. `docs/world-scan/read-backs.md`.
 - [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Seven renderers take
   `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
   arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every

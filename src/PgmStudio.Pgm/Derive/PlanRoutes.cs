@@ -49,7 +49,7 @@ public sealed record RouteFork(
 }
 
 /// <summary>Everything one journey answers: how far, along which ways, through how much of the board.</summary>
-public sealed record StrokeRead(
+public sealed record Journey(
     (int X, int Z) From, (int X, int Z) To, int? Shortest,
     IReadOnlyList<RouteOption> Options,
     IReadOnlySet<(int X, int Z)> Corridor,
@@ -94,7 +94,7 @@ public static class PlanRoutes
     /// walker's own — a defence rotating behind its own hole does not bridge the neutral crossing to do it.
     /// Null walks the walker's whole ground.</param>
     /// <param name="slack">How much longer than the shortest another way may be and still count as one.</param>
-    public static StrokeRead Read(PlanNav nav, (int X, int Z) from, (int X, int Z) to,
+    public static Journey Read(PlanNav nav, (int X, int Z) from, (int X, int Z) to,
         int? walker = null, WalkGround? over = null, double slack = CorridorSlack)
     {
         var ground = over ?? (walker is { } team ? nav.For(team) : nav.Walkable());
@@ -103,7 +103,7 @@ public static class PlanRoutes
         var target = ground.Stand(to);
         var direct = seat is { } a && target is { } b ? Walk.Between(a, b, ground) : null;
         if (direct is null)
-            return new StrokeRead(from, to, null, [], new HashSet<(int X, int Z)>(), 0,
+            return new Journey(from, to, null, [], new HashSet<(int X, int Z)>(), 0,
                 ReadHoles(nav, new HashSet<(int X, int Z)>(), from, to, within), []);
 
         var (start, goal) = (seat!.Value, target!.Value);
@@ -129,7 +129,7 @@ public static class PlanRoutes
         }
 
         options.Sort((a, b) => a.Length.CompareTo(b.Length));
-        return new StrokeRead(from, to, shortest, options, corridor, share, holes,
+        return new Journey(from, to, shortest, options, corridor, share, holes,
             Forks(nav, ground, holes, start, goal, direct, within, from, to));
     }
 
