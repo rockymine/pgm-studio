@@ -346,6 +346,29 @@ ends. An array that is not the length of its own point list is `SK22` too, for t
 frame: the reading is one height to one point, so a mismatch cannot be built and the shape falls back to its
 `base_height`.
 
+**A road is a polyline standing level with a height at every point.** `height_mode: level` reads the heights from
+the shape's own `floor`, so the band cuts through ground that stands higher and stands on its own columns where
+none does, and its top course at a point is `floor + anchor_heights − 1` there. The thickness is read down to the
+whole course (`Erect`), so a climbing road reaches the course a point states in the cells past that point and
+never before it. A group's image of the road reads the same heights: the image is the band's outline, which has
+no point per knot, so it takes its thickness from the road itself at the point each of its own cells came from.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "main", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+ "vertices": [[0, 0], [6.5, 8.5], [4.5, 15.5], [-4.5, 21.5], [-9.5, 29.5], [-4.5, 37.5], [5.5, 43.5], [9.5, 50.5],
+              [5.5, 57.5], [0.5, 62.5], [2.5, 67.5]],
+ "anchor_heights": [11, 11, 12, 13, 14, 15, 16, 17, 18, 19, 19]}
+```
+
+That is the main road of pgmvox's `feat-roads` board, whose knots stand at 10 to 18 at the centres of their
+blocks, and its two branches are stated the same way. Laid on a half-turn board over a floor at course 4 the three
+roads cover 693 columns, every one of them a column `Stepwise/Road` lays, which lays 958. The other 265 are
+`Road`'s outer columns: it lays every block a point of its 3-wide ribbon falls in, 4 columns across most of its
+length, where the band holds the cells whose centres lie within its `radius`, 3 across. Of the 693 shared
+columns 573 stand at the same course, 108 one higher in the sketch and 12 one lower: `Road` runs a natural spline
+through the heights, which dips under a run of level knots and swells between climbing ones, and the band grades
+straight along its arc. The band is not made to match either.
+
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
 thickness is `Math.Round` of what it reads, ties away from zero — so a quad rising one course a cell builds a
 stair of single courses, and a shallower one climbs a course at a time too. `anchor_heights [8, 20]` over

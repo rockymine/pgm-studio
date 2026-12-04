@@ -38,7 +38,7 @@ fixes in `BACKLOG.md` wait behind it.
   Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
 - [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits waits for a
   record of what each carve opened, the carves stage filing one span set for all of them. `LN7` void beside a wool
-  lane waits for a lane the build knows (`WE195` on). `WL22` entrances too close waits for the author's distance.
+  lane waits for a lane the build knows (`WE199` on). `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/world-export/decoration.md`.
 
@@ -53,10 +53,6 @@ goes with `WE211`.
   (`WE200`) or `points` (`WE201`) is computed on the drawn half and its columns copied through
   `Symmetry.ApplyCell`, and a polygon with `points` is laid last whatever its place in the document. Each is a
   stage of `SketchRasterizer.GroundHistory` named as a standing shape is, `shape <id>`. `docs/tools/sketch.md`.
-- [~] **WE195 — A road is a polyline.** `boards/feat-roads.json`'s road is stated as a `polyline` with
-  `anchor_heights` (a thickness over `floor`, so each knot's height less the floor) and laid by the sketch's
-  own band, which is not made to match pgmvox's width or spline. Its columns are compared once with
-  `Stepwise/Road`'s 958 and the differences counted. `docs/tools/sketch.md`.
 - [~] **WE199 — Flats, tilted flats and the middle.** A plain flat is a polygon stating `level` and a tilted one
   a polygon with `anchor_heights`; a written pad is a shape with `frames` (`WE200`). The middle's frames are
   joined into one chain across the centre line before they are lofted. pgmvox's `rings` generator, corner

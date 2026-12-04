@@ -439,6 +439,11 @@ public sealed class SketchShape
     /// <summary>Where the shape's base sits, in blocks.</summary>
     [JsonPropertyName("floor")]          public double? Floor { get; set; }
 
+    /// <summary>On a symmetry image whose outline no longer carries the heights its source states point by
+    /// point, the source's thickness read at the point each of the image's own was copied from. Never
+    /// stored.</summary>
+    internal Func<double, double, double>? ImageThickness { get; init; }
+
     /// <summary>What this shape is, where it is not terrain the author drew but a play room — a spawn, a wool
     /// room or the building on one, drawn in from the intent by <see cref="RoomShapes.Project"/> and never
     /// stored. A shape carrying one is locked and contributes no terrain: the rasterizer skips it.</summary>

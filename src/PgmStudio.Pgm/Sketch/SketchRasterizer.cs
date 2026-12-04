@@ -1803,6 +1803,7 @@ public static class SketchRasterizer
     // ALONG the line and the heights interpolate over the arc instead.
     private static Func<double, double, double> HeightFn(SketchShape s)
     {
+        if (s.ImageThickness is { } carried) return carried;
         if ((s.Type == ShapeKinds.Polygon || s.Type == ShapeKinds.Lasso) && s.Vertices is { Length: >= 3 } verts
             && s.AnchorHeights is { } ah && ah.Length == verts.Length)
         {
@@ -1946,9 +1947,18 @@ public static class SketchRasterizer
         // Rectangle/circle/path: flatten the transformed footprint to a polygon (uniform height carried). A
         // path mirrors as its band rather than as its centerline: a reflection reverses handedness, so
         // re-deriving the band on the far side would swap which edge a rough or tapered width was drawn on.
+        // The band's outline has no point per knot, so a graded path's image reads its thickness off the path
+        // itself, at the point each of the image's own came from.
         var ring = RingOf(s).Select(p => { var (x, z) = Symmetry.Apply(p[0], p[1], axis, cx, cz); return new[] { x, z }; }).ToArray();
+        Func<double, double, double>? graded = null;
+        if (s.Type == ShapeKinds.Polyline && s.AnchorHeights is not null)
+        {
+            var (thickness, back) = (HeightFn(s), Symmetry.Inverse(axis));
+            graded = (x, z) => { var (fromX, fromZ) = Symmetry.Apply(x, z, back, cx, cz); return thickness(fromX, fromZ); };
+        }
         return new SketchShape
         {
+            ImageThickness = graded,
             Id = s.Id, Type = "polygon", Operation = s.Operation, Override = s.Override,
             Vertices = ring, BaseHeight = s.BaseHeight, Floor = s.Floor,
             HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,

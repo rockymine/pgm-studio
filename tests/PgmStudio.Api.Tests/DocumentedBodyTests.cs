@@ -44,6 +44,8 @@ public sealed class DocumentedBodyTests
         if (route.Contains("{slug}"))
         {
             var slug = await OriginateMapAsync(client);
+            if (route.EndsWith("/layers/{layerId}/shapes", StringComparison.Ordinal))
+                await client.PutAsync($"/api/map/{slug}/sketch/layers/island", new StringContent("{}", Encoding.UTF8, "application/json"));
             route = route.Replace("{slug}", slug).Replace("{layerId}", "island");
             if (route.Contains("/notes/{id}")) route = route.Replace("{id}", await NoteAsync(client, slug));
             if (route.EndsWith("/places/{id}/shape", StringComparison.Ordinal)) route = route.Replace("{id}", await PlaceAsync(client, slug));

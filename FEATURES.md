@@ -6259,6 +6259,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
   endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
   (`WE182`)
+- **A road is a polyline (`WE195`)** — a road is stated as a `polyline` standing `level` with a height at every
+  point, its top course `floor + anchor_heights − 1`, and laid by the sketch's own band; a mirroring group's image
+  of a graded polyline reads the road's own heights (`SketchShape.ImageThickness`), where it stood at its
+  `base_height`. pgmvox's `feat-roads` roads stated so cover 693 columns, all among `Stepwise/Road`'s 958; 573
+  stand at the same course, 108 one higher and 12 one lower. `docs/tools/sketch.md`. (`WE195`)
 - **A place is taken over as a shape (`TS242`)** — `POST /api/map/{slug}/places/{id}/shape` writes one place of
   approved places into the layout under the place's own id (`PlaceShape.TakeOver`): a line as a `polyline`, a ring
   as a `polygon`, a box as a `rectangle`, each height as a thickness over the shape's `floor` (`height + 1 − floor`)
