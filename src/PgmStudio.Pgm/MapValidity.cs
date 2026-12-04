@@ -53,8 +53,7 @@ public static class MapValidity
     /// </summary>
     private static IEnumerable<Finding> UnresolvedIncludes(IReadOnlyList<string>? includes) =>
         (includes ?? []).Distinct(StringComparer.Ordinal).Select(id => new Finding(EditRules.UnresolvedInclude,
-            $"the include '{id}' is referenced and not resolved: its body lives in the server's includes directory, "
-            + "so any rules it defines are missing from this map as read here", Severity.Complaint, Subjects: [id]));
+            $"the include '{id}' is referenced and its body is not in the studio", Severity.Complaint, Subjects: [id]));
 
     // Capturable iff at least one monument resolves to a block — an inline location or a
     // monument_region reference (the two forms PGM's required <monument> accepts).

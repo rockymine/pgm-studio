@@ -614,10 +614,11 @@ person — `meta.authors[0].name` — and no part of the write happening. A name
 this: that is a pseudonym and it stores. The refusal exists because the alternative is a 200 that quietly
 credits fewer people than the author listed, which nothing downstream can notice.
 
-**The export gate is two of the five checks.** `GET /api/map/{slug}/xml` answers **409** with the isolated
-points named when traversability fails, and the same document would throw on a round-trip failure. Both the
-preview and the download are blocked by it. A map with no stored intent — a corpus map — is not gated at all
-and exports unconditionally, because there is nothing to pre-flight.
+**The export gate is the pre-flight's two stations.** `GET /api/map/{slug}/xml` asks the Xml and Walk stations
+the pre-flight asks (`docs/refusals.md`), and answers **409** under the first gate that refuses: the map file not
+reading back (`EX7`), a place nobody reaches on foot (`EX1`) with the isolated points named, and the gates below.
+Both the preview and the download are blocked by it. A map with no stored intent — a corpus map — is asked only
+its gamemode, because there is nothing else to pre-flight.
 
 **And the export gate asks whether the document is a map at all, and whether anyone is playing it.** Every other check it runs quantifies over a
 collection — a goal standing in void, a prop crowding one, spawn and wool points reaching each other — so a
@@ -819,7 +820,7 @@ design.
 
 | Endpoint | Answers | Fails with |
 |---|---|---|
-| `GET /map/{slug}/preflight` | `{intentMap, exportReady, findings[], log[], traversability}`: what the checks found wrong, each a finding with its rule (`EX7` the map file does not read back, `EX8` a region does not read back as set, `EZ5` a placement over the void, `EZ2` a build area short of its ground, `EX1` a place nobody reaches, `OB34`/`OB35` the wools' teams), and none for a map every check passes. `EX7` and `EX1` are the refusals and close the export; the rest are complaints. The log says, check by check, what was looked at and what could not be | 404 |
+| `GET /map/{slug}/preflight` | `{intentMap, exportReady, findings[], log[], traversability}`: every finding of the Xml and Walk stations the export asks, over the document the export composes (a drawn board's resolved intent projected onto it) and the walk it takes — `OB20` the gamemode, `OB36` a flag with no banner, `EX2`–`EX4` and `OB26`–`OB28` the document as a map, `EX7` the map file does not read back, `EX8` a region does not read back as set, `EX1` a place nobody reaches, `OB39` a wool beyond a kit, `EZ1` dead ground — beside `EZ5` a placement over the void, `EZ2` a build area short of its ground and `OB34`/`OB35` the wools' teams, and none for a map every check passes. `exportReady` is false where a station gate refuses, which is where the export refuses; the rest are complaints. The log lists the gates that found nothing and says what could not be checked | 404 |
 | `GET /map/{slug}/regions/tree` | the generated region tree, grouped | 404 |
 | `GET /map/{slug}/xml` | the `map.xml`, with `Pgm-Warnings` carrying the count and rule ids of everything the build complained about — a prop the dressing pass dropped (`OB19`), a goal it could not raise as authored, a capture point whose display regions show no colour (`OB29`), a team tint over land two teams share (`PT5`), and what the playability gate remarks on without refusing: a destroy map with no way to end (`OB26`), a capture point that ends the match the moment it is held (`OB27`), one that pays into no score (`OB28`) | every refusal is `{error, message, findings[]}` (`docs/refusals.md`), the gate in `error`: **409** `unknown gamemode` OB20 (every map, checked first) · **409** `not traversable` EX1 · **409** `objective placement` OB17 · **409** `not a playable map` EX2/EX3/EX4/SH1 · **409** `the board is not playable as drawn`, a sketch map's play rules (`docs/tools/sketch.md`) · **422** `dressing document invalid` DR-DOC · 404 |
 | `GET /map/{slug}/export` | the world ZIP, with `Pgm-Warnings` as above and `region/dressing-report.json` inside it carrying the rule, the cell and the prop for each; `map.png` beside `map.xml` is the picture a server lists the map by, and a studio without the block sprites leaves it out with an `RQ10` complaint | 401 signed out · 403 not on the whitelist (`docs/access.md`) · 404 unknown map · the same 409 and 422 as `/xml` (OB17/DR-DOC/EX3/EX4 sketch-origin maps only; EX1/EX2/SH1 every intent-authored map; OB20 regardless of origin), plus non-2xx with a message on a zip/IO failure |
@@ -849,10 +850,10 @@ world is exported.
 
 Two habits make this reliable. **Read the world before writing the intent**: `wool-sources` and
 `monument-suggestions` say what colours and capture points actually exist, which is the difference between
-authoring a map and guessing at one. And **treat pre-flight as the answer for its six checks, not the XML**:
+authoring a map and guessing at one. And **treat pre-flight as the answer for its checks, not the XML**:
 it names the rule each fault breaks and why, where `GET /xml` only says 409 — but on a sketch-origin map, a
-pre-flight-clean document can still 409 on `OB17` (*What it refuses*, above), since it reads the world
-`GET /xml` itself builds rather than anything pre-flight inspects — and `POST …/sketch/columns` is where to
+pre-flight-clean document can still 409 on `OB17` (*What it refuses*, above), since the `World` station is
+asked only by the export — and `POST …/sketch/columns` is where to
 hear it first, as a complaint on a build that was going to happen anyway.
 
 **Ask the playability reads before paying for a build.** `GET /export` is the most expensive call in the

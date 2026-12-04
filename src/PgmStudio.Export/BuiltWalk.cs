@@ -28,18 +28,22 @@ public static class BuiltWalk
     /// without one nothing is bridged. Water is read off the world like everything else that stands in it: a
     /// basin's water is wherever its ground was lower than its line, which nothing but the built world
     /// knows.</summary>
-    public static WalkGround Ground(BuiltWorld built, Dict? doc)
+    public static WalkGround Ground(BuiltWorld built, Dict? doc) => GroundAndZones(built, doc).Ground;
+
+    /// <summary>The walk's ground on a built board with the edit pass it bridges by (<see
+    /// cref="BridgeableColumns.Zones"/>), null where there is no document to grant building.</summary>
+    public static (WalkGround Ground, Editability.Result? Zones) GroundAndZones(BuiltWorld built, Dict? doc)
     {
         var (ground, props, swum, lifts) = WorldColumns.ForWalk(built.World, built.Provenance, built.Columns ?? []);
         var water = swum.Count == 0 ? null : swum;
-        if (doc is null) return WorldWalk.OfBuilt(ground, props, [], water, lifts);
+        if (doc is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
 
         var zones = BridgeableColumns.Zones(built.World, doc);
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
             if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        return WorldWalk.OfBuilt(ground, props, granted, water, lifts);
+        return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), zones);
     }
 
     private static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;

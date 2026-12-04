@@ -5,6 +5,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Export;
 
 namespace PgmStudio.Api.Services;
 
@@ -29,6 +30,16 @@ public static class Preflights
         }
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
+        // A board the studio builds is judged by the document the export composes: the intent the build resolved,
+        // projected onto the stored document.
+        var built = await feature.BuiltAsync(map.Id, ct);
+        var composedFrom = intent;
+        if (built is ({ } world, _))
+        {
+            IntentGenerator.Apply(doc, world.ResolvedIntent);
+            composedFrom = world.ResolvedIntent;
+        }
+
         // The objectives the map carries, whichever they are, and nothing it does not.
         var objectives = new (int Count, string Noun)[]
         {
@@ -43,40 +54,41 @@ public static class Preflights
                 + $" · {DictCount(doc, "regions")} regions · {DictCount(doc, "filters")} filters · {ListCount(doc, "apply_rules")} apply-rules",
         };
 
-        // Each check answers what it found wrong, and a line for the log saying what it looked at; a check that
-        // cannot run says why in the log, since missing data is not a fault of the map.
-        var roundTrip = Preflight.RoundTrip(doc);
-        log.Add(roundTrip.Count == 0 ? "Map file: written and read back unchanged." : "Map file: does not read back.");
-        var mirror = Preflight.Mirror(doc, intent);
-        log.Add(mirror.Count == 0 ? "Regions: written as the game settings set them." : "Regions: not written as set.");
+        // The Xml and Walk stations the export asks, over the document as stored and the walk the export takes;
+        // a gate that raises nothing says so in the log. The checks of the scan beside them say why when they
+        // cannot run, since missing data is not a fault of the map.
+        var drawn = built is not null;
+        var declared = DeclaredGoals.Of(doc, intent);
+        var walk = await feature.WalkAsync(map.Id, doc, declared, ct);
+        var asked = new List<(string Gate, Findings Findings)>([
+            .. Checks.Each(CheckStation.Xml,
+                new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct))),
+            .. Checks.Each(CheckStation.Walk, walk)]);
+        if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
+            log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
         var (zones, _) = await feature.ZonesAsync(map.Id, doc, ct);
         var overVoid = OverTheVoid(zones, intent, log);
         // A map read from a world states its ground in the world itself, so all of it is ground a build zone was
         // meant to reach; a drawn map's build areas are held to the ground it draws by the sketch's own BZ9.
-        var drawn = await artifacts.HasAsync(map.Id, ArtifactKind.SketchLayoutJson, ct);
         var reach = BuildZoneReach(zones, intent, drawn, log);
-
-        var trav = Traversability.Check(doc, await feature.WalkGroundAsync(map.Id, doc, ct: ct), DeclaredGoals.Of(doc, intent));
-        var unreached = Unreached(trav, intent, log);
         var woolTeams = WoolTeamsOf(intent, await IslandTeamLookup.OfAsync(feature, map.Id, intent, ct), log);
 
-        Findings found = new([.. roundTrip, .. mirror, .. overVoid, .. reach, .. unreached, .. woolTeams]);
+        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach, .. woolTeams]);
         foreach (var finding in found) log.Add($"{finding.Rule}: {finding.Message}");
 
-        // The two refusals close the export, the map file not reading back and a place nobody reaches on foot;
-        // the rest are complaints it exports with.
-        var exportReady = !found.Refuses;
-        log.Add(exportReady ? "Export is open."
-            : roundTrip.Count > 0 ? "Export is blocked: the map file can't be written."
-            : "Export is blocked: something can't be reached on foot.");
+        // The first gate that refuses closes the export, as it does the export itself; the rest are complaints
+        // it exports with.
+        var refusing = Checks.FirstRefusing(asked);
+        log.Add(refusing is { } closed ? $"Export is blocked: {closed.Gate}." : "Export is open.");
 
+        var trav = Traversability.Check(doc, walk.Ground, declared);
         var travDto = new TraversabilityDto(
             trav.Connected, trav.ComponentCount, [.. trav.Findings], trav.HaveLayers,
             trav.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
             trav.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
 
-        return new PreflightDto(true, exportReady, [.. found], log, travDto);
+        return new PreflightDto(true, refusing is null, [.. found], log, travDto);
     }
 
     // Each wool is defended by its owner and captured by every other team at a monument of its own, on the
@@ -154,31 +166,6 @@ public static class Preflights
         var gaps = BuildZoneGap.Check(zones, EveryColumn(zones));
         if (gaps.Count == 0) log.Add("Build areas: every build area reaches the ground it was drawn to.");
         return gaps;
-    }
-
-    // On a map built on over the void a cut-off place is reached by bridging to it; on one where nobody builds,
-    // the place itself has to move, or the world has to join it.
-    private static IReadOnlyList<Finding> Unreached(Traversability.Result trav, MapIntent intent, List<string> log)
-    {
-        if (trav.Connected)
-        {
-            log.Add(trav.HaveLayers ? "Reachability: every spawn and objective can be reached on foot."
-                                    : "Reachability: every spawn and objective is connected (region centres).");
-            return [];
-        }
-        var isolated = string.Join(", ", trav.Isolated.Select(i => i.For is { } team ? $"{Named(i)} (for {team})" : Named(i)).Take(6));
-        var builds = (intent.Build ?? new BuildIntent()).ModeFor(intent) == BuildModes.Void;
-        return [new Finding(ExportRules.NotTraversable,
-            isolated.Length == 0 ? trav.Message
-            : $"can't be reached on foot: {isolated}; " + (builds ? "add a bridge in Build" : "move it, or join it in the world and scan again"))];
-
-        static string Named(Traversability.IsolatedPoint point) => point.Kind switch
-        {
-            "spawn" => $"{point.Name} spawn",
-            "wool" => $"{point.Name} wool",
-            "flag" => $"{point.Name} post",
-            _ => point.Name,
-        };
     }
 
     private static int ListCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as List<object?>)?.Count ?? 0;

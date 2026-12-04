@@ -14,7 +14,7 @@ using Dict = Dictionary<string, object?>;
 /// <summary>
 /// The DB-touching prologue shared by <c>GET /map/{slug}/xml</c> and <c>GET /map/{slug}/export</c>. It loads
 /// exactly what <see cref="MapExportComposer.Compose"/> needs from the store — whether the map is
-/// intent-authored, the traversability segments, the stored authoring intent for a sketch map, the world's
+/// intent-authored, the walk's segments and edit pass, the stored authoring intent, the world's
 /// block census, spawn-ore renewables and banners for everything else, and the accounts behind the tree builders a
 /// sketch names — and hands them to the pure composer, so the database and the network stay here and the
 /// composition itself stays reachable by a driver that has neither.
@@ -31,24 +31,27 @@ public static class MapExportLoader
 
         var segments = isIntent ? await feature.SegmentsAsync(mapId, ct) : null;
 
-        // Only a sketch-originated map resolves the stored intent against the world it builds.
-        MapIntent? intent = layoutBytes is not null ? await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct) : null;
+        // A sketch-originated map resolves the stored intent against the world it builds; any other intent map's
+        // document was composed from it.
+        MapIntent? intent = isIntent ? await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct) : null;
 
         // Only a non-sketch intent map draws on what the world scan recorded: the block ids the world holds and
         // its resource blocks. Read from the store, never by scanning the world on export.
         IReadOnlyList<int>? worldBlocks = null;
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources = [];
         IReadOnlyList<(int X, int Y, int Z)> banners = [];
+        PgmStudio.Analysis.Playability.Editability.Result? zones = null;
         if (isIntent && layoutBytes is null)
         {
             banners = await feature.BannersAsync(mapId, ct);
+            if (segments is not null) zones = (await feature.ZonesAsync(mapId, doc, ct)).Zones;
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);
             resources = (await feature.ResourceBlocksAsync(mapId, ct)).Select(b => (b.Type, b.X, b.Y, b.Z)).ToList();
         }
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
-        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners);
+        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners, zones);
     }
 
     /// <summary>The account behind each tree builder the layout names (<see cref="TreeBuilderCredits.Named"/>, which
