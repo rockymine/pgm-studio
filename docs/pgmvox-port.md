@@ -63,7 +63,7 @@ cells, stack water, biome), so a ground source fills it or leaves it empty (`WE1
 
 **The sketch is the one ground source, and the lofted ground is stated in it (`D38`).** `BuildGround.OfSketch` lays
 the sketch's layers and runs its modifier stack. The lofted ground — road, flats, lofts, crests, mesh, caves,
-underground sections and water — becomes sketch shapes, two new shape types and one new operation, as `WE224`
+underground sections and water — becomes sketch shapes, one new shape type, one new field and one new operation, as `WE224`
 and `WE195` to `WE226`. `BuildGround.OfSteps` and the hand-over it reads serve three boards built by a script
 until `WE211` deletes them.
 
