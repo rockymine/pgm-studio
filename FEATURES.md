@@ -6300,9 +6300,8 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   away whole by `DR-CUT` where any block would meet something standing. `docs/world-export/decoration.md`. (`WE190`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
-  `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,
-  `WorldChecks.EveryWoolHasItsMonuments`, raises `OB34` where a capturing team has no spawn room to seat its
-  monument. `docs/refusals.md`. (`RP134`)
+  `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.
+  (`RP134`)
 - **Every station but the ground is run (`RP134`)** — `GET /findings` asks the `Document` station (`DocumentChecks`
   over `MapDocuments`), and its `unasked` names every gate registered at another station (`Checks.Gates`). The export
   asks `World` after the build, then `Xml` over the composed document (`XmlChecks` over `ComposedMap`: `OB20`, `OB36`,
@@ -6310,6 +6309,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `EX1`, `OB39`, `EZ1`), then `Document`, refusing under the first gate that refuses (`Checks.FirstRefusing`) and
   carrying the rest as complaints. `GET /preflight` asks the same Xml and Walk stations over the document the export
   composes, so `exportReady` is the export's answer. `docs/refusals.md`. (`RP134`)
+- **One check of a wool's monuments (`RP134`)** — `XmlChecks.WoolMonuments` raises every `OB34`: a wool the composed
+  document carries with no monument (`MapValidity`), and a capturing team without one against the intent the document
+  was composed from (`WoolTeams.Monuments`), the resolved intent on a built board, so a capturing team whose spawn room
+  seated none is heard. The world check, the pre-flight's own call and `EX8`'s monument clause are gone; the pre-flight keeps
+  `OB35` (`WoolTeams.Islands`), which needs the scan's islands. `docs/refusals.md`. (`RP134`)
 - **The rules audit, first half (`RP137`)** — `PL2` merges into `EX2` (one "no spawn" rule; the export's rules move to
   `Domain/ExportRules.cs` so the intent check raises it), `PL8` into `WX17` (a spawn room seats fewer monuments than its
   team captures, stated or derived); `PL3`, `PL9`, `PL10`, `PL13`, `PL14`, `PL17`, `SP11`, `OB14` and `SK27` name the

@@ -101,11 +101,45 @@ public sealed class XmlChecksTests
     }
 
     [Test]
+    public async Task A_map_whose_wools_each_have_a_monument_per_capturer_raises_no_OB34()
+    {
+        var intent = FullIntent();
+        await Assert.That(XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_capturer_without_a_monument_is_named_against_the_intent()
+    {
+        var intent = FullIntent() with
+        {
+            Teams = [.. FullIntent().Teams!, new TeamDef { Id = "green-team", Name = "Green", Color = "green" }],
+        };
+        var found = XmlChecks.WoolMonuments(new ComposedMap(Generated(intent), intent, Authored: true)).ToList();
+
+        await Assert.That(found).IsNotEmpty();
+        await Assert.That(found.All(finding => finding is { Rule: ObjectiveRules.WoolCapturers, Severity: PgmStudio.Vocabulary.Severity.Complaint })).IsTrue();
+        await Assert.That(found.Any(finding => finding.Message.Contains("no monument for green"))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_wool_the_document_carries_with_no_monument_is_complained_of()
+    {
+        var doc = BaseDoc();
+        doc["wools"] = new List<object?> { new Dict { ["id"] = "red", ["color"] = "red", ["monuments"] = new List<object?>() } };
+        var asked = PgmStudio.Export.Checks.Each(PgmStudio.Vocabulary.CheckStation.Xml, new ComposedMap(doc, null, Authored: true));
+
+        var monuments = asked.Single(entry => entry.Gate == "wool monuments").Findings;
+        await Assert.That(monuments.Single().Rule).IsEqualTo(ObjectiveRules.WoolCapturers);
+        await Assert.That(monuments.Refuses).IsFalse();
+    }
+
+    [Test]
     public async Task The_station_asks_its_gates_in_order()
     {
         await Assert.That(PgmStudio.Export.Checks.At(PgmStudio.Vocabulary.CheckStation.Xml)).IsEquivalentTo(new[]
         {
-            "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.ReadsBack", "XmlChecks.RegionsReadBack",
+            "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
+            "XmlChecks.RegionsReadBack",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

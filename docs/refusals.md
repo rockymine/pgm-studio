@@ -361,10 +361,10 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
-| `World` | `WorldChecks.EveryWoolHasItsMonuments` — a capturing team with no spawn room has no monument to bring the wool to | `OB34` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |
+| `Xml` | `XmlChecks.WoolMonuments` — every wool has a monument, and one for each team that captures it, against the intent the document was composed from; gate `wool monuments` | `OB34` |
 | `Xml` | `XmlChecks.ReadsBack` — the map file reads back as the document it was written from; gate `the map file does not read back` | `EX7` |
 | `Xml` | `XmlChecks.RegionsReadBack` — every region the intent classifies reads back as that part; gate `regions read back` | `EX8` |
 | `Walk` | `WalkChecks.Traversable` — every spawn and objective reaches every other on foot; gate `not traversable` | `EX1` |

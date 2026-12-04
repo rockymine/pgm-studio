@@ -72,9 +72,19 @@ public static class XmlChecks
         }
     }
 
+    /// <summary><b><c>OB34</c> — every wool has a monument for each team that captures it</b>, asked of an authored
+    /// map: a wool the document carries with no monument at all (<see cref="MapValidity"/>), and, against the
+    /// intent the document was composed from, a capturing team without one or a monument for a team that does not
+    /// capture the wool (<see cref="WoolTeams.Monuments"/>). On a board the studio builds that intent is the
+    /// resolved one, so a capturing team whose spawn room seated no monument is heard.</summary>
+    [Check(CheckStation.Xml, Gate = "wool monuments", Order = 3)]
+    public static IEnumerable<Finding> WoolMonuments(ComposedMap map) => map.Authored
+        ? [.. MapValidity.Check(map.Doc), .. map.Intent is { } intent ? WoolTeams.Monuments(intent) : []]
+        : Findings.None;
+
     /// <summary><b><c>EX8</c> — every region the intent classifies reads back as that part</b>, asked of an authored
-    /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c>, the build
-    /// areas as <c>build</c>, and every wool with a monument. A classification the intent does not use is not demanded.</summary>
+    /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c> and the build
+    /// areas as <c>build</c>. A classification the intent does not use is not demanded.</summary>
     [Check(CheckStation.Xml, Gate = "regions read back", Order = 5)]
     public static IEnumerable<Finding> RegionsReadBack(ComposedMap map)
     {
@@ -87,7 +97,6 @@ public static class XmlChecks
         if (intent.Spawns.Any(spawn => spawn.Protection.Count > 0) && !HasFacet("spawn", "protection")) missing.Add("spawn protection");
         if ((intent.Wools ?? []).Any(wool => wool.Protection.Count > 0) && !HasFacet("wool", "room")) missing.Add("wool rooms");
         if (intent.Build is { Areas.Count: > 0 } && !HasFacet("build", null)) missing.Add("build areas");
-        if ((intent.Wools ?? []).Any(wool => wool.Monuments.Count > 0) && MapValidity.Check(map.Doc).Refuses) missing.Add("wool monuments");
 
         return missing.Count == 0 ? Findings.None
             : Findings.Of(new Finding(ExportRules.RegionsReadBack,

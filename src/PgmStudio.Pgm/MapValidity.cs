@@ -23,8 +23,8 @@ public static class MapValidity
     /// <summary>
     /// Check a document, optionally alongside the <c>&lt;include&gt;</c> ids the map references. The includes
     /// are passed in rather than read from <paramref name="doc"/> because the document tree carries no key for
-    /// them — they live on the parsed <c>MapXml</c>. A wool with no monument is a refusal (<c>OB34</c>): PGM will
-    /// not load the map.
+    /// them — they live on the parsed <c>MapXml</c>. A wool with no monument raises <c>OB34</c>: PGM will not load
+    /// the map. A complaint until the rule's level says otherwise.
     /// </summary>
     public static Findings Check(Dict doc, IReadOnlyList<string>? includes)
     {
@@ -35,8 +35,7 @@ public static class MapValidity
                 ?? wool.GetValueOrDefault("id") as string ?? "wool";
             if (!HasMonument(wool))
                 findings.Add(new Finding(ObjectiveRules.WoolCapturers,
-                    $"the {color} wool has no monument, and PGM requires one for each wool: the block where a capturing team places it",
-                    Subjects: [color]));
+                    $"the {color} wool has no monument", Severity.Complaint, Field: "wools", Subjects: [color]));
         }
         findings.AddRange(UnresolvedIncludes(includes));
         return new Findings(findings);

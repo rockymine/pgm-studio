@@ -72,9 +72,9 @@ public static class Preflights
         // A map read from a world states its ground in the world itself, so all of it is ground a build zone was
         // meant to reach; a drawn map's build areas are held to the ground it draws by the sketch's own BZ9.
         var reach = BuildZoneReach(zones, intent, drawn, log);
-        var woolTeams = WoolTeamsOf(intent, await IslandTeamLookup.OfAsync(feature, map.Id, intent, ct), log);
+        var woolIslands = WoolIslandsOf(intent, await IslandTeamLookup.OfAsync(feature, map.Id, intent, ct), log);
 
-        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach, .. woolTeams]);
+        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach, .. woolIslands]);
         foreach (var finding in found) log.Add($"{finding.Rule}: {finding.Message}");
 
         // The first gate that refuses closes the export, as it does the export itself; the rest are complaints
@@ -91,16 +91,14 @@ public static class Preflights
         return new PreflightDto(true, refusing is null, [.. found], log, travDto);
     }
 
-    // Each wool is defended by its owner and captured by every other team at a monument of its own, on the
-    // islands of those teams (OB34, OB35). It does not gate the export: the map plays, just not as intended.
-    private static IReadOnlyList<Finding> WoolTeamsOf(
+    // Each wool and each of its monuments stands on the island of its team (OB35), where the scan answers whose
+    // island a column is. It does not gate the export: the map plays, just not as intended.
+    private static IReadOnlyList<Finding> WoolIslandsOf(
         MapIntent intent, Func<double, double, string?>? islandTeamAt, List<string> log)
     {
-        if (intent.Wools is not { Count: > 0 }) return [];
-        var findings = WoolTeams.Check(intent, islandTeamAt);
-        if (findings.Count == 0)
-            log.Add("Wool teams: every team but a wool's defender captures it"
-                    + (islandTeamAt is null ? "." : ", at a monument on its own side."));
+        if (intent.Wools is not { Count: > 0 } || islandTeamAt is null) return [];
+        var findings = WoolTeams.Islands(intent, islandTeamAt).ToList();
+        if (findings.Count == 0) log.Add("Wool islands: every wool and monument stands on its own team's island.");
         return findings;
     }
 
