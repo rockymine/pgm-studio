@@ -51,6 +51,12 @@ untouched.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
+- [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
+  course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
+  over a hill is glass a player stands on, and `docs/world-export/decoration.md` §8 says no walk or objective
+  rule stands on one. The question for the author: the least clear height between a cloud's underside and the
+  ground beneath it, and whether it is measured from the ground or from the build ceiling. With the number, it
+  is one check at the `World` station over `WorldProvenance.AloftAt`.
 - [ ] **WE212 — Where the studio holds a stepwise board's steps.** *Parked on a decision.* A stepwise map's
   ground is stated by a board script in `pgm-studio-mapgen`, so `GET /map/{slug}/stages`, `?stage=` and
   `GET /map/{slug}/record` cannot rebuild it: the studio holds no steps. Three ways: the map stores the ground's
@@ -366,6 +372,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
   the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
   `docs/architecture.md`.
+- [ ] **RP142 — Two types are named `StrokeRead`.** `PgmStudio.Pgm.Derive.StrokeRead`
+  (`src/PgmStudio.Pgm/Derive/PlanRoutes.cs:52`) is a journey across a plan, cell to cell: its ways, its corridor
+  and its forks. `PgmStudio.Export.StrokeRead` (`src/PgmStudio.Export/StrokeRead.cs`) is the walk down a built
+  stroke's centreline. The first holds no stroke, so it takes the name its docstring already uses: `Journey`.
+  Rename it with its callers and the wire shape that carries it. `docs/world-scan/read-backs.md`.
 - [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Seven renderers take
   `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
   arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
