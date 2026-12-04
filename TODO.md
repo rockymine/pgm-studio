@@ -82,33 +82,36 @@ goes with `WE211`.
 
 ## Step 5, the underground section: a polygon that encloses
 **An underground section is a polygon with the operation `enclose`.** The author states the floor's outline,
-its height, its cover and its entries; the build derives the air, the bands and the roof. pgmvox's
+its height, its cover and its entries; the build derives the air, the surround and the roof. pgmvox's
 `stepwise/section.py` is the derivation, and the section's numbers are in
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
 
-- [ ] **WE205 — `enclose`: the air, the bands and the roof from a drawn floor.** A third `operation` on a
-  polygon. `Pgm/Sketch/Enclosure` derives void 3 round the floor inside, fill 2, bedrock 1, one flat roof 13 or
-  more clear of the run's highest point with 2 of cover, and a lip 2 to 3 down across each entry, the bands
+- [ ] **WE205 — `enclose`: the air, the surround and the roof from a drawn floor.** A third `operation` on a
+  polygon. `Pgm/Sketch/Enclosure` derives the surround, a band stack measured out from the floor's outline of
+  void 3, fill 2 and bedrock 1; one flat roof with a clear height of 13 or more above the run's highest top and
+  a cover depth of 2; and a lip of height 2 to 3 hanging from the roof across each entry, the surround's extent
   ending 3 past each entry's face. The cut is laid in the rasterizer, before paint, on a made layer of its own
   under the ground layer, each part a stage. Accepted against hand-over `map-hybrid-r5` steps 10a to 10e.
   `docs/tools/sketch.md`.
-- [ ] **WE207 — A shape is laid as bedrock.** The bands and the roof slab an `enclose` derives are written as
-  bedrock from a floor to a top, before paint, and recorded as structure; the lane stays solid down to the
-  bedrock course the paint lays. `ST13`, `ST14` and `LN7` (`WE186`, `WE188`) read the enclosure from the
-  layout. Accepted by no finding from the three on `map-hybrid-r5`. `docs/world-export/structures.md`.
+- [ ] **WE207 — A shape is laid as bedrock.** The surround and the roof slab an `enclose` derives are written
+  as bedrock from a floor y to a top y, the top exclusive, before paint, and recorded as structure; the lane
+  stays solid down to the bedrock course the paint lays. `ST13`, `ST14` and `LN7` (`WE186`, `WE188`) read the
+  enclosure from the layout. Accepted by no finding from the three on `map-hybrid-r5`.
+  `docs/world-export/structures.md`.
 - [ ] **WE206 — An entry's flight, its flat place and its cheek walls.** Each entry of an `enclose` states its
-  side and width; the build lays a tilted flight bridging at most 7 with treads 2 deep, the flat place at its
-  outer end, and a cheek wall beside a flight cut into risen ground. `SK26` walks every flight. Accepted
+  edge and width; the build lays a tilted flight bridging at most 7 with treads of length 2, the flat place at
+  its outer end, and a cheek wall beside a flight cut into risen ground. `SK26` walks every flight. Accepted
   against hand-over `map-hybrid-r5` steps 10f and 10g. `docs/tools/sketch.md`.
 - [ ] **WE204 — A room's footprint is closed to the loft and the mesh.** The erected pass leaves the cells a
   held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
   `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.
 - [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
-  is stone, and the shape's own theme paints it through the `wall` bucket: a `layered` material on the `height`
-  axis with one `teamTint` band. No face type, no face-scoped paint rule and no new band axis is added; a
-  `PaintRule` reads a column's top and is null for a covered column. First, one build settles whether
-  `TerrainProfile.Classify` gives the inner ring under a roof the wall bucket. One material per ground stage,
-  switched on and off, is a paint setting read from the build record. `docs/world-export/terrain-painting.md`.
+  is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `layered`
+  material on the `height` axis with one `teamTint` band. No face type, no face-scoped paint rule and no new
+  band axis is added; a `PaintRule` reads a column's top and is null for a covered column. First, one build
+  settles whether `TerrainProfile.Classify` gives the surround's innermost ring under a roof the wall bucket.
+  One material per ground stage, switched on and off, is a paint setting read from the build record.
+  `docs/world-export/terrain-painting.md`.
 - [ ] **WE226 — The three hybrid maps are stored sketch maps.** `map-hybrid-r5`, `-r6` and `-r7` are each
   stated as a layout, places and intent, stored through the API and built by the export; `-r7`'s build gap is a
   subtract across the lane with its build area. Each world is compared once with the one on `claude/hybrid-map`

@@ -100,6 +100,40 @@ untouched.
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
 
+## One word for one measure: the renames that carry stored data
+
+**A height, a depth, a band and a stage each mean one thing in the glossary, and five names on the wire and in
+the database still say another.** Each entry is one commit with one migration that carries every row, and no
+second spelling is read afterwards. They come before any further grammar work, and `RP147` before the build
+gains another stage.
+
+- [ ] **RP147 — A map's `stage` is its `progress`; a build step is a `BuildStage`.** The build keeps `stage`.
+  `MapStage` becomes `MapProgress`: the `stage` field on `MapSummary` and `MapFindingsDto`, `?stage=` on
+  `GET /api/maps`, the route `/api/maps/stage-counts` and the glossary's `stage` entry. `ProvenanceStep`
+  (`Anvil/WorldProvenance.cs`) becomes `BuildStage`. Migration: `RENAME COLUMN map.stage` to `map.progress`,
+  values untouched. `docs/tools/flow.md`, `docs/architecture.md`.
+- [ ] **RP148 — A library part's `courses` are its `bands`.** `RoomCourseDto` becomes `RoomBandDto`; wire
+  `courses[]` becomes `bands[]` and each one's `height` becomes `thickness`; the DTO's `storeys` count becomes
+  `storeyCount` and `storeyStack` becomes `storeys`. Migration: tables `room_style_course`, `roof_style_course`
+  and `storey_style_course` renamed `*_band`, their `height` column `thickness`, `room_style.storeys`
+  `storey_count`; `ordinal` and its direction per part untouched. `docs/tools/library.md`.
+- [ ] **RP149 — A wall run states its `length`.** `WallStripe.Width` (`Painting/TerrainPatterns.cs`) is measured
+  along the wall: the member becomes `Length` and wire `runs[].width` becomes `length`. Migration: the key
+  rewritten in every stored document the way `M0088_BandEndingHold` sweeps them (`style.params_json`,
+  `boulder_style.rock`, `composed_board` JSON, `map_artifact.data`, `document_blob` re-hashed), and in the seed
+  folder. `docs/world-export/terrain-painting.md`.
+- [ ] **RP150 — A paint rule's `height` is a `y`.** `PaintRule.HeightFrom`/`HeightTo`
+  (`Painting/PaintRule.cs`) hold the absolute y of a column's top course: they become `YFrom`/`YTo`, and the
+  rule's wire field `height` (`Pgm/Sketch/SketchPaint.cs`) becomes `y`. Migration: the key rewritten inside
+  every stored paint rule by the `M0088` sweep, matched on the rule object and on no other `height`.
+  `docs/world-export/terrain-painting.md`.
+- [ ] **RP151 — A shape's `base_height` is its `height`, and a `layered` material is `banded`.** One commit, so
+  `pgm-studio-mapgen` is swept once. Wire `base_height` on a sketch shape becomes `height`, after confirming a
+  shape object holds no other `height` key; `LayeredMaterial` becomes `BandedMaterial` and the `MaterialKind`
+  word `layered` becomes `banded`. Migration: the `M0088` sweep over both, plus `style.kind` values; the
+  `"layers"` fallback in `TerrainThemeJson` is settled first. `docs/tools/sketch.md`,
+  `docs/world-export/terrain-painting.md`.
+
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative
