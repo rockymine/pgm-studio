@@ -89,4 +89,33 @@ public sealed class StagedWorldTests
         await Assert.That(() => StagedWorld.BuildAt(StepwiseFixture.Boxed(), [], Intent(), BuildGroundTests.Options(), "4 the lake"))
             .Throws<ArgumentException>();
     }
+
+    [Test]
+    public async Task A_long_stage_name_runs_on_over_signs_side_by_side_and_is_kept_whole()
+    {
+        const string Stage = "7e the wool section carved: its inside, its two gates, the void gap and the voids beside the lane";
+        var signs = StagedWorld.Signs(9, Stage);
+
+        await Assert.That(signs.Count).IsGreaterThan(1);
+        await Assert.That(signs.All(sign => sign.Count is > 0 and <= 4)).IsTrue();
+        var lines = signs.SelectMany(sign => sign).ToList();
+        await Assert.That(lines[0].Text).IsEqualTo("stage 9");
+        await Assert.That(lines.All(line => line.Text.Length <= StagedWorld.SignLineLength)).IsTrue();
+        await Assert.That(string.Join(" ", lines.Skip(1).Select(line => line.Text))).IsEqualTo(Stage);
+
+        var steps = StepwiseFixture.Boxed();
+        var staged = StagedWorld.SideBySide([Stage], _ => StagedWorld.Stood.Of(
+            WorldBuilder.BuildOn(BuildGround.OfSteps(steps), Intent(), BuildGroundTests.Options() with { StopAfter = "ground" })));
+        var row = Enumerable.Range(-8, 17).Where(x => staged.World.GetBlock(x, 1, 34).Id == Blocks.WallSign).ToList();
+        await Assert.That(row.Count).IsEqualTo(signs.Count);
+        await Assert.That(row.Max() - row.Min()).IsEqualTo(signs.Count - 1);
+    }
+
+    [Test]
+    public async Task A_word_longer_than_a_line_is_cut_across_lines()
+    {
+        var lines = StagedWorld.Signs(1, "abcdefghijklmnopqrstuvwxyz").SelectMany(sign => sign).Skip(1).ToList();
+
+        await Assert.That(lines.Select(line => line.Text).ToList()).IsEquivalentTo(new[] { "abcdefghijklmno", "pqrstuvwxyz" });
+    }
 }

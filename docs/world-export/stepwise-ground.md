@@ -65,8 +65,10 @@ sidecar name the step that wrote a course.
 **A stepwise board's steps stand in the same row as its build's stages.** `StagedWorld.StagesOf(steps)` lists every
 step by name, then `ground`, `structures` … `observer`. `StagedWorld.BuildAt(steps, spaces, intent, options, stage)`
 answers a step's box as that step left it, or `BuildOn` stopped at the stage; `StagedWorld.SideBySide(stages,
-buildAt)` stands the answers along x sixteen blocks apart, each signed with its number and name on a bedrock block
-past its south edge — the same row a sketch map's stages stand in.
+buildAt)` stands the answers along x sixteen blocks apart, each signed with its number and name past its south edge
+on as many signs side by side as the name needs — the same row and the same signs a sketch map's stages stand in.
+A board script may leave a stage out of the list it passes; `map-hybrid-r5` leaves out each build stage its build
+record shows writing nothing, and says which in its `stages.json`.
 
 ## Driving it without the UI
 

@@ -87,7 +87,8 @@ A stop inside the ground — after the first N modifiers — is the layout's own
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
 builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; `shapes` and `modifier <id>` cut
 the stack with `SketchSteps.Through`), and stands the copies along x, sixteen blocks apart, each signed with its
-number and stage two blocks past its south edge. The answer is a ZIP of the world folder — `level.dat`,
+number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
+name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.

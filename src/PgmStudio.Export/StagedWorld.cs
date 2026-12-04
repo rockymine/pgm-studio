@@ -40,8 +40,8 @@ public static class StagedWorld
         SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage)));
 
     /// <summary>Stand <paramref name="buildAt"/>'s world for each of <paramref name="stages"/> side by side along
-    /// x, in the order given, each signed with its number and its stage on a bedrock block past its south edge,
-    /// the world spawn on the first copy's.</summary>
+    /// x, in the order given, each signed with its number and its stage on bedrock blocks past its south edge —
+    /// as many signs side by side as the name needs (<see cref="Signs"/>) — the world spawn on the first copy's.</summary>
     public static Staged SideBySide(IReadOnlyList<string> stages, Func<string, Stood> buildAt)
     {
         var world = new VoxelWorld();
@@ -58,11 +58,14 @@ public static class StagedWorld
             copies.Add(new Copy(stage, offset));
             spawn ??= (built.SpawnX, built.SpawnY, built.SpawnZ);
 
-            var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset;
+            var signs = Signs(copies.Count, stage);
+            var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
             var labelZ = bounds.MaxZ + 2;
-            world.SetBlock(labelX, 1, labelZ, Blocks.Bedrock);
-            SignBuilder.PlaceWallSign(world, labelX, 1, labelZ + 1, RoomEdge.PosZ,
-                [new SignLine($"stage {copies.Count}", Bold: true), .. Lines(stage)]);
+            for (var i = 0; i < signs.Count; i++)
+            {
+                world.SetBlock(labelX + i, 1, labelZ, Blocks.Bedrock);
+                SignBuilder.PlaceWallSign(world, labelX + i, 1, labelZ + 1, RoomEdge.PosZ, signs[i]);
+            }
             nextX = bounds.MaxX + offset + 1 + Gap;
         }
 
@@ -122,18 +125,27 @@ public static class StagedWorld
     public static readonly IReadOnlyList<string> Stages =
         ["ground", "structures", "gameplay", "paint", "carves", "spawner pads", "props", "score boxes", "observer"];
 
-    // A stage's name over the sign's three remaining lines, at most fifteen characters each.
-    private static IEnumerable<SignLine> Lines(string stage)
+    /// <summary>The characters a sign line holds.</summary>
+    public const int SignLineLength = 15;
+
+    /// <summary>The signs the <paramref name="number"/>th stage is named on, read left to right: the first leads
+    /// with its number, and the whole name runs on, a word to a line where it fits and cut where a word is longer
+    /// than a line, over as many signs of four lines as it takes.</summary>
+    public static IReadOnlyList<IReadOnlyList<SignLine>> Signs(int number, string stage)
     {
-        var words = stage.Split(' ');
+        var lines = new List<SignLine> { new($"stage {number}", Bold: true) };
         var line = "";
-        var lines = new List<SignLine>();
-        foreach (var word in words)
+        foreach (var word in stage.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (line.Length > 0 && line.Length + 1 + word.Length > 15) { lines.Add(new SignLine(line)); line = ""; }
+            if (line.Length > 0 && line.Length + 1 + word.Length > SignLineLength) { lines.Add(new SignLine(line)); line = ""; }
             line = line.Length == 0 ? word : $"{line} {word}";
+            while (line.Length > SignLineLength)
+            {
+                lines.Add(new SignLine(line[..SignLineLength]));
+                line = line[SignLineLength..];
+            }
         }
         if (line.Length > 0) lines.Add(new SignLine(line));
-        return lines.Take(3);
+        return [.. lines.Chunk(4).Select(sign => (IReadOnlyList<SignLine>)sign)];
     }
 }
