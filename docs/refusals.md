@@ -361,6 +361,8 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
+| `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
+| `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |

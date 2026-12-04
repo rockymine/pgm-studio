@@ -30,8 +30,9 @@ step 5 lands**. The bugs below wait behind it.
 - [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
   floating ground; `ST12`: defence walls only on open-air approaches; `ST13`: an underground section is enclosed
   in bedrock; `ST14`: 1-2 blocks of other cover over that bedrock. `docs/world-export/structures.md`.
-- [ ] **WE187 — Every build runs its objective rules.** `OB34` and a minted `ST6` on every build, `EX9` a spawn per
-  team, a minted `SP3` that the spawn sees its objective's approach. `docs/world-export/structures.md`.
+- [ ] **WE187 — Every build runs its objective rules.** A minted `ST6` (a monument has its platform) on every
+  build, `EX9` a spawn per team, a minted `SP3` that the spawn sees its objective's approach; `OB34` is already
+  asked of every authored export at the `Xml` station. `docs/world-export/structures.md`.
 - [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
   `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `PT6` snow, `HS23`-`HS25`, `WX18`, from
   ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
