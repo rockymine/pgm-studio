@@ -230,6 +230,18 @@ what is gathered here is the parked and dormant slices of the same surface.
   exclusive, so the lane in front of a door runs one column past the building on its far side.
   `RoomStyleScopeTests` pins the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the
   spawn's frame x 19..26 and its lane x 19..27.
+- [ ] **WE222 — A bedded boulder never writes over bedrock.** `Decorator` writes a boulder's buried cells
+  over any block (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2074`), bedrock included, so a rock bedded
+  on a hall's roof opens the shell. A buried cell that meets bedrock is skipped, with a test on a boulder
+  placed over a bedrock slab. Evidence: `map-hybrid-r6` on `claude/hybrid-map`, 124 roof bedrock blocks
+  around x -21..-19, y 23..24, z 13..16 turned to stone and cobblestone before the build kept boulders off
+  the roof.
+- [ ] **WE223 — A build area under a roof gets its marker lines.** `BuildMarkerStamper` decides which sides
+  face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
+  `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane inside a hall, roofed over and open to y 0, has
+  no side that counts and no line is drawn. **Blocked on the author:** where the lines of such a gap stand
+  (on the lane's rim at the lane's height, or on the bedrock floor), since `MarkerY` 1 is air there.
+  Evidence: `map-hybrid-r7`, `build-area-2` x 18..26, z 59..63, no redstone within x 10..34, z 50..72.
   `docs/world-export/decoration.md` §5.
 - [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
   y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
