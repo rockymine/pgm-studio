@@ -31,7 +31,7 @@ moves compose in one direction only, and hypothesising what a finished map's pla
 person's job rather than a tool's.
 
 Beside the four sits one more thing that is not a level at all: the **library** of materials, themes, house
-parts and room styles. It knows nothing about maps — no slug, no stage — and the tools that build worlds reach
+parts and room styles. It knows nothing about maps — no slug, no progress — and the tools that build worlds reach
 into it to pick a recipe. What they take is a *copy*, so a library edit can never rebuild a map that already
 shipped.
 
@@ -71,8 +71,8 @@ this folder takes a map; these are what a caller with no map reaches for first.
 
 | Endpoint | Answers | Fails with |
 |---|---|---|
-| `GET /maps[?stage=]` | every stored map by slug, each with its slug, name, stage, credited authors, when it was last written and the artifacts it holds — the list a driver picks a slug out of. `stage=sketch` narrows it to the maps holding a sketch, `configure` or `edit` to the maps standing at that stage, newest written first | — |
-| `GET /maps/stage-counts` | how many maps sit at the sketch and configure stages, and how many there are in all | — |
+| `GET /maps[?progress=]` | every stored map by slug, each with its slug, name, progress, credited authors, when it was last written and the artifacts it holds — the list a driver picks a slug out of. `progress=sketch` narrows it to the maps holding a sketch, `configure` or `edit` to the maps standing at that stage, newest written first | — |
+| `GET /maps/progress-counts` | how many maps sit at the sketch and configure progress, and how many there are in all | — |
 | `GET /kit.py` | a Python kit written from the studio's own schema: a constructor per shape a route takes, by the studio's field names, writing only what is stated and checking each word and type before anything is sent; `Studio`, a method per route under a name taken from it, which waits out a `429`, prints `warnings` and raises `Refusal`; `find()` over every description; `build()` through the constructors. Its `ETag` is the schema's hash | 304 `If-None-Match` names the kit's hash, which is current |
 | `DELETE /map/{slug}` | nothing — **204**, and the map is gone with everything stored under it: its teams, regions, authors, objectives, scans and every document it held, since each of those rows cascades from the map's. A world folder under a maps root is what a map was scanned from rather than something it holds, and stays; an imported one is offered as an import candidate again. The call for a driver cleaning up after a variant, or a spec re-driven under a corrected slug | 404 `RQ4` no map at that slug |
 | `PUT /map/{slug}/source[?dry=true&discard=]` | `{slug, change, replaced, edits, cells, islands, configureUrl}`, and on a dry run the `layout` and `intent` it would store — a whole map stored from its source, a layout and an intent, with the refinement applied onto them, as one change. **The authoring call for a headless caller**, not only the import one, and the whole of it: the refinement, the finish and the intent's projection run inside it. A map already at that slug is replaced, and only once the source has passed everything it is refused for; `?dry=true` decides all of it, answers the edits and stores nothing. A map made from a refinement refuses a source over a change it has not seen, and `?discard=` names the ones it drops. See *A map's source is the way in, and the way back in* below. Every document answers `RQ3` under the member it was stated as | 400 `not a slug` `RQ1` · 400 `no such change` `RQ1` naming `after` or `discard` · 400 `unreadable discard` · 400 `a plan is not a source` `RQ1` naming `plan` · 400 `no base` `RQ1` naming `layout` or `intent` · 400 `unreadable document` `RQ1` naming the first field each binder cannot read, under its member (`intent.modes[0]`) · 400 `no name given` · 400 `note too long` · 400 `invalid style or theme` · 400 a person nobody could be called · 403 `RQ8` a map at that slug the caller may not edit, or `places` stated by a caller who is neither an admin nor a token carrying the notes permission · 422 `refinement not applicable` `SR3`/`SR4`/`SR5`/`SR6`, or `RQ1` naming a room style stated as a prop style · 409 `changes not seen` `SR1`, one per edit a change the source has not seen made, handed over · 422 the drawing carries no ground `SK7` — a refused source stores nothing |
@@ -106,8 +106,8 @@ them is `PATCH /api/map/{slug}/metadata`'s, where a stated empty list means exac
 two calls does not matter**, on a first build or any other.
 
 **Layout → world.** `POST /api/map/{slug}/sketch/finish` rasterizes the layout into world geometry and moves
-the map to the configure stage; the sketch tool runs it from Review's last step, *Build & open Configure*,
-and from **Download** the first time a map is downloaded. This is the only stage transition the studio performs at runtime.
+the map to configure; the sketch tool runs it from Review's last step, *Build & open Configure*,
+and from **Download** the first time a map is downloaded. This is the only change of progress the studio performs at runtime.
 
 **Intent → document → `map.xml`.** `PUT /api/map/{slug}/intent` stores the intent and projects it into the PGM
 document — teams, kits, regions, filters, apply-rules, spawns — in one idempotent pass.
@@ -401,32 +401,32 @@ brings into being is marked as agent-made; an admin marks any other, or takes th
 |---|---|---|
 | `PATCH /map/{slug}/agent-made` | `{}` — the mark stored, or taken off; admin only, from a browser | 403 `RQ8` · 404 `RQ4` no map at that slug |
 
-## Stages and layers
+## Progress and layers
 
-A map row carries a **stage** — `sketch`, `configure`, `edit` — and separately the **layers** it
+A map row carries a **progress** — `sketch`, `configure`, `edit` — and separately the **layers** it
 holds. They are not the same thing and the studio treats them differently on purpose.
 
-A stage is where a map has got to. A layer is a document it carries, and it keeps carrying it: a map
+A progress is where a map has got to. A layer is a document it carries, and it keeps carrying it: a map
 sketched still has its sketch after it has been configured and exported, which is why the maps list
 offers every tool a map has been through rather than only the one it stands in. The tallies follow the same
-split — sketches are counted by the layer a map holds, configure and edit by the stage a map stands at.
+split — sketches are counted by the layer a map holds, configure and edit by the progress a map stands at.
 
-**`edit` is not a stage the flow advances into.** A map originated in the studio ends at `configure` and stays
+**`edit` is not a progress the flow advances into.** A map originated in the studio ends at `configure` and stays
 there; the only runtime transition anywhere in the tree is sketch → configure, at finish. Maps at `edit` are
 the ones that arrived as a parsed `map.xml`, which on a development checkout is most of them — 349 of 425 in
 this one. That is the whole difference between the two halves of the studio: one authors a map into existence,
-the other holds one that already exists, which no tool opens at its stage — the maps list links each to the
+the other holds one that already exists, which no tool opens at its progress — the maps list links each to the
 layers it still holds.
 
-**A stage is a progress marker and not a lock.** The one-way flow above means nothing reads back up — a later
+**A progress is a marker and not a lock.** The one-way flow above means nothing reads back up — a later
 level never writes into an earlier one — and that is all it means: a configured map may be redrawn, and no
-endpoint refuses on `map.stage`. What the stage is *for* is saying which of the moves already open is the one
+endpoint refuses on `map.progress`. What the progress is *for* is saying which of the moves already open is the one
 the author was about to make.
 
-**`GET /api/map/{slug}/state` answers all of it**: the stage, the artifacts, and the moves they allow, each with
+**`GET /api/map/{slug}/state` answers all of it**: the progress, the artifacts, and the moves they allow, each with
 its route — and as `behind`, the library names the map's refinement holds whose row has moved on since its
-source was applied. A move is offered because the documents it reads are stored rather than because the stage is right
-— finishing a drawing needs a drawing, whatever stage the map is at — so a driver reads its options
+source was applied. A move is offered because the documents it reads are stored rather than because the progress is right
+— finishing a drawing needs a drawing, whatever progress the map is at — so a driver reads its options
 instead of learning them from this document. Its pair is `GET /api/map/{slug}/findings`, which answers what is
 wrong with the map right now from every gate the stored documents can reach, and names the gates it did not
 ask along with the route that does pay for them.

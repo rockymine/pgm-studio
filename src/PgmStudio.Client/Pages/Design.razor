@@ -435,14 +435,14 @@
         <p class="ds-theming-note">The one bar the Sketch and Configure editors draw in place of the studio's own
            (<code>EditorBar</code>). Left, the studio's mark and, on a wide window, its name, which open the studio's
            menu on an editor's page, then the path — <strong>Maps</strong> / the map's name / the tool — separated by
-           slashes. The tool is the <strong>stage switcher</strong> (<code>StageSwitch</code>), its stage's dot and a
+           slashes. The tool is the <strong>progress switcher</strong> (<code>ProgressSwitch</code>), its dot and a
            button naming it whose menu opens the map's other tools, dashed where the map has no such layer. Right, the
            state, Undo and Redo, the tool's other commands, a divider, then Back/Next. The phase and its step are the
            rail's to name (above). Below 960 px Back, Undo, Redo and Next move to a foot pinned to the window's bottom,
            and below 600 px the foot's middle names the phase and step and opens a sheet drawing the rail.</p>
         <div class="ds-bar-frame">
         <CascadingValue Name="StudioMenu" Value="StudioMenu.Closed">
-        <EditorBar MapName="Harbour Run" Slug="harbour_run" Stage="@MapStage.Sketch"
+        <EditorBar MapName="Harbour Run" Slug="harbour_run" Progress="@MapProgress.Sketch"
                    PhaseTitle="Draw" Steps="FlowSteps"
                    CurrentStep="1" BackEnabled="true">
           <State>Saved</State>
@@ -464,7 +464,7 @@
           <div class="workspace-scroll">
             <ContentColumn MaxWidth="640">
               <PageHeading Title="Maps">
-                <Lead>Every map the studio holds, by the stage it has reached.</Lead>
+                <Lead>Every map the studio holds, by its progress.</Lead>
                 <Actions><Button Variant="primary" Icon="plus">Create map</Button></Actions>
               </PageHeading>
             </ContentColumn>
@@ -493,7 +493,7 @@
         <Workspace>
           <FilterSidebar>
             <FilterPanel Title="Filters" Active="@(chipsOn.Count > 0)" OnClear="@(() => chipsOn.Clear())">
-              <FilterGroup Label="Stage">
+              <FilterGroup Label="Progress">
                 <Chip Active='@chipsOn.Contains("sketch")' Count="7" OnClick='() => Toggle("sketch")'>Sketch</Chip>
                 <Chip Active='@chipsOn.Contains("configure")' Count="5" OnClick='() => Toggle("configure")'>Configure</Chip>
               </FilterGroup>

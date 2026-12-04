@@ -37,16 +37,16 @@ public sealed class MapRepository(PgmDb db)
     public Task<List<MapRow>> ListAsync(CancellationToken ct = default)
         => db.Maps.OrderBy(m => m.Slug).ToListAsync(ct);
 
-    /// <summary>Maps in one lifecycle stage, most recently touched first — except <see cref="MapStage.Edit"/>,
+    /// <summary>Maps at one progress, most recently touched first — except <see cref="MapProgress.Edit"/>,
     /// which is ordered by slug. An edit row's <c>updated_at</c> records when the ingest pipeline last wrote
     /// it rather than when its author last worked on it, so recency there carries no authoring signal and
-    /// renders the list as runs of alphabetical batches. The other three stages hold real edits.</summary>
-    public Task<List<MapRow>> ListByStageAsync(string stage, CancellationToken ct = default)
+    /// renders the list as runs of alphabetical batches. The other two hold real edits.</summary>
+    public Task<List<MapRow>> ListByProgressAsync(string progress, CancellationToken ct = default)
     {
-        var inStage = db.Maps.Where(m => m.Stage == stage);
-        return stage == MapStage.Edit
-            ? inStage.OrderBy(m => m.Slug).ToListAsync(ct)
-            : inStage.OrderByDescending(m => m.UpdatedAt).ThenBy(m => m.Slug).ToListAsync(ct);
+        var atProgress = db.Maps.Where(m => m.Progress == progress);
+        return progress == MapProgress.Edit
+            ? atProgress.OrderBy(m => m.Slug).ToListAsync(ct)
+            : atProgress.OrderByDescending(m => m.UpdatedAt).ThenBy(m => m.Slug).ToListAsync(ct);
     }
 
     /// <summary>Every map's credited authors, keyed by map id, in the order each map states them. One query
@@ -118,10 +118,10 @@ public sealed class MapRepository(PgmDb db)
     public Task<int> SetAgentMadeAsync(long mapId, bool agentMade, CancellationToken ct = default)
         => db.Maps.Where(m => m.Id == mapId).Set(m => m.AgentMade, agentMade).UpdateAsync(ct);
 
-    /// <summary>Advance (or set) a map's lifecycle stage.</summary>
-    public Task<int> SetStageAsync(long mapId, string stage, CancellationToken ct = default)
+    /// <summary>Advance (or set) a map's lifecycle progress.</summary>
+    public Task<int> SetProgressAsync(long mapId, string progress, CancellationToken ct = default)
         => db.Maps.Where(m => m.Id == mapId)
-            .Set(m => m.Stage, stage).Set(m => m.UpdatedAt, DateTime.UtcNow).UpdateAsync(ct);
+            .Set(m => m.Progress, progress).Set(m => m.UpdatedAt, DateTime.UtcNow).UpdateAsync(ct);
 
     public Task<List<TeamRow>> TeamsForMapAsync(long mapId, CancellationToken ct = default)
         => db.Teams.Where(t => t.MapId == mapId).OrderBy(t => t.Id).ToListAsync(ct);

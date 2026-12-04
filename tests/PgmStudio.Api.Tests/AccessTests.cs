@@ -613,7 +613,7 @@ public sealed class AccessTests
         var slug = await OriginateAsync(owner, "Weirgate");
         using var visitor = InvitedFactory.Shared.CreateClient();
         using var stranger = InvitedFactory.As(Stranger);
-        var countBefore = (await stranger.GetFromJsonAsync<MapStageCounts>("/api/maps/stage-counts"))!.All;
+        var countBefore = (await stranger.GetFromJsonAsync<MapProgressCounts>("/api/maps/progress-counts"))!.All;
         await ApiTestFactory.ExecuteAsync($"UPDATE map SET agent_made = 1 WHERE slug = '{slug}'");
 
         foreach (var hidden in (HttpClient[])[stranger, visitor])
@@ -623,7 +623,7 @@ public sealed class AccessTests
             using var read = await hidden.GetAsync($"/api/map/{slug}/access");
             await AssertRefusedAsync(read, HttpStatusCode.NotFound, "RQ4");
         }
-        await Assert.That((await stranger.GetFromJsonAsync<MapStageCounts>("/api/maps/stage-counts"))!.All)
+        await Assert.That((await stranger.GetFromJsonAsync<MapProgressCounts>("/api/maps/progress-counts"))!.All)
             .IsEqualTo(countBefore - 1);
         using var write = await stranger.PatchAsJsonAsync($"/api/map/{slug}/metadata", new { authors = Array.Empty<object>() });
         await AssertRefusedAsync(write, HttpStatusCode.NotFound, "RQ4");

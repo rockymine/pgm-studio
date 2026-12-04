@@ -8,7 +8,7 @@ public partial class ConfigureLayout
     /// <summary>The map the page is open on; null on the import, which has none yet.</summary>
     [Parameter] public string? Slug { get; set; }
     /// <summary>The word to show for the tool where it is not Configure (the import).</summary>
-    [Parameter] public string? StageLabel { get; set; }
+    [Parameter] public string? ProgressLabel { get; set; }
     [Parameter] public string ActivePhaseId { get; set; } = "";
     /// <summary>The rail's phases, in order. Supplied by the page rather than read off the catalog, because
     /// a map's phase list is its own — the landing shows the full set, a configured map shows the phases it

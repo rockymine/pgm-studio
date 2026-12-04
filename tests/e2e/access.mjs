@@ -208,7 +208,7 @@ try {
   await page.setViewportSize({ width: 1600, height: 900 });
 
   checks.section("a signed-out visitor cannot start a map or keep the whitelist");
-  await visit(invited, "/maps?stage=sketch");
+  await visit(invited, "/maps?progress=sketch");
   await page.waitForSelector("button.action-btn--primary", { timeout: 20000 }).catch(() => {});
   const newSketch = await page.evaluate(() =>
     [...document.querySelectorAll("button")].find(b => /Create map/.test(b.textContent))?.disabled ?? null);
@@ -222,7 +222,7 @@ try {
   await page.waitForSelector(".lib-fields", { timeout: 20000 }).catch(() => {});
   checks.add("the entry's fields are there", (await page.locator(".lib-fields").count()) === 1);
   checks.add("and no preview column, which is a build", (await page.locator(".lib-preview").count()) === 0);
-  await visit(invited, "/maps?stage=configure");
+  await visit(invited, "/maps?progress=configure");
   const importWorld = await settle(/^Import map$/, true);
   checks.add("Import map goes nowhere, and says why", importWorld?.closed === true
     && /Sign in/.test(importWorld.title), JSON.stringify(importWorld));

@@ -54,7 +54,7 @@ public static partial class WorldUrlImport
             var (refused, regionFiles) = await FetchAsync(uri, regionDir, policy, http, ct);
             if (refused is not null) { TryDeleteDir(worldDir); return new(refused); }
 
-            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapStage.Configure, originator);
+            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
             var counts = await writer.WriteAsync(mapId.Value, regionDir, ct);
             return new(null, WorldScans.Of(slug, counts) with { McaFiles = regionFiles });
         }

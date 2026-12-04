@@ -4,7 +4,7 @@ Where everything lives in the URL, what each surface is called, and how a reader
 map and back. It owns four things nothing else does: the **URL law**, the **route table**, the **labels** the
 UI shows against the names the code uses, and the **filters** of the maps page. It does not
 describe what any tool does — that is `../tools/`, starting at `flow.md`, which also owns the difference
-between a map's stage and the artifacts it carries.
+between a map's progress and the artifacts it carries.
 
 ## The URL law
 
@@ -25,7 +25,7 @@ shown, never name one.
 | Route | Component | Is |
 |---|---|---|
 | `/` | `Index` | the landing — a hero with the studio's header picture, the maps last changed as cards, the tools, a way into the glossary |
-| `/maps` | `Maps` | every map in one table; `?stage=`, `?origin=`, `?author=`, `?gamemode=` and `?sort=` are its filters |
+| `/maps` | `Maps` | every map in one table; `?progress=`, `?origin=`, `?author=`, `?gamemode=` and `?sort=` are its filters |
 | `/maps/{slug}/sketch` | `SketchTool` | the sketch tool |
 | `/maps/{slug}/configure` | `ConfigureTool` | the configure wizard |
 | `/maps/new` | `ConfigureTool` | the same tool with no slug: its Import phase, which is how a world becomes a map row |
@@ -66,25 +66,25 @@ module.
 ## The maps page
 
 `/maps` is every map in the studio in one table, newest written first, with its filters open in the sidebar
-beside it. A map is one thing at different stages, so stage is a filter over the one list rather than a page
+beside it. A map is one thing at different progress, so progress is a filter over the one list rather than a page
 of its own. Every option carries how many maps it would show with the other filters as they are, and
 the **Clear** beside the sidebar's *Filters* heading drops them all. The sidebar is a `FilterSidebar` of
 `FilterGroup`s, the same rail the shape catalog and the generator use (`ui-conventions.md`).
 
 | Filter | Address | Keeps |
 |---|---|---|
-| **Stage** | `?stage=sketch\|configure` | the maps standing at that stage |
+| **Progress** | `?progress=sketch\|configure` | the maps standing at that progress |
 | **Origin** | `?origin=studio\|imported` | the maps drawn in the studio, or the ones imported from a world |
 | **Author** | `?author=` (repeated) | maps credited to any one of the ticked authors |
 | **Gamemode** | `?gamemode=ctw\|dtm\|dtc\|none` (repeated) | maps played for any one of the ticked gamemodes, each shown by PGM's own full name for it (`Gamemode.java`: *Destroy the Monument*, *Control the Point*), `none` — *No gamemode* — for a map with none |
-| **Sort** | `?sort=name\|author\|stage` | the order; absent is last changed |
+| **Sort** | `?sort=name\|author\|progress` | the order; absent is last changed |
 
 **A map's gamemodes are read off its objectives, never off its `<gamemode>` label.** Its wools, shown
 destroyables, cores, control points and kill-paying scores each name a mode. A sketch map's destroyables and
 cores have no block volume until its world is built, so the ones its intent states count as well, and a DTM or
 DTC board is listed as one from the moment it states its goals.
 
-**Configure is the last stage the page offers.** It is where a map is downloaded. A map whose stage is `edit`
+**Configure is the last progress the page offers.** It is where a map is downloaded. A map whose progress is `edit`
 was read in by the corpus import, which reads a world that already has a `map.xml`; no authoring tool sets it,
 and the page lists such a map under Configure, which is the tool its row opens.
 
@@ -104,20 +104,20 @@ gamemode* in that column. The header carries **Create map**, which makes a sketc
 phase, and **Import map** whatever the filters are; it carries no count, since the filter chips already say how
 many maps each would show.
 
-**A row opens the tool at its map's stage.** A map at `edit` has no tool at its stage, so its row opens the
+**A row opens the tool at its map's progress.** A map at `edit` has no tool at its progress, so its row opens the
 last layer it holds — Configure, where it has a world — and one holding no layer opens nothing. The **Open in**
 column is two fixed slots, Sketch · Configure, in the same place on every row. A layer the map holds is
-a link straight into its tool, so a configured map's sketch is one click away whatever stage filter is
+a link straight into its tool, so a configured map's sketch is one click away whatever progress filter is
 on; the one the row opens is outlined and bold, which is how the table says where a map
-stands — a stage is marked by its word, never by a colour; a layer it lacks is an empty dashed slot. Below 1200px the table drops Game mode and keeps the slots.
+stands — a progress is marked by its word, never by a colour; a layer it lacks is an empty dashed slot. Below 1200px the table drops Game mode and keeps the slots.
 
-`GET /api/maps` serves the table: every map, each with its stage, layers, credited authors, when it was last
+`GET /api/maps` serves the table: every map, each with its progress, layers, credited authors, when it was last
 written, and `youWroteAt` — when the caller last changed its documents themselves, in a browser rather than
 through a token, read off the change log by account (or, for an open studio's local admin, by name) — filtered on
-the client. Its own `?stage=` keeps the collection meaning an agent drives it by —
-`sketch` lists the maps holding a sketch, `configure` and `edit` the maps standing at that stage — while the
+the client. Its own `?progress=` keeps the collection meaning an agent drives it by —
+`sketch` lists the maps holding a sketch, `configure` and `edit` the maps standing at that progress — while the
 page's chips filter by where a map stands.
-`GET /api/maps/stage-counts` gives the landing tallies, each counting what the page shows when that card opens
+`GET /api/maps/progress-counts` gives the landing tallies, each counting what the page shows when that card opens
 it.
 
 ## The landing
@@ -141,7 +141,7 @@ longer than its `Retry-After`, up to four times, so a broken-image icon never sh
 **Your recent maps lists up to three maps,** under a heading with no link of its own: the hero's **Browse maps**
 is the one way from the landing to the maps page. They are the ones the reader changed themselves, newest first
 (`youWroteAt` from `GET /api/maps`), each card linking into the tool its row on the maps page opens, with the
-stage pill of its furthest layer and a line of first credited author and when it was edited. A reader who has
+progress pill of its furthest layer and a line of first credited author and when it was edited. A reader who has
 changed none, or is signed out, sees the three most recently updated maps under *Latest maps*.
 
 **Tools and the guide close the page.** Four tiles — Generator, Shape catalog, Library, Rules — each an icon, a
@@ -213,7 +213,7 @@ on the rail's edge, level with a sidebar's first heading, folds it to its glyphs
 name on hover, and it is remembered per tool in the browser (`studioRailFold`); the rail opens unfolded.
 
 **A map tool leaves through the unfiltered maps list.** The crumb's first segment is *Maps*, a link to `/maps`
-with no stage filter: the segment names its parent, so the link goes to the parent, and which stage a person was
+with no progress filter: the segment names its parent, so the link goes to the parent, and which progress a person was
 looking at is a view of that list rather than a place. The map's name follows as plain text, because the map is
 already open and a link to it would go nowhere. The phase is not in the crumb; it and its steps are the rail's.
 The segments are separated by slashes, here and in every `Topbar`, so the tool's down chevron is the only chevron
@@ -222,7 +222,7 @@ library, the design showcase and the maps page itself — draw no home link, bec
 is already the way home; on an editor the way home is the crumb's *Maps*, or the menu its mark
 opens.
 
-**The tool is the path's last word, and a switcher.** After the map's name `StageSwitch` shows the tool the page
+**The tool is the path's last word, and a switcher.** After the map's name `ProgressSwitch` shows the tool the page
 is — *Sketch* or *Configure*, by its word alone — as a button
 whose menu lists the two. A tool is a link where the map holds that layer
 and a dashed, disabled entry where it does not, the same distinction the Maps table draws in its *Open in*
@@ -244,5 +244,5 @@ dimmed page and a pick close it. Nothing scrolls sideways at any width.
 
 A finished sketch does not leave its tool to be handed over: **Download** — an icon in the editor bar's command
 group, beside Undo and Redo — builds the world and saves the export where the author is (`docs/tools/sketch.md`).
-Configure is reached from the map's row, from the stage switcher, or from the Problems popover when the export is
+Configure is reached from the map's row, from the progress switcher, or from the Problems popover when the export is
 refused for something only Configure states.

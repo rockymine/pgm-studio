@@ -8,12 +8,12 @@ namespace PgmStudio.Client.Models;
 public static class MapLayers
 {
     /// <summary>The two authoring layers in pipeline order, each with the word a page shows it under.</summary>
-    public static readonly (string Id, string Label)[] All = [(MapStage.Sketch, "Sketch"), (MapStage.Configure, "Configure")];
+    public static readonly (string Id, string Label)[] All = [(MapProgress.Sketch, "Sketch"), (MapProgress.Configure, "Configure")];
 
     /// <summary>Whether <paramref name="map"/> holds the layer <paramref name="layer"/>.</summary>
     public static bool Holds(MapSummary map, string layer) => layer switch
     {
-        MapStage.Sketch => map.HasSketch,
+        MapProgress.Sketch => map.HasSketch,
         _ => map.HasSurface,
     };
 
@@ -21,7 +21,7 @@ public static class MapLayers
     /// and for Configure what makes it — the world, which the Sketch tool's finish builds.</summary>
     public static string Missing(string layer) => layer switch
     {
-        MapStage.Configure => "No world yet: Build & open Configure, on Sketch's last step, builds it",
+        MapProgress.Configure => "No world yet: Build & open Configure, on Sketch's last step, builds it",
         _ => $"No {LabelOf(layer).ToLowerInvariant()} yet",
     };
 
@@ -29,18 +29,18 @@ public static class MapLayers
     /// world and no sketch layout, the same test <c>GET /api/map/{slug}/origin</c> answers.</summary>
     public static bool Imported(MapSummary map) => map.HasSurface && !map.HasSketch;
 
-    /// <summary>The tool a click on <paramref name="map"/> opens: the one at its stage, or for a finished map the
+    /// <summary>The tool a click on <paramref name="map"/> opens: the one at its progress, or for a finished map the
     /// last layer it holds, and nothing when it holds none.</summary>
     public static string? Opens(MapSummary map) =>
-        map.Stage == MapStage.Edit ? All.Where(layer => Holds(map, layer.Id)).Select(layer => layer.Id).LastOrDefault()
-            : map.Stage;
+        map.Progress == MapProgress.Edit ? All.Where(layer => Holds(map, layer.Id)).Select(layer => layer.Id).LastOrDefault()
+            : map.Progress;
 
-    /// <summary>The stage a map is filtered and labelled by: its own, with <see cref="MapStage.Edit"/> read as
-    /// <see cref="MapStage.Configure"/>.</summary>
-    public static string StageOf(MapSummary map) => map.Stage == MapStage.Edit ? MapStage.Configure : map.Stage;
+    /// <summary>The progress a map is filtered and labelled by: its own, with <see cref="MapProgress.Edit"/> read as
+    /// <see cref="MapProgress.Configure"/>.</summary>
+    public static string ProgressOf(MapSummary map) => map.Progress == MapProgress.Edit ? MapProgress.Configure : map.Progress;
 
-    /// <summary>The word a page shows <paramref name="stage"/> under.</summary>
-    public static string LabelOf(string stage) => All.FirstOrDefault(layer => layer.Id == stage).Label ?? stage;
+    /// <summary>The word a page shows <paramref name="progress"/> under.</summary>
+    public static string LabelOf(string progress) => All.FirstOrDefault(layer => layer.Id == progress).Label ?? progress;
 
     /// <summary>Who a map is credited to as an author, contributors left out.</summary>
     public static IReadOnlyList<MapAuthorDto> Credited(MapSummary map) =>

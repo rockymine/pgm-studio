@@ -3,7 +3,7 @@
  *
  * Two claims. Every row says who made the map: the list endpoint carries each map's credited authors, and a
  * credit with no account behind it, which is how an agent is credited, is drawn as a robot. And the filters are
- * the address: a stage chip, a ticked author and Select all each land in the query, narrow the table to what
+ * the address: a progress chip, a ticked author and Select all each land in the query, narrow the table to what
  * they name, and come back off it with one click. The start page's Create map starts a map there and then, under a
  * fresh id, and opens it.
  */
@@ -39,15 +39,15 @@ try {
   checks.add("an agent-style credit shows a robot, not a head",
     await fixtureRow.locator(".agent-mark svg.lucide").count() === 1);
 
-  checks.section("a stage chip narrows the table and lands in the address");
+  checks.section("a progress chip narrows the table and lands in the address");
   const sidebar = page.locator(".filter-sidebar");
   await sidebar.locator(".filter-chip", { hasText: "Configure" }).click();
-  await page.waitForURL(/stage=configure/, { timeout: 5000 });
-  const configuring = all.filter(m => m.stage === "configure" || m.stage === "edit").map(m => m.slug).sort();
+  await page.waitForURL(/progress=configure/, { timeout: 5000 });
+  const configuring = all.filter(m => m.progress === "configure" || m.progress === "edit").map(m => m.slug).sort();
   checks.add("only maps standing at configure are listed",
     JSON.stringify((await slugs()).sort()) === JSON.stringify(configuring), (await slugs()).join(", "));
   await sidebar.locator(".filter-chip", { hasText: "All" }).first().click();
-  await page.waitForURL(u => !u.search.includes("stage="), { timeout: 5000 });
+  await page.waitForURL(u => !u.search.includes("progress="), { timeout: 5000 });
 
   checks.section("an imported map says so, and the Origin filter keeps one kind");
   const imported = all.filter(m => m.hasSurface && !m.hasSketch).map(m => m.slug).sort();

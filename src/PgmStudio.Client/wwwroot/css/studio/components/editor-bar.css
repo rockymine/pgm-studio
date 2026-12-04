@@ -33,7 +33,7 @@
   font-family: inherit; font-size: var(--font-md); font-weight: 400; line-height: var(--editor-crumb-line);
   white-space: nowrap;
 }
-.editor-crumb > *, .editor-stage, .editor-stage > span {
+.editor-crumb > *, .editor-progress, .editor-progress > span {
   font: inherit; line-height: var(--editor-crumb-line); height: var(--editor-crumb-line);
 }
 .editor-crumb-link { color: var(--text-secondary); text-decoration: none; }
@@ -44,28 +44,28 @@
   color: var(--text-strong);
 }
 
-/* The tool, the path's last word: its stage's dot, the map list's colour for it, then the word, as plain text when
+/* The tool, the path's last word: its progress's dot, the map list's colour for it, then the word, as plain text when
    the page has no map to switch within and a button that looks the same otherwise, whose down chevron is the
    only chevron in the bar. Its hover and focus affordance is a shadow spread, which paints around the text without
    moving it. */
 .editor-menu-host { position: relative; display: inline-flex; align-items: center; min-width: 0; }
-.editor-stage {
+.editor-progress {
   display: inline-flex; align-items: center; gap: var(--space-1);
   margin: 0; padding: 0 var(--space-1);
   border: 0; border-radius: var(--radius-sm); background: none;
   color: var(--text-strong); letter-spacing: inherit; text-align: left; white-space: nowrap;
 }
-.editor-stage--button { cursor: pointer; }
-.editor-stage--button:hover, .editor-stage--button[aria-expanded="true"] {
+.editor-progress--button { cursor: pointer; }
+.editor-progress--button:hover, .editor-progress--button[aria-expanded="true"] {
   color: var(--text-strong); background: var(--bg-vis-hover); box-shadow: 0 0 0 3px var(--bg-vis-hover);
 }
-.editor-stage--button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.editor-stage-chevron {
+.editor-progress--button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.editor-progress-chevron {
   flex: none; width: 1em; height: 1em; margin-top: 1px;
   fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* The menu the bar opens: the stage switcher's. */
+/* The menu the bar opens: the progress switcher's. */
 .editor-menu-scrim { position: fixed; inset: 0; z-index: 40; }
 .editor-menu {
   position: absolute; top: calc(100% + 8px); left: 0; z-index: 41; min-width: 180px;
@@ -88,7 +88,7 @@
 
 /* On a touch screen every control the bar draws is a full control's height, however small its text. */
 @media (pointer: coarse) {
-  .editor-crumb-link, .editor-stage--button { display: inline-flex; align-items: center; min-height: var(--control-height); height: auto; }
+  .editor-crumb-link, .editor-progress--button { display: inline-flex; align-items: center; min-height: var(--control-height); height: auto; }
   .editor-menu-item { min-height: var(--control-height); }
 }
 
@@ -198,7 +198,7 @@
   .editor-crumb-link, .editor-crumb-sep { display: none; }
   .editor-crumb-name { font-weight: 500; }
   .editor-crumb .editor-menu-host { justify-self: start; }
-  .editor-crumb .editor-stage { font-size: var(--font-sm); }
+  .editor-crumb .editor-progress { font-size: var(--font-sm); }
   .editor-bar-back { width: var(--control-height); padding: 0; justify-content: center; }
   .editor-bar-back svg { display: inline-block; }
   .editor-bar-back-label { display: none; }

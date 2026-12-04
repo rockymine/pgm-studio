@@ -216,7 +216,7 @@ internal sealed class MapReport(
     private static string FindingsText(MapFindingsDto findings)
     {
         var text = new StringBuilder();
-        text.Append(CultureInfo.InvariantCulture, $"stage {findings.Stage}\n");
+        text.Append(CultureInfo.InvariantCulture, $"progress {findings.Progress}\n");
         if (findings.Findings.Count == 0) text.Append("nothing wrong that the stored documents can say\n");
         foreach (var finding in findings.Findings) text.Append(Line(finding)).Append('\n');
         foreach (var gate in findings.Unasked)

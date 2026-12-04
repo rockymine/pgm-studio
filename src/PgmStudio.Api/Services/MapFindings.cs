@@ -28,7 +28,7 @@ namespace PgmStudio.Api.Services;
 /// for. So that a silent list is not read as nothing wrong, every gate they register is named in <c>unasked</c>
 /// with the route that asks it.</para>
 ///
-/// <para><b>Which documents the map holds decides how much can be answered</b>, and the stage only follows
+/// <para><b>Which documents the map holds decides how much can be answered</b>, and the progress only follows
 /// from that: the intent answers for the play pieces, and the sketch for the ground. A plan stored with a map is
 /// history and is asked nothing.</para>
 /// </summary>
@@ -40,7 +40,7 @@ public static class MapFindings
         // Every check of the stored documents (Checks, CheckStation.Document): the play pieces of the intent, the
         // board's play rules the export refuses on, the rooms, the measures, the materials and the finish.
         var findings = Checks.Run(CheckStation.Document, await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct));
-        return new MapFindingsDto(map.Stage, [.. findings], Unasked);
+        return new MapFindingsDto(map.Progress, [.. findings], Unasked);
     }
 
     /// <summary>The gates a read cannot reach: every gate registered at a station other than the Document station,

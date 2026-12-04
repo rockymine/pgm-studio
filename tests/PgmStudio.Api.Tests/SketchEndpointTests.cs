@@ -308,7 +308,7 @@ public sealed class SketchEndpointTests
         var stillSketch = await client.GetFromJsonAsync<List<MapSummary>>("/api/maps?stage=sketch");
         var entry = stillSketch!.SingleOrDefault(m => m.Slug == slug);
         await Assert.That(entry).IsNotNull();
-        await Assert.That(entry!.Stage).IsEqualTo("configure");
+        await Assert.That(entry!.Progress).IsEqualTo("configure");
         await Assert.That(entry.HasSketch).IsTrue();
         await Assert.That(entry.HasSurface).IsTrue();   // the world the wizard configures
     }

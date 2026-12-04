@@ -38,7 +38,7 @@ states, so nothing is lost that the fill cannot make again.
 **Making a map writes a map**, through the road a map's source takes (`PUT /api/map/{slug}/source`,
 `docs/tools/flow.md`): the library board the card names, labelled for the card's player count, is stored as the
 base of a map — its layout and its intent, each island given its team — under a fresh random id of 16 lowercase letters and digits, keeping the board's name, `Composed p12 t2 #2`. The world is built
-and the intent projected in the same call, so the map stands at `stage=configure` and the Sketch tool opens on it.
+and the intent projected in the same call, so the map stands at `progress=configure` and the Sketch tool opens on it.
 The board stays in the library: the map holds its own copy from that moment on, and a second map of the same
 card is a second map.
 
@@ -180,7 +180,7 @@ is counted once per board however many of its wools take it.
 
 **The composer works on a board: rectangles on a proxy grid and the play pieces the finished map is played by, in
 one document, which it compiles into the layout and the intent of the sketch it hands over.** The board is
-neither a tool nor a stage, and nothing outside the generator writes one. It is composed as **one symmetry
+neither a tool nor a progress, and nothing outside the generator writes one. It is composed as **one symmetry
 unit**: everything in it belongs to team 0, and the compile fans it into the other teams' images by the board's
 symmetry mode, so nothing in it is per-team.
 

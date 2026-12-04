@@ -102,16 +102,10 @@ untouched.
 
 ## One word for one measure: the renames that carry stored data
 
-**A height, a depth, a band and a stage each mean one thing in the glossary, and five names on the wire and in
-the database still say another.** Each entry is one commit with one migration that carries every row, and no
-second spelling is read afterwards. They come before any further grammar work, and `RP147` before the build
-gains another stage.
+**A height, a depth and a band each mean one thing in the glossary, and four names on the wire and in the
+database still say another.** Each entry is one commit with one migration that carries every row, and no
+second spelling is read afterwards. They come before any further grammar work.
 
-- [ ] **RP147 — A map's `stage` is its `progress`; a build step is a `BuildStage`.** The build keeps `stage`.
-  `MapStage` becomes `MapProgress`: the `stage` field on `MapSummary` and `MapFindingsDto`, `?stage=` on
-  `GET /api/maps`, the route `/api/maps/stage-counts` and the glossary's `stage` entry. `ProvenanceStep`
-  (`Anvil/WorldProvenance.cs`) becomes `BuildStage`. Migration: `RENAME COLUMN map.stage` to `map.progress`,
-  values untouched. `docs/tools/flow.md`, `docs/architecture.md`.
 - [ ] **RP148 — A library part's `courses` are its `bands`.** `RoomCourseDto` becomes `RoomBandDto`; wire
   `courses[]` becomes `bands[]` and each one's `height` becomes `thickness`; the DTO's `storeys` count becomes
   `storeyCount` and `storeyStack` becomes `storeys`. Migration: tables `room_style_course`, `roof_style_course`

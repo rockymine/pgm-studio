@@ -93,10 +93,10 @@ are declared too: the nineteen routes answering `image/png`, the nineteen answer
 `/api-docs` renders a theme swatch beside the route that draws it.
 
 **And a field that takes one of a handful of words says which.** `PgmStudio.Vocabulary` holds twenty-seven
-closed sets — `MapStage` and the nine in `TerrainVocabulary` among them — because three parties have to spell a `map.stage`, a
+closed sets — `MapProgress` and the nine in `TerrainVocabulary` among them — because three parties have to spell a `map.progress`, a
 `style.kind`, a theme bucket, a room part or a roof form identically. They are `const string`s rather than a
 C# enum, since the party writing one furthest down is `Minecraft` and it cannot see `Contracts`, so every one
-of them crossed as a bare `string` and an agent learned the four stages by being refused one. A `[WordSet]`
+of them crossed as a bare `string` and an agent learned the four words by being refused one. A `[WordSet]`
 naming the declaring class now ties the field to its set, and a schema processor reads the words off that
 class into the field's `enum`, or its items' for a list of words. `WordSetSchemaTests` holds each marked field
 to the words its class declares and every set to being published by something. The words are still stated once, where they were stated already; nothing is
@@ -256,7 +256,7 @@ editor in `Pgm/Editing`. So the problem is not volume; it is that a step of the 
 except behind the door it is reached through, and a second driver cannot call it.
 
 Three operations now do live somewhere: `MapExportLoader` loads what the pure composer needs and calls it,
-`SketchFinish` rasterizes a drawing and advances the stage, and `MapSource` turns a map's source — a drawn
+`SketchFinish` rasterizes a drawing and advances the progress, and `MapSource` turns a map's source — a drawn
 layout and intent, and the refinement applied onto it — into a whole map. Each is HTTP-free — it answers findings and lets the layer above render the
 envelope — and each has more than one caller or is written to take one. They sit in `Api/Services` because
 that is the lowest project reaching everything they need, and that is where they stay: a project of their own
@@ -273,12 +273,12 @@ The load-the-map-or-404 prologue appears **37 times** verbatim in `Api/Endpoints
 
 ## The lifecycle is data, and nothing reads it
 
-`map.stage` holds one of `sketch`, `configure`, `edit`. It is written at map creation by
+`map.progress` holds one of `sketch`, `configure`, `edit`. It is written at map creation by
 `MapOrigin` and once more by `sketch/finish`. **No endpoint refuses anything because of it**, and that is the
-product statement rather than a gap: a stage is a progress marker, so the one-way flow means nothing reads
+product statement rather than a gap: a progress is a marker, so the one-way flow means nothing reads
 back up and not that a built map may never be redrawn.
 
-**What a map at a stage may be asked for is answered by the map**, on `GET /map/{slug}/state`: the stage,
+**What a map at a progress may be asked for is answered by the map**, on `GET /map/{slug}/state`: the progress,
 the artifacts it holds, and the moves those allow, each with the route that performs it. `flow.md` states
 the four levels and the hand-offs between them, and `/api/openapi/v1.json` names every route with its body —
 but a driver reads the map rather than the markdown, and what the markdown says is checked against the routes
@@ -300,10 +300,10 @@ map cascades from that row, so the map's teams, regions, objectives, scans and s
 one statement; a slug naming nothing is `RQ4` at 404. A world folder under a maps root is the source a map was
 scanned from rather than part of the map, and is left on disk.
 
-**A stage is a progress marker and not a lock**, which is the product statement the transition table rests
+**A progress is a marker and not a lock**, which is the product statement the transition table rests
 on: `flow.md`'s one-way flow means nothing reads back up, not that a built map may never be redrawn. So no
-endpoint refuses on `map.stage`, and what decides whether a move is offered is which documents are stored —
-drawing a map again needs a drawing, whatever stage the map is at. The stage only says which of the
+endpoint refuses on `map.progress`, and what decides whether a move is offered is which documents are stored —
+drawing a map again needs a drawing, whatever progress the map is at. The progress only says which of the
 open moves is the one being waited on.
 
 ## A fault carries an id, a class and what it is about
@@ -477,7 +477,7 @@ answer already and stopped one step short of the form that makes it machine-read
 | a use case that is not an HTTP handler | ports and adapters: an application layer of request-in / `Findings`-out operations, with HTTP, the CLI and tests as three adapters | a step of the pipeline reachable only through its own door, and the 37-fold load-or-404 prologue |
 | a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one category of fault, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |
 | a refusal envelope that is a standard | RFC 9457 Problem Details — `type` as a URI that dereferences to the rule, `title`, `status`, `detail`, findings as an extension | nothing here: **declined**, because the interoperability it buys needs a caller outside this deployment and there is none, while the dereference is already reachable from the `rule` a finding carries (`docs/design-decisions.md`) |
-| a lifecycle a caller can read | the stage, the artifacts and the moves they allow, on the map's own read — a marker rather than a lock, since nothing reading back up is not the same as nothing going back | **shipped** on `GET /map/{slug}/state`, which is where a runtime question is answered |
+| a lifecycle a caller can read | the progress, the artifacts and the moves they allow, on the map's own read — a marker rather than a lock, since nothing reading back up is not the same as nothing going back | **shipped** on `GET /map/{slug}/state`, which is where a runtime question is answered |
 | a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two objective gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |
 
 **They depend on each other in one order, and the first of them is in place.** The surface is described, so

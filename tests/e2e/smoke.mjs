@@ -16,8 +16,8 @@ const seed = await readSeed();
 const ROUTES = [
   { path: "/",                                    name: "landing",        expect: ".landing-hero a" },
   { path: "/maps",                                name: "maps dashboard", expect: ".studio-shell, .workspace, main" },
-  { path: "/maps?stage=sketch",                   name: "maps · sketch",  expect: "body" },
-  { path: "/maps?stage=configure",                name: "maps · configure", expect: "body" },
+  { path: "/maps?progress=sketch",                   name: "maps · sketch",  expect: "body" },
+  { path: "/maps?progress=configure",                name: "maps · configure", expect: "body" },
   { path: "/design",                              name: "design system",  expect: "body" },
   { path: "/generator",                           name: "generator",      expect: "body" },
   // the catalog proves itself by its cards: an empty grid is a dead enumerator, not a slow page

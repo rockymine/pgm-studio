@@ -7,7 +7,7 @@
  * only objective is a core must not be held behind an empty wool slice, which is exactly what a per-phase
  * "your slice is present" rule did.
  *
- * The seed's configure-stage map arrives with teams, build and wools already authored, so it starts from a
+ * The seed's map at configure arrives with teams, build and wools already authored, so it starts from a
  * real map rather than a hand-built stub. The plan compiler leaves identity and symmetry empty (it does not
  * own either), and the rail unlocks off those, so the spec fills them in as arrangement.
  */

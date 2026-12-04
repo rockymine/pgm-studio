@@ -2,7 +2,7 @@
  * The Sketch tool hands over a finished map: Download (an icon in the editor bar) builds the world the first time it is pressed and
  * saves the export from whichever phase is up, a map with no game settings says why it cannot be exported and
  * saves nothing, Draw's Done goes on to Terraform rather than leaving the tool, and Review's last step builds the
- * world and opens Configure, which the stage switcher names until the map has one.
+ * world and opens Configure, which the progress switcher names until the map has one.
  */
 
 import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE } from "./lib/harness.mjs";
@@ -104,7 +104,7 @@ checks.section("Review's last step builds the world and continues in Configure")
 const drawn = await api("/sketch", { method: "POST", body: { name: "E2E finish" } });
 await api(`/map/${drawn.slug}/sketch`, { method: "PUT", body: seed.layout });
 await page.goto(`${BASE}/maps/${drawn.slug}/sketch?phase=review&step=notes`, { waitUntil: "networkidle" });
-await page.click(".editor-stage--button");
+await page.click(".editor-progress--button");
 await page.waitForFunction(() => !document.querySelector('.editor-menu [title^="Checking"]'), null, { timeout: 10000 });
 const entry = page.locator('.editor-menu .editor-menu-item[aria-disabled="true"]', { hasText: "Configure" });
 const why = (await entry.getAttribute("title")) ?? "";

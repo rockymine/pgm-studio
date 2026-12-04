@@ -3,7 +3,7 @@
 ## What it is
 
 The library is where a material is authored once and reused. It is the only tool in the studio that knows
-nothing about maps: no slug, no stage, no map row anywhere in it. What it holds is recipes, and the tools that
+nothing about maps: no slug, no progress, no map row anywhere in it. What it holds is recipes, and the tools that
 build worlds reach into it to pick one.
 
 Nine kinds, in three families. Six **compose upward**: **Styles** (*Patterns* on screen) — a style is one

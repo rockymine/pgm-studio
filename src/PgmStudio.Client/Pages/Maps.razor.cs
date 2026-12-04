@@ -10,8 +10,8 @@ namespace PgmStudio.Client.Pages;
 
 public partial class Maps
 {
-    /// <summary>The stage a map stands at, or absent for every stage.</summary>
-    [SupplyParameterFromQuery] public string? Stage { get; set; }
+    /// <summary>The progress a map stands at, or absent for every progress.</summary>
+    [SupplyParameterFromQuery] public string? Progress { get; set; }
 
     /// <summary>The authors picked, by name; a map credited to any one of them is shown.</summary>
     [SupplyParameterFromQuery(Name = "author")] public string[]? Author { get; set; }
@@ -27,12 +27,12 @@ public partial class Maps
 
     private const string NoGamemode = "none";
 
-    /// <summary>The stages a map is filtered by. Configure is the last: a map whose stage is
-    /// <see cref="MapStage.Edit"/>, which only the corpus import sets, is listed under it, the tool its row
+    /// <summary>The progress words a map is filtered by. Configure is the last: a map whose progress is
+    /// <see cref="MapProgress.Edit"/>, which only the corpus import sets, is listed under it, the tool its row
     /// opens.</summary>
-    private static readonly (string Word, string Label)[] StageWords =
+    private static readonly (string Word, string Label)[] ProgressWords =
     [
-        (MapStage.Sketch, "Sketch"), (MapStage.Configure, "Configure"),
+        (MapProgress.Sketch, "Sketch"), (MapProgress.Configure, "Configure"),
     ];
 
     private const string Imported = "imported";
@@ -44,7 +44,7 @@ public partial class Maps
 
     private static readonly IReadOnlyList<SelectOption> SortOptions =
     [
-        new("changed", "Last changed"), new("name", "Name"), new("author", "Author"), new("stage", "Stage"),
+        new("changed", "Last changed"), new("name", "Name"), new("author", "Author"), new("progress", "Progress"),
     ];
 
     private List<MapSummary>? maps;
@@ -52,12 +52,12 @@ public partial class Maps
     private string authorSearch = "";
     private string? loadError;
 
-    private string? CurrentStage => StageWords.Any(entry => entry.Word == Stage) ? Stage : null;
+    private string? CurrentProgress => ProgressWords.Any(entry => entry.Word == Progress) ? Progress : null;
     private string? CurrentOrigin => Origins.Any(entry => entry.Word == Origin) ? Origin : null;
     private string SortKey => SortOptions.Any(o => o.Value == Sort) ? Sort! : "changed";
     private IReadOnlyList<string> Picked => Author ?? [];
     private IReadOnlyList<string> PickedGamemodes => Gamemode ?? [];
-    private bool Filtering => CurrentStage is not null || CurrentOrigin is not null || Picked.Count > 0 || PickedGamemodes.Count > 0;
+    private bool Filtering => CurrentProgress is not null || CurrentOrigin is not null || Picked.Count > 0 || PickedGamemodes.Count > 0;
 
 
     private void Open(MapSummary map)
@@ -67,7 +67,7 @@ public partial class Maps
 
     private static string LayerTitle(string layer) => layer switch
     {
-        MapStage.Sketch => "Open the sketch",
+        MapProgress.Sketch => "Open the sketch",
         _ => "Open in Configure",
     };
 
@@ -97,12 +97,12 @@ public partial class Maps
 
     /// <summary>Whether a map passes every filter, or — for a count — every filter but <paramref name="skip"/>,
     /// with the one value given in its place.</summary>
-    private bool Passes(MapSummary map, string? skip = null, string? stage = null, string? author = null, string? gamemode = null,
+    private bool Passes(MapSummary map, string? skip = null, string? progress = null, string? author = null, string? gamemode = null,
         string? origin = null)
     {
         var credits = MapLayers.Credited(map);
-        var stageIs = skip == "stage" ? stage : CurrentStage;
-        if (stageIs is not null && MapLayers.StageOf(map) != stageIs) return false;
+        var progressIs = skip == "progress" ? progress : CurrentProgress;
+        if (progressIs is not null && MapLayers.ProgressOf(map) != progressIs) return false;
 
         var originIs = skip == "origin" ? origin : CurrentOrigin;
         if (originIs is not null && MapLayers.Imported(map) != (originIs == Imported)) return false;
@@ -122,8 +122,8 @@ public partial class Maps
         return true;
     }
 
-    private int Count(string skip, string? stage = null, string? author = null, string? gamemode = null, string? origin = null) =>
-        maps?.Count(map => Passes(map, skip, stage, author, gamemode, origin)) ?? 0;
+    private int Count(string skip, string? progress = null, string? author = null, string? gamemode = null, string? origin = null) =>
+        maps?.Count(map => Passes(map, skip, progress, author, gamemode, origin)) ?? 0;
 
     private List<MapSummary> Shown
     {
@@ -135,7 +135,7 @@ public partial class Maps
                 "name" => [.. shown.OrderBy(map => map.Name, StringComparer.OrdinalIgnoreCase)],
                 "author" => [.. shown.OrderBy(map => MapLayers.Credited(map).Select(MapLayers.NameOf).FirstOrDefault() ?? "￿", StringComparer.OrdinalIgnoreCase)
                                      .ThenBy(map => map.Name, StringComparer.OrdinalIgnoreCase)],
-                "stage" => [.. shown.OrderBy(map => Array.IndexOf(MapStage.All, MapLayers.StageOf(map))).ThenByDescending(map => map.UpdatedAt)],
+                "progress" => [.. shown.OrderBy(map => Array.IndexOf(MapProgress.All, MapLayers.ProgressOf(map))).ThenByDescending(map => map.UpdatedAt)],
                 _ => [.. shown.OrderByDescending(map => map.UpdatedAt)],
             };
         }
@@ -172,7 +172,7 @@ public partial class Maps
         authorSearch = "";
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
-            ["stage"] = null, ["origin"] = null, ["author"] = null, ["gamemode"] = null,
+            ["progress"] = null, ["origin"] = null, ["author"] = null, ["gamemode"] = null,
         }), replace: true);
     }
 

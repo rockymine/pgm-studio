@@ -68,7 +68,7 @@ public sealed class MapStateAndFindingsTests
 
         var state = await client.GetFromJsonAsync<MapState>($"/api/map/{slug}/state");
 
-        await Assert.That(state!.Stage).IsEqualTo("sketch");
+        await Assert.That(state!.Progress).IsEqualTo("sketch");
         await Assert.That(state.Moves).IsNotEmpty();
 
         var served = await ServedAsync(client);

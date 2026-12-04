@@ -55,7 +55,7 @@ same boundary grew a second `BlockBox` and seven copies of `Rect` before `B210`.
 because `Analysis` uses NetTopologySuite's `Geometry` everywhere and a sibling namespace would shadow it.)
 
 **`PgmStudio.Vocabulary`** is the finding shape — `Finding`, `Findings`, `Severity` — and the **closed sets of
-words** three parties have to spell identically: a `map.stage`, a `style.kind`, a theme bucket, a room part, a
+words** three parties have to spell identically: a `map.progress`, a `style.kind`, a theme bucket, a room part, a
 roof form. A gate below `Api` raises a finding, the HTTP surface answers it and the client renders it, so the
 record goes in the one leaf all three reach and is *serialized* rather than mirrored; the same reasoning puts
 the words there, since `Minecraft` writes a `style.kind` and cannot see `Contracts`. `Contracts` references it

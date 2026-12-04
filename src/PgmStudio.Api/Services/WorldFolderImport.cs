@@ -67,7 +67,7 @@ public static class WorldFolderImport
         long? mapId = null;
         try
         {
-            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapStage.Configure, originator);
+            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
             var counts = await writer.WriteAsync(mapId.Value, regionDir, ct);
             return new(null, WorldScans.Of(slug, counts));
         }

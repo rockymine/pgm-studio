@@ -30,31 +30,31 @@ public sealed class MapRepositoryTests
         await Assert.That(await repo.UniqueSlugAsync("RockyMine")).IsEqualTo("RockyMine-3");
     }
 
-    /// <summary>The Edit stage lists by slug and every other stage by recency. An edit row's
+    /// <summary>The Edit progress lists by slug and every other progress by recency. An edit row's
     /// <c>updated_at</c> records when the ingest pipeline last wrote it rather than when its author last
     /// worked on it — a re-processing pass stamps whole batches within a second of each other — so recency
     /// there orders the list by something that carries no authoring signal and renders as runs of
     /// alphabetical batches.</summary>
     [Test]
-    public async Task The_edit_stage_lists_by_slug_and_the_others_by_recency()
+    public async Task The_edit_progress_lists_by_slug_and_the_others_by_recency()
     {
         await TestDb.ResetSchemaAsync();
         await using var db = TestDb.Connect();
         var repo = new MapRepository(db);
 
-        // Three rows per stage, inserted so that slug order and recency order disagree.
+        // Three rows per progress, inserted so that slug order and recency order disagree.
         var batch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        foreach (var stage in new[] { MapStage.Edit, MapStage.Sketch })
+        foreach (var progress in new[] { MapProgress.Edit, MapProgress.Sketch })
         {
-            await Staged(repo, $"{stage}-charlie", stage, batch.AddMinutes(3));
-            await Staged(repo, $"{stage}-alpha", stage, batch.AddMinutes(2));
-            await Staged(repo, $"{stage}-bravo", stage, batch.AddMinutes(1));
+            await At(repo, $"{progress}-charlie", progress, batch.AddMinutes(3));
+            await At(repo, $"{progress}-alpha", progress, batch.AddMinutes(2));
+            await At(repo, $"{progress}-bravo", progress, batch.AddMinutes(1));
         }
 
-        var edit = (await repo.ListByStageAsync(MapStage.Edit)).Select(row => row.Slug).ToList();
+        var edit = (await repo.ListByProgressAsync(MapProgress.Edit)).Select(row => row.Slug).ToList();
         await Assert.That(string.Join(" ", edit)).IsEqualTo("edit-alpha edit-bravo edit-charlie");
 
-        var sketch = (await repo.ListByStageAsync(MapStage.Sketch)).Select(row => row.Slug).ToList();
+        var sketch = (await repo.ListByProgressAsync(MapProgress.Sketch)).Select(row => row.Slug).ToList();
         await Assert.That(string.Join(" ", sketch)).IsEqualTo("sketch-charlie sketch-alpha sketch-bravo");
     }
 
@@ -86,9 +86,9 @@ public sealed class MapRepositoryTests
         Slug = slug, Name = slug, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
     });
 
-    private static Task<long> Staged(MapRepository repo, string slug, string stage, DateTime updated) =>
+    private static Task<long> At(MapRepository repo, string slug, string progress, DateTime updated) =>
         repo.InsertAsync(new MapRow
         {
-            Slug = slug, Name = slug, Stage = stage, CreatedAt = updated, UpdatedAt = updated,
+            Slug = slug, Name = slug, Progress = progress, CreatedAt = updated, UpdatedAt = updated,
         });
 }

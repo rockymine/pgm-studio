@@ -19,7 +19,7 @@ namespace PgmStudio.Vocabulary;
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
 public sealed class WordSetAttribute(Type declaring) : Attribute
 {
-    /// <summary>The class declaring the words — <c>MapStage</c>, <c>RoofForms</c>.</summary>
+    /// <summary>The class declaring the words — <c>MapProgress</c>, <c>RoofForms</c>.</summary>
     public Type Declaring => declaring;
 }
 

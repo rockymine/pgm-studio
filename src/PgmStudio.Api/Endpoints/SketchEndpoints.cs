@@ -69,7 +69,7 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
         catch { /* empty / invalid body → default name, no frame */ }
 
         var (mapId, slug) = await MapOrigin.UnderFreeSlugAsync(
-            repo, statedSlug, name, MapStage.Sketch, await Callers.OriginatorOfAsync(HttpContext), ct);
+            repo, statedSlug, name, MapProgress.Sketch, await Callers.OriginatorOfAsync(HttpContext), ct);
         var seed = Seed(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth), mode, centerX, centerZ);
         await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, seed, ct);
         await Send.OkAsync(new OriginatedDto(slug), ct);

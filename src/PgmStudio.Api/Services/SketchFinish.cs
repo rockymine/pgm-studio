@@ -88,7 +88,7 @@ public static class SketchFinish
     {
         if (prepared.Refusal is { } refusal) return new(refusal);
         await writer.WriteSketchAsync(mapId, prepared.Cells, prepared.Islands, source, ct);
-        await repo.SetStageAsync(mapId, MapStage.Configure, ct);   // the draft has geometry → ready to configure
+        await repo.SetProgressAsync(mapId, MapProgress.Configure, ct);   // the draft has geometry → ready to configure
         return new(null, prepared.Cells.Count, prepared.Islands.Count, prepared.Judged);
     }
 

@@ -29,7 +29,7 @@ sprites — where `render/eye` answers `RQ10` — exports the world without it, 
 `Pgm-Warnings` as a complaint.
 
 **Normal Configure-imported maps export XML only** (they already ship a real world). Sketch origin is detected
-by the presence of the `sketch_layout_json` artifact (durable signal — `MapStage.Sketch` advances to
+by the presence of the `sketch_layout_json` artifact (durable signal — `MapProgress.Sketch` advances to
 `configure` on finish).
 
 **Anvil format = the 1.8–1.12 *numeric* block format** the `AnvilRegion` reader already understands

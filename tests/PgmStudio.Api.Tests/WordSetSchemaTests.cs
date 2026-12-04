@@ -20,13 +20,13 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class WordSetSchemaTests
 {
-    /// <summary>The word sets the wire carries: <c>MapStage</c>, the nine in <c>TerrainVocabulary</c>,
+    /// <summary>The word sets the wire carries: <c>MapProgress</c>, the nine in <c>TerrainVocabulary</c>,
     /// <c>EditZone</c>, <c>WoolColors</c>, the world-export sets, <c>SizeBands</c> and a control point's shapes and
     /// capture modes. A set added to that project and never marked on a field is a set the document
     /// says nothing about, so it is named here rather than counted.</summary>
     private static readonly Type[] Sets =
     [
-        typeof(MapStage), typeof(MaterialKind), typeof(ThemeBuckets), typeof(RimEdgeModes),
+        typeof(MapProgress), typeof(MaterialKind), typeof(ThemeBuckets), typeof(RimEdgeModes),
         typeof(RoomParts), typeof(RoofForms), typeof(PorchEdges), typeof(WindowForms),
         typeof(DoorHeadForms), typeof(DoorHeadFills), typeof(EditZone),
         typeof(WoolColors), typeof(TreeForms), typeof(TreeSpeciesNames),

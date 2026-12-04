@@ -10,7 +10,7 @@ namespace PgmStudio.Contracts;
 /// <paramref name="HasSketch"/> a drawn sketch layout, <paramref name="HasSurface"/> the rasterized world geometry the Configure wizard works on (which also
 /// makes a top-down block render available, <c>GET /api/map/{slug}/top-surface</c>). They are what the
 /// list draws a row's layer links from, so every tool a map has been through is one click away wherever the
-/// map is listed. <paramref name="Stage"/> is separate: how far the map has got, not which layers it
+/// map is listed. <paramref name="Progress"/> is separate: how far the map has got, not which layers it
 /// holds.</para></summary>
 /// <param name="Slug">What every route names the map by.</param>
 /// <param name="Name">The map's own title, as its <c>map.xml</c> states it.</param>
@@ -18,7 +18,7 @@ namespace PgmStudio.Contracts;
 /// from what it carries rather than read off a label.</param>
 /// <param name="Version">The version its <c>map.xml</c> states, or absent where it has none.</param>
 /// <param name="Objective">The one-line objective sentence a player is shown, or absent.</param>
-/// <param name="Stage">How far the map has got, which is separate from which layers it holds.</param>
+/// <param name="Progress">How far the map has got, which is separate from which layers it holds.</param>
 /// <param name="Authors">Who the map is credited to, in the order its <c>map.xml</c> states them. An entry
 /// with an empty <c>uuid</c> is a name with no account behind it — the form an agent is credited in.</param>
 /// <param name="UpdatedAt">When the map's row was last written (UTC).</param>
@@ -36,7 +36,7 @@ public sealed record MapSummary(
     IReadOnlyList<string> Gamemodes,
     string? Version,
     string? Objective,
-    [property: WordSet(typeof(MapStage))] string Stage,
+    [property: WordSet(typeof(MapProgress))] string Progress,
     IReadOnlyList<MapAuthorDto> Authors,
     DateTime UpdatedAt,
     bool HasSurface = false,
@@ -44,13 +44,13 @@ public sealed record MapSummary(
     DateTime? YouWroteAt = null,
     bool AgentMade = false);
 
-/// <summary>Map counts for the landing cards (GET /api/maps/stage-counts), each counting what the list its
+/// <summary>Map counts for the landing cards (GET /api/maps/progress-counts), each counting what the list its
 /// card opens shows.</summary>
-/// <param name="Sketch">Maps sitting at the Sketch stage.</param>
-/// <param name="Configure">Maps sitting at the Configure stage, or at <c>edit</c>, which the maps page lists
+/// <param name="Sketch">Maps sitting at the Sketch progress.</param>
+/// <param name="Configure">Maps sitting at the Configure progress, or at <c>edit</c>, which the maps page lists
 /// under Configure.</param>
 /// <param name="All">Every map in the studio.</param>
-public sealed record MapStageCounts(int Sketch, int Configure, int All);
+public sealed record MapProgressCounts(int Sketch, int Configure, int All);
 
 /// <summary>Which authoring artifacts one map holds (GET /api/map/{slug}/state), asked about a single map: what
 /// a move offered from here reads (<c>MapMoves</c>).</summary>
@@ -62,7 +62,7 @@ public sealed record MapArtifacts(bool Sketch, bool World, bool Intent);
 /// <summary>One thing a caller may do to a map from where it is.</summary>
 /// <param name="Does">What the move accomplishes, in the words the tool documents use.</param>
 /// <param name="Route">The route that does it, with <c>{slug}</c> left for the caller to fill.</param>
-/// <param name="Next">Whether this is a move the map's own stage is waiting on. Several moves are open at
+/// <param name="Next">Whether this is a move the map's own progress is waiting on. Several moves are open at
 /// once and only some are the one the author was about to make.</param>
 public sealed record MapMove(string Does, string Route, bool Next);
 
@@ -70,9 +70,9 @@ public sealed record MapMove(string Does, string Route, bool Next);
 ///
 /// <para>The artifacts were always an affordance answer — a tool reads them to tell an origination from a
 /// rebuild <em>before</em> offering the action — and they were half of one: which documents exist says what
-/// a move can read, and the stage says which move is the one being waited on. Both, and the moves they
+/// a move can read, and the progress says which move is the one being waited on. Both, and the moves they
 /// imply, are answered together so a driver reads its options instead of learning them.</para></summary>
-/// <param name="Stage">How far the map has got. A progress marker rather than a lock: nothing refuses on
+/// <param name="Progress">How far the map has got. A progress marker rather than a lock: nothing refuses on
 /// it, so a configured map that holds a sketch is still offered the move that draws it again.</param>
 /// <param name="Artifacts">Which documents the map holds, which is what says what a move can read.</param>
 /// <param name="Moves">What may be done from here, each with the route that does it.</param>
@@ -80,7 +80,7 @@ public sealed record MapMove(string Does, string Route, bool Next);
 /// applied. The board keeps the copy it was built with; the next apply takes the row as it is now, and its diff
 /// shows what that changes.</param>
 public sealed record MapState(
-    [property: WordSet(typeof(MapStage))] string Stage, MapArtifacts Artifacts, IReadOnlyList<MapMove> Moves,
+    [property: WordSet(typeof(MapProgress))] string Progress, MapArtifacts Artifacts, IReadOnlyList<MapMove> Moves,
     IReadOnlyList<LibraryBehindDto> Behind);
 
 /// <summary>A library name a map's refinement holds whose row has moved on since the map's source was applied.</summary>

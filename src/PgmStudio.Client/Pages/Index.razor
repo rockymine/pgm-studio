@@ -26,14 +26,14 @@
               <div class="landing-cards">
                 @foreach (var item in recent)
                 {
-                  var stage = MapLayers.StageOf(item.Map);
+                  var progress = MapLayers.ProgressOf(item.Map);
                   <a class="landing-card" href="@($"maps/{item.Map.Slug}/{item.Opens}")">
                     <MapThumb Slug="@(Drawable(item.Map) ? item.Map.Slug : null)" Name="@item.Map.Name" Width="480" Height="270" />
                     <div class="landing-card-body">
                       <div class="landing-card-line">
                         <span class="landing-card-name">@item.Map.Name</span>
                         @if (MapLayers.Imported(item.Map)) { <span class="list-tag">Imported</span> }
-                        <span class="landing-stage">@MapLayers.LabelOf(stage)</span>
+                        <span class="landing-progress">@MapLayers.LabelOf(progress)</span>
                       </div>
                       <span class="landing-card-meta">@Meta(item.Map, item.At)</span>
                     </div>

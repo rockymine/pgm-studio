@@ -3,7 +3,7 @@
 
 @* The one bar the editors draw, in place of the studio's own on a focused page. Left: the studio's mark, named
    beside it on a wide window, which opens the studio's menu (StudioShell's "StudioMenu"), then the path — Maps,
-   the map's name and the tool (StageSwitch), separated by slashes. Right: for a visitor the SignInButton the
+   the map's name and the tool (ProgressSwitch), separated by slashes. Right: for a visitor the SignInButton the
    studio bar would carry, else the read-only tag where the page is, the state (State), Undo and Redo (History),
    the tool's other commands (Commands), a divider, and Back/Next. Where the work is — the phase and its step —
    is the rail's to say (NavRail), so the bar does not say it again; one with nothing to move between sets NoMove.
@@ -27,7 +27,7 @@
     <span class="editor-crumb-sep" aria-hidden="true">/</span>
     <span class="editor-crumb-name" title="@MapName">@MapName</span>
     <span class="editor-crumb-sep" aria-hidden="true">/</span>
-    <StageSwitch Slug="@Slug" Stage="@Stage" Label="@StageLabel" />
+    <ProgressSwitch Slug="@Slug" Progress="@Progress" Label="@ProgressLabel" />
   </nav>
   <span class="editor-bar-spacer" aria-hidden="true"></span>
   <div class="editor-bar-end">
@@ -70,7 +70,7 @@
               <small>@PickerCaption</small>
               <span>@PickerName</span>
             </span>
-            <svg class="editor-stage-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 9.5l4-4 4 4" /></svg>
+            <svg class="editor-progress-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 9.5l4-4 4 4" /></svg>
           </button>
         }
         @if (!NoMove)
@@ -93,12 +93,12 @@
 @code {
     /// <summary>The map's name as the crumb shows it.</summary>
     [Parameter] public string? MapName { get; set; }
-    /// <summary>The map the page is open on; null where there is none, which leaves the stage word unswitchable.</summary>
+    /// <summary>The map the page is open on; null where there is none, which leaves the progress word unswitchable.</summary>
     [Parameter] public string? Slug { get; set; }
-    /// <summary>The tool this page is, a <see cref="MapStage"/> word of Sketch or Configure.</summary>
-    [Parameter] public string Stage { get; set; } = MapStage.Configure;
-    /// <summary>A word to show for the tool in place of its stage's name.</summary>
-    [Parameter] public string? StageLabel { get; set; }
+    /// <summary>The tool this page is, a <see cref="MapProgress"/> word of Sketch or Configure.</summary>
+    [Parameter] public string Progress { get; set; } = MapProgress.Configure;
+    /// <summary>A word to show for the tool in place of its progress's name.</summary>
+    [Parameter] public string? ProgressLabel { get; set; }
 
     /// <summary>The open phase and its steps, which the phone's picker names in the rail's place.</summary>
     [Parameter] public string PhaseTitle { get; set; } = "";

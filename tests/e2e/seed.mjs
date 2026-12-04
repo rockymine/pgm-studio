@@ -6,7 +6,7 @@
  * other maps are drawn from — a real board with a spawn, a wool, a hub and a frontline at one height, so the
  * pages under test render something representative instead of two rectangles.
  *
- * Three maps, one per stage the routes need, and a composed one:
+ * Three maps, one per progress the routes need, and a composed one:
  *   sketch    — a draft carrying the composed layout and intent   → /maps/{slug}/sketch
  *   configure — that layout finished into world geometry         → /maps/{slug}/configure
  *   composed  — a map the generator made of a library board      → /maps/{slug}/sketch
@@ -49,7 +49,7 @@ async function main() {
   const finished = await api(`/map/${carried}/sketch/finish`, { method: "POST" });
   console.log(`  configure  ${finished.slug} (finished to world geometry)`);
 
-  // 3. a sketch-stage draft that still holds its layout, so the Sketch tool opens on real content — and its
+  // 3. a draft at sketch that still holds its layout, so the Sketch tool opens on real content — and its
   //    intent, which is where its rooms are drawn from
   const draft = await api("/sketch", { method: "POST", body: { name: "E2E sketch draft" } });
   await api(`/map/${draft.slug}/sketch`, { method: "PUT", body: layout });

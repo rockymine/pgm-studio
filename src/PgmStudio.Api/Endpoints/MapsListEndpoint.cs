@@ -8,9 +8,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>
-/// GET /api/maps[?stage=sketch|configure|edit] — the dashboard map list.
+/// GET /api/maps[?progress=sketch|configure|edit] — the dashboard map list.
 ///
-/// <para><c>stage</c> selects a collection, and the three collections are not all the same kind of thing,
+/// <para><c>progress</c> selects a collection, and the three collections are not all the same kind of thing,
 /// because a map's <b>layers</b> and its <b>progress</b> are not the same thing. <c>sketch</c> names an
 /// authoring layer, so it lists every map <em>holding</em> a sketch wherever it has since got to — a sketch
 /// that was built into a world is still a sketch. <c>configure</c> and <c>edit</c> name lifecycle positions,
@@ -22,7 +22,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>Every row carries its layers either way (<see cref="MapSummary.HasSketch"/> /
 /// <see cref="MapSummary.HasSurface"/>), so the list can offer each
-/// tool the map has been through directly rather than walking a map back one stage at a time. One artifact
+/// tool the map has been through directly rather than walking a map back one progress at a time. One artifact
 /// query serves the flags and the layer filter alike.</para>
 ///
 /// <para>A map an agent made is listed only to the admins and its owner (<see cref="Callers.MaySee"/>).</para>
@@ -33,18 +33,18 @@ public sealed class MapsListEndpoint(MapRepository repo, MapArtifactStore artifa
     public override void Configure()
     {
         Get("/maps");
-        Description(b => b.Reads(new QueryWord("stage", "The collection to list: `sketch` lists every map holding a "
-            + "sketch, `configure` and `edit` the maps standing at that stage. Absent lists them all.",
-            [.. Words.Of(typeof(MapStage))])));
+        Description(b => b.Reads(new QueryWord("progress", "The collection to list: `sketch` lists every map holding a "
+            + "sketch, `configure` and `edit` the maps standing at that progress. Absent lists them all.",
+            [.. Words.Of(typeof(MapProgress))])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        var stage = Query<string?>("stage", isRequired: false);
-        var layer = stage is MapStage.Sketch;
-        var maps = !MapStage.IsValid(stage) || layer
+        var progress = Query<string?>("progress", isRequired: false);
+        var layer = progress is MapProgress.Sketch;
+        var maps = !MapProgress.IsValid(progress) || layer
             ? await repo.ListAsync(ct)
-            : await repo.ListByStageAsync(stage!, ct);
+            : await repo.ListByProgressAsync(progress!, ct);
 
         var owners = await artifacts.HoldersAsync(
             [ArtifactKind.SurfaceParquet, ArtifactKind.SketchLayoutJson], ct);
@@ -63,7 +63,7 @@ public sealed class MapsListEndpoint(MapRepository repo, MapArtifactStore artifa
         await Send.OkAsync(
             maps.Select(m => new MapSummary(
                 m.Slug, m.Name, gamemodes.GetValueOrDefault(m.Id, []),
-                m.Version, m.Objective, m.Stage,
+                m.Version, m.Objective, m.Progress,
                 [.. credited.GetValueOrDefault(m.Id, []).Select(a => new MapAuthorDto(a.Uuid, a.Role, a.Contribution, a.Name))],
                 DateTime.SpecifyKind(m.UpdatedAt, DateTimeKind.Utc),
                 withSurface.Contains(m.Id), withSketch.Contains(m.Id),
@@ -71,24 +71,24 @@ public sealed class MapsListEndpoint(MapRepository repo, MapArtifactStore artifa
     }
 }
 
-/// <summary>GET /api/maps/stage-counts — the landing's map count, each counting exactly what the Maps page
+/// <summary>GET /api/maps/progress-counts — the landing's map count, each counting exactly what the Maps page
 /// shows when its card opens it: the maps standing at Sketch, at Configure — which lists a map the corpus import
 /// stood at <c>edit</c> too — and every map, each over the maps the caller may see.</summary>
-public sealed class MapStageCountsEndpoint(MapRepository repo, Callers callers) : EndpointWithoutRequest<MapStageCounts>
+public sealed class MapProgressCountsEndpoint(MapRepository repo, Callers callers) : EndpointWithoutRequest<MapProgressCounts>
 {
     public override void Configure()
     {
-        Get("/maps/stage-counts");
+        Get("/maps/progress-counts");
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         var caller = await callers.OfAsync(HttpContext, ct);
         var c = (await repo.ListAsync(ct)).Where(m => Callers.MaySee(caller, m))
-            .GroupBy(m => m.Stage).ToDictionary(g => g.Key, g => g.Count());
-        await Send.OkAsync(new MapStageCounts(
-            c.GetValueOrDefault(MapStage.Sketch),
-            c.GetValueOrDefault(MapStage.Configure) + c.GetValueOrDefault(MapStage.Edit),
+            .GroupBy(m => m.Progress).ToDictionary(g => g.Key, g => g.Count());
+        await Send.OkAsync(new MapProgressCounts(
+            c.GetValueOrDefault(MapProgress.Sketch),
+            c.GetValueOrDefault(MapProgress.Configure) + c.GetValueOrDefault(MapProgress.Edit),
             c.Values.Sum()), ct);
     }
 }

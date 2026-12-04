@@ -3807,6 +3807,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   tests run over every house the library seeds. `docs/world-export/structures.md`.
 - **A region carries no draft step (`PG18`).** `draft_step` is gone from `POST /regions`, `/orbit` and the region
   tree, and `M0091` deletes every stored `region_drafts_json`. `docs/pgm/region-data-flow.md`.
+- **A map's `stage` is its `progress`, and a build step is a `BuildStage` (`RP147`).** `MapProgress` is the
+  word set; `progress` is the field on `MapSummary`, `MapFindingsDto` and `MapState`, the query word on `GET
+  /api/maps` and `/maps`, and the counts are `GET /api/maps/progress-counts`. `M0098` renames `map.stage` to
+  `map.progress` with every row's word kept. The glossary defines `progress`, and `stage` as a part of a
+  build. `docs/tools/flow.md`, `docs/architecture.md`.
 
 ## Pipeline / world import (M7)
 - **World folders only where someone can put one (`TC12`).** `/maps/new` lists the imports root's world

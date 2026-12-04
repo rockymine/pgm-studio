@@ -13,7 +13,7 @@ namespace PgmStudio.Api.Services;
 /// <para>"New sketch" creates a map before the author has done anything, so leaving without doing anything
 /// would otherwise litter the dashboard with untitled drafts. This is what the tool asks on the way out, and it
 /// is a judgement rather than a delete: a draft is discarded only if every sign of work is absent — still at the
-/// stage it was made at, still under the name it was made with, credited to nobody but the person who originated
+/// progress it was made at, still under the name it was made with, credited to nobody but the person who originated
 /// it, and holding no shape in any layer. The originator's own credit is written with the map
 /// (<see cref="MapOrigin"/>), so it is no sign of work.</para>
 ///
@@ -32,7 +32,7 @@ public static class DraftDiscard
     {
         if (await repo.GetBySlugAsync(slug, ct) is not { } map) return false;
 
-        var untouched = map.Stage == MapStage.Sketch && IsNamed(map, SketchName)
+        var untouched = map.Progress == MapProgress.Sketch && IsNamed(map, SketchName)
             && !await HasShapesAsync(artifacts, map.Id, ct)
             && !await db.Authors.AnyAsync(author => author.MapId == map.Id && author.Uuid != map.OwnerUuid, ct);
 

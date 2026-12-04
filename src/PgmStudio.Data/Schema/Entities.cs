@@ -15,8 +15,8 @@ public sealed class MapRow
     [Column("gamemode")] public string? Gamemode { get; set; }
     [Column("objective")] public string? Objective { get; set; }
     [Column("max_build_height")] public double? MaxBuildHeight { get; set; }
-    // Lifecycle stage: sketch | configure | edit (see Vocabulary.MapStage). Drives the staged dashboard.
-    [Column("stage"), NotNull] public string Stage { get; set; } = "edit";
+    // Progress: sketch | configure | edit (see Vocabulary.MapProgress). Drives the staged dashboard.
+    [Column("progress"), NotNull] public string Progress { get; set; } = "edit";
     // For a map authored from a generator candidate: the source `plan` row id (provenance).
     [Column("plan_source_id")] public long? PlanSourceId { get; set; }
     /// <summary>Whether an agent made the map, which keeps it to the admins and its owner.</summary>

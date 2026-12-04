@@ -432,7 +432,7 @@ REPORT  fable-mossgill  change 1
   routes   worst step 2, on route spawn-0 to destroyable-0
 
 == findings   (findings)
-stage configure
+progress configure
 EL1 complaint: 'brow'–'apron' steps 2 blocks — a player does not walk up more than one, …
 ```
 

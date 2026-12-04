@@ -59,7 +59,7 @@ const near = (a, b) => Math.abs(a - b) <= 0.5;
 
 try {
   for (const [tool, path] of TOOLS) {
-    checks.section(`${tool}: the crumb and the stage switcher`);
+    checks.section(`${tool}: the crumb and the progress switcher`);
     await open(path);
 
     checks.add("the old topbar is gone", await page.locator(".topbar").count() === 0);
@@ -75,13 +75,13 @@ try {
       .every(sep => sep.trim() === "/"));
 
     const word = { sketch: "Sketch", configure: "Configure" }[tool];
-    checks.add("the switcher names the tool", (await page.locator(".editor-stage--button > span").textContent())?.trim() === word);
-    checks.add("by its word alone", await page.locator(".editor-stage--button > span").count() === 1);
+    checks.add("the switcher names the tool", (await page.locator(".editor-progress--button > span").textContent())?.trim() === word);
+    checks.add("by its word alone", await page.locator(".editor-progress--button > span").count() === 1);
 
     // Alignment: the three crumb texts and the switcher's label share one baseline and one font.
     const maps = await measure(".editor-crumb-link");
     const title = await measure(".editor-crumb-name");
-    const label = await measure(".editor-crumb .editor-stage--button > span");
+    const label = await measure(".editor-crumb .editor-progress--button > span");
     for (const [what, other] of [["the map's name", title], ["Maps", maps]]) {
       checks.add(`the switcher's label shares ${what}'s baseline`, near(label.baseline, other.baseline),
         `${label.baseline} vs ${other.baseline}`);
@@ -91,7 +91,7 @@ try {
     }
 
     // The menu.
-    await page.click(".editor-stage--button");
+    await page.click(".editor-progress--button");
     await page.waitForSelector(".editor-menu .editor-menu-item", { timeout: 10000 });
     await page.waitForFunction(() => !document.querySelector('.editor-menu [title^="Checking"]'), null, { timeout: 10000 });
     const items = await page.locator(".editor-menu .editor-menu-item").evaluateAll(els => els.map(el => ({
@@ -111,7 +111,7 @@ try {
 
   checks.section("a sketch that holds only a sketch leaves the other tools disabled");
   await open(`/maps/${seed.sketchSlug}/sketch`);
-  await page.click(".editor-stage--button");
+  await page.click(".editor-progress--button");
   await page.waitForFunction(() => !document.querySelector('.editor-menu [title^="Checking"]'), null, { timeout: 10000 });
   const draft = await page.locator(".editor-menu .editor-menu-item").evaluateAll(els => els.map(el =>
     `${el.textContent.trim()}:${el.getAttribute("aria-disabled") === "true" ? "off" : "on"}`));

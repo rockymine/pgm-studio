@@ -3,7 +3,7 @@
  *
  * A map is one row that can hold a sketch and a world at once. Two claims here. The list that names a layer
  * lists every map holding it, whatever the map has since become; and a row offers each layer directly, without
- * moving the map — the stage pointer is progress, not a cursor, so looking at a layer changes nothing.
+ * moving the map — its progress is a marker, not a cursor, so looking at a layer changes nothing.
  */
 
 import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE } from "./lib/harness.mjs";
@@ -18,11 +18,11 @@ const find = (list) => list.find(m => m.slug === slug);
 
 checks.section("a layer list shows every map holding that layer");
 
-const sketches = await api("/maps?stage=sketch");
-const configuring = await api("/maps?stage=configure");
+const sketches = await api("/maps?progress=sketch");
+const configuring = await api("/maps?progress=configure");
 
-checks.add("the built map is in Sketches, though its stage moved on", find(sketches) != null,
-  `stage=${find(configuring)?.stage ?? "?"} — listed by the sketch it holds, not by where it stands`);
+checks.add("the built map is in Sketches, though its progress moved on", find(sketches) != null,
+  `progress=${find(configuring)?.progress ?? "?"} — listed by the sketch it holds, not by where it stands`);
 checks.add("…and in Configuring, where it stands", find(configuring) != null);
 
 const entry = find(configuring);
@@ -44,7 +44,7 @@ let drove = false;
 
 try {
   clearFaults(page);
-  await page.goto(`${BASE}/maps?stage=configure`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/maps?progress=configure`, { waitUntil: "networkidle" });
   await page.waitForSelector(".map-table-row", { timeout: 15000 });
 
   const row = page.locator(".map-table-row", { has: page.locator(`text="${slug}"`) }).first();
@@ -72,9 +72,9 @@ try {
 
   // Looking at the sketch of a configured map leaves it configured, so nothing downstream is rebuilt or
   // re-listed by a visit.
-  const after = find(await api("/maps?stage=configure"));
-  checks.add("the map is still where it was", after != null && after.stage === "configure",
-    after ? `stage=${after.stage}` : "no longer listed under Configuring");
+  const after = find(await api("/maps?progress=configure"));
+  checks.add("the map is still where it was", after != null && after.progress === "configure",
+    after ? `progress=${after.progress}` : "no longer listed under Configuring");
   drove = true;
 } catch (e) {
   page.faults.push(`layers: ${String(e).split("\n")[0]}`);

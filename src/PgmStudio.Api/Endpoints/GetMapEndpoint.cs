@@ -105,7 +105,7 @@ public sealed class MapStateEndpoint(MapRepository repo, MapArtifactStore artifa
             kinds.Contains(ArtifactKind.SurfaceParquet),
             kinds.Contains(ArtifactKind.MapIntentJson));
         var refinement = await artifacts.LoadAsync(map.Id, ArtifactKind.RefinementJson, ct);
-        await Send.OkAsync(new MapState(map.Stage, held, MapMoves.From(map.Stage, held),
+        await Send.OkAsync(new MapState(map.Progress, held, MapMoves.From(map.Progress, held),
             await names.BehindAsync(refinement is null ? null : Encoding.UTF8.GetString(refinement), ct)), ct);
     }
 }

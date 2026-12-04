@@ -11,17 +11,17 @@ using PgmStudio.Migrations;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// The staged map collection: GET /api/maps?stage=… selects a collection — <c>plan</c> and <c>sketch</c>
-/// by the authoring layer a map holds, <c>configure</c> and <c>edit</c> by the stage it stands at — and GET
-/// /api/maps/stage-counts tallies each the same way, while the originating/finishing endpoints move the
-/// stage (sketch-create → sketch, sketch-finish → configure). Runs against the <c>pgm_studio_test</c>
+/// The staged map collection: GET /api/maps?progress=… selects a collection — <c>plan</c> and <c>sketch</c>
+/// by the authoring layer a map holds, <c>configure</c> and <c>edit</c> by the progress it stands at — and GET
+/// /api/maps/progress-counts tallies each the same way, while the originating/finishing endpoints move the
+/// progress (sketch-create → sketch, sketch-finish → configure). Runs against the <c>pgm_studio_test</c>
 /// schema (override with <c>PGM_STUDIO_TEST_DB</c>); each test resets the schema, so they run serially.
 /// </summary>
 [NotInParallel("api-db")]
 public sealed class MapsListEndpointTests
 {
     [Test]
-    public async Task A_created_sketch_is_stage_sketch_and_filters_and_counts()
+    public async Task A_created_sketch_is_progress_sketch_and_filters_and_counts()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -29,16 +29,16 @@ public sealed class MapsListEndpointTests
         var slug = (await (await client.PostAsJsonAsync("/api/sketch", new { name = "Draft One" }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
 
-        // Listed under sketch, with its stage; absent from edit.
-        var sketches = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?stage=sketch");
+        // Listed under sketch, with its progress; absent from edit.
+        var sketches = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?progress=sketch");
         await Assert.That(sketches!.Length).IsEqualTo(1);
         await Assert.That(sketches[0].GetProperty("slug").GetString()).IsEqualTo(slug);
-        await Assert.That(sketches[0].GetProperty("stage").GetString()).IsEqualTo("sketch");
+        await Assert.That(sketches[0].GetProperty("progress").GetString()).IsEqualTo("sketch");
 
-        var edits = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?stage=edit");
+        var edits = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?progress=edit");
         await Assert.That(edits!.Length).IsEqualTo(0);
 
-        var counts = await client.GetFromJsonAsync<JsonElement>("/api/maps/stage-counts");
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/maps/progress-counts");
         await Assert.That(counts.GetProperty("sketch").GetInt32()).IsEqualTo(1);
         await Assert.That(counts.GetProperty("configure").GetInt32()).IsEqualTo(0);
         await Assert.That(counts.GetProperty("all").GetInt32()).IsEqualTo(1);
@@ -81,7 +81,7 @@ public sealed class MapsListEndpointTests
     }
 
     [Test]
-    public async Task Finishing_a_sketch_advances_its_stage_and_keeps_its_sketch_layer()
+    public async Task Finishing_a_sketch_advances_its_progress_and_keeps_its_sketch_layer()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -105,16 +105,16 @@ public sealed class MapsListEndpointTests
         var finish = await client.PostAsync($"/api/map/{slug}/sketch/finish", null);
         await Assert.That(finish.IsSuccessStatusCode).IsTrue();
 
-        // The stage moved: it stands in Configuring now.
-        var configuring = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?stage=configure");
+        // The progress moved: it stands in Configuring now.
+        var configuring = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?progress=configure");
         await Assert.That(configuring!.Length).IsEqualTo(1);
         await Assert.That(configuring[0].GetProperty("slug").GetString()).IsEqualTo(slug);
 
         // The layer did not: Sketches lists what a map holds, so the drawing stays reachable from the tool
         // that made it instead of disappearing the moment it was finished.
-        var sketches = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?stage=sketch");
+        var sketches = await client.GetFromJsonAsync<JsonElement[]>("/api/maps?progress=sketch");
         await Assert.That(sketches!.Length).IsEqualTo(1);
-        await Assert.That(sketches[0].GetProperty("stage").GetString()).IsEqualTo("configure");
+        await Assert.That(sketches[0].GetProperty("progress").GetString()).IsEqualTo("configure");
         await Assert.That(sketches[0].GetProperty("hasSketch").GetBoolean()).IsTrue();
         await Assert.That(sketches[0].GetProperty("hasSurface").GetBoolean()).IsTrue();
 
@@ -124,7 +124,7 @@ public sealed class MapsListEndpointTests
 
         // The landing tallies follow the maps page their cards open, which filters by where a map stands:
         // the finished sketch stands at configure, so the Sketch card no longer counts it.
-        var counts = await client.GetFromJsonAsync<JsonElement>("/api/maps/stage-counts");
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/maps/progress-counts");
         await Assert.That(counts.GetProperty("sketch").GetInt32()).IsEqualTo(0);
         await Assert.That(counts.GetProperty("configure").GetInt32()).IsEqualTo(1);
         await Assert.That(counts.GetProperty("all").GetInt32()).IsEqualTo(1);
