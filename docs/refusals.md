@@ -279,7 +279,7 @@ type, because the interesting question is not how many findings there are.
 
 | Gate | Call |
 |---|---|
-| a plan's structure | `BoardValidator.Check(plan)` · `.Completeness(plan)` |
+| a board's structure | `BoardValidator.Check(plan)` |
 | a goal's ground | `ObjectivePlacement.Check(goals, isLand, keepOuts)` |
 | a house style | `HouseStyleValidation.Check(style)` |
 | a placed building | `house.Check()` |
@@ -288,7 +288,7 @@ type, because the interesting question is not how many findings there are.
 | a bound shell against the build ceiling | `RoomStyleScope.Check(style, field)` |
 | a roof's own materials | `HouseStyleValidation.CheckRoof(roof)` |
 
-A gate takes whatever it needs to answer — a plan alone, or goals plus the ground they stand on — so there is
+A gate takes whatever it needs to answer — a board alone, or goals plus the ground they stand on — so there is
 no interface, and forcing one would only make the context-carrying gates lie about what they read. What is
 uniform is the answer.
 

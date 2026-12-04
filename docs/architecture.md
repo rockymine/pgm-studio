@@ -256,8 +256,8 @@ editor in `Pgm/Editing`. So the problem is not volume; it is that a step of the 
 except behind the door it is reached through, and a second driver cannot call it.
 
 Three operations now do live somewhere: `MapExportLoader` loads what the pure composer needs and calls it,
-`SketchFinish` rasterizes a drawing and advances the stage, and `MapSource` turns a map's source — a plan or a
-drawn layout and intent, and the refinement applied onto it — into a whole map. Each is HTTP-free — it answers findings and lets the layer above render the
+`SketchFinish` rasterizes a drawing and advances the stage, and `MapSource` turns a map's source — a drawn
+layout and intent, and the refinement applied onto it — into a whole map. Each is HTTP-free — it answers findings and lets the layer above render the
 envelope — and each has more than one caller or is written to take one. They sit in `Api/Services` because
 that is the lowest project reaching everything they need, and that is where they stay: a project of their own
 would buy separation and no second consumer, since the driver that would have been one speaks HTTP. The ten
@@ -384,8 +384,8 @@ vanished that way.
 **The studio has the mechanism that catches every one of those.** `DocumentShape.Unread` walks a parsed
 document beside the value it deserialized to and names every property nothing could keep — `RQ3`, a complaint
 on the success response, by path. It runs on nine write routes, the room-style library and the terrain
-previews among them, and on all three of the documents an agent authors: the sketch layout, the plan and the
-intent each answer a misspelled field rather than dropping it in silence.
+previews among them, and on both of the documents an agent authors: the sketch layout and the intent each
+answer a misspelled field rather than dropping it in silence.
 
 **A refusal that cannot say what would satisfy it is a refusal a driver works around.** Run 4's board hit
 `PL11`, `WX6` and `SP1` on a capture-the-wool plan, and the run's own report says what happened next:

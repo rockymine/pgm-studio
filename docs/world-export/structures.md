@@ -90,7 +90,7 @@ footprint corner. A house stating neither, and a room stating no house, has them
 stack in each interior corner, and the seats corners first and then along the back wall (§6). That is the shape the
 code reads and the shape stored rows already have, so an absent list is the derived one and no row changes. One
 resolve answers both lists for every caller — `RoomFrames.Interior`, reached through `RoomHouse.Interior`: the
-stampers stock and seat from it, `RoomCheck` and the plan validator count its seats, and `GET
+stampers stock and seat from it, `RoomCheck` and the board validator count its seats, and `GET
 …/intent/pieces/{id}/interior` answers it. A stated cell stands where it is stated; a chest opens along the door's
 axis away from the nearer wall on it, toward the door where both are equally far, which is how a corner chest has
 always opened, and a stated seat hugs its nearest wall, the back wall, the door wall and then the left-hand side
@@ -140,7 +140,7 @@ rounding it away.
   (`RoomShells`, resolved once by the build and carried on `BuiltWorld.Shells`) rather than assuming a shell:
   the goal keep-outs, the dressing pass's door approaches and the renewable iron footprints all name the room
   the export stamps. A plan is the exception and states it — a plan carries no binding, so the plan preview
-  and the plan validator resolve the widest and the narrowest room a binding could leave, deliberately.
+  and the board validator resolve the widest and the narrowest room a binding could leave, deliberately.
 
   The shell's orientation is the rect's own; the fanned rect orients the orbit images.
 

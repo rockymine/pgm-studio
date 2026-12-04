@@ -87,13 +87,12 @@ public static class BoardRules
 }
 
 /// <summary>
-/// The plan validator: structural <b>errors</b> that block a compile (unreachable wool, a wool path only
-/// through a spawn piece, a placement outside its piece, different-surface piece overlaps) and non-blocking
-/// <b>lint</b> that cites a provisional layout rule by id — including corner contacts (PC-C), which never form a
-/// land interface but are author judgment, not blockers. (Narrow seams are legal connecting geometry, so there
-/// is no per-seam width lint — corridor quality of the assembled footprint is a later concern.) Pure — a plan
-/// validates the same on the server and in the editor. Lint rules are a small extensible table (see
-/// <see cref="LintRules"/>).
+/// The board validator, which the composer's gate asks of every candidate: structural <b>errors</b> that refuse
+/// a board (unreachable wool, a wool path only through a spawn piece, a placement outside its piece,
+/// different-surface piece overlaps) and non-blocking <b>lint</b> that cites a provisional layout rule by id —
+/// including corner contacts (PC-C), which never form a land interface but are author judgment, not blockers.
+/// Narrow seams are legal connecting geometry, so there is no per-seam width lint. Lint rules are a small
+/// extensible table (see <see cref="LintRules"/>).
 /// </summary>
 public static class BoardValidator
 {

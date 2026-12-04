@@ -55,8 +55,7 @@ public sealed class BoardModel
     // geometry is final. Any `themes`/`mapTheme`/`themeScopes` on a plan blob are simply ignored on parse.
 
     /// <summary>Optional provenance: the real map this plan was traced over, and where its top-down render
-    /// sat under the grid. Purely authoring metadata — the compiler never reads it, so it has no effect on the
-    /// compiled layout/intent. Absent for genuinely new (untraced) plans.</summary>
+    /// sat under the grid. Nothing reads it.</summary>
     [JsonPropertyName("reference")]  public BoardReference? Reference { get; set; }
 
     /// <summary>The zones open from the first tick. Everything that asks where players may build, which
@@ -68,18 +67,12 @@ public sealed class BoardModel
     /// They export as the lane region plus the shared include, and take no part in the starting board.</summary>
     [JsonIgnore] public IEnumerable<BoardZone> WaterLanes => Zones.Where(z => z.IsWaterLane);
 
-    /// <summary>How a plan is written, byte for byte, on every machine that writes one.
+    /// <summary>How a board is written, byte for byte, on every machine that writes one.
     ///
-    /// <para><c>NewLine</c> is pinned for the same reason <c>Program.cs</c> pins the culture: a plan is a wire
-    /// format and a stored artifact, and neither may depend on the host it was written from. Indented output
-    /// defaults to <see cref="Environment.NewLine"/>, so the same plan serialized on Windows and on Linux
-    /// differs in every line ending while meaning exactly the same thing — enough to make one plan two
-    /// documents to anything comparing or digesting the bytes.</para>
-    ///
-    /// <para>The repository's <c>eol=lf</c> does not cover this. That governs files git tracks; a plan is
-    /// hashed as a string and stored as a database artifact, and neither passes through git to be normalised.
-    /// Left unpinned it took every composer fingerprint on a Windows checkout out of step with a record taken
-    /// on Linux.</para></summary>
+    /// <para><c>NewLine</c> is pinned for the same reason <c>Program.cs</c> pins the culture: the composer
+    /// fingerprint digests these bytes, so they may not depend on the host they were written from. Indented
+    /// output defaults to <see cref="Environment.NewLine"/>, and the repository's <c>eol=lf</c> does not reach a
+    /// string that never passes through git.</para></summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -172,7 +165,7 @@ public sealed class BoardModel
     }
 }
 
-/// <summary>What a plan is called, for the editor's title bar and the library list.</summary>
+/// <summary>What a board is called, and who made it.</summary>
 public sealed class BoardMeta
 {
     /// <summary>The plan's name. It is the author's word rather than a key — a stored plan is addressed by
@@ -190,8 +183,8 @@ public sealed class BoardMeta
     [JsonPropertyName("contributors")] public List<Authoring.AuthorIntent>? Contributors { get; set; }
 }
 
-/// <summary>Tracing provenance for a plan drawn over a real map's top-down render (authoring-only; ignored by
-/// the compiler). <see cref="Map"/> is the source map's slug. The render is auto-centred on the symmetry
+/// <summary>Tracing provenance a seed or stored plan states for the real map it was drawn over. Nothing reads
+/// it. <see cref="Map"/> is the source map's slug. The render is auto-centred on the symmetry
 /// centre, then adjusted by <see cref="Offset"/> (a <c>[x, z]</c> nudge in proxy cells), <see cref="Scale"/>
 /// (about the centre) and <see cref="Opacity"/> (0–1 backdrop strength).</summary>
 public sealed class BoardReference
