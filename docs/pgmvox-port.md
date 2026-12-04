@@ -350,3 +350,4 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D44 | How the lofted ground moves (supersedes `D30` for boards) | **in one go.** A board is a stored sketch map and no script; the hand-over and the stepwise Python are deleted together |
 | D45 | Who states a loft's frames | **the build derives them from a road's edge,** as pgmvox's first pass does and with its numbers; a road states that its sides are lofted |
 | D46 | How a place and a shape meet | **a place is taken over as a shape.** An agent plans a map in places, and an approved place is written into the layout with its own points and heights; the two carry one format for that reason. The result is an ordinary shape, edited point by point and lofted by adding frames |
+| D47 | Who lofts | **an API caller only.** The browser's sketch tool is a 2D editor for quick iteration and gets no control for frames; it draws a lofted shape's outline and keeps its frames as stated |

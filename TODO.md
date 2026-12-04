@@ -73,7 +73,8 @@ goes with `WE211`.
   none is laid as it is today. A polyline also states that its sides are lofted, and the build derives those
   frames from the road's edge as pgmvox's first pass does: stations 3 to 5 apart, clicks never crossing nor
   crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a dramatic side, the
-  last three blocks before a flat graded to its rim. Accepted against `feat-roads.json` steps 3 and 4.
+  last three blocks before a flat graded to its rim. The canvas has no control for `frames`: it draws the
+  shape's outline and writes the field back as it was read. Accepted against `feat-roads.json` steps 3 and 4.
   `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a shape type that fills what nothing laid.** `ShapeKinds.Mesh` over crest
   polylines and the ground laid so far: a point every 3 blocks, eased 0.6 toward a blur of σ 1.0, bowls of 1.4
