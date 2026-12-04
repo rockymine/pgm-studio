@@ -6254,6 +6254,15 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
   endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
   (`WE182`)
+- **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
+  whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
+  intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before
+  `ground` and the stages of `BuildOn`, and `StagedWorld.BuildAt(steps, spaces, intent, options, stage)` answers a
+  step's box or the build stopped at a stage, each copy signed on its bedrock block. Beside it, the ground source
+  the row stands on: `StepwiseGround.Read` reads a ground handed over as one box of blocks per step,
+  `BuildGround.OfSteps` lays the last ground step with every block kept, its buried runs on the layer of the
+  `GroundSpace` they floor, one history entry per ground step, and `MapExportComposer.ComposeBuilt` is the export
+  leg over a world built from any ground. `docs/world-export/stepwise-ground.md`. (`WE198`)
 - **The build records which stage wrote which courses (`WE183`)** — `WorldProvenance.Steps` lists every stage of
   `BuildOn` in order with, per column, the lowest and the highest course it set a block at, noted by
   `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The

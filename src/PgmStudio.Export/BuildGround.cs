@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Stamping;
@@ -29,6 +30,69 @@ public sealed record BuildGround(
         return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers,
                                SketchRasterizer.GroundHistory(layoutJson));
     }
+
+    /// <summary>The ground a stepwise process made, as its last ground step left it
+    /// (<see cref="StepwiseGround.Laid"/>): every block kept as it was handed over, bedrock and unbreakable courses
+    /// included. A cell's solid runs are its columns: the highest is on the <see cref="SketchLayer.GroundId"/>
+    /// layer, and each run under it — a lane's floor under its roof, a room's floor — on the layer of the
+    /// <paramref name="spaces"/> box its top course lies in, else on <c>under 1</c>, <c>under 2</c>, … counted
+    /// down from the surface. <see cref="History"/> holds one entry per ground step with the courses it changed
+    /// against the ground step before it.</summary>
+    public static BuildGround OfSteps(StepwiseGround steps, IReadOnlyList<GroundSpace>? spaces = null)
+    {
+        var laid = steps.Laid;
+        var world = steps.World(laid);
+        var columns = new List<ColumnSegment>();
+        var bottom = steps.Origin.Y;
+        var top = Math.Min(VoxelWorld.MaxHeight, steps.Origin.Y + steps.Size.Y);
+        foreach (var (x, z) in steps.Cells())
+        {
+            var depth = 0;
+            var y = top - 1;
+            while (y >= bottom)
+            {
+                if (steps.BlockAt(laid, x, y, z).Id == 0) { y--; continue; }
+                var runTop = y + 1;
+                while (y >= bottom && steps.BlockAt(laid, x, y, z).Id != 0) y--;
+                var layer = spaces?.FirstOrDefault(space => space.Holds(x, runTop - 1, z)).Layer
+                            ?? (depth == 0 ? SketchLayer.GroundId : $"under {depth}");
+                columns.Add(new ColumnSegment(x, z, y + 1, runTop, layer));
+                depth++;
+            }
+        }
+
+        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        GroundStep? before = null;
+        foreach (var step in steps.GroundSteps)
+        {
+            var changed = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            foreach (var (x, z) in steps.Cells())
+                for (var y = bottom; y < top; y++)
+                {
+                    var now = steps.BlockAt(step, x, y, z);
+                    var was = before is null ? (0, 0) : steps.BlockAt(before, x, y, z);
+                    if (now == was) continue;
+                    changed[(x, z)] = changed.TryGetValue((x, z), out var span) ? (Math.Min(span.Floor, y), Math.Max(span.Top, y)) : (y, y);
+                }
+            history.Add((step.Name, changed));
+            before = step;
+        }
+
+        var madeLayers = new HashSet<string>();
+        return new BuildGround(TerrainBuilder.Over(world, columns, madeLayers), columns, madeLayers, history);
+    }
+}
+
+/// <summary>A space a stepwise ground left hollow, named so a placement can stand in it: the solid run whose top
+/// course lies inside <see cref="Box"/> is on the layer <see cref="Layer"/>, and
+/// <see cref="BuiltTerrain.SurfaceFor"/> of that layer is the space's floor.</summary>
+/// <param name="Layer">The layer's name, as a placement's <c>layer</c> states it.</param>
+/// <param name="Box">The blocks the floor's top course may lie in, inclusive.</param>
+public readonly record struct GroundSpace(string Layer, BlockBox Box)
+{
+    /// <summary>Whether the block at (x, y, z) lies in the box.</summary>
+    public bool Holds(int x, int y, int z) =>
+        x >= Box.MinX && x <= Box.MaxX && y >= Box.MinY && y <= Box.MaxY && z >= Box.MinZ && z <= Box.MaxZ;
 }
 
 /// <summary>What the stages after the ground read from a map besides its intent: the room shells, the symmetry

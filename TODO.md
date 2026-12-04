@@ -64,8 +64,9 @@ the first whole map is `WE203`.
   block over the drawn part, every read and write folded through `Symmetry.Cell`), `GroundStep` (a name and a
   function of the volume, the record so far and a `StepWriter`), `StepEntry` (name, what it read, the
   `ColumnSegment` runs it placed and the runs it cut), `GroundRecord`, and `StepwiseGround.Run(board, steps,
-  stopAfter)`. `BuildGround.OfSteps` fans the drawn part with `Symmetry.ApplyCell` and files one `History` entry
-  per step. `Geom/Algorithms/BezierSpline` is the curve. Two steps: `Floor.Rectangle(top)` and
+  stopAfter)`, answering the per-step record `BuildGround.OfSteps` already builds on (`Minecraft/Anvil/StepwiseGround`
+  and its `GroundStep`, read off disk today: the names are to be reconciled) with the drawn part fanned by
+  `Symmetry.ApplyCell`. `Geom/Algorithms/BezierSpline` is the curve. Two steps: `Floor.Rectangle(top)` and
   `Road.Lay(placeId, RoadParameters)`, a `road` line place with heights laid 4 wide, 2 thick and bedded, a branch
   snapped to the road it leaves. Accepted against pgmvox's `boards/feat-roads.json` after its road step: the same
   path columns and heights, `MirrorReport` 0 across the seam. Deletes `arceon.py`'s spline and `road`, `road.py`'s
@@ -82,9 +83,6 @@ the first whole map is `WE203`.
   findings ride on `BuildGround` into `BuiltWorld.Declined`. A family `GS` in `Pgm/Stepwise/GroundStepRules`,
   all complaints: `GS1` a step cuts only blocks of a step it names as read; `GS2` the record and the volume
   agree on every block's owner; `GS3` no run lies off the board's land. `docs/refusals.md`.
-- [ ] **WE198 — Every stepwise step is a stage the views draw.** `StagedWorld.SideBySide` and `StagesOf` take
-  a builder and a step list beside the fixed stage list, so a board script draws its steps in a row, the
-  ground's steps before the nine the build already has. `docs/world-export/sketch-world-export.md`.
 - [ ] **WE199 — Flat areas: written fabrics, shaped flats and the middle.** New in `Geom/Algorithms`: `Loft`
   (Arceon's `//loft -d`, four samples a block), `Morphology` (dilate, close, open, fill holes) and
   `DistanceTransform.Nearest`. Steps `Flats.Lay`, `Shaped` (flat, cliff, rings, wall, face cells) and
@@ -109,7 +107,7 @@ the first whole map is `WE203`.
   Deletes `stepwise/landforms.py` and `finish.water`. `docs/world-export/stepwise-ground.md`.
 - [ ] **WE203 — The first stepwise map, built in full.** `specs/map-snow/build.cs` builds pgmvox's `map-snow-r8`
   from places: `BuildOptions.OfStepwise` carries the theme, the dressing and the objectives over a stepwise
-  ground, and `MapExportComposer` composes over a built world. The world goes to `maps/dtm/<name>/` with its
+  ground. The world goes to `maps/dtm/<name>/` with its
   `maps/INDEX.md` row and `BOARDS-BUILT.md` entry. Deletes `objectives.py`, `flats.mark_places`, `finish.paint`
   and `maps.py`. `docs/world-export/sketch-world-export.md`.
 

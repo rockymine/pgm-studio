@@ -79,12 +79,10 @@ public static class TerrainBuilder
     public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
     {
         var world = new VoxelWorld();
-        var surface = new Dictionary<(int X, int Z), int>();
-        var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
-        var floorOf = new Dictionary<string, Dictionary<(int X, int Z), int>>();
+        var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
         var grounded = new HashSet<(int X, int Z)>();
 
-        foreach (var (x, z, yFloor, yTop, layer) in columns)
+        foreach (var (x, z, yFloor, yTop, _) in runs)
         {
             var lo = Math.Max(1, yFloor);                          // y=0 is reserved for the bedrock floor
             var hi = Math.Min(VoxelWorld.MaxHeight, yTop);
@@ -97,6 +95,23 @@ public static class TerrainBuilder
             // stone at all and the bedrock is its whole ground, which is why this reads the floor rather
             // than what the fill wrote.
             if (yFloor <= 1) grounded.Add((x, z));
+        }
+
+        foreach (var (x, z) in grounded) world.SetBlock(x, 0, z, Blocks.Bedrock);
+        return Over(world, runs, propLayers);
+    }
+
+    /// <summary>The terrain <paramref name="world"/> already holds, read as <paramref name="columns"/> state it:
+    /// the surface and floor maps <see cref="Build"/> answers, with no block written. For a ground whose blocks
+    /// arrive laid, so its bedrock and its unbreakable courses stand as they were made.</summary>
+    public static BuiltTerrain Over(VoxelWorld world, IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
+    {
+        var surface = new Dictionary<(int X, int Z), int>();
+        var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
+        var floorOf = new Dictionary<string, Dictionary<(int X, int Z), int>>();
+
+        foreach (var (x, z, yFloor, yTop, layer) in columns)
+        {
             AddSurface(surface, x, z, yTop);
 
             if (!byLayer.TryGetValue(layer, out var tops)) byLayer[layer] = tops = [];
@@ -106,8 +121,6 @@ public static class TerrainBuilder
             var start = Math.Clamp(yFloor, 0, VoxelWorld.MaxHeight);
             if (!floors.TryGetValue((x, z), out var known) || start < known) floors[(x, z)] = start;
         }
-
-        foreach (var (x, z) in grounded) world.SetBlock(x, 0, z, Blocks.Bedrock);
 
         return new BuiltTerrain(world, surface,
             byLayer.ToDictionary(entry => entry.Key,

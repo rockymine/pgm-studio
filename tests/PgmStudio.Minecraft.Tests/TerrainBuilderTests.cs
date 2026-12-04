@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 
@@ -11,6 +12,23 @@ namespace PgmStudio.Minecraft.Tests;
 /// </summary>
 public sealed class TerrainBuilderTests
 {
+    [Test]
+    public async Task Over_reads_a_laid_world_as_build_does_and_writes_no_block()
+    {
+        IReadOnlyList<ColumnSegment> columns = [Seg(0, 0, 0, 4), Seg(5, 10, 10, 13)];
+        var built = TerrainBuilder.Build(columns);
+        var laid = new VoxelWorld();
+        laid.SetBlock(0, 2, 0, Blocks.Bedrock);
+
+        var over = TerrainBuilder.Over(laid, columns);
+
+        await Assert.That(over.World).IsSameReferenceAs(laid);
+        await Assert.That(laid.GetBlock(0, 1, 0)).IsEqualTo((Blocks.Air, 0));
+        await Assert.That(laid.GetBlock(0, 2, 0)).IsEqualTo((Blocks.Bedrock, 0));
+        await Assert.That(over.SurfaceTop).IsEquivalentTo(built.SurfaceTop);
+        await Assert.That(over.FloorByLayer["ground"]).IsEquivalentTo(built.FloorByLayer["ground"]);
+    }
+
     [Test]
     public async Task Bedrock_floor_and_stone_fill_a_ground_column()
     {
