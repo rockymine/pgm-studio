@@ -6,6 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -27,6 +28,32 @@ public static class WorldChecks
     [Check(CheckStation.World, Gate = "objectives do not float", Order = 1)]
     public static IEnumerable<Finding> ObjectivesFloat(BuiltWorld built) =>
         MapExportComposer.CheckGoalsFloat(built.World, built.ResolvedIntent);
+
+    /// <summary><b><c>ST6</c> — every monument has its plate</b>: the bedrock square the stamper lays under each
+    /// destroyable (<see cref="StructureStamper.Platform"/>), read back off the world as built, so a carve cutting it
+    /// or ground too shallow to bury it under is heard. A core takes no plate and is not asked.</summary>
+    [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]
+    public static IEnumerable<Finding> MonumentsHavePlatforms(BuiltWorld built)
+    {
+        foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
+        {
+            if (goal.Box is not { } box) continue;
+            var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z);
+            var plate = StructureStamper.Platform(anchorX, anchorZ, box.MinY - goal.Float);
+            var bare = new List<(int X, int Z)>();
+            for (var x = plate.MinX; x <= plate.MaxX; x++)
+            for (var z = plate.MinZ; z <= plate.MaxZ; z++)
+                if (plate.MinY < 0 || built.World.GetBlock(x, plate.MinY, z).Id != Blocks.Bedrock) bare.Add((x, z));
+            if (bare.Count == 0) continue;
+
+            var name = goal.Id.Length > 0 ? goal.Id : goal.Name;
+            yield return new Finding(LayoutRules.MonumentPlatform,
+                $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
+                + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
+                Severity.Complaint, Field: "destroyables", Subjects: [name],
+                Measured: new Measurement(bare.Count, High: 0));
+        }
+    }
 
     /// <summary><b><c>DR-TOUCH</c> — no two standing trees share a block or touch by a face</b>, asked of every
     /// tree the dressing pass landed.</summary>

@@ -11,9 +11,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>The checks of a built world that read the build record and the blocks: a stroke's material lies under
-/// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), bedrock lies under ground
-/// (<c>EZ6</c>), ground over the void is marked at y 0 (<c>EZ7</c>) and an approach wall stands in the open
-/// (<c>ST12</c>).</summary>
+/// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), every monument has the plate the stamper
+/// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
+/// (<c>EZ7</c>) and an approach wall stands in the open (<c>ST12</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly StampId House = new(PropKinds.House, "h", 0);
@@ -161,5 +161,58 @@ public sealed class WorldChecksTests
         await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
         await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);
         await Assert.That(rules).Contains(LayoutRules.WallUnderRoof);
+
+    // A monument anchored on column (0, 0), its box floating 2 over ground whose first air is y 20, with the plate
+    // laid under it unless told not to.
+    private static BuiltWorld WithMonument(bool plated, params (int X, int Z)[] dug)
+    {
+        var goal = new DestroyableIntent
+        {
+            Id = "red-monument", Owner = "red", Anchor = new Pt(0, 20, 0), Float = 2,
+            Box = new BlockBox(-1, 22, -1, 1, 24, 1),
+        };
+        var world = new VoxelWorld();
+        var plate = StructureStamper.Platform(0, 0, groundTop: 20);
+        if (plated) StructureStamper.StampPlatform(world, plate);
+        foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
+        return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
+            RoomShells.BuiltIn);
+    }
+
+    [Test]
+    public async Task A_monument_over_its_whole_plate_raises_nothing()
+    {
+        await Assert.That(WorldChecks.MonumentsHavePlatforms(WithMonument(plated: true))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_monument_with_no_plate_is_a_complaint_naming_where_the_plate_belongs()
+    {
+        var finding = WorldChecks.MonumentsHavePlatforms(WithMonument(plated: false)).Single();
+
+        await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
+        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(finding.Message)
+            .IsEqualTo("monument 'red-monument' has 25 of the 25 blocks of its plate at y 16 without bedrock, first at (-2, 16, -2)");
+        await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "red-monument" });
+    }
+
+    [Test]
+    public async Task A_plate_a_later_pass_cut_into_is_heard_block_by_block()
+    {
+        var finding = WorldChecks.MonumentsHavePlatforms(WithMonument(plated: true, (1, 2), (2, 2))).Single();
+
+        await Assert.That(finding.Message).StartsWith("monument 'red-monument' has 2 of the 25 blocks");
+        await Assert.That(finding.Message).EndsWith("first at (1, 16, 2)");
+    }
+
+    [Test]
+    public async Task The_world_station_asks_every_monument_for_its_plate()
+    {
+        var asked = Checks.Each(CheckStation.World, WithMonument(plated: false));
+
+        var platform = asked.Single(entry => entry.Gate == "a monument has its platform").Findings;
+        await Assert.That(platform.Single().Rule).IsEqualTo(LayoutRules.MonumentPlatform);
+        await Assert.That(platform.Refuses).IsFalse();
     }
 }

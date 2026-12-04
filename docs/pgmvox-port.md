@@ -167,9 +167,12 @@ promoted by the change that adds it.
 invented from theory; a fault nobody walked is not a rule.
 
 **The walk's faults map onto rule families the catalogue already has.** Of the twenty, three are rules that exist
-but did not run on the pgmvox build: the wool monument (`OB34`, which the `Xml` station asks of every
-authored export), the monument platform (`ST6`) and spawn sight (`SP3`), each stated in prose with no constant. The ids the
-rest take are minted by their tasks.
+but did not run on the pgmvox build: the wool monument (`OB34`), the monument platform (`ST6`) and spawn sight
+(`SP3`). The ids the rest take are minted by their tasks.
+
+**Every studio build asks the objective rules.** The `Xml` station asks `OB34` and `EX9`, a spawn per team, of every
+authored export, and the `World` station reads each monument's plate back off the built world (`ST6`). `SP3` is a
+constant no check raises, since no read of the built world says what an eye at a spawn sees (`WE187`).
 
 | Fault from the walk | Family | Task |
 |---|---|---|
@@ -261,7 +264,7 @@ no map is made by a handover in the meantime.
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`) | a path's end exempt from stand-offs, claims per span (`WE209`) | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Ground` station (`WE197`) | nothing |
-| 4. The walked faults as rules | the faults above, each a complaint | `OB34` on every export | `WE185`–`WE188` | nothing |
+| 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`–`WE188` | nothing |
 | 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`) | places with a kind and a height (`TS239`); the ground stage and its `Ground` station (`WE195` to `WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the Arceon boulder, the jettied storey and the chimney | — | `WE191`; `WE175`, `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |

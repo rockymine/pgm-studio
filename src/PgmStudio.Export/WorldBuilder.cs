@@ -815,11 +815,10 @@ public static class WorldBuilder
             // and the goal did not choose it, so on a goal near a lip it overhangs ground that is not the
             // goal's, and a plate reading that square takes its tallest column: one read per objective, used
             // by both, is what stops the two from disagreeing about which ground this goal stands on.
-            var (platformMinX, platformMinZ, platformMaxX, platformMaxZ) =
-                ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize);
-            StructureStamper.StampPlatform(world, box.MinY - b.Float, platformMinX, platformMinZ, platformMaxX, platformMaxZ);
-            StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), platformMinX, platformMinZ, platformMaxX, platformMaxZ);
-            provenance.ClaimRect(platformMinX, platformMinZ, platformMaxX, platformMaxZ, ProvenancePass.Structure, owner);
+            var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
+            StructureStamper.StampPlatform(world, plate);
+            StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ);
+            provenance.ClaimRect(plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ, ProvenancePass.Structure, owner);
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))

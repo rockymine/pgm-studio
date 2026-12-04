@@ -45,7 +45,7 @@ public sealed class ChecksTests
     {
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
         await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
-                                                "trees stand apart", "a stroke stays out of a building",
+                                                "a monument has its platform", "trees stand apart", "a stroke stays out of a building",
                                                 "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
                                                 "an approach wall stands in the open" },

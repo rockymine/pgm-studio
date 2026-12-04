@@ -118,6 +118,13 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Spawn)]
     public const string SpawnAtBack = "SP2";
 
+    /// <summary>The approach to an objective a team plays for is not in sight from the team's spawn: the spawn faces
+    /// away from it, or the ground or a building stands between.</summary>
+    /// <remarks>Either move the spawn in the <c>spawns</c> of the game settings until the approach is in sight, or set
+    /// the <c>yaw</c> of the spawn toward the approach.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective, RuleConcern.World)]
+    public const string SpawnSeesApproach = "SP3";
+
     /// <summary>A spawn's room piece stands 2 or more blocks above or below the piece ahead of its door where they
     /// share an edge.</summary>
     /// <remarks>Set the <c>surface</c> of the spawn's room piece and of the piece ahead of its door within 1 block
@@ -364,6 +371,13 @@ public static class LayoutRules
     /// whose shared edge lies on level ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Terrain, RuleConcern.World)]
     public const string WallHeight = "ST4";
+
+    /// <summary>A monument has no bedrock plate of 5 by 5 blocks laid 3 blocks below the top of the ground it stands
+    /// on.</summary>
+    /// <remarks>Move the monument in the <c>destroyables</c> of the game settings until the ground under it is at
+    /// least 4 blocks deep and no carve cuts it.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
+    public const string MonumentPlatform = "ST6";
 
     /// <summary>The shared edge an approach wall bars is not between 10 and 20 blocks long.</summary>
     /// <remarks>Change the pair in <c>walls</c> to one whose shared edge is between 10 and 20 blocks

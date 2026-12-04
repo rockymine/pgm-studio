@@ -31,9 +31,11 @@ ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behin
   only at its named openings; `ST14`: 1 to 2 blocks of other material over that bedrock. Two `World` checks in
   `WorldChecks`, once `BuiltWorld` carries each section's box and named openings (`WE205`); a built world alone
   cannot tell a hollow under the ground from the air under an overhang. `docs/world-export/structures.md` §10.
-- [ ] **WE187 — Every build runs its objective rules.** A minted `ST6` (a monument has its platform) on every
-  build, `EX9` a spawn per team, a minted `SP3` that the spawn sees its objective's approach; `OB34` is already
-  asked of every authored export at the `Xml` station. `docs/world-export/structures.md`.
+- [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
+  check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
+  `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
+  complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
+  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
 - [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
   `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `HS23`-`HS25`, `WX18`, from
   ARCHITECTURE.html's table. `docs/world-export/decoration.md`.

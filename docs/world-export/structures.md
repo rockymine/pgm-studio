@@ -32,6 +32,12 @@ sketch canvas shows the pieces as locked annotations, so the ground around one c
 piece being moved. What a stamp is made of is shared — both kinds come from the same room-style library and
 the same `HouseStamper` — but who authors one is not.
 
+**A structural stamp an objective needs is read back from every build.** The bedrock plate under a destroyable
+(`ST6`) is asked at the `World` station of each build and complained of where a column of it holds no bedrock
+(`docs/world-export/sketch-world-export.md` §2c); a team declared with no spawn in the composed `map.xml` is `EX9`,
+asked at the `Xml` station. That a spawn sees the approach to the objectives its team plays for is stated as `SP3`
+and asked by no check: no read of the built world says what an eye standing at a spawn sees (`WE187`).
+
 **Every `WX` id is declared in `RoomFrameRules` (`PgmStudio.Domain.RoomFrames`), and this section is the
 account rather than the declaration.** The constant is where a rule's own two sentences live — what it holds
 and what to do about it — because that is what `GET /api/rules?family=WX` answers and what a finding's id

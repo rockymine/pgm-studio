@@ -6303,6 +6303,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **Every build asks a monument for its plate and a team for its spawn (`WE187`, `ST6`, `EX9`)** — the `World` check
+  `WorldChecks.MonumentsHavePlatforms` reads the bedrock plate the stamper lays under each destroyable
+  (`StructureStamper.Platform`, the one box the stamper and the check share) back off the built world and complains
+  of every column without bedrock, with coordinates; the `Xml` check `XmlChecks.SpawnPerTeam` complains of a team
+  the composed `map.xml` declares with no spawn naming it, so the export and the pre-flight both list it. `SP3`, a
+  spawn sees the approach to its team's objectives, is a constant with its text. `docs/world-export/structures.md`,
+  `docs/world-export/sketch-world-export.md`, `docs/refusals.md`. (`WE187`)
 - **A path's material is never inside a building (`WE184`)** — the `World` check
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the

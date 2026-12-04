@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Stamping;
@@ -151,13 +152,23 @@ public static class StructureStamper
     /// defence chest stands.</summary>
     public const int PlatformDepth = 3;
 
-    /// <summary>Bury a one-block-thick bedrock plate <see cref="PlatformDepth"/> courses beneath
-    /// <paramref name="groundTop"/>, the surface block of the ground the goal it protects is standing on: the
-    /// goal's foundation stands on ordinary terrain and this sits below it, so a tunnel dug up from beneath
-    /// meets unbreakable rock before it reaches daylight and the ground the goal stands on cannot be mined
-    /// out from under it. One course is deliberately the whole of the plate — a thicker slab reads as a wall
-    /// grown out of the floor rather than a plate under it. Footprint is inclusive on every side. No-ops
-    /// where the terrain is too shallow to bury the plate under.
+    /// <summary>The plate under a goal anchored on column <paramref name="anchorX"/>, <paramref name="anchorZ"/>:
+    /// the <see cref="PlatformSize"/> square centred on it, one course thick, <see cref="PlatformDepth"/> courses
+    /// beneath the top block of the ground the goal stands on, whose first course of air is
+    /// <paramref name="groundTop"/>. Its <c>MinY</c> is below 0 where that ground is too shallow to bury it under.
+    /// The stamper lays this box and the world check reads it back.</summary>
+    public static BlockBox Platform(int anchorX, int anchorZ, int groundTop)
+    {
+        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, PlatformSize, PlatformSize);
+        var plateY = groundTop - 1 - PlatformDepth;
+        return new BlockBox(minX, plateY, minZ, maxX, plateY, maxZ);
+    }
+
+    /// <summary>Bury the bedrock <paramref name="plate"/> (<see cref="Platform"/>) under a goal: the goal's
+    /// foundation stands on ordinary terrain and this sits below it, so a tunnel dug up from beneath meets
+    /// unbreakable rock before it reaches daylight and the ground the goal stands on cannot be mined out from
+    /// under it. One course is deliberately the whole of the plate — a thicker slab reads as a wall grown out of
+    /// the floor rather than a plate under it. No-ops where the plate lies below the world.
     ///
     /// <para><b>The ground is the caller's, and it is the goal's own.</b> The plate is a fixed
     /// <see cref="PlatformSize"/> square that the goal did not choose, so it routinely overhangs whatever the
@@ -172,14 +183,12 @@ public static class StructureStamper
     /// leaks, so the plate would be a floor the objective's own rules tell players to break through. Capping
     /// the dig at the plate's depth would make a core's <c>float</c>/<c>leak</c> pair asking for a deeper dig
     /// a pair the terrain silently refuses.</para></summary>
-    public static void StampPlatform(
-        VoxelWorld world, int groundTop, int minX, int minZ, int maxX, int maxZ)
+    public static void StampPlatform(VoxelWorld world, BlockBox plate)
     {
-        var plateY = groundTop - 1 - PlatformDepth;   // PlatformDepth courses below the ground's top block
-        if (plateY < 0) return;
-        for (var x = minX; x <= maxX; x++)
-        for (var z = minZ; z <= maxZ; z++)
-            world.SetBlock(x, plateY, z, Blocks.Bedrock);
+        if (plate.MinY < 0) return;
+        for (var x = plate.MinX; x <= plate.MaxX; x++)
+        for (var z = plate.MinZ; z <= plate.MaxZ; z++)
+            world.SetBlock(x, plate.MinY, z, Blocks.Bedrock);
     }
 
     /// <summary>Set a goal's defence chest into the ground beside it. <b>The chest stands on the ground under
