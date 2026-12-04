@@ -195,6 +195,12 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Dressing: what the pass can place
 
+- [ ] **WE215 — `WX4` says which images its pad moved on.** `RoomCheck.Check`
+  (`src/PgmStudio.Export/RoomCheck.cs:29`) asks only the authored image of a wool, so on a two-team board the
+  complaint names `wool-0-red` alone while the pad moved on both. The message says the move holds for every
+  image of the piece, and its subjects carry each image's unit so the editor marks them all. Evidence: a
+  half-turn board with wools at (-22.5, 88.5) and (22.5, -88.5), each 3 blocks from its room's far wall, raises
+  one `WX4` and moves both pads a block. `docs/tools/sketch.md`.
 - [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
   (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
   preview of a house, a chest, a cloud or a schematic answers no count. `DressingPlacement` already holds
