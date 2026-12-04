@@ -129,10 +129,12 @@ its height, its cover and its entries; the build derives the air, the bands and 
 - [ ] **WE204 — A room's footprint is closed to the loft and the mesh.** The erected pass leaves the cells a
   held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
   `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.
-- [ ] **WE225 — A pattern is laid on the faces of one shape.** A paint rule states a shape id and lays its
-  material on the vertical faces that shape's stage wrote, at a stated course: the team colour pattern as one
-  band round an enclosure's inside is the first use, and one material per stage, switched on and off, the
-  second. `docs/world-export/terrain-painting.md`.
+- [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
+  is stone, and the shape's own theme paints it through the `wall` bucket: a `layered` material on the `height`
+  axis with one `teamTint` band. No face type, no face-scoped paint rule and no new band axis is added; a
+  `PaintRule` reads a column's top and is null for a covered column. First, one build settles whether
+  `TerrainProfile.Classify` gives the inner ring under a roof the wall bucket. One material per ground stage,
+  switched on and off, is a paint setting read from the build record. `docs/world-export/terrain-painting.md`.
 - [ ] **WE226 — The three hybrid maps are stored sketch maps.** `map-hybrid-r5`, `-r6` and `-r7` are each
   stated as a layout, places and intent, stored through the API and built by the export; `-r7`'s build gap is a
   subtract across the lane with its build area. Each world is compared once with the one on `claude/hybrid-map`
