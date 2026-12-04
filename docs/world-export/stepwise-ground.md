@@ -70,6 +70,48 @@ on as many signs side by side as the name needs — the same row and the same si
 A board script may leave a stage out of the list it passes; `map-hybrid-r5` leaves out each build stage its build
 record shows writing nothing, and says which in its `stages.json`.
 
+## The geometry the steps call
+
+**The steps that lay flats and fill the mesh are thin over pure algorithms in `PgmStudio.Geom.Algorithms`.**
+Each reads arrays and answers arrays: no volume, no block, no symmetry. A grid is row-major with x along a row
+(`index = z·width + x`), the layout `DistanceTransform` already took, and each algorithm gives pgmvox's answer on
+the same input.
+
+**`Loft.Blocks(frames, perBlock)` is Arceon's loft, and it answers the block under every sample.** A frame is a
+line of clicked blocks and the curves run through their centres. Every frame is brought to the longest frame's
+click count by sampling its own `BezierSpline` — the natural cubic Bézier spline through its clicks, one parameter
+unit per pair of clicks — at even steps; the j-th points of the frames are joined by a rail spline; the surface
+is cut `5 × longest rail` times, and each cut is the spline through the rails there, sampled `perBlock` times a
+block of its length. The answer is one block per sample in the order drawn, so a block can repeat. Stacking a
+sample down to the ground below it, and skipping the columns a mask keeps, is the step's, because both read the
+volume.
+
+```csharp
+var blocks = Loft.Blocks([[new Vec3(0, 5, 0), new Vec3(2, 6, 0)], [new Vec3(0, 5, 2), new Vec3(2, 7, 2)]], perBlock: 1);
+// 24 samples on seven blocks: (0,5,0) (0,5,1) (0,5,2) (2,6,0) (2,6,1) (2,7,1) (2,7,2)
+```
+
+**`Morphology` dilates, erodes, closes, opens and fills holes over a cell mask.** The structuring element is
+the four-neighbour cross, an iteration count repeats it, and a cell past the grid's edge counts as unset — so a
+closing of a mask that runs to the board's edge eats that edge, as scipy's does. `FillHoles` sets every unset
+cell that no four-neighbour path of unset cells joins to the edge.
+
+**`DistanceTransform.Nearest` answers which source cell is nearest, beside `ToNearest`'s how far.** Both are
+one transform; where two sources are equally near, the row pass keeps the lower x and the column pass the lower
+z, which is the source scipy's `distance_transform_edt(..., return_indices=True)` names. A flat fills the
+columns it missed to the height of the nearest column it changed, so the tie order decides a height.
+
+**`Delaunay.Triangulate(points)` triangulates by Bowyer–Watson, and `Triangulation.Raster` reads heights over
+it.** The triangles are counter-clockwise index triples covering the points' convex hull; a repeated point is
+left out. `Raster` answers the barycentric height at every cell of a grid, and a cell outside the hull the
+height of its nearest point. Heights equal scipy's `LinearNDInterpolator` with `NearestNDInterpolator` behind it
+everywhere except inside four or more points on one circle, where either triangulation is Delaunay and the two
+can split the quad along different diagonals.
+
+**`Gaussian.Blur(field, width, depth, sigma)` is a separable blur cut at `round(4σ)` cells.** Past the edge the
+field is mirrored about the edge's outer face, which keeps a constant field constant and the field's sum
+unchanged: scipy's `gaussian_filter` with its defaults. The mesh eases toward it at σ 1.0 and a bowl at σ 2.2.
+
 ## Driving it without the UI
 
 **A board is a C# script that references the export project.** `pgm-studio-mapgen/specs/<slug>/build.cs` opens with

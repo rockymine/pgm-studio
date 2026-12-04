@@ -87,6 +87,7 @@ public sealed record ProvenanceRoute(
 public sealed class WorldProvenance
 {
     private readonly Dictionary<(int X, int Z), (ProvenancePass Pass, StampId? Owner)> _claims = [];
+    private readonly Dictionary<(int X, int Z), List<(ProvenancePass Pass, StampId Owner)>> _covered = [];
     private readonly List<ProvenanceStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
     private readonly List<ProvenanceRoute> _routes = [];
@@ -127,12 +128,12 @@ public sealed class WorldProvenance
     /// how "placement order" is expressed. <paramref name="owner"/> null is a claim nothing identified: the
     /// terrain, which is not a "thing" a reader tells apart from the terrain beside it, and the degraded
     /// reading for a stamp that had no id to give.</summary>
-    public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => _claims[(x, z)] = (pass, owner);
+    public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => Set((x, z), pass, owner);
 
     /// <summary>Claim every column in a set, cheaper to call at a stamp site than looping by hand.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, ProvenancePass pass, StampId? owner = null)
     {
-        foreach (var cell in cells) _claims[cell] = (pass, owner);
+        foreach (var cell in cells) Set(cell, pass, owner);
     }
 
     /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint
@@ -141,7 +142,17 @@ public sealed class WorldProvenance
     {
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
-            _claims[(x, z)] = (pass, owner);
+            Set((x, z), pass, owner);
+    }
+
+    private void Set((int X, int Z) cell, ProvenancePass pass, StampId? owner)
+    {
+        if (_claims.TryGetValue(cell, out var held) && held.Owner is { } covered && covered != owner)
+        {
+            if (!_covered.TryGetValue(cell, out var under)) _covered[cell] = under = [];
+            under.Add((held.Pass, covered));
+        }
+        _claims[cell] = (pass, owner);
     }
 
     /// <summary>The pass that claimed a column last, or null when nothing ever claimed it — a hole in the
@@ -152,6 +163,17 @@ public sealed class WorldProvenance
     /// claimed it had no id — the terrain always, and a stamp that identified nothing. Ask
     /// <see cref="PassAt"/> to tell the two apart.</summary>
     public StampId? OwnerAt(int x, int z) => _claims.TryGetValue((x, z), out var claim) ? claim.Owner : null;
+
+    /// <summary>Every identified claim a column has held, in the order they were made, the one
+    /// <see cref="OwnerAt"/> answers last. A road paved onto a spawn's ground claims the column over the spawn,
+    /// and a reader asking what stands under the road asks here. The record's file keeps the last claim
+    /// alone.</summary>
+    public IEnumerable<(ProvenancePass Pass, StampId Owner)> HeldAt(int x, int z)
+    {
+        if (_covered.TryGetValue((x, z), out var under))
+            foreach (var claim in under) yield return claim;
+        if (_claims.TryGetValue((x, z), out var last) && last.Owner is { } owner) yield return (last.Pass, owner);
+    }
 
     /// <summary>Whether a prop that stands as a volume of its own claimed a column last — a <c>tree</c> or a
     /// <c>boulder</c>, as against a path, a fluid's bed or a bed of flora, which are laid on or into the

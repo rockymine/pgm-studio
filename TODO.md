@@ -73,10 +73,10 @@ map with its ground in C# is `WE203`.
   findings ride on `BuildGround` into `BuiltWorld.Declined`. A family `GS` in `Pgm/Stepwise/GroundStepRules`,
   all complaints: `GS1` a step cuts only blocks of a step it names as read; `GS2` the record and the volume
   agree on every block's owner; `GS3` no run lies off the board's land. `docs/refusals.md`.
-- [ ] **WE199 — Flat areas: written fabrics, shaped flats and the middle.** New in `Geom/Algorithms`: `Loft`
-  (Arceon's `//loft -d`, four samples a block), `Morphology` (dilate, close, open, fill holes) and
-  `DistanceTransform.Nearest`. Steps `Flats.Lay`, `Shaped` (flat, cliff, rings, wall, face cells) and
-  `Middle.Lay`, over `flat` box and ring places and their floors. Accepted against `boards/map-ctw-r5.json`
+- [~] **WE199 — Flat areas: written fabrics, shaped flats and the middle.** Steps `Flats.Lay`, `Shaped` (flat,
+  cliff, rings, wall, face cells) and `Middle.Lay`, over `flat` box and ring places and their floors, calling
+  `Loft.Blocks` (four samples a block, each stacked down to the ground below, the road's columns skipped),
+  `Morphology` and `DistanceTransform.Nearest` in `Geom/Algorithms`. Accepted against `boards/map-ctw-r5.json`
   after its flats step. Deletes `flats.py`, `shaped.py`, `arceon.loft` and `road.middle_plan`.
   `docs/world-export/stepwise-ground.md`.
 - [ ] **WE200 — The first pass: two-click lofts from the path's edge, seated on the flats.**
@@ -86,10 +86,10 @@ map with its ground in C# is `WE203`.
   dramatic side; lofted in runs of seven; the last three blocks before a flat graded to its rim. Accepted
   against `feat-roads.json` steps 3 and 4. Deletes `first_pass.py` and the rest of `road.py`.
   `docs/world-export/stepwise-ground.md`.
-- [ ] **WE201 — Crests and the mesh fill what nothing laid.** `Geom/Algorithms/Delaunay` (Bowyer–Watson,
-  barycentric heights, the nearest point outside the hull) and `Gaussian`. Steps `Crests.Lay` over `crest`
-  line places, `Mesh.Fill` (a point every 3 blocks, eased 0.6 toward a blur of σ 1.0), `Mesh.Bowl` (1.4 radii,
-  σ 2.2) and `Mesh.Tidy`. Accepted against `feat-roads.json` step 7. Deletes `mesh.py`.
+- [~] **WE201 — Crests and the mesh fill what nothing laid.** Steps `Crests.Lay` over `crest` line places,
+  `Mesh.Fill` (a point every 3 blocks, eased 0.6 toward a blur of σ 1.0), `Mesh.Bowl` (1.4 radii, σ 2.2) and
+  `Mesh.Tidy`, calling `Delaunay.Triangulate` and `Triangulation.Raster` for the heights and `Gaussian.Blur`
+  for the blur. Accepted against `feat-roads.json` step 7. Deletes `mesh.py`.
   `docs/world-export/stepwise-ground.md`.
 - [ ] **WE202 — Landforms in the mesh, and water in closed hollows.** `Mesh.Fill` takes the changes of
   `Relief/Landforms` as points, weighted 0 within 3 blocks of laid ground and 1 at 10, faded from 6 to 18;
@@ -139,7 +139,6 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
   `pgmvox/ground/stepwise/`, `arceon.py`, their tests and `studies/dtm-plot/scripts/`. `docs/pgmvox-port.md`.
 
 ## Step 6. The finish in C#
-- [ ] **WE191 — The Arceon boulder**, laid at the slope's angle up to 45°. `docs/world-export/decoration.md`.
 
 The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
 (`WE180`) wait in `BACKLOG.md` and are pulled up with this step.

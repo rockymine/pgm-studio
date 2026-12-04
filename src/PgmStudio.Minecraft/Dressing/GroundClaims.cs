@@ -176,9 +176,9 @@ public static class DressingRules
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
     /// <summary>The slope under a boulder is at least the angle at which its palette paints a face, or 30 degrees
-    /// where the palette has no band stack by slope.</summary>
-    /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than the angle at which
-    /// the palette paints a face.</remarks>
+    /// where the palette has no band stack by slope, or more than 45 degrees.</summary>
+    /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
+    /// and the angle at which the palette paints a face.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 

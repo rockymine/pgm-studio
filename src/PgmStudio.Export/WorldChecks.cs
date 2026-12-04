@@ -239,8 +239,9 @@ public static class WorldChecks
         ["wool", "spawn", "destroyable", "core", "controlpoint", "flagpost", PropKinds.House];
 
     /// <summary><b><c>DR-END</c> — every road ends at a place</b>: each end of the line of every route that claims
-    /// its ground lies on a column the record claims for an objective, a spawn, a wool room or a building, on a
-    /// cave mouth the carves cut open to the sky, or on the line of another road.</summary>
+    /// its ground lies on a column the record has claimed for an objective, a spawn, a wool room or a building
+    /// (<see cref="WorldProvenance.HeldAt"/>, since the road's own paving claims the column over it), on a cave
+    /// mouth the carves cut open to the sky, or on the line of another road.</summary>
     [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]
     public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
     {
@@ -250,8 +251,8 @@ public static class WorldChecks
         bool Mouth((int X, int Z) cell) => carved is not null && carved.TryGetValue(cell, out var span)
                                            && built.Surface.TryGetValue(cell, out var top) && span.Top >= top - 1;
         bool Place((int X, int Z) cell, ProvenanceRoute from) =>
-            (provenance.PassAt(cell.X, cell.Z) == ProvenancePass.Structure
-             && provenance.OwnerAt(cell.X, cell.Z) is { } owner && Destinations.Contains(owner.Kind))
+            provenance.HeldAt(cell.X, cell.Z).Any(claim => claim.Pass == ProvenancePass.Structure
+                                                           && Destinations.Contains(claim.Owner.Kind))
             || Mouth(cell)
             || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
 

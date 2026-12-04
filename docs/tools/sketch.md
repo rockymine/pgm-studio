@@ -1804,7 +1804,7 @@ canvas takes the value once, on release, as one patch. A push re-renders the who
 for saving, which is why it waits for the release rather than following every step.
 
 The pickers show **your** prop rather than a stock one. `GET /terrain/stroke-styles?pave=…` draws the five band
-styles in the material already chosen, `/terrain/boulder-forms?rock=…` the four rock shapes in the author's
+styles in the material already chosen, `/terrain/boulder-forms?rock=…` the five rock shapes in the author's
 stone, and `/terrain/fluid-forms` the three channels as actual dug beds — so the question answered is
 "what would mine look like", not "what does the catalogue contain". A tree and a boulder are picked from their
 library instead, each row drawn through the pass that builds it; a boulder's four shapes are labelled with

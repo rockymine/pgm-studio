@@ -6268,6 +6268,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `BuildGround.OfSteps` lays the last ground step with every block kept, its buried runs on the layer of the
   `GroundSpace` they floor, one history entry per ground step, and `MapExportComposer.ComposeBuilt` is the export
   leg over a world built from any ground. `docs/world-export/stepwise-ground.md`. (`WE198`)
+- **The geometry the stepwise ground's flats and mesh stand on (`WE199`, `WE201`)** — in `Geom/Algorithms`:
+  `Loft.Blocks`, Arceon's loft through frames of clicks over a natural cubic `BezierSpline`, answering the block
+  under every sample; `Morphology` (dilate, erode, close, open, fill holes, cross element, the outside unset);
+  `DistanceTransform.Nearest`, the nearest source cell with scipy's tie order; `Delaunay.Triangulate`
+  (Bowyer–Watson) with `Triangulation.Raster` reading heights over any triangulation, the nearest point's
+  outside the hull; and `Gaussian.Blur`, cut at 4σ and mirrored at the edge. Each matches pgmvox's reading on
+  the same inputs. `docs/world-export/stepwise-ground.md`. (`WE199`, `WE201`)
 - **The build records which stage wrote which courses (`WE183`)** — `WorldProvenance.Steps` lists every stage of
   `BuildOn` in order with, per column, the lowest and the highest course it set a block at, noted by
   `VoxelWorld.BeginRecording`/`EndRecording` as the stage writes; the ground's spans come from its solid runs. The
@@ -6358,6 +6365,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   or of a made thing over air over another run in its columns, a roof over the approach
   (`WorldChecks.ApproachWallsStandInTheOpen`). `WorldChecks.OverTheVoid` is the one reading of a void column, and
   `OB38` asks it too. `docs/world-export/structures.md` §10. (`WE186`)
+- **The Arceon boulder, laid at the slope's angle (`WE191`)** — a fifth boulder form, `arceon`: the Arceon brush's
+  lumpy icosphere drawn by seed at twice the rock's size (`Geom.ArceonBoulder`), tipped square to the ground's
+  climb under its cell (`SurfaceGradient.Rise`) up to 45°, each column carried down to one course under the
+  ground plane, and seated at its own cell's course. Every form keeps only its largest piece joined face to face
+  (`Geom.BlockPieces`). Ground over 45° is a face where `DR-STEEP` declines a boulder of any form.
+  `docs/world-export/decoration.md`. (`WE191`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.

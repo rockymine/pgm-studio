@@ -115,4 +115,78 @@ public sealed class RockOnAFaceTests
         await Assert.That(SurfaceGradient.Degrees(top, 30, 30)).IsGreaterThanOrEqualTo(30);
         await Assert.That(SurfaceGradient.Degrees(top, 8, 30)).IsLessThan(SurfaceGradient.Level);
     }
+
+    /// <summary>A plane of dirt rising toward +x at <paramref name="degrees"/>.</summary>
+    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Slope(double degrees)
+    {
+        var world = new VoxelWorld();
+        var top = new Dictionary<(int X, int Z), int>();
+        var rise = Math.Tan(degrees * Math.PI / 180);
+        for (var z = 0; z < 60; z++)
+        for (var x = 0; x < 60; x++)
+        {
+            var height = 20 + (int)Math.Round(rise * x);
+            for (var y = 0; y < height; y++) world.SetBlock(x, y, z, Blocks.Dirt);
+            top[(x, z)] = height;
+        }
+        return (world, top);
+    }
+
+    /// <summary>Ground over 45 degrees is a face whatever the palette says, and a boulder of any form stated
+    /// there is declined rather than stood on it.</summary>
+    [Test]
+    public async Task A_rock_on_ground_steeper_than_45_degrees_is_declined()
+    {
+        foreach (var form in new[] { BoulderForm.Arceon, BoulderForm.Round })
+        {
+            var (world, top) = Slope(50);
+            var placed = Decorator.Decorate(world, Context(top,
+                [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = form } }],
+                cliff: null));
+
+            var finding = Steep(placed);
+            await Assert.That(finding).IsNotNull();
+            await Assert.That(finding!.Severity).IsEqualTo(Severity.Decline);
+            await Assert.That(finding.Message).Contains("more than the 45 degrees a boulder lies on");
+            await Assert.That(placed.Boulders).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task A_rock_on_45_degrees_stands()
+    {
+        var (world, top) = Slope(45);
+        var placed = Decorator.Decorate(world, Context(top,
+            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Arceon } }],
+            cliff: null));
+
+        await Assert.That(Steep(placed)).IsNull();
+        await Assert.That(placed.Boulders).IsEqualTo(1);
+    }
+
+    /// <summary>An Arceon rock laid on a 30 degree slope rests on it: every column it stands in reaches down to
+    /// the ground's top block, none floats over it and none is sunk under it.</summary>
+    [Test]
+    public async Task An_arceon_rock_on_a_30_degree_slope_rests_on_the_ground_in_every_column()
+    {
+        foreach (var seed in new uint[] { 3, 4, 5 })
+        {
+            var (world, top) = Slope(30);
+            var placed = Decorator.Decorate(world, Context(top,
+                [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = BoulderForm.Arceon, Size = 4 } }],
+                cliff: null));
+            await Assert.That(placed.Boulders).IsEqualTo(1);
+
+            var columns = 0;
+            for (var z = 15; z < 45; z++)
+            for (var x = 15; x < 45; x++)
+            {
+                var lowest = Enumerable.Range(1, 120).FirstOrDefault(y => world.GetBlock(x, y, z).Id is not (Blocks.Dirt or Blocks.Air));
+                if (lowest == 0) continue;
+                columns++;
+                await Assert.That(lowest).IsBetween(top[(x, z)] - 2, top[(x, z)]);
+            }
+            await Assert.That(columns).IsGreaterThan(20);
+        }
+    }
 }

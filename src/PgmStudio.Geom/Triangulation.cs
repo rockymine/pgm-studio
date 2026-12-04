@@ -3,7 +3,8 @@ namespace PgmStudio.Geom;
 /// <summary>
 /// Ear-clipping triangulation of a simple polygon ring (no holes) plus barycentric height interpolation —
 /// the TIN surface model for per-vertex (anchor) heights. Deterministic (CCW normalisation + first-ear-each-pass)
-/// so a future JS twin can reproduce the same triangles for the live 3-D preview. Pure: no DOM, no deps.
+/// so a future JS twin can reproduce the same triangles for the live 3-D preview. Pure: no DOM, no deps. The height
+/// reads take any index-triple triangulation, <see cref="Algorithms.Delaunay"/>'s included.
 /// </summary>
 public static class Triangulation
 {
@@ -70,6 +71,37 @@ public static class Triangulation
             if (d < bd) { bd = d; best = i; }
         }
         return best >= 0 ? heights[best] : 0;
+    }
+
+    /// <summary><see cref="Interpolate"/> at every cell of a <paramref name="width"/> by
+    /// <paramref name="depth"/> grid, the cell at <c>(x, z)</c> read at that point, row-major with x along a
+    /// row. Each triangle is visited once over the cells its box covers, so the cost is the cells and not
+    /// cells times triangles.</summary>
+    public static double[] Raster(IReadOnlyList<double[]> poly, IReadOnlyList<double> heights,
+                                  IReadOnlyList<(int A, int B, int C)> tris, int width, int depth)
+    {
+        var field = new double[width * depth];
+        var laid = new bool[width * depth];
+        foreach (var (a, b, c) in tris)
+        {
+            double[] pa = poly[a], pb = poly[b], pc = poly[c];
+            var fromX = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[0], Math.Min(pb[0], pc[0])) - Eps));
+            var toX = Math.Min(width - 1, (int)Math.Floor(Math.Max(pa[0], Math.Max(pb[0], pc[0])) + Eps));
+            var fromZ = Math.Max(0, (int)Math.Ceiling(Math.Min(pa[1], Math.Min(pb[1], pc[1])) - Eps));
+            var toZ = Math.Min(depth - 1, (int)Math.Floor(Math.Max(pa[1], Math.Max(pb[1], pc[1])) + Eps));
+            for (var z = fromZ; z <= toZ; z++)
+            for (var x = fromX; x <= toX; x++)
+            {
+                var cell = z * width + x;
+                if (laid[cell]) continue;
+                if (Bary(x, z, pa, pb, pc) is not { } bw || bw.U < -Eps || bw.V < -Eps || bw.W < -Eps) continue;
+                field[cell] = bw.U * heights[a] + bw.V * heights[b] + bw.W * heights[c];
+                laid[cell] = true;
+            }
+        }
+        for (var cell = 0; cell < field.Length; cell++)
+            if (!laid[cell]) field[cell] = Interpolate(poly, heights, [], cell % width, cell / width);
+        return field;
     }
 
     private static double SignedArea(IReadOnlyList<double[]> poly)

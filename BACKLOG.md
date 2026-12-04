@@ -217,6 +217,16 @@ what is gathered here is the parked and dormant slices of the same surface.
   image of the piece, and its subjects carry each image's unit so the editor marks them all. Evidence: a
   half-turn board with wools at (-22.5, 88.5) and (22.5, -88.5), each 3 blocks from its room's far wall, raises
   one `WX4` and moves both pads a block. `docs/tools/sketch.md`.
+- [ ] **TL49 — The library seeds an `arceon` boulder.** `src/PgmStudio.Minecraft/Library/boulders.json` holds
+  recipes of the four lobe forms and none of the fifth, so a fresh library offers no Arceon rock to place. Add
+  one seeded recipe (`form: "arceon"`, size 4, the stone palette its neighbours use) and its line in
+  `docs/tools/library.md`.
+- [ ] **WE219 — A boulder recipe states its height and its width.** `BoulderStyle` and the library's
+  `boulder_style` row gain optional `height` and `width`, read by the `arceon` form (`Geom.ArceonBoulder`), with
+  the migration that carries every stored row. Without them a board's flat slabs (size 13, height 3, width 11)
+  and standing stones (size 3, height 8 to 9) can only be placed as round rocks, which is what `WE211` hands the
+  build. Evidence: `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/boards/design16.json`, `rocks.items`.
+  `docs/world-export/decoration.md` §5.
 - [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
   y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
   column as ground for the void rule. Before it lands, read what the walk, `Editability` and the column readers

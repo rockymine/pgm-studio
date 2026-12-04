@@ -1607,12 +1607,23 @@ public static class Decorator
         VoxelWorld world, DressingContext context, BoulderProp boulder, GroundClaims.Storey claims,
         List<Finding> declined)
     {
-        // DR-STEEP — a rock standing on ground the board paints as a face. Read at the placement rather than
-        // at every image of its orbit: the orbit is the same ground turned, and the cell an author moves is
-        // the one they wrote.
-        if (context.Incline(boulder, boulder.X, boulder.Z) is { } incline && incline.Degrees >= incline.Cliff)
+        // DR-STEEP — read at the placement rather than at every image of its orbit: the orbit is the same
+        // ground turned, and the cell an author moves is the one they wrote.
+        var ground = context.GroundFor(boulder);
+        var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
+        var degrees = SurfaceGradient.Degrees(ground, boulder.X, boulder.Z);
+        if (degrees > ArceonBoulder.SteepestLie)
         {
-            var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
+            if (TurnsAway(Declined(DressingRules.BoulderOnAFace, named, "boulder",
+                    $"stands at ({boulder.X}, {boulder.Z}) on ground inclined {degrees} degrees, more than the "
+                    + $"{ArceonBoulder.SteepestLie} degrees a boulder lies on"), declined, out var decline))
+            {
+                declined.Add(decline!);
+                return Placed.None;
+            }
+        }
+        else if (context.Incline(boulder, boulder.X, boulder.Z) is { } incline && incline.Degrees >= incline.Cliff)
+        {
             declined.Add(new Finding(DressingRules.BoulderOnAFace,
                 $"boulder '{named}' stands at ({boulder.X}, {boulder.Z}) on ground inclined "
                 + $"{incline.Degrees} degrees, at least the {incline.Cliff} degrees its palette paints as a face",
@@ -1621,45 +1632,57 @@ public static class Decorator
 
         // A rock is the one prop that stands in water: it seats on the bed and writes through what floods it,
         // while the fluid keeps its cells against everything else.
-        var lobes = BoulderShapes.Of(boulder.Style.Form, boulder.Style.Reach, boulder.Seed);
-        return Fan(world, context, context.GroundFor(boulder), (boulder.X, boulder.Z), BoulderCells(lobes, boulder), claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
+        var body = BoulderShapes.Body(boulder.Style.Form, boulder.Style.Reach, boulder.Seed,
+            SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
+        var cells = BoulderCells(body, boulder);
+        if (boulder.Style.Form == BoulderForm.Arceon) cells = Laid(world, ground, boulder, cells);
+        return Fan(world, context, ground, (boulder.X, boulder.Z), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
             edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);
+    }
+
+    /// <summary>A laid boulder's cells raised or lowered together so the anchor's own course is where
+    /// <c>y = 0</c> lands: <see cref="Fan"/> seats a prop on the lowest column under its lowest cells, and a body
+    /// laid on a slope rests lowest on its downhill side, where the ground is lower by the slope.</summary>
+    private static List<PropCell> Laid(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> ground,
+                                         BoulderProp boulder, List<PropCell> cells)
+    {
+        if (cells.Count == 0 || !ground.TryGetValue((boulder.X, boulder.Z), out var anchorTop)) return cells;
+        var restsAt = cells.Min(cell => cell.Y);
+        var seat = int.MaxValue;
+        foreach (var cell in cells)
+        {
+            var column = (X: boulder.X + cell.X, Z: boulder.Z + cell.Z);
+            if (cell.Y == restsAt && ground.TryGetValue(column, out var top))
+                seat = Math.Min(seat, BedUnder(world, column.X, top, column.Z));
+        }
+        if (seat == int.MaxValue) return cells;
+        var shift = BedUnder(world, boulder.X, anchorTop, boulder.Z) - seat;
+        return shift == 0 ? cells : [.. cells.Select(cell => cell with { Y = cell.Y + shift })];
     }
 
     /// <summary>A boulder as offsets from its own anchor, before it knows where on the map it goes. The rock's
     /// material and its mossy finish are both decided here, in the boulder's own frame, so a patterned or
     /// weathered rock stays the same rock at every image of its orbit — resolving either against map
     /// coordinates would give two teams the same shape in different colours.</summary>
-    private static List<PropCell> BoulderCells(IReadOnlyList<BlobLobe> lobes, BoulderProp boulder)
+    private static List<PropCell> BoulderCells(List<(int X, int Y, int Z, bool Buried)> body, BoulderProp boulder)
     {
-        var cells = new List<PropCell>();
-        var (min, max) = Blob.Bounds(lobes);
-        int top = (int)Math.Ceiling(max.Y);
-        for (var y = (int)Math.Floor(min.Y); y <= top; y++)
-        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
+        var solid = body.Select(block => (block.X, block.Y, block.Z)).ToHashSet();
+        var cells = new List<PropCell>(body.Count);
+        foreach (var (x, y, z, buried) in body)
         {
-            if (!Blob.Contains(lobes, new Vec3(x, y, z), boulder.Seed)) continue;
-            var lit = y >= 0 && !Blob.Contains(lobes, new Vec3(x, y + 1, z), boulder.Seed);
+            var lit = !buried && !solid.Contains((x, y + 1, z));
             var mossy = boulder.Style.Mossy && lit && PatternNoise.Unit(x, z, boulder.Seed + 3) < MossShare;
             // Depth is measured down from the rock's own crust, not the map's surface, so a layer stack reads
             // as a weathered skin over a core rather than as the terrain bands it would name anywhere else.
-            var depth = Crust(lobes, boulder, x, y, z, top);
+            var depth = 0;
+            while (solid.Contains((x, y + depth + 1, z))) depth++;
             var (id, data) = mossy
                 ? (MossyCobblestone, 0)
                 : boulder.Style.Rock.Resolve(new BucketContext(x, y, z, TerrainBucket.Surface, depth));
-            // A cell below the anchor is buried and may replace ground; one above it must find air.
-            cells.Add(new PropCell(x, y, z, id, data, Buried: y < 0));
+            // A buried cell may replace ground; one above the ground must find air.
+            cells.Add(new PropCell(x, y, z, id, data, buried));
         }
         return cells;
-    }
-
-    /// <summary>How many rock cells stand directly above this one — the depth a layered material reads.</summary>
-    private static int Crust(IReadOnlyList<BlobLobe> lobes, BoulderProp boulder, int x, int y, int z, int top)
-    {
-        var depth = 0;
-        while (y + depth + 1 <= top && Blob.Contains(lobes, new Vec3(x, y + depth + 1, z), boulder.Seed)) depth++;
-        return depth;
     }
 
     // ── chests ──────────────────────────────────────────────────────────────────

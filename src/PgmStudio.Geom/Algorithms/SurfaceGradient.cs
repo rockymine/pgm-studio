@@ -38,16 +38,24 @@ public static class SurfaceGradient
     /// nothing there: the void is not a slope, and a coastline is level ground that stops.</summary>
     public static int Degrees(Func<int, int, int> topAt, int window = Window)
     {
+        var (riseX, riseZ) = Rise(topAt, window);
+        if (riseX == 0 && riseZ == 0) return 0;
+        var rise = Math.Sqrt(riseX * riseX + riseZ * riseZ);
+        return Math.Min(Steepest, (int)Math.Round(Math.Atan(rise) * 180.0 / Math.PI));
+    }
+
+    /// <summary>Which way and how fast the surface climbs at one cell: blocks of rise per block of run along +x
+    /// and +z, the plane <see cref="Degrees(Func{int, int, int}, int)"/> takes its angle from.</summary>
+    public static (double X, double Z) Rise(Func<int, int, int> topAt, int window = Window)
+    {
         var step = Math.Max(1, window);
         int Top(int dx, int dz) => topAt(dx * step, dz * step);
 
-        var alongX = Top(-1, -1) + 2 * Top(-1, 0) + Top(-1, 1) - Top(1, -1) - 2 * Top(1, 0) - Top(1, 1);
-        var alongZ = Top(-1, -1) + 2 * Top(0, -1) + Top(1, -1) - Top(-1, 1) - 2 * Top(0, 1) - Top(1, 1);
-        if (alongX == 0 && alongZ == 0) return 0;
+        var fallX = Top(-1, -1) + 2 * Top(-1, 0) + Top(-1, 1) - Top(1, -1) - 2 * Top(1, 0) - Top(1, 1);
+        var fallZ = Top(-1, -1) + 2 * Top(0, -1) + Top(1, -1) - Top(-1, 1) - 2 * Top(0, 1) - Top(1, 1);
         // The 1-2-1 weighting sums to 4 a side and the two sides are 2*step apart, so 8*step is what turns the
         // weighted difference back into blocks of rise per block of run.
-        var rise = Math.Sqrt((double)alongX * alongX + (double)alongZ * alongZ) / (8.0 * step);
-        return Math.Min(Steepest, (int)Math.Round(Math.Atan(rise) * 180.0 / Math.PI));
+        return (-fallX / (8.0 * step), -fallZ / (8.0 * step));
     }
 
     /// <summary>The same reading over a surface map. A cell the surface does not carry reads as level with the
@@ -57,5 +65,14 @@ public static class SurfaceGradient
     {
         if (!surfaceTop.TryGetValue((x, z), out var self)) return 0;
         return Degrees((dx, dz) => surfaceTop.TryGetValue((x + dx, z + dz), out var top) ? top : self, window);
+    }
+
+    /// <summary>The same climb over a surface map. A cell the surface does not carry reads as level with the
+    /// cell asked about.</summary>
+    public static (double X, double Z) Rise(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
+                                            int window = Window)
+    {
+        if (!surfaceTop.TryGetValue((x, z), out var self)) return (0, 0);
+        return Rise((dx, dz) => surfaceTop.TryGetValue((x + dx, z + dz), out var top) ? top : self, window);
     }
 }

@@ -431,8 +431,9 @@ coordinates, for every course a route still paves in a column a house claims who
 house claims too. A course the house's floor wrote over is the house's, and is not the route's.
 
 **A road ends at a place (`DR-END`).** Each end of the line of every route that claims its ground lies on a
-column the build record claims for an objective, a spawn, a wool room or a building, on a cave mouth, or on the
-line of another road. A cave mouth is a column the `carves` stage emptied up to the ground's top course, so a
+column the build record has claimed for an objective, a spawn, a wool room or a building, on a cave mouth, or on
+the line of another road. The road's own paving claims the column it ends on, over whatever stood there, so the
+check reads every claim the column has held (`WorldProvenance.HeldAt`) and not the last one alone. A cave mouth is a column the `carves` stage emptied up to the ground's top course, so a
 tunnel that passes under the end with its roof kept is not one. The `World` station's
 `WorldChecks.RoadsEndAtPlaces` raises a complaint for every end that lies on none of them, with its coordinates.
 A stroke that does not claim its ground is paint rather than a way, and has no end to answer for. The map's
@@ -550,7 +551,9 @@ calling the ground a meadow. `Materials.CliffAngle` reads that boundary back —
 carries into the steepest ground, under `handOver` whatever the stack sits over does — and `DR-STEEP` complains
 where a boulder's cell is inclined at least that far. The slope is `SurfaceGradient.Degrees` over the surface
 the pass seats on, which is the same reading the bands themselves are cut by, so a rule and a band cannot
-disagree about one cell. Ground the middle band paints is still ground: a rock on the coarse dirt of a gentle
+disagree about one cell. Ground steeper than **45°** is a face whatever the palette states (the author's ruling): a
+boulder of any form stated there is declined under the same rule rather than stood on it, with the angle in
+the finding, and a palette whose face angle is under 45° keeps its complaint for the ground between the two. Ground the middle band paints is still ground: a rock on the coarse dirt of a gentle
 hillside stands, and only the band that means *bare rock face* is complained about. A surface grading by
 nothing states no angle and is read at `Materials.DefaultCliffAngle` — 30°, the median of the 34 authored
 themes that do state it, which run 18° to 45°.
@@ -567,8 +570,8 @@ Two families, grey stone and cobble, which reads against sand, grass, dirt and r
 single clay, since no two clay colours are close. Where the ground is itself grey stone the rock has to go the
 other way — a clay, a dark block, a sand — rather than deeper into the grey.
 
-A `BoulderProp` is placed at a cell and carries its own form (round, angular, outcrop, cairn), size, rock
-material, moss flag and seed. Round and angular are the same erratic at two erosion amplitudes. The rock is a
+A `BoulderProp` is placed at a cell and carries its own form (round, angular, outcrop, cairn, arceon), size,
+rock material, moss flag and seed. Round and angular are the same erratic at two erosion amplitudes. The rock is a
 full `TerrainMaterial` like the stroke's pave and the channel's bank, resolved in the boulder's **own frame**
 rather than the map's — offsets from its anchor, before it knows where on the map it goes. That is what keeps
 a mirrored pair one rock: resolving against map coordinates would give two teams the same shape in different
@@ -576,6 +579,39 @@ colours, which is the thing the whole fan exists to prevent. Depth is measured d
 so a layer stack reads as a weathered skin over a core rather than as the terrain bands it names anywhere
 else, and the moss mask is laid over whatever the material resolved. A boulder is a solid volume standing on
 the ground, so where it stands is cover, which is why it is placed rather than scattered.
+
+**Every form is one piece.** `BoulderShapes.Body` answers the blocks of any form, and it keeps only the largest
+piece joined face to face (`Geom.BlockPieces.Largest`): a block touching the rock by no face, at an edge or a
+corner alone, is a stray and is dropped (the author's ruling), so no form leaves a chip in the air beside it.
+
+**The fifth form is the Arceon boulder, and it is laid on the ground rather than stood on it.** It is the boulder
+brush of the Arceon WorldEdit plugin, as `Geom.ArceonBoulder`: the twelve points of an icosahedron, each
+non-zero coordinate scaled by its own random factor in 0.75 to 1.25 and the whole turned by one random angle
+about the vertical, every triangle split in four twice (`ArceonBoulder.Smoothness`) with each new midpoint
+pushed out a little past its two ends' mean distance, then filled by sweeping each triangle and joining every
+surface point to the centre. The stream those numbers are drawn from is the prop's seed, so a rock is the same
+rock on every export and two seeds are two rocks. Its `size` is the reach the other forms take, and the brush
+is drawn at twice it: a size-4 rock is a body about twelve blocks across and some 450 blocks above the
+ground, like the plugin's own `size 8`.
+
+The rock's centre stands on the ground course at its cell, so on level ground it shows its upper half as a
+lumpy dome. On a slope it is laid at the slope's angle: the climb under the cell is read with the gradient the
+paint is banded by (`SurfaceGradient.Rise`, the plane behind `SurfaceGradient.Degrees`), the body is tipped
+so its up axis stands square to that plane, at most `ArceonBoulder.SteepestLie`, 45°, and the ground is taken
+as the plane through the cell's course at that climb. Every column of the rock reaches down to one course
+under the plane (`ArceonBoulder.Bed`) and no deeper, so its underside follows the slope with no gap and its
+downhill rim does not stand over the ground; that bed course replaces the ground it lands in. The pass then
+seats the laid rock with its cell's own course at the plane's, rather than on the lowest column under it as an
+upright form seats, since a laid rock rests lowest on its downhill side. Ground over 45° is a face, and the rock
+is declined there like every form (`DR-STEEP`). On a 30° slope a size-4 rock rests in every column it stands
+in on the ground's top block, one course into it at most.
+
+A placement carrying its recipe inline, as `POST /api/terrain/prop-preview` takes one in `propJson`:
+
+```json
+{"kind":"boulder","id":"slab-1","x":0,"z":0,"seed":7,"style":"arceon-4",
+ "styles":{"arceon-4":{"kind":"boulder","form":"arceon","size":4,"mossy":true}}}
+```
 
 **A rock is the one prop that stands in water.** A pool or a channel claims every column of its bed and beach
 (§7), and a rock stated there seats on the first course over the bed under the still water rather than on the
@@ -1428,7 +1464,7 @@ and lands in the same realize seam.
 |---|---|---|---|
 | Ground cover | `PatternNoise`; `SurfaceTop`; the `TerrainProfile` column read | the overlay pass, gated by a drawn outline — one `SetBlock` above the surface | `DR-FL` |
 | Strokes | `CatmullRom`; `Ribbon`; `Polyline`'s distance field; the lasso's own press-trace-release | `StrokeFill`'s six gates; `StrokeOutline` + its `geometry/stroke.js` twin for the drawn outline | `DR-PA` |
-| Boulders | `SurfaceTop`; the squared-distance masks the objective stampers fill by | `Blob`; `BoulderShapes` | `DR-SC` |
+| Boulders | `SurfaceTop`; the squared-distance masks the objective stampers fill by | `Blob`; `BoulderShapes`; `ArceonBoulder`; `BlockPieces` | `DR-SC` |
 | Trees | the boulder's seating | `TreeTemplate`; `CanopyProfiles`; the species rows | `DR-TR` |
 | Clouds | `Blob.Quadric`; `PatternNoise`; the prop fan | `CloudShapes` — four lobe forms; `Decorator.PlaceCloud` — the glass recipe and the whole-cloud decline; `WorldProvenance.AloftAt` | `DR-CUT` |
 | Fluid | the §4 path stroke's band (channels); the §5 boulder blob + FBM edge (ponds); the §3 flora overlay (reeds) | `FluidBed` + `Decorator.PlaceFluid` — the carve-and-level bed (shipped); depth shading, the shoreline band, ponds (G169) | `DR-WA` |
@@ -1465,8 +1501,9 @@ there:
   terrain-paint materials). The pattern *materials* (`VoronoiMaterial`/`CellMaterial`/`NoiseMaterial`/`WallRunMaterial`)
   stay in `Minecraft` and call it. The move added the one edge that was missing, **`Minecraft → Geom`**, which
   is what lets the dressing stamper reach any of this.
-- `Blob` — the eroded quadric a boulder lobe is; `Polyline` — the distance field a stroke of any width is
-  filled by.
+- `Blob` — the eroded quadric a boulder lobe is; `ArceonBoulder` — the Arceon brush's body, laid on a slope;
+  `BlockPieces` — the largest piece of a body joined face to face; `Polyline` — the distance field a stroke of
+  any width is filled by.
 - `TreeTemplate` and `CanopyProfiles` — the vanilla tree: a trunk under a canopy whose profile is a radius per
   course, so a species is a row rather than a code path. No block ever appears in either.
 - `StrokeFill` — which cells a stroke paves, one gate per style; `StrokeOutline` — the outline the canvas draws
