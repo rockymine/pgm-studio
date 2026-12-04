@@ -48,7 +48,7 @@ public sealed class ChecksTests
                                                 "a monument has its platform", "trees stand apart", "a stroke stays out of a building",
                                                 "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
-                                                "an approach wall stands in the open" },
+                                                "an approach wall stands in the open", "a building or a boulder stands whole" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

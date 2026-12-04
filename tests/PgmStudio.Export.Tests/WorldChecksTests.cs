@@ -13,7 +13,8 @@ namespace PgmStudio.Export.Tests;
 /// <summary>The checks of a built world that read the build record and the blocks: a stroke's material lies under
 /// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), every monument has the plate the stamper
 /// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
-/// (<c>EZ7</c>) and an approach wall stands in the open (<c>ST12</c>).</summary>
+/// (<c>EZ7</c>), an approach wall stands in the open (<c>ST12</c>), and a building or a boulder stands whole
+/// (<c>DR-CUT</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly StampId House = new(PropKinds.House, "h", 0);
@@ -214,5 +215,39 @@ public sealed class WorldChecksTests
         var platform = asked.Single(entry => entry.Gate == "a monument has its platform").Findings;
         await Assert.That(platform.Single().Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(platform.Refuses).IsFalse();
+
+    // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
+    private static BuiltWorld Stamped(params (int X, int Y, int Z)[] taken)
+    {
+        var world = new VoxelWorld();
+        LaidBlock[] house = [new(1, 8, 1, 5, 0), new(1, 9, 1, 5, 0)];
+        LaidBlock[] rock = [new(9, 8, 9, 4, 0)];
+        foreach (var block in house.Concat(rock)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
+        foreach (var (x, y, z) in taken) world.SetBlock(x, y, z, 0);
+        var dressing = new DressingPlacement(Stamped:
+            [new PropStamp(House, house), new PropStamp(new StampId(PropKinds.Boulder, "r", 0), rock)]);
+        return new BuiltWorld(world, 0, 8, 0, new MapIntent(), new WorldProvenance(), RoomShells.BuiltIn, Dressing: dressing);
+    }
+
+    [Test]
+    public async Task A_building_lacking_a_block_of_its_stamp_is_a_complaint_with_where()
+    {
+        var findings = WorldChecks.PropsStandWhole(Stamped((1, 9, 1))).ToList();
+
+        await Assert.That(findings.Count).IsEqualTo(1);
+        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.PropCut);
+        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(findings[0].Message).IsEqualTo("building 'h' has 1 block of its 2 missing against its stamp, first at (1, 9, 1)");
+        await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "h" });
+    }
+
+    [Test]
+    public async Task A_boulder_lacking_a_block_is_named_and_props_standing_whole_say_nothing()
+    {
+        await Assert.That(WorldChecks.PropsStandWhole(Stamped())).IsEmpty();
+        await Assert.That(WorldChecks.PropsStandWhole(Stamped((9, 8, 9))).Single().Message)
+            .IsEqualTo("boulder 'r' has 1 block of its 1 missing against its stamp, first at (9, 8, 9)");
+        await Assert.That(Checks.Run(CheckStation.World, Stamped((9, 8, 9))).Any(finding => finding.Rule == DressingRules.PropCut))
+            .IsTrue();
     }
 }

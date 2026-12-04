@@ -180,7 +180,7 @@ constant no check raises, since no read of the built world says what an eye at a
 | bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
 | an underground section not enclosed in bedrock, or its cover not 1–2 blocks | `ST` (`ST13`, `ST14`) | `WE186` |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml`; a spawn that does not see its objective's approach | `OB`, `ST`, `EX`, `SP` | `WE187` |
-| houses cut or colliding; boulders filling only air or cut later; a path ending nowhere; cave mouths closed or a cave with one exit; no void beside a lane; wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor, no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
+| houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere; cave mouths closed or a cave with one exit; no void beside a lane; wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor, no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
 **Bedrock has three kinds, so the walk's bedrock rules do not conflict with amendment 29.** A floor lies under
 ground and never under void; a defence wall stands on an open-air approach, about twelve blocks before a wool room;

@@ -66,6 +66,24 @@ public static class WorldChecks
             Severity.Complaint, Field: "dressing.props",
             Subjects: [.. new[] { meeting.First.Owner.Unit, meeting.Second.Owner.Unit }.Distinct()]));
 
+    /// <summary><b><c>DR-CUT</c> — a building or a boulder stands whole</b>: every block its stamp sets is in the
+    /// finished world as stated, at every image, whatever came after it. One finding per image that lacks a block,
+    /// with how many and the first.</summary>
+    [Check(CheckStation.World, Gate = "a building or a boulder stands whole", Order = 9)]
+    public static IEnumerable<Finding> PropsStandWhole(BuiltWorld built)
+    {
+        foreach (var stamp in built.Dressing.WholeStamps)
+        {
+            var missing = stamp.Missing(built.World).ToList();
+            if (missing.Count == 0) continue;
+            var kind = stamp.Owner.Kind == PropKinds.House ? "building" : stamp.Owner.Kind;
+            yield return new Finding(DressingRules.PropCut,
+                $"{kind} '{stamp.Owner.Unit}' has {Wording.Count(missing.Count, "block", "blocks")} of its "
+                + $"{stamp.Blocks.Count} missing against its stamp, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})",
+                Severity.Complaint, Field: "dressing.props", Subjects: [stamp.Owner.Unit]);
+        }
+    }
+
     /// <summary><b><c>DR-INSIDE</c> — no stroke's material lies inside a building</b>: every course the build
     /// record's routes still pave, under a house the record says owns the column and inside the outer ring of that
     /// house's footprint. The outer ring is the edge, where a stroke may meet the house.</summary>

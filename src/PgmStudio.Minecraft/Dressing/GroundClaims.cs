@@ -120,11 +120,11 @@ public static class DressingRules
     [Rule(RuleCategory.Unknown, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string NoSuchLayer = "DR-LAYER";
 
-    /// <summary>A prop has 8 or more blocks cut off from its feet, or more than 50 percent of its blocks inside
-    /// something already standing, or a cloud has a block inside something already standing.</summary>
+    /// <summary>A building or a boulder lacks a block of its stamp, another prop has 8 or more blocks
+    /// cut off or more than half inside something standing, or a cloud has a block inside one.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string PropCut = "DR-CUT";
 
     /// <summary>How many of a prop's blocks the clip has to cut off from its own footing before

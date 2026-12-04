@@ -36,9 +36,8 @@ ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behin
   `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
   complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
   Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
-- [ ] **WE188 — The rest of the walked faults.** Houses whole (`DR-CUT` zero for buildings), boulders whole,
-  `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`, `HS23`-`HS25`, `WX18`, from
-  ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
+- [~] **WE188 — The rest of the walked faults.** `DR-END`, `SK32` cave mouths with two exits, `LN7`, `WL22`,
+  `HS23`-`HS25`, `WX18`, from ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
 
 ## Step 5. The stepwise ground in C#
 **The author walks a stepwise build stage by stage first, and the board that serves that is built.**

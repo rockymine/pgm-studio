@@ -361,7 +361,11 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
+<<<<<<< HEAD
 | `World` | `WorldChecks.MonumentsHavePlatforms` — every monument has the bedrock plate the stamper lays under it, read off the world; gate `a monument has its platform` | `ST6` |
+=======
+| `World` | `WorldChecks.PropsStandWhole` — every block a building's or a boulder's stamp sets is in the finished world; gate `a building or a boulder stands whole` | `DR-CUT` |
+>>>>>>> ed16b157 (A building and a boulder stand whole against their stamps (WE188))
 | `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
 | `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
 | `World` | `WorldChecks.BedrockLiesUnderGround` — no bedrock at y 0 with nothing over it; gate `bedrock lies under ground` | `EZ6` |

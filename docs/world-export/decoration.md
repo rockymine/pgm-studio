@@ -171,13 +171,21 @@ one stage rather than four:
 
 ### 2.1 Being clipped, and being cut in two (`DR-CUT`)
 
+**A building and a boulder are placed whole.** Each states its stamp, every block it sets at each image of its
+orbit: a building the blocks its stamp wrote, a boulder every block it covers whether or not the cell found air.
+The pass files them (`DressingPlacement.WholeStamps`, `PropStamp`), and the `World` station's
+`WorldChecks.PropsStandWhole` raises a `DR-CUT` complaint for every image whose stamp the finished world does not
+hold block for block — whatever took the block, a rock's cell that met the ground, a tree or a boulder written
+into a wall, a score box cleared through a roof. The finding names the prop, how many blocks of its stamp are
+missing and the first. For a building or a boulder the allowance is nought; what follows is the allowance every
+other prop is held to.
+
 A prop written into whatever air is left comes out in one of two states, and only one of them is a fault.
 
-**Truncated** is a prop with a face taken off it. A rock pushed against a wall fills the air beside the wall
-and stops; every block it places still stands on the ground or on another of its own blocks, and what a
-player sees is a rock against a wall — which is what an author putting a rock against a wall meant. It can
-cost a great deal of the prop and still be right: measured against a wall two blocks off its centre, an
-erratic of size 7 loses **36% of its 1,089 blocks** and severs none of them.
+**Truncated** is a prop with a face taken off it. A crown pushed against a wall fills the air beside the wall
+and stops; every block it places still stands on the ground or on another of its own blocks. A rock is held
+whole instead: measured against a wall two blocks off its centre, an erratic of size 7 loses **36% of its
+1,089 blocks** and severs none of them, and those blocks are what its `DR-CUT` names.
 
 **Cut in two** is a prop whose obstruction took out the blocks that joined a piece of it to the rest. A limb
 runs into a wall, the cells inside the wall are skipped, and the far half of that limb — still in open air,
@@ -191,7 +199,7 @@ longer are. Face adjacency, because a block joined to its neighbour at a corner 
 its own faces and is seen straight past.
 
 The threshold is `DressingRules.ClipSevered` blocks cut away, not a share of the prop — a share is the
-truncation measure, and it is the boulder's answer rather than this one. Against a wall taller than the tree:
+truncation measure. Against a wall taller than the tree:
 
 | prop | clearance from the wall | of | blocked | cut off | `DR-CUT` |
 |---|---|---|---|---|---|
@@ -201,7 +209,6 @@ truncation measure, and it is the boulder's answer rather than this one. Against
 | acacia, height 20 | 12 | 665 | — | — | — |
 | oak, height 32 | 4 | 4,343 | 1,093 | 24 | raised |
 | dark oak, height 32 | 6 | 6,560 | 1,181 | 16 | raised |
-| erratic, size 4–10 | 2 | — | 51–1,060 | 0 | — |
 
 The dark oak row is the whole case for that arm: **5,379 of its 6,560 blocks are in the world**, the 18% the
 wall blocked is nowhere near the half that raises the other arm, and sixteen blocks are floating. No measure
@@ -219,7 +226,7 @@ neighbours, an oak of height 10 puts **35 of its 142 blocks in the world**, bloc
 
 So the rule has a second arm, and it is a share after all — not of what landed but of what the ground
 blocked. Past `DressingRules.ClipBlockedShare` of the body inside something already standing, what stands
-there is not the prop that was placed. A third is a rock against a wall and stays silent; over half is a prop
+there is not the prop that was placed. A third is a crown against a wall and stays silent; over half is a prop
 the ground swallowed. The two arms share one finding, which names which reading raised it.
 
 A prop is left exactly as the clip left it, floating piece included. This is a complaint: the author moves

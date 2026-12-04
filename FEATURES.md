@@ -6310,6 +6310,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   the composed `map.xml` declares with no spawn naming it, so the export and the pre-flight both list it. `SP3`, a
   spawn sees the approach to its team's objectives, is a constant with its text. `docs/world-export/structures.md`,
   `docs/world-export/sketch-world-export.md`, `docs/refusals.md`. (`WE187`)
+- **A building and a boulder stand whole (`WE188`, `DR-CUT`)** — each states its stamp, every block it sets at
+  each orbit image, a boulder every block it covers whether or not it found air (`DressingPlacement.WholeStamps`,
+  `PropStamp`); the World check `WorldChecks.PropsStandWhole` complains under `DR-CUT` of every image the finished
+  world does not hold block for block, with the count and the first missing block (the author's ruling: place
+  houses whole, boulders replace every block they cover). Every other prop keeps the clip's allowance.
+  `docs/world-export/decoration.md`. (`WE188`)
 - **A path's material is never inside a building (`WE184`)** — the `World` check
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the

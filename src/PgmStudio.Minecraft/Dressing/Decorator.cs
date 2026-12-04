@@ -136,6 +136,8 @@ public sealed record DressingContext(
 /// — the world was built, and some props are not standing in it.</para></para>
 /// <para><b>Outlined</b> — Every standing tree's blocks, or null where no tree stands. Read
 /// <see cref="TreeOutlines"/>.</para>
+/// <para><b>Stamped</b> — Every building's and boulder's stamp, one per orbit image, or null where neither stands.
+/// Read <see cref="WholeStamps"/>.</para>
 /// <para><b>Builders</b> — Who built the copied trees that stand in the world (<see cref="TreeStyle.Builder"/>),
 /// each once in the order first met, or null where none of them names anybody. Read <see cref="TreeBuilders"/>.
 /// A tree declined everywhere credits nobody, since it is not in the map.</para>
@@ -146,8 +148,13 @@ public readonly record struct DressingPlacement(
     int Chests = 0, int Clouds = 0, int Schematics = 0,
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
-    IReadOnlyList<ProvenanceRoute>? Routed = null, IReadOnlyList<string>? Makers = null)
+    IReadOnlyList<ProvenanceRoute>? Routed = null, IReadOnlyList<string>? Makers = null,
+    IReadOnlyList<PropStamp>? Stamped = null)
 {
+    /// <summary>Every building and boulder the pass placed, with every block its stamp sets, one per orbit image.
+    /// Never null.</summary>
+    public IReadOnlyList<PropStamp> WholeStamps => Stamped ?? [];
+
     /// <summary>Every tree standing in the world with the blocks it landed, one per distinct trunk column of
     /// its orbit. Never null.</summary>
     public IReadOnlyList<TreeOutline> TreeOutlines => Outlined ?? [];
@@ -218,6 +225,7 @@ public static class Decorator
         var placed = new DressingPlacement();
         var structures = new List<PlacementClaim>();
         var declined = new List<Finding>();
+        var stamps = new List<PropStamp>();
 
         // Every pass reports what it covered, and every prop gets a claim of its own — a tree, a boulder, a
         // road and a bed of flora as much as a building. Material can say what a block is; only this can say
@@ -263,7 +271,7 @@ public static class Decorator
         // board and a building may end one but not cross it (DR-CROSS). Paint is not a way, so only a stroke
         // that claims its ground is here.
         var roads = new List<(string Id, IReadOnlyList<(int X, int Z)> Cells)>();
-        var strokes = new List<(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, List<PavedCourse> Paved)>();
+        var strokes = new List<(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)>();
         foreach (var prop in context.Props.OfType<StrokeProp>())
         {
             var result = PlaceStroke(world, context, prop, claims.On(prop.Layer), out var laid);
@@ -296,7 +304,7 @@ public static class Decorator
 
         foreach (var prop in houses)
         {
-            var raised = PlaceHouse(world, context, prop, claims.On(prop.Layer), declined, ways, roads, groups);
+            var raised = PlaceHouse(world, context, prop, claims.On(prop.Layer), declined, ways, roads, groups, stamps);
             structures.AddRange(raised);
             placed = placed with { Houses = placed.Houses + raised.Count };
         }
@@ -311,6 +319,8 @@ public static class Decorator
         {
             var result = PlaceBoulder(world, context, prop, claims.On(prop.Layer), declined);
             Cover(result, "boulder", prop.Id);
+            for (var image = 0; image < (result.Stamps?.Count ?? 0); image++)
+                stamps.Add(new PropStamp(new StampId(PropKinds.Boulder, IdOf(prop.Id, propIndex), image), result.Stamps![image]));
             placed = placed with { Boulders = placed.Boulders + result.Count };
             propIndex++;
         }
@@ -367,6 +377,7 @@ public static class Decorator
             Outlined = trees.Trees.Count > 0 ? trees.Trees : null,
             Routed = routes.Count > 0 ? routes : null,
             Makers = makers.Count > 0 ? makers : null,
+            Stamped = stamps.Count > 0 ? stamps : null,
         };
     }
 
@@ -403,10 +414,12 @@ public static class Decorator
     /// one authored thing, and a record that merged them could say a prop landed somewhere without saying
     /// which half. One claim per image is what a building already answers, and what lets a reader pair the two
     /// halves of a board by asking rather than by matching cell sets. A tree also answers the blocks each image
-    /// landed, which is what the next tree is held apart from; a cloud the courses each image holds per column.</para></summary>
+    /// landed, which is what the next tree is held apart from; a cloud the courses each image holds per column; a
+    /// prop placed whole every block each image's stamp sets.</para></summary>
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
                                           IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null,
-                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int Top)>>? Aloft = null)
+                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int Top)>>? Aloft = null,
+                                          IReadOnlyList<List<LaidBlock>>? Stamps = null)
     {
         public static Placed None => new(0, []);
     }
@@ -422,7 +435,7 @@ public static class Decorator
     /// <para><paramref name="laid"/> answers, per image, the cells the centreline runs through from end to end
     /// and every course paved with the block it took, in order along the stroke.</para></summary>
     private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.Storey claims,
-        out List<(IReadOnlyList<(int X, int Z)> Line, List<PavedCourse> Paved)> laid)
+        out List<(IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)> laid)
     {
         laid = [];
         var ground = context.GroundFor(path);
@@ -438,7 +451,7 @@ public static class Decorator
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
         var cells = new List<(int X, int Z)>();
-        var paved = new List<PavedCourse>();
+        var paved = new List<LaidBlock>();
         foreach (var cell in stroke)
         {
             var (x, z) = context.Symmetry.ImageCell(cell.X, cell.Z, k);
@@ -469,16 +482,13 @@ public static class Decorator
             world.SetBlock(x, top - 1, z, id, data);
             if (path.ClaimsGround) claims.Claim(x, z, ClaimKind.Paving, path.Id);
             cells.Add((x, z));
-            paved.Add(new PavedCourse(x, top - 1, z, id, data));
+            paved.Add(new LaidBlock(x, top - 1, z, id, data));
         }
         images.Add(cells);
         laid.Add((Cells.Along(context.Symmetry.ImageRing(centerline, k)), paved));
         }
         return new Placed(images.Sum(cells => cells.Count), images);
     }
-
-    /// <summary>One course a stroke paved and the block it laid there.</summary>
-    private readonly record struct PavedCourse(int X, int Y, int Z, int Id, int Data);
 
     // ── fluid (DR-WA) ───────────────────────────────────────────────────────────
     /// <summary>Cut a channel and fill it with water or lava. A fluid is the one prop that changes the ground
@@ -1191,7 +1201,7 @@ public static class Decorator
         VoxelWorld world, DressingContext context, HouseProp house, GroundClaims.Storey claims,
         List<Finding> declined, WayThrough? ways,
         IReadOnlyList<(string Id, IReadOnlyList<(int X, int Z)> Cells)> roads,
-        IReadOnlyDictionary<Footing, Footing> groups)
+        IReadOnlyDictionary<Footing, Footing> groups, List<PropStamp> stamps)
     {
         var ground = context.GroundFor(house);
         if (house.Plan() is not { } plan)
@@ -1352,10 +1362,13 @@ public static class Decorator
             var (image, front, floorY) = images[k];
             var dug = Excavate(world, ground, image, floorY);
             if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
+            var extent = ClaimedCells(image, house.Style);
+            var before = Columns(world, extent);
             HouseStamper.Stamp(
                 world, image, floorY, house.Style,
                 doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
                 reflected: context.Symmetry.Reflects(k));
+            stamps.Add(new PropStamp(new StampId(PropKinds.House, house.Id, k), Written(world, extent, before)));
 
             foreach (var (x, z) in HeldCells(image, house.Style))
                 claims.Claim(x, z, ClaimKind.Structure, house.Id);
@@ -1379,6 +1392,32 @@ public static class Decorator
                 + $"{Wording.Count(carve.Blocks, "block", "blocks")} of ground removed",
                 Severity.Complaint, Subjects: [house.Id]));
         return raised;
+    }
+
+    /// <summary>Every block of the columns <paramref name="extent"/> names, bottom to top.</summary>
+    private static (int Id, int Data)[] Columns(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent)
+    {
+        var blocks = new (int Id, int Data)[extent.Count * VoxelWorld.MaxHeight];
+        for (var at = 0; at < extent.Count; at++)
+            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
+                blocks[at * VoxelWorld.MaxHeight + y] = world.GetBlock(extent[at].X, y, extent[at].Z);
+        return blocks;
+    }
+
+    /// <summary>The blocks a stamp set in <paramref name="extent"/>: every one that is not air and differs from what
+    /// the columns held <paramref name="before"/> it.</summary>
+    private static List<LaidBlock> Written(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent, (int Id, int Data)[] before)
+    {
+        var written = new List<LaidBlock>();
+        for (var at = 0; at < extent.Count; at++)
+            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
+            {
+                var (x, z) = extent[at];
+                var block = world.GetBlock(x, y, z);
+                if (block.Id != Blocks.Air && block != before[at * VoxelWorld.MaxHeight + y])
+                    written.Add(new LaidBlock(x, y, z, block.Id, block.Data));
+            }
+        return written;
     }
 
     /// <summary>What a building image takes up, for the passage rule: its stamped extent and the run of its
@@ -1584,7 +1623,7 @@ public static class Decorator
         // while the fluid keeps its cells against everything else.
         var lobes = BoulderShapes.Of(boulder.Style.Form, boulder.Style.Reach, boulder.Seed);
         return Fan(world, context, context.GroundFor(boulder), (boulder.X, boulder.Z), BoulderCells(lobes, boulder), claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
-            edgeOnRoutes: boulder.RestsItsEdgeOnRoutes);
+            edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);
     }
 
     /// <summary>A boulder as offsets from its own anchor, before it knows where on the map it goes. The rock's
@@ -1900,10 +1939,12 @@ public static class Decorator
     /// <paramref name="wades"/> writes through water as it does through air, and takes the cells it stands on
     /// from the fluid that held them. A prop held <paramref name="apart"/> is a tree: it passes over the ground
     /// another tree claims, is refused where a block of any image would be on or beside another tree's block by a
-    /// face (<see cref="DressingRules.TreesTouch"/>), and answers the blocks each image landed.</summary>
+    /// face (<see cref="DressingRules.TreesTouch"/>), and answers the blocks each image landed. A prop placed
+    /// <paramref name="whole"/> answers every block each image's stamp sets, landed or not, and is held to it by the
+    /// World check of <see cref="DressingRules.PropCut"/> rather than by the clip's allowance here.</summary>
     private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, (int X, int Z) site,
         List<PropCell> prop, GroundClaims.Storey claims, int routeStandoff, string id, string kind, List<Finding> declined,
-        bool wades = false, bool edgeOnRoutes = false, TreeClaims? apart = null)
+        bool wades = false, bool edgeOnRoutes = false, TreeClaims? apart = null, bool whole = false)
     {
         if (prop.Count == 0) return Placed.None;
 
@@ -1930,6 +1971,7 @@ public static class Decorator
 
         var covered = new List<List<(int X, int Z)>>();
         var blocks = new List<List<(int X, int Y, int Z)>>();
+        var stamped = new List<List<LaidBlock>>();
         var claimKind = apart is null ? ClaimKind.Scatter : ClaimKind.Tree;
         var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
         foreach (var (anchor, turned, baseY) in images)
@@ -1937,12 +1979,14 @@ public static class Decorator
             var cells = new HashSet<(int X, int Z)>();
             var wanted = new HashSet<(int X, int Y, int Z)>(turned.Count);
             var landed = new HashSet<(int X, int Y, int Z)>(turned.Count);
+            var stamp = new List<LaidBlock>(whole ? turned.Count : 0);
             (int X, int Y, int Z)? stoppedAt = null;
             foreach (var cell in turned)
             {
                 var (wx, wy, wz) = (anchor.X + cell.X, baseY + cell.Y, anchor.Z + cell.Z);
                 if (wy is < 1 or >= VoxelWorld.MaxHeight) continue;
                 wanted.Add((wx, wy, wz));
+                if (whole) stamp.Add(new LaidBlock(wx, wy, wz, cell.Id, cell.Data));
                 var there = world.GetBlock(wx, wy, wz).Id;
                 if (!cell.Buried && there != Blocks.Air && !(wades && IsWater(there)))
                 {
@@ -1957,6 +2001,7 @@ public static class Decorator
             }
             covered.Add([.. cells]);
             blocks.Add([.. landed]);
+            stamped.Add(stamp);
 
             var (blocked, severed) = Cost(world, wanted, landed);
             // Worst by what came away first, then by how much never landed: the two arms below read the same
@@ -1966,7 +2011,7 @@ public static class Decorator
         }
 
         var buried = worst.Wanted > 0 && worst.Blocked > worst.Wanted * DressingRules.ClipBlockedShare;
-        if (worst.Severed >= DressingRules.ClipSevered || buried)
+        if (!whole && (worst.Severed >= DressingRules.ClipSevered || buried))
         {
             var broken = new List<string>();
             if (worst.Severed >= DressingRules.ClipSevered)
@@ -1982,7 +2027,7 @@ public static class Decorator
                 Severity.Complaint, Subjects: [id]));
         }
 
-        return new Placed(images.Count, covered, apart is null ? null : blocks);
+        return new Placed(images.Count, covered, apart is null ? null : blocks, Stamps: whole ? stamped : null);
     }
 
     /// <summary>Whether a tree seated at every image of its orbit would put a block on or beside, by a face, a
