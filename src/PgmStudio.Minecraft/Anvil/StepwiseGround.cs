@@ -9,8 +9,9 @@ namespace PgmStudio.Minecraft.Anvil;
 /// <param name="Name">The board's name.</param>
 /// <param name="Symmetry">The board's symmetry, as the studio spells it (<c>rot_180</c>, <c>mirror_x</c>, …), or
 /// null for none.</param>
-/// <param name="CentreX">The x the symmetry turns about.</param>
-/// <param name="CentreZ">The z the symmetry turns about.</param>
+/// <param name="CentreX">The x the symmetry turns about, on the studio's lattice, where block x spans
+/// [x, x + 1).</param>
+/// <param name="CentreZ">The z the symmetry turns about, on the same lattice.</param>
 /// <param name="Origin">The world block of the box's lowest corner.</param>
 /// <param name="Size">The box's extent in blocks along x, y and z.</param>
 /// <param name="Palette">The block each index a step holds stands for; index 0 is air.</param>
@@ -61,7 +62,8 @@ public sealed record StepwiseGround(
     }
 
     /// <summary>Read the stepwise ground in <paramref name="directory"/>: its <c>ground.json</c> and the step file
-    /// each step names. Throws <see cref="InvalidDataException"/> for a step file whose length is not the
+    /// each step names. The file states its centre on block indices, a block at its own index, so the centre read
+    /// is the stated one moved half a block onto the studio's lattice. Throws <see cref="InvalidDataException"/> for a step file whose length is not the
     /// box's.</summary>
     public static StepwiseGround Read(string directory)
     {
@@ -92,8 +94,8 @@ public sealed record StepwiseGround(
         return new StepwiseGround(
             root.TryGetProperty("name", out var named) ? named.GetString() ?? "" : "",
             symmetry is "none" ? null : symmetry,
-            centre.ValueKind == JsonValueKind.Array ? centre[0].GetDouble() : 0,
-            centre.ValueKind == JsonValueKind.Array ? centre[1].GetDouble() : 0,
+            centre.ValueKind == JsonValueKind.Array ? centre[0].GetDouble() + 0.5 : 0,
+            centre.ValueKind == JsonValueKind.Array ? centre[1].GetDouble() + 0.5 : 0,
             origin, size, palette, steps);
 
         static (int X, int Y, int Z) Triple(JsonElement array) => (array[0].GetInt32(), array[1].GetInt32(), array[2].GetInt32());

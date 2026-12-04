@@ -58,4 +58,35 @@ public sealed class StagedWorldTests
         await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "modifier river")).Throws<ArgumentException>();
         await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "lofts")).Throws<ArgumentException>();
     }
+
+    [Test]
+    public async Task A_stepwise_ground_stands_its_steps_then_the_build_in_one_row()
+    {
+        var steps = StepwiseFixture.Boxed();
+        var stages = StagedWorld.StagesOf(steps);
+        await Assert.That(stages.Take(3).ToList()).IsEquivalentTo(new[] { "1 the plate", "2 a mark", "3 the box" });
+        await Assert.That(stages.Skip(3).ToList()).IsEquivalentTo(StagedWorld.Stages);
+
+        var staged = StagedWorld.SideBySide(["1 the plate", "3 the box", "structures"],
+            stage => StagedWorld.BuildAt(steps, [StepwiseFixture.Hall], Intent(), BuildGroundTests.Options(), stage));
+
+        // The copies stand apart: each starts past the last one's 40 blocks and the gap.
+        for (var i = 1; i < staged.Copies.Count; i++)
+            await Assert.That(staged.Copies[i].OffsetX).IsGreaterThanOrEqualTo(staged.Copies[i - 1].OffsetX + 40 + StagedWorld.Gap);
+        // The plate has no box yet; the box step and the build over it do.
+        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(staged.World.GetBlock(staged.Copies[1].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(staged.World.GetBlock(staged.Copies[2].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Bedrock);
+        // Each copy is signed on a bedrock block past its south edge (the plate's chunks end at z 31).
+        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 33).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 34).Id).IsEqualTo(Blocks.WallSign);
+        await Assert.That(staged.World.GetBlock(staged.Copies[1].OffsetX, 1, 34).Id).IsEqualTo(Blocks.WallSign);
+    }
+
+    [Test]
+    public async Task A_name_that_is_neither_a_step_nor_a_stage_is_refused()
+    {
+        await Assert.That(() => StagedWorld.BuildAt(StepwiseFixture.Boxed(), [], Intent(), BuildGroundTests.Options(), "4 the lake"))
+            .Throws<ArgumentException>();
+    }
 }
