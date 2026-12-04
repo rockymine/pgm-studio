@@ -23,6 +23,10 @@ public static class PlayIds
 
     private const string MarkerSuffix = "-marker";
 
+    /// <summary>What a goal is called in a sentence about it: its id, else its name, else the team that owns it.</summary>
+    public static string GoalName(string id, string name, string owner) =>
+        id.Length > 0 ? id : name.Length > 0 ? name : owner;
+
     /// <summary>The id of the marker standing in the room <paramref name="roomId"/>.</summary>
     public static string Marker(string roomId) => roomId + MarkerSuffix;
 

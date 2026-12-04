@@ -46,7 +46,7 @@ public static class WorldChecks
                 if (plate.MinY < 0 || built.World.GetBlock(x, plate.MinY, z).Id != Blocks.Bedrock) bare.Add((x, z));
             if (bare.Count == 0) continue;
 
-            var name = goal.Id.Length > 0 ? goal.Id : goal.Name;
+            var name = goal.GoalName;
             yield return new Finding(LayoutRules.MonumentPlatform,
                 $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
                 + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",

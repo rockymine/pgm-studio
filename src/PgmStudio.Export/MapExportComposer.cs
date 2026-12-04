@@ -361,9 +361,9 @@ public static class MapExportComposer
         }
         static bool Clear(int block) => block is Blocks.Air or Blocks.Chest;
         foreach (var goal in goals.Destroyables ?? [])
-            Ask("monument", goal.Id.Length > 0 ? goal.Id : goal.Name, goal.Box, goal.Float, goal.StampsOff);
+            Ask("monument", goal.GoalName, goal.Box, goal.Float, goal.StampsOff);
         foreach (var core in goals.Cores ?? [])
-            Ask("core", core.Id.Length > 0 ? core.Id : core.Name, core.Box, core.Float, core.StampsOff);
+            Ask("core", core.GoalName, core.Box, core.Float, core.StampsOff);
         return findings;
     }
 
@@ -400,10 +400,10 @@ public static class MapExportComposer
     {
         foreach (var destroyable in goals.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                yield return ("monument", GoalName(destroyable.Name, destroyable.Owner), box);
+                yield return ("monument", destroyable.GoalName, box);
         foreach (var core in goals.Cores ?? [])
             if (core.Box is { } box)
-                yield return ("core", GoalName(core.Name, core.Owner), box);
+                yield return ("core", core.GoalName, box);
     }
 
     // Every destroyable/core as ground rather than as a marker, from the resolved intent's own stamped box —
@@ -413,10 +413,10 @@ public static class MapExportComposer
     {
         foreach (var destroyable in goals.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                yield return new PlacedGoal("monument", GoalName(destroyable.Name, destroyable.Owner), Rect(box));
+                yield return new PlacedGoal("monument", destroyable.GoalName, Rect(box));
         foreach (var core in goals.Cores ?? [])
             if (core.Box is { } box)
-                yield return new PlacedGoal("core", GoalName(core.Name, core.Owner), Rect(box));
+                yield return new PlacedGoal("core", core.GoalName, Rect(box));
     }
 
     // The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame, read
@@ -437,8 +437,6 @@ public static class MapExportComposer
         }
         return keepOuts;
     }
-
-    private static string GoalName(string name, string owner) => name.Length > 0 ? name : owner;
 
     // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; BlockRect's max is
     // exclusive (the same conversion BoardValidator's compile-time reading makes).

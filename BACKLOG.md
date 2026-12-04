@@ -417,10 +417,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
   the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
   `docs/architecture.md`.
-- [ ] **RP143 — A goal is named in one place.** `WorldBuilder.GoalName(name, owner)` (`WorldBuilder.cs:1065`)
-  and `MapExportComposer.GoalName(name, owner)` (`MapExportComposer.cs:424`) are two private copies, and
-  `WorldChecks` writes `Id ?? Name` inline. One `GoalName` (id, else name, else owner) on the intent's goal
-  records in `Pgm`, asked by all three. `docs/world-export/structures.md`.
 - [ ] **RP144 — The places document is read by one shape.** `src/PgmStudio.Pgm/Sketch/PlaceAreas.cs` reads a
   map's places through private records that mirror the `Contracts` DTO, since `Pgm` cannot see `Contracts`. The
   shape a place is read in (id, shape, points) moves to a leaf both reach, and the DTO and `PlaceAreas` read it.

@@ -38,6 +38,11 @@ the same `HouseStamper` — but who authors one is not.
 asked at the `Xml` station. That a spawn sees the approach to the objectives its team plays for is stated as `SP3`
 and asked by no check: no read of the built world says what an eye standing at a spawn sees (`WE187`).
 
+**A destroyable or a core is named in a sentence about it by `GoalName`**: its id where it has one, else its name,
+else the team that owns it. Every complaint and refusal of the build and of the composed document that points at one
+(`OB37`, `OB38`, `ST6`, the over-ceiling and material complaints) takes the name from that property of the piece's
+record, so a sentence and the subject the editor marks carry the same word.
+
 **Every `WX` id is declared in `RoomFrameRules` (`PgmStudio.Domain.RoomFrames`), and this section is the
 account rather than the declaration.** The constant is where a rule's own two sentences live — what it holds
 and what to do about it — because that is what `GET /api/rules?family=WX` answers and what a finding's id

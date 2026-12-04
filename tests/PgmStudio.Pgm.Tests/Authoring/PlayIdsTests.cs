@@ -73,4 +73,14 @@ public sealed class PlayIdsTests
         await Assert.That(findings.Single().Rule).IsEqualTo(RequestRules.Taken);
         await Assert.That(findings.Single().Field).IsEqualTo("wools[0].id");
     }
+
+    /// <summary>A goal is named by its id, else its name, else its owner, the same on a destroyable as on a core.</summary>
+    [Test]
+    public async Task A_goal_is_named_by_its_id_then_its_name_then_its_owner()
+    {
+        await Assert.That(new DestroyableIntent { Id = "tower", Name = "Tower", Owner = "red-team" }.GoalName).IsEqualTo("tower");
+        await Assert.That(new DestroyableIntent { Name = "Tower", Owner = "red-team" }.GoalName).IsEqualTo("Tower");
+        await Assert.That(new CoreIntent { Owner = "blue-team" }.GoalName).IsEqualTo("blue-team");
+        await Assert.That(new CoreIntent { Id = "core-1", Owner = "blue-team" }.GoalName).IsEqualTo("core-1");
+    }
 }
