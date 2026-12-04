@@ -147,7 +147,9 @@ script under the place's id.
 
 **On a sketch board places make no terrain**, whatever kind and height they state: the rasterizer reads the layout
 and never the places. The stepwise ground stage (`WE195`, not built) is what will read an approved place's kind
-and height and build intended ground from it.
+and height and build intended ground from it. What a place does reach is the paint: a paint rule held to a
+place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
+its verdict.
 
 ```json PUT /api/map/{slug}/places
 {"places": [

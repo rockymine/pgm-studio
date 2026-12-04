@@ -159,7 +159,8 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         var layoutJson = System.Text.Encoding.UTF8.GetString(layout);
         var intent = await artifacts.LoadJsonOrEmptyAsync<PgmStudio.Pgm.Authoring.MapIntent>(
             mapId, ArtifactKind.MapIntentJson, ct);
-        return (PgmStudio.Export.BuiltWorlds.Of(layoutJson, intent), layoutJson);
+        return (PgmStudio.Export.BuiltWorlds.Of(layoutJson, intent, placesJson: await artifacts.LoadPlacesAsync(mapId, ct)),
+                layoutJson);
     }
 
     public async Task<List<WoolSources.Source>> WoolSourcesAsync(long mapId, Dict doc, CancellationToken ct = default)

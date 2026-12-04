@@ -146,17 +146,24 @@ public static class SketchRasterizer
         return [.. (state?.Modifiers ?? []).Select(modifier => SketchTerraform.CarveOf(modifier, axes, cx, cz)).OfType<CarveSpec>()];
     }
 
-    /// <summary>The cells of the built ground within <paramref name="width"/> blocks of one modifier's mask, on
-    /// every image the symmetry fans it to: inside an outline or a line's band, and that far past its edge. A paint
-    /// rule naming the modifier lays there. An id naming no modifier, or one whose mask states too little, is
-    /// near nothing.</summary>
-    public static IReadOnlySet<(int X, int Z)> NearCells(SketchLayout? state, string modifierId, double width)
+    /// <summary>The cells of the built ground a paint rule's <c>near</c> holds it to: within its width of the
+    /// shape of the one holder it names — a modifier's mask, a line's band or an outline's rim, or a place of
+    /// <paramref name="places"/> — on every image the symmetry fans it to, inside and that far past its edge. A
+    /// holder naming nothing the map has, or naming both kinds, is near nothing.</summary>
+    public static IReadOnlySet<(int X, int Z)> NearCells(SketchLayout? state, PaintNearJson near,
+                                                         IReadOnlyDictionary<string, MaskArea> places)
     {
-        var modifier = state?.Modifiers?.FirstOrDefault(entry => entry.Id == modifierId);
-        if (modifier is null) return new HashSet<(int X, int Z)>();
         var (cx, cz, axes) = FrameOf(state);
+        IReadOnlyList<MaskArea> areas = (near.Modifier, near.Place) switch
+        {
+            ({ } modifierId, null) when state?.Modifiers?.FirstOrDefault(entry => entry.Id == modifierId) is { } modifier =>
+                SketchTerraform.AreasOf(modifier, axes, cx, cz),
+            (null, { } placeId) when places.TryGetValue(placeId, out var place) => MaskArea.Fanned([place], axes, cx, cz),
+            _ => [],
+        };
+        if (areas.Count == 0) return new HashSet<(int X, int Z)>();
         var cells = Built(state).Segments.Select(segment => (segment.X, segment.Z)).ToHashSet();
-        return SketchTerraform.Near(modifier, axes, cx, cz, cells, width);
+        return SketchTerraform.Near(areas, cells, Math.Max(0, near.Width));
     }
 
     /// <summary>How many columns each modifier of <paramref name="state"/> moved, one entry per modifier in list

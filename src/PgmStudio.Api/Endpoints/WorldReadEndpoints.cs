@@ -54,6 +54,9 @@ internal sealed record WorldDocuments(MapDocuments Documents, Dictionary<string,
 
     /// <summary>The intent it is played for, empty where the map states none.</summary>
     public MapIntent Intent => Documents.Intent ?? new MapIntent();
+
+    /// <summary>The places a paint rule may be held to, null where the map has none.</summary>
+    public string? PlacesJson => Documents.PlacesJson;
 }
 
 /// <summary>How a world read is loaded, once, for the endpoints below to draw from.</summary>
@@ -90,7 +93,8 @@ internal static class WorldReads
             docBytes = System.Text.Encoding.UTF8.GetBytes($"revision {map.Revision}");
         }
 
-        byte[] identity = [.. layout, 0, .. intentBytes, 0, .. docBytes];
+        var placesBytes = documents.PlacesJson is { } places ? System.Text.Encoding.UTF8.GetBytes(places) : [];
+        byte[] identity = [.. layout, 0, .. intentBytes, 0, .. docBytes, 0, .. placesBytes];
         return new WorldDocuments(documents, doc, identity);
     }
 
@@ -98,7 +102,7 @@ internal static class WorldReads
     /// <paramref name="stage"/>, the world as it stood at that stage of the build.</summary>
     public static BuiltRead Build(MapRow map, WorldDocuments documents, string? stage = null)
     {
-        var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage);
+        var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage, documents.PlacesJson);
 
         // The overlays read a map document, and the one that describes this world is the projection of the
         // intent the build just resolved — spawns snapped to the structures it placed, goal locations filled

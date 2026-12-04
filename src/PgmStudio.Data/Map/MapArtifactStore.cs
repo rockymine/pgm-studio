@@ -58,6 +58,11 @@ public sealed class MapArtifactStore(PgmDb db)
         return Encoding.UTF8.GetBytes(RoomShapes.Project(Encoding.UTF8.GetString(layout), intent));
     }
 
+    /// <summary>The map's places document as stored text, or null when it holds none — what a build reads for a
+    /// paint rule held to a place.</summary>
+    public async Task<string?> LoadPlacesAsync(long mapId, CancellationToken ct = default)
+        => await LoadAsync(mapId, ArtifactKind.PlacesJson, ct) is { } places ? Encoding.UTF8.GetString(places) : null;
+
     /// <summary>Whether the map holds this artifact. Several answers hang off presence alone — a map is
     /// intent-authored iff it has an intent, sketch-origin iff it has a sketch layout, scanned iff it has a
     /// layer — so this asks the question without loading the blob.</summary>

@@ -122,13 +122,15 @@ public static class WorldBuilder
     /// <summary>The world a layout and an intent build. The layout is read with the intent's rooms drawn in
     /// (<see cref="RoomShapes.Project"/>), whichever road it came by; its ground is laid
     /// (<see cref="BuildGround.OfSketch"/>) and built on (<see cref="BuildOn"/>), to the end or to the stage
-    /// <paramref name="stopAfter"/> names (<see cref="BuildOptions.StopAfter"/>).</summary>
-    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null)
+    /// <paramref name="stopAfter"/> names (<see cref="BuildOptions.StopAfter"/>). <paramref name="placesJson"/> is
+    /// the map's places document, which a paint rule held to a place reads.</summary>
+    public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null,
+                                   string? placesJson = null)
     {
         layoutJson = RoomShapes.Project(layoutJson, intent);
         intent = PgmStudio.Pgm.Sketch.WoolDoors.Settled(WithStampIds(intent), layoutJson);
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
-                       BuildOptions.OfSketch(layoutJson) with { StopAfter = stopAfter });
+                       BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
 
     /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,

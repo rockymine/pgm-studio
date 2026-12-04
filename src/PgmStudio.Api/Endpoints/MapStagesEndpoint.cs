@@ -59,7 +59,7 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
         }
 
         StagedWorld.Staged staged;
-        try { staged = StagedWorld.SideBySide(documents.LayoutJson, documents.Intent, stages); }
+        try { staged = StagedWorld.SideBySide(documents.LayoutJson, documents.Intent, stages, documents.PlacesJson); }
         catch (ArgumentException fault)
         {
             await Refusals.WriteAsync(HttpContext, 400, "no such stage",

@@ -9,7 +9,8 @@ namespace PgmStudio.Export;
 /// drawn has a layout and no intent.</summary>
 /// <param name="Intent">The game settings, or null where the map has none.</param>
 /// <param name="LayoutJson">The sketch layout as stored, or null where the map has none.</param>
-public sealed record MapDocuments(MapIntent? Intent, string? LayoutJson);
+/// <param name="PlacesJson">The places document as stored, or null where the map has none.</param>
+public sealed record MapDocuments(MapIntent? Intent, string? LayoutJson, string? PlacesJson = null);
 
 /// <summary>The checks of a map's stored documents, asked by the findings read and by the export, in the order the
 /// findings read has always listed them: the pieces, the board's play rules, the rooms, the measures, the materials

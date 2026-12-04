@@ -42,7 +42,7 @@ public static class TerrainPreview
     /// reading one of them back was the bulk of this call. It is the same painter either way —
     /// <see cref="TerrainPainter.ColumnBlocks"/> is the single place a band becomes blocks, and the full paint
     /// walks the sequence this stops after the first element of.</para></summary>
-    public static SketchPaint SketchPaintCells(string layoutJson, MapIntent intent)
+    public static SketchPaint SketchPaintCells(string layoutJson, MapIntent intent, string? placesJson = null)
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
         var surface = terrain.SurfaceTop;
@@ -53,7 +53,7 @@ public static class TerrainPreview
         BiomeScope.Paint(terrain.World, BiomeScope.FieldOf(layoutJson),
                          DressingScope.SymmetryOf(layoutJson).Canonical);
 
-        var themeAt = TerrainThemeScope.ThemeAt(layoutJson);
+        var themeAt = TerrainThemeScope.ThemeAt(layoutJson, placesJson);
         var teamAt = TeamTerritory.DamageAt(surface.Keys, intent);
         var profile = new TerrainProfile(terrain.World, surface);
 
@@ -64,14 +64,16 @@ public static class TerrainPreview
             foreach (var (cell, top) in tops)
                 if (surface.TryGetValue(cell, out var whole) && top == whole) topLayer[cell] = layer;
 
+        var decided = new Dictionary<(int X, int Z), ColumnDecision>(TerrainPainter.Decide(
+            profile, (x, z) => themeAt(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt));
+
         var cells = new List<SurfaceCell>(surface.Count);
         foreach (var (cell, top) in surface)
         {
-            if (profile.TryGetColumn(cell, out var column) && !column.Structure
-                && themeAt(topLayer.GetValueOrDefault(cell, ""), cell.X, cell.Z) is var paint
-                && TerrainPainter.TopBlock(cell.X, cell.Z, column, paint.Theme,
-                       teamAt(cell.X, cell.Z), ground: profile.Ground, turn: paint.Turn,
-                       rule: PaintRule.First(paint.Rules, cell, column, cell)) is { } painted)
+            if (decided.TryGetValue(cell, out var column) && !column.Column.Structure
+                && TerrainPainter.TopBlock(cell.X, cell.Z, column.Column, column.Paint.Theme,
+                       teamAt(cell.X, cell.Z), ground: profile.Ground, turn: column.Paint.Turn,
+                       rule: column.Rule, top: column.Top) is { } painted)
             {
                 cells.Add(new SurfaceCell(cell.X, cell.Z, painted.Id, painted.Data));
                 continue;

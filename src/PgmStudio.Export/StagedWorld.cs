@@ -36,8 +36,9 @@ public static class StagedWorld
     /// <summary>Build <paramref name="layoutJson"/> and <paramref name="intent"/> at each of
     /// <paramref name="stages"/>, in the order given, and stand the copies side by side. A stage the map does not
     /// have (a modifier id it does not state, a word no stage answers to) throws.</summary>
-    public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages) =>
-        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage)));
+    public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages,
+                                    string? placesJson = null) =>
+        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage, placesJson)));
 
     /// <summary>Stand <paramref name="buildAt"/>'s world for each of <paramref name="stages"/> side by side along
     /// x, in the order given, each signed with its number and its stage on bedrock blocks past its south edge —
@@ -96,20 +97,20 @@ public static class StagedWorld
     public static IReadOnlyList<string> StagesOf(StepwiseGround steps) =>
         [.. steps.Steps.Select(step => step.Name), .. Stages];
 
-    /// <summary>The map built to one stage.</summary>
-    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage)
+    /// <summary>The map built to one stage, with the places a paint rule may be held to.</summary>
+    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null)
     {
-        if (stage == "shapes") return WorldBuilder.Build(SketchSteps.Through(layoutJson, 0), intent, "ground");
+        if (stage == "shapes") return WorldBuilder.Build(SketchSteps.Through(layoutJson, 0), intent, "ground", placesJson);
         if (stage.StartsWith("modifier ", StringComparison.Ordinal))
         {
             var id = stage["modifier ".Length..];
             var running = (SketchLayout.Parse(layoutJson)?.Modifiers ?? []).Where(modifier => !modifier.Off).ToList();
             var at = running.FindIndex(modifier => modifier.Id == id);
             if (at < 0) throw new ArgumentException($"the map states no running modifier '{id}'", nameof(stage));
-            return WorldBuilder.Build(SketchSteps.Through(layoutJson, at + 1), intent, "ground");
+            return WorldBuilder.Build(SketchSteps.Through(layoutJson, at + 1), intent, "ground", placesJson);
         }
         if (!Stages.Contains(stage)) throw new ArgumentException($"no stage is named '{stage}'", nameof(stage));
-        return WorldBuilder.Build(layoutJson, intent, stage);
+        return WorldBuilder.Build(layoutJson, intent, stage, placesJson);
     }
 
     /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: <c>shapes</c>, a

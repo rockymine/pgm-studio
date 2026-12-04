@@ -62,12 +62,14 @@ public static class MapExportComposer
     /// <para><b>banners</b> — The block every banner the world scan found stands in, for a non-sketch intent map's
     /// flags (<see cref="XmlChecks.BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para>
     /// <para><b>zones</b> — The edit pass over a non-sketch intent map's scan, for the dead-ground check. Null
-    /// where the map was never scanned.</para></summary>
+    /// where the map was never scanned.</para>
+    /// <para><b>placesJson</b> — The map's places document, which a sketch map's paint rules may be held to.</para></summary>
     public static ExportComposition Compose(
         Dict doc, byte[]? layoutBytes, bool isIntent, SegmentIndex? segments, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
-        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null)
+        IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null,
+        string? placesJson = null)
     {
         try
         {
@@ -76,7 +78,8 @@ public static class MapExportComposer
             // held to is inside that call rather than in front of it, so a driver reaching it directly is
             // judged by the same chain this route is.
             if (layoutBytes is not null)
-                return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts);
+                return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
+                                       placesJson: placesJson);
 
             // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
             // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
@@ -121,7 +124,7 @@ public static class MapExportComposer
     /// <paramref name="accounts"/> is <see cref="Compose"/>'s.</para></summary>
     public static ExportComposition BuildAndCompose(
         Dict doc, string layoutJson, MapIntent intent, Action<Dict>? decorate = null,
-        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
         // SK2 — a board whose extent is past what the studio will realize is refused before the build, not
         // during it: the cost is paid per column of the extent whether or not ground is drawn there. Asked in
@@ -129,7 +132,7 @@ public static class MapExportComposer
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
-        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent), intent, layoutJson, decorate, accounts);
+        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson), intent, layoutJson, decorate, accounts);
     }
 
     /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
@@ -166,7 +169,7 @@ public static class MapExportComposer
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
         // refusal the sketch shows is the refusal that stops its export. The board's play rules refuse here as they
         // always have; every other document check rides on the export as a complaint, the way a rule is raised first.
-        var documentChecks = Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson));
+        var documentChecks = Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson, placesJson));
         if (documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
             return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 

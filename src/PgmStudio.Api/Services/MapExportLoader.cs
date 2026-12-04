@@ -51,7 +51,9 @@ public static class MapExportLoader
         }
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
-        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners, zones);
+        var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
+        return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners,
+                                         zones, places);
     }
 
     /// <summary>The account behind each builder the layout names (<see cref="BuilderCredits.Named"/>, which

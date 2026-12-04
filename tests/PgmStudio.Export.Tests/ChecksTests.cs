@@ -36,6 +36,7 @@ public sealed class ChecksTests
         {
             "DocumentChecks.Pieces", "DocumentChecks.BoardPlay", "DocumentChecks.Rooms",
             "DocumentChecks.Measures", "DocumentChecks.Materials", "DocumentChecks.Finish",
+            "TerrainThemeScope.HeldToNothing",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

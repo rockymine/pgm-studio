@@ -264,15 +264,19 @@ internal static class SketchTerraform
     private static bool Higher(ColumnSegment segment, ColumnSegment other) =>
         segment.YTop > other.YTop || (segment.YTop == other.YTop && segment.YFloor < other.YFloor);
 
-    /// <summary>The modifier as the operations read it, or null for a word this build does not know.</summary>
-    /// <summary>The <paramref name="cells"/> within <paramref name="width"/> blocks of a modifier's mask outline,
-    /// fanned as the modifier is; a board mask is near every cell.</summary>
-    internal static HashSet<(int X, int Z)> Near(SketchModifierJson modifier, IReadOnlyList<string> axes,
-                                                 double centreX, double centreZ, IEnumerable<(int X, int Z)> cells,
+    /// <summary>A modifier's mask outlines, fanned as the modifier is; none for a modifier that states too little
+    /// to draw.</summary>
+    internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, IReadOnlyList<string> axes,
+                                                    double centreX, double centreZ) =>
+        SpecOf(modifier, axes, centreX, centreZ) is { Areas: { Count: > 0 } areas } ? areas : [];
+
+    /// <summary>The <paramref name="cells"/> within <paramref name="width"/> blocks of any of
+    /// <paramref name="areas"/>: inside one, or that far past its rim; a board mask is near every cell.</summary>
+    internal static HashSet<(int X, int Z)> Near(IReadOnlyList<MaskArea> areas, IEnumerable<(int X, int Z)> cells,
                                                  double width)
     {
         var near = new HashSet<(int X, int Z)>();
-        if (SpecOf(modifier, axes, centreX, centreZ) is not { Areas: { Count: > 0 } areas }) return near;
+        if (areas.Count == 0) return near;
         foreach (var cell in cells)
         {
             double x = cell.X + 0.5, z = cell.Z + 0.5;

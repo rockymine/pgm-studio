@@ -32,8 +32,10 @@ public static class TerrainThemeScope
     ///
     /// <para>The turn is read from the fan — which image of the shape's orbit covers the cell — and never from
     /// the board's fold, which would turn a second time a shape the author drew on the far half. A cell the map
-    /// default paints belongs to no shape's orbit and is painted as stated.</para></summary>
-    public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson)
+    /// default paints belongs to no shape's orbit and is painted as stated.</para>
+    /// <para><paramref name="placesJson"/> is the map's places document, which a paint rule held to a place
+    /// reads.</para></summary>
+    public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson, string? placesJson = null)
     {
         var layout = SketchLayout.Parse(layoutJson);
 
@@ -71,7 +73,7 @@ public static class TerrainThemeScope
                 }
             }
 
-        var rules = RulesOf(layout);
+        var rules = RulesOf(layout, PlaceAreas.Of(placesJson));
         var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
         if (shapeTheme.Count == 0) return (_, _, _) => plain;
 
@@ -106,9 +108,10 @@ public static class TerrainThemeScope
     public static string MaterialName(string shapeId) => $"material:{shapeId}";
 
     /// <summary>A layout's paint rules as the painter reads them, in order, with each <c>near</c> resolved to the
-    /// cells beside its modifier. A rule switched off, or one whose material will not read, is left out; a layout
-    /// stating none answers null.</summary>
-    public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout)
+    /// cells beside the modifier or the place of <paramref name="places"/> it names. A rule switched off, or one
+    /// whose material will not read, is left out; a layout stating none answers null.</summary>
+    public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout,
+                                                    IReadOnlyDictionary<string, Geom.Relief.MaskArea>? places = null)
     {
         if (layout?.Paint is not { Count: > 0 } stated) return null;
         var rules = new List<PaintRule>();
@@ -125,10 +128,41 @@ public static class TerrainThemeScope
                 HeightFrom: rule.Height is { Length: > 0 } height ? height[0] : null,
                 HeightTo: rule.Height is { Length: > 1 } to ? to[1] : null,
                 Noise: rule.Noise is { } noise ? new PaintNoise(Math.Max(1, noise.Cell), noise.Above, noise.Seed) : null,
-                Cells: rule.Near is { } near ? SketchRasterizer.NearCells(layout, near.Modifier, Math.Max(0, near.Width)) : null,
+                Cells: rule.Near is { } near
+                    ? SketchRasterizer.NearCells(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>())
+                    : null,
                 Id: rule.Id));
         }
         return rules.Count == 0 ? null : rules;
+    }
+
+    /// <summary>PT7 — every paint rule whose <c>near</c> is held to nothing: it names a modifier the layout does not
+    /// state, a place the map's places do not hold, both kinds or neither. Such a rule lays nothing.</summary>
+    [Check(CheckStation.Document, Gate = "the paint", Order = 6)]
+    public static IEnumerable<Finding> HeldToNothing(MapDocuments documents)
+    {
+        if (documents.LayoutJson is not { } layoutJson) yield break;
+        SketchLayout? layout;
+        try { layout = SketchLayout.Parse(layoutJson); }
+        catch (System.Text.Json.JsonException) { yield break; }
+        var modifiers = (layout?.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal);
+        var places = PlaceAreas.Ids(documents.PlacesJson);
+        var at = 0;
+        foreach (var rule in layout?.Paint ?? [])
+        {
+            var field = $"paint[{at++}].near";
+            if (rule.Near is not { } near) continue;
+            var named = (near.Modifier, near.Place) switch
+            {
+                ({ } modifier, null) => modifiers.Contains(modifier) ? null : $"modifier '{modifier}'",
+                (null, { } place) => places.Contains(place) ? null : $"place '{place}'",
+                (null, null) => "no modifier and no place",
+                _ => "a modifier and a place",
+            };
+            if (named is not null)
+                yield return new Finding(TerrainThemeRules.HeldToNothing, $"paint rule '{rule.Id}' is held to {named}",
+                    Severity.Complaint, Field: field, Subjects: [rule.Id]);
+        }
     }
 
     /// <summary>SK23 — every themed shape whose theme cannot show itself on it, because the shape has no

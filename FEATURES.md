@@ -6312,6 +6312,17 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   light grey stained glass on the underside and plain glass at a ragged rim. It claims no ground column, is
   recorded per course (`WorldProvenance.AloftAt`) so the top-down render reads the ground under it, and is turned
   away whole by `DR-CUT` where any block would meet something standing. `docs/world-export/decoration.md`. (`WE190`)
+- **Paint by place (`WE193`, `PT7`)** — a paint rule's `near` names a modifier or a place of the map's places by
+  id: `{place, width}` lays within `width` of the ground the place holds (inside a box or a ring, within two
+  blocks of a point or a line, `PlaceAreas`), fanned by the board's symmetry. A note's mark falls in a place by the
+  same outline. A `near` naming nothing the map has, both kinds or neither is complained of as `PT7`
+  (`TerrainThemeScope.HeldToNothing`). Every build and paint read passes the places in. `docs/world-export/terrain-painting.md`
+  §3.1b. (`WE193`)
+- **Small patches take the ground round them (`WE193`)** — the painter decides every column's surface before it lays
+  one (`TerrainPainter.Decide`), and a 4-connected patch of one decided surface under the theme's `patchFloor`
+  (12 unstated, 0 keeps every patch) takes the choice most of its kept neighbours hold (`SurfacePatches`); a held
+  rule's columns are never settled, and ties go to the least folded cell, so a symmetric board settles alike. The
+  top-down preview asks the same decision. `docs/world-export/terrain-painting.md` §3.1c. (`WE193`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.
