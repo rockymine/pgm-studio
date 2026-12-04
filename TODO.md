@@ -94,6 +94,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   ending 3 past each entry's face. The cut is laid in the rasterizer, before paint, on a made layer of its own
   under the ground layer, each part a stage. Accepted against hand-over `map-hybrid-r5` steps 10a to 10e.
   `docs/tools/sketch.md`.
+  The shape states the roof's clearance, 13 where it does not. `EZ7` reads no column an `enclose` covers.
 - [ ] **WE207 — A shape is laid as bedrock.** The surround and the roof slab an `enclose` derives are written
   as bedrock from a floor y to a top y, the top exclusive, before paint, and recorded as structure; the lane
   stays solid down to the bedrock course the paint lays. `ST13`, `ST14` and `LN7` (`WE186`, `WE188`) read the
@@ -103,6 +104,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   edge and width; the build lays a tilted flight bridging at most 7 with treads of length 2, the flat place at
   its outer end, and a cheek wall beside a flight cut into risen ground. `SK26` walks every flight. Accepted
   against hand-over `map-hybrid-r5` steps 10f and 10g. `docs/tools/sketch.md`.
+  A flight is straight.
 - [ ] **WE204 — A room's footprint is closed to the loft and the mesh.** The erected pass leaves the cells a
   held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
   `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.
@@ -113,6 +115,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   settles whether `TerrainProfile.Classify` gives the surround's innermost ring under a roof the wall bucket.
   One material per ground stage, switched on and off, is a paint setting read from the build record.
   `docs/world-export/terrain-painting.md`.
+  The team band is stained clay on the three hybrid maps; which block a map uses is its theme's own.
 - [ ] **WE226 — The three hybrid maps are stored sketch maps.** `map-hybrid-r5`, `-r6` and `-r7` are each
   stated as a layout, places and intent, stored through the API and built by the export; `-r7`'s build gap is a
   subtract across the lane with its build area. Each world is compared once with the one on `claude/hybrid-map`
@@ -127,6 +130,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   a path ends in (a cave mouth, a door, a monument platform, a spawn), so the route reaches it, and a path
   claims per span rather than per stroke. `DR-END` (`WE188`) complains of a path that stops short of its end
   place. `docs/world-export/decoration.md`.
+  A road that ends on its own image across the board's symmetry ends validly (`map-hybrid-r6`, (0, 9) and (0, -10)).
 - [ ] **WE210 — An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.

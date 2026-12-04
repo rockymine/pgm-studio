@@ -270,13 +270,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   placed over a bedrock slab. Evidence: `map-hybrid-r6` on `claude/hybrid-map`, 124 roof bedrock blocks
   around x -21..-19, y 23..24, z 13..16 turned to stone and cobblestone before the build kept boulders off
   the roof.
-- [ ] **WE223 — A build area under a roof gets its marker lines.** `BuildMarkerStamper` decides which sides
+- [ ] **WE223 — A build area under a roof gets its marker lines.** The lines stand where they stand on any
+  map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
-  `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane inside a hall, roofed over and open to y 0, has
-  no side that counts and no line is drawn. **Blocked on the author:** where the lines of such a gap stand
-  (on the lane's rim at the lane's height, or on the bedrock floor), since `MarkerY` 1 is air there.
-  Evidence: `map-hybrid-r7`, `build-area-2` x 18..26, z 59..63, no redstone within x 10..34, z 50..72.
-  `docs/world-export/decoration.md` §5.
+  `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
+  drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
+  x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/world-export/decoration.md` §5.
 - [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
   y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
   column as ground for the void rule. Before it lands, read what the walk, `Editability` and the column readers
