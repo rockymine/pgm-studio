@@ -345,7 +345,7 @@ public static class MapExportComposer
                 var air = 0;
                 for (var y = lowest - 1; y > 0 && Clear(world.GetBlock(x, y, z).Id); y--) air++;
                 shortest = Math.Min(shortest, air);
-                if (world.GetBlock(x, 0, z).Id == Blocks.Air) bare.Add((x, z));
+                if (WorldChecks.OverTheVoid(world, x, z)) bare.Add((x, z));
             }
             if (shortest < floats)
                 findings.Add(new Finding(ObjectiveRules.FloatShort,

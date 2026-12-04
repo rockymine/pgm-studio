@@ -27,9 +27,10 @@ board exceeds its cap on the author's call and takes nothing new until a step dr
 ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behind it.
 
 ## Step 4. The walked faults as rules, raised as complaints
-- [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
-  floating ground; `ST12`: defence walls only on open-air approaches; `ST13`: an underground section is enclosed
-  in bedrock; `ST14`: 1-2 blocks of other cover over that bedrock. `docs/world-export/structures.md`.
+- [~] **WE186 — An underground section is boxed in bedrock.** `ST13`: a section's walls and roof are bedrock, open
+  only at its named openings; `ST14`: 1 to 2 blocks of other material over that bedrock. Two `World` checks in
+  `WorldChecks`, once `BuiltWorld` carries each section's box and named openings (`WE205`); a built world alone
+  cannot tell a hollow under the ground from the air under an overhang. `docs/world-export/structures.md` §10.
 - [ ] **WE187 — Every build runs its objective rules.** A minted `ST6` (a monument has its platform) on every
   build, `EX9` a spawn per team, a minted `SP3` that the spawn sees its objective's approach; `OB34` is already
   asked of every authored export at the `Xml` station. `docs/world-export/structures.md`.

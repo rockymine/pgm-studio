@@ -1345,3 +1345,49 @@ The step is **Theme's third**, after Create and Apply, because a room shell is f
 each kind all three answers in one select — the bedrock box, one of the library's room styles, or **no
 building** — and the row's ✕ returns it to the built-in, which is the one of the three that has no snapshot to
 clear.
+
+---
+
+## 10. Three kinds of bedrock
+
+**Bedrock in a built world is one of three things, each with its own purpose and its own rule: a floor under
+ground, an approach wall before a wool room, and the enclosure of an underground section.** All three frame the
+build rather than decorate it. Each rule is a complaint: the build is listed with it and the export goes ahead.
+A wool room on the surface lays no bedrock of its own (`ST1`, §2): its region's `enter` filter already keeps a
+player from tunnelling in, so none of the three is a room's.
+
+**The floor lies under ground and never under void (`EZ6`).** The painter lays the floor only in a column whose
+ground reaches y 0, so a column of void has no bedrock under it (`TP8`, `docs/world-export/terrain-painting.md`).
+`WorldChecks.BedrockLiesUnderGround` reads every column of the built world and complains of each patch of
+columns that hold bedrock from y 0 up with nothing but air over it: a floor laid under void. The patch is named by its count, its corners and its
+first column. A column an approach wall stands in is that wall's own bedrock and is not asked.
+
+**Ground over the void is marked at y 0 instead of floored (`EZ7`).** A floating island takes no bedrock floor;
+its columns carry block 36 (`Blocks.PistonMoving`) at y 0. PGM takes every block 36 out on load and remembers the
+ones at y 0, so the column reads as ground to the void rule and nothing shows under the island
+(`docs/pgm/filter-region-wiring.md`). `WorldChecks.GroundOverTheVoidIsMarked` complains, once per layer, of
+every column holding ground the build laid — a run on a layer that is not a made thing — where nothing stands at
+y 0; the layer is the one that drew the column's lowest run, and the first column is given with the height its
+ground starts at. The question "does PGM read this column as void" is answered in one place,
+`WorldChecks.OverTheVoid`, which `OB38` asks of a goal's columns and `EZ7` of the ground's.
+
+**`EZ7` is not `OB38` widened.** `OB38` refuses a monument or core over a column with nothing at y 0, because
+the void rule then refuses breaking the goal's block and the lava a core lets out, so the goal cannot be won.
+`EZ7` complains of ground: the island is still played, and the marker is how the author wants it finished.
+The two share the reading of a void column and differ in what stands in it and in what the finding costs.
+
+**An approach wall stands on an open-air approach (`ST12`).** The wall is the place a defence starts, about
+twelve blocks before a wool room (`ST4`, `ST8`, `ST11`); inside an encased lane or under a deck the defenders
+build their own. `WorldChecks.ApproachWallsStandInTheOpen` reads each wall's columns in the build's
+`Columns` and complains of a wall where a run of ground or of a made thing lies over air over another run in
+any of them: the roof of a lane, a deck, an island hanging over the approach. The finding names the roofing
+layer, how many of the wall's columns it covers and the first, at the height the roof starts. A wall carries no
+layer of its own, so a wall standing on the roof of a buried lane reads as a wall under it.
+
+**An underground section is enclosed in bedrock with one or two blocks of cover over it (`ST13`, `ST14`, open
+as `WE186`).** A section — a room, a hall or a lane held under the ground — is walled and roofed in bedrock,
+open only at its named openings, and the bedrock carries at least 1 and at most 2 blocks of other material
+outside it, so nobody hides in the roof and digging into it shows at once. The two rules are not checked yet: a
+built world states neither where a section is nor which of its openings are named, so a hollow under the ground
+cannot be told from the open air under an overhang. They read a section once the ground names its spaces and
+their openings (`WE205`, `WE207`).

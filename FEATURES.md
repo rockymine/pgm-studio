@@ -6328,6 +6328,14 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground
   stands higher, one eighth where the snow ends, never over two blocks. The world check `WorldChecks.SnowLiesOnGround` complains (`PT6`) of snow on a
   tree's block and of a column of snow over two blocks high. `docs/world-export/terrain-painting.md` §3.1d. (`WE192`)
+- **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
+  `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
+  (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of
+  ground over the void with nothing at y 0, where the author marks an island with block 36
+  (`WorldChecks.GroundOverTheVoidIsMarked`, `Blocks.PistonMoving`); `ST12` an approach wall with a run of ground
+  or of a made thing over air over another run in its columns, a roof over the approach
+  (`WorldChecks.ApproachWallsStandInTheOpen`). `WorldChecks.OverTheVoid` is the one reading of a void column, and
+  `OB38` asks it too. `docs/world-export/structures.md` §10. (`WE186`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. `docs/refusals.md`.

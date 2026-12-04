@@ -1,5 +1,7 @@
+using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Painting;
@@ -97,4 +99,93 @@ public static class WorldChecks
     }
 
     private static bool IsSnow(int blockId) => blockId is Blocks.SnowLayer or Blocks.SnowBlock;
+    /// <summary>Whether PGM reads the column at (<paramref name="x"/>, <paramref name="z"/>) as void: nothing
+    /// stands at y 0. Block 36 there counts as standing, since PGM remembers it after taking it out on
+    /// load.</summary>
+    public static bool OverTheVoid(VoxelWorld world, int x, int z) => world.GetBlock(x, 0, z).Id == Blocks.Air;
+
+    /// <summary><b><c>EZ6</c> — bedrock lies under ground, never under void</b>: every column of the world whose
+    /// blocks are bedrock from y 0 up and air over them, one finding per patch of such columns. A column an
+    /// approach wall stands in is the wall's own bedrock and is not asked.</summary>
+    [Check(CheckStation.World, Gate = "bedrock lies under ground", Order = 6)]
+    public static IEnumerable<Finding> BedrockLiesUnderGround(BuiltWorld built)
+    {
+        var world = built.World;
+        var walls = (built.ResolvedIntent.Structures?.Walls ?? []).SelectMany(wall => wall.Cells()).ToHashSet();
+        var bare = new List<(int X, int Z)>();
+        foreach (var (chunkX, chunkZ) in world.ChunkCoords)
+            for (var x = chunkX * 16; x < chunkX * 16 + 16; x++)
+                for (var z = chunkZ * 16; z < chunkZ * 16 + 16; z++)
+                    if (world.GetBlock(x, 0, z).Id == Blocks.Bedrock && OnlyBedrock(world, x, z) && !walls.Contains((x, z)))
+                        bare.Add((x, z));
+        foreach (var patch in GridComponents.Label(bare))
+        {
+            var box = Cells.BoundingBox(patch);
+            yield return new Finding(EditZoneRules.BedrockUnderVoid,
+                $"{patch.Count} columns from ({box.X}, {box.Z}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
+                + $"and nothing over it, first at ({patch[0].X}, 0, {patch[0].Z})",
+                Severity.Complaint);
+        }
+
+        static bool OnlyBedrock(VoxelWorld world, int x, int z)
+        {
+            for (var y = 1; y < VoxelWorld.MaxHeight; y++)
+                if (world.GetBlock(x, y, z).Id is not (Blocks.Air or Blocks.Bedrock)) return false;
+            return true;
+        }
+    }
+
+    /// <summary><b><c>EZ7</c> — ground over the void is marked at y 0</b>: every column of ground the build laid
+    /// that PGM reads as void, one finding per layer, named by the lowest run of ground in the column.</summary>
+    [Check(CheckStation.World, Gate = "ground over the void is marked", Order = 7)]
+    public static IEnumerable<Finding> GroundOverTheVoidIsMarked(BuiltWorld built)
+    {
+        var made = built.MadeLayers ?? new HashSet<string>();
+        var floating = (built.Columns ?? [])
+            .Where(run => !made.Contains(run.Layer))
+            .GroupBy(run => run.Cell)
+            .Where(cell => OverTheVoid(built.World, cell.Key.X, cell.Key.Z))
+            .Select(cell => (cell.Key, cell.MinBy(run => run.YFloor)))
+            .GroupBy(entry => entry.Item2.Layer, StringComparer.Ordinal)
+            .OrderBy(layer => layer.Key, StringComparer.Ordinal);
+        foreach (var layer in floating)
+        {
+            var first = layer.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).First();
+            yield return new Finding(EditZoneRules.UnmarkedIsland,
+                $"layer '{layer.Key}' has {layer.Count()} columns of ground with nothing at y 0 under them, first at "
+                + $"({first.Key.X}, 0, {first.Key.Z}) under ground from y {first.Item2.YFloor}",
+                Severity.Complaint, Subjects: [layer.Key]);
+        }
+    }
+
+    /// <summary><b><c>ST12</c> — an approach wall stands on an open-air approach</b>: no column of a wall holds
+    /// a run of ground or of a made thing lying over air over another run, the roof of an encased lane or a
+    /// deck over the approach.</summary>
+    [Check(CheckStation.World, Gate = "an approach wall stands in the open", Order = 8)]
+    public static IEnumerable<Finding> ApproachWallsStandInTheOpen(BuiltWorld built)
+    {
+        if (built.Columns is not { Count: > 0 } columns) yield break;
+        var runs = columns.ToLookup(run => run.Cell);
+        foreach (var wall in built.ResolvedIntent.Structures?.Walls ?? [])
+        {
+            var cells = wall.Cells().ToList();
+            var roofed = cells.Select(cell => (Cell: cell, Roof: Roof(runs[cell])))
+                .Where(entry => entry.Roof is not null).ToList();
+            if (roofed.Count == 0) continue;
+            var (at, roof) = (roofed[0].Cell, roofed[0].Roof!.Value);
+            yield return new Finding(LayoutRules.WallUnderRoof,
+                $"approach wall '{wall.Stamp.Unit}' from ({wall.Start.X}, {wall.Start.Z}) to ({wall.End.X}, {wall.End.Z}) "
+                + $"has layer '{roof.Layer}' over it at {roofed.Count} of its {cells.Count} columns, first at "
+                + $"({at.X}, {roof.YFloor}, {at.Z})",
+                Severity.Complaint, Field: "walls", Subjects: [wall.Stamp.Unit]);
+        }
+
+        static ColumnSegment? Roof(IEnumerable<ColumnSegment> cell)
+        {
+            var stacked = cell.OrderBy(run => run.YFloor).ToList();
+            for (var i = 1; i < stacked.Count; i++)
+                if (stacked[i].YFloor > stacked[..i].Max(run => run.YTop)) return stacked[i];
+            return null;
+        }
+    }
 }

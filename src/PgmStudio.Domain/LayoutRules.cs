@@ -390,4 +390,10 @@ public static class LayoutRules
     /// the wool room's entrance.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallStandoff = "ST11";
+
+    /// <summary>An approach wall has a roof of ground or of a made thing over it.</summary>
+    /// <remarks>Either delete the pair from <c>walls</c>, or change the pair in <c>walls</c> to one whose shared
+    /// edge has nothing over it.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.World)]
+    public const string WallUnderRoof = "ST12";
 }

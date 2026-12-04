@@ -1,14 +1,19 @@
+using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
 
-/// <summary>The checks of a built world that read the build record: a stroke's material lies under no building
-/// inside the outer ring of its footprint (<c>DR-INSIDE</c>).</summary>
+/// <summary>The checks of a built world that read the build record and the blocks: a stroke's material lies under
+/// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), bedrock lies under ground
+/// (<c>EZ6</c>), ground over the void is marked at y 0 (<c>EZ7</c>) and an approach wall stands in the open
+/// (<c>ST12</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly StampId House = new(PropKinds.House, "h", 0);
@@ -52,5 +57,109 @@ public sealed class WorldChecksTests
         var findings = Checks.Run(CheckStation.World, Built((2, 2)));
 
         await Assert.That(findings.Any(finding => finding.Rule == DressingRules.StrokeInBuilding)).IsTrue();
+    }
+
+    // A wall from (0, 0) to (0, 4): two blocks thick along x, so its columns are x -1 and 0, z 0 to 3.
+    private static readonly WallStructure Wall = new([[0, 0], [0, 4]], 5, new StampId("wall", "w", 0));
+
+    private static BuiltWorld Standing(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns = null,
+                                     WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
+        new(world, 0, 8, 0,
+            new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null },
+            new WorldProvenance(), RoomShells.BuiltIn, Columns: columns, MadeLayers: made);
+
+    [Test]
+    public async Task Bedrock_with_nothing_over_it_is_one_complaint_per_patch()
+    {
+        var world = new VoxelWorld();
+        foreach (var x in new[] { 0, 1, 2, 9 }) world.SetBlock(x, 0, 0, Blocks.Bedrock);
+        world.SetBlock(1, 1, 0, Blocks.Bedrock);
+        world.SetBlock(2, 1, 0, Blocks.Stone);
+
+        var findings = WorldChecks.BedrockLiesUnderGround(Standing(world)).ToList();
+
+        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
+        {
+            "2 columns from (0, 0) to (1, 0) hold bedrock at y 0 and nothing over it, first at (0, 0, 0)",
+            "1 columns from (9, 0) to (9, 0) hold bedrock at y 0 and nothing over it, first at (9, 0, 0)",
+        });
+        await Assert.That(findings.All(finding => finding.Rule == EditZoneRules.BedrockUnderVoid
+                                                  && finding.Severity == Severity.Complaint)).IsTrue();
+    }
+
+    [Test]
+    public async Task An_approach_wall_is_its_own_bedrock()
+    {
+        var world = new VoxelWorld();
+        foreach (var cell in Wall.Cells())
+            for (var y = 0; y <= 5; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Bedrock);
+
+        await Assert.That(WorldChecks.BedrockLiesUnderGround(Standing(world, wall: Wall))).IsEmpty();
+        await Assert.That(WorldChecks.BedrockLiesUnderGround(Standing(world))).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task Ground_over_the_void_is_a_complaint_per_layer_until_y_0_is_marked()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(3, 0, 0, Blocks.Bedrock);
+        world.SetBlock(5, 0, 0, Blocks.PistonMoving);
+        ColumnSegment[] columns =
+        [
+            new(2, 0, 10, 14, "isle"), new(3, 0, 10, 14, "isle"), new(4, 0, 10, 14, "isle"), new(5, 0, 10, 14, "isle"),
+            new(3, 0, 0, 6, "field"), new(8, 0, 20, 22, "deck"),
+        ];
+
+        var findings = WorldChecks.GroundOverTheVoidIsMarked(Standing(world, columns, made: new HashSet<string> { "deck" })).ToList();
+
+        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
+        {
+            "layer 'isle' has 2 columns of ground with nothing at y 0 under them, first at (2, 0, 0) under ground from y 10",
+        });
+        await Assert.That(findings[0].Rule).IsEqualTo(EditZoneRules.UnmarkedIsland);
+        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "isle" });
+    }
+
+    [Test]
+    public async Task A_wall_under_a_run_lying_over_air_is_a_complaint()
+    {
+        ColumnSegment[] columns =
+        [
+            new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"),
+            new(-1, 1, 0, 6, "lane"), new(-1, 1, 20, 24, "roof"),
+            new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill"),
+        ];
+
+        var findings = WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall)).ToList();
+
+        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
+        {
+            "approach wall 'w' from (0, 0) to (0, 4) has layer 'roof' over it at 2 of its 8 columns, first at (-1, 20, 1)",
+        });
+        await Assert.That(findings[0].Rule).IsEqualTo(LayoutRules.WallUnderRoof);
+        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+    }
+
+    [Test]
+    public async Task A_wall_with_ground_resting_on_ground_stands_in_the_open()
+    {
+        ColumnSegment[] columns = [new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill")];
+
+        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall))).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_world_station_runs_the_bedrock_and_wall_checks()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(9, 0, 9, Blocks.Bedrock);
+        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"), new(30, 30, 10, 12, "isle")];
+
+        var rules = Checks.Run(CheckStation.World, Standing(world, columns, Wall)).Select(finding => finding.Rule).ToHashSet();
+
+        await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
+        await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);
+        await Assert.That(rules).Contains(LayoutRules.WallUnderRoof);
     }
 }

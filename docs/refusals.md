@@ -158,7 +158,7 @@ and a rule that changed its name between the two would be two rules.
 | `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8 | `ExportRules` — The rule ids the export gate owns itself. |
-| `EZ` | EZ1, EZ2, EZ3, EZ4, EZ5 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
+| `EZ` | EZ1, EZ2, EZ3, EZ4, EZ5, EZ6, EZ7 | `EditZoneRules` — The edit-zone rule ids the read-back cites. |
 | `FR` | FR4, FR6, FR8, FR9 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `G` | G2, G5, G8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
@@ -178,7 +178,7 @@ and a rule that changed its name between the two would be two rules.
 | `SK` | SK2, SK3, SK4, SK5, SK6, SK7, SK8, SK9, SK10, SK11, SK12, SK13, SK15, SK16, SK17, SK18, SK19, SK20, SK21, SK22, SK23, SK24, SK25, SK26, SK27, SK28, SK31 | `SketchRules` — The sketch document's own rule ids — what a layout is refused for, and what it is told about a layout that builds but does not build what it says. |
 | `SP` | SP1, SP2, SP8, SP9, SP10, SP11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `SR` | SR1, SR2, SR3, SR4, SR5, SR6, SR7, SR8 | `SourceRules` — The rules a map's source fires as it is applied. |
-| `ST` | ST1, ST2, ST4, ST8, ST9, ST10, ST11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `ST` | ST1, ST2, ST4, ST8, ST9, ST10, ST11, ST12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WL` | WL2, WL7, WL9, WL10, WL11, WL12, WL13, WL14, WL15, WL16, WL17, WL18, WL19, WL20, WL21 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WX` | WX1, WX2, WX3, WX4, WX5, WX6, WX7, WX8, WX9, WX10, WX11, WX12, WX13, WX14, WX15, WX16, WX17 | `RoomFrameRules` — The room-frame rule ids a refusal cites, from the WX checklist in docs/world-export/structures.md. |
 <!-- /families -->
@@ -363,6 +363,9 @@ a station is listed there with nothing to wire.
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
 | `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
 | `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
+| `World` | `WorldChecks.BedrockLiesUnderGround` — no bedrock at y 0 with nothing over it; gate `bedrock lies under ground` | `EZ6` |
+| `World` | `WorldChecks.GroundOverTheVoidIsMarked` — ground over the void has a block at y 0; gate `ground over the void is marked` | `EZ7` |
+| `World` | `WorldChecks.ApproachWallsStandInTheOpen` — no ground or made thing roofs an approach wall; gate `an approach wall stands in the open` | `ST12` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |

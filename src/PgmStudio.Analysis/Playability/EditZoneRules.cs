@@ -39,4 +39,16 @@ public static class EditZoneRules
     /// <remarks>Either move it onto ground, or add a build region to <c>build.areas</c> under it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string OverTheVoid = "EZ5";
+
+    /// <summary>A column with bedrock at y 0 has no ground over it.</summary>
+    /// <remarks>Either add a shape to <c>shapes</c> that holds ground over the bedrock, or delete the bedrock from
+    /// the <c>ground</c> step that lays it.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.World)]
+    public const string BedrockUnderVoid = "EZ6";
+
+    /// <summary>A column of ground over the void has no block at y 0 under it.</summary>
+    /// <remarks>Add block 36 at y 0 under every column of the island to the <c>ground</c> step that lays the
+    /// island.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World)]
+    public const string UnmarkedIsland = "EZ7";
 }
