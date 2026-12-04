@@ -164,7 +164,7 @@ and a rule that changed its name between the two would be two rules.
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `HJ` | HJ1, HJ2, HJ3, HJ4, HJ5 | `WingJointRules` — The wing-joint rule ids a refusal cites, catalogued in docs/world-export/structures.md. |
 | `HP` | HP1, HP2, HP3 | `HousePropRules` — The rule ids a placed building is refused by for its own shape, before the joint model (WingJointRules) is asked anything. |
-| `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
+| `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22, HS23, HS24 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
 | `IM` | IM1, IM2, IM3, IM4, IM5, IM6, IM7 | `ImportRules` — What the import refuses that is neither the request's shape nor the studio's own fault: the world it was pointed at is one the studio will not or cannot take. |
 | `LB` | LB1, LB2, LB3, LB4, LB5, LB6, LB7 | `LibraryRules` — The library's own refusals: what a pattern is, what a slot binds, what a row is called and whose it is. |
 | `LN` | LN1, LN2, LN5, LN6 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |

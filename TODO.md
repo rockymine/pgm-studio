@@ -36,7 +36,11 @@ ground in C# until step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behin
   `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
   complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
   Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
-- [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths with two exits, `LN7`, `WL22`, `HS23`-`HS25`, `WX18`, from ARCHITECTURE.html's table. `docs/world-export/decoration.md`.
+- [~] **WE188 — The rest of the walked faults.** `PT6` snow. `SK32` cave mouths open with two exits waits for a
+  record of what each carve opened, the carves stage filing one span set for all of them. `LN7` void beside a wool
+  lane waits for a lane the build knows (`WE195` on). `WL22` entrances too close waits for the author's distance.
+  `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
+  every house. `docs/world-export/decoration.md`.
 
 ## Step 5. The stepwise ground in C#
 **The author walks a stepwise build stage by stage first, and the board that serves that is built.**

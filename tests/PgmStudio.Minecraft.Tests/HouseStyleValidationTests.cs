@@ -1102,4 +1102,56 @@ public sealed class HouseStyleValidationTests
         var snowed = HouseStyleValidation.Check(Canopied(new SolidMaterial(80)));
         await Assert.That(snowed.Single(finding => finding.Field == "porch.canopy").Rule).IsEqualTo(HouseStyleRules.SnowAndIce);
     }
+
+    // ── glowstone (HS23) ───────────────────────────────────────────────────────────────────────────
+
+    [Test]
+    public async Task Glowstone_in_a_wall_or_a_floor_is_HS23_and_masonry_is_not()
+    {
+        var walled = HouseStyleValidation.Check(Footed(new Band(Masonry, 2), new Band(new SolidMaterial(89), 3)));
+        var floored = HouseStyleValidation.Check(Footed(new Band(Masonry, 5)) with
+        {
+            Foundation = new Foundation { Surface = new FloorSurface { Inlay = new SolidMaterial(89) } },
+        });
+
+        var light = walled.Single(finding => finding.Rule == HouseStyleRules.GlowstoneLight);
+        await Assert.That(light.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(light.Field).IsEqualTo("wall");
+        await Assert.That(floored.Single(finding => finding.Rule == HouseStyleRules.GlowstoneLight).Field)
+            .IsEqualTo("foundation.surface.inlay");
+        await Assert.That(HouseStyleValidation.Check(Footed(new Band(Masonry, 5)))
+            .Any(finding => finding.Rule == HouseStyleRules.GlowstoneLight)).IsFalse();
+    }
+
+    // ── a dirt and cobblestone checker floor (HS24) ───────────────────────────────────────────────
+
+    [Test]
+    [Arguments(3, 1, 4)]    // coarse dirt and cobblestone
+    [Arguments(2, 0, 48)]   // grass and mossy cobblestone
+    public async Task A_floor_checkered_in_a_dirt_block_and_cobblestone_is_HS24(int dirt, int data, int cobble)
+    {
+        var style = Footed(new Band(Masonry, 5)) with
+        {
+            Storeys = [new Storey { Surface = new FloorSurface
+                { Field = new CheckerMaterial(1, new SolidMaterial(cobble), new SolidMaterial(dirt, data)) } }],
+        };
+
+        var floor = HouseStyleValidation.Check(style).Single(finding => finding.Rule == HouseStyleRules.DirtAndCobbleFloor);
+        await Assert.That(floor.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(floor.Field).IsEqualTo("storeys[0].surface.field");
+    }
+
+    [Test]
+    public async Task A_floor_checkered_in_planks_and_cobblestone_or_a_dirt_wall_checker_is_not_HS24()
+    {
+        var planks = Footed(new Band(Masonry, 5)) with
+        {
+            Foundation = new Foundation { Surface = new FloorSurface
+                { Field = new CheckerMaterial(1, new SolidMaterial(Blocks.Planks), new SolidMaterial(Blocks.Cobblestone)) } },
+        };
+        var wall = Footed(new Band(new CheckerMaterial(1, new SolidMaterial(Blocks.Dirt), new SolidMaterial(Blocks.Cobblestone)), 5));
+
+        await Assert.That(HouseStyleValidation.Check(planks).Any(finding => finding.Rule == HouseStyleRules.DirtAndCobbleFloor)).IsFalse();
+        await Assert.That(HouseStyleValidation.Check(wall).Any(finding => finding.Rule == HouseStyleRules.DirtAndCobbleFloor)).IsFalse();
+    }
 }

@@ -1177,12 +1177,13 @@ it found it. None is `"beams": {"block": -1}`, which is also the default; `"beam
 
 ### 7.8 What a building is not built of
 
-Four rules are about the blocks rather than the pieces, and they read one walk: every block a face can lay,
+Six rules are about the blocks rather than the pieces, and four of them read one walk: every block a face can lay,
 the drawing patterns' fixtures included (`Materials.Laid`) — a wall run's stripes, a diagonal's, a frame's edge
 and fill, a laid or checkered log — over every band of every wall the style states, the gable, the roof, the
 verge and a porch canopy laid in its own block. A stripe of ore in a wall run is ore in the wall whatever drew
-it there, so a walk that stopped at the patterns that pick from a set would miss it. `HS5` refuses; `HS15`–`HS17`
-are the author's verdicts on how a house looks and complain.
+it there, so a walk that stopped at the patterns that pick from a set would miss it. `HS23` takes the same walk
+over the floors as well, and `HS24` reads the floors alone. `HS5` refuses; `HS15`–`HS17`, `HS23` and `HS24` are
+the author's verdicts on how a house looks and complain.
 
 - **`HS5` — no ore**, anywhere a style names a block: stone with something in it is ground a map is dug out of.
 - **`HS16` — no wall or gable in a block that surfaces ground**: grass, podzol, mycelium and farmland, each the
@@ -1194,6 +1195,12 @@ are the author's verdicts on how a house looks and complain.
   the storey's corner posts runs into the posts at every corner, and frame and panel read as one mass; a panel
   that wants a checker wants a different log (author). A laid course of the posts' wood is the frame, not a
   checker, and is not asked.
+- **`HS23` — no glowstone**, anywhere a style names a block, its floors included: the author's ruling against
+  glowstone as a building's light. It complains once per field.
+- **`HS24` — no floor checkered in a dirt block and cobblestone.** A checker, alone or as a band of a layered
+  stack, whose one square is grass, dirt of any kind, farmland, mycelium or a grass path and whose other is
+  cobblestone or mossy cobblestone, laid in a floor: the plate's top course, a storey's deck, or the field, border
+  or inlay of a floor surface (author). The same checker in a wall is not asked.
 
 What a style never touches: the **platform** under a room (`StampFoundation`) and the **entrance redstone
 line** (ST1) belong to the plan-derived structures, not to a shell. The platform is level, at the highest

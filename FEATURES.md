@@ -6321,6 +6321,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   for an objective, a spawn, a wool room or a building, on no cave mouth the carves opened to the sky, and on no
   other road's line (the author's walk: a path leads to the monument, reaches the cave).
   `docs/world-export/decoration.md`. (`WE188`)
+- **No glowstone, and no floor checkered in dirt and cobblestone (`WE188`, `HS23`, `HS24`)** — a house style
+  built of glowstone anywhere, floors included, and a floor (the plate's top course, a deck, or a floor surface's
+  field, border or inlay) that is a checker of a dirt block and cobblestone are each a complaint naming the field
+  (the author's walk of the CTW map). `docs/world-export/structures.md`. (`WE188`)
 - **A path's material is never inside a building (`WE184`)** — the `World` check
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the
