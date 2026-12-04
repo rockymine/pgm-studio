@@ -408,6 +408,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `SketchEndpointTests.Compiled_plan_drives_the_full_create_layout_finish_intent_loop`, and reword
   `docs/tools/configure.md`'s "an intent compiled afresh from a plan" to what stores a source today.
   `docs/generator/vocabulary.md`.
+- [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
+  stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
+  (`ED5`) can report only the standard includes `MapXmlComposer.Includes` adds. Store the ids on the document,
+  with a migration that re-reads every stored source so no row is left without them, write them back in
+  `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
+  `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
+  what holds.
 - [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Seven renderers take
   `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
   arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
