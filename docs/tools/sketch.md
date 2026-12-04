@@ -350,8 +350,8 @@ frame: the reading is one height to one point, so a mismatch cannot be built and
 the shape's own `floor`, so the band cuts through ground that stands higher and stands on its own columns where
 none does, and its top course at a point is `floor + anchor_heights − 1` there. The thickness is read down to the
 whole course (`Erect`), so a climbing road reaches the course a point states in the cells past that point and
-never before it. A group's image of the road reads the same heights: the image is the band's outline, which has
-no point per knot, so it takes its thickness from the road itself at the point each of its own cells came from.
+never before it. A group's image of the road stands on the road's own cells and reads the road's own heights,
+each at the point an image cell came from.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "main", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
@@ -968,6 +968,13 @@ standing on two layers answers twice, once per layer, which is what lets a read 
 over it. A layer that named itself keeps its id; one that did not is named by its position (`layer0`), so a
 segment can never come back belonging to no layer. Group mirror copies follow the saved `shapeIds` and the setup's
 mode, so a group that opted out of mirroring is rasterized once.
+
+**An image is its drawn shape cell for cell.** A mirroring group's image of a shape covers the cells the drawn
+shape covers, each carried through `Symmetry.ApplyCell`, and reads its thickness off the drawn shape at the point
+each of its cells came from. The turned outline is never rasterized a second time: a cell whose centre lies
+exactly on an outline, as at the square end of a road whose points stand at block centres, is decided once, on
+the drawn shape, and the image holds the answer. A column of a mirroring group that no other shape covers
+therefore stands the same on every image under every mode.
 
 **Two rasterizers have to agree, and five constants are what make them.** The live group preview runs the
 boolean in the browser (`boolean.js`, over the vendored `polygon-clipping`) because it is the hot path; the

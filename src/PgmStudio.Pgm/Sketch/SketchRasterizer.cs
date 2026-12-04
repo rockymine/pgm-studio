@@ -378,6 +378,7 @@ public static class SketchRasterizer
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
         => SketchSolids.Is(shape) ? SketchSolids.Surface(shape).Select(run => (run.X, run.Z))
+         : shape.Image is { } image ? image.Cells()
          : RingOf(shape) is { Count: >= 3 } ring ? CellsOfRing(ring) : [];
 
     /// <summary>Every made thing that seats on the ground, moved down onto it, and the terrain over its seat
@@ -1851,19 +1852,18 @@ public static class SketchRasterizer
             foreach (var run in SketchSolids.Surface(s)) yield return (run.X, run.Z, run.Top, run.Floor);
             yield break;
         }
-        var ring = RingOf(s);
-        if (ring.Count < 3) yield break;
+        var footprint = CellsOf(s);
         int floor = Math.Max(0, (int)Math.Round(s.Floor ?? 0));
         // An erected shape adds its footprint but does NOT decide its own height here — that is settled after
         // the ordinary ground, against the ground it stands on. Contributing its full thickness now would make it part
         // of that ground, so a raise would read its own plate and stand proud of itself.
         if (IsErected(s))
         {
-            foreach (var (x, z) in RasterRing(ring)) yield return (x, z, floor + 1, floor);
+            foreach (var (x, z) in footprint) yield return (x, z, floor + 1, floor);
             yield break;
         }
         var height = HeightFn(s, [], 0, 0);
-        foreach (var (x, z) in RasterRing(ring))
+        foreach (var (x, z) in footprint)
         {
             // Away from zero, not to even. A cell's thickness is the surface read at its centre, and a
             // quad rising exactly one course a cell reads every centre on a half — so the default
@@ -1886,7 +1886,7 @@ public static class SketchRasterizer
     // ALONG the line and the heights interpolate over the arc instead.
     private static Func<double, double, double> HeightFn(SketchShape s, IReadOnlyList<string> axes, double cx, double cz)
     {
-        if (s.ImageThickness is { } carried) return carried;
+        if (s.Image is { } image) return image.Thickness;
         if (ShapeLoft.Is(s)) return ShapeLoft.Thickness(s, axes, cx, cz);
         if ((s.Type == ShapeKinds.Polygon || s.Type == ShapeKinds.Lasso) && s.Vertices is { Length: >= 3 } verts
             && s.AnchorHeights is { } ah && ah.Length == verts.Length)
@@ -2003,16 +2003,14 @@ public static class SketchRasterizer
     private static SketchShape MirrorShape(SketchShape s, string axis, double cx, double cz, IReadOnlyList<string> axes)
     {
         if (SketchSolids.Is(s)) return SketchSolids.Mirror(s, axis, cx, cz);
-        // An image whose outline no longer carries the heights its source states point by point reads its
-        // thickness off the source, at the point each of the image's own came from: a graded path, whose band
-        // has no point per knot, and a shape with frames, whose loft is laid once and copied.
-        Func<double, double, double>? carried = null;
-        if (ShapeLoft.Is(s) || s.Type == ShapeKinds.Polyline && s.AnchorHeights is not null)
-        {
-            var thickness = new Lazy<Func<double, double, double>>(() => HeightFn(s, axes, cx, cz));
-            var back = Symmetry.Inverse(axis);
-            carried = (x, z) => { var (fromX, fromZ) = Symmetry.Apply(x, z, back, cx, cz); return thickness.Value(fromX, fromZ); };
-        }
+        // An image covers the drawn shape's own cells, each carried through the axis, and reads its thickness at the point
+        // each of its own came from. Rasterizing the turned outline afresh would decide a cell whose centre lies
+        // on the outline one way on the drawn shape and the other way on the image.
+        var thickness = new Lazy<Func<double, double, double>>(() => HeightFn(s, axes, cx, cz));
+        var back = Symmetry.Inverse(axis);
+        var carried = new ShapeImage(
+            () => CellsOf(s).Select(cell => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)),
+            (x, z) => { var (fromX, fromZ) = Symmetry.Apply(x, z, back, cx, cz); return thickness.Value(fromX, fromZ); });
         // Polygon/lasso: transform vertices + Bézier handles in place, keeping anchor_heights index-aligned
         // (height is invariant) so a per-vertex surface mirrors correctly.
         if ((s.Type == "polygon" || s.Type == "lasso") && s.Vertices is { } verts)
@@ -2032,7 +2030,7 @@ public static class SketchRasterizer
             }
             return new SketchShape
             {
-                ImageThickness = carried,
+                Image = carried,
                 Id = s.Id, Type = s.Type, Operation = s.Operation, Override = s.Override,
                 Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, BaseHeight = s.BaseHeight, Floor = s.Floor,
                 HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
@@ -2045,7 +2043,7 @@ public static class SketchRasterizer
         var ring = RingOf(s).Select(p => { var (x, z) = Symmetry.Apply(p[0], p[1], axis, cx, cz); return new[] { x, z }; }).ToArray();
         return new SketchShape
         {
-            ImageThickness = carried,
+            Image = carried,
             Id = s.Id, Type = "polygon", Operation = s.Operation, Override = s.Override,
             Vertices = ring, BaseHeight = s.BaseHeight, Floor = s.Floor,
             HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,

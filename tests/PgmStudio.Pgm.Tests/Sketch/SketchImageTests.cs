@@ -1,0 +1,65 @@
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Sketch;
+
+namespace PgmStudio.Pgm.Tests.Sketch;
+
+/// <summary>An image of a mirroring group is its drawn half column for column, under every symmetry mode and for
+/// every kind of shape.</summary>
+public sealed class SketchImageTests
+{
+    // The drawn part of a board, clear of every axis: a plate, and on it a road whose vertices stand at block
+    // centres, a tilted polygon, a circle, a standing pad and a mound with frames.
+    private static string Board(string mode, bool sides) => $$"""
+    {
+      "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "plate", "type": "rectangle", "operation": "add",
+            "min_x": 30, "min_z": 4, "max_x": 120, "max_z": 28, "base_height": 5, "floor": 0 },
+          { "id": "tilt", "type": "polygon", "operation": "add", "floor": 0,
+            "vertices": [[32.5, 5.5], [40.5, 6.5], [41.5, 11.5], [33.5, 12.5]], "anchor_heights": [6, 9, 11, 7] },
+          { "id": "knoll", "type": "circle", "operation": "add", "floor": 0, "base_height": 8,
+            "cx": 36.5, "cz": 21.5, "radius": 3.5 },
+          { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "raise",
+            "min_x": 44, "min_z": 20, "max_x": 48, "max_z": 24, "base_height": 2, "floor": 0 },
+          { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+            "vertices": [[50.5, 8.5], [62.5, 16.5], [72.5, 14.5], [80.5, 20.5]],
+            "anchor_heights": [7, 8, 9, 9], "stroke_seed": 11
+            {{(sides ? """, "sides": { "left": { "setback": [3, 5], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } }""" : "")}} },
+          { "id": "path", "type": "polyline", "operation": "add", "radius": 1.5, "floor": 0, "base_height": 6,
+            "vertices": [[86.5, 6.5], [86.5, 14.5], [94.5, 14.5]] },
+          { "id": "mound", "type": "polygon", "operation": "add", "floor": 4,
+            "vertices": [[98, 6], [118, 6], [118, 26], [98, 26]], "anchor_heights": [2, 2, 2, 2],
+            "frames": [
+              [[102.5, 10.5, 8], [113.5, 10.5, 8], [113.5, 21.5, 8], [102.5, 21.5, 8]],
+              [[106.5, 14.5, 12], [109.5, 14.5, 12], [109.5, 17.5, 12], [106.5, 17.5, 12]] ] }
+        ],
+        "groups": [ { "id": "part", "mirrors": true,
+                      "shapeIds": ["plate", "tilt", "knoll", "pad", "road", "path", "mound"] } ]
+      } }]
+    }
+    """;
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Every_column_stands_as_its_image_does(
+        [Matrix("rot_180", "rot_90", "mirror_x", "mirror_z", "mirror_d1", "mirror_d2")] string mode,
+        [Matrix(true, false)] bool sides)
+    {
+        var tops = new Dictionary<(int X, int Z), int>();
+        foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides)))
+            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
+
+        var unlike = new List<string>();
+        foreach (var axis in Symmetry.OrbitAxes(mode))
+            foreach (var (cell, top) in tops)
+            {
+                var image = Symmetry.ApplyCell(cell.X, cell.Z, axis, 0, 0);
+                if (!tops.TryGetValue(image, out var imageTop) || imageTop != top)
+                    unlike.Add($"{cell} {top} -> {axis} {image} {(tops.ContainsKey(image) ? imageTop : -1)}");
+            }
+
+        await Assert.That(tops.Count).IsGreaterThan(2000);
+        await Assert.That(unlike).IsEmpty();
+    }
+}

@@ -491,10 +491,8 @@ public sealed class SketchShape
     [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SketchSides? Sides { get; set; }
 
-    /// <summary>On a symmetry image whose outline no longer carries the heights its source states point by
-    /// point, the source's thickness read at the point each of the image's own was copied from. Never
-    /// stored.</summary>
-    internal Func<double, double, double>? ImageThickness { get; init; }
+    /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
+    internal ShapeImage? Image { get; init; }
 
     /// <summary>What this shape is, where it is not terrain the author drew but a play room — a spawn, a wool
     /// room or the building on one, drawn in from the intent by <see cref="RoomShapes.Project"/> and never
@@ -574,3 +572,8 @@ public sealed class SketchShape
     /// centreline over the half-width. Absent is a deck level across.</summary>
     [JsonPropertyName("camber")] public double? Camber { get; set; }
 }
+
+/// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at
+/// the cell the axis carries it to, and the drawn shape's thickness read at the point an image point came
+/// from.</summary>
+internal sealed record ShapeImage(Func<IEnumerable<(int X, int Z)>> Cells, Func<double, double, double> Thickness);
