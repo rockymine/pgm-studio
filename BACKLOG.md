@@ -51,6 +51,11 @@ untouched.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
+- [ ] **WE214 — Which pass a schematic's columns are recorded under.** *Parked on a decision.* `Decorator`'s
+  `Cover` records a schematic's columns as `ProvenancePass.Prop`, so the `?subject=made` render leaves a
+  hand-built body out while it shows a made thing drawn out of layers (`WorldProvenance.cs`,
+  `RenderCategories.cs`). The question for the author: is a hand-built body a prop or a made thing in the
+  build record and its pictures. `docs/world-export/decoration.md`.
 - [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
   course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
   over a hill is glass a player stands on, and `docs/world-export/decoration.md` §8 says no walk or objective
@@ -190,6 +195,10 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Dressing: what the pass can place
 
+- [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
+  (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
+  preview of a house, a chest, a cloud or a schematic answers no count. `DressingPlacement` already holds
+  those tallies: carry them on the DTO and in the Dress step's count line. `docs/tools/sketch.md`.
 - [ ] **WE154 — A chest PGM refills.** A `chest` prop's stacks are written into the world and never
   refilled. PGM's `<lootables>` refills one: `<loot id>` states items the way a kit does, and `<fill loot=…
   filter=… refill-interval=…|refill-trigger=…>` fills every container its filter admits the first time it is

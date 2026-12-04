@@ -24,7 +24,7 @@ copies of them; the stepwise lofted ground moves in as a second ground source; t
 seven pgmvox maps become rules, raised as complaints first. The design and the author's decisions are
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/ARCHITECTURE.html`. The programme's order is the point, so the
 board exceeds its cap on the author's call and takes nothing new until a step drains; **no maps are made until
-step 5 lands**. The bugs below wait behind it.
+step 5 lands**. The bugs and fixes in `BACKLOG.md` wait behind it.
 
 ## Step 4. The walked faults as rules, raised as complaints
 - [ ] **WE186 — Three kinds of bedrock.** `EZ6`: no bedrock under void; `EZ7`: block 36 or unbreakable blocks under
@@ -139,9 +139,3 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
 - [ ] **WE193 — Paint by place, and patches under 12 columns dropped.** `docs/world-export/terrain-painting.md`.
   The jettied storey and its posts (`WE175`, `WE177`), the chimney (`WE178`) and a heading on a placed house
   (`WE180`) wait in `BACKLOG.md` and are pulled up with this step.
-
-## Bugs: what the studio does wrong now
-**The author put the bugs first**: each entry is the product doing something wrong today, on a page a person
-uses or in what a build writes. They are worked before the fixes and the user experience that wait in
-`BACKLOG.md`.
-
