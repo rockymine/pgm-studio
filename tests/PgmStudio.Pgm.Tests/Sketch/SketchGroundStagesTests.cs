@@ -1,0 +1,161 @@
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Sketch;
+
+namespace PgmStudio.Pgm.Tests.Sketch;
+
+/// <summary>The ground's history names every standing shape as a stage of its own, and the layout stopped after
+/// a stage is the ground the history says stood then.</summary>
+public sealed class SketchGroundStagesTests
+{
+    // A plate tilted from 6 in the west to 16 in the east on the drawn half of a half-turn board, and four
+    // standing shapes on it in document order: a mesa, a plinth raised over ground the mesa partly covers, and
+    // two draped walls, the second crossing the plinth. One modifier states an id, one does not,
+    // and both stand clear of the standing shapes.
+    private static string Board(bool grouped) => $$"""
+    {
+      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "plate", "type": "polygon", "operation": "add",
+            "vertices": [[4, -30], [64, -30], [64, 30], [4, 30]], "anchor_heights": [6, 16, 16, 6], "floor": 0 },
+          { "id": "mesa", "type": "rectangle", "operation": "add", "height_mode": "level", "skirt": 2,
+            "min_x": 10, "min_z": -20, "max_x": 24, "max_z": -6, "base_height": 22, "floor": 0 },
+          { "id": "plinth", "type": "rectangle", "operation": "add", "height_mode": "raise",
+            "min_x": 20, "min_z": -10, "max_x": 30, "max_z": 2, "base_height": 3, "floor": 0 },
+          { "id": "wall", "type": "polyline", "operation": "add", "height_mode": "drape", "radius": 2,
+            "vertices": [[8, 12], [40, 20]], "base_height": 2, "floor": 0 },
+          { "id": "fence", "type": "polyline", "operation": "add", "height_mode": "drape", "radius": 2,
+            "vertices": [[26, -16], [26, 10]], "base_height": 4, "floor": 0 }
+        ],
+        "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["plate", "mesa", "plinth", "wall", "fence"] }""" : "")}} ]
+      } }],
+      "modifiers": [
+        { "id": "hill", "op": "mound", "rise": 5,
+          "mask": { "areas": [ { "kind": "ellipse", "at": [52, 18], "rx": 6, "rz": 6 } ], "mirror": true } },
+        { "op": "mound", "rise": 3,
+          "mask": { "areas": [ { "kind": "ellipse", "at": [52, -18], "rx": 5, "rz": 5 } ], "mirror": true } }
+      ]
+    }
+    """;
+
+    private static readonly string[] StandingStages = ["shape mesa", "shape plinth", "shape wall", "shape fence"];
+
+    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    {
+        var tops = new Dictionary<(int X, int Z), int>();
+        foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
+            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
+        return tops;
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Every_standing_shape_is_a_stage_between_the_drawn_shapes_and_the_modifiers(bool grouped)
+    {
+        var stages = SketchRasterizer.GroundHistory(Board(grouped)).Select(made => made.Stage).ToList();
+
+        await Assert.That(stages[0]).IsEqualTo("shapes");
+        await Assert.That(stages.Skip(1).Take(4).ToList()).IsEquivalentTo(StandingStages);
+        await Assert.That(stages.Skip(5).All(stage => stage.StartsWith("modifier ", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(stages.Count).IsEqualTo(7);
+        await Assert.That(stages.Distinct().Count()).IsEqualTo(7);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task The_layout_stopped_after_a_stage_is_the_ground_the_history_says_stood_then(bool grouped)
+    {
+        var board = Board(grouped);
+        var history = SketchRasterizer.GroundHistory(board);
+
+        var stood = Tops(SketchSteps.Through(board, "shapes"));
+        var drawn = history[0].Courses;
+        await Assert.That(stood.Count).IsEqualTo(drawn.Count);
+        await Assert.That(stood.All(column => drawn[column.Key].Top + 1 == column.Value)).IsTrue();
+
+        foreach (var (stage, courses) in history.Skip(1))
+        {
+            var after = Tops(SketchSteps.Through(board, stage));
+            var moved = after.Where(column => stood[column.Key] != column.Value)
+                             .ToDictionary(column => column.Key,
+                                           column => (Floor: Math.Min(stood[column.Key], column.Value),
+                                                      Top: Math.Max(stood[column.Key], column.Value) - 1));
+            await Assert.That(after.Count).IsEqualTo(stood.Count);
+            await Assert.That(moved.Count).IsEqualTo(courses.Count).Because(stage);
+            await Assert.That(moved.All(column => courses.TryGetValue(column.Key, out var span) && span == column.Value))
+                .IsTrue().Because(stage);
+            await Assert.That(moved.Count > 0).IsTrue().Because(stage);
+            stood = after;
+        }
+
+        var whole = Tops(board);
+        await Assert.That(stood.All(column => whole[column.Key] == column.Value)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_stage_holds_the_same_courses_on_both_halves_of_a_mirrored_board(bool grouped)
+    {
+        foreach (var (stage, courses) in SketchRasterizer.GroundHistory(Board(grouped)))
+        {
+            var unmatched = courses.Count(column =>
+                !courses.TryGetValue(Symmetry.ApplyCell(column.Key.X, column.Key.Z, "rot_180", 0, 0), out var image)
+                || image != column.Value);
+            await Assert.That(unmatched).IsEqualTo(0).Because(stage);
+        }
+    }
+
+    [Test]
+    public async Task A_standing_shape_cut_away_whole_is_still_a_stage_and_holds_nothing()
+    {
+        const string board = """
+        {
+          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "layers": [{ "id": "ground", "base_y": 0, "layout": {
+            "shapes": [
+              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "base_height": 5 },
+              { "id": "gone", "type": "rectangle", "operation": "add", "height_mode": "level",
+                "min_x": 30, "min_z": 0, "max_x": 36, "max_z": 6, "base_height": 9 },
+              { "id": "cut", "type": "rectangle", "operation": "subtract", "min_x": 28, "min_z": -2, "max_x": 38, "max_z": 8 }
+            ], "groups": [] } }]
+        }
+        """;
+        var history = SketchRasterizer.GroundHistory(board);
+
+        await Assert.That(history.Select(made => made.Stage).ToList()).IsEquivalentTo(new[] { "shapes", "shape gone" });
+        await Assert.That(history[1].Courses.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Two_standing_shapes_stating_one_id_are_two_stages_with_names_of_their_own()
+    {
+        const string board = """
+        {
+          "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+          "layers": [{ "id": "ground", "base_y": 0, "layout": {
+            "shapes": [
+              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "base_height": 5 },
+              { "id": "post", "type": "rectangle", "operation": "add", "height_mode": "raise",
+                "min_x": 2, "min_z": 2, "max_x": 4, "max_z": 4, "base_height": 3 },
+              { "id": "post", "type": "rectangle", "operation": "add", "height_mode": "raise",
+                "min_x": 12, "min_z": 12, "max_x": 14, "max_z": 14, "base_height": 6 }
+            ], "groups": [] } }]
+        }
+        """;
+        var history = SketchRasterizer.GroundHistory(board);
+
+        await Assert.That(history.Select(made => made.Stage).ToList())
+            .IsEquivalentTo(new[] { "shapes", "shape post", "shape post #2" });
+        await Assert.That(history[1].Courses.Keys.All(cell => cell.X < 5)).IsTrue();
+        await Assert.That(history[2].Courses.Keys.All(cell => cell.X > 11)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_stage_the_history_does_not_hold_is_refused()
+    {
+        await Assert.That(() => SketchSteps.Through(Board(true), "shape nowhere")).Throws<ArgumentException>();
+    }
+}

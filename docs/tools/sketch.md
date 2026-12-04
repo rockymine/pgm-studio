@@ -822,6 +822,24 @@ so the drawn outline and the built one stay identical only as long as both sides
 Changing one without the other does not fail loudly; it produces a world whose edges disagree with the picture
 by a fraction of a block, which is why the constants carry cross-referencing comments on both sides.
 
+**The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
+the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
+shapes make it, where a shape stating a `height_mode` has laid only its outline, one course thick at its `floor`.
+Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order, each
+settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
+among them. Then one stage per modifier that ran, `modifier <id>`. A name is the shape's or the modifier's own
+`id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
+on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
+
+**The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
+the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
+through that modifier, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
+settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
+`height_mode`, `anchor_heights` and `skirt`. The cut layout is an ordinary document, so every read of it is the
+read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
+`GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
+posted ground read is the same cut counted in modifiers.
+
 The modifiers run inside that build (`SketchTerraform.Run`), so the contour overlay and every read of the
 columns answer the same ground (*Terraform*). A layer's underside lowers its floors after the modifiers and the
 seats have settled the tops (`SketchRasterizer.Hang`). A solid states its own runs (`SketchSolids`, over

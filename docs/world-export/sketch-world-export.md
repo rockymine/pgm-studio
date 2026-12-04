@@ -55,8 +55,10 @@ second source, a ground made in steps and handed over as one box of blocks per s
 column last, and which stamp; `WorldProvenance.HeldAt` answers every identified claim the column held, in
 order, which the record's file does not keep), `WorldProvenance.Steps` lists every step in build order, each with, per column,
 the lowest and the highest course it wrote. A sketch's ground arrives with its own history
-(`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any modifier, then `modifier <id>` for each
-modifier that ran, with the courses its own run raised or cut. Then come `ground`, the laid result, and the
+(`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
+modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
+its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
+or cut (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
 stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`,
 `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
@@ -83,11 +85,13 @@ entries what the painter decided under it, and a route only the courses that are
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage of `BuildOn` (or
 `ground`), and the build answers the world as it stood when that stage finished; the record ends there too. The
 build is deterministic, so the same map built to two stages differs only by what the stages between them wrote.
-A stop inside the ground — after the first N modifiers — is the layout's own `?step=N`.
+A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any stage of the history by its
+name, or after the first N modifiers as the layout reads' `?step=N`.
 
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
-builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; `shapes` and `modifier <id>` cut
-the stack with `SketchSteps.Through`), and stands the copies along x, sixteen blocks apart, each signed with its
+builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; a stage of the ground's history — `shapes`,
+`shape <id>`, `modifier <id>` — cuts the layout with `SketchSteps.Through`, and `StagedWorld.StagesOf` reads those
+names from the history), and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
 name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first

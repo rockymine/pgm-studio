@@ -10,8 +10,9 @@ namespace PgmStudio.Export;
 /// <summary>One map built at several of its stages, the copies standing side by side along x in one world, each
 /// labelled with its stage on a sign at its south edge — so the stages can be walked one after another and what
 /// each step changed is seen in place.
-/// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any modifier),
-/// <c>modifier &lt;id&gt;</c> (the ground after that modifier), <c>ground</c>, or a stage of
+/// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any standing shape
+/// or modifier), <c>shape &lt;id&gt;</c> (the ground once that standing shape settled), <c>modifier &lt;id&gt;</c>
+/// (the ground after that modifier), <c>ground</c>, or a stage of
 /// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>). Each copy is a build of its own, stopped at
 /// its stage, so it stands exactly as the full build stood at that point. A stepwise ground's stages are its
 /// steps, each the box as that step left it, then the same stages of <see cref="WorldBuilder.BuildOn"/>.</para></summary>
@@ -97,29 +98,19 @@ public static class StagedWorld
     public static IReadOnlyList<string> StagesOf(StepwiseGround steps) =>
         [.. steps.Steps.Select(step => step.Name), .. Stages];
 
-    /// <summary>The map built to one stage, with the places a paint rule may be held to.</summary>
-    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null)
-    {
-        if (stage == "shapes") return WorldBuilder.Build(SketchSteps.Through(layoutJson, 0), intent, "ground", placesJson);
-        if (stage.StartsWith("modifier ", StringComparison.Ordinal))
-        {
-            var id = stage["modifier ".Length..];
-            var running = (SketchLayout.Parse(layoutJson)?.Modifiers ?? []).Where(modifier => !modifier.Off).ToList();
-            var at = running.FindIndex(modifier => modifier.Id == id);
-            if (at < 0) throw new ArgumentException($"the map states no running modifier '{id}'", nameof(stage));
-            return WorldBuilder.Build(SketchSteps.Through(layoutJson, at + 1), intent, "ground", placesJson);
-        }
-        if (!Stages.Contains(stage)) throw new ArgumentException($"no stage is named '{stage}'", nameof(stage));
-        return WorldBuilder.Build(layoutJson, intent, stage, placesJson);
-    }
+    /// <summary>The map built to one stage, with the places a paint rule may be held to: a stage of
+    /// <see cref="Stages"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
+    /// is the ground of the layout stopped after it (<see cref="SketchSteps.Through(string, string)"/>). A name
+    /// that is neither throws.</summary>
+    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null) =>
+        Stages.Contains(stage)
+            ? WorldBuilder.Build(layoutJson, intent, stage, placesJson)
+            : WorldBuilder.Build(SketchSteps.Through(layoutJson, stage), intent, "ground", placesJson);
 
-    /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: <c>shapes</c>, a
-    /// <c>modifier &lt;id&gt;</c> for each modifier that is not switched off, then <see cref="Stages"/>.</summary>
+    /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: the stages of its
+    /// ground's history (<see cref="SketchRasterizer.GroundHistory"/>), then <see cref="Stages"/>.</summary>
     public static IReadOnlyList<string> StagesOf(string layoutJson) =>
-        ["shapes",
-         .. (SketchLayout.Parse(layoutJson)?.Modifiers ?? []).Where(modifier => !modifier.Off)
-                                                              .Select(modifier => $"modifier {modifier.Id}"),
-         .. Stages];
+        [.. SketchRasterizer.GroundHistory(layoutJson).Select(made => made.Stage), .. Stages];
 
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after, in build order, with the laid
     /// ground first.</summary>

@@ -32,12 +32,12 @@ internal static class SketchTerraform
     /// modifier makes no water and moves nothing but a room stating a height. Given <paramref name="changed"/>, it is filled
     /// with one count per modifier in list order: the columns whose rounded top that modifier's own run changed,
     /// zero for one switched off or unknown. Given <paramref name="moves"/>, it is filled with one entry per
-    /// modifier that ran, in list order: its id and, per column whose rounded top its own run changed, the courses
+    /// modifier that ran, in list order: its place in the list, its id and, per column whose rounded top its own run changed, the courses
     /// between the top it found and the top it left (the lower of the two to one under the higher).</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
                                                       List<int>? changed = null,
-                                                      List<(string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves = null)
+                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves = null)
     {
         var wet = RunStack(state, segments, axes, centreX, centreZ, changed, moves);
         StandRooms(state, segments);
@@ -73,7 +73,7 @@ internal static class SketchTerraform
     private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
                                                                   IReadOnlyList<string> axes, double centreX, double centreZ,
                                                                   List<int>? changed,
-                                                                  List<(string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves)
+                                                                  List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves)
     {
         var wet = new Dictionary<(int X, int Z), WetColumn>();
         moves?.Clear();
@@ -106,7 +106,7 @@ internal static class SketchTerraform
             Apply(step.Spec, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
             if (previous is null) continue;
             if (changed is not null) changed[step.At] = Moved(previous, heights);
-            moves?.Add((step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving)));
+            moves?.Add((step.At, step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving)));
             Array.Copy(heights, previous, heights.Length);
         }
 

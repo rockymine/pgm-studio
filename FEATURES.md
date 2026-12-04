@@ -6259,6 +6259,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `level.dat`, the region files and their `provenance.json` and `dressing-report.json` sidecars; the export
   endpoint zips the folder it writes, and a board script keeps it. `docs/world-export/sketch-world-export.md`.
   (`WE182`)
+- **Each standing shape is a stage of the one build record (`WE224`)** — `SketchRasterizer.GroundHistory` holds,
+  after `shapes` (the drawn layers before any standing shape settles) and before the modifiers, one stage per shape
+  stating a `height_mode`, `shape <id>`, in the order they settle, with the courses its settling raised or cut on
+  the drawn half and on every image. `StagedWorld.StagesOf` reads its names from that history, and
+  `SketchSteps.Through(layout, stage)` cuts the layout to stop the ground after any of them, so
+  `GET /api/map/{slug}/stages` builds a map to any standing shape. `docs/tools/sketch.md`. (`WE224`)
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

@@ -31,6 +31,44 @@ public sealed class StagedWorldTests
         return -1;
     }
 
+    // The plate with a mesa standing on it, a modifier stating an id and one stating none.
+    private const string Stood =
+        """
+        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10},
+          {"id":"mesa","type":"rectangle","operation":"add","height_mode":"level","min_x":20,"min_z":20,"max_x":30,"max_z":30,"base_height":18}],
+         "groups":[]} }],
+         "modifiers": [
+           { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
+             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
+           { "op": "level", "top": 14, "inner": 1, "outer": 1,
+             "mask": { "areas": [ { "kind": "polygon", "points": [[-30, -30], [-20, -30], [-20, -20], [-30, -20]] } ], "mirror": false } } ]}
+        """;
+
+    [Test]
+    public async Task The_stages_of_a_map_are_its_ground_history_then_the_build()
+    {
+        var history = Pgm.Sketch.SketchRasterizer.GroundHistory(Stood).Select(made => made.Stage).ToList();
+        var stages = StagedWorld.StagesOf(Stood);
+
+        await Assert.That(history.Count).IsEqualTo(4);
+        await Assert.That(history[1]).IsEqualTo("shape mesa");
+        await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.Stages).ToList());
+    }
+
+    [Test]
+    public async Task A_map_is_built_to_every_stage_its_history_names()
+    {
+        var tops = Pgm.Sketch.SketchRasterizer.GroundHistory(Stood)
+            .Select(made => StagedWorld.BuildAt(Stood, Intent(), made.Stage).World)
+            .Select(world => (Mesa: Top(world, 25, 25), Hill: Top(world, 0, 0), Flat: Top(world, -25, -25))).ToList();
+
+        await Assert.That(tops[0]).IsEqualTo((9, 9, 9));
+        await Assert.That(tops[1]).IsEqualTo((17, 9, 9));
+        await Assert.That(tops[2]).IsEqualTo((17, 29, 9));
+        await Assert.That(tops[3]).IsEqualTo((17, 29, 13));
+    }
+
     [Test]
     public async Task Each_stage_stands_beside_the_last_as_the_build_stood_then()
     {

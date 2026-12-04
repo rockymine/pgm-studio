@@ -49,12 +49,10 @@ mesh is a polygon with `points`. No shape type is new. The entries are in build 
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
-- [ ] **WE224 — Each standing shape is a stage of the one build record.** `SketchRasterizer.GroundHistory` gains
-  an entry per shape laid in `Erect`, in document order, after `shapes` and before the modifiers; a polygon
-  with `points` is laid last whatever its place in the document. `StagedWorld.StagesOf` reads its names from
-  that history and a sketch build stops after any of them, where today it re-derives them and cuts the
-  document (`SketchSteps.Through`). A shape with `frames` or `points` is computed on the drawn half and its
-  columns copied through `Symmetry.ApplyCell`. `docs/tools/sketch.md`.
+- [~] **WE224 — A shape with frames or points is a stage laid on the drawn half.** A shape with `frames`
+  (`WE200`) or `points` (`WE201`) is computed on the drawn half and its columns copied through
+  `Symmetry.ApplyCell`, and a polygon with `points` is laid last whatever its place in the document. Each is a
+  stage of `SketchRasterizer.GroundHistory` named as a standing shape is, `shape <id>`. `docs/tools/sketch.md`.
 - [ ] **TS242 — A place is taken over as a shape.** `POST /api/map/{slug}/places/{id}/shape` writes an approved
   place into the layout with its own geometry: a line as a polyline, a ring as a polygon, each point's height as
   its `anchor_heights`, the place's kind choosing only the operation (`enclose` for an enclosure). The result is
