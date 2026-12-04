@@ -58,12 +58,6 @@ goes with `WE211`.
   and at most one shelf between, so a section across has three points at most, with stations 3 to 5 apart as a
   road's side has. A pit is a `Hollow` modifier over the mesh and no cliff. **Waits on the author's look at one
   built cliff**: pgmvox's rows of equal ledges read as regular and are not the form. `docs/tools/sketch.md`.
-- [ ] **WE200 — A road's sides are lofted.** A polyline states that its sides are lofted, and the build
-  derives those frames from the road's edge as pgmvox's first pass does: stations 3 to 5 apart, clicks never
-  crossing nor crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a
-  dramatic side, the last three blocks before a flat graded to its rim. The canvas has no control for `frames`:
-  it draws the shape's outline and writes the field back as it was read. Accepted against `feat-roads.json`
-  steps 3 and 4. `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a polygon with points, filling what nothing laid.** A polygon gains `points`,
   unordered, each with a height. The build adds derived ones (one per 3 by 3 on the rim of laid ground, the
   board's edge) and a stated point overrides a derived one near it. The surface is `Delaunay.Triangulate`

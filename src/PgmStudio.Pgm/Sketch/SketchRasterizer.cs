@@ -792,7 +792,8 @@ public static class SketchRasterizer
         // Erected shapes go on after the ordinary ground, which is the whole of what makes them erected: a shape
         // that declares how its top is decided is one meant to stand OUT of the ground rather than be part of
         // it, and it can only stand out of ground that already exists.
-        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0, axes, cx, cz);
+        var sides = new Dictionary<int, List<SideColumn>>();
+        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0, axes, cx, cz, sides);
 
         if (metas.Count == 0)
         {
@@ -820,6 +821,7 @@ public static class SketchRasterizer
         {
             var orderOf = new Dictionary<string, int>();
             for (var order = shapes.Count - 1; order >= 0; order--) orderOf[shapes[order].Id] = order;
+            var sideImages = new List<(int Order, int Half, string Axis)>();
             foreach (var meta in metas.Where(m => m.Mirrors))
             {
                 var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
@@ -830,9 +832,24 @@ public static class SketchRasterizer
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
                     Erect(copy, mirrored, mirroredClaims, settled, half: halves.Count, axes, cx, cz);
+                    sideImages.AddRange(groupShapes.Where(sides.ContainsKey).Select(order => (order, halves.Count, axis)));
                     halves.Add(new LayerHalf(copy, mirroredClaims));
                 }
             }
+
+            // A lofted side is derived once, on the drawn half, and an image holds its columns copied: each
+            // raises the ground standing at the cell it lands on, whichever half holds that ground.
+            foreach (var (order, half, axis) in sideImages.OrderBy(image => image.Order))
+                foreach (var raised in sides[order])
+                {
+                    var cell = Symmetry.ApplyCell(raised.Cell.X, raised.Cell.Z, axis, cx, cz);
+                    var image = halves[half];
+                    if (image.Claimed!.Contains(cell) || !halves.Any(other => other.Cells.ContainsKey(cell))) continue;
+                    if (!image.Cells.TryGetValue(cell, out var column)) image.Cells[cell] = column = Met(halves, cell);
+                    if (raised.Top <= column.Top) continue;
+                    settled.Add(new Settling(order, half, cell, column.Top, raised.Top, Claims: false));
+                    image.Cells[cell] = (raised.Top, column.Floor);
+                }
         }
 
         var cells = new Dictionary<(int, int), (int Top, int Floor)>();
@@ -944,7 +961,7 @@ public static class SketchRasterizer
     /// an author drew rather than terrain nobody asked for.</summary>
     internal static bool IsErected(SketchShape shape)
         => shape.Role is null && shape.Operation != "subtract" && !SketchSolids.Is(shape)
-           && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape));
+           && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape));
 
     /// <summary>The word a standing shape's top is measured by: the one it states, and <c>level</c> for a
     /// shape that stands by its <c>frames</c> alone.</summary>
@@ -968,7 +985,8 @@ public static class SketchRasterizer
     /// </summary>
     private static void Erect(Dictionary<(int, int), (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
                               HashSet<(int, int)> claimed, List<Settling> settled, int half,
-                              IReadOnlyList<string> axes, double cx, double cz)
+                              IReadOnlyList<string> axes, double cx, double cz,
+                              Dictionary<int, List<SideColumn>>? sides = null)
     {
         foreach (var (shape, order) in shapes)
         {
@@ -977,7 +995,7 @@ public static class SketchRasterizer
 
             var covered = RasterShape(shape).Select(cell => (cell.X, cell.Z))
                                             .Where(cells.ContainsKey).ToList();
-            if (covered.Count == 0) continue;
+            if (covered.Count == 0 && !(sides is not null && SideLoft.Is(shape))) continue;
 
             // The shape's OWN surface, whatever it is — a flat plate, a plane tilted through two vertices, or
             // a triangulation of per-vertex anchors. The word says what that surface is measured FROM; it does
@@ -991,7 +1009,7 @@ public static class SketchRasterizer
             // at the cell itself for drape, which lays a wall over the hillside.
             var under = covered.ToDictionary(cell => cell, cell => cells[cell].Top);
             var ground = under.Values.OrderBy(height => height).ToList();
-            var median = mode == HeightModes.Level ? floor : ground[ground.Count / 2];
+            var median = mode == HeightModes.Level || ground.Count == 0 ? floor : ground[ground.Count / 2];
             int Datum((int X, int Z) cell) => mode == HeightModes.Drape ? under[cell] : median;
             var rise = mode == HeightModes.Sink ? -1 : 1;
 
@@ -1027,7 +1045,66 @@ public static class SketchRasterizer
                 // stated top — a group's own reflection, most of all — must not win it back.
                 settled.Add(new Settling(order, half, cell, column.Top, cells[cell].Top, claimed.Add(cell)));
             }
+
+            if (sides is not null && SideLoft.Is(shape))
+            {
+                sides[order] = LoftSides(shape, cells, claimed, [.. covered]);
+                foreach (var raised in sides[order])
+                {
+                    settled.Add(new Settling(order, half, raised.Cell, cells[raised.Cell].Top, raised.Top, Claims: false));
+                    cells[raised.Cell] = (raised.Top, raised.Floor);
+                }
+            }
         }
+    }
+
+    /// <summary>One column a polyline's lofted side raised: the top it stands at and the floor of the column it
+    /// raised.</summary>
+    private readonly record struct SideColumn((int X, int Z) Cell, int Top, int Floor);
+
+    /// <summary>The columns a polyline's lofted sides raise over the ground as it stands once the line's own
+    /// band has settled. The lofts raise only columns that hold ground, never one an earlier standing shape
+    /// claimed nor the band's own, and never lower one. Within <see cref="SideLoft.SeatReach"/> of claimed
+    /// ground a raised column is graded toward that ground's rim.</summary>
+    private static List<SideColumn> LoftSides(SketchShape shape, Dictionary<(int, int), (int Top, int Floor)> cells,
+                                              HashSet<(int, int)> claimed, HashSet<(int X, int Z)> band)
+    {
+        var centerline = Centerline.Of([.. shape.Vertices!.Select(vertex => new[] { vertex[0], vertex[1] })]);
+        var rng = new Rng(shape.StrokeSeed ?? 0);
+        int? Top(int x, int z) => cells.TryGetValue((x, z), out var column) ? column.Top - 1 : null;
+
+        var lofted = new Dictionary<(int X, int Z), int>();
+        foreach (var (side, left) in new[] { (shape.Sides!.Left, true), (shape.Sides.Right, false) })
+        {
+            if (side is null) continue;
+            var frames = SideLoft.Frames(centerline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
+                                         (x, z) => claimed.Contains((x, z)), (x, z) => band.Contains((x, z)));
+            foreach (var (cell, course) in SideLoft.Columns(frames))
+                if (!lofted.TryGetValue(cell, out var held) || course > held) lofted[cell] = course;
+        }
+
+        var raised = new List<SideColumn>();
+        foreach (var (cell, course) in lofted.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z))
+        {
+            if (claimed.Contains(cell) || !cells.TryGetValue(cell, out var column)) continue;
+            var top = course + 1;
+            ((int X, int Z) Cell, double Distance)? rim = null;
+            for (var dx = -SideLoft.SeatReach; dx <= SideLoft.SeatReach; dx++)
+                for (var dz = -SideLoft.SeatReach; dz <= SideLoft.SeatReach; dz++)
+                {
+                    var near = (cell.X + dx, cell.Z + dz);
+                    var distance = Math.Sqrt(dx * dx + dz * dz);
+                    if (distance > SideLoft.SeatReach || band.Contains(near) || !claimed.Contains(near)) continue;
+                    if (rim is null || distance < rim.Value.Distance) rim = (near, distance);
+                }
+            if (rim is { } seat)
+            {
+                var weight = (seat.Distance - 0.5) / SideLoft.SeatReach;
+                top = (int)Math.Round(cells[seat.Cell].Top * (1 - weight) + top * weight, MidpointRounding.AwayFromZero);
+            }
+            if (top > column.Top) raised.Add(new SideColumn(cell, top, column.Floor));
+        }
+        return raised;
     }
 
     /// <summary>How deep inside a shape each of its cells sits, and the ground height just outside the outline

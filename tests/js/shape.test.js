@@ -273,6 +273,17 @@ test("snapShape carries height fields untouched", () => {
   assert.equal(s.floor, 5);
 });
 
+test("an edit keeps the frames and the sides a shape was read with", () => {
+  const frames = [[[1, 1, 4], [3, 1, 4], [3, 3, 4]]];
+  const sides = { left: { setback: [3, 5], rise: [1, 3] } };
+  const lofted = { type: "polygon", vertices: [[0, 0], [4, 0], [4, 4]], anchor_heights: [1, 2, 3], frames };
+  const sided = { type: "polyline", vertices: [[0, 0], [8, 0]], radius: 2, sides };
+  for (const edit of [s => translateShape(s, 1, 0), s => snapShape(s), s => scaleShape(s, 1, 1, [0, 0]), s => rotateShape(s, 0, [0, 0])]) {
+    assert.deepEqual(edit(lofted).frames, frames);
+    assert.deepEqual(edit(sided).sides, sides);
+  }
+});
+
 // ── path (an open centerline + a half-width; the band is derived) ──────────────
 const road = { type: "polyline", vertices: [[10, 40], [40, 40], [70, 40]], radius: 3 };
 

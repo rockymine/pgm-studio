@@ -422,6 +422,48 @@ pgmvox's flats step raises on its drawn part but one stands at the same course i
 (-11, 6), lies outside the band of radius 10. The band holds 80 further columns on that part the loft does not
 reach, which stand at the nearest lofted column's height.
 
+**A polyline states which of its sides are lofted, and the build derives the frames.** `sides` holds a `left`
+and a `right`, named as the line is drawn from its first point to its last, each with a `setback` and a `rise`
+as `[least, most]`: how far out from the line's edge the ground reaches, in blocks, and how far it stands over
+the line there, in courses. `SideLoft.Frames` walks the edge and lays a frame of two points square to it at
+stations 3 to 5 blocks apart, one point on the edge at the line's own height and one a drawn setback out and a
+drawn rise up, the draws read from the row `stroke_seed` names. The frames are lofted in runs of seven, each
+run starting on the last frame of the one before.
+
+**Neighbouring frames neither crowd nor cross, and their far points climb gently.** A frame whose far point
+lies within 3 blocks of the one before it, or whose edge point within 2.5, is left out, as is one whose far
+point falls behind the last along the line. A far point stands at most 0.8 of a course higher or lower than
+its neighbour for each block between them, and 1.6 on a side stating `dramatic`. Inside a bend the far point is
+pulled in half a block at a time until the frame clears the one before it, and a frame shorter than 3 blocks is
+not laid.
+
+**A side meets ground that was laid before it at that ground's rim.** A frame that reaches a column an earlier
+standing shape claimed, within 8 blocks past its setback, ends there at that column's height, and one such
+frame alone is left out: laid ground is joined by a run of frames or by none. A frame that reaches the end of
+the land within 4 blocks past its setback is aimed 4 blocks beyond it. The lofts raise only columns that hold
+ground, never one a standing shape claimed nor the line's own band, and never lower one. A raised column
+within 3 blocks of claimed ground is graded toward that ground's rim, by its distance. A flat a road's side is
+to meet is therefore stated before the road.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "lane", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+ "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
+ "stroke_seed": 11,
+ "sides": {"left": {"setback": [4, 6], "rise": [2, 4]},
+           "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
+```
+
+The raised columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
+drawn half through `Symmetry.ApplyCell`. A polyline stating `sides` stands as one stating `height_mode: level`
+does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
+on any other kind, or a `setback` or `rise` that is not `[least, most]`, is `SK22`.
+
+pgmvox's `feat-roads` roads stated so on a bare floor, the sides' ranges taken from the board's band, raise 958
+columns on the drawn part to a mean top course of 13.9, between 9 and 19. pgmvox's first pass raises 654 there,
+with the board's flats standing, to a mean of 13.7, between 9 and 20. On the 504 columns both raise, 157 stand
+at the same course and the mean difference is 1.0. The two draw from different rows, so no column is expected
+to match.
+
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
 thickness is `Math.Round` of what it reads, ties away from zero — so a quad rising one course a cell builds a
 stair of single courses, and a shallower one climbs a course at a time too. `anchor_heights [8, 20]` over
@@ -932,8 +974,8 @@ by a fraction of a block, which is why the constants carry cross-referencing com
 
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
-shapes make it, where a shape stating a `height_mode` or `frames` has laid only its outline, one course thick at
-its `floor`.
+shapes make it, where a shape stating a `height_mode`, `frames` or `sides` has laid only its outline, one course
+thick at its `floor`.
 Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`. A name is the shape's or the modifier's own
@@ -944,7 +986,7 @@ on, so a stage is never named twice. A standing shape a subtract removed whole i
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
-`height_mode`, `anchor_heights`, `frames` and `skirt`. The cut layout is an ordinary document, so every read of it is the
+`height_mode`, `anchor_heights`, `frames`, `sides` and `skirt`. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
@@ -3313,6 +3355,13 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 **An enclosure place is not taken over as a shape.** `POST /map/{slug}/places/{id}/shape` refuses a `room`, a
 `hall`, a `lane` and a `stair`: they are taken over with the operation `enclose`, which the layout does not have
 (`WE205`).
+
+**`frames` and `sides` are stated over the API.** The canvas draws a lofted shape's outline and has no control
+for either field; an edit of the shape in the browser writes both back as they were read, so points moved on
+the canvas leave the frames where they were stated.
+
+**A lofted side leaves the inside of a tight bend unraised.** Where frames are left out so that none crosses its
+neighbour, the columns between the runs keep the ground they had.
 
 **A mask is a traced outline.** The canvas draws a mask by tracing it and edits it by its points; an ellipse area
 is written in the document and has no drawing tool, nor has a rectangle.

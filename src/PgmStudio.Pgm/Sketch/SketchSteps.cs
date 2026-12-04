@@ -45,8 +45,8 @@ public static class SketchSteps
     }
 
     /// <summary>What a standing shape states about how it settles: the word, the heights its top is read from
-    /// the frames it is lofted through and the skirt it eases in over.</summary>
-    private static readonly string[] SettlingWords = ["height_mode", "anchor_heights", "frames", "skirt"];
+    /// the frames it is lofted through, the sides it lofts and the skirt it eases in over.</summary>
+    private static readonly string[] SettlingWords = ["height_mode", "anchor_heights", "frames", "sides", "skirt"];
 
     /// <summary>The layout keeping its first <paramref name="steps"/> modifiers that are not switched off, and
     /// every modifier standing before the last of them. Zero keeps none: the ground the shapes alone build. A

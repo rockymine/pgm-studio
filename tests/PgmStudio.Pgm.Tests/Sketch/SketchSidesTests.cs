@@ -1,0 +1,136 @@
+using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
+using PgmStudio.Pgm.Sketch;
+
+namespace PgmStudio.Pgm.Tests.Sketch;
+
+/// <summary>A polyline stating <c>sides</c> has ground lofted out from its edge: raised only, never over its own
+/// band nor over ground an earlier standing shape laid, graded to that ground's rim, and the same on every
+/// image.</summary>
+public sealed class SketchSidesTests
+{
+    private const int Plate = 5;
+    private const int Pad = 6;
+
+    // The drawn half of a half-turn board: a plate, a low pad standing level beside where the road runs, and a road
+    // climbing from course 8 to course 11 that states both its sides.
+    private static string Board(bool grouped, bool sides = true) => $$"""
+    {
+      "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "plate", "type": "rectangle", "operation": "add",
+            "min_x": 4, "min_z": -30, "max_x": 64, "max_z": 30, "base_height": {{Plate}}, "floor": 0 },
+          { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
+            "min_x": 26, "min_z": -14, "max_x": 30, "max_z": -10, "base_height": {{Pad}}, "floor": 0 },
+          { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+            "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]],
+            "anchor_heights": [9, 10, 11, 12, 12], "stroke_seed": 11
+            {{(sides ? """, "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } }""" : "")}} }
+        ],
+        "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["plate", "pad", "road"] }""" : "")}} ]
+      } }]
+    }
+    """;
+
+    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    {
+        var tops = new Dictionary<(int X, int Z), int>();
+        foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
+            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
+        return tops;
+    }
+
+    private static bool OnPad((int X, int Z) cell) => cell is { X: >= 26 and < 30, Z: >= -14 and < -10 };
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task The_sides_raise_ground_beside_the_road_and_leave_the_road_and_laid_ground_alone(bool grouped)
+    {
+        var (with, without) = (Tops(Board(grouped)), Tops(Board(grouped, sides: false)));
+
+        await Assert.That(with.Keys.ToHashSet().SetEquals(without.Keys)).IsTrue();
+        var raised = with.Where(column => column.Value != without[column.Key]).ToList();
+        await Assert.That(raised.Count).IsGreaterThan(200);
+        await Assert.That(raised.All(column => column.Value > without[column.Key])).IsTrue();
+        // The plate is the only ground a side may raise: the road's band and the pad stand over it.
+        await Assert.That(raised.All(column => without[column.Key] == Plate)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task An_image_holds_the_columns_the_drawn_half_raised(bool grouped)
+    {
+        var tops = Tops(Board(grouped));
+
+        foreach (var (cell, top) in tops)
+            await Assert.That(tops[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
+    }
+
+    [Test]
+    public async Task Raised_ground_beside_laid_ground_is_graded_to_its_rim()
+    {
+        var tops = Tops(Board(grouped: true));
+        var plain = Tops(Board(grouped: true, sides: false));
+
+        var beside = tops.Keys.Where(cell => cell.X > 0 && !OnPad(cell) && tops[cell] != plain[cell]
+            && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => OnPad((cell.X + step.Item1, cell.Z + step.Item2)))).ToList();
+
+        Console.WriteLine(string.Join(" ", beside.Select(cell => $"{cell}:{tops[cell]}")));
+        await Assert.That(beside.Count).IsGreaterThan(0);
+        await Assert.That(beside.All(cell => Math.Abs(tops[cell] - Pad) <= 1)).IsTrue();
+    }
+
+    [Test]
+    public async Task The_raised_columns_are_the_roads_own_stage()
+    {
+        var board = Board(grouped: true);
+        var history = SketchRasterizer.GroundHistory(board);
+        var road = history.Single(made => made.Stage == "shape road").Courses;
+        var plain = Tops(Board(grouped: true, sides: false));
+        var raised = Tops(board).Where(column => column.Value != plain[column.Key]).Select(column => column.Key).ToList();
+
+        await Assert.That(raised.All(road.ContainsKey)).IsTrue();
+        // Stopped before the road settles, the ground holds none of them.
+        var before = Tops(SketchSteps.Through(board, "shape pad"));
+        await Assert.That(raised.All(cell => before[cell] == Plate)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Neighbouring_frames_neither_crowd_nor_cross_nor_climb_past_the_sides_limit(bool dramatic)
+    {
+        var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
+        var side = new SketchSide { Setback = [4, 9], Rise = [-6, 14], Dramatic = dramatic };
+        var limit = dramatic ? SideLoft.DramaticClimb : SideLoft.Climb;
+
+        var frames = SideLoft.Frames(line, 1.5, left: true, side, new Rng(3), (_, _) => 10, (_, _) => false, (_, _) => false);
+
+        await Assert.That(frames.Count).IsGreaterThan(8);
+        for (var at = 1; at < frames.Count; at++)
+        {
+            var (before, frame) = (frames[at - 1], frames[at]);
+            double Apart(Vec3 one, Vec3 other) => Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z));
+            await Assert.That(Apart(frame.Edge, before.Edge)).IsGreaterThanOrEqualTo(SideLoft.EdgeApart);
+            await Assert.That(Apart(frame.Far, before.Far)).IsGreaterThanOrEqualTo(SideLoft.FarApart / 2);
+            await Assert.That(Math.Abs(frame.Far.Y - before.Far.Y)).IsLessThanOrEqualTo(limit * Apart(frame.Far, before.Far) + 1e-9);
+        }
+    }
+
+    [Test]
+    public async Task Sides_the_build_cannot_read_are_named()
+    {
+        var layout = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
+            + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":["
+            + """{"id":"s1","type":"rectangle","min_x":0,"max_x":9,"min_z":0,"max_z":9,"sides":{"left":{"setback":[2,4],"rise":[1,2]}}}"""
+            + "],\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}]}";
+
+        var findings = SketchLayoutCheck.Check(layout);
+
+        await Assert.That(findings.Any(finding => finding.Rule == SketchRules.PerVertexHeightUnread
+                                                  && finding.Message.Contains("`sides`", StringComparison.Ordinal))).IsTrue();
+    }
+}

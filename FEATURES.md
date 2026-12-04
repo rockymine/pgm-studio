@@ -6285,6 +6285,15 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   polygon standing `level` and a tilted one states `anchor_heights`. pgmvox's `map-ctw-r5` middle stated so:
   161 of the 162 columns its flats step raises stand at the same course, the other outside the band.
   `docs/tools/sketch.md`. (`WE199`)
+- **A road's sides are lofted (`WE200`)** — a polyline states `sides`, a `left` and a `right` each with a
+  `setback` and a `rise` as ranges, and the build derives two-point frames from the line's edge
+  (`SideLoft.Frames`): stations 3 to 5 apart, far points 3 and edge points 2.5 apart at least, none crossing, a
+  climb of 0.8 a block between neighbours and 1.6 on a `dramatic` side, lofted in runs of seven. A frame ends on
+  the rim of ground an earlier standing shape claimed; the lofts raise only unclaimed ground, and a raised
+  column within 3 blocks of claimed ground is graded to its rim. The columns are part of the stage
+  `shape <id>` and are copied to every image through `Symmetry.ApplyCell`. The canvas keeps `frames` and `sides`
+  as read. pgmvox's `feat-roads` roads stated so raise 958 columns to a mean course of 13.9 where its first
+  pass raises 654 to 13.7. `docs/tools/sketch.md`. (`WE200`)
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

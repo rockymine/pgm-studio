@@ -331,6 +331,36 @@ public sealed class SketchControl
     [JsonPropertyName("out")] public double[]? Out { get; set; }
 }
 
+/// <summary>Which sides of a polyline are lofted, named as the line is drawn from its first point to its
+/// last.</summary>
+public sealed class SketchSides
+{
+    /// <summary>The side on the left of the line. Absent, that side is not lofted.</summary>
+    [JsonPropertyName("left"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SketchSide? Left { get; set; }
+
+    /// <summary>The side on the right of the line. Absent, that side is not lofted.</summary>
+    [JsonPropertyName("right"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SketchSide? Right { get; set; }
+}
+
+/// <summary>One lofted side of a polyline: how far out from the line's edge its ground reaches and how far it
+/// rises over the line, each a range the build draws from at every station.</summary>
+public sealed class SketchSide
+{
+    /// <summary>How far out from the line's edge the far points lie, as <c>[least, most]</c> blocks.</summary>
+    [JsonPropertyName("setback")] public double[]? Setback { get; set; }
+
+    /// <summary>How far the far points stand over the line, as <c>[least, most]</c> courses; negative
+    /// falls.</summary>
+    [JsonPropertyName("rise")] public double[]? Rise { get; set; }
+
+    /// <summary>Whether neighbouring far points may differ by 1.6 a block of the distance between them, where
+    /// an ordinary side holds them to 0.8.</summary>
+    [JsonPropertyName("dramatic"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dramatic { get; set; }
+}
+
 /// <summary>One shape: a rectangle / circle / polygon (or lasso) with its set-algebra role.</summary>
 public sealed class SketchShape
 {
@@ -447,6 +477,13 @@ public sealed class SketchShape
     /// outline, and has the loft's surface for its top.</summary>
     [JsonPropertyName("frames"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[][][]? Frames { get; set; }
+
+    /// <summary>The sides of a polyline the build lofts ground out from. The frames are derived, from the line's
+    /// edge at the line's own height, and the columns they raise are part of the shape's stage. A polyline
+    /// stating any stands as one stating <c>height_mode: level</c> does unless it states another word; its
+    /// <see cref="StrokeSeed"/> is the row the derivation draws from.</summary>
+    [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SketchSides? Sides { get; set; }
 
     /// <summary>On a symmetry image whose outline no longer carries the heights its source states point by
     /// point, the source's thickness read at the point each of the image's own was copied from. Never
