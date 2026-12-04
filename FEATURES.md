@@ -6291,6 +6291,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   held line's lofted sides raised or cut are held with the line. A pit is a `crater` over the mesh and standing
   water a `lake`. Ground that is not a mesh's keeps its hard edge at held ground, so a document without `points`
   or `sides` builds as it did. `docs/tools/sketch.md`. (`WE202`)
+- **The first lofted map is a stored sketch map (`WE203`)** — pgmvox's `map-snow-r8` is a layout, its places
+  and its intent, stored over the HTTP API and built by `GET /api/map/{slug}/export`: a mesh polygon over the
+  land, level polylines with `sides` for the road and two cliffs, five flats, three crests and the road taken
+  over from places, the middle as a polyline with a frame, and eleven modifiers. Its ground against pgmvox's over
+  22,184 columns: 7,911 equal, 6,509 one course apart, 3,323 two apart, 4,441 further, the ten largest in
+  `docs/world-export/sketch-world-export.md`. The world is `maps/dtm/map-snow-r8` in `pgm-studio-mapgen`. (`WE203`)
 - **The `Ground` station is asked after every ground stage (`WE197`)** — `BuildGround.OfSketch` replays the
   ground's history (`GroundStage.Replayed`) and asks `Checks.Run(CheckStation.Ground, …)` once per stage; the
   findings ride on `BuildGround.Raised` into `BuiltWorld.Declined`. The family `GS`, all complaints: `GS1` a

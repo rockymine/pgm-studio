@@ -54,21 +54,17 @@ goes with `WE211`.
   meeting a flat at course 16 down to z 37 and standing alone south of it. What the look settles is in
   `SideLoft`: `ShelfChance` 0.5, `ShelfLeast` and `ShelfMost` 0.3 and 0.7, and whether one draw a station is
   uneven enough along the line. `docs/tools/sketch.md`.
-- [~] **WE201 — The mesh is accepted against `feat-roads.json` step 7.** The board's roads, flats, middle and
-  crests are stated as a layout with one mesh polygon over its land, the board's `edges` heights as stated points
-  4 blocks past the outline, and the columns compared once with pgmvox's step 7, each difference listed with its
-  coordinates. What the comparison settles is in `ShapeMesh`: `PointSpacing` 3, `OverrideReach` 4 and the easing's
-  0.6 over 1 to 5 blocks. `docs/tools/sketch.md`.
-- [~] **WE202 — The pit and the fade are accepted against `boards/map-snow-r8.json`.** The board's pits are
-  stated as `crater` modifiers over its mesh and its noise as a `noise` modifier, and the columns compared once
-  with pgmvox's world, each difference listed with its coordinates. What the comparison settles is in
-  `SketchTerraform`: `FadeFrom` 3 and `FadeTo` 10, and whether ground that is not a mesh's should fade too.
-  `docs/tools/sketch.md`.
-- [ ] **WE203 — The first lofted map is a stored sketch map.** pgmvox's `map-snow-r8` is stated as a layout,
-  its places and its intent, stored through the API and built by the export with no script. Its world is
-  compared once with the Python world, column by column, and each difference is listed with its coordinates.
-  The world goes to `pgm-studio-mapgen/maps/dtm/<name>/` with its `maps/INDEX.md` row and `BOARDS-BUILT.md`
-  entry. `docs/world-export/sketch-world-export.md`.
+- [~] **WE201 — A stated point past the outline does not hold the mesh's edge up.** `ShapeMesh` leaves a
+  derived point out within `OverrideReach` 4 of a stated one, so pgmvox's `edges`, stated 4 blocks past the
+  outline every 6, leave every derived point of the board's edge in at the floor course. Evidence, on
+  `map-snow-r8` so stated: top course 0 at (-46, 111) where the edge states 53. Stated on the outline's own
+  columns every 3 the top course at (-47, 113) is 52. To decide: whether an edge's derived point gives way to a stated
+  point past the outline, and by what reach. `feat-roads.json` step 7 is not yet compared. `docs/tools/sketch.md`.
+- [~] **WE202 — Whether ground that is not a mesh's fades too.** `SketchTerraform.FadeFrom` 3 and `FadeTo` 10
+  are pgmvox's own fade, and on `map-snow-r8` the six ridges stand within 2 courses of pgmvox's on 2,576 of
+  3,476 columns. A pit stated as a `crater` is a bowl where pgmvox lays rings of ledges: 474 of 770 columns
+  within 2 courses, the furthest 5. Open is the author's call on a modifier meeting held ground that no mesh
+  lies beside, which keeps its hard edge. `docs/tools/sketch.md`.
 
 ## Step 5, the underground section: a polygon that encloses
 **An underground section is a polygon with the operation `enclose`.** The author states the floor's outline,
@@ -124,7 +120,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.
 - [ ] **WE211 — One way in: the hand-over, the script route and the stepwise Python are gone.** Rocks go to
-  the layout's props as `WE191`'s boulders. Deleted once `WE203` and `WE226` hold: `StepwiseHandover`,
+  the layout's props as `WE191`'s boulders. Deleted once `WE226` holds: `StepwiseHandover`,
   `StepwiseGround` and `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace`, the stepwise overloads of
   `StagedWorld`; in `pgm-studio-mapgen`, `specs/map-hybrid-r5/build.cs`, each `finish.json`, the hand-over
   directories, `pgmvox/ground/stepwise/`, `arceon.py`, `sym.py`, their tests and `studies/dtm-plot/scripts/`.

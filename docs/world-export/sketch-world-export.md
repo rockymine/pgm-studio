@@ -118,6 +118,35 @@ and reach, then one row per layer, theme, band and rule the paint stage decided 
 one row per route with its ends, the length of its line and how many courses it still paves — so an agent sees
 which stage changed what without drawing a picture.
 
+**A lofted board is a stored sketch map, and the export builds it with nothing beside the layout.** pgmvox's
+`map-snow-r8`, 94 by 236 under a half turn, is stated as one mesh polygon over the land, level polylines for the
+road, two cliff feet and three crests, level polygons for five flats, a polyline with one frame for the middle and
+eleven modifiers, and stands in `pgm-studio-mapgen` as `maps/dtm/map-snow-r8` beside its
+`specs/map-snow-r8/build-spec.py`. Its build raises no `GS` finding. The mesh's stated points for the board's
+edges stand on the outline's own columns every 3 blocks: a point 4 blocks past the outline leaves the derived
+point of the edge in, and the land falls to its floor course there.
+
+**Its ground was measured once against pgmvox's, top course by top course.** Of 22,184 columns 7,911 are equal,
+6,509 one course apart, 3,323 two apart and 4,441 further, the studio 0.82 courses higher in the mean. The road
+and its sides, the hamlet, the monument's flat, the plateau and the shelf stand within 2 courses on every column
+but 2 of 2,132. The differences further than 2 lie where the two builds differ by rule: behind the spawn, where
+pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the studio's `lake` brings ground down
+to the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
+pgmvox lets fall along the line.
+
+| Column | Studio top course | pgmvox top course | Where |
+|---|---|---|---|
+| (12, 117) | 47 | 29 | the back edge, 12 blocks east of the spawn's flat |
+| (8, 108) | 38 | 28 | 5 blocks east of the spawn's flat |
+| (21, 113) | 44 | 34 | the foot of the back east peak |
+| (38, 23) | 18 | 8 | the east lake's shore mountain, its foot |
+| (-5, 117) | 47 | 38 | the back edge behind the spawn |
+| (-16, 117) | 49 | 41 | the back edge, 9 blocks west of the spawn's flat |
+| (-12, 14) | 14 | 7 | the west lake's shore, beside the road's side |
+| (29, 20) | 15 | 8 | the east lake's shore |
+| (45, 113) | 41 | 48 | the back east peak |
+| (-47, 43) | 43 | 37 | the west edge under the range behind the plateau |
+
 ---
 
 ## 1. Terrain

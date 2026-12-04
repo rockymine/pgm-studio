@@ -236,7 +236,7 @@ does is not ported again.
 
 | Item | Studio | What is ported, and from where | Task |
 |---|---|---|---|
-| The stepwise loft ground | the frame (`StepwiseGround.Run`, `GroundVolume`, the record) and the floor and road steps (`WE195`) | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE199` to `WE203` |
+| The stepwise loft ground | the frame (`StepwiseGround.Run`, `GroundVolume`, the record) and the floor and road steps (`WE195`) | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE201`, `WE202` |
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim (`decoration.md` §8b) | — |
@@ -262,7 +262,8 @@ and where `PgmStudio.Geom` has no equivalent one is written.
 
 **Three maps were made over a hand-over, on the author's call, and no more route is built on it.**
 `map-hybrid-r5`, `-r6` and `-r7` stand on branch `claude/hybrid-map` of `pgm-studio-mapgen` with their ground
-from pgmvox. The first map whose ground is all the studio's comes out of step 5 as a stored sketch map (`WE203`).
+from pgmvox. The first map whose ground is all the studio's is `map-snow-r8`, a stored sketch map built by the export
+(`docs/world-export/sketch-world-export.md`).
 
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
