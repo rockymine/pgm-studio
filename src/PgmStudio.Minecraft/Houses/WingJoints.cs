@@ -191,8 +191,8 @@ public static class WingJoints
         // A wing marches into a hall only where its ridge stands no taller, and ridge height follows the span
         // the slope crosses: for the wing that is its reach along the shared edge, for the hall its reach
         // across it. Equal is legal and meets exactly at the hall's own ridge.
-        var wingAcross = alongX ? wingWing.Width : wingWing.Depth;
-        var hallAcross = alongX ? hallWing.Depth : hallWing.Width;
+        var wingAcross = alongX ? wingWing.Width : wingWing.Length;
+        var hallAcross = alongX ? hallWing.Length : hallWing.Width;
         if (wingAcross > hallAcross) return new(indexA, indexB, JointFault.WingOvertops, hall, wing, alongX, lo, hi);
 
         // Which way the hall lies from the wing, along the wing's own ridge — the wing's ridge runs into the

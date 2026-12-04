@@ -10,11 +10,11 @@ public sealed class BuildRecordTextTests
     public async Task Every_step_is_a_row_with_its_columns_courses_and_reach_and_an_empty_one_says_so()
     {
         var provenance = new WorldProvenance();
-        provenance.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int Top)>
+        provenance.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
         {
             [(-2, 0)] = (0, 4), [(3, 5)] = (0, 9),
         });
-        provenance.AddStep("paint", new Dictionary<(int X, int Z), (int Floor, int Top)>());
+        provenance.AddStep("paint", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
 
         var lines = BuildRecordText.Of("board", provenance).Split('\n', StringSplitOptions.RemoveEmptyEntries);
 

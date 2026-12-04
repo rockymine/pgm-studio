@@ -18,7 +18,7 @@ namespace PgmStudio.Export;
 /// none.</para></summary>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers,
-    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>? History = null)
+    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null)
 {
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
     /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
@@ -64,18 +64,18 @@ public sealed record BuildGround(
             }
         }
 
-        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         StepBlocks? before = null;
         foreach (var step in steps.GroundSteps)
         {
-            var changed = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var changed = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var (x, z, column) in cells)
                 for (var y = bottom; y < top; y++)
                 {
                     var now = steps.BlockAt(step, column, y);
                     var was = before is null ? (0, 0) : steps.BlockAt(before, column, y);
                     if (now == was) continue;
-                    changed[(x, z)] = changed.TryGetValue((x, z), out var span) ? (Math.Min(span.Floor, y), Math.Max(span.Top, y)) : (y, y);
+                    changed[(x, z)] = changed.TryGetValue((x, z), out var span) ? (Math.Min(span.Floor, y), Math.Max(span.TopCourse, y)) : (y, y);
                 }
             history.Add((step.Name, changed));
             before = step;

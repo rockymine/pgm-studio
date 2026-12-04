@@ -58,7 +58,7 @@ public static class WorldColumnPayload
                     index[(run.BlockId, run.BlockData)] = slot = palette.Count;
                     palette.Add(BlockPalette.Hex(run.BlockId, run.BlockData));
                 }
-                cols.Add(run.YTop); cols.Add(run.YBottom); cols.Add(slot);
+                cols.Add(run.YTopCourse); cols.Add(run.YBottom); cols.Add(slot);
                 cols.Add(drawnOn is null ? -1 : layerOf[drawnOn]);
             }
 

@@ -204,7 +204,7 @@ public sealed class WorldColumnsTests
 
         var covered = new List<int>();
         foreach (var run in At(world, 9, 9))
-            for (var y = run.YBottom; y <= run.YTop; y++)
+            for (var y = run.YBottom; y <= run.YTopCourse; y++)
             {
                 covered.Add(y);
                 await Assert.That(world.GetBlock(9, y, 9)).IsEqualTo((run.BlockId, run.BlockData));
@@ -283,9 +283,9 @@ public sealed class WorldColumnsTests
 
         var (ground, props, water, _) = WorldColumns.ForWalk(world, new WorldProvenance(), terrain);
 
-        await Assert.That(ground.Any(run => run.X == 0 && run.YTop == 7)).IsTrue();
-        await Assert.That(ground.Any(run => run.X == 1 && run.YTop == 7)).IsFalse();
-        await Assert.That(props.Any(run => run.X == 1 && run.YFloor == 6 && run.YTop == 7)).IsTrue();
+        await Assert.That(ground.Any(run => run.X == 0 && run.YTopCourse == 7)).IsTrue();
+        await Assert.That(ground.Any(run => run.X == 1 && run.YTopCourse == 7)).IsFalse();
+        await Assert.That(props.Any(run => run.X == 1 && run.YFloor == 6 && run.YTopCourse == 7)).IsTrue();
         await Assert.That(water).IsEquivalentTo(new[] { (0, 0) }).Because("water is swum, and lava is not water");
     }
 
@@ -317,9 +317,9 @@ public sealed class WorldColumnsTests
         // Every solid block is in exactly one of the two, and the tree's are the props.
         await Assert.That(props.OrderBy(span => span.X).ThenBy(span => span.YFloor))
             .IsEquivalentTo(new[] { (0, 0, 11, 16), (0, 0, 17, 18), (1, 0, 16, 18) });
-        await Assert.That(ground.Where(span => span.X == 0).Select(span => (span.YFloor, span.YTop)))
+        await Assert.That(ground.Where(span => span.X == 0).Select(span => (span.YFloor, span.YTopCourse)))
             .IsEquivalentTo(new[] { (0, 0), (1, 10) });
-        await Assert.That(ground.Where(span => span.X == 2).Max(span => span.YTop)).IsEqualTo(14);
+        await Assert.That(ground.Where(span => span.X == 2).Max(span => span.YTopCourse)).IsEqualTo(14);
         await Assert.That(ground.Any(span => span.X == 1)).IsFalse();
     }
 
@@ -340,8 +340,8 @@ public sealed class WorldColumnsTests
         var (ground, props, _, lifts) = WorldColumns.ForWalk(world, new WorldProvenance(), terrain);
 
         for (var x = 0; x < 3; x++)
-            await Assert.That(ground.Where(run => run.X == x).Max(run => run.YTop)).IsEqualTo(5).Because($"column {x}");
-        await Assert.That(ground.Where(run => run.X == 3).Max(run => run.YTop)).IsEqualTo(6);
+            await Assert.That(ground.Where(run => run.X == x).Max(run => run.YTopCourse)).IsEqualTo(5).Because($"column {x}");
+        await Assert.That(ground.Where(run => run.X == 3).Max(run => run.YTopCourse)).IsEqualTo(6);
         await Assert.That(props).IsEmpty();
         await Assert.That(lifts).IsEquivalentTo(new[] { (0, 0, WalkLift.Climbed(6, 6)) }).Because("the ladder is climbed");
     }

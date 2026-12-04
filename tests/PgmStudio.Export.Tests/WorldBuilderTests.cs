@@ -109,7 +109,7 @@ public sealed class WorldBuilderTests
         var ground = built.Provenance.Steps.Single(step => step.Stage == "ground").Spans[(-10, 10)];
         var rooms = built.Provenance.Steps.Single(step => step.Stage == "structures").Spans[(-10, 10)];
         await Assert.That(ground).IsEqualTo((0, 0));
-        await Assert.That(rooms.Top).IsGreaterThan(ground.Top);
+        await Assert.That(rooms.TopCourse).IsGreaterThan(ground.TopCourse);
 
         // The observer platform, stated at y20, is the observer stage's and no earlier stage's.
         var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Spans[(0, 0)];
@@ -164,8 +164,8 @@ public sealed class WorldBuilderTests
         await Assert.That(stages.Take(3).ToList()).IsEquivalentTo(new[] { "shapes", "modifier hill", "ground" });
         var shapes = built.Provenance.Steps[0].Spans[(0, 0)];
         var raised = built.Provenance.Steps[1].Spans[(0, 0)];
-        await Assert.That(raised.Floor).IsEqualTo(shapes.Top + 1);
-        await Assert.That(raised.Top).IsGreaterThan(raised.Floor);
+        await Assert.That(raised.Floor).IsEqualTo(shapes.TopCourse + 1);
+        await Assert.That(raised.TopCourse).IsGreaterThan(raised.Floor);
         await Assert.That(built.Provenance.Steps[1].Spans.ContainsKey((30, 30))).IsFalse();
     }
 

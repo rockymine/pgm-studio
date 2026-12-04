@@ -439,8 +439,8 @@ public sealed class WalkTests
     /// three void cells, courses 7–10.</summary>
     private static WalkGround Gap(bool crown)
     {
-        var ground = new List<(int X, int Z, int YFloor, int YTop)>();
-        var props = new List<(int X, int Z, int YFloor, int YTop)>();
+        var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
+        var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         for (var z = 0; z < 3; z++)
             for (var x = 0; x < 9; x++)
                 if (x is < 3 or > 5) ground.Add((x, z, 0, 10));

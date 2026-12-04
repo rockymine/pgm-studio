@@ -326,7 +326,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
         // from the document: a second derivation is free to disagree with the one that placed the blocks.
         var tops = new Dictionary<(int X, int Z), int>();
         foreach (var column in PgmStudio.Minecraft.Anvil.WorldColumns.Of(built.World))
-            if (column.Runs.Count > 0) tops[(column.X, column.Z)] = column.Runs.Max(run => run.YTop);
+            if (column.Runs.Count > 0) tops[(column.X, column.Z)] = column.Runs.Max(run => run.YTopCourse);
 
         var props = built.Dressing.Placements.Select(claim =>
         {

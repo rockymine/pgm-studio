@@ -16,8 +16,8 @@ public sealed class WorldWalkTests
         // Ground x 0–2 whose top course is 10, then a crown level with it over x 3–5, then ground again x 6–8.
         // Outside every build zone the crown's cells hold nothing and the two fields do not join; inside one
         // they are void a player bridges, one block a cell, rather than ground crossed for nothing.
-        var ground = new List<(int X, int Z, int YFloor, int YTop)>();
-        var crown = new List<(int X, int Z, int YFloor, int YTop)>();
+        var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
+        var crown = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         for (var x = 0; x < 9; x++)
             if (x is < 3 or > 5) ground.Add((x, 0, 0, 10));
             else crown.Add((x, 0, 7, 10));

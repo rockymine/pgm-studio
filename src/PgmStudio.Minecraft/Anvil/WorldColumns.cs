@@ -4,10 +4,10 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Anvil;
 
 /// <summary>One vertical span of a column that is solid throughout and one material throughout:
-/// <paramref name="YTop"/> and <paramref name="YBottom"/> are both inclusive, so a single block has them
+/// <paramref name="YTopCourse"/> and <paramref name="YBottom"/> are both inclusive, so a single block has them
 /// equal. A run ends where the column turns to air or where the block changes, which is the same boundary
 /// twice — what a surface stops at and what a colour changes at.</summary>
-public readonly record struct ColumnRun(int YTop, int YBottom, int BlockId, int BlockData);
+public readonly record struct ColumnRun(int YTopCourse, int YBottom, int BlockId, int BlockData);
 
 /// <summary>
 /// A built <see cref="VoxelWorld"/> read back per column: everything solid in the world, in the order a column
@@ -95,7 +95,7 @@ public static class WorldColumns
     public static Dictionary<(int X, int Z), int> Tops(VoxelWorld world, BlockBox? within = null)
     {
         var tops = new Dictionary<(int X, int Z), int>();
-        foreach (var (x, z, runs) in Of(world, within)) tops[(x, z)] = runs[0].YTop;
+        foreach (var (x, z, runs) in Of(world, within)) tops[(x, z)] = runs[0].YTopCourse;
         return tops;
     }
 
@@ -133,14 +133,14 @@ public static class WorldColumns
     /// air a player stands in, not the ground under them. The fourth set, <c>Lifts</c>, is every run a player
     /// moves up and down in: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) and a run of water. The courses
     /// a floating thing holds (<see cref="WorldProvenance.AloftAt"/>) — a cloud — are a prop's too.</summary>
-    public static (List<(int X, int Z, int YFloor, int YTop)> Ground, List<(int X, int Z, int YFloor, int YTop)> Props,
+    public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
         HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain)
     {
         var laid = terrain.GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.Select(segment => (segment.YFloor, segment.YTop)).ToList());
-        var ground = new List<(int X, int Z, int YFloor, int YTop)>();
-        var props = new List<(int X, int Z, int YFloor, int YTop)>();
+        var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
+        var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         var water = new HashSet<(int X, int Z)>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
         foreach (var (x, z, read) in Of(world))
@@ -153,20 +153,20 @@ public static class WorldColumns
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
             if (!provenance.PropVolumeAt(x, z))
             {
-                foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTop));
+                foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;
             }
             var spans = laid.GetValueOrDefault((x, z)) ?? [];
             foreach (var run in runs)
             {
-                if (IsLava(run.BlockId)) { props.Add((x, z, run.YBottom, run.YTop)); continue; }
+                if (IsLava(run.BlockId)) { props.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
                 // Walk the run bottom up, cutting it wherever it passes between the terrain and the prop.
                 var start = run.YBottom;
                 var inTerrain = Laid(spans, start);
-                for (var y = run.YBottom + 1; y <= run.YTop + 1; y++)
+                for (var y = run.YBottom + 1; y <= run.YTopCourse + 1; y++)
                 {
-                    var here = y <= run.YTop && Laid(spans, y);
-                    if (y <= run.YTop && here == inTerrain) continue;
+                    var here = y <= run.YTopCourse && Laid(spans, y);
+                    if (y <= run.YTopCourse && here == inTerrain) continue;
                     (inTerrain ? ground : props).Add((x, z, start, y - 1));
                     (start, inTerrain) = (y, here);
                 }
@@ -175,24 +175,24 @@ public static class WorldColumns
         return (ground, props, water, lifts);
 
         static WalkLift? Lift(ColumnRun run) =>
-            BlockRoles.Climbable.Contains(run.BlockId) ? WalkLift.Climbed(run.YBottom, run.YTop)
-            : run.BlockId is Blocks.Water or Blocks.StationaryWater ? WalkLift.Swum(run.YBottom, run.YTop)
+            BlockRoles.Climbable.Contains(run.BlockId) ? WalkLift.Climbed(run.YBottom, run.YTopCourse)
+            : run.BlockId is Blocks.Water or Blocks.StationaryWater ? WalkLift.Swum(run.YBottom, run.YTopCourse)
             : null;
 
         static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;
 
         // The courses something floating holds are a prop's, and the runs either side of them are read as
         // the column's own.
-        static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int Top) aloft, int x, int z,
-                                           List<(int X, int Z, int YFloor, int YTop)> props)
+        static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int TopCourse) aloft, int x, int z,
+                                           List<(int X, int Z, int YFloor, int YTopCourse)> props)
         {
             var kept = new List<ColumnRun>(runs.Count);
             foreach (var run in runs)
             {
-                if (run.YBottom > aloft.Top || run.YTop < aloft.Floor) { kept.Add(run); continue; }
-                if (run.YTop > aloft.Top) kept.Add(run with { YBottom = aloft.Top + 1 });
-                props.Add((x, z, Math.Max(run.YBottom, aloft.Floor), Math.Min(run.YTop, aloft.Top)));
-                if (run.YBottom < aloft.Floor) kept.Add(run with { YTop = aloft.Floor - 1 });
+                if (run.YBottom > aloft.TopCourse || run.YTopCourse < aloft.Floor) { kept.Add(run); continue; }
+                if (run.YTopCourse > aloft.TopCourse) kept.Add(run with { YBottom = aloft.TopCourse + 1 });
+                props.Add((x, z, Math.Max(run.YBottom, aloft.Floor), Math.Min(run.YTopCourse, aloft.TopCourse)));
+                if (run.YBottom < aloft.Floor) kept.Add(run with { YTopCourse = aloft.Floor - 1 });
             }
             return kept;
         }

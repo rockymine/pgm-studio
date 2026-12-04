@@ -193,8 +193,8 @@ public static class WorldWalk
     /// <param name="water">Cells a player swims, or null on a board with none.</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
     public static WalkGround OfBuilt(
-        IEnumerable<(int X, int Z, int YFloor, int YTop)> columns,
-        IEnumerable<(int X, int Z, int YFloor, int YTop)> props,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
         IEnumerable<(int X, int Z)> granted,
         IReadOnlySet<(int X, int Z)>? water = null,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)

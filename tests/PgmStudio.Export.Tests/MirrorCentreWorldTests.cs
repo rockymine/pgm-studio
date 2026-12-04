@@ -97,8 +97,8 @@ public sealed class MirrorCentreWorldTests
             var here = columns.GetValueOrDefault((x, z));
             var image = columns.GetValueOrDefault((-1 - x, -1 - z));
             await Assert.That(image).IsNotNull();
-            await Assert.That(image!.Select(run => (run.YTop, run.YBottom)))
-                        .IsEquivalentTo(here!.Select(run => (run.YTop, run.YBottom)));
+            await Assert.That(image!.Select(run => (run.YTopCourse, run.YBottom)))
+                        .IsEquivalentTo(here!.Select(run => (run.YTopCourse, run.YBottom)));
             compared++;
         }
 

@@ -39,8 +39,8 @@ public sealed class CloudPropTests
     {
         var blocks = new Dictionary<(int X, int Y, int Z), (int Id, int Data)>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
-            foreach (var run in runs.Where(run => run.YTop >= fromY))
-                for (var y = Math.Max(fromY, run.YBottom); y <= run.YTop; y++)
+            foreach (var run in runs.Where(run => run.YTopCourse >= fromY))
+                for (var y = Math.Max(fromY, run.YBottom); y <= run.YTopCourse; y++)
                     blocks[(x, y, z)] = (run.BlockId, run.BlockData);
         return blocks;
     }
@@ -132,7 +132,7 @@ public sealed class CloudPropTests
         var claim = placed.Placements.Single();
         await Assert.That(claim.Owner.Kind).IsEqualTo(PropKinds.Cloud);
         await Assert.That(claim.Aloft).IsNotNull();
-        await Assert.That(claim.Aloft!.Values.All(span => span.Floor >= cloud.Y && span.Top >= span.Floor)).IsTrue();
+        await Assert.That(claim.Aloft!.Values.All(span => span.Floor >= cloud.Y && span.TopCourse >= span.Floor)).IsTrue();
         await Assert.That(claim.Aloft.Keys).IsEquivalentTo(claim.Cells);
     }
 

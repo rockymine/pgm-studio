@@ -96,7 +96,7 @@ public static class HouseStamper
         if (wings is { Count: > 0 })
             Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected);
         else
-            Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Depth, floorY, style, color, frame.Doors,
+            Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
                   frame.Reflected);
     }
 
@@ -1013,7 +1013,7 @@ public static class HouseStamper
     /// orbit: a compass edge named by a style is one side of the world for every image of the room, so a
     /// front read from it puts the ladder and the shed's fall on a different wall of each team's copy.</summary>
     private static RoomEdge FrontEdge(IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan ground)
-        => doors is { Count: > 0 } ? doors[0].Edge : style.Front ?? DefaultFront(ground.Width, ground.Depth);
+        => doors is { Count: > 0 } ? doors[0].Edge : style.Front ?? DefaultFront(ground.Width, ground.Length);
 
     /// <summary>The wall a house with no doors fronts on — the long side, which is where it cuts its own. Public
     /// because the front decides how tall a <see cref="RoofForm.Shed"/> or a <see cref="RoofForm.Saltbox"/>
@@ -1031,12 +1031,12 @@ public static class HouseStamper
         // A deck is a strip the walls give up, and giving one up on a plan that turns a corner means taking
         // cells out of a shape rather than moving one side of a rectangle in.
         if (ground.Wings.Count > 1) return (ground, null);
-        var across = front.AlongX() ? ground.Depth : ground.Width;
+        var across = front.AlongX() ? ground.Length : ground.Width;
         var depth = Math.Min(porch.Depth, across - LeastBodyAcross);
         if (depth <= 0) return (ground, null);
 
         var inset = Math.Max(0, porch.Inset);
-        var along = front.AlongX() ? ground.Width : ground.Depth;
+        var along = front.AlongX() ? ground.Width : ground.Length;
         if (2 * inset >= along) inset = 0;
 
         return front switch
@@ -1165,11 +1165,11 @@ public static class HouseStamper
     private static BuildingPlan? RoofHole(HouseStyle style, BuildingPlan body)
     {
         if (!style.Roof.Hole || style.Roof.Form != RoofForm.Flat) return null;
-        int spanX = RoofHoleSpan(body.Width), spanZ = RoofHoleSpan(body.Depth);
+        int spanX = RoofHoleSpan(body.Width), spanZ = RoofHoleSpan(body.Length);
         // Measured on the walls rather than on the roof plane: it lights the room, and an overhang grows
         // symmetrically so the centre is the same either way.
         var minX = body.MinX + (body.Width - spanX) / 2;
-        var minZ = body.MinZ + (body.Depth - spanZ) / 2;
+        var minZ = body.MinZ + (body.Length - spanZ) / 2;
         return new BuildingPlan(minX, minZ, minX + spanX - 1, minZ + spanZ - 1);
     }
 

@@ -263,7 +263,7 @@ public sealed class WorldChecksTests
         provenance.ClaimRect(0, 0, 4, 4, ProvenancePass.Structure, House);
         provenance.Claim(20, 0, ProvenancePass.Structure, new StampId("wool", "red", 0));
         provenance.Claim(-20, 0, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.AddStep(StagedWorld.Carves, new Dictionary<(int X, int Z), (int Floor, int Top)>
+        provenance.AddStep(StagedWorld.Carves, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
         {
             [(0, 20)] = (4, 7),
             [(10, 20)] = (2, 4),

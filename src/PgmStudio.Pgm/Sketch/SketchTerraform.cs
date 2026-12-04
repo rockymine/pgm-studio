@@ -37,7 +37,7 @@ internal static class SketchTerraform
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
                                                       List<int>? changed = null,
-                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves = null)
+                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null)
     {
         var wet = RunStack(state, segments, axes, centreX, centreZ, changed, moves);
         StandRooms(state, segments);
@@ -73,7 +73,7 @@ internal static class SketchTerraform
     private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
                                                                   IReadOnlyList<string> axes, double centreX, double centreZ,
                                                                   List<int>? changed,
-                                                                  List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>? moves)
+                                                                  List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves)
     {
         var wet = new Dictionary<(int X, int Z), WetColumn>();
         moves?.Clear();
@@ -248,10 +248,10 @@ internal static class SketchTerraform
 
     /// <summary>Per column a step moved by a whole block once rounded, the courses between the top it found and
     /// the top it left: from the lower of the two to one under the higher.</summary>
-    private static Dictionary<(int X, int Z), (int Floor, int Top)> MovedCourses(
+    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> MovedCourses(
         double[] before, double[] after, KeyValuePair<(int X, int Z), int>[] cells)
     {
-        var courses = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         for (var at = 0; at < before.Length; at++)
         {
             if (!double.IsFinite(before[at]) || !double.IsFinite(after[at])) continue;

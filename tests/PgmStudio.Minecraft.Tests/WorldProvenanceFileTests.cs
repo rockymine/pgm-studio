@@ -208,11 +208,11 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int Top)>
+            written.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
             {
                 [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
             });
-            written.AddStep("rooms", new Dictionary<(int X, int Z), (int Floor, int Top)> { [(1, 0)] = (5, 9) });
+            written.AddStep("rooms", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;

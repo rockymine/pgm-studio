@@ -186,7 +186,7 @@ public sealed record RoomFrame(
     bool Reflected = false)
 {
     public int Width => MaxX - MinX;
-    public int Depth => MaxZ - MinZ;
+    public int Length => MaxZ - MinZ;
 
     /// <summary>The interior floor — the footprint inside the walls, which is the whole footprint where no
     /// shell stands over it (<see cref="Wall"/> 0). It is the row the chests and the monuments seat in.</summary>

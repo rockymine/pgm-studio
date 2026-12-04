@@ -154,7 +154,7 @@ public static class BoardIsometric
             {
                 var rgb = BlockPalette.PackedRgbIn(run.BlockId, run.BlockData, biome, x, z);
                 var laid = ground is not null && layer is not null && !made.Contains(layer);
-                for (var y = run.YBottom; y <= run.YTop; y++)
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
                 {
                     blocks[(x, y, z)] = rgb;
                     if (laid) ground!.Add((x, y, z));

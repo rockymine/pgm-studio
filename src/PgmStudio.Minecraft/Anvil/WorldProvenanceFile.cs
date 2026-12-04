@@ -150,9 +150,9 @@ public static class WorldProvenanceFile
     }
 
     /// <summary>Span runs back out into one span per column.</summary>
-    private static Dictionary<(int X, int Z), (int Floor, int Top)> Spans(IEnumerable<SpanRun> runs)
+    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(IEnumerable<SpanRun> runs)
     {
-        var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         foreach (var run in runs)
             for (var x = run.MinX; x <= run.MaxX; x++)
                 spans[(x, run.Z)] = (run.Floor, run.Top);
@@ -161,7 +161,7 @@ public static class WorldProvenanceFile
 
     /// <summary>One stage's spans grouped into maximal runs along X within each Z row that share a lowest and a
     /// highest course.</summary>
-    private static List<SpanRun> EncodeSpans(IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> spans)
+    private static List<SpanRun> EncodeSpans(IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans)
     {
         var runs = new List<SpanRun>();
         foreach (var row in spans.GroupBy(entry => entry.Key.Z).OrderBy(group => group.Key))
@@ -174,12 +174,12 @@ public static class WorldProvenanceFile
             {
                 var (cell, span) = (sorted[i].Key, sorted[i].Value);
                 if (cell.X == previousX + 1 && span == runSpan) { previousX = cell.X; continue; }
-                runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.Top));
+                runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.TopCourse));
                 runStartX = cell.X;
                 runSpan = span;
                 previousX = cell.X;
             }
-            runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.Top));
+            runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.TopCourse));
         }
         return runs;
     }

@@ -96,9 +96,9 @@ public sealed class RoomStyleTests
 
     private static bool InHole(RoomFrame frame, int x, int z)
     {
-        var (holeW, holeD) = (HouseStamper.RoofHoleSpan(frame.Width), HouseStamper.RoofHoleSpan(frame.Depth));
+        var (holeW, holeD) = (HouseStamper.RoofHoleSpan(frame.Width), HouseStamper.RoofHoleSpan(frame.Length));
         var minX = frame.MinX + (frame.Width - holeW) / 2;
-        var minZ = frame.MinZ + (frame.Depth - holeD) / 2;
+        var minZ = frame.MinZ + (frame.Length - holeD) / 2;
         return x >= minX && x < minX + holeW && z >= minZ && z < minZ + holeD;
     }
 

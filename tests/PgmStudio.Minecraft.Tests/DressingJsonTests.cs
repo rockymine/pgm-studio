@@ -190,7 +190,7 @@ public sealed class DressingJsonTests
         await Assert.That(house.Wings.Count).IsEqualTo(1);
         var plan = house.Plan();
         await Assert.That(plan).IsNotNull();
-        await Assert.That((plan!.MinX, plan.MinZ, plan.Width, plan.Depth)).IsEqualTo((0, 0, 11, 7));
+        await Assert.That((plan!.MinX, plan.MinZ, plan.Width, plan.Length)).IsEqualTo((0, 0, 11, 7));
     }
 
     /// <summary>

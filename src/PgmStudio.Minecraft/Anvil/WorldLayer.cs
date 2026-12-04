@@ -74,7 +74,7 @@ public static class WorldLayer
         {
             if (!window.TryGetValue((x, z), out var keep)) continue;
             foreach (var run in runs)
-                for (var y = Math.Max(run.YBottom, keep.Floor); y <= Math.Min(run.YTop, keep.Ceiling); y++)
+                for (var y = Math.Max(run.YBottom, keep.Floor); y <= Math.Min(run.YTopCourse, keep.Ceiling); y++)
                     cut.SetBlock(x, y, z, run.BlockId, run.BlockData);
         }
         var tops = WorldColumns.Tops(cut);
@@ -93,7 +93,7 @@ public static class WorldLayer
         var narrowed = new WorldProvenance();
         foreach (var (x, z, runs) in WorldColumns.Of(cut))
         {
-            var top = runs[0].YTop;
+            var top = runs[0].YTopCourse;
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
                 if (provenance.PassAt(x, z) is { } pass) narrowed.Claim(x, z, pass, provenance.OwnerAt(x, z));
@@ -105,7 +105,7 @@ public static class WorldLayer
         }
         narrowed.ClaimAloft(provenance.Aloft.Where(entry =>
             window.TryGetValue(entry.Key, out var keep)
-            && entry.Value.Floor <= keep.Ceiling && entry.Value.Top >= keep.Floor));
+            && entry.Value.Floor <= keep.Ceiling && entry.Value.TopCourse >= keep.Floor));
         return narrowed;
     }
 

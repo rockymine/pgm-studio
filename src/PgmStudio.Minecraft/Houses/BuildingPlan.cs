@@ -81,7 +81,7 @@ public readonly record struct Wing(int MinX, int MinZ, int MaxX, int MaxZ, WingS
     public bool Projects => Spec.Projects;
 
     public int Width => MaxX - MinX + 1;
-    public int Depth => MaxZ - MinZ + 1;
+    public int Length => MaxZ - MinZ + 1;
 
     public bool Holds(int x, int z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
@@ -218,7 +218,7 @@ public sealed class BuildingPlan
     public int MaxZ { get; }
 
     public int Width => MaxX - MinX + 1;
-    public int Depth => MaxZ - MinZ + 1;
+    public int Length => MaxZ - MinZ + 1;
 
     /// <summary>Whether the plan covers this cell — true where any wing does.</summary>
     public bool Holds(int x, int z)

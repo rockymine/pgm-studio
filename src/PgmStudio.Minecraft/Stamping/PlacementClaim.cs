@@ -35,4 +35,4 @@ namespace PgmStudio.Minecraft.Stamping;
 /// the house or the field under it keeps its own.</param>
 public readonly record struct PlacementClaim(
     StampId Owner, ProvenancePass Pass, IReadOnlyList<(int X, int Z)> Cells,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)>? Aloft = null);
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)>? Aloft = null);

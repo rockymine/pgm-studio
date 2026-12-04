@@ -73,7 +73,7 @@ public sealed class SketchGroundStagesTests
         var stood = Tops(SketchSteps.Through(board, "shapes"));
         var drawn = history[0].Courses;
         await Assert.That(stood.Count).IsEqualTo(drawn.Count);
-        await Assert.That(stood.All(column => drawn[column.Key].Top + 1 == column.Value)).IsTrue();
+        await Assert.That(stood.All(column => drawn[column.Key].TopCourse + 1 == column.Value)).IsTrue();
 
         foreach (var (stage, courses) in history.Skip(1))
         {

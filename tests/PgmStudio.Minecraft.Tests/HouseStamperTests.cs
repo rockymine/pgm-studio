@@ -2126,7 +2126,7 @@ public sealed class HouseStamperTests
                         for (var y = FloorY - 4; y < FloorY + 50; y++)
                             if ((world.GetBlock(x, y, z).Id == Blocks.Air)
                                 != (turned.GetBlock(-1 - x, y, -1 - z).Id == Blocks.Air))
-                                faults.Add($"{named.Name} {room.Width}x{room.Depth} door {door.Word()} at ({x}, {y}, {z})");
+                                faults.Add($"{named.Name} {room.Width}x{room.Length} door {door.Word()} at ({x}, {y}, {z})");
             }
         await Assert.That(faults).IsEmpty();
     }
@@ -2172,7 +2172,7 @@ public sealed class HouseStamperTests
                                 var (imageX, imageZ) = acrossX ? (-1 - x, z) : (x, -1 - z);
                                 if ((world.GetBlock(x, y, z).Id == Blocks.Air)
                                     != (mirrored.GetBlock(imageX, y, imageZ).Id == Blocks.Air))
-                                    faults.Add($"{named.Name} {room.Width}x{room.Depth} door {door.Word()} "
+                                    faults.Add($"{named.Name} {room.Width}x{room.Length} door {door.Word()} "
                                                + $"mirror_{(acrossX ? "x" : "z")} at ({x}, {y}, {z})");
                             }
                 }

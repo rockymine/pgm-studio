@@ -1159,7 +1159,7 @@ public static class WorldBuilder
         RoomFrame frame, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, HouseStyle? style = null)
         => SafeFloor(
             PositionSnap.SurfaceYOver(surfaceTop, frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1, 1) - 1,
-            style, frame.Width, frame.Depth,
+            style, frame.Width, frame.Length,
             // The frame's own door, because a shed and a saltbox climb with the span perpendicular to it: a
             // room whose entry contract puts the door on the long wall reserves more headroom than the same
             // room fronting the short one.
@@ -1237,9 +1237,9 @@ public static class WorldBuilder
     /// hand-authored intent never passes through one.</para></summary>
     private static Finding? OversizedRoom(string kind, string owner, RoomFrame frame)
     {
-        if (frame.Width <= RoomFrames.FootprintCap && frame.Depth <= RoomFrames.FootprintCap) return null;
+        if (frame.Width <= RoomFrames.FootprintCap && frame.Length <= RoomFrames.FootprintCap) return null;
         return new Finding(RoomFrameRules.RoomIsAField,
-            $"the {kind} room for '{owner}' is {frame.Width} by {frame.Depth} blocks, "
+            $"the {kind} room for '{owner}' is {frame.Width} by {frame.Length} blocks, "
             + $"more than {RoomFrames.FootprintCap} by {RoomFrames.FootprintCap} blocks",
             Severity.Complaint, Subjects: [owner]);
     }

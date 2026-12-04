@@ -418,7 +418,7 @@ public static class Decorator
     /// prop placed whole every block each image's stamp sets.</para></summary>
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
                                           IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null,
-                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int Top)>>? Aloft = null,
+                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>? Aloft = null,
                                           IReadOnlyList<List<LaidBlock>>? Stamps = null)
     {
         public static Placed None => new(0, []);
@@ -1769,11 +1769,11 @@ public static class Decorator
         }
 
         var covered = new List<List<(int X, int Z)>>(images.Count);
-        var aloft = new List<Dictionary<(int X, int Z), (int Floor, int Top)>>(images.Count);
+        var aloft = new List<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>(images.Count);
         var written = new HashSet<(int X, int Y, int Z)>();
         foreach (var (anchor, turned) in images)
         {
-            var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var cell in turned)
             {
                 var (x, y, z) = (anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z);
@@ -1782,7 +1782,7 @@ public static class Decorator
                 world.SetBlock(x, y, z, cell.Id, cell.Data);
                 written.Add((x, y, z));
                 spans[(x, z)] = spans.TryGetValue((x, z), out var held)
-                    ? (Math.Min(held.Floor, y), Math.Max(held.Top, y))
+                    ? (Math.Min(held.Floor, y), Math.Max(held.TopCourse, y))
                     : (y, y);
             }
             covered.Add([.. spans.Keys]);

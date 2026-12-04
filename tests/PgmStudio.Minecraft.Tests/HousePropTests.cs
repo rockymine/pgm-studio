@@ -73,7 +73,7 @@ public sealed class HousePropTests
         // same building, and a stamp that took the points in order would build one of them backwards.
         var forward = House(4, 6, 12, 14).Plan();
         await Assert.That(forward).IsNotNull();
-        await Assert.That((forward!.MinX, forward.MinZ, forward.Width, forward.Depth)).IsEqualTo((4, 6, 9, 9));
+        await Assert.That((forward!.MinX, forward.MinZ, forward.Width, forward.Length)).IsEqualTo((4, 6, 9, 9));
         await Assert.That(Plan(House(12, 14, 4, 6).Plan())).IsEqualTo(Plan(forward));
         await Assert.That(Plan(House(12, 6, 4, 14).Plan())).IsEqualTo(Plan(forward));
     }
@@ -81,7 +81,7 @@ public sealed class HousePropTests
     /// <summary>A footprint reduced to the tuple a value comparison can read, since <see cref="BuildingPlan"/>
     /// itself carries no equality of its own.</summary>
     private static (int MinX, int MinZ, int Width, int Depth)? Plan(BuildingPlan? footprint)
-        => footprint is null ? null : (footprint.MinX, footprint.MinZ, footprint.Width, footprint.Depth);
+        => footprint is null ? null : (footprint.MinX, footprint.MinZ, footprint.Width, footprint.Length);
 
     [Test]
     public async Task A_rectangle_under_the_least_span_any_footprint_takes_is_no_footprint_at_all()
@@ -360,7 +360,7 @@ public sealed class HousePropTests
 
         await Assert.That(turned).IsNotNull();
         await Assert.That(turned!.Width).IsEqualTo(5);           // was the depth
-        await Assert.That(turned.Depth).IsEqualTo(11);           // was the width
+        await Assert.That(turned.Length).IsEqualTo(11);           // was the width
     }
 
     /// <summary>

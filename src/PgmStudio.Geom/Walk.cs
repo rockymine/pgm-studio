@@ -58,10 +58,10 @@ public sealed record WalkGround(
     /// zone over the void is still a gap.</summary>
     public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Floors { get; init; } = Stack(Ground);
 
-    /// <summary>Every solid span of each cell, as <c>(floor, top)</c> inclusive, where the ground was read from
+    /// <summary>Every solid span of each cell, as <c>(floor, top course)</c>, where the ground was read from
     /// a world's blocks — what a jump's line has to pass clear of, a crown over a gap included. Null on ground
     /// stated without its blocks, where a jump reads the places instead.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)[]>? Solid { get; init; }
+    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)[]>? Solid { get; init; }
 
     private HashSet<WalkPlace>? _rims;
 
@@ -150,17 +150,17 @@ public sealed record WalkGround(
     /// and never a place of its own (<see cref="Walk.Standing"/>).</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
     public static WalkGround OfSpans(
-        IEnumerable<(int X, int Z, int YFloor, int YTop)> columns,
-        IEnumerable<(int X, int Z, int YFloor, int YTop)> props,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
     {
-        var stacks = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
+        var stacks = new Dictionary<(int X, int Z), List<(int Floor, int TopCourse)>>();
         foreach (var (x, z, floor, top) in columns)
         {
             if (!stacks.TryGetValue((x, z), out var spans)) stacks[(x, z)] = spans = [];
             spans.Add((floor, top));
         }
-        var propStacks = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
+        var propStacks = new Dictionary<(int X, int Z), List<(int Floor, int TopCourse)>>();
         foreach (var (x, z, floor, top) in props)
         {
             if (!propStacks.TryGetValue((x, z), out var spans)) propStacks[(x, z)] = spans = [];
@@ -359,18 +359,18 @@ public static class Walk
     /// they take a place's headroom and roof it like any block — but their tops are never a place to stand, so
     /// a crown hanging over the void leaves the column void and a crown over a field leaves the field.</para>
     /// </summary>
-    /// <param name="spans">The column's solid runs, as <c>(floor, top)</c> inclusive, in any order.</param>
-    /// <param name="props">The column's runs a prop stamped, as <c>(floor, top)</c> inclusive: solid, and never
+    /// <param name="spans">The column's solid runs, as <c>(floor, top course)</c>, in any order.</param>
+    /// <param name="props">The column's runs a prop stamped, as <c>(floor, top course)</c>: solid, and never
     /// stood on.</param>
     public static IEnumerable<(int Top, int Clear)> Standing(
-        IReadOnlyCollection<(int Floor, int Top)> spans, IReadOnlyCollection<(int Floor, int Top)> props)
+        IReadOnlyCollection<(int Floor, int TopCourse)> spans, IReadOnlyCollection<(int Floor, int TopCourse)> props)
     {
         var solid = spans.Concat(props).ToList();
-        foreach (var (_, top) in spans.OrderBy(span => span.Top))
+        foreach (var (_, top) in spans.OrderBy(span => span.TopCourse))
         {
             var stand = top + 1;
             if (stand + Headroom > WorldHeight) continue;
-            if (solid.Any(span => span.Floor <= stand + Headroom - 1 && stand <= span.Top)) continue;
+            if (solid.Any(span => span.Floor <= stand + Headroom - 1 && stand <= span.TopCourse)) continue;
 
             // The lowest solid floor at or above this surface is its ceiling; nothing above it is sky.
             var ceiling = solid.Select(span => span.Floor)
@@ -473,7 +473,7 @@ public static class Walk
             if (ground.Solid is { } solid)
             {
                 // A block one under the lower end is ground a place at that end's own height would stand on.
-                if (solid.TryGetValue(cell, out var spans) && spans.Any(span => span.Floor < body && span.Top >= low - 1))
+                if (solid.TryGetValue(cell, out var spans) && spans.Any(span => span.Floor < body && span.TopCourse >= low - 1))
                     return null;
             }
             else if (ground.Floors.TryGetValue(cell, out var under)

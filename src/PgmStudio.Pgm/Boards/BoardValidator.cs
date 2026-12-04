@@ -773,9 +773,9 @@ public static class BoardValidator
         {
             if (ResolveFrame(plan, d, room.Kind, room.PieceId, RoleOf(room.Kind), room.At, room.Footprint, room.Doors,
                     out _) is not { Frame: var frame }) continue;
-            if (frame.Width <= FootprintCap && frame.Depth <= FootprintCap) continue;
+            if (frame.Width <= FootprintCap && frame.Length <= FootprintCap) continue;
             yield return Lint(LayoutRules.BuildingFootprint,
-                $"{room.Kind} room on piece '{room.PieceId}' is {frame.Width} by {frame.Depth} blocks, more than "
+                $"{room.Kind} room on piece '{room.PieceId}' is {frame.Width} by {frame.Length} blocks, more than "
                 + $"{FootprintCap} by {FootprintCap} blocks", room.PieceId);
         }
     }

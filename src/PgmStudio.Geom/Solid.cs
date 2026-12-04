@@ -3,20 +3,20 @@ namespace PgmStudio.Geom;
 /// <summary>The convex forms a <see cref="Solid"/> takes, and the one non-convex one.</summary>
 public enum SolidForm
 {
-    /// <summary>A cuboid: <c>Width</c> across, <c>Height</c> up and <c>Depth</c> along.</summary>
+    /// <summary>A cuboid: <c>Width</c> across, <c>Height</c> up and <c>Length</c> along.</summary>
     Box,
 
-    /// <summary>A box cut by the plane falling from the full <c>Height</c> at its near (−depth) end to nothing at
+    /// <summary>A box cut by the plane falling from the full <c>Height</c> at its near (−length) end to nothing at
     /// its far end.</summary>
     Wedge,
 
-    /// <summary>An upright cylinder, elliptical where <c>Width</c> and <c>Depth</c> differ.</summary>
+    /// <summary>An upright cylinder, elliptical where <c>Width</c> and <c>Length</c> differ.</summary>
     Cylinder,
 
     /// <summary>An ellipsoid with the three semi-axes; a sphere where they agree.</summary>
     Sphere,
 
-    /// <summary>A ring whose outer edge fills <c>Width</c> by <c>Depth</c> and whose tube has radius
+    /// <summary>A ring whose outer edge fills <c>Width</c> by <c>Length</c> and whose tube has radius
     /// <c>Tube</c>, lying flat before it is tilted.</summary>
     Torus,
 }
@@ -26,7 +26,7 @@ public enum SolidForm
 /// own width axis and set on a floor. Pure geometry — what a column of blocks meets of it, as runs.
 ///
 /// <para><b>The frame.</b> The body is built in its own frame: <c>u</c> across its width, <c>w</c> up its height,
-/// <c>v</c> along its depth. A tilt of <c>t</c> degrees turns <c>w</c> and <c>v</c> about <c>u</c> so the
+/// <c>v</c> along its length. A tilt of <c>t</c> degrees turns <c>w</c> and <c>v</c> about <c>u</c> so the
 /// <c>+v</c> end rises; a turn of <c>a</c> degrees then swings the <c>u</c> axis to <c>(cos a, sin a)</c> on the
 /// plan, clockwise as the canvas draws it. The frame's origin is the plan centre
 /// (<see cref="CentreX"/>, <see cref="CentreZ"/>), and its height is set so the body's lowest point stands
@@ -38,7 +38,7 @@ public enum SolidForm
 /// <see cref="Columns"/> answers runs and not a column.</para>
 /// </summary>
 public sealed record Solid(
-    SolidForm Form, double CentreX, double CentreZ, double Width, double Height, double Depth,
+    SolidForm Form, double CentreX, double CentreZ, double Width, double Height, double Length,
     double Turn = 0, double Tilt = 0, double Floor = 0, double Sunk = 0, double Tube = 0)
 {
     private const double Edge = 1e-9;
@@ -47,12 +47,12 @@ public sealed record Solid(
     private const int SearchCeiling = 320;
 
     private double HalfWidth => Width / 2;
-    private double HalfDepth => Form == SolidForm.Torus ? Width / 2 : Depth / 2;
+    private double HalfLength => Form == SolidForm.Torus ? Width / 2 : Length / 2;
     private double HalfHeight => Form == SolidForm.Torus ? TubeRadius : Height / 2;
     private double TubeRadius => Math.Min(Math.Max(Tube, 0), Width / 2);
 
     /// <summary>Whether the body has any volume.</summary>
-    public bool IsEmpty => Width <= 0 || (Form == SolidForm.Torus ? Tube <= 0 : Depth <= 0 || Height <= 0);
+    public bool IsEmpty => Width <= 0 || (Form == SolidForm.Torus ? Tube <= 0 : Length <= 0 || Height <= 0);
 
     /// <summary>The vertical place of the frame's origin: the body's lowest point stands on
     /// <see cref="Floor"/> less <see cref="Sunk"/>.</summary>
@@ -107,23 +107,23 @@ public sealed record Solid(
     private bool Holds(double across, double along, double up, double cosTilt, double sinTilt)
     {
         var height = up * cosTilt - along * sinTilt;
-        var depth = up * sinTilt + along * cosTilt;
-        double a = HalfWidth, b = HalfHeight, c = HalfDepth;
+        var length = up * sinTilt + along * cosTilt;
+        double a = HalfWidth, b = HalfHeight, c = HalfLength;
         switch (Form)
         {
             case SolidForm.Box:
-                return Math.Abs(across) <= a + Edge && Math.Abs(height) <= b + Edge && Math.Abs(depth) <= c + Edge;
+                return Math.Abs(across) <= a + Edge && Math.Abs(height) <= b + Edge && Math.Abs(length) <= c + Edge;
             case SolidForm.Wedge:
             {
-                if (Math.Abs(across) > a + Edge || Math.Abs(depth) > c + Edge || height < -b - Edge) return false;
-                return height <= -b + Height * (c - depth) / Depth + Edge;
+                if (Math.Abs(across) > a + Edge || Math.Abs(length) > c + Edge || height < -b - Edge) return false;
+                return height <= -b + Height * (c - length) / Length + Edge;
             }
             case SolidForm.Cylinder:
-                return Math.Abs(height) <= b + Edge && Sq(across / a) + Sq(depth / c) <= 1 + Edge;
+                return Math.Abs(height) <= b + Edge && Sq(across / a) + Sq(length / c) <= 1 + Edge;
             case SolidForm.Sphere:
-                return Sq(across / a) + Sq(height / b) + Sq(depth / c) <= 1 + Edge;
+                return Sq(across / a) + Sq(height / b) + Sq(length / c) <= 1 + Edge;
             default:
-                return Sq(Math.Sqrt(across * across + depth * depth) - (a - TubeRadius)) + height * height
+                return Sq(Math.Sqrt(across * across + length * length) - (a - TubeRadius)) + height * height
                        <= TubeRadius * TubeRadius + Edge;
         }
     }
@@ -136,7 +136,7 @@ public sealed record Solid(
         var (cosTilt, sinTilt) = Trig(Tilt);
         double across = dirX * cosTurn + dirZ * sinTurn, along = -dirX * sinTurn + dirZ * cosTurn;
         double u = across, w = dirY * cosTilt - along * sinTilt, v = dirY * sinTilt + along * cosTilt;
-        double a = HalfWidth, b = HalfHeight, c = HalfDepth;
+        double a = HalfWidth, b = HalfHeight, c = HalfLength;
         switch (Form)
         {
             case SolidForm.Box:
@@ -156,7 +156,7 @@ public sealed record Solid(
         }
     }
 
-    // Exact at the quarter turns, so a body turned 90 degrees swaps its width and depth with no rounding to
+    // Exact at the quarter turns, so a body turned 90 degrees swaps its width and length with no rounding to
     // tip a block centre off an edge.
     private static (double Cos, double Sin) Trig(double degrees)
     {

@@ -94,7 +94,7 @@ public static class SketchRasterizer
 
     private sealed record BuiltColumns(
         List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water,
-        IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)> History,
+        IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> History,
         IReadOnlyList<(int Stood, int Modifiers)> Cuts);
 
     /// <summary>How the ground was made, stage by stage, as the build record keeps it: <c>shapes</c> — the drawn
@@ -103,7 +103,7 @@ public static class SketchRasterizer
     /// (<see cref="StandingStages"/>), with the courses its settling raised or cut per column, and then one per
     /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column.
     /// Asked of the same build as the columns, so the two cannot disagree.</summary>
-    public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>
+    public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
         GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).History;
 
     /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/> of its history: how
@@ -126,9 +126,9 @@ public static class SketchRasterizer
     {
         var (cx, cz, axes) = FrameOf(state);
         var (output, drawn, stood) = LaidLayers(state, cx, cz, axes);
-        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Courses)>
+        var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
             { ("shapes", Courses(drawn)) };
-        var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var water = SketchTerraform.Run(state, output, axes, cx, cz, moves: moves);
         var cuts = new List<(int Stood, int Modifiers)> { (0, 0) };
         foreach (var (stage, courses) in stood)
@@ -146,15 +146,15 @@ public static class SketchRasterizer
 
     /// <summary>Per column, the lowest floor and the highest course of every solid run laid there. A run's top
     /// is exclusive, so its highest course is one under it.</summary>
-    public static Dictionary<(int X, int Z), (int Floor, int Top)> Courses(IEnumerable<ColumnSegment> runs)
+    public static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses(IEnumerable<ColumnSegment> runs)
     {
-        var courses = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         foreach (var run in runs)
         {
             if (run.YTop <= run.YFloor) continue;
-            var span = (Floor: run.YFloor, Top: run.YTop - 1);
+            var span = (Floor: run.YFloor, TopCourse: run.YTop - 1);
             courses[(run.X, run.Z)] = courses.TryGetValue((run.X, run.Z), out var seen)
-                ? (Math.Min(seen.Floor, span.Floor), Math.Max(seen.Top, span.Top))
+                ? (Math.Min(seen.Floor, span.Floor), Math.Max(seen.TopCourse, span.TopCourse))
                 : span;
         }
         return courses;
@@ -214,7 +214,7 @@ public static class SketchRasterizer
     /// by layer, under its stage name (<see cref="StandingStages"/>) with the courses its settling raised or cut
     /// per column.</summary>
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn,
-                    List<(string Stage, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)> Stood)
+                    List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood)
         LaidLayers(SketchLayout? state, double cx, double cz, IReadOnlyList<string> axes)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
@@ -222,7 +222,7 @@ public static class SketchRasterizer
             layers.Add((layer, RasterizeLayout(layer.Layout ?? new SketchShapes(), cx, cz, axes)));
         var output = new List<ColumnSegment>();
         var drawn = layers.Any(layer => layer.Ground.Drawn is not null) ? new List<ColumnSegment>() : output;
-        var stood = new List<(string Stage, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        var stood = new List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var names = StandingStages(state);
         foreach (var (layer, ground) in layers)
         {
@@ -239,7 +239,7 @@ public static class SketchRasterizer
             }
             foreach (var (_, courses) in ground.Stood)
                 stood.Add((names[stood.Count], courses.ToDictionary(course => course.Key,
-                                                                    course => (course.Value.Floor + by, course.Value.Top + by))));
+                                                                    course => (course.Value.Floor + by, course.Value.TopCourse + by))));
         }
         return (output, drawn, stood);
     }
@@ -765,7 +765,7 @@ public static class SketchRasterizer
     private sealed record LayerGround(Dictionary<(int, int), (int Top, int Floor)> Cells, List<(int X, int Z, int Floor, int Top)> Beneath)
     {
         public LayerGround? Drawn { get; init; }
-        public IReadOnlyList<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)> Stood { get; init; } = [];
+        public IReadOnlyList<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood { get; init; } = [];
     }
 
     /// <summary>One column a standing shape settled: which shape, by its place among the layer's shapes, on which
@@ -884,12 +884,12 @@ public static class SketchRasterizer
         var before = new LayerGround(cells, Settle(cells, spare));
         var standing = touched.ToDictionary(cell => cell, cell => before.Cells[cell]);
 
-        var stood = new List<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int Top)> Courses)>();
+        var stood = new List<(SketchShape Shape, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var settledBy = settled.ToLookup(found => found.Shape);
         for (var order = 0; order < shapes.Count; order++)
         {
             if (!IsErected(shapes[order])) continue;
-            var courses = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var found in settledBy[order])
             {
                 var half = halves[found.Half];
