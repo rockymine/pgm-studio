@@ -61,9 +61,11 @@ cells, stack water, biome), so a ground source fills it or leaves it empty (`WE1
 `PgmStudio.Export` writes the world folder for the export endpoint and a board script alike (`WE182`).
 `docs/world-export/sketch-world-export.md` describes both.
 
-**The sketch is one ground source and the stepwise ground is the second.** `BuildGround.OfSketch` lays the
-sketch's layers and runs its modifier stack. The stepwise ground stage — road, flats, lofts, crests, mesh, caves,
-underground spaces, rocks and water — is `WE195` to `WE211`, written in C# against the same `BuildGround`.
+**The sketch is the one ground source, and the lofted ground is stated in it (`D38`).** `BuildGround.OfSketch` lays
+the sketch's layers and runs its modifier stack. The lofted ground — road, flats, lofts, crests, mesh, caves,
+underground sections and water — becomes sketch shapes, two new shape types and one new operation, as `WE224`
+and `WE195` to `WE226`. `BuildGround.OfSteps` and the hand-over it reads serve three boards built by a script
+until `WE211` deletes them.
 
 **Three concerns have three owners.** The world build places blocks and records them. The XML composition projects
 the resolved intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
@@ -257,8 +259,9 @@ studio work that helps the sketch boards at once; step 5 is the large one, and i
 stepwise pipeline is about 3,200 lines of Python leaning on numpy and scipy for distance fields, masks and noise,
 and where `PgmStudio.Geom` has no equivalent one is written.
 
-**No maps are made until the stepwise ground is in C#.** The first complete stepwise map comes out of step 5, and
-no map is made by a handover in the meantime.
+**Three maps were made over a hand-over, on the author's call, and no more route is built on it.**
+`map-hybrid-r5`, `-r6` and `-r7` stand on branch `claude/hybrid-map` of `pgm-studio-mapgen` with their ground
+from pgmvox. The first map whose ground is all the studio's comes out of step 5 as a stored sketch map (`WE203`).
 
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
@@ -266,7 +269,7 @@ no map is made by a handover in the meantime.
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`) | a path's end exempt from stand-offs, claims per span (`WE209`) | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`) | the `Ground` station (`WE197`) | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`–`WE188` | nothing |
-| 5. The stepwise ground in C# | the stepwise ground stage reading places, fanned through `Symmetry.ApplyCell`; what hybrid maps need; boards as C# scripts in `specs/<slug>/` and the gate that compiles them | this document (`RP138`); the frame, the floor and the road (`WE195`) | places with a kind and a height (`TS239`); the rest of the ground stage and its `Ground` station (`WE196` to `WE211`); deleting the Python the frame and road replace (`WE195`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
+| 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Symmetry.ApplyCell`; boards as stored sketch maps | this document (`RP138`); a run frame, a floor and a road step that `WE211` deletes | places with a kind and a height (`TS239`); the shapes, the operation and the `Ground` station (`WE224`, `WE195` to `WE226`); the one way in (`WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the Arceon boulder, the jettied storey and the chimney | the Arceon boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 
@@ -297,7 +300,7 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 
 ## The author's decisions
 
-**Every decision is taken, and none is open.** The ids are stable: tasks, documents and code cite them.
+**Every decision listed is taken.** Two questions wait on the author and are parked at the head of step 5 in `TODO.md`. The ids are stable: tasks, documents and code cite them.
 
 | # | Decision | Answer |
 |---|---|---|
@@ -338,3 +341,10 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D35 | How far a boulder may meet a path | **by one block at its edge,** the path staying passable |
 | D36 | What a place gains for the stepwise ground | **an optional kind and an optional height, and nothing else;** step parameters stay in the board script |
 | D37 | How steep a boulder may lie | **up to 45°;** steeper ground is a face, where `DR-STEEP` refuses it. On the seven walked maps 16 of the 19 rocks laid at the slope's angle sat at 0–41°, and the three over 45° (51°, 56°, 66°) would not be placed |
+| D38 | Where the lofted ground is stated (4 December 2026; supersedes `D29` and the second ground source) | **in the sketch document, built by the sketch's ground stage.** No build-source type, no hand-over format and no finish document beside the layout; three hybrid maps built over a hand-over are the exception, and they become stored sketch maps |
+| D39 | What the stepwise forms are in a sketch | **a road and a crest are polylines with `anchor_heights`, a flat is a polygon stating `level`, a loft and a mesh are shape types.** A step is the build's word for laying one of them, never a document's |
+| D40 | What an underground section is in a sketch | **a polygon with the operation `enclose`,** beside `add` and `subtract`: the floor's outline, height, cover and entries are stated and the build derives the air, the bands, the roof and the lips. A natural cave stays a carve |
+| D41 | How the section's bedrock is delivered | **as shapes laid as bedrock,** one for each band and one for the roof slab, never as a paint stack with bedrock in it |
+| D42 | How the section's walls are finished | **the team colour pattern as one band;** faces from pgmvox's grammar follow when walls are to be detailed |
+| D43 | How the stage colours are shown | **a setting that is switched on and off:** one material for the blocks each stage laid, in place of the theme's paint |
+| D44 | How the lofted ground moves (supersedes `D30` for boards) | **in one go.** A board is a stored sketch map and no script; the hand-over and the stepwise Python are deleted together |

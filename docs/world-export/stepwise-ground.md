@@ -241,17 +241,20 @@ var row = StagedWorld.SideBySide(StagedWorld.StagesOf(steps),
 
 `MapExportComposer.ComposeBuilt` is the export leg after the build, the one `BuildAndCompose` runs for a sketch:
 the `World` station, the projection, the `Xml` and `Walk` stations and the `Document` station, then the XML.
-`specs/map-hybrid-r5/build.cs` builds over a hand-over; a board script whose ground is all C# steps is `WE196`.
+`specs/map-hybrid-r5/build.cs` in `pgm-studio-mapgen` builds three boards over a hand-over.
 
 ## Limits
 
-**Two steps are written in C#.** The floor and the road run in the studio; the flats, the first pass, crests and
-the mesh, landforms and water, held boxes, underground spaces, caves and islands are `WE199` to `WE211`, and until
-each lands its ground comes from a hand-over. The middle section's frames, which pgmvox lays with the road through
-the centre, are `WE199`'s.
+**The run frame and the hand-over are leaving.** The author's decision of 4 December 2026 (`D38`) states the lofted
+ground in the sketch document: a road and a crest as polylines, a flat as a polygon, a loft and a mesh as shape
+types, an underground section as a polygon with the operation `enclose`. Those are `WE224` and `WE195` to
+`WE226`, and `WE211` deletes this frame, the hand-over reader and `BuildGround.OfSteps` once the three hybrid
+boards are stored sketch maps. Until then a board's lofted ground comes from a hand-over.
 
-**Nothing checks a step yet.** The record says what each step read, placed and cut, and the `Ground` station that
-asks the checks after every step is `WE197`.
+**Two steps are written in C#, and tests are their only caller.** The floor and the road run in the studio; no
+board builds through them.
+
+**Nothing checks a step.** The `Ground` station is asked after each ground stage of a sketch by `WE197`.
 
 **A road's knots stand at block centres.** A road place's `[x, z]` is read as a clicked block, as the hand-over
 writes it; a place drawn at a fractional position in the studio is laid half a block from where it was drawn.
