@@ -6299,6 +6299,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   between foot and top (`SideLoft.Frame.Shelf`), so a section across has three points at most, and the top
   line's setback and height are drawn at every station from the side's ranges. pgmvox's rows of equal ledges are
   not carried. `docs/tools/sketch.md`. (`WE227`)
+- **The inside of a bend takes a frame with the right of way** — `SideLoft.Bays` finds where points 8 blocks
+  out from a side's edge lie under 0.7 as far apart as the edge under them, and the deepest place of each such
+  stretch is a station whose frame the frames before it give way to. A column between the band and the loft,
+  or closed in by them on three sides, takes its lowest lofted neighbour's course, so no column within the least setback of a bending road's edge
+  keeps the ground it had. `docs/tools/sketch.md`.
 - **Every stepwise step is a stage the row draws (`WE198`)** — `StagedWorld.SideBySide(stages, buildAt)` stands
   whatever a builder answers for each stage, the sketch's row being that method over `StagedWorld.BuildAt(layout,
   intent, stage)`; a stepwise ground's `StagedWorld.StagesOf(steps)` lists its steps, marks steps included, before

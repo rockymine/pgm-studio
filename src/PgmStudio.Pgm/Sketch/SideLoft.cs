@@ -7,7 +7,8 @@ namespace PgmStudio.Pgm.Sketch;
 /// <summary>
 /// The ground lofted out from a polyline's edge on the sides it states: frames of two points square to the line,
 /// one on its edge at the line's own height and one a setback out and a rise up, with at most one shelf between
-/// them, lofted in runs along the line.
+/// them, lofted in runs along the line. Where a side is the inside of a bend its frames draw together, and the
+/// deepest point of the bend takes a frame of its own that the frames before it give way to.
 /// A frame that meets ground an earlier standing shape laid ends on that ground's rim at its height.
 /// </summary>
 public static class SideLoft
@@ -37,6 +38,13 @@ public static class SideLoft
 
     /// <summary>The frames in one loft; each loft starts on the last frame of the one before.</summary>
     public const int LoftFrames = 7;
+
+    /// <summary>How far out from the edge a side is measured for a bay, the share of the edge's own spacing
+    /// the spacing out there falls under in one, and how far apart two bays lie along the line.</summary>
+    public const double BayOut = 8, BayLeast = 0.7, BayApart = 6;
+
+    /// <summary>How far either way along the line a bay's spacing is measured.</summary>
+    private const double BaySpan = 2;
 
     private const double WalkStep = 0.5;
 
@@ -91,8 +99,11 @@ public static class SideLoft
         var length = Polyline.Length(centerline);
         if (length <= 0) return frames;
         var climb = side.Dramatic ? DramaticClimb : Climb;
+        // Whether each frame kept has the right of way: a bay's frame, which no later frame removes.
+        var held = new List<bool>();
+        var bays = Bays(centerline, halfWidth, left, length);
 
-        foreach (var station in Stations(length, rng))
+        foreach (var (station, forced) in Stations(length, rng, bays))
         {
             var (at, along) = At(centerline, station);
             var normal = left ? (X: along.Z, Z: -along.X) : (X: -along.Z, Z: along.X);
@@ -140,10 +151,20 @@ public static class SideLoft
 
             if (frames.Count > 0)
             {
-                var before = frames[^1];
-                if (Apart(frame.Far, before.Far) < FarApart || Apart(frame.Edge, before.Edge) < EdgeApart) continue;
-                if (Behind(before, frame)) continue;
+                bool Crowded() => frames.Count > 0
+                    && (Apart(frame.Far, frames[^1].Far) < FarApart || Apart(frame.Edge, frames[^1].Edge) < EdgeApart);
+                bool Blocked() => frames.Count > 0 && (Crowded() || Behind(frames[^1], frame));
+                if (Blocked() && !forced) continue;
+                while (Blocked() && !held[^1])
+                {
+                    frames.RemoveAt(frames.Count - 1);
+                    held.RemoveAt(held.Count - 1);
+                }
+            }
 
+            if (frames.Count > 0)
+            {
+                var before = frames[^1];
                 var limit = climb * Apart(frame.Far, before.Far);
                 var step = frame.Far.Y - before.Far.Y;
                 if (Math.Abs(step) > limit && !onRim)
@@ -157,7 +178,7 @@ public static class SideLoft
                     pulled -= WalkStep;
                     frame = frame with { Far = Click(Out(pulled), frame.Far.Y), OnRim = false };
                 }
-                if (Cross(before, frame)) continue;
+                if (Cross(before, frame) && !forced) continue;
             }
 
             if (shelved)
@@ -168,6 +189,7 @@ public static class SideLoft
             }
 
             frames.Add(frame);
+            held.Add(forced);
         }
 
         // Laid ground is joined by a run of frames or by none.
@@ -189,12 +211,67 @@ public static class SideLoft
         return columns;
     }
 
-    private static IEnumerable<double> Stations(double length, Rng rng)
+    /// <summary>The stations along the line in order, each with whether its frame has the right of way: the
+    /// drawn ones, and between them the bays.</summary>
+    private static IEnumerable<(double Station, bool Forced)> Stations(double length, Rng rng, IReadOnlyList<double> bays)
     {
-        yield return 0;
+        var bay = 0;
+        IEnumerable<(double, bool)> Before(double station)
+        {
+            for (; bay < bays.Count && bays[bay] < station; bay++) yield return (bays[bay], true);
+            if (bay < bays.Count && bays[bay] == station) bay++;
+        }
+
+        yield return (0, false);
         for (var at = rng.Range(StationLeast, StationMost); at < length - StationLeast / 2; at += rng.Range(StationLeast, StationMost))
-            yield return at;
-        yield return length;
+        {
+            foreach (var forced in Before(at)) yield return forced;
+            yield return (at, false);
+        }
+        foreach (var forced in Before(length)) yield return forced;
+        yield return (length, false);
+    }
+
+    /// <summary>Where along the line a side is the inside of a bend, as arcs: points <see cref="BayOut"/> out
+    /// from its edge lie under <see cref="BayLeast"/> as far apart as the edge points they stand over, and the
+    /// place they lie closest is the bay. Two bays within <see cref="BayApart"/> are the deeper one.</summary>
+    public static List<double> Bays(IReadOnlyList<double[]> centerline, double halfWidth, bool left, double length)
+    {
+        var count = (int)Math.Floor(length / WalkStep) + 1;
+        var span = (int)Math.Round(BaySpan / WalkStep);
+        var edges = new (double X, double Z)[count];
+        var fars = new (double X, double Z)[count];
+        for (var at = 0; at < count; at++)
+        {
+            var (point, along) = At(centerline, at * WalkStep);
+            var normal = left ? (X: along.Z, Z: -along.X) : (X: -along.Z, Z: along.X);
+            edges[at] = (point.X + normal.X * halfWidth, point.Z + normal.Z * halfWidth);
+            fars[at] = (edges[at].X + normal.X * BayOut, edges[at].Z + normal.Z * BayOut);
+        }
+        static double Between((double X, double Z) one, (double X, double Z) other)
+            => Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z));
+
+        var bays = new List<(double Arc, double Ratio)>();
+        (double Arc, double Ratio)? deepest = null;
+        for (var at = span; at <= count - span; at++)
+        {
+            var ratio = at < count - span
+                ? Between(fars[at + span], fars[at - span]) / (Between(edges[at + span], edges[at - span]) + 1e-9)
+                : 1;
+            if (ratio < BayLeast)
+            {
+                if (deepest is null || ratio < deepest.Value.Ratio) deepest = (at * WalkStep, ratio);
+                continue;
+            }
+            if (deepest is not { } found) continue;
+            deepest = null;
+            if (bays.Count > 0 && found.Arc - bays[^1].Arc < BayApart)
+            {
+                if (found.Ratio < bays[^1].Ratio) bays[^1] = found;
+            }
+            else bays.Add(found);
+        }
+        return [.. bays.Select(found => found.Arc)];
     }
 
     private static ((double X, double Z) At, (double X, double Z) Along) At(IReadOnlyList<double[]> centerline, double arc)

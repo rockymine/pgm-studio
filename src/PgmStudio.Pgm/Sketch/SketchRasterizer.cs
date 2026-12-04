@@ -1084,6 +1084,32 @@ public static class SketchRasterizer
                 if (!lofted.TryGetValue(cell, out var held) || course > held) lofted[cell] = course;
         }
 
+        // A loft runs straight between two frames where the band's edge and the far points' line curve. A
+        // column between the band and the loft stands at its lowest lofted neighbour, and so, one after
+        // another, does a column closed in on three sides by the loft and the band.
+        int? Lowest((int X, int Z) gap, int closed)
+        {
+            if (band.Contains(gap) || lofted.ContainsKey(gap) || claimed.Contains(gap) || !cells.ContainsKey(gap)) return null;
+            var around = Neighbours4.Select(step => (X: gap.X + step.X, Z: gap.Z + step.Z)).ToList();
+            var courses = around.Where(lofted.ContainsKey).Select(near => lofted[near]).ToList();
+            return courses.Count > 0 && around.Count(near => lofted.ContainsKey(near) || band.Contains(near)) >= closed
+                ? courses.Min() : null;
+        }
+        var beside = band.SelectMany(cell => Neighbours4.Select(step => (X: cell.X + step.X, Z: cell.Z + step.Z)))
+            .Distinct().Select(gap => (Gap: gap, Course: band.Contains(gap) ? null : Lowest(gap, closed: 2)))
+            .Where(found => found.Course is not null).ToList();
+        foreach (var (gap, course) in beside) lofted[gap] = course!.Value;
+
+        var open = new Queue<(int X, int Z)>(lofted.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z));
+        while (open.TryDequeue(out var cell))
+            foreach (var step in Neighbours4)
+            {
+                var gap = (X: cell.X + step.X, Z: cell.Z + step.Z);
+                if (Lowest(gap, closed: 3) is not { } course) continue;
+                lofted[gap] = course;
+                open.Enqueue(gap);
+            }
+
         var raised = new List<SideColumn>();
         foreach (var (cell, course) in lofted.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z))
         {

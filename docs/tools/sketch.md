@@ -437,6 +437,18 @@ its neighbour for each block between them, and 1.6 on a side stating `dramatic`.
 pulled in half a block at a time until the frame clears the one before it, and a frame shorter than 3 blocks is
 not laid.
 
+**The inside of a bend takes a frame of its own, which has the right of way.** `SideLoft.Bays` walks the edge
+and compares how far apart two points 8 blocks out from it lie with how far apart the edge points under them
+lie, 2 blocks either way along the line. Where that share falls under 0.7 the side is the inside of a bend, and
+the place it is least is a station of its own; two such places within 6 blocks are the deeper one. The frame
+laid there is kept whatever it crowds or falls behind: the frames before it are taken out, last first, until it
+stands clear of the one before, and no frame after it removes it. Only another bay's frame is never taken out.
+
+**A column the loft passes by beside the band stands with the loft.** A loft runs straight between two frames
+where the band's edge and the line of the far points curve. A column that touches the band and that no loft
+reached takes the lowest course of the lofted columns touching it, and so, one after another, does a column
+with the loft or the band on three of its four sides.
+
 **A side meets ground that was laid before it at that ground's rim.** A frame that reaches a column an earlier
 standing shape claimed, within 8 blocks past its setback, ends there at that column's height, and one such
 frame alone is left out: laid ground is joined by a run of frames or by none. A frame that reaches the end of
@@ -3384,9 +3396,6 @@ the canvas leave the frames where they were stated.
 **A cliff's form awaits the author's look (`WE227`).** The share of stations that carry a shelf, where a shelf
 lies on its frame and how far the top line may wander are first numbers. A cliff with no laid ground behind its
 top drops sheer on its far side to the ground that was there.
-
-**A lofted side leaves the inside of a tight bend unraised.** Where frames are left out so that none crosses its
-neighbour, the columns between the runs keep the ground they had.
 
 **A mask is a traced outline.** The canvas draws a mask by tracing it and edits it by its points; an ellipse area
 is written in the document and has no drawing tool, nor has a rectangle.

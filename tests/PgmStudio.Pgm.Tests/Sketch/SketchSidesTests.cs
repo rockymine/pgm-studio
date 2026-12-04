@@ -120,6 +120,76 @@ public sealed class SketchSidesTests
         }
     }
 
+    private const double BendRadius = 2, BendLeast = 4;
+
+    private static readonly double[][] Bends =
+    [
+        [10.5, -28.5], [24.5, -26.5], [38.5, -20.5], [50.5, -12.5], [58.5, -10.5], [62.5, -8.5], [63.5, -3.5],
+        [63.5, 8.5], [65.5, 15.5], [72.5, 18.5], [78.5, 20.5], [81.5, 26.5], [82.5, 34.5], [96.5, 36.5], [120.5, 30.5],
+    ];
+
+    // A road through a tight bend and an S-bend on a plate, both sides stated.
+    private static string BendingRoad(bool sides, int seed) => $$"""
+    {
+      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "plate", "type": "rectangle", "operation": "add",
+            "min_x": 4, "min_z": -45, "max_x": 132, "max_z": 50, "base_height": {{Plate}}, "floor": 0 },
+          { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": {{BendRadius}}, "floor": 0,
+            "vertices": [{{string.Join(", ", Bends.Select(point => FormattableString.Invariant($"[{point[0]}, {point[1]}]")))}}],
+            "anchor_heights": [7, 7, 8, 8, 9, 9, 10, 11, 12, 13, 14, 14, 15, 15, 15], "stroke_seed": {{seed}}
+            {{(sides ? $$""", "sides": { "left": { "setback": [{{BendLeast}}, 6], "rise": [2, 4] }, "right": { "setback": [{{BendLeast}}, 6], "rise": [2, 4] } }""" : "")}} }
+        ],
+        "groups": []
+      } }]
+    }
+    """;
+
+    /// <summary>The plate columns beside the bending road, within a block of the least setback from its edge, that stand as
+    /// they would without sides, each with how far along the road it lies and the road's length.</summary>
+    private static (List<((int X, int Z) Cell, double Arc)> Unraised, double Length) UnraisedBesideTheBends(int seed)
+    {
+        var (with, plain) = (Tops(BendingRoad(sides: true, seed)), Tops(BendingRoad(sides: false, seed)));
+        var line = Centerline.Of(Bends);
+        var arcs = new double[line.Count];
+        for (var at = 1; at < line.Count; at++)
+            arcs[at] = arcs[at - 1] + Math.Sqrt(Math.Pow(line[at][0] - line[at - 1][0], 2) + Math.Pow(line[at][1] - line[at - 1][1], 2));
+
+        var unraised = new List<((int X, int Z) Cell, double Arc)>();
+        foreach (var (cell, top) in with)
+        {
+            if (plain[cell] != Plate || top != Plate) continue;
+            var (nearest, least) = (0, double.MaxValue);
+            for (var at = 0; at < line.Count; at++)
+            {
+                var distance = Math.Sqrt(Math.Pow(line[at][0] - cell.X - 0.5, 2) + Math.Pow(line[at][1] - cell.Z - 0.5, 2));
+                if (distance < least) (nearest, least) = (at, distance);
+            }
+            // The far points' line runs straight between two frames a least setback out, so it is held to a block less.
+            if (least > BendRadius + BendLeast - 1) continue;
+            // A column past an end of the line lies beyond the road, not beside it.
+            var (end, inner) = nearest == 0 ? (0, 1) : (line.Count - 1, line.Count - 2);
+            if ((nearest == 0 || nearest == line.Count - 1)
+                && (cell.X + 0.5 - line[end][0]) * (line[end][0] - line[inner][0])
+                 + (cell.Z + 0.5 - line[end][1]) * (line[end][1] - line[inner][1]) >= 0) continue;
+            unraised.Add((cell, arcs[nearest]));
+        }
+        return (unraised, arcs[^1]);
+    }
+
+    private const double EndStretch = 4;
+
+    [Test]
+    [MatrixDataSource]
+    public async Task No_column_beside_a_bending_road_is_left_unraised([Matrix(1, 2, 3, 5, 8, 11, 13, 21)] int seed)
+    {
+        var (unraised, length) = UnraisedBesideTheBends(seed);
+
+        await Assert.That(unraised.Where(column => column.Arc > EndStretch && column.Arc < length - EndStretch)
+            .Select(column => column.Cell).ToList()).IsEmpty();
+    }
+
     [Test]
     public async Task A_shelved_side_has_three_points_across_at_most_and_is_uneven_along_the_line()
     {
