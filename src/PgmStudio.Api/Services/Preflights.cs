@@ -59,7 +59,7 @@ public static class Preflights
         // cannot run, since missing data is not a fault of the map.
         var drawn = built is not null;
         var declared = DeclaredGoals.Of(doc, intent);
-        var walk = await feature.WalkAsync(map.Id, doc, declared, ct);
+        var walk = await feature.WalkAsync(map.Id, doc, declared, ct: ct);
         var asked = new List<(string Gate, Findings Findings)>([
             .. Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),

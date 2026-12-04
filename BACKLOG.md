@@ -413,10 +413,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP141 — The walk's ground is chosen in two places.** `FeatureData.WalkGroundAsync` and
-  `FeatureData.WalkAsync` (`src/PgmStudio.Api/Services/FeatureData.cs`) each decide between the built ground and
-  the scanned one. One is built from the other: `WalkAsync` takes the grid, and the reads take its `.Ground`.
-  `docs/architecture.md`.
 - [ ] **RP144 — The places document is read by one shape.** `src/PgmStudio.Pgm/Sketch/PlaceAreas.cs` reads a
   map's places through private records that mirror the `Contracts` DTO, since `Pgm` cannot see `Contracts`. The
   shape a place is read in (id, shape, points) moves to a leaf both reach, and the DTO and `PlaceAreas` read it.

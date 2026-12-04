@@ -126,28 +126,21 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
             occupied: segments?.OccupiedColumns()), segments);
     }
 
-    /// <summary>The ground every connectivity read of a map walks, one per map. A board the studio builds from
-    /// its stored layout walks that world (<see cref="PgmStudio.Export.BuiltWalk"/>) — its houses, trees and
-    /// lava where they stand — so a verdict here is the one the export reaches. A map that ships its own world
-    /// walks its scan (<see cref="WorldWalk.Ground"/>) sized to <paramref name="grid"/>, or to its regions and
-    /// terrain without one. <paramref name="doc"/> states where building is granted either way.</summary>
-    public async Task<WalkGround> WalkGroundAsync(long mapId, Dict doc,
-        (int MinX, int MinZ, int MaxX, int MaxZ)? grid = null, CancellationToken ct = default) =>
-        await BuiltAsync(mapId, ct) is ({ } built, _)
-            ? PgmStudio.Export.BuiltWalk.Ground(built, doc)
-            : WorldWalk.Ground(doc, await SegmentsAsync(mapId, ct), bbox: grid);
-
-    /// <summary>What the Walk station reads of a map (<see cref="PgmStudio.Export.MapWalk"/>): the built world's
-    /// walk and edit pass on a board the studio builds, the scan's on a map that ships its own world, where its
-    /// edit pass is read only when it was scanned. <paramref name="declared"/> is goals the document cannot carry
-    /// yet.</summary>
-    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, IReadOnlyList<NavPoint>? declared,
-        CancellationToken ct = default)
+    /// <summary>What the Walk station reads of a map (<see cref="PgmStudio.Export.MapWalk"/>), and the one place
+    /// the ground it walks is chosen. A board the studio builds from its stored layout walks that world
+    /// (<see cref="PgmStudio.Export.BuiltWalk"/>) — its houses, trees and lava where they stand — so a verdict here
+    /// is the one the export reaches, and its edit pass is the built world's. A map that ships its own world walks
+    /// its scan (<see cref="WorldWalk.Ground"/>) sized to <paramref name="grid"/>, or to its regions and terrain
+    /// without one, and its edit pass is read only when it was scanned. A connectivity read takes the
+    /// <see cref="PgmStudio.Export.MapWalk.Ground"/>. <paramref name="doc"/> states where building is granted
+    /// either way; <paramref name="declared"/> is goals the document cannot carry yet.</summary>
+    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, IReadOnlyList<NavPoint>? declared = null,
+        (int MinX, int MinZ, int MaxX, int MaxZ)? grid = null, CancellationToken ct = default)
     {
         if (await BuiltAsync(mapId, ct) is ({ } built, _)) return PgmStudio.Export.MapWalk.Built(built, doc, declared);
         var segments = await SegmentsAsync(mapId, ct);
         var zones = segments is null ? null : (await ZonesAsync(mapId, doc, ct)).Zones;
-        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(doc, segments), zones, declared);
+        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(doc, segments, bbox: grid), zones, declared);
     }
 
     /// <summary>The world a board the studio builds is, from its stored layout and intent, with the layout it
