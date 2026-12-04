@@ -6285,6 +6285,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   joined by their images so the surface crosses the centre line. The stack moves it unless it states
   `relief_scope: hold`. It closes the wall a lofted side leaves where it ends over the floor.
   `docs/tools/sketch.md`. (`WE201`, `WE224`)
+- **A modifier fades in over a mesh from held ground (`WE202`)** — the stack moves a mesh unless it states
+  `relief_scope: hold`, and a column of a mesh's outline takes a share of each modifier's change by its distance
+  from the nearest held column, none within 3 blocks and all from 10 (`SketchTerraform.FadeIn`). The columns a
+  held line's lofted sides raised or cut are held with the line. A pit is a `crater` over the mesh and standing
+  water a `lake`. Ground that is not a mesh's keeps its hard edge at held ground, so a document without `points`
+  or `sides` builds as it did. `docs/tools/sketch.md`. (`WE202`)
 - **A shape with frames is lofted, and the middle is one chain (`WE199`)** — a polygon, a lasso or a polyline
   with `anchor_heights` gains `frames`, further lists of `[x, z, height]` points, and is laid as the surface
   through all of them (`ShapeLoft` over `Loft.Blocks`): closed rings on a polygon, open lines on a polyline, over

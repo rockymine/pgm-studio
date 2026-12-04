@@ -9,8 +9,16 @@ public sealed class SketchImageTests
 {
     // The drawn part of a board, clear of every axis: a plate, and on it a road whose vertices stand at block
     // centres and which passes through a hill of ordinary ground, a tilted polygon, a circle, a standing pad, a
-    // mound with frames and, where asked, a mesh over the plate.
+    // mound with frames and, where asked, a mesh over the plate with a pit and a mound in the modifier stack.
     private const int Hill = 15;
+
+    private const string Stack = """
+        , "modifiers": [
+          { "id": "pit", "op": "crater", "mask": { "areas": [ { "kind": "ellipse", "at": [90.5, 22.5], "rx": 5, "rz": 4 } ] },
+            "floor": 6, "slope": 1 },
+          { "id": "lift", "op": "mound", "mask": { "areas": [ { "kind": "ellipse", "at": [58.5, 20.5], "rx": 9, "rz": 7 } ] },
+            "rise": 5 } ]
+        """;
 
     private const string Land = """
         , { "id": "land", "type": "polygon", "operation": "add", "floor": 4,
@@ -48,6 +56,7 @@ public sealed class SketchImageTests
         "groups": [ { "id": "part", "mirrors": true,
                       "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "mound", "land"] } ]
       } }]
+      {{(mesh ? Stack : "")}}
     }
     """;
 

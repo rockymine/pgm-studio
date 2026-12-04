@@ -488,7 +488,8 @@ floor.
 ```
 
 The lofted columns are part of the polyline's own stage, `shape <id>`, and an image holds them copied from the
-drawn half through `Symmetry.ApplyCell`. A polyline stating `sides` stands as one stating `height_mode: level`
+drawn half through `Symmetry.ApplyCell`. Where the line is held from the modifiers, the columns its sides raised
+or cut are held with it. A polyline stating `sides` stands as one stating `height_mode: level`
 does unless it states another word. A line of `radius` 0 has no band and lofts from the ground under it. `sides`
 on any other kind, or a `setback` or `rise` that is not `[least, most]`, is `SK22`.
 
@@ -544,15 +545,43 @@ over each other the taller stands. The points are joined by their own images bef
 no derived point stands where the outline meets its own image, so the surface runs on across the board's centre
 line.
 
-**The modifier stack moves a mesh.** A mesh is ground like any drawn landmass: a `crater` over it is a pit and
-a `lake` over it is standing water. `relief_scope: hold` keeps it from the stack. `points` on a rectangle, a
-circle or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`, or holding a point that is
-not three numbers, is `SK22`.
+**The modifier stack moves a mesh, and its change fades in from held ground.** A mesh is ground like any drawn
+landmass, held only where it states `relief_scope: hold`. A pit is a `crater` modifier drawn over it, and
+standing water is a `lake`; neither has a second form. A column of a mesh's outline takes a share of each
+modifier's change by its distance from the nearest held column: none within 3 blocks, all of it from 10, and
+in between the share its distance gives (`SketchTerraform.FadeIn`). So noise stated over the whole board leaves
+a road, its lofted sides and a flat as they were laid, leaves the mesh where it meets them, and roughens it in
+the open. Ground that is not a mesh's meets held ground at a hard edge.
+
+`points` on a rectangle, a circle or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`,
+or holding a point that is not three numbers, is `SK22`.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "land", "type": "polygon", "operation": "add", "floor": 0,
  "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]],
  "points": [[70.5, 30.5, 20], [99.5, 0.5, 12], [20.5, -40.5, 9]]}
+```
+
+A board of a road, the land round it as a mesh, a pit in the open and noise over all of it:
+
+```json PUT /api/map/{slug}/sketch
+{
+  "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+  "layers": [ { "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
+    { "id": "land", "type": "polygon", "operation": "add", "floor": 0,
+      "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]], "points": [[70.5, 30.5, 20]] },
+    { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+      "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
+      "stroke_seed": 11,
+      "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } } }
+  ] } } ],
+  "modifiers": [
+    { "id": "pit", "op": "crater", "floor": 3, "slope": 1,
+      "mask": { "mirror": false, "areas": [ { "kind": "ellipse", "at": [70.5, 30.5], "rx": 12, "rz": 12 } ] } },
+    { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+      "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
+  ]
+}
 ```
 
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
@@ -1630,7 +1659,9 @@ and leaves that script out of its scan.
 layers that are not made things, as a world y, so a Level's height and a Hollow's floor are heights a player would
 read off `column`. The contours, the paint, the 3-D preview, the export and `column`, `transect`, `slopes` and
 `walk` all answer it. A column holds, and no modifier moves it, under a play room, under a shape whose
-`relief_scope` is `hold` and under a `level` shape. A `raise`, `sink` or `drape` shape rides, and so does one
+`relief_scope` is `hold`, under a `level` shape and where a held line's lofted side raised or cut it. A mesh
+is moved, by a share that fades in from held ground (*A polygon stating `points` is a mesh*). A `raise`, `sink`
+or `drape` shape rides, and so does one
 whose `relief_scope` is `ride`: it moves with the change the stack made to the ground under it (*Groups and
 layers*).
 

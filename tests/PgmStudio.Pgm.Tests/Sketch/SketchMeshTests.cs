@@ -25,16 +25,41 @@ public sealed class SketchMeshTests
         $$"""{ "id": "land", "type": "polygon", "operation": "add", "floor": 0, "vertices": {{bounds}} {{(mesh ? $", \"points\": {points}" : "")}} }""";
 
     // A board with no symmetry: a pad, a road with lofted sides and the land round them, a mesh or a plain plate.
-    private static string Open(bool mesh, bool first = false, string points = "[[70.5, 30.5, 20]]")
+    private static string Open(bool mesh, bool first = false, string points = "[[70.5, 30.5, 20]]",
+                               string modifiers = "", string scope = "")
     {
         var land = Land(mesh, "[[-30, -60], [100, -60], [100, 60], [-30, 60]]", points);
+        if (scope.Length > 0) land = land[..^1] + $", \"relief_scope\": \"{scope}\" }}";
         return $$"""
         {
           "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
-            "shapes": [ {{(first ? $"{land},{Road}" : $"{Road},{land}")}} ], "groups": [] } }]
+            "shapes": [ {{(first ? $"{land},{Road}" : $"{Road},{land}")}} ], "groups": [] } }],
+          "modifiers": [ {{modifiers}} ]
         }
         """;
+    }
+
+    // A pit in open ground, and noise over the whole board, the road in it.
+    private const string Pit = """
+        { "id": "pit", "op": "crater", "mask": { "areas": [ { "kind": "ellipse", "at": [70.5, 30.5], "rx": 12, "rz": 12 } ], "mirror": false },
+          "floor": 3, "slope": 1 }
+        """;
+
+    private const string Rough = """
+        { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+          "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
+        """;
+
+    /// <summary>How far a column lies from the nearest column of <paramref name="held"/>, in blocks; 99 where none
+    /// lies within 12.</summary>
+    private static double Clear((int X, int Z) cell, HashSet<(int X, int Z)> held)
+    {
+        var nearest = 99.0;
+        for (var dx = -12; dx <= 12; dx++)
+            for (var dz = -12; dz <= 12; dz++)
+                if (held.Contains((cell.X + dx, cell.Z + dz))) nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dz * dz));
+        return nearest;
     }
 
     // The drawn half of a half-turn board, its land reaching the centre line.
@@ -168,6 +193,50 @@ public sealed class SketchMeshTests
         await Assert.That(tops[(0, 10)]).IsGreaterThanOrEqualTo(8);
         var across = Enumerable.Range(-39, 78).Select(z => Math.Abs(tops[(0, z)] - tops[(-1, z)])).Max();
         await Assert.That(across).IsLessThanOrEqualTo(Step);
+    }
+
+    [Test]
+    public async Task A_crater_over_a_mesh_is_a_pit_and_moves_no_laid_ground()
+    {
+        var (bare, pitted) = (Tops(Open(mesh: true)), Tops(Open(mesh: true, modifiers: Pit)));
+        var laid = Tops(Open(mesh: false)).Where(column => column.Value > 1).Select(column => column.Key).ToHashSet();
+
+        await Assert.That(pitted[(70, 30)]).IsEqualTo(3);
+        await Assert.That(bare[(70, 30)]).IsGreaterThan(15);
+        await Assert.That(laid.All(cell => pitted[cell] == bare[cell])).IsTrue();
+    }
+
+    [Test]
+    public async Task A_modifier_fades_in_over_a_mesh_from_held_ground()
+    {
+        var (bare, rough) = (Tops(Open(mesh: true)), Tops(Open(mesh: true, modifiers: Rough)));
+        var held = Tops(Open(mesh: false)).Where(column => column.Value > 1).Select(column => column.Key).ToHashSet();
+        var moved = rough.Where(column => column.Value != bare[column.Key]).Select(column => column.Key).ToList();
+        var clear = moved.ToDictionary(cell => cell, cell => Clear(cell, held));
+
+        // The road, its sides and the pad are held, and nothing within 3 blocks of them moves.
+        await Assert.That(moved.Count(cell => clear[cell] >= 10)).IsGreaterThan(3000);
+        await Assert.That(moved.Where(cell => clear[cell] <= 3).Select(cell => $"{cell}")).IsEmpty();
+        await Assert.That(moved.Count(cell => clear[cell] is > 3 and < 10)).IsGreaterThan(200);
+    }
+
+    [Test]
+    public async Task Ordinary_ground_meets_held_ground_at_a_hard_edge()
+    {
+        var (bare, rough) = (Tops(Open(mesh: false)), Tops(Open(mesh: false, modifiers: Rough)));
+        var held = bare.Where(column => column.Value > 1).Select(column => column.Key).ToHashSet();
+
+        await Assert.That(held.All(cell => rough[cell] == bare[cell])).IsTrue();
+        await Assert.That(rough.Count(column => column.Value != bare[column.Key] && Clear(column.Key, held) <= 3)).IsGreaterThan(100);
+    }
+
+    [Test]
+    public async Task A_mesh_stating_hold_is_not_moved()
+    {
+        var bare = Tops(Open(mesh: true));
+        var held = Tops(Open(mesh: true, modifiers: $"{Pit},{Rough}", scope: "hold"));
+
+        await Assert.That(held.All(column => bare[column.Key] == column.Value)).IsTrue();
     }
 
     [Test]

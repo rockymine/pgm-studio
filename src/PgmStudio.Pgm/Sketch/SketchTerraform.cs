@@ -12,8 +12,13 @@ namespace PgmStudio.Pgm.Sketch;
 /// from one modifier to the next and rounds once at the end; a top lowered below its segment's floor stops at
 /// the floor.</para>
 ///
+/// <para>A column of a mesh's outline takes a share of each modifier's change by its distance from held ground
+/// (<see cref="FadeIn"/>), so the stack moves a mesh in the open and leaves it where it meets a road or a
+/// flat.</para>
+///
 /// <para>A held column is never moved: one under a play room that holds, under a shape stating <c>relief_scope:
-/// hold</c>, or under a shape standing at a <c>level</c> height. Every other play room rides, and one stating a
+/// hold</c>, under a shape standing at a <c>level</c> height, or one a held line's lofted side raised or cut.
+/// Every other play room rides, and one stating a
 /// height stands at it (<see cref="SketchRasterizer.RoomRelations"/>). A shape standing a stated amount over the ground rides the
 /// stack: a <c>drape</c> moves each column by the change the stack made to the ground there, so a wall climbs the
 /// hill raised under it, and a <c>raise</c>, <c>sink</c> or <c>relief_scope: ride</c> shape moves by the median
@@ -36,10 +41,11 @@ internal static class SketchTerraform
     /// between the top it found and the top it left (the lower of the two to one under the higher).</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
+                                                      IReadOnlySet<(int X, int Z)> lofted,
                                                       List<int>? changed = null,
                                                       List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null)
     {
-        var wet = RunStack(state, segments, axes, centreX, centreZ, changed, moves);
+        var wet = RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
         StandRooms(state, segments);
         return wet;
     }
@@ -72,6 +78,7 @@ internal static class SketchTerraform
 
     private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
                                                                   IReadOnlyList<string> axes, double centreX, double centreZ,
+                                                                  IReadOnlySet<(int X, int Z)> lofted,
                                                                   List<int>? changed,
                                                                   List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves)
     {
@@ -88,6 +95,7 @@ internal static class SketchTerraform
 
         var topOf = TopsOf(state, segments);
         var (holding, riders) = SketchRasterizer.StackRelations(state);
+        holding.UnionWith(lofted);
         var moving = topOf.Where(entry => !holding.Contains(entry.Key)).ToArray();
         if (moving.Length == 0) return wet;
 
@@ -98,13 +106,18 @@ internal static class SketchTerraform
         var surfaces = new double[moving.Length];
         Array.Fill(surfaces, double.NaN);
         var owners = new int[moving.Length];
-        var previous = changed is null && moves is null ? null : (double[])heights.Clone();
+        var weights = FadeIn(moving, holding, SketchRasterizer.MeshCells(state));
+        var previous = changed is null && moves is null && weights is null ? null : (double[])heights.Clone();
         var leftCells = SketchRasterizer.ShapeCells(state, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
                                                                   .ToHashSet(StringComparer.Ordinal));
         foreach (var step in steps)
         {
             Apply(step.Spec, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
             if (previous is null) continue;
+            if (weights is not null)
+                for (var at = 0; at < heights.Length; at++)
+                    if (weights[at] < 1 && double.IsFinite(heights[at]) && double.IsFinite(previous[at]))
+                        heights[at] = previous[at] + (heights[at] - previous[at]) * weights[at];
             if (changed is not null) changed[step.At] = Moved(previous, heights);
             moves?.Add((step.At, step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving)));
             Array.Copy(heights, previous, heights.Length);
@@ -142,6 +155,40 @@ internal static class SketchTerraform
                 wet[cell] = new WetColumn((int)Math.Floor(surfaces[at]), modifiers[owners[at]].Id);
         }
         return wet;
+    }
+
+    /// <summary>The distance from held ground within which a mesh's column takes none of a modifier's change, in
+    /// blocks.</summary>
+    internal const double FadeFrom = 3;
+
+    /// <summary>The distance from held ground from which a mesh's column takes all of a modifier's change, in
+    /// blocks.</summary>
+    internal const double FadeTo = 10;
+
+    /// <summary>The share of each modifier's change every moving column takes, by position in the moving set:
+    /// for a column of a mesh's outline, nought within <see cref="FadeFrom"/> of a held column and one from
+    /// <see cref="FadeTo"/>, and one for every other column. Null where no column takes less than all.</summary>
+    private static double[]? FadeIn(KeyValuePair<(int X, int Z), int>[] moving, HashSet<(int X, int Z)> holding,
+                                    HashSet<(int X, int Z)> mesh)
+    {
+        if (mesh.Count == 0 || holding.Count == 0) return null;
+        var reach = (int)Math.Ceiling(FadeTo);
+        var weights = new double[moving.Length];
+        var faded = false;
+        for (var at = 0; at < moving.Length; at++)
+        {
+            weights[at] = 1;
+            var (x, z) = moving[at].Key;
+            if (!mesh.Contains((x, z))) continue;
+            var nearest = FadeTo;
+            for (var dx = -reach; dx <= reach; dx++)
+                for (var dz = -reach; dz <= reach; dz++)
+                    if (dx * dx + dz * dz < nearest * nearest && holding.Contains((x + dx, z + dz)))
+                        nearest = Math.Sqrt(dx * dx + dz * dz);
+            weights[at] = Math.Clamp((nearest - FadeFrom) / (FadeTo - FadeFrom), 0, 1);
+            faded |= weights[at] < 1;
+        }
+        return faded ? weights : null;
     }
 
     /// <summary>Settles the stack's water. A body is one modifier's water at one surface, so a River's reaches are

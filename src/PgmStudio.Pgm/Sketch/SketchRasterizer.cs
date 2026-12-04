@@ -125,11 +125,11 @@ public static class SketchRasterizer
     private static BuiltColumns ColumnsOf(SketchLayout? state)
     {
         var (cx, cz, axes) = FrameOf(state);
-        var (output, drawn, stood) = LaidLayers(state, cx, cz, axes);
+        var (output, drawn, stood, lofted) = LaidLayers(state, cx, cz, axes);
         var history = new List<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
             { ("shapes", Courses(drawn)) };
         var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
-        var water = SketchTerraform.Run(state, output, axes, cx, cz, moves: moves);
+        var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves);
         var cuts = new List<(int Stood, int Modifiers)> { (0, 0) };
         foreach (var (stage, courses) in stood)
         {
@@ -196,7 +196,8 @@ public static class SketchRasterizer
     {
         var (cx, cz, axes) = FrameOf(state);
         var changed = new List<int>();
-        SketchTerraform.Run(state, LayerSegments(state, cx, cz, axes), axes, cx, cz, changed);
+        var laid = LaidLayers(state, cx, cz, axes);
+        SketchTerraform.Run(state, laid.Segments, axes, cx, cz, laid.Lofted, changed);
         return [.. (state?.Modifiers ?? []).Select((modifier, at) => (modifier.Id, changed[at]))];
     }
 
@@ -212,9 +213,11 @@ public static class SketchRasterizer
     /// <summary>As <see cref="LayerSegments"/>, with how the standing shapes made it: <c>Drawn</c> is every layer
     /// before any of its standing shapes settled, the segments themselves where no shape stands, and <c>Stood</c> each standing shape in document order, layer
     /// by layer, under its stage name (<see cref="StandingStages"/>) with the courses its settling raised or cut
-    /// per column.</summary>
+    /// per column. <c>Lofted</c> are the columns a held line's lofted sides raised or cut, which the modifier
+    /// stack holds with the line.</summary>
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn,
-                    List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood)
+                    List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Stood,
+                    HashSet<(int X, int Z)> Lofted)
         LaidLayers(SketchLayout? state, double cx, double cz, IReadOnlyList<string> axes)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
@@ -224,6 +227,7 @@ public static class SketchRasterizer
         var drawn = layers.Any(layer => layer.Ground.Drawn is not null) ? new List<ColumnSegment>() : output;
         var stood = new List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var names = StandingStages(state);
+        var lofted = new HashSet<(int X, int Z)>();
         foreach (var (layer, ground) in layers)
         {
             int by = (int)Math.Round(layer.BaseY);
@@ -237,11 +241,14 @@ public static class SketchRasterizer
                 foreach (var run in laid.Beneath)
                     into.Add(new ColumnSegment(run.X, run.Z, run.Floor + by, run.Top + by, layer.Id!));
             }
-            foreach (var (_, courses) in ground.Stood)
+            foreach (var (shape, courses) in ground.Stood)
+            {
+                if (SideLoft.Is(shape) && Holds(shape)) lofted.UnionWith(courses.Keys);
                 stood.Add((names[stood.Count], courses.ToDictionary(course => course.Key,
                                                                     course => (course.Value.Floor + by, course.Value.TopCourse + by))));
+            }
         }
-        return (output, drawn, stood);
+        return (output, drawn, stood, lofted);
     }
 
     /// <summary>The places, among a layer's shapes, of its standing shapes in the order they settle: document
@@ -321,7 +328,7 @@ public static class SketchRasterizer
     /// <c>drape</c>), those stating <c>relief_scope: ride</c> and every play room that rides, each with its columns.
     /// A <c>drape</c> moves each column by the change the stack made to the ground there; every other rider moves by
     /// the median change under it. A shape counts at its symmetry images too, where its group mirrors or its layer
-    /// has no groups.</summary>
+    /// has no groups. A mesh is neither: the stack moves it unless it states <c>relief_scope: hold</c>.</summary>
     internal static (HashSet<(int X, int Z)> Held, List<(string Mode, HashSet<(int X, int Z)> Cells)> Riders)
         StackRelations(SketchLayout? state)
     {
@@ -338,6 +345,15 @@ public static class SketchRasterizer
             }
         }
         return (held, riders);
+    }
+
+    /// <summary>The columns of every mesh's outline, its symmetry images included as <see cref="StackRelations"/>
+    /// counts them.</summary>
+    internal static HashSet<(int X, int Z)> MeshCells(SketchLayout? state)
+    {
+        var ids = ResolveLayers(state).SelectMany(layer => layer.Shapes).Where(shape => IsErected(shape) && ShapeMesh.Is(shape))
+                                      .Select(shape => shape.Id).ToHashSet(StringComparer.Ordinal);
+        return ids.Count == 0 ? [] : [.. ShapeCells(state, ids).Values.SelectMany(cells => cells)];
     }
 
     /// <summary>The columns of each named shape, its symmetry images included as <see cref="StackRelations"/>

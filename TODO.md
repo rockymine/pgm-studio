@@ -59,12 +59,11 @@ goes with `WE211`.
   4 blocks past the outline, and the columns compared once with pgmvox's step 7, each difference listed with its
   coordinates. What the comparison settles is in `ShapeMesh`: `PointSpacing` 3, `OverrideReach` 4 and the easing's
   0.6 over 1 to 5 blocks. `docs/tools/sketch.md`.
-- [ ] **WE202 — A modifier fades in from held ground, and a pit is a modifier over the mesh.** A shape states
-  whether the modifier stack may move it; a road, a flat and a shape with `frames` are held by default and a
-  mesh is not. A modifier's change is weighted 0 within 3 blocks of held ground and 1 from 10 in
-  `SketchTerraform.RunStack`, where today held ground is a hard edge. A pit is the existing `crater` modifier
-  drawn over the mesh, and standing water is the existing `lake`; neither gains a second way. Accepted against
-  `boards/map-snow-r8.json`. `docs/tools/sketch.md`.
+- [~] **WE202 — The pit and the fade are accepted against `boards/map-snow-r8.json`.** The board's pits are
+  stated as `crater` modifiers over its mesh and its noise as a `noise` modifier, and the columns compared once
+  with pgmvox's world, each difference listed with its coordinates. What the comparison settles is in
+  `SketchTerraform`: `FadeFrom` 3 and `FadeTo` 10, and whether ground that is not a mesh's should fade too.
+  `docs/tools/sketch.md`.
 - [ ] **WE197 — The `Ground` station runs after every ground stage.** `BuildGround.OfSketch` asks
   `Checks.Run(CheckStation.Ground, …)` once per `GroundHistory` stage, and the findings ride on `BuildGround`
   into `BuiltWorld.Declined`. A family `GS`, all complaints: `GS1` a stage cuts only ground of a stage it
