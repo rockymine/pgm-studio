@@ -32,6 +32,7 @@ namespace PgmStudio.Minecraft.Dressing;
 [JsonDerivedType(typeof(FloraProp), PropKinds.Flora)]
 [JsonDerivedType(typeof(HouseProp), PropKinds.House)]
 [JsonDerivedType(typeof(ChestProp), PropKinds.Chest)]
+[JsonDerivedType(typeof(CloudProp), PropKinds.Cloud)]
 public abstract record PlacedProp
 {
     /// <summary>Stable id, so a canvas can select, move and delete one prop among many.</summary>
@@ -346,6 +347,35 @@ public sealed record BoulderProp : PlacedProp
     /// block deep (the author's ruling): a boulder slightly over a path is fine, a boulder in the middle of one
     /// is not.</summary>
     public override bool RestsItsEdgeOnRoutes => true;
+}
+
+/// <summary>One cumulus cloud, floating with its flat base at <see cref="Y"/> over
+/// <see cref="X"/>/<see cref="Z"/>: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>, in glass — white
+/// stained glass at its heart, light grey stained glass on its underside, plain glass at its ragged rim. It
+/// rests on nothing, so it claims no ground and no ground rule asks it anything; what it may not do is meet
+/// something already standing (<see cref="DressingRules.PropCut"/>).</summary>
+public sealed record CloudProp : PlacedProp
+{
+    /// <summary>a cloud goes last, so it is measured against everything the pass stood up under it (<see cref="PlacementOrder"/>).</summary>
+    public override int PlacementOrder => 6;
+
+    public int X { get; init; }
+    public int Z { get; init; }
+
+    /// <summary>The course the cloud's flat base floats in.</summary>
+    public int Y { get; init; }
+
+    public CloudForm Form { get; init; } = CloudForm.Heap;
+
+    /// <summary>How far the main lobe spans from the cloud's middle, in blocks; every other lobe keeps its
+    /// proportion to it.</summary>
+    public double Size { get; init; } = 9;
+
+    /// <summary>That span held to the range a cloud is built at.</summary>
+    [JsonIgnore] public double Reach => Math.Clamp(Size, MinSize, MaxSize);
+
+    /// <summary>The smallest and largest main-lobe span a cloud is built at, in blocks.</summary>
+    public const double MinSize = 4, MaxSize = 24;
 }
 
 public sealed record FloraProp : PlacedProp

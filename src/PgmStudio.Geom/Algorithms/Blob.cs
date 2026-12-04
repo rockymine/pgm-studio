@@ -26,9 +26,7 @@ public static class Blob
     public static bool Contains(in BlobLobe lobe, Vec3 point, uint seed)
     {
         var d = point - lobe.Center;
-        var quadric = Sq(d.X / Math.Max(0.01, lobe.Radii.X))
-                    + Sq(d.Y / Math.Max(0.01, lobe.Radii.Y))
-                    + Sq(d.Z / Math.Max(0.01, lobe.Radii.Z));
+        var quadric = Quadric(lobe, point);
         if (lobe.Erosion > 0)
         {
             // Sampled at the block rate against a scale of three, so a bite is a facet a few blocks across —
@@ -38,6 +36,16 @@ public static class Blob
             quadric += (noise - 0.5) * lobe.Erosion;
         }
         return quadric <= 1;
+    }
+
+    /// <summary>How far out a point stands in a lobe's own unit, erosion aside: 0 at the centre, 1 on the
+    /// surface, more outside it.</summary>
+    public static double Quadric(in BlobLobe lobe, Vec3 point)
+    {
+        var d = point - lobe.Center;
+        return Sq(d.X / Math.Max(0.01, lobe.Radii.X))
+             + Sq(d.Y / Math.Max(0.01, lobe.Radii.Y))
+             + Sq(d.Z / Math.Max(0.01, lobe.Radii.Z));
     }
 
     /// <summary>Whether a point is inside any lobe of a blob — the union that makes a cairn one prop.</summary>

@@ -72,6 +72,14 @@ test("a stored document round-trips, and a kind the client cannot draw is droppe
   assert.equal(doc.toJSON().props[0].kind, "tree");
 });
 
+test("a cloud round-trips with the height, form and size it states, and moves as a marker", () => {
+  const cloud = { kind: "cloud", id: "c1", x: 4, z: -6, y: 96, form: "bank", size: 12, seed: 3 };
+  const doc = DressingDoc.from({ props: [cloud] });
+  assert.deepEqual(doc.toJSON().props[0], cloud);
+  assert.ok(isMarker(cloud));
+  assert.deepEqual(translateProp(cloud, 2, 1), { ...cloud, x: 6, z: -5 });
+});
+
 test("ids are minted for props that arrive without one, and never collide with the ones that have", () => {
   const doc = DressingDoc.from({ props: [{ kind: "tree", id: "d7", x: 0, z: 0 }, { kind: "tree", x: 1, z: 1 }] });
   const ids = doc.props.map(p => p.id);

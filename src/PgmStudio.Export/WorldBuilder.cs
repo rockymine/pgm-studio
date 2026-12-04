@@ -508,8 +508,11 @@ public static class WorldBuilder
         // prop whole when any of its images overlaps something already standing, stands over no ground, or
         // fails its turn, and a claim rebuilt from the author's intent cannot see any of that. Every
         // prop, not only the buildings — each carries the layer that says which pass it was.
+        // A cloud floats: it owns the courses it fills and no column, so the house or the field under it
+        // keeps its claim.
         foreach (var claim in dressed.Placements)
-            provenance.Claim(claim.Cells, claim.Pass, claim.Owner);
+            if (claim.Aloft is { } aloft) provenance.ClaimAloft(aloft);
+            else provenance.Claim(claim.Cells, claim.Pass, claim.Owner);
         foreach (var route in dressed.Laid)
             provenance.AddRoute(route);
 

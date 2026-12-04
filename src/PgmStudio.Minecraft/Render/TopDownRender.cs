@@ -322,11 +322,13 @@ public static class TopDownRender
     /// and carries no course, so it is the claim over what a <paramref name="yMax"/> cut leaves standing as
     /// much as over the column's own top — which is what a cut taken to look under a roof wants, the room
     /// under it being the same claimed building. A stacked board's storeys are cut by layer instead
-    /// (<c>WorldStorey</c>), which narrows the record with the world.</summary>
+    /// (<c>WorldStorey</c>), which narrows the record with the world. A column something floats over — a
+    /// cloud (<see cref="WorldProvenance.AloftAt"/>) — is read under it, so the sky does not cover the board.</summary>
     private static (Dictionary<(int X, int Z), Column> Columns, int Claimed) ReadColumns(
         List<AnvilRegion.Chunk> chunks, int? yMax, WorldProvenance? provenance)
     {
-        var surface = SurfaceExtractors.Surface(chunks, maxBuildHeight: yMax).ToList();
+        var surface = SurfaceExtractors.Surface(chunks, maxBuildHeight: yMax,
+            ceilingAt: provenance is null ? null : (x, z) => provenance.AloftAt(x, z)?.Floor - 1).ToList();
         var byCell = new Dictionary<(int X, int Z), Column>(surface.Count);
         var claimed = 0;
         foreach (var block in surface)

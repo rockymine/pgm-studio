@@ -141,7 +141,7 @@ public sealed record DressingContext(
 /// A tree declined everywhere credits nobody, since it is not in the map.</para></summary>
 public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
-    int Chests = 0,
+    int Chests = 0, int Clouds = 0,
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
     IReadOnlyList<ProvenanceRoute>? Routed = null)
@@ -224,7 +224,8 @@ public static class Decorator
             for (var image = 0; image < result.Images.Count; image++)
                 if (result.Images[image].Count > 0)
                     structures.Add(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
-                                                      ProvenancePass.Prop, result.Images[image]));
+                                                      ProvenancePass.Prop, result.Images[image],
+                                                      result.Aloft?[image]));
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -329,6 +330,13 @@ public static class Decorator
             placed = placed with { Plants = placed.Plants + result.Count };
             propIndex++;
         }
+        foreach (var prop in context.Props.OfType<CloudProp>())
+        {
+            var result = PlaceCloud(world, context, prop, declined);
+            Cover(result, PropKinds.Cloud, prop.Id);
+            placed = placed with { Clouds = placed.Clouds + result.Count };
+            propIndex++;
+        }
 
         // A stroke's course belongs to whatever wrote it last: a house's floor or a boulder's foot laid over the
         // paving takes the block, so a route keeps only the courses still carrying what it laid.
@@ -375,9 +383,10 @@ public static class Decorator
     /// one authored thing, and a record that merged them could say a prop landed somewhere without saying
     /// which half. One claim per image is what a building already answers, and what lets a reader pair the two
     /// halves of a board by asking rather than by matching cell sets. A tree also answers the blocks each image
-    /// landed, which is what the next tree is held apart from.</para></summary>
+    /// landed, which is what the next tree is held apart from; a cloud the courses each image holds per column.</para></summary>
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
-                                          IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null)
+                                          IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null,
+                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int Top)>>? Aloft = null)
     {
         public static Placed None => new(0, []);
     }
@@ -1646,6 +1655,94 @@ public static class Decorator
         }
         return new Placed(sites.Count, covered);
     }
+
+    // ── clouds ──────────────────────────────────────────────────────────────────
+    /// <summary>Float a cloud at every image of its orbit, its base at the stated course. It rests on nothing,
+    /// so no ground claim, keep-out or road is asked about; what is asked is whether any of its blocks, at any
+    /// image, would land on something already standing — ground, a building, a tree, another cloud — and if so
+    /// the whole cloud is turned away (<see cref="DressingRules.PropCut"/>). Where that rule is not enforced the
+    /// cloud fills only the air. A block over the top of the world is left out.</summary>
+    private static Placed PlaceCloud(VoxelWorld world, DressingContext context, CloudProp cloud, List<Finding> declined)
+    {
+        var lobes = CloudShapes.Of(cloud.Form, cloud.Reach, cloud.Seed);
+        var images = Images(context, (cloud.X, cloud.Z), CloudCells(lobes, cloud.Seed)).ToList();
+        var own = new HashSet<(int X, int Y, int Z)>();
+        foreach (var (anchor, turned) in images)
+            foreach (var cell in turned)
+                own.Add((anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z));
+        foreach (var (x, y, z) in own.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z))
+        {
+            if (y >= VoxelWorld.MaxHeight || world.GetBlock(x, y, z).Id == Blocks.Air) continue;
+            if (TurnsAway(Declined(DressingRules.PropCut, cloud.Id, PropKinds.Cloud,
+                    $"has a block at ({x}, {y}, {z}), inside {world.GetBlock(x, y, z).Id} already standing"),
+                    declined, out var decline))
+            {
+                declined.Add(decline!);
+                return Placed.None;
+            }
+            break;
+        }
+
+        var covered = new List<List<(int X, int Z)>>(images.Count);
+        var aloft = new List<Dictionary<(int X, int Z), (int Floor, int Top)>>(images.Count);
+        var written = new HashSet<(int X, int Y, int Z)>();
+        foreach (var (anchor, turned) in images)
+        {
+            var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            foreach (var cell in turned)
+            {
+                var (x, y, z) = (anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z);
+                if (y >= VoxelWorld.MaxHeight) continue;
+                if (world.GetBlock(x, y, z).Id != Blocks.Air && !written.Contains((x, y, z))) continue;
+                world.SetBlock(x, y, z, cell.Id, cell.Data);
+                written.Add((x, y, z));
+                spans[(x, z)] = spans.TryGetValue((x, z), out var held)
+                    ? (Math.Min(held.Floor, y), Math.Max(held.Top, y))
+                    : (y, y);
+            }
+            covered.Add([.. spans.Keys]);
+            aloft.Add(spans);
+        }
+        return new Placed(images.Count, covered, Aloft: aloft);
+    }
+
+    /// <summary>The share of a lobe's own unit past which a cloud block is its rim.</summary>
+    private const double CloudRim = 0.72;
+
+    /// <summary>How much of the rim above the base course is left open, so the edge reads ragged.</summary>
+    private const double CloudRagged = 0.35;
+
+    /// <summary>A cloud as blocks about its own anchor, base at <c>y = 0</c>. A block with no cloud block under
+    /// it is the underside, in light grey stained glass; above that, a block past <see cref="CloudRim"/> of
+    /// every lobe it sits in is the rim, in plain glass, a hashed share of it left open above the base course;
+    /// every other block is the heart, in white stained glass.</summary>
+    private static List<PropCell> CloudCells(IReadOnlyList<BlobLobe> lobes, uint seed)
+    {
+        var (min, max) = Blob.Bounds(lobes);
+        var depth = new Dictionary<(int X, int Y, int Z), double>();
+        for (var y = 0; y <= (int)Math.Ceiling(max.Y); y++)
+        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
+        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
+        {
+            var point = new Vec3(x, y, z);
+            var quadric = lobes.Min(lobe => Blob.Quadric(lobe, point));
+            if (quadric > 1) continue;
+            if (y > 0 && quadric > CloudRim && PatternNoise.Unit(x, y, z, seed) < CloudRagged) continue;
+            depth[(x, y, z)] = quadric;
+        }
+
+        var cells = new List<PropCell>(depth.Count);
+        foreach (var ((x, y, z), quadric) in depth)
+        {
+            var (id, data) = !depth.ContainsKey((x, y - 1, z)) ? (Blocks.StainedGlass, LightGreyGlass)
+                : quadric > CloudRim ? (Blocks.Glass, 0)
+                : (Blocks.StainedGlass, WhiteGlass);
+            cells.Add(new PropCell(x, y, z, id, data, Buried: false));
+        }
+        return cells;
+    }
+
+    private const int WhiteGlass = 0, LightGreyGlass = 8;
 
     // ── trees (DR-TR) ───────────────────────────────────────────────────────────
     private static Placed PlaceTree(

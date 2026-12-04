@@ -92,7 +92,9 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("steps")] List<StepEntry>? Steps = null,
         [property: JsonPropertyName("paints")] List<PaintKey>? Paints = null,
         [property: JsonPropertyName("paint")] List<PaintLayer>? Paint = null,
-        [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null);
+        [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null,
+        [property: JsonPropertyName("aloft"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        List<SpanRun>? Aloft = null);
 
     /// <summary>Write the sidecar into <paramref name="regionDir"/>, creating it if needed.</summary>
     public static void Write(WorldProvenance provenance, string regionDir)
@@ -129,13 +131,8 @@ public static class WorldProvenanceFile
         foreach (var run in sidecar.Runs)
             provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
         foreach (var step in sidecar.Steps ?? [])
-        {
-            var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
-            foreach (var run in step.Spans)
-                for (var x = run.MinX; x <= run.MaxX; x++)
-                    spans[(x, run.Z)] = (run.Floor, run.Top);
-            provenance.AddStep(step.Stage, spans);
-        }
+            provenance.AddStep(step.Stage, Spans(step.Spans));
+        provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
         foreach (var layer in sidecar.Paint ?? [])
             foreach (var run in layer.Runs.Where(run => run.Paint >= 0 && run.Paint < paints.Count))
@@ -150,6 +147,16 @@ public static class WorldProvenanceFile
                     [.. route.Line.Chunk(2).Where(pair => pair.Length == 2).Select(pair => (pair[0], pair[1]))],
                     [.. route.Paved.Chunk(3).Where(triple => triple.Length == 3).Select(triple => (triple[0], triple[1], triple[2]))]));
         return provenance;
+    }
+
+    /// <summary>Span runs back out into one span per column.</summary>
+    private static Dictionary<(int X, int Z), (int Floor, int Top)> Spans(IEnumerable<SpanRun> runs)
+    {
+        var spans = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+        foreach (var run in runs)
+            for (var x = run.MinX; x <= run.MaxX; x++)
+                spans[(x, run.Z)] = (run.Floor, run.Top);
+        return spans;
     }
 
     /// <summary>One stage's spans grouped into maximal runs along X within each Z row that share a lowest and a
@@ -262,6 +269,7 @@ public static class WorldProvenanceFile
 
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        return new Sidecar([.. owners], runs, steps, paints, paint, routes);
+        return new Sidecar([.. owners], runs, steps, paints, paint, routes,
+                           provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null);
     }
 }

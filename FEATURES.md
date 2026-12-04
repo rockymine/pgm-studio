@@ -6293,6 +6293,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the
   edge a path may meet. `docs/world-export/decoration.md`. (`WE184`)
+- **Cumulus clouds in white glass (`WE190`)** — a `cloud` prop floats at the course its document states: one of four
+  lobe forms (`heap`, `bank`, `cluster`, `twin`; `CloudShapes`) laid by seed, in white stained glass at the heart,
+  light grey stained glass on the underside and plain glass at a ragged rim. It claims no ground column, is
+  recorded per course (`WorldProvenance.AloftAt`) so the top-down render reads the ground under it, and is turned
+  away whole by `DR-CUT` where any block would meet something standing. `docs/world-export/decoration.md`. (`WE190`)
 - **One runner for every check (`RP134`)** — a static method marked `[Check(station)]` is found by `Checks.Run`
   the way the rule catalogue finds rule ids and asked wherever its station runs; the stations are `Document`,
   `Ground`, `World`, `Xml` and `Walk`. The export asks the `World` station after its gates. The first check,

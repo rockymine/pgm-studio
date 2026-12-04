@@ -111,6 +111,7 @@ public sealed class WorldProvenance
 
     /// <summary>Every stroke image the props stage laid, in the order it laid them.</summary>
     public IReadOnlyList<ProvenanceRoute> Routes => _routes;
+    private readonly Dictionary<(int X, int Z), (int Floor, int Top)> _aloft = [];
 
     /// <summary>Record what one stage of the build wrote: per column, the lowest and the highest course it set a
     /// block at. Steps are kept in the order they are added, which is the order the build ran them.</summary>
@@ -158,6 +159,24 @@ public sealed class WorldProvenance
     public bool PropVolumeAt(int x, int z) =>
         _claims.TryGetValue((x, z), out var claim)
         && claim is { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" };
+
+    /// <summary>Record the courses a floating thing holds in each of its columns — a cloud, which rests on
+    /// nothing and so claims no column. Where two float over one column the record keeps the span holding
+    /// both.</summary>
+    public void ClaimAloft(IEnumerable<KeyValuePair<(int X, int Z), (int Floor, int Top)>> spans)
+    {
+        foreach (var (cell, span) in spans)
+            _aloft[cell] = _aloft.TryGetValue(cell, out var held)
+                ? (Math.Min(held.Floor, span.Floor), Math.Max(held.Top, span.Top))
+                : span;
+    }
+
+    /// <summary>The courses floating things hold over a column, or null where nothing floats there. What stands
+    /// in them is scenery: never stood on, and no part of the column a render reads from above.</summary>
+    public (int Floor, int Top)? AloftAt(int x, int z) => _aloft.TryGetValue((x, z), out var span) ? span : null;
+
+    /// <summary>Every column something floats over, with the courses it holds.</summary>
+    public IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> Aloft => _aloft;
 
     public int Count => _claims.Count;
 

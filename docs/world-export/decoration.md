@@ -1342,6 +1342,40 @@ the world's own contents, never refilled. PGM's `<lootables>` fills a chest the 
 random free slot, cleared and refilled on an interval or a trigger — so a chest that refills cannot keep the
 order its stacks were listed in, and the studio does not write one (`WE154`).
 
+## 8b. Clouds — cumulus in glass, floating
+
+**A cloud is the one prop that rests on nothing.** A `cloud` prop states a column (`x`, `z`), the course its
+flat base floats in (`y`, between 1 and 255), a `form`, a `size` and a `seed`. The `size` is how far the main
+lobe spans from the cloud's middle, in blocks, held to 4–24; the other lobes keep their proportion to it. No
+ground is read under it, so none of the ground rules asks it anything and it claims no ground column: the
+house or the field beneath keeps its own claim.
+
+```json
+{"kind":"cloud","id":"cumulus-1","x":24,"z":-10,"y":96,"form":"heap","size":9,"seed":3}
+```
+
+**The four forms are lobe data, the way a boulder form is.** `heap`, `bank`, `cluster` and `twin` are each a list
+of domes on one flat base (`CloudShapes`): an ellipsoid of the stated span and rise, cut at its middle, so every
+cloud has the flat underside of a cumulus and a lumpy silhouette above it. The seed picks one of the eight ways
+the puff can lie — four quarter turns, mirrored or not — so two clouds of a form are not one cloud stamped
+twice. The same seed always builds the same cloud.
+
+**The glass is one recipe.** A block with no cloud block under it is the underside, in light grey stained glass
+(data 8). Above that, a block past 72% of the way out in every lobe it sits in is the rim, in plain glass, and 35%
+of the rim above the base course is left open so the edge reads ragged. Every other block is the heart, in white
+stained glass (data 0). No cloud block is anything but those three.
+
+**A cloud that would meet something already standing is turned away whole (`DR-CUT`).** Any block of any image
+inside ground, a building, a tree or another cloud declines the prop, and the finding names the block. Where
+`DR-CUT` is not enforced, the cloud fills only the air. A block at or over the top of the world is left out. A
+cloud goes down last, so it is measured against everything the pass stood up beneath it.
+
+**It is fanned like every prop**, each image the same cloud turned through the symmetry, and each image records
+the courses it fills per column (`WorldProvenance.AloftAt`) rather than a column claim. That record is what lets
+the top-down render read the ground under a cloud instead of white glass, and what keeps a cloud from reading as
+the owner of the column beneath it. The props stage owns its blocks like any prop's. A cloud is scenery: it sits
+far above any reach and no walk or objective rule stands on it.
+
 ## 9. What it reuses, and what it adds
 
 The stage leans hard on machinery G157 and the sketch tools already shipped; the net-new surface is small
@@ -1353,6 +1387,7 @@ and lands in the same realize seam.
 | Strokes | `CatmullRom`; `Ribbon`; `Polyline`'s distance field; the lasso's own press-trace-release | `StrokeFill`'s six gates; `StrokeOutline` + its `geometry/stroke.js` twin for the drawn outline | `DR-PA` |
 | Boulders | `SurfaceTop`; the squared-distance masks the objective stampers fill by | `Blob`; `BoulderShapes` | `DR-SC` |
 | Trees | the boulder's seating | `TreeTemplate`; `CanopyProfiles`; the species rows | `DR-TR` |
+| Clouds | `Blob.Quadric`; `PatternNoise`; the prop fan | `CloudShapes` — four lobe forms; `Decorator.PlaceCloud` — the glass recipe and the whole-cloud decline; `WorldProvenance.AloftAt` | `DR-CUT` |
 | Fluid | the §4 path stroke's band (channels); the §5 boulder blob + FBM edge (ponds); the §3 flora overlay (reeds) | `FluidBed` + `Decorator.PlaceFluid` — the carve-and-level bed (shipped); depth shading, the shoreline band, ponds (G169) | `DR-WA` |
 | Buildings | `HouseStamper` + `HouseStyle` whole; the room-style library; `DressingSymmetry`'s outline fan | `HouseProp` + `Decorator.PlaceHouse`; the rectangle drag; `TurnEdge` for the door | `DR-HO` |
 | The ways past a building | `Walk` + `WalkGround.OfSpans` — the one traversal every distance is measured with, and `Walk.Detour`'s ten blocks | `WayThrough` — the waypoint-pair routes read off the bare terrain, held as each building is admitted to them | `DR-WAY` |

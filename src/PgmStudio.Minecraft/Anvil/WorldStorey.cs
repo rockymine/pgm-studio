@@ -85,7 +85,7 @@ public static class WorldStorey
 
     /// <summary>The record as this storey's read of it: the claim kept where the storey still shows the
     /// column's own top, <see cref="ProvenancePass.Ground"/> where the course shown is inside the layer's
-    /// own drawn span, and nothing where it is neither.</summary>
+    /// own drawn span, and nothing where it is neither. What floats over a column inside the window is kept.</summary>
     private static WorldProvenance Narrow(WorldProvenance provenance, VoxelWorld storey, VoxelWorld world,
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)> window)
     {
@@ -103,6 +103,9 @@ public static class WorldStorey
                 narrowed.Claim(x, z, ProvenancePass.Ground);
             }
         }
+        narrowed.ClaimAloft(provenance.Aloft.Where(entry =>
+            window.TryGetValue(entry.Key, out var keep)
+            && entry.Value.Floor <= keep.Ceiling && entry.Value.Top >= keep.Floor));
         return narrowed;
     }
 

@@ -98,6 +98,7 @@ public partial class SketchDressingList
             PropKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
             PropKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
             PropKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
+            PropKinds.Cloud => new Row(id, $"{Capital(Field(prop, "form", "heap"))} cloud · y{Whole(Number(prop, "y", 0))}", Cell(prop), "Position"),
             _ => new Row(id, Capital(kind), "", ""),
         };
     }

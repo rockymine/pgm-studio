@@ -121,7 +121,7 @@ public static class DressingRules
     public const string NoSuchLayer = "DR-LAYER";
 
     /// <summary>A prop has 8 or more blocks cut off from its feet, or more than 50 percent of its blocks inside
-    /// something already standing.</summary>
+    /// something already standing, or a cloud has a block inside something already standing.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]

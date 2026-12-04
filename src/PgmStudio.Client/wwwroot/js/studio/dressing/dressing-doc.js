@@ -11,7 +11,7 @@
 import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
-export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest"];
+export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud"];
 
 /** A fresh prop of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
  *  so a prop drawn on the canvas and one deserialized from an empty object are the same prop. */
@@ -38,6 +38,9 @@ export function defaultProp(kind, seed) {
     case "chest":
       // A chest on the ground, fronting −z, holding nothing until the author lists its stacks.
       return { ...base, x: 0, z: 0, facing: "negZ", items: [] };
+    case "cloud":
+      // A heap of cumulus, its main lobe nine blocks across its middle, floating with its base at y100.
+      return { ...base, x: 0, z: 0, y: 100, form: "heap", size: 9 };
     case "tree":
     case "boulder":
       // A click puts down a position; what stands there is a recipe the document names once. `style` is the
@@ -59,7 +62,7 @@ export function defaultProp(kind, seed) {
  *  name. Takes a kind or a prop, since callers have one or the other and neither should have to unwrap. */
 export const isMarker = (propOrKind) => {
   const kind = typeof propOrKind === "string" ? propOrKind : propOrKind?.kind;
-  return kind === "tree" || kind === "boulder" || kind === "chest";
+  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud";
 };
 
 /** Whether a prop — or a kind — is a route, an open line that goes somewhere and keeps two points: a stroke, and a
@@ -204,6 +207,7 @@ export function propReach(prop, styles = {}) {
   const recipe = (prop?.style && styles?.[prop.style]) || null;
   if (prop?.kind === "tree") return Math.max(3, (recipe?.height ?? 12) * 0.35);
   if (prop?.kind === "boulder") return Math.max(2, recipe?.size ?? 4);
+  if (prop?.kind === "cloud") return Math.max(4, prop.size ?? 9);
   return 0;
 }
 

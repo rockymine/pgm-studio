@@ -131,7 +131,8 @@ public static class WorldColumns
     /// a run of water tops, whatever put it there. A block a player walks through
     /// (<see cref="BlockRoles.WalkedThrough"/>) is in neither set: a ladder, a door or a tuft of grass is the
     /// air a player stands in, not the ground under them. The fourth set, <c>Lifts</c>, is every run a player
-    /// moves up and down in: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) and a run of water.</summary>
+    /// moves up and down in: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) and a run of water. The courses
+    /// a floating thing holds (<see cref="WorldProvenance.AloftAt"/>) — a cloud — are a prop's too.</summary>
     public static (List<(int X, int Z, int YFloor, int YTop)> Ground, List<(int X, int Z, int YFloor, int YTop)> Props,
         HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain)
@@ -147,6 +148,7 @@ public static class WorldColumns
             foreach (var run in read)
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
             var runs = read.Where(run => !BlockRoles.WalkedThrough(run.BlockId)).ToList();
+            if (provenance.AloftAt(x, z) is { } aloft) runs = OutOfTheSky(runs, aloft, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
             if (!provenance.PropVolumeAt(x, z))
@@ -178,6 +180,22 @@ public static class WorldColumns
             : null;
 
         static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;
+
+        // The courses something floating holds are a prop's, and the runs either side of them are read as
+        // the column's own.
+        static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int Top) aloft, int x, int z,
+                                           List<(int X, int Z, int YFloor, int YTop)> props)
+        {
+            var kept = new List<ColumnRun>(runs.Count);
+            foreach (var run in runs)
+            {
+                if (run.YBottom > aloft.Top || run.YTop < aloft.Floor) { kept.Add(run); continue; }
+                if (run.YTop > aloft.Top) kept.Add(run with { YBottom = aloft.Top + 1 });
+                props.Add((x, z, Math.Max(run.YBottom, aloft.Floor), Math.Min(run.YTop, aloft.Top)));
+                if (run.YBottom < aloft.Floor) kept.Add(run with { YTop = aloft.Floor - 1 });
+            }
+            return kept;
+        }
 
         // The bedrock course a grounded column rests on is terrain as much as the stone over it.
         static bool Laid(List<(int YFloor, int YTop)> spans, int y) =>

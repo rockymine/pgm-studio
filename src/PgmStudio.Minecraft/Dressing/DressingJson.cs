@@ -183,6 +183,8 @@ public static class DressingJson
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
         ChestProp chest => Checked(chest, subject),
+        CloudProp { Y: var y } when y < 1 || y >= Anvil.VoxelWorld.MaxHeight =>
+            throw new DressingParseException(subject, "y", $"is y{y}, not between y1 and y{Anvil.VoxelWorld.MaxHeight - 1}"),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         _ => prop,
     };
