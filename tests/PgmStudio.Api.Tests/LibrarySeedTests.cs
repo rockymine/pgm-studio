@@ -95,19 +95,19 @@ public sealed class LibrarySeedTests
         await Seed(scope).SeedAsync();
         var parts = scope.ServiceProvider.GetRequiredService<HousePartStore>();
 
-        var storeyCourses = (await parts.GetAllStoreyCoursesAsync()).ToLookup(course => course.StoreyStyleId);
+        var storeyBands = (await parts.GetAllStoreyBandsAsync()).ToLookup(band => band.StoreyStyleId);
         var storeys = (await parts.ListStoreysAsync())
-            .Select(row => Content(row, storeyCourses[row.Id].Select(course => (course.Part, course.Ordinal,
-                course.StyleId, course.BlockId, course.BlockData, course.BlockLaid, course.Height))))
+            .Select(row => Content(row, storeyBands[row.Id].Select(band => (band.Part, band.Ordinal,
+                band.StyleId, band.BlockId, band.BlockData, band.BlockLaid, band.Thickness))))
             .ToList();
         await Assert.That(storeys.Distinct().Count()).IsEqualTo(storeys.Count);
         await Assert.That(storeys.Count).IsLessThan(SeedFolder.Houses.Sum(house => house.Style.Storeys.Count))
             .Because("the seeded houses share storeys, and a shared storey is stored once");
 
-        var roofCourses = (await parts.GetAllRoofCoursesAsync()).ToLookup(course => course.RoofStyleId);
+        var roofBands = (await parts.GetAllRoofBandsAsync()).ToLookup(band => band.RoofStyleId);
         var roofs = (await parts.ListRoofsAsync())
-            .Select(row => Content(row, roofCourses[row.Id].Select(course => (course.Part, course.Ordinal,
-                course.StyleId, course.BlockId, course.BlockData, course.BlockLaid, course.Height))))
+            .Select(row => Content(row, roofBands[row.Id].Select(band => (band.Part, band.Ordinal,
+                band.StyleId, band.BlockId, band.BlockData, band.BlockLaid, band.Thickness))))
             .ToList();
         await Assert.That(roofs.Distinct().Count()).IsEqualTo(roofs.Count);
         await Assert.That(roofs.Count).IsLessThan(SeedFolder.Houses.Count);
@@ -283,11 +283,11 @@ public sealed class LibrarySeedTests
     }
 
     /// <summary>What a part row holds, as one string: every column but its id, name, seed key and creation time, and its
-    /// courses in stack order.</summary>
-    private static string Content<T>(T row, IEnumerable<(string, int, long?, int?, int, bool, int)> courses)
+    /// bands in stack order.</summary>
+    private static string Content<T>(T row, IEnumerable<(string, int, long?, int?, int, bool, int)> bands)
     {
         var columns = JsonSerializer.SerializeToNode(row)!.AsObject();
         foreach (var identity in new[] { "Id", "Name", "SeedKey", "CreatedAt" }) columns.Remove(identity);
-        return columns.ToJsonString() + string.Join(";", courses.Order());
+        return columns.ToJsonString() + string.Join(";", bands.Order());
     }
 }

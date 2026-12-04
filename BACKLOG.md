@@ -106,11 +106,6 @@ untouched.
 database still say another.** Each entry is one commit with one migration that carries every row, and no
 second spelling is read afterwards. They come before any further grammar work.
 
-- [ ] **RP148 — A library part's `courses` are its `bands`.** `RoomCourseDto` becomes `RoomBandDto`; wire
-  `courses[]` becomes `bands[]` and each one's `height` becomes `thickness`; the DTO's `storeys` count becomes
-  `storeyCount` and `storeyStack` becomes `storeys`. Migration: tables `room_style_course`, `roof_style_course`
-  and `storey_style_course` renamed `*_band`, their `height` column `thickness`, `room_style.storeys`
-  `storey_count`; `ordinal` and its direction per part untouched. `docs/tools/library.md`.
 - [ ] **RP149 — A wall run states its `length`.** `WallStripe.Width` (`Painting/TerrainPatterns.cs`) is measured
   along the wall: the member becomes `Length` and wire `runs[].width` becomes `length`. Migration: the key
   rewritten in every stored document the way `M0088_BandEndingHold` sweeps them (`style.params_json`,

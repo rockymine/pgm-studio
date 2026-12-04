@@ -43,13 +43,13 @@ checks.add("per-shape override persisted",
 // A library row for §4 to bind, made before the page loads: the inspector reads the room library when the
 // Theme phase opens, so a row created after that is not in the list it offers. Given a wall height no
 // bedrock box has, so finding it in the layout says the snapshot travelled rather than that a default
-// happened to match. No courses: a part with none keeps the built-in finish, which is what makes a style
+// happened to match. No bands: a part with none keeps the built-in finish, which is what makes a style
 // that only changes its geometry a legal one.
 const style = await api("/room-styles", { method: "POST", body: {
   name: "tall-flat-roofed-tower", floorDepth: 1, wallHeight: 11, roofThickness: 1,
   roofForm: "flat", roofHole: true, door: "stained-glass-pane", doorHeight: 3,
   windows: { form: "none", block: 0, data: 0, sill: 0, width: 0, height: 0, spacing: 0 },
-  storeyStack: [], courses: [] } });
+  storeys: [], bands: [] } });
 checks.add("a room style exists to bind", style?.id > 0, `id=${style?.id}`);
 
 // ── 2. the Theme phase renders, and the strip is a brush ──────────────────────────────────────────────

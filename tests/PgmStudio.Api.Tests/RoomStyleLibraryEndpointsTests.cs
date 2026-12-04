@@ -20,13 +20,13 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class RoomStyleLibraryEndpointsTests
 {
-    private static RoomStyleSaveRequest Draft(string name, params RoomCourseDto[] courses) => new(
+    private static RoomStyleSaveRequest Draft(string name, params RoomBandDto[] bands) => new(
         name, FloorDepth: 1, WallHeight: 7,
         RoofForms.Flat, Pitch: 1, Overhang: 0, RoofHole: true, RidgeCap: false,
-        BorderWidth: 1, InlayInset: 2, Storeys: 1, StoreyClear: 0,
+        BorderWidth: 1, InlayInset: 2, StoreyCount: 1, StoreyClear: 0,
         Windows: new RoomWindowDto(WindowForms.None, Blocks.GlassPane, 0, 2, 2, 2, 3), Porch: null,
         Door: "stained-glass-pane", DoorHeight: 3,
-        RoofStyleId: null, PorchStyleId: null, StoreyStack: [], Courses: courses);
+        RoofStyleId: null, PorchStyleId: null, Storeys: [], Bands: bands);
 
     /// <summary>A pattern of two blocks, saved, as its row id.</summary>
     private static async Task<long> PatternAsync(HttpClient client, string name, int blockId, int otherId)
@@ -120,7 +120,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         // half-course slab in the material the roof body is laid in (HS3).
         const int StoneBricks = 98, StoneBrickStairs = 109, StoneBrickSlabData = 5;
         var brick = new SlotBlockDto(StoneBricks, 0, Laid: false);
-        var draft = Draft("stone-brick-roofed-house", new RoomCourseDto(RoomParts.Roof, 0, 0, brick, 1)) with
+        var draft = Draft("stone-brick-roofed-house", new RoomBandDto(RoomParts.Roof, 0, 0, brick, 1)) with
         {
             RoofForm = RoofForms.Gable,
             Windows = new RoomWindowDto(WindowForms.StairLattice, Blocks.CobblestoneStairs, 0, 2, 2, 2, 3,
@@ -170,7 +170,7 @@ public sealed class RoomStyleLibraryEndpointsTests
 
         const int StoneBricks = 98, StoneBrickStairs = 109, StoneBrickSlabData = 5;
         var brick = new SlotBlockDto(StoneBricks, 0, Laid: false);
-        var draft = Draft("stone-brick-roofed-cottage", new RoomCourseDto(RoomParts.Roof, 0, 0, brick, 1)) with
+        var draft = Draft("stone-brick-roofed-cottage", new RoomBandDto(RoomParts.Roof, 0, 0, brick, 1)) with
         {
             RoofForm = RoofForms.Gable,
             Windows = new RoomWindowDto(WindowForms.StairLattice, Blocks.CobblestoneStairs, 0, 2, 2, 2, 3,
@@ -278,17 +278,17 @@ public sealed class RoomStyleLibraryEndpointsTests
         var clay = new SlotBlockDto(Blocks.StainedClay, 0, Laid: false);
 
         var created = await (await client.PostAsJsonAsync("/api/room-styles", Draft("squat-stone-house",
-                new RoomCourseDto(RoomParts.Wall, 0, 0, stone, 3),
-                new RoomCourseDto(RoomParts.Wall, 1, 0, clay, 1),
-                new RoomCourseDto(RoomParts.Wall, 2, 0, stone, 1),
-                new RoomCourseDto(RoomParts.Roof, 0, 0, clay, 1))))
+                new RoomBandDto(RoomParts.Wall, 0, 0, stone, 3),
+                new RoomBandDto(RoomParts.Wall, 1, 0, clay, 1),
+                new RoomBandDto(RoomParts.Wall, 2, 0, stone, 1),
+                new RoomBandDto(RoomParts.Roof, 0, 0, clay, 1))))
             .Content.ReadFromJsonAsync<RoomStyleDetail>();
 
         var detail = await client.GetFromJsonAsync<RoomStyleDetail>($"/api/room-styles/{created!.Id}");
-        var wall = detail!.Courses.Where(c => c.Part == RoomParts.Wall).OrderBy(c => c.Ordinal).ToList();
+        var wall = detail!.Bands.Where(c => c.Part == RoomParts.Wall).OrderBy(c => c.Ordinal).ToList();
         await Assert.That(wall.Select(c => c.Block!)).IsEquivalentTo(new[] { stone, clay, stone });
-        await Assert.That(wall[0].Height).IsEqualTo(3);
-        await Assert.That(detail.Courses.Count(c => c.Part == RoomParts.Roof)).IsEqualTo(1);
+        await Assert.That(wall[0].Thickness).IsEqualTo(3);
+        await Assert.That(detail.Bands.Count(c => c.Part == RoomParts.Roof)).IsEqualTo(1);
 
         // And it lists with the shell it stamps.
         var listed = await client.GetFromJsonAsync<List<RoomStyleSummary>>("/api/room-styles");
@@ -309,7 +309,7 @@ public sealed class RoomStyleLibraryEndpointsTests
 
         var bare = await Preview(client, Draft("bare"));
         var roofed = await Preview(client, Draft("roofed",
-            new RoomCourseDto(RoomParts.Roof, 0, 0, new SlotBlockDto(Blocks.StainedClay, 0, Laid: false), 1)));
+            new RoomBandDto(RoomParts.Roof, 0, 0, new SlotBlockDto(Blocks.StainedClay, 0, Laid: false), 1)));
 
         // Read from above, the roof is what a plan view shows. Unbound it is the built-in bedrock; bound it is
         // the style — and the floor seen through the roof's hole is still bedrock either way, because naming
@@ -379,7 +379,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var stone = await PatternAsync(client, "stone and cobble", Blocks.Stone, Blocks.Cobblestone);
-        await client.PostAsJsonAsync("/api/room-styles", Draft("squat-stone-house", new RoomCourseDto(RoomParts.Wall, 0, stone, null, 1)));
+        await client.PostAsJsonAsync("/api/room-styles", Draft("squat-stone-house", new RoomBandDto(RoomParts.Wall, 0, stone, null, 1)));
 
         var refused = await client.DeleteAsync($"/api/styles/{stone}");
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.Conflict);

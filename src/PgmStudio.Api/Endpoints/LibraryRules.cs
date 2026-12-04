@@ -15,19 +15,19 @@ namespace PgmStudio.Api.Endpoints;
 internal static class LibraryRules
 {
     /// <summary>A pattern saved to the library holds only one solid block or one laid log.</summary>
-    /// <remarks>Set the <c>block</c> of the entry in <c>buckets</c> or <c>courses</c> to the block the pattern
+    /// <remarks>Set the <c>block</c> of the entry in <c>buckets</c> or <c>bands</c> to the block the pattern
     /// holds.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material)]
     public const string OneBlock = "LB1";
 
-    /// <summary>A palette part or a course names both a block and a pattern as its material.</summary>
-    /// <remarks>Either set the <c>styleId</c> of the entry in <c>buckets</c> or <c>courses</c> to 0, or set its
+    /// <summary>A palette part or a band names both a block and a pattern as its material.</summary>
+    /// <remarks>Either set the <c>styleId</c> of the entry in <c>buckets</c> or <c>bands</c> to 0, or set its
     /// <c>block</c> to <c>null</c>.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material)]
     public const string BlockAndPattern = "LB2";
 
     /// <summary>A pattern saved to the library has the same material as another library entry.</summary>
-    /// <remarks>Either set the <c>styleId</c> of the palette part or course to the entry the finding names, or
+    /// <remarks>Either set the <c>styleId</c> of the palette part or band to the entry the finding names, or
     /// change the <c>params</c> of the pattern until it differs from the entry.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Material)]
     public const string PatternHeld = "LB3";
@@ -156,9 +156,9 @@ internal static class LibraryGate
                 $"the entry `{slot.Where}` names both a block and pattern {slot.StyleId}",
                 Field: slot.Where)));
 
-    /// <summary>A building's courses, refused where one names both.</summary>
-    public static Findings Courses(IEnumerable<RoomCourseDto> courses)
-        => Bindings(courses.Select(course => ($"courses[{course.Part} {course.Ordinal}]", course.StyleId, course.Block)));
+    /// <summary>A building's bands, refused where one names both.</summary>
+    public static Findings Bands(IEnumerable<RoomBandDto> bands)
+        => Bindings(bands.Select(band => ($"bands[{band.Part} {band.Ordinal}]", band.StyleId, band.Block)));
 
     /// <summary>A theme's buckets, refused where one names both.</summary>
     public static Findings Buckets(IEnumerable<ThemeBucketDto> buckets)

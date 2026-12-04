@@ -937,7 +937,7 @@ public sealed class ThemeBucketRow
 }
 
 /// <summary>A room shell's finish (see M0012): the per-part extents plus the knobs that are not materials —
-/// the eave, the roof hole, and the door. The materials live in <see cref="RoomStyleCourseRow"/>, because a
+/// the eave, the roof hole, and the door. The materials live in <see cref="RoomStyleBandRow"/>, because a
 /// shell's part is a stack of them rather than one.</summary>
 [Table("room_style")]
 public sealed class RoomStyleRow : ILibraryRow
@@ -959,14 +959,14 @@ public sealed class RoomStyleRow : ILibraryRow
 
     // The storeys stacked inside (M0017). One is the building every row was before there were storeys;
     // storey_clear 0 defers to wall_height, so a single-storey row is untouched by either column.
-    [Column("storeys")] public int Storeys { get; set; } = 1;
+    [Column("storey_count")] public int StoreyCount { get; set; } = 1;
     [Column("storey_clear")] public int StoreyClear { get; set; }
     [Column("door"), NotNull] public string Door { get; set; } = "stained-glass-pane";
     [Column("door_width")] public int? DoorWidth { get; set; }   // null: the default the doorway takes (M0095)
     [Column("door_height")] public int DoorHeight { get; set; } = 3;
 
     // The floor's top course in plan (M0016): how wide the ring hugging the walls is and how far in the
-    // centred plate starts. Their materials are courses bound to the border/field/inlay parts, so only the
+    // centred plate starts. Their materials are bands bound to the border/field/inlay parts, so only the
     // two distances are columns.
     [Column("border_width")] public int BorderWidth { get; set; } = 1;
     [Column("inlay_inset")] public int InlayInset { get; set; } = 2;
@@ -1020,7 +1020,7 @@ public sealed class RoomStyleRow : ILibraryRow
 
 /// <summary>Everything above the eave (M0018): which form the roof takes, how steeply it climbs, how far it
 /// oversails and whether it carries a hole or a capped ridge. Its materials — the roof body, the verge and
-/// the gable face — are courses in <see cref="RoofStyleCourseRow"/>.</summary>
+/// the gable face — are bands in <see cref="RoofStyleBandRow"/>.</summary>
 [Table("roof_style")]
 public sealed class RoofStyleRow : ILibraryRow
 {
@@ -1045,7 +1045,7 @@ public sealed class RoofStyleRow : ILibraryRow
 
 /// <summary>One room (M0018): the air a player stands in, the windows through its walls and how its own floor
 /// is divided in plan. Its materials — the wall stack, the corner posts and the three floor zones — are
-/// courses in <see cref="StoreyStyleCourseRow"/>. A house stacks these through
+/// bands in <see cref="StoreyStyleBandRow"/>. A house stacks these through
 /// <see cref="RoomStyleStoreyRow"/>.</summary>
 [Table("storey_style")]
 public sealed class StoreyStyleRow : ILibraryRow
@@ -1073,7 +1073,7 @@ public sealed class StoreyStyleRow : ILibraryRow
 }
 
 /// <summary>The strip of footprint the walls give up (M0018): how deep, how far in from each end, which wall,
-/// what the canopy over it is shaped like and what the rail along its open edges is made of. No course table —
+/// what the canopy over it is shaped like and what the rail along its open edges is made of. No band table —
 /// a porch stands on the house's own floor and under a canopy in the roof's own material, so what is left to
 /// it is its shape.</summary>
 [Table("porch_style")]
@@ -1146,11 +1146,11 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>One course of a <see cref="RoofStyleRow"/>'s part (M0018) — <c>roof</c>, <c>verge</c> or
-/// <c>gable</c>. <see cref="RoomStyleCourseRow"/>'s shape exactly — a course is one block or one pattern; its
+/// <summary>One band of a <see cref="RoofStyleRow"/>'s part (M0018) — <c>roof</c>, <c>verge</c> or
+/// <c>gable</c>. <see cref="RoomStyleBandRow"/>'s shape exactly — a band is one block or one pattern; its
 /// own table so it keeps a real foreign key to the roof it belongs to and dies with it.</summary>
-[Table("roof_style_course")]
-public sealed class RoofStyleCourseRow
+[Table("roof_style_band")]
+public sealed class RoofStyleBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("roof_style_id"), NotNull] public long RoofStyleId { get; set; }
@@ -1160,13 +1160,13 @@ public sealed class RoofStyleCourseRow
     [Column("block_id")] public int? BlockId { get; set; }
     [Column("block_data")] public int BlockData { get; set; }
     [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("height")] public int Height { get; set; } = 1;
+    [Column("thickness")] public int Thickness { get; set; } = 1;
 }
 
-/// <summary>One course of a <see cref="StoreyStyleRow"/>'s part (M0018) — <c>wall</c>, <c>post</c>,
+/// <summary>One band of a <see cref="StoreyStyleRow"/>'s part (M0018) — <c>wall</c>, <c>post</c>,
 /// <c>field</c>, <c>border</c> or <c>inlay</c>.</summary>
-[Table("storey_style_course")]
-public sealed class StoreyStyleCourseRow
+[Table("storey_style_band")]
+public sealed class StoreyStyleBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("storey_style_id"), NotNull] public long StoreyStyleId { get; set; }
@@ -1176,7 +1176,7 @@ public sealed class StoreyStyleCourseRow
     [Column("block_id")] public int? BlockId { get; set; }
     [Column("block_data")] public int BlockData { get; set; }
     [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("height")] public int Height { get; set; } = 1;
+    [Column("thickness")] public int Thickness { get; set; } = 1;
 }
 
 /// <summary>One storey of a house (M0018): which <see cref="StoreyStyleRow"/> fills it and where in the stack
@@ -1194,13 +1194,13 @@ public sealed class RoomStyleStoreyRow
     [Column("clear")] public int Clear { get; set; }
 }
 
-/// <summary>One course of a <see cref="RoomStyleRow"/>'s part (see M0012): which part, where in that part's
+/// <summary>One band of a <see cref="RoomStyleRow"/>'s part (see M0012): which part, where in that part's
 /// stack (<see cref="Ordinal"/> 0 = nearest the part's own base), what it is laid in, and how many courses it
 /// runs. What it is laid in is one block written in place (<see cref="BlockId"/>, <see cref="BlockData"/>, and
 /// <see cref="BlockLaid"/> for a log lying along the run) or a <see cref="StyleRow"/> pattern, never both.
 /// Unique per (room style, part, ordinal); cascades with its room style, restricts its style.</summary>
-[Table("room_style_course")]
-public sealed class RoomStyleCourseRow
+[Table("room_style_band")]
+public sealed class RoomStyleBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("room_style_id"), NotNull] public long RoomStyleId { get; set; }
@@ -1210,10 +1210,10 @@ public sealed class RoomStyleCourseRow
     [Column("block_id")] public int? BlockId { get; set; }
     [Column("block_data")] public int BlockData { get; set; }
     [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("height")] public int Height { get; set; } = 1;
+    [Column("thickness")] public int Thickness { get; set; } = 1;
 }
 
-// The well-known values of style.kind, theme_bucket.bucket, the three *_course.part columns and the roof-form
+// The well-known values of style.kind, theme_bucket.bucket, the three *_band.part columns and the roof-form
 // columns are PgmStudio.Contracts' MaterialKind, ThemeBuckets, RoomParts and RoofForms; room_style.door is
 // PgmStudio.Domain's DoorMaterials. They are not restated here: the same strings have to satisfy the column,
 // the wire and the client's editor, and a second copy next to the column is exactly how they would come to

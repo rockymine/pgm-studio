@@ -73,11 +73,11 @@ public sealed class PgmDb : DataConnection
     public ITable<ThemeRow> Themes => this.GetTable<ThemeRow>();
     public ITable<ThemeBucketRow> ThemeBuckets => this.GetTable<ThemeBucketRow>();
     public ITable<RoomStyleRow> RoomStyles => this.GetTable<RoomStyleRow>();
-    public ITable<RoomStyleCourseRow> RoomStyleCourses => this.GetTable<RoomStyleCourseRow>();
+    public ITable<RoomStyleBandRow> RoomStyleBands => this.GetTable<RoomStyleBandRow>();
     public ITable<RoofStyleRow> RoofStyles => this.GetTable<RoofStyleRow>();
-    public ITable<RoofStyleCourseRow> RoofStyleCourses => this.GetTable<RoofStyleCourseRow>();
+    public ITable<RoofStyleBandRow> RoofStyleBands => this.GetTable<RoofStyleBandRow>();
     public ITable<StoreyStyleRow> StoreyStyles => this.GetTable<StoreyStyleRow>();
-    public ITable<StoreyStyleCourseRow> StoreyStyleCourses => this.GetTable<StoreyStyleCourseRow>();
+    public ITable<StoreyStyleBandRow> StoreyStyleBands => this.GetTable<StoreyStyleBandRow>();
     public ITable<PorchStyleRow> PorchStyles => this.GetTable<PorchStyleRow>();
     public ITable<TreeStyleRow> TreeStyles => this.GetTable<TreeStyleRow>();
     public ITable<BoulderStyleRow> BoulderStyles => this.GetTable<BoulderStyleRow>();

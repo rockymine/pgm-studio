@@ -24,21 +24,21 @@ public sealed class HousePartLibraryEndpointsTests
         string name,
         long? roofStyleId = null, long? porchStyleId = null,
         IReadOnlyList<RoomStoreyDto>? stack = null,
-        params RoomCourseDto[] courses) => new(
+        params RoomBandDto[] bands) => new(
         name, FloorDepth: 1, WallHeight: 7,
         RoofForms.Flat, Pitch: 1, Overhang: 0, RoofHole: true, RidgeCap: false,
-        BorderWidth: 1, InlayInset: 2, Storeys: 1, StoreyClear: 0,
+        BorderWidth: 1, InlayInset: 2, StoreyCount: 1, StoreyClear: 0,
         Windows: new RoomWindowDto(WindowForms.None, Blocks.GlassPane, 0, 2, 2, 2, 3), Porch: null,
         Door: "stained-glass-pane", DoorHeight: 3,
-        RoofStyleId: roofStyleId, PorchStyleId: porchStyleId, StoreyStack: stack ?? [], Courses: courses);
+        RoofStyleId: roofStyleId, PorchStyleId: porchStyleId, Storeys: stack ?? [], Bands: bands);
 
     private static RoofStyleSaveRequest Roof(string name, string form = RoofForms.Gable,
-        params RoomCourseDto[] courses)
-        => new(name, form, Pitch: 1, Overhang: 1, RoofHole: false, RidgeCap: false, Courses: courses);
+        params RoomBandDto[] bands)
+        => new(name, form, Pitch: 1, Overhang: 1, RoofHole: false, RidgeCap: false, Bands: bands);
 
-    private static StoreyStyleSaveRequest Storey(string name, int clear = 3, params RoomCourseDto[] courses)
+    private static StoreyStyleSaveRequest Storey(string name, int clear = 3, params RoomBandDto[] bands)
         => new(name, clear, BorderWidth: 1, InlayInset: 2,
-            new RoomWindowDto(WindowForms.None, Blocks.GlassPane, 0, 2, 2, 2, 3), courses);
+            new RoomWindowDto(WindowForms.None, Blocks.GlassPane, 0, 2, 2, 2, 3), bands);
 
     private static HashSet<string> Fills(string svg)
         => Regex.Matches(svg, "fill='(#[0-9a-f]{6})'").Select(m => m.Groups[1].Value).ToHashSet();
@@ -95,7 +95,7 @@ public sealed class HousePartLibraryEndpointsTests
     }
 
     [Test]
-    public async Task A_roof_round_trips_with_its_courses_and_lists_with_a_picture()
+    public async Task A_roof_round_trips_with_its_bands_and_lists_with_a_picture()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -106,14 +106,14 @@ public sealed class HousePartLibraryEndpointsTests
         var trim = new SlotBlockDto(Blocks.StainedClay, 0, Laid: false);
 
         var created = await (await client.PostAsJsonAsync("/api/roof-styles", Roof("shingled", RoofForms.Gable,
-                new RoomCourseDto(RoomParts.Roof, 0, 0, shingle, 1),
-                new RoomCourseDto(RoomParts.Verge, 0, 0, trim, 1))))
+                new RoomBandDto(RoomParts.Roof, 0, 0, shingle, 1),
+                new RoomBandDto(RoomParts.Verge, 0, 0, trim, 1))))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
 
         var detail = await client.GetFromJsonAsync<RoofStyleDetail>($"/api/roof-styles/{created!.Id}");
         await Assert.That(detail!.Form).IsEqualTo(RoofForms.Gable);
-        await Assert.That(detail.Courses.Count).IsEqualTo(2);
-        await Assert.That(detail.Courses.Single(c => c.Part == RoomParts.Verge).Block).IsEqualTo(trim);
+        await Assert.That(detail.Bands.Count).IsEqualTo(2);
+        await Assert.That(detail.Bands.Single(c => c.Part == RoomParts.Verge).Block).IsEqualTo(trim);
 
         // Drawn on the sample building and cut to the roof, so a roof card is a picture of a roof — the
         // material the author named for it, and none of the ground the building stands on.
@@ -139,14 +139,14 @@ public sealed class HousePartLibraryEndpointsTests
 
         // A slab body with roofSlab unset (-1) is the see-through roof.
         var refused = await client.PostAsJsonAsync("/api/roof-styles",
-            Roof("see-through", RoofForms.Gable, new RoomCourseDto(RoomParts.Roof, 0, 0, slabs, 1)));
+            Roof("see-through", RoofForms.Gable, new RoomBandDto(RoomParts.Roof, 0, 0, slabs, 1)));
         await Assert.That((int)refused.StatusCode).IsEqualTo(400);
         var envelope = await refused.Content.ReadFromJsonAsync<RefusalDto>();
         await Assert.That(envelope!.Findings.Select(f => f.Rule)).Contains(HouseStyleRules.RoofOfSlabs);
 
         // The same roof with the slab named pairs correctly, and the number round-trips. The slab is the
         // body's own wood: a roof is one material and its half-course slab continues it (HS3).
-        var paired = Roof("shingled", RoofForms.Gable, new RoomCourseDto(RoomParts.Roof, 0, 0, slabs, 1))
+        var paired = Roof("shingled", RoofForms.Gable, new RoomBandDto(RoomParts.Roof, 0, 0, slabs, 1))
             with { RoofSlab = Blocks.WoodenSlab, RoofSlabData = 0 };
         var created = await (await client.PostAsJsonAsync("/api/roof-styles", paired))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
@@ -165,7 +165,7 @@ public sealed class HousePartLibraryEndpointsTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var planks = new SlotBlockDto(Blocks.Planks, 0, Laid: false);
-        var staired = Roof("worn-oak", RoofForms.Gable, new RoomCourseDto(RoomParts.Roof, 0, 0, planks, 1))
+        var staired = Roof("worn-oak", RoofForms.Gable, new RoomBandDto(RoomParts.Roof, 0, 0, planks, 1))
             with { RoofStair = Blocks.OakStairs, RoofWear = 0.25 };
         var created = await (await client.PostAsJsonAsync("/api/roof-styles", staired))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
@@ -187,13 +187,13 @@ public sealed class HousePartLibraryEndpointsTests
         var timber = new SlotBlockDto(Blocks.Log, 0, Laid: false);
 
         var created = await (await client.PostAsJsonAsync("/api/storey-styles", Storey("shopfront", 5,
-                new RoomCourseDto(RoomParts.Wall, 0, 0, timber, 1),
-                new RoomCourseDto(RoomParts.Post, 0, 0, timber, 1))))
+                new RoomBandDto(RoomParts.Wall, 0, 0, timber, 1),
+                new RoomBandDto(RoomParts.Post, 0, 0, timber, 1))))
             .Content.ReadFromJsonAsync<StoreyStyleDetail>();
 
         var detail = await client.GetFromJsonAsync<StoreyStyleDetail>($"/api/storey-styles/{created!.Id}");
         await Assert.That(detail!.Clear).IsEqualTo(5);
-        await Assert.That(detail.Courses.Count).IsEqualTo(2);
+        await Assert.That(detail.Bands.Count).IsEqualTo(2);
 
         // The clear rides on the summary, because a house binding a stack has to say how tall it comes out.
         var listed = await client.GetFromJsonAsync<List<StoreyStyleSummary>>("/api/storey-styles");
@@ -212,10 +212,10 @@ public sealed class HousePartLibraryEndpointsTests
         var timber = new SlotBlockDto(Blocks.Log, 0, Laid: false);
         var flags = new SlotBlockDto(Blocks.Bedrock, 0, Laid: false);
 
-        var plain = Storey("plain", 3, new RoomCourseDto(RoomParts.Wall, 0, 0, timber, 1));
+        var plain = Storey("plain", 3, new RoomBandDto(RoomParts.Wall, 0, 0, timber, 1));
         var ceiled = Storey("ceiled", 3,
-            new RoomCourseDto(RoomParts.Wall, 0, 0, timber, 1),
-            new RoomCourseDto(RoomParts.Deck, 0, 0, flags, 1));
+            new RoomBandDto(RoomParts.Wall, 0, 0, timber, 1),
+            new RoomBandDto(RoomParts.Deck, 0, 0, flags, 1));
 
         var without = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", plain))
             .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
@@ -234,7 +234,7 @@ public sealed class HousePartLibraryEndpointsTests
     /// <summary>A storey's head course rings its walls over the clear, so the outside of the preview shows it
     /// and the building comes out a course taller.</summary>
     [Test]
-    public async Task A_storey_that_names_a_head_course_is_drawn_with_it()
+    public async Task A_storey_that_names_a_head_band_is_drawn_with_it()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -243,10 +243,10 @@ public sealed class HousePartLibraryEndpointsTests
         const int goldBlock = 41;
         var head = new SlotBlockDto(goldBlock, 0, Laid: false);
 
-        var plain = Storey("plain", 3, new RoomCourseDto(RoomParts.Wall, 0, 0, timber, 1));
+        var plain = Storey("plain", 3, new RoomBandDto(RoomParts.Wall, 0, 0, timber, 1));
         var headed = Storey("headed", 3,
-            new RoomCourseDto(RoomParts.Wall, 0, 0, timber, 1),
-            new RoomCourseDto(RoomParts.Head, 0, 0, head, 1));
+            new RoomBandDto(RoomParts.Wall, 0, 0, timber, 1),
+            new RoomBandDto(RoomParts.Head, 0, 0, head, 1));
 
         var without = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", plain))
             .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
@@ -260,7 +260,7 @@ public sealed class HousePartLibraryEndpointsTests
         var created = await (await client.PostAsJsonAsync("/api/storey-styles", headed))
             .Content.ReadFromJsonAsync<StoreyStyleDetail>();
         var detail = await client.GetFromJsonAsync<StoreyStyleDetail>($"/api/storey-styles/{created!.Id}");
-        await Assert.That(detail!.Courses.Any(course => course.Part == RoomParts.Head)).IsTrue();
+        await Assert.That(detail!.Bands.Any(band => band.Part == RoomParts.Head)).IsTrue();
     }
 
     /// <summary>A room has to be stood up in, so a clear under three is read as three however it is asked
@@ -320,7 +320,7 @@ public sealed class HousePartLibraryEndpointsTests
 
         var slate = new SlotBlockDto(Blocks.StainedClay, 0, Laid: false);
         var roof = await (await client.PostAsJsonAsync("/api/roof-styles", Roof("gabled", RoofForms.Gable,
-                new RoomCourseDto(RoomParts.Roof, 0, 0, slate, 1))))
+                new RoomBandDto(RoomParts.Roof, 0, 0, slate, 1))))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
 
         var flat = await HousePreview(client, House("plain"));
@@ -395,7 +395,7 @@ public sealed class HousePartLibraryEndpointsTests
             .Content.ReadFromJsonAsync<RoomStyleDetail>();
 
         var detail = await client.GetFromJsonAsync<RoomStyleDetail>($"/api/room-styles/{created!.Id}");
-        await Assert.That(detail!.StoreyStack.Select(s => s.StoreyStyleId))
+        await Assert.That(detail!.Storeys.Select(s => s.StoreyStyleId))
             .IsEquivalentTo(new[] { shop.Id, flat.Id, flat.Id });
     }
 
@@ -435,7 +435,7 @@ public sealed class HousePartLibraryEndpointsTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var slate = new SlotBlockDto(Blocks.StainedClay, 0, Laid: false);
-        var draft = Roof("hipped", RoofForms.Hip, new RoomCourseDto(RoomParts.Roof, 0, 0, slate, 1));
+        var draft = Roof("hipped", RoofForms.Hip, new RoomBandDto(RoomParts.Roof, 0, 0, slate, 1));
 
         var previewed = await (await client.PostAsJsonAsync("/api/roof-styles/preview", draft))
             .Content.ReadFromJsonAsync<RoomStylePreviewDto>();

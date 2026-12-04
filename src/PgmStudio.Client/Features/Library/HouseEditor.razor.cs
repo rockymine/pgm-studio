@@ -11,7 +11,7 @@ namespace PgmStudio.Client.Features.Library;
 /// is previewed and what is saved are the same value and the picture cannot promise a shell the save would not
 /// build.
 ///
-/// <para>A part with no courses is one the style does not override: it keeps the built-in finish, the way an
+/// <para>A part with no bands is one the style does not override: it keeps the built-in finish, the way an
 /// unbound theme bucket does. That is what makes the library worth having for a style that only changes its
 /// roof.</para>
 /// </summary>
@@ -82,7 +82,7 @@ public partial class HouseEditor
         get
         {
             var bound = (draft!.RoofStyleId is not null ? 1 : 0) + (draft.PorchStyleId is not null ? 1 : 0)
-                + (draft.StoreyStack.Count > 0 ? 1 : 0);
+                + (draft.Storeys.Count > 0 ? 1 : 0);
             return bound == 0 ? "None" : $"{bound} set";
         }
     }
@@ -90,8 +90,8 @@ public partial class HouseEditor
     private string PartBadge(RoomPartInfo part)
     {
         if (!part.Stacked) return Single(part.Id).Name(styles, blocks) ?? "Default";
-        var count = Courses(part.Id).Count;
-        return count == 0 ? "Default" : $"{count} course{(count == 1 ? "" : "s")}";
+        var count = Bands(part.Id).Count;
+        return count == 0 ? "Default" : $"{count} band{(count == 1 ? "" : "s")}";
     }
 
     private string TrimBadge
@@ -105,7 +105,7 @@ public partial class HouseEditor
 
     private string Footnote => draft is null
         ? ""
-        : $"{draft.Storeys} storey{(draft.Storeys == 1 ? "" : "s")} · {RoofForms.Name(draft.RoofForm).ToLowerInvariant()} roof"
+        : $"{draft.StoreyCount} storey{(draft.StoreyCount == 1 ? "" : "s")} · {RoofForms.Name(draft.RoofForm).ToLowerInvariant()} roof"
           + $" · door {draft.DoorHeight} tall";
 
     /// <summary>The six lists the editor's pickers are built from, fetched together. None of them feeds
@@ -180,10 +180,10 @@ public partial class HouseEditor
     private RoomStyleSaveRequest EmptyDraft(string name) => new(
         name, FloorDepth: 1, WallHeight: 7,
         RoofForm: RoofForms.Flat, Pitch: 1, Overhang: 0, RoofHole: true, RidgeCap: false,
-        BorderWidth: 1, InlayInset: 2, Storeys: 1, StoreyClear: 0,
+        BorderWidth: 1, InlayInset: 2, StoreyCount: 1, StoreyClear: 0,
         Windows: NoWindows, Porch: null,
         Door: doors.FirstOrDefault()?.Slug ?? "", DoorHeight: 3,
-        RoofStyleId: null, PorchStyleId: null, StoreyStack: [], Courses: []);
+        RoofStyleId: null, PorchStyleId: null, Storeys: [], Bands: []);
 
     private static readonly RoomWindowDto NoWindows =
         new(WindowForms.None, Block: 102, Data: 0, Sill: 2, Width: 2, Height: 2, Spacing: 3);
@@ -218,11 +218,11 @@ public partial class HouseEditor
         draft = detail.AsSaveRequest();
     }
 
-    // ── the course stacks ──────────────────────────────────────────────────────────────────────────
-    /// <summary>One part's courses in stack order — what the rail lays out, and the order the ordinals are
+    // ── the band stacks ──────────────────────────────────────────────────────────────────────────
+    /// <summary>One part's bands in stack order — what the rail lays out, and the order the ordinals are
     /// renumbered into after every edit so they stay 0..n-1 with no gaps.</summary>
-    private List<RoomCourseDto> Courses(string part)
-        => [.. draft!.Courses.Where(course => course.Part == part).OrderBy(course => course.Ordinal)];
+    private List<RoomBandDto> Bands(string part)
+        => [.. draft!.Bands.Where(band => band.Part == part).OrderBy(band => band.Ordinal)];
 
     // Only the parts that stack have an extent, so the roof is not among them: its depth at a cell is whatever
     // closes the step down to its neighbour.
@@ -232,39 +232,39 @@ public partial class HouseEditor
         _ => draft!.WallHeight,
     };
 
-    /// <summary>The course a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
-    private static readonly SlotBlockDto NewCourse = new(1, 0, Laid: false);
+    /// <summary>The band a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
+    private static readonly SlotBlockDto NewBand = new(1, 0, Laid: false);
 
-    private Task AddCourse(string part)
+    private Task AddBand(string part)
     {
         if (draft is null) return Task.CompletedTask;
-        var stack = Courses(part);
-        return WriteCourses(part, [.. stack, new RoomCourseDto(part, stack.Count, 0, NewCourse, 1)]);
+        var stack = Bands(part);
+        return WriteBands(part, [.. stack, new RoomBandDto(part, stack.Count, 0, NewBand, 1)]);
     }
 
-    private Task RemoveCourse(string part, int ordinal)
-        => WriteCourses(part, [.. Courses(part).Where(course => course.Ordinal != ordinal)]);
+    private Task RemoveBand(string part, int ordinal)
+        => WriteBands(part, [.. Bands(part).Where(band => band.Ordinal != ordinal)]);
 
-    private Task BindCourse(string part, int ordinal, SlotFill fill)
+    private Task BindBand(string part, int ordinal, SlotFill fill)
         => fill.Bound
-            ? EditCourse(part, ordinal, course => course with { StyleId = fill.StyleId, Block = fill.Block })
-            : RemoveCourse(part, ordinal);
+            ? EditBand(part, ordinal, band => band with { StyleId = fill.StyleId, Block = fill.Block })
+            : RemoveBand(part, ordinal);
 
-    private Task SetCourseHeight(string part, int ordinal, double value)
-        => EditCourse(part, ordinal, course => course with { Height = Math.Max(1, (int)value) });
+    private Task SetBandHeight(string part, int ordinal, double value)
+        => EditBand(part, ordinal, band => band with { Thickness = Math.Max(1, (int)value) });
 
-    private Task EditCourse(string part, int ordinal, Func<RoomCourseDto, RoomCourseDto> edit)
-        => WriteCourses(part, [.. Courses(part).Select(course => course.Ordinal == ordinal ? edit(course) : course)]);
+    private Task EditBand(string part, int ordinal, Func<RoomBandDto, RoomBandDto> edit)
+        => WriteBands(part, [.. Bands(part).Select(band => band.Ordinal == ordinal ? edit(band) : band)]);
 
     /// <summary>Replace one part's stack, renumbering it so an ordinal is always its position — the unique
-    /// (room, part, ordinal) index the courses are stored under leaves no room for a gap.</summary>
-    private Task WriteCourses(string part, IReadOnlyList<RoomCourseDto> stack)
+    /// (room, part, ordinal) index the bands are stored under leaves no room for a gap.</summary>
+    private Task WriteBands(string part, IReadOnlyList<RoomBandDto> stack)
     {
         if (draft is null) return Task.CompletedTask;
-        var renumbered = stack.Select((course, at) => course with { Part = part, Ordinal = at });
+        var renumbered = stack.Select((band, at) => band with { Part = part, Ordinal = at });
         draft = draft with
         {
-            Courses = [.. draft.Courses.Where(course => course.Part != part).Concat(renumbered)],
+            Bands = [.. draft.Bands.Where(band => band.Part != part).Concat(renumbered)],
         };
         return Preview();
     }
@@ -273,10 +273,10 @@ public partial class HouseEditor
     /// zone of the floor's top course. Nothing unbinds it, which is the part keeping the built-in finish rather
     /// than resolving to nothing.</summary>
     private SlotFill Single(string part)
-        => Courses(part).FirstOrDefault() is { } course ? new SlotFill(course.StyleId, course.Block) : SlotFill.None;
+        => Bands(part).FirstOrDefault() is { } band ? new SlotFill(band.StyleId, band.Block) : SlotFill.None;
 
     private Task BindSingle(string part, SlotFill fill)
-        => WriteCourses(part, fill.Bound ? [new RoomCourseDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
+        => WriteBands(part, fill.Bound ? [new RoomBandDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
 
     // ── the knobs ──────────────────────────────────────────────────────────────────────────────────
     private Task SetExtent(string part, double value) => Knob(d => part switch
@@ -330,10 +330,10 @@ public partial class HouseEditor
     private Task AddStorey()
         => storeys.Count == 0
             ? Task.CompletedTask
-            : WriteStack([.. draft!.StoreyStack, new RoomStoreyDto(storeys[0].Id, 0)]);
+            : WriteStack([.. draft!.Storeys, new RoomStoreyDto(storeys[0].Id, 0)]);
 
     private Task RemoveStorey(int index)
-        => WriteStack([.. draft!.StoreyStack.Where((_, at) => at != index)]);
+        => WriteStack([.. draft!.Storeys.Where((_, at) => at != index)]);
 
     private Task BindStorey(int index, string value)
         => EditStorey(index, storey => storey with
@@ -343,31 +343,31 @@ public partial class HouseEditor
 
     /// <summary>The clear this storey takes <em>here</em>. Zero keeps the storey style's own, which is what
     /// lets one preset be a tall ground floor in one house and an ordinary room in another.</summary>
-    private Task SetStoreyStackClear(int index, double value)
+    private Task SetStoreysClear(int index, double value)
         => EditStorey(index, storey => storey with { Clear = Math.Clamp((int)value, 0, 16) });
 
     private Task EditStorey(int index, Func<RoomStoreyDto, RoomStoreyDto> edit)
-        => WriteStack([.. draft!.StoreyStack.Select((storey, at) => at == index ? edit(storey) : storey)]);
+        => WriteStack([.. draft!.Storeys.Select((storey, at) => at == index ? edit(storey) : storey)]);
 
     /// <summary>Move a storey one place through the building. The list <em>is</em> the order, so this is the
     /// whole of reordering — there is no ordinal to renumber.</summary>
     private Task MoveStorey(int index, int by)
     {
-        var stack = draft!.StoreyStack.ToList();
+        var stack = draft!.Storeys.ToList();
         var to = index + by;
         if (to < 0 || to >= stack.Count) return Task.CompletedTask;
         (stack[index], stack[to]) = (stack[to], stack[index]);
         return WriteStack(stack);
     }
 
-    private Task WriteStack(IReadOnlyList<RoomStoreyDto> stack) => Knob(d => d with { StoreyStack = stack });
+    private Task WriteStack(IReadOnlyList<RoomStoreyDto> stack) => Knob(d => d with { Storeys = stack });
 
-    /// <summary>Courses of wall the bound stack spends: each storey's clear, plus one for the slab under every
+    /// <summary>Bands of wall the bound stack spends: each storey's clear, plus one for the slab under every
     /// storey but the ground. Computed here rather than asked for, since the caption is about the stack the
     /// author is holding and the summary already carries every clear it needs.</summary>
-    private int StackCourses => draft!.StoreyStack
+    private int StackBands => draft!.Storeys
         .Select(storey => Math.Max(3, storey.Clear > 0 ? storey.Clear : ClearOf(storey.StoreyStyleId)))
-        .Sum() + Math.Max(0, draft.StoreyStack.Count - 1);
+        .Sum() + Math.Max(0, draft.Storeys.Count - 1);
 
     /// <summary>A bound storey style's own clear, or the three a room is at least where the binding names one
     /// this library no longer holds.</summary>
@@ -378,7 +378,7 @@ public partial class HouseEditor
     /// <summary>How many storeys are stacked inside. One is the building every style was before there were
     /// storeys, so the whole feature starts switched off.</summary>
     private Task SetStoreys(double value) =>
-        Knob(d => d with { Storeys = Math.Clamp((int)value, 1, 8) });
+        Knob(d => d with { StoreyCount = Math.Clamp((int)value, 1, 8) });
 
     /// <summary>The air in each storey. Zero defers to the wall height, so a style that never touches this
     /// stacks storeys as tall as its wall already was.</summary>
@@ -389,8 +389,8 @@ public partial class HouseEditor
     /// means "the wall height" and an author reading "0 blocks of air" would have to work that out.</summary>
     private int EffectiveClear => Math.Max(3, draft!.StoreyClear > 0 ? draft.StoreyClear : draft.WallHeight);
 
-    /// <summary>Courses of wall the counted storeys spend: each storey's clear, plus one slab between each pair.</summary>
-    private int StoreyCourses => draft!.Storeys * EffectiveClear + draft.Storeys - 1;
+    /// <summary>Bands of wall the counted storeys spend: each storey's clear, plus one slab between each pair.</summary>
+    private int StoreyBands => draft!.StoreyCount * EffectiveClear + draft.StoreyCount - 1;
 
     // ── the windows ────────────────────────────────────────────────────────────────────────────────
     private RoomWindowDto Windows => draft?.Windows ?? NoWindows;

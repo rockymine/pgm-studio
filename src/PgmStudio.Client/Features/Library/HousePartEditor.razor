@@ -144,27 +144,27 @@
     }
     else if (Stacked is { } stacked)
     {
-      <Section Title="Courses" Help="@stacked.Help">
-      @foreach (var course in Courses(stacked.Id))
+      <Section Title="Bands" Help="@stacked.Help">
+      @foreach (var band in Bands(stacked.Id))
       {
-        <div @key="@($"{stacked.Id}-{course.Ordinal}")">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@course.StyleId" Block="course.Block"
-                      ValueChanged="fill => BindCourse(stacked.Id, course.Ordinal, fill)">
+        <div @key="@($"{stacked.Id}-{band.Ordinal}")">
+          <SlotSelect Styles="styles" Blocks="blocks" Value="@band.StyleId" Block="band.Block"
+                      ValueChanged="fill => BindBand(stacked.Id, band.Ordinal, fill)">
             <Trailing>
-              <NumberField Slim Min="1" Value="course.Height" ValueChanged="value => SetCourseHeight(stacked.Id, course.Ordinal, value)"
-                           aria-label="Course height in blocks" />
-              <Button Variant="icon" Icon="trash-2" Title="Delete this course"
-                      OnClick="() => RemoveCourse(stacked.Id, course.Ordinal)" />
+              <NumberField Slim Min="1" Value="band.Thickness" ValueChanged="value => SetBandHeight(stacked.Id, band.Ordinal, value)"
+                           aria-label="Band height in blocks" />
+              <Button Variant="icon" Icon="trash-2" Title="Delete this band"
+                      OnClick="() => RemoveBand(stacked.Id, band.Ordinal)" />
             </Trailing>
           </SlotSelect>
         </div>
       }
-      @if (Courses(stacked.Id).Count == 0)
+      @if (Bands(stacked.Id).Count == 0)
       {
-        <EmptyState>No courses yet. Add one to replace the default look.</EmptyState>
+        <EmptyState>No bands yet. Add one to replace the default look.</EmptyState>
       }
       <div class="panel-actions">
-        <Button Icon="plus" OnClick="() => AddCourse(stacked.Id)">Add a course</Button>
+        <Button Icon="plus" OnClick="() => AddBand(stacked.Id)">Add a band</Button>
       </div>
       </Section>
     }

@@ -14,11 +14,11 @@ namespace PgmStudio.Data.Tests;
 [NotInParallel]
 public sealed class RoomStyleStoreTests
 {
-    private static RoomStyleCourseRow Course(string part, int ordinal, long styleId, int height = 1)
-        => new() { Part = part, Ordinal = ordinal, StyleId = styleId, Height = height };
+    private static RoomStyleBandRow Band(string part, int ordinal, long styleId, int thickness = 1)
+        => new() { Part = part, Ordinal = ordinal, StyleId = styleId, Thickness = thickness };
 
     [Test]
-    public async Task A_parts_courses_come_back_in_stack_order()
+    public async Task A_parts_bands_come_back_in_stack_order()
     {
         await TestDb.ResetSchemaAsync();
         await using var db = TestDb.Connect();
@@ -30,23 +30,23 @@ public sealed class RoomStyleStoreTests
 
         var id = await store.CreateAsync(new RoomStyleRow { Name = "banded", WallHeight = 7 },
         [
-            Course(RoomParts.Wall, 0, bedrock, 3),
-            Course(RoomParts.Wall, 1, band),
-            Course(RoomParts.Wall, 2, bedrock),
-            Course(RoomParts.Roof, 0, bedrock),
+            Band(RoomParts.Wall, 0, bedrock, 3),
+            Band(RoomParts.Wall, 1, band),
+            Band(RoomParts.Wall, 2, bedrock),
+            Band(RoomParts.Roof, 0, bedrock),
         ]);
 
-        var wall = (await store.GetCoursesAsync(id)).Where(c => c.Part == RoomParts.Wall).ToList();
+        var wall = (await store.GetBandsAsync(id)).Where(c => c.Part == RoomParts.Wall).ToList();
         await Assert.That(wall.Select(c => c.Ordinal)).IsEquivalentTo(new[] { 0, 1, 2 });
         await Assert.That(wall[0].StyleId).IsEqualTo(bedrock);
-        await Assert.That(wall[0].Height).IsEqualTo(3);
+        await Assert.That(wall[0].Thickness).IsEqualTo(3);
         await Assert.That(wall[1].StyleId).IsEqualTo(band);
     }
 
     [Test]
     public async Task Saving_replaces_a_stack_rather_than_adding_to_it()
     {
-        // The stack is what the author edited, so a save is a replacement. Merging would leave the courses a
+        // The stack is what the author edited, so a save is a replacement. Merging would leave the bands a
         // removed one used to occupy, and the unique (room, part, ordinal) index would refuse the next save.
         await TestDb.ResetSchemaAsync();
         await using var db = TestDb.Connect();
@@ -55,13 +55,13 @@ public sealed class RoomStyleStoreTests
 
         var stone = await styles.CreateStyleAsync(new StyleRow { Name = "stone", Kind = MaterialKind.Solid, Params = "{}" });
         var id = await store.CreateAsync(new RoomStyleRow { Name = "plain" },
-            [Course(RoomParts.Wall, 0, stone), Course(RoomParts.Wall, 1, stone), Course(RoomParts.Wall, 2, stone)]);
+            [Band(RoomParts.Wall, 0, stone), Band(RoomParts.Wall, 1, stone), Band(RoomParts.Wall, 2, stone)]);
 
         var replaced = await store.UpdateAsync(id, new RoomStyleRow { Name = "plainer", WallHeight = 9 },
-            [Course(RoomParts.Wall, 0, stone)]);
+            [Band(RoomParts.Wall, 0, stone)]);
 
         await Assert.That(replaced).IsTrue();
-        await Assert.That((await store.GetCoursesAsync(id)).Count).IsEqualTo(1);
+        await Assert.That((await store.GetBandsAsync(id)).Count).IsEqualTo(1);
         await Assert.That((await store.GetAsync(id))!.WallHeight).IsEqualTo(9);
         await Assert.That((await store.GetAsync(id))!.Name).IsEqualTo("plainer");
     }
@@ -77,7 +77,7 @@ public sealed class RoomStyleStoreTests
     }
 
     [Test]
-    public async Task Deleting_a_room_style_takes_its_courses_and_leaves_the_styles()
+    public async Task Deleting_a_room_style_takes_its_bands_and_leaves_the_styles()
     {
         await TestDb.ResetSchemaAsync();
         await using var db = TestDb.Connect();
@@ -85,10 +85,10 @@ public sealed class RoomStyleStoreTests
         var store = new RoomStyleStore(db);
 
         var stone = await styles.CreateStyleAsync(new StyleRow { Name = "stone", Kind = MaterialKind.Solid, Params = "{}" });
-        var id = await store.CreateAsync(new RoomStyleRow { Name = "plain" }, [Course(RoomParts.Wall, 0, stone)]);
+        var id = await store.CreateAsync(new RoomStyleRow { Name = "plain" }, [Band(RoomParts.Wall, 0, stone)]);
 
         await store.DeleteAsync(id);
-        await Assert.That((await store.GetCoursesAsync(id)).Count).IsEqualTo(0);   // courses cascaded
+        await Assert.That((await store.GetBandsAsync(id)).Count).IsEqualTo(0);   // bands cascaded
         await Assert.That((await styles.ListStylesAsync()).Count).IsEqualTo(1);    // the style survives
     }
 
@@ -103,7 +103,7 @@ public sealed class RoomStyleStoreTests
         var store = new RoomStyleStore(db);
 
         var stone = await styles.CreateStyleAsync(new StyleRow { Name = "stone", Kind = MaterialKind.Solid, Params = "{}" });
-        await store.CreateAsync(new RoomStyleRow { Name = "bunker" }, [Course(RoomParts.Wall, 0, stone)]);
+        await store.CreateAsync(new RoomStyleRow { Name = "bunker" }, [Band(RoomParts.Wall, 0, stone)]);
 
         await Assert.That(await store.UsingStyleAsync(stone)).IsEquivalentTo(new[] { "bunker" });
         await Assert.That(await styles.ThemesUsingStyleAsync(stone)).IsEmpty();

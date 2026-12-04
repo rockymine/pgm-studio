@@ -92,7 +92,7 @@ public static class RimEdgeModes
 }
 
 /// <summary>The parts of a room shell a style binds courses to (the pad and the doorway are stamped over them
-/// and are never a part). Same reasoning as <see cref="ThemeBuckets"/>: the <c>room_style_course.part</c>
+/// and are never a part). Same reasoning as <see cref="ThemeBuckets"/>: the <c>room_style_band.part</c>
 /// column, the courses on the wire and the client's editor all name the same set.</summary>
 public static class RoomParts
 {

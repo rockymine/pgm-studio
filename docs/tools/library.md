@@ -30,11 +30,11 @@ row it picked into the map's own registry. Nothing else reads it.
 ## What it writes
 
 Eleven tables, one group per level: `style`; `theme` with `theme_bucket`; `roof_style` with
-`roof_style_course`, `storey_style` with `storey_style_course`, and `porch_style`; and `room_style` with
-`room_style_course` and `room_style_storey`.
+`roof_style_band`, `storey_style` with `storey_style_band`, and `porch_style`; and `room_style` with
+`room_style_band` and `room_style_storey`.
 
 **Two directions, and the difference between them is the whole design.** *Inside* the library, everything is
-bound **by id**: a theme names the pattern that fills each of its buckets, a room style names the courses and
+bound **by id**: a theme names the pattern that fills each of its buckets, a room style names the bands and
 parts it is built from. So editing a style reaches every theme and every room style binding it — the editor
 says so when it saves — and deleting one is refused rather than allowed to break them.
 
@@ -50,7 +50,7 @@ refinement the map keeps records the row each name resolved to and a hash of wha
 `GET /map/{slug}/state` names the ones whose row has moved on since; the next apply takes the row as it is then.
 *Driving it without the UI* has the shape.
 
-**A slot holds one block or one pattern.** Every theme bucket and every course of a house, a roof and a storey
+**A slot holds one block or one pattern.** Every theme bucket and every band of a house, a roof and a storey
 is filled either by a block written in place — `block_id`, `block_data`, and `block_laid` for a log lying along
 its run — or by a `style` row bound by id, never both. A single block is not a pattern: a block is named by its
 id and variant, which the block catalogue (`GET /terrain/blocks`) already answers, so it takes no row and no name.
@@ -444,21 +444,21 @@ and patterns, turn that kind's knobs — and what differs between them is data r
 
 A **roof** is everything above the eave: its form, pitch and overhang, whether it carries a hole and a ridge
 cap, the `roofSlab` a half-course rise steps on every odd course or the `roofStair` a whole-course rise steps
-in, its `roofWear`, and a material for each of its `roof`, `verge` and `gable` parts. It has no thickness: a course stack counts upward from its part's own base, which a
+in, its `roofWear`, and a material for each of its `roof`, `verge` and `gable` parts. It has no thickness: a band stack counts upward from its part's own base, which a
 wall has and a roof does not, since a slope's depth at a cell is however many courses close the step down to
 its neighbour. The slab is the roof's own rather than the house's, which is what lets the slab/pitch pairing be
 checked here as well as on a whole shell — and what makes a house binding a roof take that roof's answer, the
 way it takes its form and its pitch.
 
 A **storey** is one room: the `clear` a player stands in — never under three, because a room has to be stood up
-in — the floor's border width and inlay inset, its windows, and courses for the `wall` (which does stack) plus
+in — the floor's border width and inlay inset, its windows, and bands for the `wall` (which does stack) plus
 `post`, `head`, `deck`, `field`, `border` and `inlay`. The `head` is one course laid round the walls over the
 clear, such as a laid log marking where the storey ends; a storey naming one is drawn a course taller, since the
 topmost storey spends a course of its own on it (`docs/world-export/structures.md` §7.6). A house stacks storeys in
 order, so a shop under two flats is three bindings of two presets.
 
 A **porch** is the strip of footprint the walls give up and what stands on it: depth, inset, edge, roof and a
-rail block. It carries no courses at all — its deck is the house's floor, and its canopy is the house roof's
+rail block. It carries no bands at all — its deck is the house's floor, and its canopy is the house roof's
 material unless the house binds its `canopy` part — so what is left to it is its shape. Its roof is a gable
 unless it names another, and a shed is complained of on a porch saved here as on one bound to a house (`HS14`).
 
@@ -590,8 +590,8 @@ Nothing asks before a recipe is deleted, because nothing binds it.
 
 A `room_style` carries the extents and knobs of a whole shell — floor depth, wall height, roof form, pitch,
 overhang, border and inlay, the doorway's fill, width, height and head, beams, windows and gable windows, an
-optional porch — plus three ways of composing: per-part **course stacks**, optional bound **roof and porch style ids**,
-and a **storey stack** whose position in the list is the position in the building, ground first, so there is no
+optional porch — plus three ways of composing: per-part **band stacks**, optional bound **roof and porch style ids**,
+and a **storey stack**, `storeys`, whose position in the list is the position in the building, ground first, so there is no
 ordinal on the wire. Reordering the list reorders the house.
 
 **Every field the row stores has a control, and each sits at the part it belongs to.** Beams are the wall's
@@ -607,10 +607,10 @@ A house is loaded into a draft and the draft is PUT back, so what the load leave
 and a field with no control is exactly the one a hand-written list forgets. The mapping lives in one place so
 a field added later is added to it rather than around it.
 
-A course names its part, its ordinal (0 being the course nearest that part's own base), what it is laid in — a
+A band names its part, its ordinal (0 being the band nearest that part's own base), what it is laid in — a
 `block`, or a pattern's `styleId` — and how many courses it runs. `post`, `head`, `verge` and `canopy` take one material rather than a stack — a post
-is a post all the way up, a head course is one course round the walls, and a canopy is one block rim and all — so only their first course is read. A part
-with no courses keeps the built-in finish, exactly as an unbound theme bucket does, which is what makes a room
+is a post all the way up, a head course is one course round the walls, and a canopy is one block rim and all — so only their first band is read. A part
+with no bands keeps the built-in finish, exactly as an unbound theme bucket does, which is what makes a room
 style that only changes its roof worth storing.
 
 **No house carries a footing** (author). A style's `foundation` is what it stands on: a `plate` claiming downward
@@ -777,7 +777,7 @@ that row's own route, so the URL always names what is open.
 **A single block is not a pattern, and the library holds a pattern once.** `POST`/`PUT /styles` refuse params
 laying one block — a `solid`, or a `laidLog`, which is one log laid along its run — with **400** `LB1`, since a slot
 holds a block directly; and a material the library already holds under another row with **409** `LB3`, the
-finding's `subjects` naming that row. A theme bucket or a course naming both a `block` and a pattern's `styleId`
+finding's `subjects` naming that row. A theme bucket or a band naming both a `block` and a pattern's `styleId`
 is refused **400** `LB2` on every save that carries one — `/themes`, `/room-styles`, `/roof-styles`,
 `/storey-styles` — since a slot is filled by one.
 
@@ -794,7 +794,7 @@ finding's `subjects` — so a caller reads one shape whatever it asked to forget
 identically: a roof, storey or porch a house still wears is refused.
 
 **A composition can be.** Deleting a theme or a room style is unguarded — a theme's bucket bindings and a room
-style's courses cascade, and the styles they bound stay. That asymmetry is deliberate: the things something
+style's bands cascade, and the styles they bound stay. That asymmetry is deliberate: the things something
 else depends on are protected, and the things nothing depends on are the author's to discard.
 
 **A seeded row is changed in the folder.** Every `PUT` and `DELETE` of all nine kinds refuses a row the seed
@@ -915,13 +915,13 @@ and *Save* for anyone off the whitelist, and *Delete* for anyone but an admin.
 | `DELETE /themes/{id}` | forget a theme; its bindings cascade, its styles stay |
 | `GET`·`POST`·`PUT`·`DELETE /roof-styles[/{id}]` · `…/storey-styles` · `…/porch-styles` | the three part libraries; each `POST …/preview` renders a draft on a sample building. `POST`/`PUT …/roof-styles` and `…/storey-styles` answer 400 `{error, message, findings[]}` (`docs/refusals.md`) when the house-style gate refuses the roof (its materials, its `roofSlab`, and the slab against its pitch) or the window; a shed, on a roof or a porch canopy, rides on the 200 as a complaint (`HS14`) — Refusals, above |
 | `GET /room-styles` · `GET /room-styles/{id}` | the room library — each row `{id, name, preview, style}`, `style` being the composed shell as the stamper's own JSON, so a caller holding a snapshot can say which row it is by matching the document — and one room style's parts and courses |
-| `POST /room-styles` · `PUT /room-styles/{id}` | compose a building from parts, blocks and patterns — body `{name, roofForm, front, …parts, courses[]}`, a course `{part, ordinal, styleId, block, height}` naming a block or a pattern and never both (400 `LB2`), and `front` the wall the doorway is cut through, `front` for the building's own. 400 `{error, message, findings[]}` when the composed shell fails one of the gate's refusals (`HS1`–`HS6`); its complaints, the name's (`HS19`) included, ride on the 200 as `warnings` |
+| `POST /room-styles` · `PUT /room-styles/{id}` | compose a building from parts, blocks and patterns — body `{name, roofForm, front, …parts, bands[]}`, a band `{part, ordinal, styleId, block, thickness}` naming a block or a pattern and never both (400 `LB2`), and `front` the wall the doorway is cut through, `front` for the building's own. 400 `{error, message, findings[]}` when the composed shell fails one of the gate's refusals (`HS1`–`HS6`); its complaints, the name's (`HS19`) included, ride on the 200 as `warnings` |
 | `GET /room-styles/name-words` | the two lists a room style's name is made from — `{describing[], buildings[]}`: any number of describing words, then one building word last. The lists `HS19` reads a name against |
 | `GET /room-styles/doors` | the doors a room may be stamped with |
 | `GET /room-styles/block-kinds` | which kind of block each style field takes, and the ids of each kind — `{fields[], kinds[]}`. A field row is `{field, kind, when, means, alsoAt[]}` and a kind row is `{kind, blocks[]}` with each block `{id, data, name, material, hex}`. It is the table `HS1` refuses from, so a block it offers is one the gate accepts and a field's `means` is the sentence the refusal names it with |
 | `GET /room-styles/{id}/json` | the stamper's own JSON — what a sketch binds and a building prop snapshots — as `{styleJson: "…"}`, likewise a string to unwrap |
-| `POST /room-styles/preview` · `POST /room-styles/preview-snapshot` | the shell a set of courses composes to, or the one a stored `HouseStyle` snapshot builds. The answer is `{plan, section, cutaway, columns}`: three SVG cuts, and **`columns`** — the stamped world's own per-column runs, the same shape `POST /plan/columns` answers for a map, which the browser meshes and draws in 3-D. **The two take different bodies**: `preview` takes the same record as `POST /room-styles`, `preview-snapshot` takes a **bare `HouseStyle`** — the document itself, unwrapped, exactly what `GET /room-styles/{id}/json` hands back once its string is unwrapped. A wrapper posted to it is dropped and previews the defaults |
-| `DELETE /room-styles/{id}` | forget a room style; its courses cascade, its styles stay |
+| `POST /room-styles/preview` · `POST /room-styles/preview-snapshot` | the shell a set of bands composes to, or the one a stored `HouseStyle` snapshot builds. The answer is `{plan, section, cutaway, columns}`: three SVG cuts, and **`columns`** — the stamped world's own per-column runs, the same shape `POST /plan/columns` answers for a map, which the browser meshes and draws in 3-D. **The two take different bodies**: `preview` takes the same record as `POST /room-styles`, `preview-snapshot` takes a **bare `HouseStyle`** — the document itself, unwrapped, exactly what `GET /room-styles/{id}/json` hands back once its string is unwrapped. A wrapper posted to it is dropped and previews the defaults |
+| `DELETE /room-styles/{id}` | forget a room style; its bands cascade, its styles stay |
 | `GET`·`POST`·`PUT`·`DELETE /tree-styles[/{id}]` · `…/boulder-styles` | the two recipe libraries — what a *click* puts down. `GET /tree-styles` lists `{id, name, preview, form, species, height, builder}`, `species` null on a copied tree, so a picker can group generated trees from hand-built ones and tune a generated one without fetching it. A tree is `{name, form, species, height, body, cut}`, a cut `{world, x, y, z, at, builder}` with `builder` null where the cutter was not told; `POST`/`PUT /tree-styles` answer 400 `{error: "invalid tree style", findings}` with `DR-COPY` when a `copied` tree carries no `cut`, and `RQ1` when a `template` states no `species`. Each `POST …/preview` draws a draft as the card a browse row carries, answering `{card: "…"}` — an `<img>` of the textured view where the studio has sprites, an SVG where it has not. Nothing asks before a delete, because nothing binds a recipe: a placement names a key in its **own document's** registry, which the pull copied |
 | `GET /tree-styles/{id}/json` · `GET /boulder-styles/{id}/json` | the recipe as a dressing document states it, as `{styleJson: "…"}` — what a pull copies into a map's `styles` registry under a key. A copied tree whose cut names a builder carries it as `builder` |
 | `GET /terrain/blocks` · `GET /terrain/patterns` | the block palette — each block's id/data, name, tone family, swatch, and what it **looks like** per face (below) — and every material kind with its fields, defaults and the cell facts it varies with |
@@ -994,7 +994,7 @@ form — which is what goes into a sketch's own `themes` registry, keyed under a
 shape's `theme` pointing at it. `POST /themes/import` collapses the first two when a theme JSON already exists.
 
 A building is the same shape one level up: `POST /roof-styles`, `/storey-styles` and `/porch-styles` for the
-parts, `POST /room-styles` binding them with the shell's own knobs and courses, then `GET
+parts, `POST /room-styles` binding them with the shell's own knobs and bands, then `GET
 /room-styles/{id}/json` for the stamper's form — which a sketch's Palette phase stores as its `wool` or `spawn`
 snapshot, or a placed building carries as its `style`.
 

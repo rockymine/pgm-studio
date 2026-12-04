@@ -14,9 +14,9 @@ namespace PgmStudio.Api.Endpoints;
 /// one level down.</summary>
 internal static class HousePartMapping
 {
-    public static RoofStyleDetail ToDetail(RoofStyleRow row, IReadOnlyList<RoofStyleCourseRow> courses) =>
+    public static RoofStyleDetail ToDetail(RoofStyleRow row, IReadOnlyList<RoofStyleBandRow> bands) =>
         new(row.Id, row.Name, row.Form, row.Pitch, row.Overhang, row.RoofHole, row.RidgeCap,
-            [.. courses.Select(c => new RoomCourseDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Height))],
+            [.. bands.Select(c => new RoomBandDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Thickness))],
             row.RoofSlab, row.RoofSlabData, row.RoofStair, row.RoofWear, row.SeedKey is not null);
 
     /// <summary>What a saved roof comes back as — read off the <em>row</em> it composes to rather than off the
@@ -25,22 +25,22 @@ internal static class HousePartMapping
     {
         var row = HousePartLibrary.RowOf(req);
         row.Id = id;
-        return ToDetail(row, [.. HousePartLibrary.RoofCourseRowsOf(req)]);
+        return ToDetail(row, [.. HousePartLibrary.RoofBandRowsOf(req)]);
     }
 
-    public static StoreyStyleDetail ToDetail(StoreyStyleRow row, IReadOnlyList<StoreyStyleCourseRow> courses) =>
+    public static StoreyStyleDetail ToDetail(StoreyStyleRow row, IReadOnlyList<StoreyStyleBandRow> bands) =>
         new(row.Id, row.Name, row.Clear, row.BorderWidth, row.InlayInset,
             new RoomWindowDto(row.WindowForm, row.WindowBlock, row.WindowData, row.WindowSill,
                 row.WindowWidth, row.WindowHeight, row.WindowSpacing,
                 row.WindowHostBlock, row.WindowHostData),
-            [.. courses.Select(c => new RoomCourseDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Height))],
+            [.. bands.Select(c => new RoomBandDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Thickness))],
             row.SeedKey is not null);
 
     public static StoreyStyleDetail ToDetail(long id, StoreyStyleSaveRequest req)
     {
         var row = HousePartLibrary.RowOf(req);
         row.Id = id;
-        return ToDetail(row, [.. HousePartLibrary.StoreyCourseRowsOf(req)]);
+        return ToDetail(row, [.. HousePartLibrary.StoreyBandRowsOf(req)]);
     }
 
     public static PorchStyleDetail ToDetail(PorchStyleRow row) =>
@@ -70,7 +70,7 @@ public sealed class RoofStyleListEndpoint(HousePartLibrary library, BlockTexture
     }
 }
 
-/// <summary>GET /api/roof-styles/{id} — one roof with its per-part courses.</summary>
+/// <summary>GET /api/roof-styles/{id} — one roof with its per-part bands.</summary>
 public sealed class RoofStyleGetEndpoint(HousePartStore store) : EndpointWithoutRequest<RoofStyleDetail>
 {
     public override void Configure() { Get("/roof-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -80,7 +80,7 @@ public sealed class RoofStyleGetEndpoint(HousePartStore store) : EndpointWithout
         var id = Route<long>("id");
         var row = await store.GetRoofAsync(id, ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "roof part", ct); return; }
-        await Send.OkAsync(HousePartMapping.ToDetail(row, await store.GetRoofCoursesAsync(id, ct)), ct);
+        await Send.OkAsync(HousePartMapping.ToDetail(row, await store.GetRoofBandsAsync(id, ct)), ct);
     }
 }
 
@@ -99,10 +99,10 @@ public sealed class RoofStyleCreateEndpoint(HousePartStore store, HousePartLibra
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListRoofsAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var composed = await library.ComposeRoofDraftAsync(req, ct);
-        var findings = LibraryGate.Courses(req.Courses).And(RoofPartFields.Of(HouseStyleValidation.CheckRoof(composed.Roof)));
+        var findings = LibraryGate.Bands(req.Bands).And(RoofPartFields.Of(HouseStyleValidation.CheckRoof(composed.Roof)));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = await store.CreateRoofAsync(
-            HousePartLibrary.RowOf(req), HousePartLibrary.RoofCourseRowsOf(req), ct);
+            HousePartLibrary.RowOf(req), HousePartLibrary.RoofBandRowsOf(req), ct);
         await Send.OkAsync(HousePartMapping.ToDetail(id, req), ct);
     }
 }
@@ -120,11 +120,11 @@ public sealed class RoofStyleUpdateEndpoint(HousePartStore store, HousePartLibra
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListRoofsAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var composed = await library.ComposeRoofDraftAsync(req, ct);
-        var findings = LibraryGate.Courses(req.Courses).And(RoofPartFields.Of(HouseStyleValidation.CheckRoof(composed.Roof)));
+        var findings = LibraryGate.Bands(req.Bands).And(RoofPartFields.Of(HouseStyleValidation.CheckRoof(composed.Roof)));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = Route<long>("id");
         var updated = await store.UpdateRoofAsync(
-            id, HousePartLibrary.RowOf(req), HousePartLibrary.RoofCourseRowsOf(req), ct);
+            id, HousePartLibrary.RowOf(req), HousePartLibrary.RoofBandRowsOf(req), ct);
         if (!updated) { await Refusals.NotFoundAsync(HttpContext, "roof part", ct); return; }
         await Send.OkAsync(HousePartMapping.ToDetail(id, req), ct);
     }
@@ -195,7 +195,7 @@ public sealed class StoreyStyleGetEndpoint(HousePartStore store) : EndpointWitho
         var id = Route<long>("id");
         var row = await store.GetStoreyAsync(id, ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "storey part", ct); return; }
-        await Send.OkAsync(HousePartMapping.ToDetail(row, await store.GetStoreyCoursesAsync(id, ct)), ct);
+        await Send.OkAsync(HousePartMapping.ToDetail(row, await store.GetStoreyBandsAsync(id, ct)), ct);
     }
 }
 
@@ -211,11 +211,11 @@ public sealed class StoreyStyleCreateEndpoint(HousePartStore store)
     {
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListStoreysAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
-        var findings = LibraryGate.Courses(req.Courses)
+        var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.CheckWindow("windows", HousePartLibrary.WindowOf(HousePartLibrary.RowOf(req))));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = await store.CreateStoreyAsync(
-            HousePartLibrary.RowOf(req), HousePartLibrary.StoreyCourseRowsOf(req), ct);
+            HousePartLibrary.RowOf(req), HousePartLibrary.StoreyBandRowsOf(req), ct);
         await Send.OkAsync(HousePartMapping.ToDetail(id, req), ct);
     }
 }
@@ -232,12 +232,12 @@ public sealed class StoreyStyleUpdateEndpoint(HousePartStore store)
             return;
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListStoreysAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
-        var findings = LibraryGate.Courses(req.Courses)
+        var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.CheckWindow("windows", HousePartLibrary.WindowOf(HousePartLibrary.RowOf(req))));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = Route<long>("id");
         var updated = await store.UpdateStoreyAsync(
-            id, HousePartLibrary.RowOf(req), HousePartLibrary.StoreyCourseRowsOf(req), ct);
+            id, HousePartLibrary.RowOf(req), HousePartLibrary.StoreyBandRowsOf(req), ct);
         if (!updated) { await Refusals.NotFoundAsync(HttpContext, "storey part", ct); return; }
         await Send.OkAsync(HousePartMapping.ToDetail(id, req), ct);
     }
@@ -376,7 +376,7 @@ public sealed class PorchStyleDeleteEndpoint(HousePartStore store) : EndpointWit
 }
 
 /// <summary>The roof checks name a house style's fields; a roof part's request states the same things under its
-/// own names, the slab and stair at its top and the body, verge and gable as its courses.</summary>
+/// own names, the slab and stair at its top and the body, verge and gable as its bands.</summary>
 internal static class RoofPartFields
 {
     public static Findings Of(Findings findings) => new(findings.Select(finding => finding with
@@ -386,7 +386,7 @@ internal static class RoofPartFields
             "roof.slab" => "roofSlab",
             "roof.stair" => "roofStair",
             "roof.form" => "form",
-            "roof.body" or "roof.verge" or "roof.gable" => "courses",
+            "roof.body" or "roof.verge" or "roof.gable" => "bands",
             var other => other,
         },
     }));

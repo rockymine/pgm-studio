@@ -43,8 +43,8 @@ const room = await api("/room-styles", { method: "POST", body: {
   name: "flat-roofed-stone-hall", floorDepth: 1, wallHeight: 5, roofThickness: 1,
   roofForm: "flat", roofHole: false, door: "oak_door", doorHeight: 3,
   windows: { form: "none", block: 0, data: 0, sill: 0, width: 0, height: 0, spacing: 0 },
-  storeyStack: [],
-  courses: [{ part: "wall", ordinal: 0, styleId: style.id, height: 2 }],
+  storeys: [],
+  bands: [{ part: "wall", ordinal: 0, styleId: style.id, thickness: 2 }],
 } });
 
 const ROWS = ".material-editor-head, .block-picker-row, .lib-bind";

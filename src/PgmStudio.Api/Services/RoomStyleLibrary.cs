@@ -15,7 +15,7 @@ namespace PgmStudio.Api.Services;
 /// different layers. <see cref="ThemeLibrary"/>'s sibling, and the same discipline — a draft composes exactly
 /// as a saved row does, so what an editor previews is what the save would build.
 ///
-/// <para>A part with no courses keeps the built-in finish rather than resolving to nothing: a room style
+/// <para>A part with no bands keeps the built-in finish rather than resolving to nothing: a room style
 /// overrides the parts it names and leaves the rest, which is what makes the library worth having for a style
 /// that only changes its roof.</para>
 ///
@@ -31,10 +31,10 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
     {
         var row = await rooms.GetAsync(id, ct);
         if (row is null) return null;
-        var courses = await rooms.GetCoursesAsync(id, ct);
+        var bands = await rooms.GetBandsAsync(id, ct);
         var stack = await rooms.GetStoreysAsync(id, ct);
         return Bind(
-            Compose(row, courses, await StylesOf(courses, ct)),
+            Compose(row, bands, await StylesOf(bands, ct)),
             row, stack, await PartShelf.ForAsync(parts, styles, row, stack, ct));
     }
 
@@ -48,7 +48,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
     {
         var rows = await rooms.ListAsync(ct);
         if (rows.Count == 0) return [];
-        var byRoom = (await rooms.GetAllCourseStylesAsync(ct)).ToLookup(entry => entry.Course.RoomStyleId);
+        var byRoom = (await rooms.GetAllBandStylesAsync(ct)).ToLookup(entry => entry.Band.RoomStyleId);
         var stacks = (await rooms.GetAllStoreysAsync(ct)).ToLookup(storey => storey.RoomStyleId);
         var shelf = await PartShelf.WholeAsync(parts, styles, ct);
         var composed = new List<(RoomStyleRow Row, HouseStyle Style)>(rows.Count);
@@ -58,22 +58,22 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             var bound = entries.Where(entry => entry.Style is not null)
                 .GroupBy(entry => entry.Style!.Id)
                 .ToDictionary(group => group.Key, group => group.First().Style!);
-            var house = Compose(row, entries.Select(entry => entry.Course).ToList(), bound);
+            var house = Compose(row, entries.Select(entry => entry.Band).ToList(), bound);
             composed.Add((row, Bind(house, row, [.. stacks[row.Id]], shelf)));
         }
         return composed;
     }
 
     /// <summary>The shell a draft composes to without any of it being saved — what the editor re-renders as
-    /// courses are bound and knobs are turned. A course naming a style the library no longer holds is dropped,
+    /// bands are bound and knobs are turned. A band naming a style the library no longer holds is dropped,
     /// the way an unresolvable theme binding is.</summary>
     public async Task<HouseStyle> ComposeDraftAsync(RoomStyleSaveRequest draft, CancellationToken ct = default)
     {
-        var courses = CourseRowsOf(draft).ToList();
+        var bands = BandRowsOf(draft).ToList();
         var row = RowOf(draft);
         var stack = StoreyRowsOf(draft);
         return Bind(
-            Compose(row, courses, await StylesOf(courses, ct)),
+            Compose(row, bands, await StylesOf(bands, ct)),
             row, stack, await PartShelf.ForAsync(parts, styles, row, stack, ct));
     }
 
@@ -88,7 +88,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         HouseStyle house, RoomStyleRow row, IReadOnlyList<RoomStyleStoreyRow> stack, PartShelf shelf)
     {
         if (row.RoofStyleId is { } roofId && shelf.Roofs.TryGetValue(roofId, out var roof))
-            house = HousePartLibrary.RoofOver(roof, PartCourses.Of(shelf.RoofCourses[roofId], shelf.Styles), house);
+            house = HousePartLibrary.RoofOver(roof, PartBands.Of(shelf.RoofBands[roofId], shelf.Styles), house);
 
         if (row.PorchStyleId is { } porchId && shelf.Porches.TryGetValue(porchId, out var porch))
             house = house with { Porch = HousePartLibrary.PorchOf(porch) };
@@ -99,7 +99,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
 
     /// <summary>The stack a house binds, ground first — each storey style resolved, with the house's own clear
     /// for that position where it states one. A binding naming a storey style the library no longer holds is
-    /// dropped, the way an unresolvable course is; an empty stack leaves the house's own storey count in
+    /// dropped, the way an unresolvable band is; an empty stack leaves the house's own storey count in
     /// force.</summary>
     private static IReadOnlyList<Storey> StoreysOf(IReadOnlyList<RoomStyleStoreyRow> stack, PartShelf shelf)
     {
@@ -108,20 +108,20 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         {
             if (!shelf.Storeys.TryGetValue(binding.StoreyStyleId, out var row)) continue;
             var storey = HousePartLibrary.StoreyOf(
-                row, PartCourses.Of(shelf.StoreyCourses[binding.StoreyStyleId], shelf.Styles));
+                row, PartBands.Of(shelf.StoreyBands[binding.StoreyStyleId], shelf.Styles));
             storeys.Add(binding.Clear > 0 ? storey with { Clear = Math.Max(3, binding.Clear) } : storey);
         }
         return storeys;
     }
 
     /// <summary>The part rows a bind reads, already fetched: the roofs, the storeys, the porches, each part's
-    /// courses, and the styles those courses resolve through. Built once for a whole listing and narrowly for
+    /// bands, and the styles those bands resolve through. Built once for a whole listing and narrowly for
     /// one house, so binding itself never touches the store and cannot cost a query per row.</summary>
     private sealed record PartShelf(
         IReadOnlyDictionary<long, RoofStyleRow> Roofs,
-        ILookup<long, RoofStyleCourseRow> RoofCourses,
+        ILookup<long, RoofStyleBandRow> RoofBands,
         IReadOnlyDictionary<long, StoreyStyleRow> Storeys,
-        ILookup<long, StoreyStyleCourseRow> StoreyCourses,
+        ILookup<long, StoreyStyleBandRow> StoreyBands,
         IReadOnlyDictionary<long, PorchStyleRow> Porches,
         IReadOnlyDictionary<long, StyleRow> Styles)
     {
@@ -129,16 +129,16 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         public static async Task<PartShelf> WholeAsync(
             HousePartStore parts, ThemeStore styles, CancellationToken ct)
         {
-            var roofCourses = await parts.GetAllRoofCoursesAsync(ct);
-            var storeyCourses = await parts.GetAllStoreyCoursesAsync(ct);
+            var roofBands = await parts.GetAllRoofBandsAsync(ct);
+            var storeyBands = await parts.GetAllStoreyBandsAsync(ct);
             return new PartShelf(
                 (await parts.ListRoofsAsync(ct)).ToDictionary(roof => roof.Id),
-                roofCourses.ToLookup(course => course.RoofStyleId),
+                roofBands.ToLookup(band => band.RoofStyleId),
                 (await parts.ListStoreysAsync(ct)).ToDictionary(storey => storey.Id),
-                storeyCourses.ToLookup(course => course.StoreyStyleId),
+                storeyBands.ToLookup(band => band.StoreyStyleId),
                 (await parts.ListPorchesAsync(ct)).ToDictionary(porch => porch.Id),
                 await StyleMapAsync(
-                    styles, roofCourses.Select(c => c.StyleId).Concat(storeyCourses.Select(c => c.StyleId)).OfType<long>(), ct));
+                    styles, roofBands.Select(c => c.StyleId).Concat(storeyBands.Select(c => c.StyleId)).OfType<long>(), ct));
         }
 
         /// <summary>Only the parts one house binds — what an editor previewing a single style pays for, rather
@@ -148,20 +148,20 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             RoomStyleRow row, IReadOnlyList<RoomStyleStoreyRow> stack, CancellationToken ct)
         {
             var roofs = new Dictionary<long, RoofStyleRow>();
-            var roofCourses = new List<RoofStyleCourseRow>();
+            var roofBands = new List<RoofStyleBandRow>();
             if (row.RoofStyleId is { } roofId && await parts.GetRoofAsync(roofId, ct) is { } roof)
             {
                 roofs[roof.Id] = roof;
-                roofCourses.AddRange(await parts.GetRoofCoursesAsync(roofId, ct));
+                roofBands.AddRange(await parts.GetRoofBandsAsync(roofId, ct));
             }
 
             var storeys = new Dictionary<long, StoreyStyleRow>();
-            var storeyCourses = new List<StoreyStyleCourseRow>();
+            var storeyBands = new List<StoreyStyleBandRow>();
             foreach (var storeyId in stack.Select(binding => binding.StoreyStyleId).Distinct())
             {
                 if (await parts.GetStoreyAsync(storeyId, ct) is not { } storey) continue;
                 storeys[storey.Id] = storey;
-                storeyCourses.AddRange(await parts.GetStoreyCoursesAsync(storeyId, ct));
+                storeyBands.AddRange(await parts.GetStoreyBandsAsync(storeyId, ct));
             }
 
             var porches = new Dictionary<long, PorchStyleRow>();
@@ -169,11 +169,11 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
                 porches[porch.Id] = porch;
 
             return new PartShelf(
-                roofs, roofCourses.ToLookup(course => course.RoofStyleId),
-                storeys, storeyCourses.ToLookup(course => course.StoreyStyleId),
+                roofs, roofBands.ToLookup(band => band.RoofStyleId),
+                storeys, storeyBands.ToLookup(band => band.StoreyStyleId),
                 porches,
                 await StyleMapAsync(
-                    styles, roofCourses.Select(c => c.StyleId).Concat(storeyCourses.Select(c => c.StyleId)).OfType<long>(), ct));
+                    styles, roofBands.Select(c => c.StyleId).Concat(storeyBands.Select(c => c.StyleId)).OfType<long>(), ct));
         }
 
         private static async Task<Dictionary<long, StyleRow>> StyleMapAsync(
@@ -188,7 +188,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
 
     /// <summary>The stack rows a save request describes, in the order it listed them.</summary>
     public static List<RoomStyleStoreyRow> StoreyRowsOf(RoomStyleSaveRequest req)
-        => [.. req.StoreyStack.Select((storey, at) => new RoomStyleStoreyRow
+        => [.. req.Storeys.Select((storey, at) => new RoomStyleStoreyRow
         {
             Ordinal = at,
             StoreyStyleId = storey.StoreyStyleId,
@@ -207,7 +207,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         Overhang = Math.Clamp(req.Overhang, 0, 4),
         RoofHole = req.RoofHole,
         RidgeCap = req.RidgeCap,
-        Storeys = Math.Clamp(req.Storeys, 1, 8),
+        StoreyCount = Math.Clamp(req.StoreyCount, 1, 8),
         StoreyClear = Math.Clamp(req.StoreyClear, 0, 16),
         Door = DoorMaterials.IsKnown(req.Door) ? req.Door : DoorMaterials.Slug(DoorMaterial.StainedGlassPane),
         DoorHeight = Math.Max(1, req.DoorHeight),
@@ -258,24 +258,24 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         DoorHeadFillData = Math.Clamp(req.DoorHead?.FillData ?? 0, 0, 15),
     };
 
-    public static IEnumerable<RoomStyleCourseRow> CourseRowsOf(RoomStyleSaveRequest req)
-        => PartCourses.Accepted(req.Courses).Select(course => new RoomStyleCourseRow
+    public static IEnumerable<RoomStyleBandRow> BandRowsOf(RoomStyleSaveRequest req)
+        => PartBands.Accepted(req.Bands).Select(band => new RoomStyleBandRow
         {
-            Part = course.Part, Ordinal = course.Ordinal, StyleId = course.Block is null ? course.StyleId : null,
-            BlockId = course.Block?.Id, BlockData = course.Block?.Data ?? 0, BlockLaid = course.Block?.Laid ?? false,
-            Height = course.Height,
+            Part = band.Part, Ordinal = band.Ordinal, StyleId = band.Block is null ? band.StyleId : null,
+            BlockId = band.Block?.Id, BlockData = band.Block?.Data ?? 0, BlockLaid = band.Block?.Laid ?? false,
+            Thickness = band.Thickness,
         });
 
     private async Task<Dictionary<long, StyleRow>> StylesOf(
-        IReadOnlyList<RoomStyleCourseRow> courses, CancellationToken ct)
-        => (await styles.GetStylesAsync(courses.Select(course => course.StyleId).OfType<long>(), ct))
+        IReadOnlyList<RoomStyleBandRow> bands, CancellationToken ct)
+        => (await styles.GetStylesAsync(bands.Select(band => band.StyleId).OfType<long>(), ct))
             .ToDictionary(style => style.Id);
 
-    /// <summary>Rows to the stamper's model: each part's courses in stack order, with its extent and knobs.</summary>
+    /// <summary>Rows to the stamper's model: each part's bands in stack order, with its extent and knobs.</summary>
     private static HouseStyle Compose(
-        RoomStyleRow row, IReadOnlyList<RoomStyleCourseRow> courses, IReadOnlyDictionary<long, StyleRow> bound)
+        RoomStyleRow row, IReadOnlyList<RoomStyleBandRow> bands, IReadOnlyDictionary<long, StyleRow> bound)
     {
-        var stack = PartCourses.Of(courses, bound);
+        var stack = PartBands.Of(bands, bound);
         // Built from the shipped shell rather than from a bare style, so a row inherits what a shell is —
         // flat-roofed, unframed, no sill — and names only what it changes. A fresh HouseStyle would default
         // to a gable, which a stored row has no way to ask for and no way to describe.
@@ -310,7 +310,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             Post = stack.Bound(RoomParts.Post),
             Head = stack.Bound(RoomParts.Head),
             // What the building stands on: the plate, the footing round it, and how the plate's top course is
-            // divided in plan. Each zone is unbound until a course names it, and an unbound zone is not a
+            // divided in plan. Each zone is unbound until a band names it, and an unbound zone is not a
             // zone: the plate shows through, which is what every stored style was.
             Foundation = new Foundation
             {
@@ -391,7 +391,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
     /// to the style's own, so a stack of identical storeys is a count rather than a description repeated.</summary>
     private static IReadOnlyList<Storey> StoreysOf(RoomStyleRow row)
     {
-        var count = Math.Clamp(row.Storeys, 1, 8);
+        var count = Math.Clamp(row.StoreyCount, 1, 8);
         if (count <= 1) return [];
         var clear = row.StoreyClear > 0 ? row.StoreyClear : row.WallHeight;
         return [.. Enumerable.Repeat(new Storey { Clear = clear }, count)];

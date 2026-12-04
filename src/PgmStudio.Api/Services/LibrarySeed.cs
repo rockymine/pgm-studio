@@ -243,11 +243,11 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         int added = 0, updated = 0;
 
         var roofs = Distinct(SeedFolder.Houses.Select(house => RoofRequest(house.Style, patterns)),
-            request => PartKey.Of(HousePartLibrary.RowOf(request), HousePartLibrary.RoofCourseRowsOf(request)),
+            request => PartKey.Of(HousePartLibrary.RowOf(request), HousePartLibrary.RoofBandRowsOf(request)),
             (request, name) => request with { Name = name }, roof => PartNames.Roof(roof, patterns.ById));
         var storedRoofs = await parts.ListRoofsAsync(ct);
-        var roofCourses = (await parts.GetAllRoofCoursesAsync(ct)).ToLookup(course => course.RoofStyleId);
-        var roofKeys = storedRoofs.ToDictionary(row => row.Id, row => PartKey.Of(row, roofCourses[row.Id]));
+        var roofBands = (await parts.GetAllRoofBandsAsync(ct)).ToLookup(band => band.RoofStyleId);
+        var roofKeys = storedRoofs.ToDictionary(row => row.Id, row => PartKey.Of(row, roofBands[row.Id]));
         var roofClaims = new Claims<RoofStyleRow>(
             keys, storedRoofs, roofs.Select(roof => PartKey.Hashed(roof.Key)), row => row.Id, row => row.SeedKey);
         var roofNames = new Taken(storedRoofs.Select(row => (row.Id, row.Name)));
@@ -260,13 +260,13 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
                 if (held.Name == request.Name) continue;
                 roofNames.Carry(held.Id, held.Name, request.Name);
                 await parts.UpdateRoofAsync(held.Id, HousePartLibrary.RowOf(request),
-                    HousePartLibrary.RoofCourseRowsOf(request), ct);
+                    HousePartLibrary.RoofBandRowsOf(request), ct);
                 updated++;
                 continue;
             }
             var row = HousePartLibrary.RowOf(request);
             row.SeedKey = PartKey.Hashed(key);
-            roofNames.Carry(await parts.CreateRoofAsync(row, HousePartLibrary.RoofCourseRowsOf(request), ct),
+            roofNames.Carry(await parts.CreateRoofAsync(row, HousePartLibrary.RoofBandRowsOf(request), ct),
                 null, request.Name);
             added++;
         }
@@ -274,11 +274,11 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         var storeys = Distinct(
             SeedFolder.Houses.SelectMany(house => Enumerable.Range(0, house.Style.Storeys.Count)
                 .Select(level => StoreyRequest(house.Style, level, patterns))),
-            request => PartKey.Of(HousePartLibrary.RowOf(request), HousePartLibrary.StoreyCourseRowsOf(request)),
+            request => PartKey.Of(HousePartLibrary.RowOf(request), HousePartLibrary.StoreyBandRowsOf(request)),
             (request, name) => request with { Name = name }, storey => PartNames.Storey(storey, patterns.ById));
         var storedStoreys = await parts.ListStoreysAsync(ct);
-        var storeyCourses = (await parts.GetAllStoreyCoursesAsync(ct)).ToLookup(course => course.StoreyStyleId);
-        var storeyKeys = storedStoreys.ToDictionary(row => row.Id, row => PartKey.Of(row, storeyCourses[row.Id]));
+        var storeyBands = (await parts.GetAllStoreyBandsAsync(ct)).ToLookup(band => band.StoreyStyleId);
+        var storeyKeys = storedStoreys.ToDictionary(row => row.Id, row => PartKey.Of(row, storeyBands[row.Id]));
         var storeyClaims = new Claims<StoreyStyleRow>(
             keys, storedStoreys, storeys.Select(storey => PartKey.Hashed(storey.Key)), row => row.Id, row => row.SeedKey);
         var storeyIds = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -293,13 +293,13 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
                 if (held.Name == request.Name) continue;
                 storeyNames.Carry(held.Id, held.Name, request.Name);
                 await parts.UpdateStoreyAsync(held.Id, HousePartLibrary.RowOf(request),
-                    HousePartLibrary.StoreyCourseRowsOf(request), ct);
+                    HousePartLibrary.StoreyBandRowsOf(request), ct);
                 updated++;
                 continue;
             }
             var row = HousePartLibrary.RowOf(request);
             row.SeedKey = PartKey.Hashed(key);
-            storeyIds[key] = await parts.CreateStoreyAsync(row, HousePartLibrary.StoreyCourseRowsOf(request), ct);
+            storeyIds[key] = await parts.CreateStoreyAsync(row, HousePartLibrary.StoreyBandRowsOf(request), ct);
             storeyNames.Carry(storeyIds[key], null, request.Name);
             added++;
         }
@@ -376,12 +376,12 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     private static RoofStyleSaveRequest RoofRequest(HouseStyle style, Patterns patterns)
     {
         var roof = style.Roof;
-        var courses = new List<RoomCourseDto>();
+        var bands = new List<RoomBandDto>();
         void Bind(string part, TerrainMaterial? material)
         {
             if (material is null) return;
             var (styleId, block) = patterns.Fill(material);
-            courses.Add(new RoomCourseDto(part, 0, styleId, block, 1));
+            bands.Add(new RoomBandDto(part, 0, styleId, block, 1));
         }
         Bind(RoomParts.Roof, roof.Body);
         Bind(RoomParts.Verge, roof.Verge);
@@ -389,7 +389,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         return new RoofStyleSaveRequest(
             Name: "", Form: RoofForms.Canonical(NameOf(roof.Form)), Pitch: roof.Pitch, Overhang: roof.Overhang,
-            RoofHole: roof.Hole, RidgeCap: roof.RidgeCap, Courses: courses,
+            RoofHole: roof.Hole, RidgeCap: roof.RidgeCap, Bands: bands,
             RoofSlab: roof.Slab, RoofSlabData: roof.SlabData, RoofStair: roof.Stair, RoofWear: roof.Wear);
     }
 
@@ -400,12 +400,12 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     private static StoreyStyleSaveRequest StoreyRequest(HouseStyle style, int level, Patterns patterns)
     {
         var storey = style.ResolvedStoreys[level];
-        var courses = new List<RoomCourseDto>();
+        var bands = new List<RoomBandDto>();
         void Bind(string part, TerrainMaterial? material, int ordinal = 0, int height = 1)
         {
             if (material is null) return;
             var (styleId, block) = patterns.Fill(material);
-            courses.Add(new RoomCourseDto(part, ordinal, styleId, block, height));
+            bands.Add(new RoomBandDto(part, ordinal, styleId, block, height));
         }
 
         if (storey.Wall is { } wall)
@@ -422,7 +422,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             BorderWidth: storey.Surface?.BorderWidth ?? 1,
             InlayInset: storey.Surface?.InlayInset ?? 2,
             Windows: WindowDto(storey.Windows ?? new WindowStyle()),
-            Courses: courses);
+            Bands: bands);
     }
 
     private static PorchStyleSaveRequest PorchRequest(PorchStyle porch) => new(
@@ -444,17 +444,17 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             var held = await claims.ClaimAsync(house, [row => Named(row.Name, house)], ct);
             var request = HouseRequest(names.For(house, held?.Id), style, patterns) with
             {
-                StoreyStack = [.. Enumerable.Range(0, style.Storeys.Count).Select(level =>
+                Storeys = [.. Enumerable.Range(0, style.Storeys.Count).Select(level =>
                 {
                     var storey = StoreyRequest(style, level, patterns);
-                    var key = PartKey.Of(HousePartLibrary.RowOf(storey), HousePartLibrary.StoreyCourseRowsOf(storey));
+                    var key = PartKey.Of(HousePartLibrary.RowOf(storey), HousePartLibrary.StoreyBandRowsOf(storey));
                     return new RoomStoreyDto(storeyIds[key], style.Storeys[level].Clear);
                 })],
             };
             if (held is not null)
             {
                 await rooms.UpdateAsync(
-                    held.Id, RoomStyleLibrary.RowOf(request), RoomStyleLibrary.CourseRowsOf(request),
+                    held.Id, RoomStyleLibrary.RowOf(request), RoomStyleLibrary.BandRowsOf(request),
                     RoomStyleLibrary.StoreyRowsOf(request), ct);
                 names.Carry(held.Id, held.Name, request.Name);
                 updated++;
@@ -463,7 +463,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             var row = RoomStyleLibrary.RowOf(request);
             row.SeedKey = house;
             names.Carry(await rooms.CreateAsync(
-                row, RoomStyleLibrary.CourseRowsOf(request), RoomStyleLibrary.StoreyRowsOf(request), ct),
+                row, RoomStyleLibrary.BandRowsOf(request), RoomStyleLibrary.StoreyRowsOf(request), ct),
                 null, request.Name);
             added++;
         }
@@ -474,13 +474,13 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     /// handed by an editor, so a seeded row is a row an author could have made.</summary>
     private static RoomStyleSaveRequest HouseRequest(string house, HouseStyle style, Patterns patterns)
     {
-        var courses = new List<RoomCourseDto>();
+        var bands = new List<RoomBandDto>();
 
         void Bind(string part, TerrainMaterial? material, int ordinal = 0, int height = 1)
         {
             if (material is null) return;
             var (styleId, block) = patterns.Fill(material);
-            courses.Add(new RoomCourseDto(part, ordinal, styleId, block, height));
+            bands.Add(new RoomBandDto(part, ordinal, styleId, block, height));
         }
 
         void BindStack(string part, RoomPart stack)
@@ -517,7 +517,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             Overhang: style.Roof.Overhang,
             RoofHole: style.Roof.Hole,
             RidgeCap: style.Roof.RidgeCap,
-            Storeys: Math.Max(1, style.Storeys.Count),
+            StoreyCount: Math.Max(1, style.Storeys.Count),
             StoreyClear: style.Storeys.Count > 0 ? style.Storeys[0].Clear : 0,
             Door: DoorMaterials.Slug(style.Doorway.Door),
             DoorHeight: style.Doorway.Height,
@@ -529,10 +529,10 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
                 ? new RoomPorchDto(porch.Depth, porch.Inset, PorchEdges.Canonical(NameOf(porch.Edge)),
                                    RoofForms.Canonical(NameOf(porch.Roof)), porch.RailBlock)
                 : null,
-            Courses: courses,
+            Bands: bands,
             RoofStyleId: null,
             PorchStyleId: null,
-            StoreyStack: [],
+            Storeys: [],
             Beams: new RoomBeamDto(style.Beams.Block, style.Beams.Data, style.Beams.Reach),
             RoofSlab: style.Roof.Slab,
             RoofSlabData: style.Roof.SlabData,
@@ -781,9 +781,9 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             for (var at = 0; at < mine.Count; at++)
             {
                 if (mine[at].Clear != theirs[at].Clear) lost.Add($"storey {at + 1} clear");
-                // Course for course rather than part for part: a storey's wall extent is ignored by the
+                // Band for band rather than part for part: a storey's wall extent is ignored by the
                 // stamper — its height is the storey's clear.
-                if (!CoursesMatch(mine[at].Wall, theirs[at].Wall)) lost.Add($"storey {at + 1} wall");
+                if (!BandsMatch(mine[at].Wall, theirs[at].Wall)) lost.Add($"storey {at + 1} wall");
                 if (!Equals(mine[at].Post, theirs[at].Post)) lost.Add($"storey {at + 1} post");
                 if (!Equals(mine[at].Head, theirs[at].Head)) lost.Add($"storey {at + 1} head");
                 if (!Equals(mine[at].Windows, theirs[at].Windows)) lost.Add($"storey {at + 1} windows");
@@ -793,9 +793,9 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         return lost;
     }
 
-    /// <summary>Whether two storey walls lay the same courses. Their extents are not compared: a storey's wall
+    /// <summary>Whether two storey walls lay the same bands. Their extents are not compared: a storey's wall
     /// takes its height from the storey's clear.</summary>
-    private static bool CoursesMatch(RoomPart? mine, RoomPart? theirs)
+    private static bool BandsMatch(RoomPart? mine, RoomPart? theirs)
         => mine is null || theirs is null
             ? ReferenceEquals(mine, theirs)
             : mine.Stack.Bands.SequenceEqual(theirs.Stack.Bands);
@@ -858,7 +858,7 @@ internal sealed class Taken(IEnumerable<(long Id, string Name)> rows)
 }
 
 /// <summary>What a roof, a storey or a porch row holds, as one string two rows holding the same share: every
-/// column but its id, name, seed key and creation time, and its courses in stack order with their owner left out.</summary>
+/// column but its id, name, seed key and creation time, and its bands in stack order with their owner left out.</summary>
 internal static class PartKey
 {
     private static readonly HashSet<string> Identity = new(StringComparer.Ordinal)
@@ -866,13 +866,13 @@ internal static class PartKey
         "Id", "Name", "SeedKey", "CreatedAt", "RoofStyleId", "StoreyStyleId", "RoomStyleId",
     };
 
-    public static string Of(object row, IEnumerable<object> courses)
+    public static string Of(object row, IEnumerable<object> bands)
     {
-        var ordered = courses.Select(Columns)
-            .OrderBy(course => course["Part"]?.GetValue<string>(), StringComparer.Ordinal)
-            .ThenBy(course => course["Ordinal"]?.GetValue<int>())
+        var ordered = bands.Select(Columns)
+            .OrderBy(band => band["Part"]?.GetValue<string>(), StringComparer.Ordinal)
+            .ThenBy(band => band["Ordinal"]?.GetValue<int>())
             .ToList();
-        return new JsonObject { ["row"] = Columns(row), ["courses"] = new JsonArray([.. ordered]) }.ToJsonString();
+        return new JsonObject { ["row"] = Columns(row), ["bands"] = new JsonArray([.. ordered]) }.ToJsonString();
     }
 
     /// <summary>A part's content as the seed key its row carries: short enough to index, and the same for the
@@ -903,11 +903,11 @@ internal sealed record PartName(string Base, IReadOnlyList<(string Aspect, strin
 internal static class PartNames
 {
     public static PartName Roof(RoofStyleSaveRequest roof, IReadOnlyDictionary<long, TerrainMaterial> patterns) => new(
-        $"{Laid(roof.Courses, RoomParts.Roof, patterns)}-{roof.Form}-roof",
+        $"{Laid(roof.Bands, RoomParts.Roof, patterns)}-{roof.Form}-roof",
         [
             ("pitch", $"pitch-{roof.Pitch}"),
-            ("verge", $"{Laid(roof.Courses, RoomParts.Verge, patterns)}-verge"),
-            ("gable", $"{Laid(roof.Courses, RoomParts.Gable, patterns)}-gables"),
+            ("verge", $"{Laid(roof.Bands, RoomParts.Verge, patterns)}-verge"),
+            ("gable", $"{Laid(roof.Bands, RoomParts.Gable, patterns)}-gables"),
             ("stair", roof.RoofStair >= 0 ? PatternNames.BlockWord(roof.RoofStair, 0) : "block-stepped"),
             ("slab", roof.RoofSlab >= 0 ? PatternNames.BlockWord(roof.RoofSlab, roof.RoofSlabData) : "unslabbed"),
             ("overhang", $"overhang-{roof.Overhang}"),
@@ -917,10 +917,10 @@ internal static class PartNames
         ]);
 
     public static PartName Storey(StoreyStyleSaveRequest storey, IReadOnlyDictionary<long, TerrainMaterial> patterns) => new(
-        $"{Laid(storey.Courses, RoomParts.Wall, patterns)}-storey",
+        $"{Laid(storey.Bands, RoomParts.Wall, patterns)}-storey",
         [
             ("clear", $"{storey.Clear}-high"),
-            ("post", $"{Laid(storey.Courses, RoomParts.Post, patterns)}-posts"),
+            ("post", $"{Laid(storey.Bands, RoomParts.Post, patterns)}-posts"),
             ("windows", storey.Windows.Form == WindowForms.None
                 ? "windowless"
                 : $"{PatternNames.BlockWord(storey.Windows.Block, storey.Windows.Data)}-{Kebab(storey.Windows.Form)}-windows"),
@@ -932,22 +932,22 @@ internal static class PartNames
                 : "unset"),
             ("border", $"border-{storey.BorderWidth}"),
             ("inlay", $"inlay-{storey.InlayInset}"),
-            ("field", $"{Laid(storey.Courses, RoomParts.Field, patterns)}-floor"),
-            ("deck", $"{Laid(storey.Courses, RoomParts.Deck, patterns)}-deck"),
-            ("head", $"{Laid(storey.Courses, RoomParts.Head, patterns)}-head"),
-            ("wall", $"all-{Laid(storey.Courses, RoomParts.Wall, patterns, words: int.MaxValue)}"),
-            ("courses", Heights(storey.Courses, RoomParts.Wall)),
+            ("field", $"{Laid(storey.Bands, RoomParts.Field, patterns)}-floor"),
+            ("deck", $"{Laid(storey.Bands, RoomParts.Deck, patterns)}-deck"),
+            ("head", $"{Laid(storey.Bands, RoomParts.Head, patterns)}-head"),
+            ("wall", $"all-{Laid(storey.Bands, RoomParts.Wall, patterns, words: int.MaxValue)}"),
+            ("courses", Heights(storey.Bands, RoomParts.Wall)),
         ]);
 
     public static PartName Porch(PorchStyleSaveRequest porch) => new(
         $"{PatternNames.BlockWord(porch.RailBlock, 0)}-{porch.Edge}-porch",
         [("depth", $"{porch.Depth}-deep"), ("inset", $"inset-{porch.Inset}"), ("roof", $"{porch.Roof}-roofed")]);
 
-    /// <summary>How a part's courses stack, as their heights: <c>courses-3-1</c>, or <c>striped-12</c> past four.</summary>
-    private static string Heights(IEnumerable<RoomCourseDto> courses, string part)
+    /// <summary>How a part's bands stack, as their heights: <c>bands-3-1</c>, or <c>striped-12</c> past four.</summary>
+    private static string Heights(IEnumerable<RoomBandDto> bands, string part)
     {
-        var heights = courses.Where(course => course.Part == part).OrderBy(course => course.Ordinal)
-            .Select(course => course.Height).ToList();
+        var heights = bands.Where(band => band.Part == part).OrderBy(band => band.Ordinal)
+            .Select(band => band.Thickness).ToList();
         return heights.Count > 4 ? $"striped-{heights.Count}" : $"courses-{string.Join('-', heights)}";
     }
 
@@ -955,16 +955,16 @@ internal static class PartNames
     private static string Kebab(string word)
         => string.Concat(word.Select(letter => char.IsUpper(letter) ? $"-{char.ToLowerInvariant(letter)}" : $"{letter}"));
 
-    /// <summary>What a part's courses are laid in, as up to <paramref name="words"/> block words.</summary>
+    /// <summary>What a part's bands are laid in, as up to <paramref name="words"/> block words.</summary>
     private static string Laid(
-        IEnumerable<RoomCourseDto> courses, string part, IReadOnlyDictionary<long, TerrainMaterial> patterns,
+        IEnumerable<RoomBandDto> bands, string part, IReadOnlyDictionary<long, TerrainMaterial> patterns,
         int words = 3)
     {
-        var laid = courses.Where(course => course.Part == part)
-            .OrderBy(course => course.Ordinal)
-            .SelectMany(course => course.Block is { } block
+        var laid = bands.Where(band => band.Part == part)
+            .OrderBy(band => band.Ordinal)
+            .SelectMany(band => band.Block is { } block
                 ? [PatternNames.BlockWord(block.Id, block.Data)]
-                : patterns.TryGetValue(course.StyleId, out var material) ? PatternNames.BlockWords(material) : [])
+                : patterns.TryGetValue(band.StyleId, out var material) ? PatternNames.BlockWords(material) : [])
             .Distinct()
             .Take(words)
             .ToList();

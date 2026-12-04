@@ -53,11 +53,11 @@ internal static class FootprintQuery
 internal static class RoomStyleMapping
 {
     public static RoomStyleDetail ToDetail(
-        RoomStyleRow row, IReadOnlyList<RoomStyleCourseRow> courses,
+        RoomStyleRow row, IReadOnlyList<RoomStyleBandRow> bands,
         IReadOnlyList<RoomStyleStoreyRow>? stack = null) =>
         new(row.Id, row.Name, row.FloorDepth, row.WallHeight,
             row.RoofForm, row.Pitch, row.Overhang, row.RoofHole, row.RidgeCap,
-            row.BorderWidth, row.InlayInset, row.Storeys, row.StoreyClear,
+            row.BorderWidth, row.InlayInset, row.StoreyCount, row.StoreyClear,
             new RoomWindowDto(row.WindowForm, row.WindowBlock, row.WindowData, row.WindowSill,
                 row.WindowWidth, row.WindowHeight, row.WindowSpacing,
                 row.WindowHostBlock, row.WindowHostData),
@@ -70,7 +70,7 @@ internal static class RoomStyleMapping
             row.RoofStyleId, row.PorchStyleId,
             [.. (stack ?? []).OrderBy(s => s.Ordinal)
                 .Select(s => new RoomStoreyDto(s.StoreyStyleId, s.Clear))],
-            courses.Select(c => new RoomCourseDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Height)).ToList(),
+            bands.Select(c => new RoomBandDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Thickness)).ToList(),
             // Each of the four below reads its absence off the row the way the porch does, because each has a
             // stored value that MEANS absent: no block to cut a beam from, a gable told to carry no windows, a
             // doorway with a square top. A save maps the absence back to that same value, so the pair round
@@ -98,7 +98,7 @@ internal static class RoomStyleMapping
     {
         var row = RoomStyleLibrary.RowOf(req);
         row.Id = id;
-        return ToDetail(row, [.. RoomStyleLibrary.CourseRowsOf(req)], RoomStyleLibrary.StoreyRowsOf(req));
+        return ToDetail(row, [.. RoomStyleLibrary.BandRowsOf(req)], RoomStyleLibrary.StoreyRowsOf(req));
     }
 }
 
@@ -160,7 +160,7 @@ public sealed class HouseNameWordsEndpoint : EndpointWithoutRequest<HouseNameWor
         => Send.OkAsync(new HouseNameWordsDto([.. HouseNames.Describing], [.. HouseNames.Buildings]), ct);
 }
 
-/// <summary>GET /api/room-styles/{id} — one room style with its per-part courses.</summary>
+/// <summary>GET /api/room-styles/{id} — one room style with its per-part bands.</summary>
 public sealed class RoomStyleGetEndpoint(RoomStyleStore store) : EndpointWithoutRequest<RoomStyleDetail>
 {
     public override void Configure() { Get("/room-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -171,7 +171,7 @@ public sealed class RoomStyleGetEndpoint(RoomStyleStore store) : EndpointWithout
         var row = await store.GetAsync(id, ct);
         if (row is null) { await Refusals.NotFoundAsync(HttpContext, "house", ct); return; }
         await Send.OkAsync(RoomStyleMapping.ToDetail(
-            row, await store.GetCoursesAsync(id, ct), await store.GetStoreysAsync(id, ct)), ct);
+            row, await store.GetBandsAsync(id, ct), await store.GetStoreysAsync(id, ct)), ct);
     }
 }
 
@@ -190,18 +190,18 @@ public sealed class RoomStyleCreateEndpoint(RoomStyleStore store, RoomStyleLibra
     {
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
-        var findings = LibraryGate.Courses(req.Courses)
+        var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
             .And(HouseNames.Check(req.Name));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = await store.CreateAsync(
-            RoomStyleLibrary.RowOf(req), RoomStyleLibrary.CourseRowsOf(req),
+            RoomStyleLibrary.RowOf(req), RoomStyleLibrary.BandRowsOf(req),
             RoomStyleLibrary.StoreyRowsOf(req), ct);
         await Send.OkAsync(RoomStyleMapping.ToDetail(id, req), ct);
     }
 }
 
-/// <summary>PUT /api/room-styles/{id} — replace a room style's knobs and its whole set of courses. Refuses the
+/// <summary>PUT /api/room-styles/{id} — replace a room style's knobs and its whole set of bands. Refuses the
 /// same way <see cref="RoomStyleCreateEndpoint"/> does.</summary>
 public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibrary library)
     : Endpoint<RoomStyleSaveRequest, RoomStyleDetail>
@@ -214,21 +214,21 @@ public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibra
             return;
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
-        var findings = LibraryGate.Courses(req.Courses)
+        var findings = LibraryGate.Bands(req.Bands)
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
             .And(HouseNames.Check(req.Name));
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = Route<long>("id");
         var updated = await store.UpdateAsync(
-            id, RoomStyleLibrary.RowOf(req), RoomStyleLibrary.CourseRowsOf(req),
+            id, RoomStyleLibrary.RowOf(req), RoomStyleLibrary.BandRowsOf(req),
             RoomStyleLibrary.StoreyRowsOf(req), ct);
         if (!updated) { await Refusals.NotFoundAsync(HttpContext, "house", ct); return; }
         await Send.OkAsync(RoomStyleMapping.ToDetail(id, req), ct);
     }
 }
 
-/// <summary>POST /api/room-styles/preview — the shell a set of courses composes to, previewed without saving
-/// any of it. What the editor re-renders as courses are bound and knobs are turned.</summary>
+/// <summary>POST /api/room-styles/preview — the shell a set of bands composes to, previewed without saving
+/// any of it. What the editor re-renders as bands are bound and knobs are turned.</summary>
 public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
     : Endpoint<RoomStyleSaveRequest, RoomStylePreviewDto>
 {
@@ -286,7 +286,7 @@ public sealed class RoomStyleSnapshotPreviewEndpoint : EndpointWithoutRequest<Ro
     }
 }
 
-/// <summary>DELETE /api/room-styles/{id} — forget a room style (its courses cascade; the styles stay).</summary>
+/// <summary>DELETE /api/room-styles/{id} — forget a room style (its bands cascade; the styles stay).</summary>
 [OwnedRow]
 public sealed class RoomStyleDeleteEndpoint(RoomStyleStore store) : EndpointWithoutRequest
 {

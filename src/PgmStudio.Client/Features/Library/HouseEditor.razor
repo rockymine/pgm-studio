@@ -52,30 +52,30 @@
 
         @* The stack is an order, so it is a list with the ground at the top and no ordinal to type: moving a
            row is moving a storey. *@
-        <Field Label="Storeys" Term="storey">
-          <Badge Kind="dim">@(draft.StoreyStack.Count == 0
-            ? "Own walls" : $"{draft.StoreyStack.Count} set")</Badge>
+        <Field Label="StoreyCount" Term="storey">
+          <Badge Kind="dim">@(draft.Storeys.Count == 0
+            ? "Own walls" : $"{draft.Storeys.Count} set")</Badge>
         </Field>
-        @for (var at = 0; at < draft.StoreyStack.Count; at++)
+        @for (var at = 0; at < draft.Storeys.Count; at++)
         {
           var index = at;
-          var storey = draft.StoreyStack[index];
+          var storey = draft.Storeys[index];
           <div class="lib-bind" @key="@($"storey-{index}")">
             <Select Options="@Parts(storeys.Select(part => (part.Id, part.Name)))"
                     Value="@storey.StoreyStyleId.ToString()" ValueChanged="id => BindStorey(index, id)" />
-            <NumberField Slim Min="0" Max="16" Value="storey.Clear" ValueChanged="value => SetStoreyStackClear(index, value)"
+            <NumberField Slim Min="0" Max="16" Value="storey.Clear" ValueChanged="value => SetStoreysClear(index, value)"
                          aria-label="Clear height in blocks" />
             <Button Variant="icon" Icon="chevron-up" Title="Move up"
                     Disabled="@(index == 0)" OnClick="() => MoveStorey(index, -1)" />
             <Button Variant="icon" Icon="chevron-down" Title="Move down"
-                    Disabled="@(index == draft.StoreyStack.Count - 1)" OnClick="() => MoveStorey(index, 1)" />
+                    Disabled="@(index == draft.Storeys.Count - 1)" OnClick="() => MoveStorey(index, 1)" />
             <Button Variant="icon" Icon="trash-2" Title="Delete this storey"
                     OnClick="() => RemoveStorey(index)" />
           </div>
         }
-        @if (draft.StoreyStack.Count > 0)
+        @if (draft.Storeys.Count > 0)
         {
-          <Readout>Ground floor first. @StackCourses blocks of wall, with a ladder on the door wall between floors.</Readout>
+          <Readout>Ground floor first. @StackBands blocks of wall, with a ladder on the door wall between floors.</Readout>
         }
         <div class="panel-actions">
           <Button Icon="plus" Disabled="@(storeys.Count == 0)" OnClick="AddStorey">Add a storey</Button>
@@ -89,7 +89,7 @@
     else if (Piece is { } part)
     {
       @* A part that takes one material takes one picker. Offering a stack for the roof offered an author
-         courses the stamper reads the first of and drops the rest — a knob whose preview never moved. *@
+         bands the stamper reads the first of and drops the rest — a knob whose preview never moved. *@
       @if (!part.Stacked)
       {
         <Field Label="@part.Title" Term="@part.Term" Help="@part.Help" Note="@part.Note">
@@ -104,30 +104,30 @@
         <NumberField Slim Min="1" Value="Extent(part.Id)" ValueChanged="value => SetExtent(part.Id, value)" />
       </Field>
 
-      @foreach (var course in Courses(part.Id))
+      @foreach (var band in Bands(part.Id))
       {
-        <div @key="@($"{part.Id}-{course.Ordinal}")">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@course.StyleId" Block="course.Block"
-                      ValueChanged="fill => BindCourse(part.Id, course.Ordinal, fill)">
+        <div @key="@($"{part.Id}-{band.Ordinal}")">
+          <SlotSelect Styles="styles" Blocks="blocks" Value="@band.StyleId" Block="band.Block"
+                      ValueChanged="fill => BindBand(part.Id, band.Ordinal, fill)">
             <Trailing>
-              <NumberField Slim Min="1" Value="course.Height" ValueChanged="value => SetCourseHeight(part.Id, course.Ordinal, value)"
-                           aria-label="Course height in blocks" />
+              <NumberField Slim Min="1" Value="band.Thickness" ValueChanged="value => SetBandHeight(part.Id, band.Ordinal, value)"
+                           aria-label="Band height in blocks" />
               @* Icon variant: the button carries a glyph and no label, which is what that variant is —
                  as a plain action-btn it kept the text padding and drew a wide box in a row of square ones. *@
-              <Button Variant="icon" Icon="trash-2" Title="Delete this course"
-                      OnClick="() => RemoveCourse(part.Id, course.Ordinal)" />
+              <Button Variant="icon" Icon="trash-2" Title="Delete this band"
+                      OnClick="() => RemoveBand(part.Id, band.Ordinal)" />
             </Trailing>
           </SlotSelect>
         </div>
       }
 
-      @if (Courses(part.Id).Count == 0)
+      @if (Bands(part.Id).Count == 0)
       {
-        <EmptyState>No courses yet. Add one to replace the default look.</EmptyState>
+        <EmptyState>No bands yet. Add one to replace the default look.</EmptyState>
       }
 
       <div class="panel-actions">
-        <Button Icon="plus" Disabled="@(styles.Count == 0)" OnClick="() => AddCourse(part.Id)">Add a course</Button>
+        <Button Icon="plus" Disabled="@(styles.Count == 0)" OnClick="() => AddBand(part.Id)">Add a band</Button>
       </div>
       }
 
@@ -136,7 +136,7 @@
       @if (part.Id == RoomParts.Floor)
       {
         @* The floor's top course, divided across the room. A zone is a plan division and its stack is a
-           depth one, which is why these are parts beside the floor rather than courses inside it. *@
+           depth one, which is why these are parts beside the floor rather than bands inside it. *@
         @foreach (var zone in RoomPartInfo.FloorZones)
         {
           <Field Label="@zone.Title" Help="@zone.Help" @key="zone.Id">
@@ -154,10 +154,10 @@
 
       @if (part.Id == RoomParts.Wall)
       {
-        @* Windows are cut out of the wall the courses above just built, so they are the wall's knob. *@
+        @* Windows are cut out of the wall the bands above just built, so they are the wall's knob. *@
         <WindowFields Window="Windows" WindowChanged="SetWindows" Blocks="blocks" />
 
-        @* Beams are the wall's timber frame: posts and a plate the courses are laid between, so they belong
+        @* Beams are the wall's timber frame: posts and a plate the bands are laid between, so they belong
            to the wall rather than to the trim the corners are finished in. *@
         <Field Label="Timber frame" Term="timber frame">
           <div class="chip-row">
@@ -178,18 +178,18 @@
 
       @if (part.Id == RoomParts.Wall)
       {
-        @* Storeys belong to the wall: they are how the wall is divided up, and the courses each one
+        @* StoreyCount belong to the wall: they are how the wall is divided up, and the bands each one
            spends come out of the same height. *@
         <Field Label="Storey count" Help="How many floors stand inside the walls. Every floor but the top has a ceiling and a ladder.">
-          <NumberField Slim Min="1" Max="8" Value="draft.Storeys" ValueChanged="SetStoreys" />
+          <NumberField Slim Min="1" Max="8" Value="draft.StoreyCount" ValueChanged="SetStoreys" />
         </Field>
-        @if (draft.Storeys > 1)
+        @if (draft.StoreyCount > 1)
         {
           <Field Label="Clear height" Unit="blocks" Help="The open space a player stands in, between this floor and whatever is above it, not counting walls or floors."
                  Note="At 0 each storey takes the wall height, and never less than 3.">
             <NumberField Slim Min="0" Max="16" Value="draft.StoreyClear" ValueChanged="SetStoreyClear" />
           </Field>
-          <Readout>The walls stand @StoreyCourses blocks tall and hold @draft.Storeys storeys of @EffectiveClear blocks clear.</Readout>
+          <Readout>The walls stand @StoreyBands blocks tall and hold @draft.StoreyCount storeys of @EffectiveClear blocks clear.</Readout>
         }
       }
 

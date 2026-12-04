@@ -7,9 +7,9 @@ namespace PgmStudio.Data.Theme;
 
 /// <summary>
 /// Persistence for the room-style library (the M0012 tables, G34b). <see cref="ThemeStore"/>'s sibling and
-/// deliberately its shape: a <see cref="RoomStyleRow"/> plus its <see cref="RoomStyleCourseRow"/> bindings is
+/// deliberately its shape: a <see cref="RoomStyleRow"/> plus its <see cref="RoomStyleBandRow"/> bindings is
 /// a composition of the same <see cref="StyleRow"/> library a theme composes from. It stays row-level —
-/// turning courses into the <c>HouseStyle</c> the stamper consumes needs the material model, so it happens a
+/// turning bands into the <c>HouseStyle</c> the stamper consumes needs the material model, so it happens a
 /// layer up.
 /// </summary>
 public sealed class RoomStyleStore(PgmDb db)
@@ -30,17 +30,17 @@ public sealed class RoomStyleStore(PgmDb db)
     public Task<List<RoomStyleStoreyRow>> GetAllStoreysAsync(CancellationToken ct = default)
         => db.RoomStyleStoreys.OrderBy(s => s.RoomStyleId).ThenBy(s => s.Ordinal).ToListAsync(ct);
 
-    /// <summary>One room style's courses, in stack order per part.</summary>
-    public Task<List<RoomStyleCourseRow>> GetCoursesAsync(long roomStyleId, CancellationToken ct = default)
-        => db.RoomStyleCourses.Where(c => c.RoomStyleId == roomStyleId)
+    /// <summary>One room style's bands, in stack order per part.</summary>
+    public Task<List<RoomStyleBandRow>> GetBandsAsync(long roomStyleId, CancellationToken ct = default)
+        => db.RoomStyleBands.Where(c => c.RoomStyleId == roomStyleId)
             .OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
 
-    /// <summary>Every course of every room style, with the pattern it binds — the whole library in one read,
-    /// so listing rooms with a picture of each does not cost a query per row. The pattern is null for a course
+    /// <summary>Every band of every room style, with the pattern it binds — the whole library in one read,
+    /// so listing rooms with a picture of each does not cost a query per row. The pattern is null for a band
     /// laid in a block, which carries its block on the row.</summary>
-    public async Task<List<(RoomStyleCourseRow Course, StyleRow? Style)>> GetAllCourseStylesAsync(
+    public async Task<List<(RoomStyleBandRow Band, StyleRow? Style)>> GetAllBandStylesAsync(
         CancellationToken ct = default)
-        => (await (from c in db.RoomStyleCourses
+        => (await (from c in db.RoomStyleBands
                    from s in db.Styles.LeftJoin(s => s.Id == c.StyleId)
                    orderby c.Part, c.Ordinal
                    select new { c, s }).ToListAsync(ct))
@@ -49,14 +49,14 @@ public sealed class RoomStyleStore(PgmDb db)
     /// <summary>The names of the room styles still binding a style, newest first. A style is shared with the
     /// theme library, so a caller asks both before deleting one.</summary>
     public Task<List<string>> UsingStyleAsync(long styleId, CancellationToken ct = default)
-        => (from c in db.RoomStyleCourses
+        => (from c in db.RoomStyleBands
             join r in db.RoomStyles on c.RoomStyleId equals r.Id
             where c.StyleId == styleId
             orderby r.Id descending
             select r.Name).Distinct().ToListAsync(ct);
 
     public Task<long> CreateAsync(
-        RoomStyleRow room, IEnumerable<RoomStyleCourseRow> courses,
+        RoomStyleRow room, IEnumerable<RoomStyleBandRow> bands,
         IEnumerable<RoomStyleStoreyRow>? storeys = null, CancellationToken ct = default)
     {
         room.CreatedAt = DateTime.UtcNow;
@@ -64,21 +64,21 @@ public sealed class RoomStyleStore(PgmDb db)
         {
             room.OwnerUuid ??= db.Writer;
             var id = await db.InsertWithInt64IdentityAsync(room, token: ct);
-            foreach (var course in courses)
+            foreach (var band in bands)
             {
-                course.RoomStyleId = id;
-                await db.InsertAsync(course, token: ct);
+                band.RoomStyleId = id;
+                await db.InsertAsync(band, token: ct);
             }
             await WriteStoreysAsync(id, storeys, ct);
             return id;
         }, ct);
     }
 
-    /// <summary>Replace a room style's knobs and its whole set of courses in one transaction, returning false
-    /// when the id is unknown. The courses are rewritten rather than merged, for the reason a theme's bindings
+    /// <summary>Replace a room style's knobs and its whole set of bands in one transaction, returning false
+    /// when the id is unknown. The bands are rewritten rather than merged, for the reason a theme's bindings
     /// are: the stack itself is what the caller edited, so a diff would only be a slower way to the same rows.</summary>
     public Task<bool> UpdateAsync(
-        long id, RoomStyleRow room, IEnumerable<RoomStyleCourseRow> courses,
+        long id, RoomStyleRow room, IEnumerable<RoomStyleBandRow> bands,
         IEnumerable<RoomStyleStoreyRow>? storeys = null, CancellationToken ct = default) =>
         db.InOneWriteAsync(async () =>
         {
@@ -91,7 +91,7 @@ public sealed class RoomStyleStore(PgmDb db)
                 .Set(r => r.Overhang, room.Overhang)
                 .Set(r => r.RoofHole, room.RoofHole)
                 .Set(r => r.RidgeCap, room.RidgeCap)
-                .Set(r => r.Storeys, room.Storeys)
+                .Set(r => r.StoreyCount, room.StoreyCount)
                 .Set(r => r.StoreyClear, room.StoreyClear)
                 .Set(r => r.Door, room.Door)
                 .Set(r => r.DoorHeight, room.DoorHeight)
@@ -141,11 +141,11 @@ public sealed class RoomStyleStore(PgmDb db)
             // an empty write rather than rolling one back.
             if (updated == 0) return false;
 
-            await db.RoomStyleCourses.Where(c => c.RoomStyleId == id).DeleteAsync(ct);
-            foreach (var course in courses)
+            await db.RoomStyleBands.Where(c => c.RoomStyleId == id).DeleteAsync(ct);
+            foreach (var band in bands)
             {
-                course.RoomStyleId = id;
-                await db.InsertAsync(course, token: ct);
+                band.RoomStyleId = id;
+                await db.InsertAsync(band, token: ct);
             }
             await WriteStoreysAsync(id, storeys, ct);
             return true;
@@ -169,5 +169,5 @@ public sealed class RoomStyleStore(PgmDb db)
     }
 
     public Task<int> DeleteAsync(long id, CancellationToken ct = default)
-        => db.RoomStyles.Where(r => r.Id == id).DeleteAsync(ct);   // its courses and stack cascade (M0012, M0018)
+        => db.RoomStyles.Where(r => r.Id == id).DeleteAsync(ct);   // its bands and stack cascade (M0012, M0018)
 }

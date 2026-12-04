@@ -67,7 +67,7 @@ public partial class HousePartEditor
             }
             rows.AddRange(Part.Stacked.Select(piece => new EditorPart(
                 piece.Id, piece.Title, "layers",
-                Badge: Courses(piece.Id).Count is var n and > 0 ? $"{n} course{(n == 1 ? "" : "s")}" : "Default")));
+                Badge: Bands(piece.Id).Count is var n and > 0 ? $"{n} band{(n == 1 ? "" : "s")}" : "Default")));
             rows.AddRange(Part.Single.Select(piece => new EditorPart(
                 piece.Id, piece.Title, "dot",
                 Badge: Single(piece.Id).Name(styles, blocks) ?? "Default")));
@@ -137,7 +137,7 @@ public partial class HousePartEditor
                 seeded = roofDetail.Seeded;
                 roof = new RoofStyleSaveRequest(
                     roofDetail.Name, roofDetail.Form, roofDetail.Pitch,
-                    roofDetail.Overhang, roofDetail.RoofHole, roofDetail.RidgeCap, roofDetail.Courses,
+                    roofDetail.Overhang, roofDetail.RoofHole, roofDetail.RidgeCap, roofDetail.Bands,
                     roofDetail.RoofSlab, roofDetail.RoofSlabData, roofDetail.RoofStair, roofDetail.RoofWear);
                 break;
             case LibraryKinds.StoreysSlug:
@@ -150,7 +150,7 @@ public partial class HousePartEditor
                 seeded = storeyDetail.Seeded;
                 storey = new StoreyStyleSaveRequest(
                     storeyDetail.Name, storeyDetail.Clear, storeyDetail.BorderWidth, storeyDetail.InlayInset,
-                    storeyDetail.Windows, storeyDetail.Courses);
+                    storeyDetail.Windows, storeyDetail.Bands);
                 break;
             default:
                 if (await Library.GetAsync<PorchStyleDetail>(Part.Kind, id) is not { } porchDetail)
@@ -196,59 +196,59 @@ public partial class HousePartEditor
     }
 
 
-    // ── the course stacks ──────────────────────────────────────────────────────────────────────────
-    /// <summary>The courses the open draft carries, whichever kind it is. A porch has none, so it answers
+    // ── the band stacks ──────────────────────────────────────────────────────────────────────────
+    /// <summary>The bands the open draft carries, whichever kind it is. A porch has none, so it answers
     /// empty and the markup that would list them never renders.</summary>
-    private IReadOnlyList<RoomCourseDto> Bindings =>
-        (IReadOnlyList<RoomCourseDto>?)roof?.Courses ?? storey?.Courses ?? [];
+    private IReadOnlyList<RoomBandDto> Bindings =>
+        (IReadOnlyList<RoomBandDto>?)roof?.Bands ?? storey?.Bands ?? [];
 
-    private List<RoomCourseDto> Courses(string part)
-        => [.. Bindings.Where(course => course.Part == part).OrderBy(course => course.Ordinal)];
+    private List<RoomBandDto> Bands(string part)
+        => [.. Bindings.Where(band => band.Part == part).OrderBy(band => band.Ordinal)];
 
-    /// <summary>The course a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
-    private static readonly SlotBlockDto NewCourse = new(1, 0, Laid: false);
+    /// <summary>The band a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
+    private static readonly SlotBlockDto NewBand = new(1, 0, Laid: false);
 
-    private Task AddCourse(string part)
+    private Task AddBand(string part)
     {
-        var stack = Courses(part);
-        return WriteCourses(part, [.. stack, new RoomCourseDto(part, stack.Count, 0, NewCourse, 1)]);
+        var stack = Bands(part);
+        return WriteBands(part, [.. stack, new RoomBandDto(part, stack.Count, 0, NewBand, 1)]);
     }
 
-    private Task RemoveCourse(string part, int ordinal)
-        => WriteCourses(part, [.. Courses(part).Where(course => course.Ordinal != ordinal)]);
+    private Task RemoveBand(string part, int ordinal)
+        => WriteBands(part, [.. Bands(part).Where(band => band.Ordinal != ordinal)]);
 
-    private Task BindCourse(string part, int ordinal, SlotFill fill)
+    private Task BindBand(string part, int ordinal, SlotFill fill)
         => fill.Bound
-            ? EditCourse(part, ordinal, course => course with { StyleId = fill.StyleId, Block = fill.Block })
-            : RemoveCourse(part, ordinal);
+            ? EditBand(part, ordinal, band => band with { StyleId = fill.StyleId, Block = fill.Block })
+            : RemoveBand(part, ordinal);
 
-    private Task SetCourseHeight(string part, int ordinal, double value)
-        => EditCourse(part, ordinal, course => course with { Height = Math.Max(1, (int)value) });
+    private Task SetBandHeight(string part, int ordinal, double value)
+        => EditBand(part, ordinal, band => band with { Thickness = Math.Max(1, (int)value) });
 
-    private Task EditCourse(string part, int ordinal, Func<RoomCourseDto, RoomCourseDto> edit)
-        => WriteCourses(part, [.. Courses(part).Select(course => course.Ordinal == ordinal ? edit(course) : course)]);
+    private Task EditBand(string part, int ordinal, Func<RoomBandDto, RoomBandDto> edit)
+        => WriteBands(part, [.. Bands(part).Select(band => band.Ordinal == ordinal ? edit(band) : band)]);
 
     /// <summary>Replace one part's stack, renumbering it so an ordinal is always its position — the unique
-    /// (owner, part, ordinal) index the courses are stored under leaves no room for a gap.</summary>
-    private Task WriteCourses(string part, IReadOnlyList<RoomCourseDto> stack)
+    /// (owner, part, ordinal) index the bands are stored under leaves no room for a gap.</summary>
+    private Task WriteBands(string part, IReadOnlyList<RoomBandDto> stack)
     {
-        var renumbered = stack.Select((course, at) => course with { Part = part, Ordinal = at });
-        IReadOnlyList<RoomCourseDto> next = [.. Bindings.Where(course => course.Part != part).Concat(renumbered)];
-        if (roof is not null) roof = roof with { Courses = next };
-        else if (storey is not null) storey = storey with { Courses = next };
+        var renumbered = stack.Select((band, at) => band with { Part = part, Ordinal = at });
+        IReadOnlyList<RoomBandDto> next = [.. Bindings.Where(band => band.Part != part).Concat(renumbered)];
+        if (roof is not null) roof = roof with { Bands = next };
+        else if (storey is not null) storey = storey with { Bands = next };
         return Preview();
     }
 
     private SlotFill Single(string part)
-        => Courses(part).FirstOrDefault() is { } course ? new SlotFill(course.StyleId, course.Block) : SlotFill.None;
+        => Bands(part).FirstOrDefault() is { } band ? new SlotFill(band.StyleId, band.Block) : SlotFill.None;
 
     /// <summary>Whether a part has a block or a pattern on it. A zone is not a zone until something names it — the floor
     /// part shows through instead — so the numbers that shape one (a border's width, an inlay's inset) decide
     /// nothing until then, and a knob that decides nothing should say so rather than sit there turning.</summary>
-    private bool Bound(string part) => Courses(part).Count > 0;
+    private bool Bound(string part) => Bands(part).Count > 0;
 
     private Task BindSingle(string part, SlotFill fill)
-        => WriteCourses(part, fill.Bound ? [new RoomCourseDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
+        => WriteBands(part, fill.Bound ? [new RoomBandDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
 
     // ── the roof's knobs ───────────────────────────────────────────────────────────────────────────
     private bool Sloped => RoofForms.Canonical(roof?.Form) != RoofForms.Flat;

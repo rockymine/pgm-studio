@@ -8,10 +8,10 @@ namespace PgmStudio.Data.Theme;
 /// <summary>
 /// Persistence for the part styles a house is composed from (the M0018 tables): roofs, storeys and
 /// porches. <see cref="RoomStyleStore"/>'s sibling one level down — a room style binds these the way a theme
-/// binds styles — and, like it, deliberately row-level: turning courses into the <c>HouseStyle</c> the stamper
+/// binds styles — and, like it, deliberately row-level: turning bands into the <c>HouseStyle</c> the stamper
 /// consumes needs the material model, so that happens a layer up.
 ///
-/// <para>Roofs and storeys carry course stacks; a porch does not, because a porch stands on the house's own
+/// <para>Roofs and storeys carry band stacks; a porch does not, because a porch stands on the house's own
 /// floor and under a canopy in the roof's own material, so what is left to it is its shape.</para>
 /// </summary>
 public sealed class HousePartStore(PgmDb db)
@@ -23,30 +23,30 @@ public sealed class HousePartStore(PgmDb db)
     public Task<RoofStyleRow?> GetRoofAsync(long id, CancellationToken ct = default)
         => db.RoofStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public Task<List<RoofStyleCourseRow>> GetRoofCoursesAsync(long roofStyleId, CancellationToken ct = default)
-        => db.RoofStyleCourses.Where(c => c.RoofStyleId == roofStyleId)
+    public Task<List<RoofStyleBandRow>> GetRoofBandsAsync(long roofStyleId, CancellationToken ct = default)
+        => db.RoofStyleBands.Where(c => c.RoofStyleId == roofStyleId)
             .OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
 
-    /// <summary>Every roof course in the library — the whole set in one read, so listing roofs with a picture
+    /// <summary>Every roof band in the library — the whole set in one read, so listing roofs with a picture
     /// of each does not cost a query per row.</summary>
-    public Task<List<RoofStyleCourseRow>> GetAllRoofCoursesAsync(CancellationToken ct = default)
-        => db.RoofStyleCourses.OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
+    public Task<List<RoofStyleBandRow>> GetAllRoofBandsAsync(CancellationToken ct = default)
+        => db.RoofStyleBands.OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
 
     public Task<long> CreateRoofAsync(
-        RoofStyleRow roof, IEnumerable<RoofStyleCourseRow> courses, CancellationToken ct = default)
+        RoofStyleRow roof, IEnumerable<RoofStyleBandRow> bands, CancellationToken ct = default)
     {
         roof.CreatedAt = DateTime.UtcNow;
         return db.InOneWriteAsync(async () =>
         {
             roof.OwnerUuid ??= db.Writer;
             var id = await db.InsertWithInt64IdentityAsync(roof, token: ct);
-            foreach (var course in courses) { course.RoofStyleId = id; await db.InsertAsync(course, token: ct); }
+            foreach (var band in bands) { band.RoofStyleId = id; await db.InsertAsync(band, token: ct); }
             return id;
         }, ct);
     }
 
     public Task<bool> UpdateRoofAsync(
-        long id, RoofStyleRow roof, IEnumerable<RoofStyleCourseRow> courses, CancellationToken ct = default) =>
+        long id, RoofStyleRow roof, IEnumerable<RoofStyleBandRow> bands, CancellationToken ct = default) =>
         db.InOneWriteAsync(async () =>
         {
             var updated = await db.RoofStyles.Where(r => r.Id == id)
@@ -63,22 +63,22 @@ public sealed class HousePartStore(PgmDb db)
                 .UpdateAsync(ct);
             if (updated == 0) return false;
 
-            await db.RoofStyleCourses.Where(c => c.RoofStyleId == id).DeleteAsync(ct);
-            foreach (var course in courses) { course.RoofStyleId = id; await db.InsertAsync(course, token: ct); }
+            await db.RoofStyleBands.Where(c => c.RoofStyleId == id).DeleteAsync(ct);
+            foreach (var band in bands) { band.RoofStyleId = id; await db.InsertAsync(band, token: ct); }
             return true;
         }, ct);
 
     public Task<int> DeleteRoofAsync(long id, CancellationToken ct = default)
-        => db.RoofStyles.Where(r => r.Id == id).DeleteAsync(ct);     // roof_style_course cascades (M0018)
+        => db.RoofStyles.Where(r => r.Id == id).DeleteAsync(ct);     // roof_style_band cascades (M0018)
 
     /// <summary>The names of the roofs and storeys still binding a pattern — what a caller asks, beside the
     /// themes and the houses, before forgetting one.</summary>
     public async Task<List<string>> UsingStyleAsync(long styleId, CancellationToken ct = default)
-        => [.. await (from c in db.RoofStyleCourses
+        => [.. await (from c in db.RoofStyleBands
                       join r in db.RoofStyles on c.RoofStyleId equals r.Id
                       where c.StyleId == styleId
                       select r.Name).Distinct().ToListAsync(ct),
-            .. await (from c in db.StoreyStyleCourses
+            .. await (from c in db.StoreyStyleBands
                       join s in db.StoreyStyles on c.StoreyStyleId equals s.Id
                       where c.StyleId == styleId
                       select s.Name).Distinct().ToListAsync(ct)];
@@ -96,28 +96,28 @@ public sealed class HousePartStore(PgmDb db)
     public Task<StoreyStyleRow?> GetStoreyAsync(long id, CancellationToken ct = default)
         => db.StoreyStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public Task<List<StoreyStyleCourseRow>> GetStoreyCoursesAsync(long storeyStyleId, CancellationToken ct = default)
-        => db.StoreyStyleCourses.Where(c => c.StoreyStyleId == storeyStyleId)
+    public Task<List<StoreyStyleBandRow>> GetStoreyBandsAsync(long storeyStyleId, CancellationToken ct = default)
+        => db.StoreyStyleBands.Where(c => c.StoreyStyleId == storeyStyleId)
             .OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
 
-    public Task<List<StoreyStyleCourseRow>> GetAllStoreyCoursesAsync(CancellationToken ct = default)
-        => db.StoreyStyleCourses.OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
+    public Task<List<StoreyStyleBandRow>> GetAllStoreyBandsAsync(CancellationToken ct = default)
+        => db.StoreyStyleBands.OrderBy(c => c.Part).ThenBy(c => c.Ordinal).ToListAsync(ct);
 
     public Task<long> CreateStoreyAsync(
-        StoreyStyleRow storey, IEnumerable<StoreyStyleCourseRow> courses, CancellationToken ct = default)
+        StoreyStyleRow storey, IEnumerable<StoreyStyleBandRow> bands, CancellationToken ct = default)
     {
         storey.CreatedAt = DateTime.UtcNow;
         return db.InOneWriteAsync(async () =>
         {
             storey.OwnerUuid ??= db.Writer;
             var id = await db.InsertWithInt64IdentityAsync(storey, token: ct);
-            foreach (var course in courses) { course.StoreyStyleId = id; await db.InsertAsync(course, token: ct); }
+            foreach (var band in bands) { band.StoreyStyleId = id; await db.InsertAsync(band, token: ct); }
             return id;
         }, ct);
     }
 
     public Task<bool> UpdateStoreyAsync(
-        long id, StoreyStyleRow storey, IEnumerable<StoreyStyleCourseRow> courses, CancellationToken ct = default) =>
+        long id, StoreyStyleRow storey, IEnumerable<StoreyStyleBandRow> bands, CancellationToken ct = default) =>
         db.InOneWriteAsync(async () =>
         {
             var updated = await db.StoreyStyles.Where(r => r.Id == id)
@@ -137,8 +137,8 @@ public sealed class HousePartStore(PgmDb db)
                 .UpdateAsync(ct);
             if (updated == 0) return false;
 
-            await db.StoreyStyleCourses.Where(c => c.StoreyStyleId == id).DeleteAsync(ct);
-            foreach (var course in courses) { course.StoreyStyleId = id; await db.InsertAsync(course, token: ct); }
+            await db.StoreyStyleBands.Where(c => c.StoreyStyleId == id).DeleteAsync(ct);
+            foreach (var band in bands) { band.StoreyStyleId = id; await db.InsertAsync(band, token: ct); }
             return true;
         }, ct);
 

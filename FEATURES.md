@@ -3812,6 +3812,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   /api/maps` and `/maps`, and the counts are `GET /api/maps/progress-counts`. `M0098` renames `map.stage` to
   `map.progress` with every row's word kept. The glossary defines `progress`, and `stage` as a part of a
   build. `docs/tools/flow.md`, `docs/architecture.md`.
+- **A library part's `courses` are its `bands` (`RP148`).** A roof, a storey and a house state `bands[]` of
+  `RoomBandDto`, each with a `thickness`; a house's `storeyCount` is the count and `storeys` the list that
+  was `storeyStack`. `M0099` renames `room_style_course`, `roof_style_course` and `storey_style_course` to
+  `*_band` with their indexes, `height` to `thickness` and `room_style.storeys` to `storey_count`, every row
+  and ordinal kept. `docs/tools/library.md`.
 
 ## Pipeline / world import (M7)
 - **World folders only where someone can put one (`TC12`).** `/maps/new` lists the imports root's world

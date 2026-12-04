@@ -28,22 +28,22 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
     {
         var rows = await parts.ListRoofsAsync(ct);
         if (rows.Count == 0) return [];
-        var all = await parts.GetAllRoofCoursesAsync(ct);
-        var bound = await StylesOf(all.Select(course => course.StyleId).OfType<long>(), ct);
-        var byRoof = all.ToLookup(course => course.RoofStyleId);
-        return [.. rows.Select(row => (row, RoofOver(row, PartCourses.Of(byRoof[row.Id], bound), WallFor(row))))];
+        var all = await parts.GetAllRoofBandsAsync(ct);
+        var bound = await StylesOf(all.Select(band => band.StyleId).OfType<long>(), ct);
+        var byRoof = all.ToLookup(band => band.RoofStyleId);
+        return [.. rows.Select(row => (row, RoofOver(row, PartBands.Of(byRoof[row.Id], bound), WallFor(row))))];
     }
 
     public async Task<HouseStyle> ComposeRoofDraftAsync(RoofStyleSaveRequest draft, CancellationToken ct = default)
-        => RoofOver(RowOf(draft), await CoursesOf(PartCourses.Accepted(draft.Courses), ct), WallFor(RowOf(draft)));
+        => RoofOver(RowOf(draft), await BandsOf(PartBands.Accepted(draft.Bands), ct), WallFor(RowOf(draft)));
 
     /// <summary>What a roof style says about a building: the form and its numbers, and the three materials
     /// above the eave. Applied over <paramref name="basis"/>, so a house keeps everything a roof has no
     /// opinion about.</summary>
-    public static HouseStyle RoofOver(RoofStyleRow row, PartCourses courses, HouseStyle? basis = null)
+    public static HouseStyle RoofOver(RoofStyleRow row, PartBands bands, HouseStyle? basis = null)
     {
         var house = basis ?? HouseStyle.Wool;
-        var body = courses.Material(RoomParts.Roof, house.Roof.Body);
+        var body = bands.Material(RoomParts.Roof, house.Roof.Body);
         return house with
         {
             Roof = house.Roof with
@@ -52,8 +52,8 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
                 // Unbound, the verge is the roof's own material — a roof laid in one thing, which is what a
                 // plain lid is — and the gable is the wall's top course carried up, which is what a wall with
                 // no gable named was before the face had a name.
-                Verge = courses.Material(RoomParts.Verge, body),
-                Gable = courses.Bound(RoomParts.Gable),
+                Verge = bands.Material(RoomParts.Verge, body),
+                Gable = bands.Bound(RoomParts.Gable),
                 Form = RoomStyleLibrary.FormOf(row.Form),
                 Pitch = Math.Max(1, row.Pitch),
                 Overhang = Math.Max(0, row.Overhang),
@@ -84,12 +84,12 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
         RidgeCap = req.RidgeCap,
     };
 
-    public static IEnumerable<RoofStyleCourseRow> RoofCourseRowsOf(RoofStyleSaveRequest req)
-        => PartCourses.Accepted(req.Courses).Select(course => new RoofStyleCourseRow
+    public static IEnumerable<RoofStyleBandRow> RoofBandRowsOf(RoofStyleSaveRequest req)
+        => PartBands.Accepted(req.Bands).Select(band => new RoofStyleBandRow
         {
-            Part = course.Part, Ordinal = course.Ordinal, StyleId = course.Block is null ? course.StyleId : null,
-            BlockId = course.Block?.Id, BlockData = course.Block?.Data ?? 0, BlockLaid = course.Block?.Laid ?? false,
-            Height = course.Height,
+            Part = band.Part, Ordinal = band.Ordinal, StyleId = band.Block is null ? band.StyleId : null,
+            BlockId = band.Block?.Id, BlockData = band.Block?.Data ?? 0, BlockLaid = band.Block?.Laid ?? false,
+            Thickness = band.Thickness,
         });
 
     // ── storeys ───────────────────────────────────────────────────────────────────────────────────────
@@ -97,37 +97,37 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
     {
         var rows = await parts.ListStoreysAsync(ct);
         if (rows.Count == 0) return [];
-        var all = await parts.GetAllStoreyCoursesAsync(ct);
-        var bound = await StylesOf(all.Select(course => course.StyleId).OfType<long>(), ct);
-        var byStorey = all.ToLookup(course => course.StoreyStyleId);
-        return [.. rows.Select(row => (row, OnSample(StoreyOf(row, PartCourses.Of(byStorey[row.Id], bound)))))];
+        var all = await parts.GetAllStoreyBandsAsync(ct);
+        var bound = await StylesOf(all.Select(band => band.StyleId).OfType<long>(), ct);
+        var byStorey = all.ToLookup(band => band.StoreyStyleId);
+        return [.. rows.Select(row => (row, OnSample(StoreyOf(row, PartBands.Of(byStorey[row.Id], bound)))))];
     }
 
     public async Task<HouseStyle> ComposeStoreyDraftAsync(
         StoreyStyleSaveRequest draft, CancellationToken ct = default)
-        => OnSample(StoreyOf(RowOf(draft), await CoursesOf(PartCourses.Accepted(draft.Courses), ct)));
+        => OnSample(StoreyOf(RowOf(draft), await BandsOf(PartBands.Accepted(draft.Bands), ct)));
 
     /// <summary>One storey of a building: its clear, its wall, its corner posts, its windows and how its own
     /// floor is divided. Everything the stamper needs to lay one room and nothing about the building around
     /// it.</summary>
-    public static Storey StoreyOf(StoreyStyleRow row, PartCourses courses) => new()
+    public static Storey StoreyOf(StoreyStyleRow row, PartBands bands) => new()
     {
         Clear = Math.Max(3, row.Clear),
-        // The extent is the storey's clear rather than a stored height: a storey's courses follow from its
+        // The extent is the storey's clear rather than a stored height: a storey's bands follow from its
         // air, and a wall stack that disagreed with it would be a second answer to a settled question.
-        Wall = courses.Stack(RoomParts.Wall, Math.Max(3, row.Clear), HouseStyle.Wool.Wall),
-        Post = courses.Bound(RoomParts.Post),
-        Head = courses.Bound(RoomParts.Head),
+        Wall = bands.Stack(RoomParts.Wall, Math.Max(3, row.Clear), HouseStyle.Wool.Wall),
+        Post = bands.Bound(RoomParts.Post),
+        Head = bands.Bound(RoomParts.Head),
         // What closes this storey where another stands on it. Unbound it is the house floor's own top
         // material, which is what every stored storey was before the slab had a name of its own.
-        Deck = courses.Bound(RoomParts.Deck),
+        Deck = bands.Bound(RoomParts.Deck),
         Windows = WindowOf(row),
         Surface = new FloorSurface
         {
-            Field = courses.Bound(RoomParts.Field),
-            Border = courses.Bound(RoomParts.Border),
+            Field = bands.Bound(RoomParts.Field),
+            Border = bands.Bound(RoomParts.Border),
             BorderWidth = Math.Max(1, row.BorderWidth),
-            Inlay = courses.Bound(RoomParts.Inlay),
+            Inlay = bands.Bound(RoomParts.Inlay),
             InlayInset = Math.Max(1, row.InlayInset),
         },
     };
@@ -149,12 +149,12 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
         WindowHostData = Math.Clamp(req.Windows?.HostData ?? 0, 0, 15),
     };
 
-    public static IEnumerable<StoreyStyleCourseRow> StoreyCourseRowsOf(StoreyStyleSaveRequest req)
-        => PartCourses.Accepted(req.Courses).Select(course => new StoreyStyleCourseRow
+    public static IEnumerable<StoreyStyleBandRow> StoreyBandRowsOf(StoreyStyleSaveRequest req)
+        => PartBands.Accepted(req.Bands).Select(band => new StoreyStyleBandRow
         {
-            Part = course.Part, Ordinal = course.Ordinal, StyleId = course.Block is null ? course.StyleId : null,
-            BlockId = course.Block?.Id, BlockData = course.Block?.Data ?? 0, BlockLaid = course.Block?.Laid ?? false,
-            Height = course.Height,
+            Part = band.Part, Ordinal = band.Ordinal, StyleId = band.Block is null ? band.StyleId : null,
+            BlockId = band.Block?.Id, BlockData = band.Block?.Data ?? 0, BlockLaid = band.Block?.Laid ?? false,
+            Thickness = band.Thickness,
         });
 
     /// <summary>internal rather than private: the storey-style endpoints check a draft's window against
@@ -283,22 +283,22 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
         => Plain with { Porch = porch };
 
     // ── shared plumbing ───────────────────────────────────────────────────────────────────────────────
-    private async Task<PartCourses> CoursesOf(IEnumerable<RoofStyleCourseRow> rows, CancellationToken ct)
+    private async Task<PartBands> BandsOf(IEnumerable<RoofStyleBandRow> rows, CancellationToken ct)
     {
         var list = rows.ToList();
-        return PartCourses.Of(list, await StylesOf(list.Select(course => course.StyleId).OfType<long>(), ct));
+        return PartBands.Of(list, await StylesOf(list.Select(band => band.StyleId).OfType<long>(), ct));
     }
 
-    private async Task<PartCourses> CoursesOf(IEnumerable<StoreyStyleCourseRow> rows, CancellationToken ct)
+    private async Task<PartBands> BandsOf(IEnumerable<StoreyStyleBandRow> rows, CancellationToken ct)
     {
         var list = rows.ToList();
-        return PartCourses.Of(list, await StylesOf(list.Select(course => course.StyleId).OfType<long>(), ct));
+        return PartBands.Of(list, await StylesOf(list.Select(band => band.StyleId).OfType<long>(), ct));
     }
 
-    private async Task<PartCourses> CoursesOf(IEnumerable<PartCourse> courses, CancellationToken ct)
+    private async Task<PartBands> BandsOf(IEnumerable<PartBand> bands, CancellationToken ct)
     {
-        var list = courses.ToList();
-        return new PartCourses(list, await StylesOf(list.Select(course => course.StyleId).OfType<long>(), ct));
+        var list = bands.ToList();
+        return new PartBands(list, await StylesOf(list.Select(band => band.StyleId).OfType<long>(), ct));
     }
 
     private async Task<Dictionary<long, StyleRow>> StylesOf(IEnumerable<long> ids, CancellationToken ct)
