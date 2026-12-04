@@ -430,6 +430,14 @@ footprint, and the house owns every block inside it. The `World` station's check
 coordinates, for every course a route still paves in a column a house claims whose four neighbours that same
 house claims too. A course the house's floor wrote over is the house's, and is not the route's.
 
+**A road ends at a place (`DR-END`).** Each end of the line of every route that claims its ground lies on a
+column the build record claims for an objective, a spawn, a wool room or a building, on a cave mouth, or on the
+line of another road. A cave mouth is a column the `carves` stage emptied up to the ground's top course, so a
+tunnel that passes under the end with its roof kept is not one. The `World` station's
+`WorldChecks.RoadsEndAtPlaces` raises a complaint for every end that lies on none of them, with its coordinates.
+A stroke that does not claim its ground is paint rather than a way, and has no end to answer for. The map's
+places are not handed to the build, so a road ending on a place that holds no stamp is named.
+
 **The road reaches further than its pavement: a standoff, stated per prop kind (`DR-ROAD`).** A trunk against
 the kerb reads as trees in the road rather than a road through trees, so a tree keeps **three blocks** of
 clear ground between its resting cells and the nearest cell a route claims (the author's number). A boulder

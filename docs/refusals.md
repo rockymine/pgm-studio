@@ -154,7 +154,7 @@ and a rule that changed its name between the two would be two rules.
 | `BZ` | BZ5, BZ6, BZ9, BZ11, BZ12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `CT` | CT1, CT4, CT5, CT8, CT9, CT12, CT13, CT14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `DC` | DC1, DC2, DC3 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
-| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-FACE, DR-HELD, DR-INSIDE, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
+| `DR` | DR-BANK, DR-CLAIM, DR-COPY, DR-CROSS, DR-CUT, DR-DIG, DR-DOC, DR-DRY, DR-END, DR-FACE, DR-HELD, DR-INSIDE, DR-KEEP, DR-LAYER, DR-PASS, DR-ROAD, DR-ROOT, DR-SITE, DR-SIZE, DR-SLOPE, DR-SPAN, DR-STEEP, DR-TONE, DR-TOUCH, DR-WAY | `DressingRules` — The dressing pass's own rules — where a prop may stand, what it may take from the ground and what it may be made of — served by GET /api/rules from the docstrings here the way every gate family's are. |
 | `ED` | ED1, ED2, ED3, ED4, ED5 | `EditRules` — The faults the document editors own, which the rest of the studio has no id for. |
 | `EL` | EL1 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `EX` | EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9 | `ExportRules` — The rule ids the export gate owns itself. |
@@ -361,16 +361,14 @@ a station is listed there with nothing to wire.
 | `Document` | `DocumentChecks.Finish` — the drawing judged as a finished board | `SketchLayoutCheck`'s |
 | `World` | `WorldChecks.ObjectivesStandOnGround` — every objective on the ground the build laid; gate `objective placement` | `OB17`, `OB24`, `OB30`, `OB31` |
 | `World` | `WorldChecks.ObjectivesFloat` — every monument and core floats over the world as built; gate `objectives do not float` | `OB37`, `OB38` |
-<<<<<<< HEAD
 | `World` | `WorldChecks.MonumentsHavePlatforms` — every monument has the bedrock plate the stamper lays under it, read off the world; gate `a monument has its platform` | `ST6` |
-=======
 | `World` | `WorldChecks.PropsStandWhole` — every block a building's or a boulder's stamp sets is in the finished world; gate `a building or a boulder stands whole` | `DR-CUT` |
->>>>>>> ed16b157 (A building and a boulder stand whole against their stamps (WE188))
 | `World` | `WorldChecks.TreesStandApart` — no two standing trees share a block or touch by a face; gate `trees stand apart` | `DR-TOUCH` |
 | `World` | `WorldChecks.StrokesStayOutOfBuildings` — no course a path paved lies inside a building; gate `a stroke stays out of a building` | `DR-INSIDE` |
 | `World` | `WorldChecks.BedrockLiesUnderGround` — no bedrock at y 0 with nothing over it; gate `bedrock lies under ground` | `EZ6` |
 | `World` | `WorldChecks.GroundOverTheVoidIsMarked` — ground over the void has a block at y 0; gate `ground over the void is marked` | `EZ7` |
 | `World` | `WorldChecks.ApproachWallsStandInTheOpen` — no ground or made thing roofs an approach wall; gate `an approach wall stands in the open` | `ST12` |
+| `World` | `WorldChecks.RoadsEndAtPlaces` — each end of a road's line lies on an objective, a spawn, a wool room, a building, a cave mouth or another road; gate `a road ends at a place` | `DR-END` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |

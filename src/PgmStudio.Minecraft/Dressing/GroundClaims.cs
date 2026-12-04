@@ -43,6 +43,13 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature)]
     public const string StrokeInBuilding = "DR-INSIDE";
 
+    /// <summary>An end of a road's line is not on an objective, a spawn, a building, a cave mouth or another
+    /// road.</summary>
+    /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is on an objective, a
+    /// spawn, a building, a cave mouth or another road.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
+    public const string RoadEnd = "DR-END";
+
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks. A stroke's own
     /// coverage leaves cells out — a worn road is holes by design — and the question here is whether the road
     /// carries on past the building, not whether its paving is unbroken.</summary>

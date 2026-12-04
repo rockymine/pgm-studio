@@ -13,8 +13,8 @@ namespace PgmStudio.Export.Tests;
 /// <summary>The checks of a built world that read the build record and the blocks: a stroke's material lies under
 /// no building inside the outer ring of its footprint (<c>DR-INSIDE</c>), every monument has the plate the stamper
 /// lays under it (<c>ST6</c>), bedrock lies under ground (<c>EZ6</c>), ground over the void is marked at y 0
-/// (<c>EZ7</c>), an approach wall stands in the open (<c>ST12</c>), and a building or a boulder stands whole
-/// (<c>DR-CUT</c>).</summary>
+/// (<c>EZ7</c>), an approach wall stands in the open (<c>ST12</c>), a building or a boulder stands whole
+/// (<c>DR-CUT</c>), and every road ends at a place (<c>DR-END</c>).</summary>
 public sealed class WorldChecksTests
 {
     private static readonly StampId House = new(PropKinds.House, "h", 0);
@@ -249,5 +249,53 @@ public sealed class WorldChecksTests
             .IsEqualTo("boulder 'r' has 1 block of its 1 missing against its stamp, first at (9, 8, 9)");
         await Assert.That(Checks.Run(CheckStation.World, Stamped((9, 8, 9))).Any(finding => finding.Rule == DressingRules.PropCut))
             .IsTrue();
+    }
+
+    // A house over x and z 0..4, a wool room's column at (20, 0), a cave mouth at (0, 20) over ground whose first air
+    // course is 8 and a tunnel under (10, 20) that stays covered, and one road image per line given.
+    private static BuiltWorld Roads(params (int X, int Z)[][] lines)
+    {
+        var provenance = new WorldProvenance();
+        provenance.ClaimRect(-30, -30, 30, 30, ProvenancePass.Ground);
+        provenance.ClaimRect(0, 0, 4, 4, ProvenancePass.Structure, House);
+        provenance.Claim(20, 0, ProvenancePass.Structure, new StampId("wool", "red", 0));
+        provenance.Claim(-20, 0, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.AddStep(StagedWorld.Carves, new Dictionary<(int X, int Z), (int Floor, int Top)>
+        {
+            [(0, 20)] = (4, 7),
+            [(10, 20)] = (2, 4),
+        });
+        for (var at = 0; at < lines.Length; at++)
+            provenance.AddRoute(new ProvenanceRoute(new StampId(PropKinds.Stroke, $"road{at}", 0), true, lines[at], []));
+        provenance.AddRoute(new ProvenanceRoute(new StampId(PropKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)], []));
+        var ground = new Dictionary<(int X, int Z), int>();
+        for (var x = -30; x <= 30; x++)
+            for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn, Ground: ground);
+    }
+
+    [Test]
+    public async Task A_road_from_a_building_to_a_wool_room_and_one_joining_it_from_a_cave_mouth_end_at_places()
+    {
+        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (12, 0), (20, 0)], [(0, 20), (12, 0)])).ToList();
+
+        await Assert.That(findings).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_road_ending_on_open_ground_a_covered_tunnel_or_a_wall_is_a_complaint_at_its_end()
+    {
+        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (12, 12)], [(10, 20), (-20, 0)])).ToList();
+
+        await Assert.That(findings.All(finding => finding.Rule == DressingRules.RoadEnd
+                                                  && finding.Severity == Severity.Complaint)).IsTrue();
+        await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
+        {
+            "road 'road0' ends at (12, 12), on no objective, spawn, building, cave mouth or other road",
+            "road 'road1' ends at (10, 20), on no objective, spawn, building, cave mouth or other road",
+            "road 'road1' ends at (-20, 0), on no objective, spawn, building, cave mouth or other road",
+        });
+        await Assert.That(Checks.Run(CheckStation.World, Roads([(12, 12), (13, 12)]))
+            .Count(finding => finding.Rule == DressingRules.RoadEnd)).IsEqualTo(2);
     }
 }

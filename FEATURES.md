@@ -6316,6 +6316,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   world does not hold block for block, with the count and the first missing block (the author's ruling: place
   houses whole, boulders replace every block they cover). Every other prop keeps the clip's allowance.
   `docs/world-export/decoration.md`. (`WE188`)
+- **A road ends at a place (`WE188`, `DR-END`)** — the World check `WorldChecks.RoadsEndAtPlaces` complains, with
+  coordinates, of every end of a ground-claiming route's line in the build record that lies on no column claimed
+  for an objective, a spawn, a wool room or a building, on no cave mouth the carves opened to the sky, and on no
+  other road's line (the author's walk: a path leads to the monument, reaches the cave).
+  `docs/world-export/decoration.md`. (`WE188`)
 - **A path's material is never inside a building (`WE184`)** — the `World` check
   `WorldChecks.StrokesStayOutOfBuildings` raises `DR-INSIDE`, a complaint with coordinates, for every course a
   route in the build record still paves under a house inside the outer ring of its footprint; the ring is the

@@ -233,4 +233,34 @@ public static class WorldChecks
             return null;
         }
     }
+
+    /// <summary>The kinds of stamp a road may end on: an objective, a spawn or a wool room, and a building.</summary>
+    private static readonly HashSet<string> Destinations =
+        ["wool", "spawn", "destroyable", "core", "controlpoint", "flagpost", PropKinds.House];
+
+    /// <summary><b><c>DR-END</c> — every road ends at a place</b>: each end of the line of every route that claims
+    /// its ground lies on a column the record claims for an objective, a spawn, a wool room or a building, on a
+    /// cave mouth the carves cut open to the sky, or on the line of another road.</summary>
+    [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]
+    public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
+    {
+        var provenance = built.Provenance;
+        var roads = provenance.Routes.Where(route => route.ClaimsGround).ToList();
+        var carved = provenance.Steps.LastOrDefault(step => step.Stage == StagedWorld.Carves)?.Spans;
+        bool Mouth((int X, int Z) cell) => carved is not null && carved.TryGetValue(cell, out var span)
+                                           && built.Surface.TryGetValue(cell, out var top) && span.Top >= top - 1;
+        bool Place((int X, int Z) cell, ProvenanceRoute from) =>
+            (provenance.PassAt(cell.X, cell.Z) == ProvenancePass.Structure
+             && provenance.OwnerAt(cell.X, cell.Z) is { } owner && Destinations.Contains(owner.Kind))
+            || Mouth(cell)
+            || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
+
+        foreach (var road in roads)
+            foreach (var end in new[] { road.From, road.To }.Distinct())
+                if (!Place(end, road))
+                    yield return new Finding(DressingRules.RoadEnd,
+                        $"road '{road.Owner.Unit}' ends at ({end.X}, {end.Z}), on no objective, spawn, building, "
+                        + "cave mouth or other road",
+                        Severity.Complaint, Field: "dressing.props", Subjects: [road.Owner.Unit]);
+    }
 }

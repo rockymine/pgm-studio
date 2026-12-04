@@ -466,7 +466,7 @@ public static class WorldBuilder
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
         // through a column a stamp above claimed.
         var carveGround = terrain.Ground;
-        if (StageBegins("carves")) return Stopped();
+        if (StageBegins(StagedWorld.Carves)) return Stopped();
         CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
                          (x, z) => provenance.PassAt(x, z) is { } pass && pass != ProvenancePass.Ground,
