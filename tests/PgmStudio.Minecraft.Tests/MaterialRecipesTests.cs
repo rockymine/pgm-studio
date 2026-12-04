@@ -68,6 +68,6 @@ public sealed class MaterialRecipesTests
     {
         var stripes = MaterialRecipes.Stripes("azure", 3);
         await Assert.That(stripes.Count).IsEqualTo(Math.Min(3, MaterialRecipes.Family("azure").Count));
-        await Assert.That(stripes.All(stripe => stripe.Width == 3)).IsTrue();
+        await Assert.That(stripes.All(stripe => stripe.Length == 3)).IsTrue();
     }
 }

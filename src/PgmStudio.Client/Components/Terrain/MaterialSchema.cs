@@ -59,7 +59,7 @@ public sealed class MaterialSchema(HttpClient http)
     /// <summary>The kind's one list of materials, as the path that reaches it and the key its entries claim an
     /// extent under — or null for a kind with no list. Read off the field type, which is what says both: a
     /// <c>bandStack</c> holds its bands one level down and measures them in thickness, a <c>voronoiBand[]</c>
-    /// measures in depth, a <c>wallStripe[]</c> in width, and a plain <c>material[]</c> has no extent.</summary>
+    /// measures in depth, a <c>wallStripe[]</c> in length, and a plain <c>material[]</c> has no extent.</summary>
     public (string Path, string? Extent)? ListOf(string kind)
     {
         foreach (var field in Of(kind)?.Fields ?? [])
@@ -67,7 +67,7 @@ public sealed class MaterialSchema(HttpClient http)
             {
                 case "bandStack": return ($"{field.Name}/{ThemeFields.Bands}", ThemeFields.Thickness);
                 case "voronoiBand[]": return (field.Name, ThemeFields.Depth);
-                case "wallStripe[]": return (field.Name, ThemeFields.Width);
+                case "wallStripe[]": return (field.Name, ThemeFields.Length);
                 case "material[]": return (field.Name, null);
             }
         return null;

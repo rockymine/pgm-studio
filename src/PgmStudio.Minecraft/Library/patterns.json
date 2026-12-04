@@ -480,7 +480,7 @@
      "id": 35,
      "data": 8
     },
-    "width": 2
+    "length": 2
    },
    {
     "material": {
@@ -488,7 +488,7 @@
      "id": 35,
      "data": 15
     },
-    "width": 2
+    "length": 2
    }
   ],
   "slope": 1
@@ -760,7 +760,7 @@
      "id": 162,
      "data": 1
     },
-    "width": 1
+    "length": 1
    },
    {
     "material": {
@@ -768,7 +768,7 @@
      "id": 0,
      "data": 0
     },
-    "width": 3
+    "length": 3
    }
   ]
  },

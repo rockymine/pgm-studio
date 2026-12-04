@@ -62,9 +62,9 @@ public static class MaterialRecipes
         return family[Math.Clamp(index, 0, family.Count - 1)];
     }
 
-    /// <summary>A family laid as wall stripes, one stripe per block at a shared width.</summary>
-    public static IReadOnlyList<WallStripe> Stripes(string family, int width, int take = 3) =>
-        [.. Family(family, take).Select(material => new WallStripe(material, width))];
+    /// <summary>A family laid as wall stripes, one stripe per block at a shared length.</summary>
+    public static IReadOnlyList<WallStripe> Stripes(string family, int length, int take = 3) =>
+        [.. Family(family, take).Select(material => new WallStripe(material, length))];
 
     /// <summary>One course of grass over dirt, and only one course — the one place a top-faced block reads.
     /// Dirt below is what keeps it a single course; a surface that repeats grass down every course is the

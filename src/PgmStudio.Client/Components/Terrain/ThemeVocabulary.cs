@@ -49,7 +49,7 @@ public static class ThemeFields
     public const string Palette = "palette";
     public const string Stops = "stops";
     public const string Runs = "runs";
-    public const string Width = "width";
+    public const string Length = "length";
     public const string Seed = "seed";
     public const string CellSize = "cellSize";
     /// <summary>A voronoi's ordered bands, measured inward from the cell boundary — band 0 draws the grid, the
@@ -200,7 +200,7 @@ public static class ThemeFields
         new() { [Ending] = BandEndings.Hold, [ThemeFields.Bands] = new JsonArray(bands) };
 
     private static JsonObject Layer(JsonNode material, int thickness) => new() { [Material] = material, [Thickness] = thickness };
-    private static JsonObject Stripe(JsonNode material, int width) => new() { [Material] = material, [Width] = width };
+    private static JsonObject Stripe(JsonNode material, int length) => new() { [Material] = material, [Length] = length };
     private static JsonObject Band(JsonNode material, int depth) => new() { [Material] = material, [Depth] = depth };
 }
 

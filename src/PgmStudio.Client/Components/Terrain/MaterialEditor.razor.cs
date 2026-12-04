@@ -33,7 +33,7 @@ public partial class MaterialEditor
     /// flattens the whole form.</summary>
     [Parameter] public bool Flat { get; set; }
     /// <summary>Extra controls for the material's own row, between the kind and the remove button. Set by a
-    /// list that gives its entries an extent (a layer's courses, a band's depth, a stripe's width): the
+    /// list that gives its entries an extent (a layer's courses, a band's depth, a stripe's length): the
     /// number belongs to the entry, not to the material, but it reads as part of the same row.</summary>
     [Parameter] public RenderFragment? HeadExtra { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }

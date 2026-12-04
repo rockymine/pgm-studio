@@ -119,7 +119,7 @@
               "id": 1,
               "data": 5
             },
-            "width": 2
+            "length": 2
           },
           {
             "material": {
@@ -131,7 +131,7 @@
                 "data": 9
               }
             },
-            "width": 2
+            "length": 2
           }
         ]
       },

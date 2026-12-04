@@ -106,11 +106,6 @@ untouched.
 database still say another.** Each entry is one commit with one migration that carries every row, and no
 second spelling is read afterwards. They come before any further grammar work.
 
-- [ ] **RP149 — A wall run states its `length`.** `WallStripe.Width` (`Painting/TerrainPatterns.cs`) is measured
-  along the wall: the member becomes `Length` and wire `runs[].width` becomes `length`. Migration: the key
-  rewritten in every stored document the way `M0088_BandEndingHold` sweeps them (`style.params_json`,
-  `boulder_style.rock`, `composed_board` JSON, `map_artifact.data`, `document_blob` re-hashed), and in the seed
-  folder. `docs/world-export/terrain-painting.md`.
 - [ ] **RP150 — A paint rule's `height` is a `y`.** `PaintRule.HeightFrom`/`HeightTo`
   (`Painting/PaintRule.cs`) hold the absolute y of a column's top course: they become `YFrom`/`YTo`, and the
   rule's wire field `height` (`Pgm/Sketch/SketchPaint.cs`) becomes `y`. Migration: the key rewritten inside

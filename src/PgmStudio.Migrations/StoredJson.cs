@@ -1,0 +1,247 @@
+using System.Data;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace PgmStudio.Migrations;
+
+/// <summary>
+/// One JSON value as it stands in a stored document: what it is, where its token lies in the bytes, and what it
+/// holds. A string's span covers its quotes; an object or an array has no span of its own.
+/// </summary>
+internal sealed class JsonSpan
+{
+    public JsonTokenType Type { get; init; }
+    public int Start { get; init; }
+    public int Length { get; init; }
+
+    /// <summary>The value of a string, unescaped; null for anything else.</summary>
+    public string? Text { get; init; }
+
+    public List<JsonMember> Members { get; } = [];
+    public List<JsonSpan> Items { get; } = [];
+
+    public bool IsObject => Type == JsonTokenType.StartObject;
+    public bool IsArray => Type == JsonTokenType.StartArray;
+
+    /// <summary>The first member named <paramref name="name"/>, or null where the object states none.</summary>
+    public JsonMember? Member(string name) => Members.FirstOrDefault(member => member.Name == name);
+
+    /// <summary>Every object at or under this value, parents before their children.</summary>
+    public IEnumerable<JsonSpan> Objects()
+    {
+        if (IsObject) yield return this;
+        foreach (var child in Members.Select(member => member.Value).Concat(Items))
+            foreach (var found in child.Objects())
+                yield return found;
+    }
+}
+
+/// <summary>One member of an object: its name, the span of the name's token with its quotes, and its value.</summary>
+internal sealed record JsonMember(string Name, int Start, int Length, JsonSpan Value);
+
+/// <summary>The tokens a rewrite replaces, each by its span, collected by a rule and applied together.</summary>
+internal sealed class JsonEdits
+{
+    private readonly List<(int Start, int Length, byte[] Bytes)> edits = [];
+
+    public int Count => edits.Count;
+
+    /// <summary>Name <paramref name="member"/> <paramref name="name"/> instead.</summary>
+    public void Rename(JsonMember member, string name) => edits.Add((member.Start, member.Length, Quoted(name)));
+
+    /// <summary>State <paramref name="text"/> where the string <paramref name="value"/> stands.</summary>
+    public void Restate(JsonSpan value, string text) => edits.Add((value.Start, value.Length, Quoted(text)));
+
+    public byte[] Apply(byte[] document)
+    {
+        var written = new MemoryStream(document.Length + 16);
+        var at = 0;
+        foreach (var (start, length, bytes) in edits.OrderBy(edit => edit.Start))
+        {
+            written.Write(document, at, start - at);
+            written.Write(bytes);
+            at = start + length;
+        }
+        written.Write(document, at, document.Length - at);
+        return written.ToArray();
+    }
+
+    private static byte[] Quoted(string text) => Encoding.UTF8.GetBytes($"\"{text}\"");
+}
+
+/// <summary>
+/// Rewriting names and words inside every JSON document the studio stores: the library's styles
+/// (<c>style.params_json</c>), a boulder's rock (<c>boulder_style.rock</c>), a composed board's layout and intent,
+/// every JSON document a map keeps (<c>map_artifact</c>), and every document a change recorded, which is stored
+/// under the hash of its new bytes so a restore reads the same shape. A rule reads a document's structure and
+/// names the tokens to replace; only those tokens change, so the rest of a document is byte for byte what was
+/// stored, and a document that is not JSON, or that the rule finds nothing in, is left as it was.
+/// </summary>
+internal static class StoredJson
+{
+    private static readonly (string Table, string Column)[] TextColumns =
+    [
+        ("style", "params_json"),
+        ("boulder_style", "rock"),
+        ("composed_board", "layout_json"),
+        ("composed_board", "intent_json"),
+    ];
+
+    /// <summary>Run <paramref name="rule"/> over every stored document containing <paramref name="needle"/>.</summary>
+    public static void Rewrite(IDbConnection conn, IDbTransaction tx, string needle, Action<JsonSpan, JsonEdits> rule)
+    {
+        foreach (var (table, column) in TextColumns)
+        {
+            var stored = new List<(long Id, string Text)>();
+            using (var sel = Command(conn, tx, $"SELECT id, {column} FROM {table} WHERE INSTR({column}, @needle) > 0", [("@needle", needle)]))
+            using (var reader = sel.ExecuteReader())
+                while (reader.Read()) stored.Add((reader.GetInt64(0), reader.GetString(1)));
+            foreach (var (id, text) in stored)
+                if (Carry(Encoding.UTF8.GetBytes(text), rule) is { } updated)
+                    Run(conn, tx, $"UPDATE {table} SET {column} = @text WHERE id = @id",
+                        ("@text", Encoding.UTF8.GetString(updated)), ("@id", id));
+        }
+
+        var documents = new List<(long Id, byte[] Data)>();
+        using (var sel = Command(conn, tx,
+                   "SELECT id, data FROM map_artifact WHERE kind LIKE '%\\_json' AND INSTR(data, @needle) > 0", [("@needle", needle)]))
+        using (var reader = sel.ExecuteReader())
+            while (reader.Read()) documents.Add((reader.GetInt64(0), (byte[])reader.GetValue(1)));
+        foreach (var (id, data) in documents)
+            if (Carry(data, rule) is { } updated)
+                Run(conn, tx, "UPDATE map_artifact SET data = @data WHERE id = @id", ("@data", updated), ("@id", id));
+
+        var recorded = new List<(long ChangeId, string Kind, string Hash, byte[] Packed)>();
+        using (var sel = Command(conn, tx,
+                   "SELECT d.change_id, d.kind, d.blob_hash, b.data FROM map_change_document d JOIN document_blob b ON b.hash = d.blob_hash", []))
+        using (var reader = sel.ExecuteReader())
+            while (reader.Read())
+                recorded.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), (byte[])reader.GetValue(3)));
+        var carried = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (changeId, kind, hash, packed) in recorded)
+        {
+            if (!carried.TryGetValue(hash, out var next))
+            {
+                next = null;
+                if (Carry(Gunzip(packed), rule) is { } updated)
+                {
+                    next = Convert.ToHexStringLower(SHA256.HashData(updated));
+                    if (Count(conn, tx, "SELECT COUNT(*) FROM document_blob WHERE hash = @hash", ("@hash", next)) == 0)
+                        Run(conn, tx, "INSERT INTO document_blob (hash, data, length) VALUES (@hash, @data, @length)",
+                            ("@hash", next), ("@data", Gzip(updated)), ("@length", (long)updated.Length));
+                }
+                carried[hash] = next;
+            }
+            if (next is null) continue;
+            Run(conn, tx, "UPDATE map_change_document SET blob_hash = @next WHERE change_id = @change AND kind = @kind",
+                ("@next", next), ("@change", changeId), ("@kind", kind));
+        }
+    }
+
+    /// <summary>The document with the rule's tokens replaced, or null where it is not JSON or the rule names
+    /// none.</summary>
+    internal static byte[]? Carry(byte[] document, Action<JsonSpan, JsonEdits> rule)
+    {
+        if (Parse(document) is not { } root) return null;
+        var edits = new JsonEdits();
+        rule(root, edits);
+        return edits.Count == 0 ? null : edits.Apply(document);
+    }
+
+    internal static string? Carry(string document, Action<JsonSpan, JsonEdits> rule) =>
+        Carry(Encoding.UTF8.GetBytes(document), rule) is { } updated ? Encoding.UTF8.GetString(updated) : null;
+
+    private static JsonSpan? Parse(byte[] document)
+    {
+        try
+        {
+            var reader = new Utf8JsonReader(document, new JsonReaderOptions { MaxDepth = 1024 });
+            if (!reader.Read()) return null;
+            var root = Read(ref reader);
+            return reader.Read() ? null : root;
+        }
+        catch (JsonException) { return null; }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    private static JsonSpan Read(ref Utf8JsonReader reader)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.StartObject:
+            {
+                var made = new JsonSpan { Type = JsonTokenType.StartObject, Start = (int)reader.TokenStartIndex };
+                while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    var name = reader.GetString()!;
+                    var start = (int)reader.TokenStartIndex;
+                    var length = reader.ValueSpan.Length + 2;
+                    reader.Read();
+                    made.Members.Add(new JsonMember(name, start, length, Read(ref reader)));
+                }
+                return made;
+            }
+            case JsonTokenType.StartArray:
+            {
+                var made = new JsonSpan { Type = JsonTokenType.StartArray, Start = (int)reader.TokenStartIndex };
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray) made.Items.Add(Read(ref reader));
+                return made;
+            }
+            case JsonTokenType.String:
+                return new JsonSpan
+                {
+                    Type = JsonTokenType.String, Start = (int)reader.TokenStartIndex,
+                    Length = reader.ValueSpan.Length + 2, Text = reader.GetString(),
+                };
+            default:
+                return new JsonSpan
+                {
+                    Type = reader.TokenType, Start = (int)reader.TokenStartIndex, Length = reader.ValueSpan.Length,
+                };
+        }
+    }
+
+    private static byte[] Gzip(byte[] data)
+    {
+        using var packed = new MemoryStream();
+        using (var gzip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(data);
+        return packed.ToArray();
+    }
+
+    private static byte[] Gunzip(byte[] data)
+    {
+        using var gzip = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
+        using var unpacked = new MemoryStream();
+        gzip.CopyTo(unpacked);
+        return unpacked.ToArray();
+    }
+
+    private static void Run(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
+    {
+        using var cmd = Command(conn, tx, sql, values);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static long Count(IDbConnection conn, IDbTransaction tx, string sql, params (string Name, object Value)[] values)
+    {
+        using var cmd = Command(conn, tx, sql, values);
+        return Convert.ToInt64(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static IDbCommand Command(IDbConnection conn, IDbTransaction tx, string sql, (string Name, object Value)[] values)
+    {
+        var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (name, value) in values)
+        {
+            var parameter = cmd.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            cmd.Parameters.Add(parameter);
+        }
+        return cmd;
+    }
+}

@@ -1010,7 +1010,7 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
   lattice corners where bilinear averages four — so a risen field carries its own mean and deviation, without
   which its outer stops would starve exactly as the un-normalised fBm's did.
 
-  **`WallRunMaterial`** is the wall's own: a list of `(material, width)` runs that repeat in order along the
+  **`WallRunMaterial`** is the wall's own: a list of `(material, length)` runs that repeat in order along the
   **void-facing perimeter**, reading the arc index the profile assigns each outer-wall column, so any number of
   stripes of any widths cycle continuously around every corner (a cell off the outer wall reads as arc 0, the
   first run). A wall's *vertical* bands up the riser are the existing `LayeredMaterial`.

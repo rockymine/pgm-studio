@@ -3817,6 +3817,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   was `storeyStack`. `M0099` renames `room_style_course`, `roof_style_course` and `storey_style_course` to
   `*_band` with their indexes, `height` to `thickness` and `room_style.storeys` to `storey_count`, every row
   and ordinal kept. `docs/tools/library.md`.
+- **A wall run states its `length` (`RP149`).** `WallStripe.Length` is measured along the wall, and a
+  `wallRun` or `wallDiagonal` writes `runs[].length`. `M0100` renames the key in every run of every stored
+  document — styles, boulder rock, composed boards, map documents and recorded changes — through
+  `StoredJson`, which replaces only the tokens a rule names; the seed folder states it too.
+  `docs/world-export/terrain-painting.md`, `docs/tools/library.md`.
 
 ## Pipeline / world import (M7)
 - **World folders only where someone can put one (`TC12`).** `/maps/new` lists the imports root's world

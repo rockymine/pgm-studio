@@ -19,8 +19,8 @@ namespace PgmStudio.Minecraft.Painting;
 // rather than nine) and because on a surface, which is one to three courses deep, there is nothing for it to
 // vary: it earns its cost on the buckets that are tall, and those are the wall and the fill.
 
-/// <summary>One stripe of a <see cref="WallRunMaterial"/>: a material and how many arc cells wide it runs.</summary>
-public readonly record struct WallStripe(TerrainMaterial Material, int Width);
+/// <summary>One stripe of a <see cref="WallRunMaterial"/>: a material and how many arc cells it runs along the wall.</summary>
+public readonly record struct WallStripe(TerrainMaterial Material, int Length);
 
 /// <summary>One band of a <see cref="VoronoiMaterial"/>: a material and how many blocks inward from the cell
 /// boundary it runs. The last band's depth is ignored — it takes whatever is left of the cell.
@@ -241,8 +241,8 @@ public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOn
 /// <summary>
 /// A wall-run pattern (TP13): stripes that travel <em>along</em> the wall face and wrap the whole void-facing
 /// perimeter, reading the arc index the profile assigned each outer-wall column (<see cref="BucketContext.PerimeterArc"/>).
-/// The runs repeat in order around the loop, each <see cref="WallStripe.Width"/> arc cells wide, so any number
-/// of materials with any widths cycle continuously around every corner. A cell off the outer perimeter
+/// The runs repeat in order around the loop, each <see cref="WallStripe.Length"/> arc cells long, so any number
+/// of materials with any lengths cycle continuously around every corner. A cell off the outer perimeter
 /// (<c>PerimeterArc &lt; 0</c> — an internal riser) reads as arc 0, taking the first run.
 /// </summary>
 public sealed record WallRunMaterial(IReadOnlyList<WallStripe> Runs) : TerrainMaterial
@@ -267,13 +267,13 @@ internal static class WallStripes
     {
         if (runs is not { Count: > 0 }) return (Blocks.Stone, 0);
         var total = 0;
-        foreach (var run in runs) total += Math.Max(1, run.Width);
+        foreach (var run in runs) total += Math.Max(1, run.Length);
         var position = ((at % total) + total) % total;
         foreach (var run in runs)
         {
-            var width = Math.Max(1, run.Width);
-            if (position < width) return run.Material.Resolve(in ctx);
-            position -= width;
+            var length = Math.Max(1, run.Length);
+            if (position < length) return run.Material.Resolve(in ctx);
+            position -= length;
         }
         return runs[^1].Material.Resolve(in ctx);
     }

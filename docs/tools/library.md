@@ -291,8 +291,8 @@ arc 0 and takes the first run.
 
 ```json POST /api/terrain/material-preview
 { "kind": "wallRun", "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "width": 3 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "width": 2 } ] }
+  { "material": { "kind": "solid", "id": 155 },           "length": 3 },
+  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
 ```
 
 **`wallDiagonal` — the same stripes sheared by height.** `slope` is how many arc cells the pattern shifts per
@@ -302,8 +302,8 @@ walls of different heights standing side by side meet with their diagonals in li
 
 ```json POST /api/terrain/material-preview
 { "kind": "wallDiagonal", "slope": 1, "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "width": 2 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "width": 2 } ] }
+  { "material": { "kind": "solid", "id": 155 },           "length": 2 },
+  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
 ```
 
 **`wallFrame` — an edge material inked around the wall's borders and corners, with a fill inside.** `angle` is
