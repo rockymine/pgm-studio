@@ -133,9 +133,7 @@ public static class MapExportComposer
         Dict doc, string layoutJson, MapIntent intent, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
     {
-        // OB20 — every declared <gamemode> against PGM's own closed enum. First, because it needs no ground
-        // and no built intent, and an id outside PGM's enum fails the whole map to load
-        // (MapInfoImpl.parseGamemodes) however clean everything else is.
+        // OB20 first, because it needs no ground and no built intent.
         if (RefuseUnknownGamemode(doc) is { } gamemodeRefusal) return gamemodeRefusal;
 
         // SK2 — a board whose extent is past what the studio will realize is refused before the build, not
@@ -144,11 +142,28 @@ public static class MapExportComposer
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
-        var built = BuiltWorlds.Of(layoutJson, intent);
+        return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent), intent, layoutJson, decorate, accounts);
+    }
+
+    /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
+    /// layout's (<see cref="BuildAndCompose"/>) or one a board script built with <see cref="WorldBuilder.BuildOn"/>:
+    /// refuse an unloadable gamemode, ask every check of the built world, project the resolved intent, judge
+    /// whether it can be walked and whether it is the map stated, ask the document checks, compose the XML.
+    /// <paramref name="intent"/> is the intent as authored, which the document checks read;
+    /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
+    /// not one.</summary>
+    public static ExportComposition ComposeBuilt(
+        Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)
+    {
+        // OB20 — every declared <gamemode> against PGM's own closed enum: an id outside it fails the whole map to
+        // load (MapInfoImpl.parseGamemodes) however clean everything else is.
+        if (RefuseUnknownGamemode(doc) is { } gamemodeRefusal) return gamemodeRefusal;
+
         var goals = built.ResolvedIntent;
 
         // Every check of the built world (Checks, CheckStation.World), in their order: the goals over the ground the
-        // rasterizer produced (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
+        // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
         // that refuses names the refusal; a complaint rides on the composition.
         var worldChecks = Checks.Each(CheckStation.World, built);
         if (worldChecks.FirstOrDefault(asked => asked.Findings.Refuses) is { Gate: { } gate } refusing)
@@ -177,11 +192,10 @@ public static class MapExportComposer
         if (documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
             return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 
-
         TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
-        var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
-        return new(null, sketchXml, built, doc, [.. playable.Complaints,
+        var xml = MapXmlComposer.Compose(doc, isIntent: true, worldBlocks: null, resources: [], renewCubes);
+        return new(null, xml, built, doc, [.. playable.Complaints,
             .. documentChecks.SelectMany(asked => asked.Findings).Select(finding => finding.AsComplaint()),
             .. worldChecks.SelectMany(asked => asked.Findings)]);
     }

@@ -13,7 +13,8 @@ namespace PgmStudio.Export;
 /// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any modifier),
 /// <c>modifier &lt;id&gt;</c> (the ground after that modifier), <c>ground</c>, or a stage of
 /// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>). Each copy is a build of its own, stopped at
-/// its stage, so it stands exactly as the full build stood at that point.</para></summary>
+/// its stage, so it stands exactly as the full build stood at that point. A stepwise ground's stages are its
+/// steps, each the box as that step left it, then the same stages of <see cref="WorldBuilder.BuildOn"/>.</para></summary>
 public static class StagedWorld
 {
     /// <summary>One copy: the stage it shows and how far along x it was moved.</summary>
@@ -25,10 +26,23 @@ public static class StagedWorld
     /// <summary>The air between two copies, in blocks.</summary>
     public const int Gap = 16;
 
+    /// <summary>One stage's world and the spawn it states.</summary>
+    public readonly record struct Stood(VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ)
+    {
+        /// <summary>A build's world and its spawn.</summary>
+        public static Stood Of(BuiltWorld built) => new(built.World, built.SpawnX, built.SpawnY, built.SpawnZ);
+    }
+
     /// <summary>Build <paramref name="layoutJson"/> and <paramref name="intent"/> at each of
     /// <paramref name="stages"/>, in the order given, and stand the copies side by side. A stage the map does not
     /// have (a modifier id it does not state, a word no stage answers to) throws.</summary>
-    public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages)
+    public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages) =>
+        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage)));
+
+    /// <summary>Stand <paramref name="buildAt"/>'s world for each of <paramref name="stages"/> side by side along
+    /// x, in the order given, each signed with its number and its stage on a bedrock block past its south edge,
+    /// the world spawn on the first copy's.</summary>
+    public static Staged SideBySide(IReadOnlyList<string> stages, Func<string, Stood> buildAt)
     {
         var world = new VoxelWorld();
         var copies = new List<Copy>();
@@ -37,7 +51,7 @@ public static class StagedWorld
 
         foreach (var stage in stages)
         {
-            var built = BuildAt(layoutJson, intent, stage);
+            var built = buildAt(stage);
             if (built.World.ChunkBounds is not { } bounds) continue;
             var offset = nextX == int.MinValue ? 0 : nextX - bounds.MinX;
             built.World.CopyInto(world, offset, 0);
@@ -55,6 +69,29 @@ public static class StagedWorld
         var (sx, sy, sz) = spawn ?? (0, 1, 0);
         return new Staged(world, sx, sy, sz, copies);
     }
+
+    /// <summary>A stepwise ground built to one stage: a step's name answers the box as that step left it, and a
+    /// stage of <see cref="Stages"/> answers <see cref="WorldBuilder.BuildOn"/> over the ground
+    /// (<see cref="BuildGround.OfSteps"/>) stopped there. A name that is neither throws.</summary>
+    public static Stood BuildAt(StepwiseGround steps, IReadOnlyList<GroundSpace> spaces, MapIntent intent,
+                                BuildOptions options, string stage)
+    {
+        if (steps.Steps.FirstOrDefault(step => step.Name == stage) is { } named)
+        {
+            var world = steps.World(named);
+            var (x, z) = (steps.Origin.X + steps.Size.X / 2, steps.Origin.Z + steps.Size.Z / 2);
+            var y = steps.Origin.Y + steps.Size.Y - 1;
+            while (y > 0 && world.GetBlock(x, y - 1, z).Id == 0) y--;
+            return new Stood(world, x, y, z);
+        }
+        if (!Stages.Contains(stage)) throw new ArgumentException($"no step or stage is named '{stage}'", nameof(stage));
+        return Stood.Of(WorldBuilder.BuildOn(BuildGround.OfSteps(steps, spaces), intent, options with { StopAfter = stage }));
+    }
+
+    /// <summary>Every stage a stepwise ground can be built to, in order: each of its steps, then
+    /// <see cref="Stages"/>.</summary>
+    public static IReadOnlyList<string> StagesOf(StepwiseGround steps) =>
+        [.. steps.Steps.Select(step => step.Name), .. Stages];
 
     /// <summary>The map built to one stage.</summary>
     public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage)
