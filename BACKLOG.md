@@ -220,6 +220,16 @@ what is gathered here is the parked and dormant slices of the same surface.
   the migration that carries every stored row. Without them a board's flat slabs (size 13, height 3, width 11)
   and standing stones (size 3, height 8 to 9) can only be placed as round rocks, which is what `WE211` hands the
   build. Evidence: `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/boards/design16.json`, `rocks.items`.
+- [ ] **WE220 — `DR-CUT` reads a boulder bedded in painted ground as cut.** A rock set into the ground has
+  painted ground blocks inside its own volume, and the check counts each as a block of the rock that is
+  missing, so a whole boulder is reported cut. The comparison takes the rock's blocks that stand above the
+  ground it was placed on. Evidence: `map-hybrid-r5` on the `claude/hybrid-map` branch, 14 findings over 7
+  boulders, first missing blocks at (0, 26, 91) and (6, 21, 54), both grass or coarse dirt.
+- [ ] **WE221 — A door's kept-clear lane is one column too wide.** `DressingScope.AddFrontages`
+  (`src/PgmStudio.Export/DressingScope.cs`) reads the frame's `MaxX` and `MaxZ` as inclusive, and they are
+  exclusive, so the lane in front of a door runs one column past the building on its far side.
+  `RoomStyleScopeTests` pins the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the
+  spawn's frame x 19..26 and its lane x 19..27.
   `docs/world-export/decoration.md` §5.
 - [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
   y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
