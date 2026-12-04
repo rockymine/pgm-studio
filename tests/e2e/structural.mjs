@@ -1,14 +1,13 @@
 /**
- * The plan's spawn/wool pieces surface as locked, labelled rectangles in the sketch.
+ * A board's spawn/wool pieces surface as locked, labelled rectangles in the sketch.
  *
- * Two halves, both driven on a REAL composed board (the seed's plan is straight from the generator, single
- * height — so its same-plane pieces fuse into one island polygon, exactly the case where a spawn/wool would
- * otherwise vanish):
- *   1. an API check — the compiled layout stores no room, only what it says about each room's ground, and the
- *      sketch reads it back with role-tagged spawn/wool rectangles drawn from the intent ALONGSIDE the fused
- *      terrain, each under its piece's id and with the colour the sketch renders from;
- *   2. a visual check — the sketch tool is screenshotted on the seed draft that carries that same compiled
- *      layout, so the surfaced pieces can be seen where the terrain has fused.
+ * Two halves, both driven on a REAL composed board (the seed's layout is straight from the generator, its
+ * terrain one shape per box, none of them a room):
+ *   1. an API check — the layout stores no room, only what it says about each room's ground, and the sketch
+ *      reads it back with role-tagged spawn/wool rectangles drawn from the intent ALONGSIDE the terrain, each
+ *      under its piece's id and with the colour the sketch renders from;
+ *   2. a visual check — the sketch tool is screenshotted on the seed draft that carries that same layout, so
+ *      the surfaced pieces can be seen over the terrain.
  */
 
 import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE, TMP_DIR }
@@ -20,23 +19,25 @@ const checks = new Checks("structural (S25)");
 const OUT = TMP_DIR;
 await mkdir(OUT, { recursive: true });
 
-// ── 1. the compiled layout carries the surfaced pieces ────────────────────────────────────────────────
-checks.section("compiled layout surfaces the plan's structural pieces");
+// ── 1. the layout carries the surfaced pieces ─────────────────────────────────────────────────────────
+checks.section("the layout surfaces the board's structural pieces");
 
-const compiled = await api("/plan/compile", { method: "POST", body: seed.planJson });
-const stored = (compiled.layout?.layers ?? []).flatMap(layer => layer.layout?.shapes ?? []);
-checks.add("the compiled layout stores no room", !stored.some(s => s.role), `${stored.length} shapes`);
-checks.add("the compiled layout states the rooms' ground", Object.keys(compiled.layout?.rooms ?? {}).length > 0,
-  Object.keys(compiled.layout?.rooms ?? {}).join(", "));
-
-// The draft holds that layout and its intent; the sketch reads it with the rooms drawn in. The layout is a
-// stack of layers and a layer holds its own drawing, so the shapes are read per layer.
+// The draft holds the composed layout and its intent; the sketch reads it with the rooms drawn in. The layout
+// is a stack of layers and a layer holds its own drawing, so the shapes are read per layer.
 const read = await api(`/map/${seed.sketchSlug}/sketch`);
+checks.add("the layout states the rooms' ground", Object.keys(read.rooms ?? {}).length > 0,
+  Object.keys(read.rooms ?? {}).join(", "));
+// The seed stored the read-back picture, rooms drawn in. A store keeps each room as its record and the read
+// draws it once, so the rooms do not multiply across a round trip.
+const seeded = (seed.layout.layers ?? []).flatMap(layer => layer.layout?.shapes ?? [])
+  .filter(s => s.role === "spawn" || s.role === "woolRoom");
 const intent = await api(`/map/${seed.sketchSlug}/intent`);
 const shapes = (read.layers ?? []).flatMap(layer => layer.layout?.shapes ?? []);
 const spawns  = shapes.filter(s => s.role === "spawn");
 const wools   = shapes.filter(s => s.role === "woolRoom");
 const terrain = shapes.filter(s => !s.role);
+checks.add("the layout stores no room", spawns.length + wools.length === seeded.length,
+  `${spawns.length + wools.length} drawn after a store of ${seeded.length}`);
 
 checks.add("spawn pieces surfaced", spawns.length >= 2, `${spawns.length} spawn rectangles`);
 checks.add("wool rooms surfaced", wools.length >= 2, `${wools.length} wool rectangles`);
@@ -47,10 +48,10 @@ const pieces = new Set([...(intent.spawns ?? []), ...(intent.wools ?? [])].map(p
 checks.add("each is drawn under its piece's id",
   [...spawns, ...wools].every(s => pieces.has(s.id)) && spawns.every(s => s.color),
   "piece id + colour present");
-// The very case the feature exists for: the single-height board fused its terrain, yet the pieces survive.
-checks.add("terrain fused below the surfaced pieces",
-  terrain.length > 0 && terrain.length < spawns.length + wools.length,
-  `${terrain.length} terrain polygon(s) vs ${spawns.length + wools.length} structural pieces`);
+// The rooms are drawn beside the terrain rather than as any of it: no terrain shape stands for a room.
+checks.add("the rooms are drawn beside the terrain",
+  terrain.length > 0 && !terrain.some(s => pieces.has(s.id)),
+  `${terrain.length} terrain shape(s) beside ${spawns.length + wools.length} structural pieces`);
 
 // ── 1b. every other piece is drawn from the intent and moves through the piece route ──────────────────
 checks.section("every play piece is read where the sketch draws it");
@@ -116,7 +117,7 @@ async function capture(path, file, waitFor) {
   checks.add(`${path} is clean`, page.faults.length === 0, page.faults.slice(0, 3).join(" | "));
 }
 
-// The sketch draft carries the compiled layout, so the surfaced spawn/wool boxes appear over the fused island.
+// The sketch draft carries the composed layout, so the surfaced spawn/wool boxes appear over its terrain.
 await capture(`/maps/${seed.sketchSlug}/sketch`, "s25-sketch.png", "canvas");
 
 checks.finish();

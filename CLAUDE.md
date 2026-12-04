@@ -222,7 +222,7 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   code is suppressed at the line with its reason beside it, never across a project.
 - **`dotnet test` is not the path** on the .NET 10 SDK (the VSTest bridge is gone) — run a project directly:
   `dotnet run --project tests/<Project>`.
-- **`./tools/e2e.sh all`** is the browser gate (icons · paint · plan refusals · smoke), on its own port and
+- **`./tools/e2e.sh all`** is the browser gate (icons · paint · structural · smoke), on its own port and
   database so it cannot touch dev data. It needs Playwright **globally** (`npm i -g playwright && npx
   playwright install chromium`). **Stop `dev.sh` first** — two servers on one VM starve each other and the
   failures land as 30s route timeouts that look like page faults.
