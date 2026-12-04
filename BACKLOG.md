@@ -51,6 +51,16 @@ untouched.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
+- [ ] **RP139 — What the retired port phases held that the one-system port list does not carry.** *Parked
+  (author's decision wanted): each item is kept as its own entry, or dropped.* The programme of 15 October
+  listed capabilities the settled port list (`docs/pgmvox-port.md`, *What is ported*) neither ports nor rules
+  out: recipes (D22) and mask bending by warp, rough, fray and lobes (D23); the look stated before review
+  (palette, house style per area, tree and rock zones); rooms joined by stepped halls, galleries and bores, and
+  the solid forms frustum, beam, prism, revolve and sheet; walls, hedges and fences along a line, paths in two
+  layers, routes found to a grade; stalls, lamps, braziers, crop fields and rubble as props; the style grammar
+  and its seven styles; made things (`place.made`); payload, free-for-all and arcade modes.
+  `docs/pgmvox-port.md`.
+
 - [ ] **TS126 — A note's checkable claim, kept as a check.** *Parked (author): not yet.* Some notes state
   what a board must keep being — a path reaches the bridge (note 58), a bedrock wall has void on both sides
   (note 48), a wall does not float (note 54). A reply could carry the claim as a measured check over the note's
