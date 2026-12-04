@@ -12,14 +12,14 @@ namespace PgmStudio.Minecraft.Painting;
 /// <param name="Depth">How many top courses it lays, at least one.</param>
 /// <param name="SlopeAbove">The ground must be steeper than this, in degrees.</param>
 /// <param name="SlopeUpTo">The ground must be at most this steep, in degrees.</param>
-/// <param name="HeightFrom">The column's top course must stand at this y or above.</param>
-/// <param name="HeightTo">The column's top course must stand at this y or below.</param>
+/// <param name="YFrom">The column's top course must stand at this y or above.</param>
+/// <param name="YTo">The column's top course must stand at this y or below.</param>
 /// <param name="Noise">Where noise must read above a share, so a rule lays patches rather than a field.</param>
 /// <param name="Cells">The only cells it may lay on, or null for any: the ground near a modifier.</param>
 /// <param name="Id">What the layout's list names the rule by, which the build record names it by.</param>
 public sealed record PaintRule(
-    TerrainMaterial Material, int Depth = 1, int? SlopeAbove = null, int? SlopeUpTo = null, int? HeightFrom = null,
-    int? HeightTo = null, PaintNoise? Noise = null, IReadOnlySet<(int X, int Z)>? Cells = null, string Id = "")
+    TerrainMaterial Material, int Depth = 1, int? SlopeAbove = null, int? SlopeUpTo = null, int? YFrom = null,
+    int? YTo = null, PaintNoise? Noise = null, IReadOnlySet<(int X, int Z)>? Cells = null, string Id = "")
 {
     /// <summary>Whether the rule lays on a column whose top course is <c>top − 1</c>, read at
     /// <paramref name="sample"/> for its noise so a mirrored board's halves meet the same rules.</summary>
@@ -28,8 +28,8 @@ public sealed record PaintRule(
         var top = column.SurfaceTop - 1;
         if (SlopeAbove is { } above && column.Slope <= above) return false;
         if (SlopeUpTo is { } upTo && column.Slope > upTo) return false;
-        if (HeightFrom is { } from && top < from) return false;
-        if (HeightTo is { } to && top > to) return false;
+        if (YFrom is { } from && top < from) return false;
+        if (YTo is { } to && top > to) return false;
         if (Cells is not null && !Cells.Contains(cell)) return false;
         if (Noise is { } noise
             && 0.5 + 0.5 * ValueNoise.Fractal(sample.X + 0.5, sample.Z + 0.5, noise.Cell, 2, noise.Seed) <= noise.Above)

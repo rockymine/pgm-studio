@@ -3822,6 +3822,10 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   document — styles, boulder rock, composed boards, map documents and recorded changes — through
   `StoredJson`, which replaces only the tokens a rule names; the seed folder states it too.
   `docs/world-export/terrain-painting.md`, `docs/tools/library.md`.
+- **A paint rule's `height` is a `y` (`RP150`).** A rule of a layout's `paint[]` states `y` `[from, to]`,
+  the absolute y its column's top course must stand at, and `PaintRule` holds it as `YFrom`/`YTo`. `M0101`
+  renames the key on every rule of every stored `paint` list and on no other `height`.
+  `docs/world-export/terrain-painting.md`.
 
 ## Pipeline / world import (M7)
 - **World folders only where someone can put one (`TC12`).** `/maps/new` lists the imports root's world

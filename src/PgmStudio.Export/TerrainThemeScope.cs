@@ -125,8 +125,8 @@ public static class TerrainThemeScope
                 material, Math.Max(1, rule.Depth ?? 1),
                 SlopeAbove: rule.Slope is { Length: > 0 } slope ? slope[0] : null,
                 SlopeUpTo: rule.Slope is { Length: > 1 } upTo ? upTo[1] : null,
-                HeightFrom: rule.Height is { Length: > 0 } height ? height[0] : null,
-                HeightTo: rule.Height is { Length: > 1 } to ? to[1] : null,
+                YFrom: rule.Y is { Length: > 0 } from ? from[0] : null,
+                YTo: rule.Y is { Length: > 1 } to ? to[1] : null,
                 Noise: rule.Noise is { } noise ? new PaintNoise(Math.Max(1, noise.Cell), noise.Above, noise.Seed) : null,
                 Cells: rule.Near is { } near
                     ? SketchRasterizer.NearCells(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>())

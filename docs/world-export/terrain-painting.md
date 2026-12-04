@@ -480,8 +480,8 @@ straight through it. A plinth in polished diorite under a red prop comes back re
 theme chooses its bucket by the column's place on its shape — edge, interior, riser — and a band stack by one axis
 of it; neither can say *sand beside the river* or *gravel on the steep high ground in patches*, which are facts
 about the ground and not about the shape that drew it. The layout's `paint[]` says them: each rule a `material`
-and any of `slope` `[above, upTo]` in degrees (steeper than the first, at most the second), `height` `[from, to]`
-of the top course's y, `noise` `{cell, above, seed}` — value noise `cell` blocks across, read 0 to 1, laying where
+and any of `slope` `[above, upTo]` in degrees (steeper than the first, at most the second), `y` `[from, to]`
+of the top course, `noise` `{cell, above, seed}` — value noise `cell` blocks across, read 0 to 1, laying where
 it reads above `above` — and `near`, the ground within `width` blocks of one holder on every image the symmetry
 fans it to. The rules are read in order, a column takes the first whose every stated
 condition holds, and it lays its `material` over that many top courses (`depth`, one unstated) of whatever band
@@ -490,7 +490,7 @@ made of it and takes no rule. A rule `off` lays nothing and keeps its conditions
 
 ```json
 "paint": [
-  { "id": "scree", "material": { "kind": "solid", "id": 13 }, "slope": [40, null], "height": [70, null] },
+  { "id": "scree", "material": { "kind": "solid", "id": 13 }, "slope": [40, null], "y": [70, null] },
   { "id": "bank",  "material": { "kind": "solid", "id": 12 }, "depth": 2, "near": { "modifier": "river", "width": 3 } },
   { "id": "moss",  "material": { "kind": "solid", "id": 48 }, "noise": { "cell": 8, "above": 0.6, "seed": 2 } }
 ]
@@ -524,7 +524,7 @@ places do not hold, both or neither lays nothing and is complained of as `PT7`, 
 ### 3.1c The patch floor — a small patch takes the ground round it
 
 **A connected patch of one surface smaller than its theme's `patchFloor` takes the surface of the ground round it
-(TP29).** A paint rule cut on slope, height or noise lands on whatever columns its conditions single out, and on
+(TP29).** A paint rule cut on slope, y or noise lands on whatever columns its conditions single out, and on
 ground quantised to whole blocks that is a speckle: single columns of gravel in a meadow, a dozen two-column runs
 of sand along a bank. The painter therefore decides every column's surface before it lays any block
 (`TerrainPainter.Decide`), and `SurfacePatches.Settle` reads those decisions as patches: the 4-connected columns of
@@ -1115,7 +1115,7 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
 | **TP25** | A column something rests on — a higher layer's ground, a made thing's whole block or a stamp in the course over its top; a liquid counts, a block that does not fill its cube does not — has no rim or surface: the wall takes its top where exposed, the fill where not. A covered neighbour bounds like a structure: never a drop, always a `boundary` edge. |
 | **TP26** | A height stack may **follow the ground** (`follow`, 0–100%): its datum is `from` plus that share of `TerrainProfile.Ground`, the layer's surface averaged over the footprint cells `reach` either side (16 unstated, at most 64; void is not ground). A wide reach keeps the land's broad tilt and lets a hill cut the bands, a narrow one lays them along every bump. Read at the folded cell (TP21); with no ground supplied — a swatch, a house course — the stack reads world Y. `follow` 0, the default, is the level stack. `dip` (`[east, south]`, blocks of lift per block from the world origin) and `fold` (blocks of noise lift, cells of 24) add to the same datum and are read at the same folded cell (WE171). |
 | **TP27** | The surface may state `soil`, its depth by slope — the first entry the column's slope is under gives its courses, none steeper than the last, so the rock under it shows on a face — and the paint reads a cell level with three of its four neighbours as a tread of at most 30° below 60° (`TerrainProfile.LedgeTread`, `LedgeFace`). |
-| **TP28** | A layout's `paint[]` lays a material over a column's top courses where its slope, height, noise or nearness to a modifier or a place say so; the first rule a column meets wins over its theme, a shape stating its own `material` takes none, and bedrock is never laid on (§3.1b). |
+| **TP28** | A layout's `paint[]` lays a material over a column's top courses where its slope, its y, noise or nearness to a modifier or a place say so; the first rule a column meets wins over its theme, a shape stating its own `material` takes none, and bedrock is never laid on (§3.1b). |
 | **TP29** | A connected patch of one decided surface smaller than its theme's `patchFloor` (12 unstated, 0 keeps every patch) takes the surface most of the kept ground round it holds, decided for every column before any is laid; a column a held rule decided is never settled, and ties go to the least folded cell so a symmetric board settles alike (§3.1c). |
 | **TP30** | A theme's `snow` `{above, depth, reach}` lays snow after the props on ground columns only, into air: the ground averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground stands higher, one eighth beside where the snow ends, and never over two blocks (§3.1d). |
 | **PT6** | *Snow rests on a tree, or a column of snow is more than two blocks high.* A world check over the built board: every standing tree's blocks (`DressingPlacement.TreeOutlines`) with snow directly over one, each named with the snow's coordinates, and the ground columns holding a run of snow over `SnowColumnMost` blocks, counted with the first. A complaint. |

@@ -106,11 +106,6 @@ untouched.
 database still say another.** Each entry is one commit with one migration that carries every row, and no
 second spelling is read afterwards. They come before any further grammar work.
 
-- [ ] **RP150 — A paint rule's `height` is a `y`.** `PaintRule.HeightFrom`/`HeightTo`
-  (`Painting/PaintRule.cs`) hold the absolute y of a column's top course: they become `YFrom`/`YTo`, and the
-  rule's wire field `height` (`Pgm/Sketch/SketchPaint.cs`) becomes `y`. Migration: the key rewritten inside
-  every stored paint rule by the `M0088` sweep, matched on the rule object and on no other `height`.
-  `docs/world-export/terrain-painting.md`.
 - [ ] **RP151 — A shape's `base_height` is its `height`, and a `layered` material is `banded`.** One commit, so
   `pgm-studio-mapgen` is swept once. Wire `base_height` on a sketch shape becomes `height`, after confirming a
   shape object holds no other `height` key; `LayeredMaterial` becomes `BandedMaterial` and the `MaterialKind`

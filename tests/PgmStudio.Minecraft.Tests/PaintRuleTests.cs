@@ -52,7 +52,7 @@ public sealed class PaintRuleTests
     [Test]
     public async Task Every_condition_a_rule_states_must_hold()
     {
-        var banded = new PaintRule(new SolidMaterial(Gravel), HeightFrom: 15, HeightTo: 25, SlopeUpTo: 30,
+        var banded = new PaintRule(new SolidMaterial(Gravel), YFrom: 15, YTo: 25, SlopeUpTo: 30,
                                    Cells: new HashSet<(int X, int Z)> { (0, 0) });
 
         await Assert.That(First(Column(20, 10), banded)).IsNotNull();

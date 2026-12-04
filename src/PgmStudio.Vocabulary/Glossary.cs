@@ -417,7 +417,7 @@ public static class Glossary
             "A point placed on a plan piece saying where a spawn, wool, iron cube, monument or core is built.",
             ["placement"], ["piece", "iron cube"]),
         new("mask",
-            "The conditions a paint rule lays its material under: a slope, a height, nearness to a modifier, and how deep.",
+            "The conditions a paint rule lays its material under: a slope, a y, nearness to a modifier, and how deep.",
             [], ["paint", "coverage", "slope"]),
         new("material",
             "What fills a palette part, a building band or a whole shape: one block or one pattern.",

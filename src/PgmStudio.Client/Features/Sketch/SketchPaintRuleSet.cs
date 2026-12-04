@@ -10,7 +10,7 @@ namespace PgmStudio.Client.Features.Sketch;
 public static class SketchPaintRuleSet
 {
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Depth = "depth",
-        Slope = "slope", Height = "height", Noise = "noise", Near = "near", Modifier = "modifier", Width = "width",
+        Slope = "slope", Y = "y", Noise = "noise", Near = "near", Modifier = "modifier", Width = "width",
         Cell = "cell", Above = "above";
 
     /// <summary>The rules in the order a column meets them; none where the text does not read.</summary>

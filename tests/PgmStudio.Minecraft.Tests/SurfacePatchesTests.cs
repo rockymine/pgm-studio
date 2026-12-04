@@ -16,7 +16,7 @@ public sealed class SurfacePatchesTests
         RimEdges = RimEdges.Void,
     };
 
-    private static readonly PaintRule Sand = new(new SolidMaterial(Blocks.Sand), HeightFrom: 6);
+    private static readonly PaintRule Sand = new(new SolidMaterial(Blocks.Sand), YFrom: 6);
 
     /// <summary>A 20 by 20 field topping out at y 5 with <paramref name="raised"/> columns a course higher, painted
     /// with a rule laying sand on every top course at y 6 or over.</summary>

@@ -215,7 +215,7 @@ shape whether a layout was hand-drawn or compiled from a plan.
 | `roomStyles` | the two bound room shells — `wool` and `spawn` — each a shell stated with its own fields, never wrapped as a `dressing.styles` recipe's `{kind, shell}` (`library.md`) |
 | `dressing` | every placed prop |
 | `biome` · `biomeSource` | the biome every column carries, and the library row it was copied from |
-| `paint[]` | the paint rules: a material laid over a column's top courses where its slope, height, noise or nearness to a modifier say so, the first rule a column meets winning over its theme (`docs/world-export/terrain-painting.md`, TP28) |
+| `paint[]` | the paint rules: a material laid over a column's top courses where its slope, its y, noise or nearness to a modifier say so, the first rule a column meets winning over its theme (`docs/world-export/terrain-painting.md`, TP28) |
 | `modifiers[]` | the terraform stack: operations run over the built ground in list order, each inside its mask (*Terraform*, below) |
 
 Eight of those are the map's **finish** rather than its shape — `themes`, `themeSources`, `mapTheme`,

@@ -42,10 +42,10 @@
           <NumberField Value="@Pair(rule, Slope, 1)" placeholder="Any" Min="0" Max="89" ValueChanged="v => SetPair(Slope, 1, v)" OnCleared="() => SetPair(Slope, 1, null)" />
         </Field>
         <Field Label="From" Unit="world y" Half>
-          <NumberField Value="@Pair(rule, Height, 0)" placeholder="Any" ValueChanged="v => SetPair(Height, 0, v)" OnCleared="() => SetPair(Height, 0, null)" />
+          <NumberField Value="@Pair(rule, Y, 0)" placeholder="Any" ValueChanged="v => SetPair(Y, 0, v)" OnCleared="() => SetPair(Y, 0, null)" />
         </Field>
         <Field Label="To" Unit="world y" Half>
-          <NumberField Value="@Pair(rule, Height, 1)" placeholder="Any" ValueChanged="v => SetPair(Height, 1, v)" OnCleared="() => SetPair(Height, 1, null)" />
+          <NumberField Value="@Pair(rule, Y, 1)" placeholder="Any" ValueChanged="v => SetPair(Y, 1, v)" OnCleared="() => SetPair(Y, 1, null)" />
         </Field>
         <Field Label="Near" Half>
           <Select Options="NearOptions" Value="@(rule[Near]?[Modifier]?.GetValue<string>() ?? "")" Placeholder="Any"

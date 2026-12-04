@@ -70,7 +70,7 @@ public sealed class SketchLayout
     [JsonPropertyName("biomeSource")] public long? BiomeSource { get; set; }
 
     /// <summary>The board's paint rules, in the order they are read: a material laid over a column's top courses
-    /// where its slope, height, noise or nearness to a modifier say so, the first rule a column meets winning over
+    /// where its slope, its y, noise or nearness to a modifier say so, the first rule a column meets winning over
     /// its theme (<see cref="SketchPaintRuleJson"/>). Absent, every column paints its theme.</summary>
     [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? Paint { get; set; }
 

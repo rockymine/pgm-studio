@@ -35,8 +35,8 @@ public sealed class SketchPaintRuleJson
     public int?[]? Slope { get; set; }
 
     /// <summary>The top course's y, as <c>[from, to]</c>, both included. Either may be null.</summary>
-    [JsonPropertyName("height"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int?[]? Height { get; set; }
+    [JsonPropertyName("y"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int?[]? Y { get; set; }
 
     /// <summary>Patches by noise: it lays only where the noise reads above a share.</summary>
     [JsonPropertyName("noise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
