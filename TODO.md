@@ -44,20 +44,21 @@ fixes in `BACKLOG.md` wait behind it.
 
 ## Step 5. The sketch states the lofted ground
 **A sketch map is the one way in, and the lofted ground is sketch shapes.** A road and a crest are polylines with
-`anchor_heights`, a flat is a polygon stating `level`, and a loft and a mesh are two new shape types laid in the
-erected pass. The entries are in build order, each accepted once against the pgmvox board it names. Three hybrid
+`anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further frames, and the mesh
+is the one new shape type. The entries are in build order, each accepted once against the pgmvox board it names. Three hybrid
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
 - [ ] **WE224 — Erected shapes are laid in an order by type, and each type is a stage.**
-  `SketchRasterizer.Erect` lays the height words first, then lofts, then meshes; `GroundHistory` gains one
+  `SketchRasterizer.Erect` lays the height words first, then shapes with frames, then meshes; `GroundHistory` gains one
   stage per type laid, so `StagedWorld` stops after any of them. A loft or a mesh is computed on the drawn half
   and its columns copied through `Symmetry.ApplyCell`, group or no group. `docs/tools/sketch.md`.
 - [ ] **TS242 — A place is taken over as a shape.** `POST /api/map/{slug}/places/{id}/shape` writes an approved
-  place into the layout as the shape its kind names: a `road` or `crest` line as a polyline with
-  `anchor_heights` from its points' heights, a `flat` ring as a polygon stating `level`, an enclosure's ring as a
-  polygon with `enclose`. The shape keeps the place's id, so a later read says which place it came from; a
-  place that is not approved is refused. `docs/tools/sketch.md`.
+  place into the layout with its own geometry: a line as a polyline, a ring as a polygon, each point's height as
+  its `anchor_heights`, the place's kind choosing only the operation (`enclose` for an enclosure). The result is
+  an ordinary shape: its heights are edited point by point and it takes `frames` like any other (`WE200`). It
+  keeps the place's id, so a later read says which place it came from; a place that is not approved is refused.
+  `docs/tools/sketch.md`.
 - [~] **WE195 — A road is a polyline, and the stepwise run frame is not its home.** `boards/feat-roads.json`'s
   road is stated as a `polyline` with `anchor_heights` (a thickness over `floor`, so each knot's height less the
   floor) and its columns compared once with `Stepwise/Road`'s 958. Where the band differs (a width of 4 laying
@@ -66,13 +67,14 @@ goes with `WE211`.
   `shaped.py` lay beyond that (cliff, rings, wall, face cells) and `road.middle_plan`'s middle are each stated
   with the shape fields that exist, and a form none can state is named with its measurement. Accepted against
   `boards/map-ctw-r5.json` after its flats step. `docs/tools/sketch.md`.
-- [ ] **WE200 — A road's sides are lofted, and the loft is a shape type.** A polyline states that its sides are
-  lofted, and the build derives the frames from the road's edge as pgmvox's first pass does: stations 3 to 5
-  apart, a far click ending on a flat's rim, past the land's edge or at the band's distance, clicks never
-  crossing nor crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a
-  dramatic side, the last three blocks before a flat graded to its rim. `ShapeKinds.Loft` holds frames at stated
-  heights for a loft an author states alone; both are laid by `Loft.Blocks`. Accepted against
-  `feat-roads.json` steps 3 and 4. `docs/tools/sketch.md`.
+- [ ] **WE200 — A shape with further frames is lofted, and a road's sides are.** A polygon or a polyline with
+  `anchor_heights` is one frame. It gains `frames`, further point lists with a height per point, and a shape
+  stating any is laid as the surface through all of them by `Loft.Blocks`, in the erected pass; one stating
+  none is laid as it is today. A polyline also states that its sides are lofted, and the build derives those
+  frames from the road's edge as pgmvox's first pass does: stations 3 to 5 apart, clicks never crossing nor
+  crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a dramatic side, the
+  last three blocks before a flat graded to its rim. Accepted against `feat-roads.json` steps 3 and 4.
+  `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a shape type that fills what nothing laid.** `ShapeKinds.Mesh` over crest
   polylines and the ground laid so far: a point every 3 blocks, eased 0.6 toward a blur of σ 1.0, bowls of 1.4
   radii at σ 2.2, then tidied, calling `Delaunay.Triangulate`, `Triangulation.Raster` and `Gaussian.Blur`.
