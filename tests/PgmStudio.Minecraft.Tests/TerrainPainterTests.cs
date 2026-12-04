@@ -23,8 +23,8 @@ public sealed class TerrainPainterTests
     // check the routing against, since the built-in default does not tell buckets apart by colour.
     private static readonly TerrainTheme Themed = TerrainTheme.Default with
     {
-        Rim = new TopBand(new SolidMaterial(Blocks.QuartzBlock)),
-        Surface = new TopBand(new LayeredMaterial(new BandStack(
+        Rim = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock)),
+        Surface = new BucketSetting(new LayeredMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
         Wall = new SolidMaterial(Blocks.StainedClay, 8),
     };
@@ -37,9 +37,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(9), TerrainTheme.Default);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 8, TerrainBucket.Wall),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 8, TerrainBucket.Wall),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -50,9 +50,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(Interior(9), TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Depth = 3 } });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 6, TerrainBucket.Fill),
-            new TerrainBand(6, 9, TerrainBucket.Surface),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 6, TerrainBucket.Fill),
+            new BucketSpan(6, 9, TerrainBucket.Surface),
         });
     }
 
@@ -62,9 +62,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(9), TerrainTheme.Default with { Rim = TerrainTheme.Default.Rim with { Depth = 3 } });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 6, TerrainBucket.Wall),
-            new TerrainBand(6, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 6, TerrainBucket.Wall),
+            new BucketSpan(6, 9, TerrainBucket.Rim),
         });
     }
 
@@ -75,9 +75,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(TerrainStep(9, 8), TerrainTheme.Default);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 8, TerrainBucket.Fill),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 8, TerrainBucket.Fill),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -88,10 +88,10 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(TerrainStep(9, 5), TerrainTheme.Default);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 5, TerrainBucket.Fill),
-            new TerrainBand(5, 8, TerrainBucket.Wall),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 5, TerrainBucket.Fill),
+            new BucketSpan(5, 8, TerrainBucket.Wall),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -102,9 +102,9 @@ public sealed class TerrainPainterTests
         // no void drop, so with terrain faces off there is no wall — rim on top, everything below is fill.
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 8, TerrainBucket.Fill),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 8, TerrainBucket.Fill),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -114,9 +114,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(9), TerrainTheme.Default with { Bedrock = BedrockSpec.Absolute(3) });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 3, TerrainBucket.Bedrock),
-            new TerrainBand(3, 8, TerrainBucket.Wall),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 3, TerrainBucket.Bedrock),
+            new BucketSpan(3, 8, TerrainBucket.Wall),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -127,9 +127,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(12), TerrainTheme.Default with { Bedrock = BedrockSpec.TerrainRelative(4) });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 8, TerrainBucket.Bedrock),
-            new TerrainBand(8, 11, TerrainBucket.Wall),
-            new TerrainBand(11, 12, TerrainBucket.Rim),
+            new BucketSpan(0, 8, TerrainBucket.Bedrock),
+            new BucketSpan(8, 11, TerrainBucket.Wall),
+            new BucketSpan(11, 12, TerrainBucket.Rim),
         });
     }
 
@@ -137,7 +137,7 @@ public sealed class TerrainPainterTests
     public async Task Bedrock_as_tall_as_the_column_stops_rim_and_wall()
     {
         var bands = TerrainPainter.Resolve(VoidEdge(4), TerrainTheme.Default with { Bedrock = BedrockSpec.Absolute(4) });
-        await Assert.That(bands).IsEquivalentTo(new[] { new TerrainBand(0, 4, TerrainBucket.Bedrock) });
+        await Assert.That(bands).IsEquivalentTo(new[] { new BucketSpan(0, 4, TerrainBucket.Bedrock) });
     }
 
     [Test]
@@ -253,9 +253,9 @@ public sealed class TerrainPainterTests
         });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 6, TerrainBucket.Wall),
-            new TerrainBand(6, 9, TerrainBucket.Surface),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 6, TerrainBucket.Wall),
+            new BucketSpan(6, 9, TerrainBucket.Surface),
         });
     }
 
@@ -271,8 +271,8 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(9), theme);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 9, TerrainBucket.Wall),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 9, TerrainBucket.Wall),
         });
     }
 
@@ -282,9 +282,9 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(VoidEdge(9), TerrainTheme.Default with { WallEnabled = false });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 8, TerrainBucket.Fill),
-            new TerrainBand(8, 9, TerrainBucket.Rim),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 8, TerrainBucket.Fill),
+            new BucketSpan(8, 9, TerrainBucket.Rim),
         });
     }
 
@@ -294,8 +294,8 @@ public sealed class TerrainPainterTests
         var bands = TerrainPainter.Resolve(Interior(9), TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Enabled = false } });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
-            new TerrainBand(0, 1, TerrainBucket.Bedrock),
-            new TerrainBand(1, 9, TerrainBucket.Fill),
+            new BucketSpan(0, 1, TerrainBucket.Bedrock),
+            new BucketSpan(1, 9, TerrainBucket.Fill),
         });
     }
 
@@ -600,7 +600,7 @@ public sealed class TerrainPainterTests
     public async Task An_inward_stack_round_trips_through_the_theme_json()
     {
         // The axis and the beyond are what the schema gained, so both have to survive being stored.
-        var theme = TerrainTheme.Default with { Surface = new TopBand(RingStack(), 1, Enabled: true) };
+        var theme = TerrainTheme.Default with { Surface = new BucketSetting(RingStack(), 1, Enabled: true) };
         var json = TerrainThemeJson.Serialize(theme);
 
         await Assert.That(json).Contains("\"axis\":\"inward\"");
@@ -644,15 +644,15 @@ public sealed class TerrainPainterTests
         var ground = TerrainTheme.Default with
         {
             RimEdges = RimEdges.Boundary,
-            Rim = new TopBand(new SolidMaterial(Blocks.QuartzBlock)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Grass)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass)),
             Wall = new SolidMaterial(Blocks.HardenedClay),
             Fill = new SolidMaterial(Blocks.Dirt),
         };
         var rock = TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.Cobblestone)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Cobblestone)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.Cobblestone)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Cobblestone)),
             Wall = new SolidMaterial(Blocks.Cobblestone),
             Fill = new SolidMaterial(Blocks.Cobblestone),
         };
@@ -684,7 +684,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var meadow = TerrainTheme.Default with
         {
-            Surface = new TopBand(new SolidMaterial(Blocks.Grass)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass)),
             Fill = new SolidMaterial(Blocks.Dirt),
         };
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
@@ -712,7 +712,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var desert = TerrainTheme.Default with
         {
-            Surface = new TopBand(new SolidMaterial(Blocks.Sandstone)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Sandstone)),
             Fill = new SolidMaterial(Blocks.Sandstone),
         };
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
@@ -742,7 +742,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var meadow = TerrainTheme.Default with
         {
-            Surface = new TopBand(new LayeredMaterial(new BandStack(
+            Surface = new BucketSetting(new LayeredMaterial(new BandStack(
                 [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
             Wall = new SolidMaterial(Blocks.Stone),
             Fill = new SolidMaterial(Blocks.Stone),
@@ -780,15 +780,15 @@ public sealed class TerrainPainterTests
 
         var diorite = TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.Stone, 4)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Stone, 4)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.Stone, 4)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Stone, 4)),
             Wall = new SolidMaterial(Blocks.Stone, 3),
             Fill = new SolidMaterial(Blocks.Stone, 3),
         };
         var wool = TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.Wool, 14)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Wool, 14)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
@@ -826,15 +826,15 @@ public sealed class TerrainPainterTests
 
         var below = TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.Wool, 4)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Wool, 4)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 4)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 4)),
             Wall = new SolidMaterial(Blocks.Wool, 4),
             Fill = new SolidMaterial(Blocks.Wool, 4),
         };
         var above = TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.Wool, 14)),
-            Surface = new TopBand(new SolidMaterial(Blocks.Wool, 14)),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
@@ -859,12 +859,12 @@ public sealed class TerrainPainterTests
     {
         var ground = TerrainPainter.Resolve(Interior(9) with { Base = 0 }, TerrainTheme.Default);
         await Assert.That(ground[0].Bucket).IsEqualTo(TerrainBucket.Bedrock);
-        await Assert.That(ground[0].LoY).IsEqualTo(0);
+        await Assert.That(ground[0].YFloor).IsEqualTo(0);
 
         var prop = TerrainPainter.Resolve(Interior(30) with { Base = 24 }, TerrainTheme.Default);
         await Assert.That(prop.Any(band => band.Bucket == TerrainBucket.Bedrock)).IsFalse();
-        await Assert.That(prop.Min(band => band.LoY)).IsEqualTo(24);
-        await Assert.That(prop.Max(band => band.HiY)).IsEqualTo(30);
+        await Assert.That(prop.Min(band => band.YFloor)).IsEqualTo(24);
+        await Assert.That(prop.Max(band => band.YTop)).IsEqualTo(30);
     }
 
     /// <summary>
@@ -1009,7 +1009,7 @@ public sealed class TerrainPainterTests
     {
         var theme = TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Depth = 1, Soil = SoilDepth.Thinning } };
         int Courses(int slope) => TerrainPainter.Resolve(Interior(40, slope), theme)
-            .Where(band => band.Bucket == TerrainBucket.Surface).Sum(band => band.HiY - band.LoY);
+            .Where(band => band.Bucket == TerrainBucket.Surface).Sum(band => band.YTop - band.YFloor);
 
         await Assert.That(Courses(0)).IsEqualTo(3);
         await Assert.That(Courses(24)).IsEqualTo(3);
@@ -1162,7 +1162,7 @@ public sealed class TerrainPainterTests
                            new Band(new SolidMaterial(Blocks.Dirt, 1), 25),
                            new Band(new SolidMaterial(Blocks.Cobblestone), 45)]),
             BandAxis.Slope);
-        var theme = TerrainTheme.Default with { Surface = new TopBand(mask), Rim = new TopBand(mask) };
+        var theme = TerrainTheme.Default with { Surface = new BucketSetting(mask), Rim = new BucketSetting(mask) };
 
         TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, theme);
 

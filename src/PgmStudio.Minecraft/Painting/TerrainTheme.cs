@@ -475,8 +475,8 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
 /// shape — both finish the top of a column with a configurable depth (the rim on an edge, the surface on an
 /// interior), and the wall then fills the exposed riser below. Depth is a per-bucket knob living with its
 /// bucket, not a loose theme scalar, so a theme sets each independently (a 3-block rim, a grass-over-two-dirt
-/// surface). Distinct from <see cref="TerrainBand"/>, which is a <em>resolved</em> Y-run in the output — this
-/// is the <em>theme</em> spec a band resolves from. The band resolver always clamps depth to the stone the
+/// surface). Distinct from <see cref="BucketSpan"/>, which is a <em>resolved</em> Y-run in the output — this
+/// is the <em>theme</em> spec a span resolves from. The resolver always clamps depth to the stone the
 /// bedrock floor leaves, so it never recolours bedrock.</summary>
 /// <param name="Material">What the bucket's courses resolve through — a block, a stack read down from the top,
 /// or a pattern picked per cell.</param>
@@ -487,10 +487,10 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
 /// <param name="Soil">How deep the courses lie by how steep the ground is, read in order: a column takes the
 /// depth of the first entry its slope is under, and steeper than every entry it claims none, so the rock under it
 /// shows. Absent, every column takes <paramref name="Depth"/>. The surface reads it; a rim keeps its depth.</param>
-public sealed record TopBand(TerrainMaterial Material, int Depth = 1, bool Enabled = true,
+public sealed record BucketSetting(TerrainMaterial Material, int Depth = 1, bool Enabled = true,
                              IReadOnlyList<SoilDepth>? Soil = null)
 {
-    /// <summary>How many top courses the band claims on ground <paramref name="slope"/> degrees steep.</summary>
+    /// <summary>How many top courses the bucket claims on ground <paramref name="slope"/> degrees steep.</summary>
     public int DepthAt(int slope)
     {
         if (Soil is not { Count: > 0 } soil) return Math.Max(1, Depth);
@@ -499,14 +499,14 @@ public sealed record TopBand(TerrainMaterial Material, int Depth = 1, bool Enabl
         return 0;
     }
 
-    public bool Equals(TopBand? other) =>
+    public bool Equals(BucketSetting? other) =>
         other is not null && Material.Equals(other.Material) && Depth == other.Depth && Enabled == other.Enabled
         && (Soil ?? []).SequenceEqual(other.Soil ?? []);
 
     public override int GetHashCode() => HashCode.Combine(Material, Depth, Enabled, Soil?.Count ?? 0);
 }
 
-/// <summary>One step of a <see cref="TopBand.Soil"/>: on ground under <paramref name="Below"/> degrees the band
+/// <summary>One step of a <see cref="BucketSetting.Soil"/>: on ground under <paramref name="Below"/> degrees the band
 /// claims <paramref name="Depth"/> courses.</summary>
 /// <param name="Below">The slope, in degrees, this depth holds under.</param>
 /// <param name="Depth">How many courses the band claims on such ground.</param>
@@ -541,7 +541,7 @@ public sealed record BedrockSpec(bool Relative, int Value)
 
 /// <summary>
 /// A terrain-paint theme (docs/world-export/terrain-painting.md §5): the geometry knobs plus a material — and,
-/// for the top-claiming buckets, a depth and toggle (<see cref="TopBand"/>) — per bucket. Every field has a base
+/// for the top-claiming buckets, a depth and toggle (<see cref="BucketSetting"/>) — per bucket. Every field has a base
 /// default, so <see cref="Default"/> is complete and any single knob can be overridden alone.
 /// <para><b>The material defaults are stone in every bucket</b>, which is what unpainted ground already is: the
 /// built-in states no finish, so ground nothing has themed reads as ground nothing has themed. The geometry
@@ -561,12 +561,12 @@ public sealed record TerrainTheme
     public bool WallOnTerrainFaces { get; init; } = true;
 
     // ── buckets ──
-    // The two top-claiming buckets carry their own depth (TP7/TP11) and toggle (TP12) via TopBand; the wall's
+    // The two top-claiming buckets carry their own depth (TP7/TP11) and toggle (TP12) via BucketSetting; the wall's
     // depth is the derived riser, so it stays a bare material + toggle; fill is required and always on.
     /// <summary>The edge cap (TP7): stone, one block deep.</summary>
-    public TopBand Rim { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
+    public BucketSetting Rim { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
     /// <summary>The interior stack (TP11): stone, one block deep.</summary>
-    public TopBand Surface { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
+    public BucketSetting Surface { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
     /// <summary>The exposed riser (TP9/TP12): stone.</summary>
     public TerrainMaterial Wall { get; init; } = new SolidMaterial(Blocks.Stone);
     /// <summary>Whether the wall paints at all (TP12); off, its riser blocks fall to fill.</summary>
@@ -618,8 +618,8 @@ public sealed record TerrainTheme
         Bedrock = ground.Bedrock,
         Fill = material,
         Wall = material, WallEnabled = false,
-        Rim = new TopBand(material, Depth: 1, Enabled: false),
-        Surface = new TopBand(material, Depth: 1, Enabled: false),
+        Rim = new BucketSetting(material, Depth: 1, Enabled: false),
+        Surface = new BucketSetting(material, Depth: 1, Enabled: false),
     };
 
     /// <summary>A theme laid <b>over</b> ground rather than being it (TP23): <paramref name="paint"/>'s surface

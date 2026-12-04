@@ -496,7 +496,7 @@ public sealed record HouseStyle
     ///
     /// <para>Empty is not a missing answer, it is the ordinary one — a house is one storey until it is told
     /// otherwise, and every style saved before storeys existed reads as exactly the building it always was.
-    /// <see cref="Levels"/> is what the stamper walks, so nothing downstream has to know which of the two it
+    /// <see cref="ResolvedStoreys"/> is what the stamper walks, so nothing downstream has to know which of the two it
     /// was given.</para></summary>
     public IReadOnlyList<Storey> Storeys { get; init; } = [];
 
@@ -508,7 +508,7 @@ public sealed record HouseStyle
     /// <para><b>Every fallback a storey has is here</b>, the deck's included. A fallback resolved in the
     /// stamper instead is one a reader of this list would conclude does not exist.</para></summary>
     [JsonIgnore]
-    public IReadOnlyList<Storey> Levels => Storeys.Count > 0
+    public IReadOnlyList<Storey> ResolvedStoreys => Storeys.Count > 0
         ? [.. Storeys.Select(storey => storey with
         {
             Wall = storey.Wall ?? Wall,
@@ -532,7 +532,7 @@ public sealed record HouseStyle
     {
         get
         {
-            var levels = Levels;
+            var levels = ResolvedStoreys;
             var total = 0;
             for (var at = 0; at < levels.Count; at++) total += levels[at].Courses(at == levels.Count - 1);
             return Math.Max(1, total);
@@ -553,8 +553,8 @@ public sealed record HouseStyle
     {
         get
         {
-            var levels = Levels;
-            var bases = LevelBases;
+            var levels = ResolvedStoreys;
+            var bases = StoreyFloors;
             for (var level = levels.Count - 1; level >= 0; level--)
             {
                 var storey = levels[level];
@@ -571,11 +571,11 @@ public sealed record HouseStyle
     /// <summary>The course each storey's own floor sits at, as a layer above the building's floor — 0 for the
     /// ground storey, and the slab course for every storey over it.</summary>
     [JsonIgnore]
-    public IReadOnlyList<int> LevelBases
+    public IReadOnlyList<int> StoreyFloors
     {
         get
         {
-            var levels = Levels;
+            var levels = ResolvedStoreys;
             var bases = new List<int>(levels.Count) { 0 };
             for (var at = 0; at < levels.Count - 1; at++) bases.Add(bases[at] + levels[at].Courses(false));
             return bases;
@@ -608,11 +608,11 @@ public sealed record HouseStyle
     public Doorway Doorway { get; init; } = new();
 
     /// <summary>The highest course a flat lid reaches, as a layer above the floor. A gable climbs with the
-    /// footprint it spans, so ask <see cref="HouseHeights.TopLayerOver"/> for one of those — which is what
+    /// footprint it spans, so ask <see cref="HouseHeights.TopCourseOver"/> for one of those — which is what
     /// this asks, over a footprint with no run to climb, so the two can never answer differently about the
     /// same style. Derived, so a snapshot does not carry it.</summary>
     [JsonIgnore]
-    public int TopLayer => this.TopLayerOver(0, 0);
+    public int TopCourse => this.TopCourseOver(0, 0);
 
     /// <summary>Two styles are the same style when every piece of them matches, the storey stack included
     /// <b>course for course</b>. Spelled out for the same reason <see cref="RoomPart.Equals(RoomPart)"/> is:
@@ -652,7 +652,7 @@ public sealed record HouseStyle
 
     /// <summary>The tallest shell the shipped styles build — what a caller clamps a floor against so a stamp
     /// cannot run past the world ceiling.</summary>
-    public static int MaxTopLayer { get; } = Math.Max(Wool.TopLayer, Spawn.TopLayer);
+    public static int MaxTopCourse { get; } = Math.Max(Wool.TopCourse, Spawn.TopCourse);
 
     private static HouseStyle Shell(RoomPart wall) => new()
     {
@@ -707,7 +707,7 @@ public static class HouseHeights
     /// as though the front were always one edge under-reserves by the difference between the two spans, and a
     /// roof reserved short is clipped at the world ceiling rather than lowered. Null is the edge a house with no
     /// doors picks for itself, so the default answer is a real one rather than a guess.</summary>
-    public static int TopLayerOver(this HouseStyle style, int width, int depth, RoomEdge? front = null)
+    public static int TopCourseOver(this HouseStyle style, int width, int depth, RoomEdge? front = null)
     {
         // The roof stands on what the walls reserve, air courses and all — the stamper seats it at
         // WallCourses whatever those courses resolve to — so the reservation is what the field is built over
@@ -757,7 +757,7 @@ public static class HouseHeights
     {
         if (!style.Roof.Body.IsAir() || !style.Roof.Verge.IsAir()) return true;
         if (style.Roof.Form == RoofForm.Flat) return false;
-        var topWall = style.Levels[^1].Wall ?? style.Wall;
+        var topWall = style.ResolvedStoreys[^1].Wall ?? style.Wall;
         return !(style.Roof.Gable ?? topWall.At(topWall.Extent - 1).Material).IsAir();
     }
 }

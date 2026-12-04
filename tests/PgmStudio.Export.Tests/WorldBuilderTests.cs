@@ -610,7 +610,7 @@ public sealed class WorldBuilderTests
             Themes = new Dictionary<string, JsonElement>
             {
                 ["map"] = JsonSerializer.Deserialize<JsonElement>(
-                    TerrainThemeJson.Serialize(TerrainTheme.Default with { Surface = new TopBand(new SolidMaterial(98), 1) })),
+                    TerrainThemeJson.Serialize(TerrainTheme.Default with { Surface = new BucketSetting(new SolidMaterial(98), 1) })),
             },
             MapTheme = "map",
         }.ToJson();

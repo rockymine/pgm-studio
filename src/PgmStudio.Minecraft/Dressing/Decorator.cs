@@ -434,7 +434,7 @@ public static class Decorator
     /// planted over and a road is not.</para>
     /// <para><paramref name="laid"/> answers, per image, the cells the centreline runs through from end to end
     /// and every course paved with the block it took, in order along the stroke.</para></summary>
-    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.Storey claims,
+    private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.LayerClaims claims,
         out List<(IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)> laid)
     {
         laid = [];
@@ -505,7 +505,7 @@ public static class Decorator
     /// is doing, which is the only way a basin dug out in the sketch holds a fluid: there is no surface up at the
     /// line for a derived one to find. The footprint bounds it either way.</para></summary>
     private static Placed PlaceFluid(VoxelWorld world, DressingContext context, FluidProp fluid,
-                                     GroundClaims.Storey claims, List<Finding> declined)
+                                     GroundClaims.LayerClaims claims, List<Finding> declined)
     {
         if (fluid.Shape == FluidShape.Basin) return PlaceBasin(world, context, fluid, claims, declined);
         var ground = context.GroundFor(fluid);
@@ -644,7 +644,7 @@ public static class Decorator
     /// (<see cref="FluidBed.BasinShoreCells"/>), so both follow the hollow's own contour. Low ground the ring
     /// stops short of leaves the fluid standing against air, which <c>DR-DRY</c> names.</para></summary>
     private static Placed PlaceBasin(VoxelWorld world, DressingContext context, FluidProp fluid,
-                                     GroundClaims.Storey claims, List<Finding> declined)
+                                     GroundClaims.LayerClaims claims, List<Finding> declined)
     {
         if (fluid.Points.Count < 3 || fluid.Level is not { } level) return Placed.None;
         var line = (int)Math.Floor(level);
@@ -665,7 +665,7 @@ public static class Decorator
     /// <para>The cells are flooded one bed at a time. A body whose modifier states a bed lies on it, with its beach
     /// measured from its own water; every other body lies on a fluid prop's default bank.</para></summary>
     private static Placed PlaceStackWater(VoxelWorld world, DressingContext context, StackedWater water,
-                                          GroundClaims.Storey claims, List<Finding> declined)
+                                          GroundClaims.LayerClaims claims, List<Finding> declined)
     {
         var covered = new List<(int X, int Z)>();
         var beds = water.Beds;
@@ -711,7 +711,7 @@ public static class Decorator
     /// every image of <paramref name="symmetry"/>, whose ground stands lower than <paramref name="lineAt"/>'s
     /// answer there takes the fluid from its surface up to that line; the floor it covers is laid with the fluid's
     /// bank, and a beach follows the fluid's own contour.</summary>
-    private static Placed Flood(VoxelWorld world, DressingContext context, FluidProp fluid, GroundClaims.Storey claims,
+    private static Placed Flood(VoxelWorld world, DressingContext context, FluidProp fluid, GroundClaims.LayerClaims claims,
                                 List<Finding> declined, IReadOnlyList<(int X, int Z)> ring,
                                 Func<int, int, int> lineAt, DressingSymmetry symmetry)
     {
@@ -922,7 +922,7 @@ public static class Decorator
     /// where the paint beneath accepts it — a plant occupies its own cell and nothing around it, so it needs no
     /// local frame and no turning. Open still water inside the area grows lily pads and nothing else, a fluid's
     /// own water included: a fluid holds its cells against everything but what floats on it.</summary>
-    private static Placed PlaceFlora(VoxelWorld world, DressingContext context, FloraProp area, GroundClaims.Storey claims)
+    private static Placed PlaceFlora(VoxelWorld world, DressingContext context, FloraProp area, GroundClaims.LayerClaims claims)
     {
         var ground = context.GroundFor(area);
         if (area.Points.Count < 3) return Placed.None;
@@ -1198,7 +1198,7 @@ public static class Decorator
     /// should be.</para>
     /// </summary>
     private static List<PlacementClaim> PlaceHouse(
-        VoxelWorld world, DressingContext context, HouseProp house, GroundClaims.Storey claims,
+        VoxelWorld world, DressingContext context, HouseProp house, GroundClaims.LayerClaims claims,
         List<Finding> declined, WayThrough? ways,
         IReadOnlyList<(string Id, IReadOnlyList<(int X, int Z)> Cells)> roads,
         IReadOnlyDictionary<Footing, Footing> groups, List<PropStamp> stamps)
@@ -1508,7 +1508,7 @@ public static class Decorator
     /// every column of it. The <em>stamped</em> extent and not the ground it holds
     /// (<see cref="HeldCells"/>): the ring is what makes the clearance, and testing it too would spend the
     /// ring twice and hold two buildings two blocks apart.</summary>
-    private static (int X, int Z)? FirstOverlap(IEnumerable<(int X, int Z)> cells, GroundClaims.Storey claims)
+    private static (int X, int Z)? FirstOverlap(IEnumerable<(int X, int Z)> cells, GroundClaims.LayerClaims claims)
     {
         foreach (var (x, z) in cells)
             if (claims.HoldsOtherThan(x, z, ClaimKind.Paving)) return (x, z);
@@ -1604,7 +1604,7 @@ public static class Decorator
     }
 
     private static Placed PlaceBoulder(
-        VoxelWorld world, DressingContext context, BoulderProp boulder, GroundClaims.Storey claims,
+        VoxelWorld world, DressingContext context, BoulderProp boulder, GroundClaims.LayerClaims claims,
         List<Finding> declined)
     {
         // DR-STEEP — read at the placement rather than at every image of its orbit: the orbit is the same
@@ -1692,7 +1692,7 @@ public static class Decorator
     /// it — the way a chest is put on a made thing — and is declined whole where any image's cell is taken
     /// or has nothing under it.</summary>
     private static Placed PlaceChest(
-        VoxelWorld world, DressingContext context, ChestProp chest, GroundClaims.Storey claims, List<Finding> declined)
+        VoxelWorld world, DressingContext context, ChestProp chest, GroundClaims.LayerClaims claims, List<Finding> declined)
     {
         List<PropCell> block = [new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(chest.Facing), Buried: false)];
 
@@ -1831,7 +1831,7 @@ public static class Decorator
 
     // ── trees (DR-TR) ───────────────────────────────────────────────────────────
     private static Placed PlaceTree(
-        VoxelWorld world, DressingContext context, TreeProp tree, GroundClaims.Storey claims, TreeClaims trees,
+        VoxelWorld world, DressingContext context, TreeProp tree, GroundClaims.LayerClaims claims, TreeClaims trees,
         List<Finding> declined)
     {
         var ground = context.GroundFor(tree);
@@ -1966,7 +1966,7 @@ public static class Decorator
     /// <paramref name="whole"/> answers every block each image's stamp sets, landed or not, and is held to it by the
     /// World check of <see cref="DressingRules.PropCut"/> rather than by the clip's allowance here.</summary>
     private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, (int X, int Z) site,
-        List<PropCell> prop, GroundClaims.Storey claims, int routeStandoff, string id, string kind, List<Finding> declined,
+        List<PropCell> prop, GroundClaims.LayerClaims claims, int routeStandoff, string id, string kind, List<Finding> declined,
         bool wades = false, bool edgeOnRoutes = false, TreeClaims? apart = null, bool whole = false)
     {
         if (prop.Count == 0) return Placed.None;
@@ -2176,7 +2176,7 @@ public static class Decorator
     /// too — so the crown is free to reach wherever it would over open ground.</para></summary>
     private static bool Seats(
         VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> tops, (int X, int Z) anchor, List<PropCell> prop,
-        GroundClaims.Storey claims, int routeStandoff, string id, string kind, bool wades, bool edgeOnRoutes,
+        GroundClaims.LayerClaims claims, int routeStandoff, string id, string kind, bool wades, bool edgeOnRoutes,
         bool apartByBlock, List<Finding> remarks, out int baseY, out Finding? decline)
     {
         baseY = int.MaxValue;
@@ -2267,7 +2267,7 @@ public static class Decorator
     /// resting cell stands relative to that cell. Null where no move of the standoff's own length clears it,
     /// which is a prop inside a bend of the road.</summary>
     private static DocumentEdit? MovedOffRoad(string id, (int X, int Z) anchor, (int X, int Z) rests,
-                                             (int X, int Z) road, int standoff, GroundClaims.Storey claims)
+                                             (int X, int Z) road, int standoff, GroundClaims.LayerClaims claims)
     {
         var awayX = Math.Sign(rests.X - road.X);
         var awayZ = Math.Sign(rests.Z - road.Z);

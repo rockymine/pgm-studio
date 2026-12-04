@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>One vertical run of a column assigned to a bucket, min-inclusive / max-exclusive in Y.</summary>
-public readonly record struct TerrainBand(int LoY, int HiY, TerrainBucket Bucket);
+public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Bucket);
 
 /// <summary>What paints one cell: the theme its scope resolves to, and <see cref="BucketContext.Turn"/> — how
 /// the orbit image of that scope the cell lies on turns a direction, null on the authored image. The turn is
@@ -100,8 +100,8 @@ public static class TerrainPainter
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
         foreach (var (cell, decided) in Decide(profile, paintAt, team, foldAt))
         {
-            if (noted is not null && Resolve(decided.Column, decided.Paint.Theme) is { Count: > 0 } bands)
-                noted(cell.X, cell.Z, new ProvenancePaint(decided.Paint.Name, bands[^1].Bucket, decided.Rule?.Id));
+            if (noted is not null && Resolve(decided.Column, decided.Paint.Theme) is { Count: > 0 } spans)
+                noted(cell.X, cell.Z, new ProvenancePaint(decided.Paint.Name, spans[^1].Bucket, decided.Rule?.Id));
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
                          team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
                          decided.Top))
@@ -165,20 +165,20 @@ public static class TerrainPainter
         (int X, int Z)? sample = null, SmoothedGround? ground = null, Func<int, int, (int X, int Z)>? turn = null,
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
-        var bands = Resolve(column, theme);
+        var spans = Resolve(column, theme);
         var ruled = rule is null ? int.MaxValue : column.SurfaceTop - Math.Max(1, rule.Depth);
-        for (var i = bands.Count - 1; i >= 0; i--)   // top band first — the preview wants only its top cell
+        for (var i = spans.Count - 1; i >= 0; i--)   // top band first — the preview wants only its top cell
         {
-            var band = bands[i];
-            var material = band.Bucket == TerrainBucket.Bedrock ? Bedrock
-                : rule is null && top is not null && i == bands.Count - 1 ? top
-                : theme.MaterialFor(band.Bucket);
-            for (var y = band.HiY - 1; y >= band.LoY; y--)
+            var span = spans[i];
+            var material = span.Bucket == TerrainBucket.Bedrock ? Bedrock
+                : rule is null && top is not null && i == spans.Count - 1 ? top
+                : theme.MaterialFor(span.Bucket);
+            for (var y = span.YTop - 1; y >= span.YFloor; y--)
             {
-                var laid = rule is not null && y >= ruled && band.Bucket != TerrainBucket.Bedrock ? top ?? rule.Material : material;
+                var laid = rule is not null && y >= ruled && span.Bucket != TerrainBucket.Bedrock ? top ?? rule.Material : material;
                 var (id, data) = laid.Resolve(
-                    new BucketContext(x, y, z, band.Bucket, band.HiY - 1 - y, teamDamage, column.PerimeterArc,
-                        y - band.LoY, column.PerimeterTurn, column.PerimeterRun, column.Inset, column.Slope)
+                    new BucketContext(x, y, z, span.Bucket, span.YTop - 1 - y, teamDamage, column.PerimeterArc,
+                        y - span.YFloor, column.PerimeterTurn, column.PerimeterRun, column.Inset, column.Slope)
                     { Sample = sample ?? (x, z), Ground = ground, Turn = turn });
                 yield return (y, id, data);
             }
@@ -193,14 +193,14 @@ public static class TerrainPainter
         PaintRule? rule = null)
     {
         if (column.Covered) return null;
-        var bands = Resolve(column, theme);
-        if (bands.Count == 0 || bands[^1] is not { Bucket: not TerrainBucket.Bedrock } band) return null;
-        var y = band.HiY - 1;
-        var context = new BucketContext(x, y, z, band.Bucket, 0, teamDamage, column.PerimeterArc, y - band.LoY,
+        var spans = Resolve(column, theme);
+        if (spans.Count == 0 || spans[^1] is not { Bucket: not TerrainBucket.Bedrock } span) return null;
+        var y = span.YTop - 1;
+        var context = new BucketContext(x, y, z, span.Bucket, 0, teamDamage, column.PerimeterArc, y - span.YFloor,
                 column.PerimeterTurn, column.PerimeterRun, column.Inset, column.Slope)
             { Sample = sample ?? (x, z), Ground = ground, Turn = turn };
-        return new SurfaceChoice(band.Bucket, rule,
-            Materials.Decided(rule?.Material ?? theme.MaterialFor(band.Bucket), in context));
+        return new SurfaceChoice(span.Bucket, rule,
+            Materials.Decided(rule?.Material ?? theme.MaterialFor(span.Bucket), in context));
     }
 
     /// <summary>The block a column shows from directly above — <see cref="ColumnBlocks"/>'s first entry, which
@@ -220,17 +220,17 @@ public static class TerrainPainter
     /// theme's depth knobs and toggles. Resolution order is bottom-up bedrock, then top-down rim-or-surface,
     /// then the wall filling the exposed riser below the top course, then fill takes the middle — each band
     /// claiming only what the band above it left.</summary>
-    public static IReadOnlyList<TerrainBand> Resolve(ColumnProfile column, TerrainTheme theme)
+    public static IReadOnlyList<BucketSpan> Resolve(ColumnProfile column, TerrainTheme theme)
     {
         var top = column.SurfaceTop;
-        var bands = new List<TerrainBand>();
+        var spans = new List<BucketSpan>();
 
         // Bedrock claims the bottom (TP8), and only ground has a bottom to claim: a column that starts at a
         // made thing's own floor is the thing and nothing beneath it, so its bands run over its span alone.
         // Nothing left above ⇒ the whole column is bedrock, no rim/wall.
         var paintFloor = column.Base > 0 ? column.Base : theme.Bedrock.PaintFloor(top);
-        if (column.Base == 0) bands.Add(new TerrainBand(0, paintFloor, TerrainBucket.Bedrock));
-        if (paintFloor >= top) return bands;
+        if (column.Base == 0) spans.Add(new BucketSpan(0, paintFloor, TerrainBucket.Bedrock));
+        if (paintFloor >= top) return spans;
 
         // The top course: the rim on an edge (else it falls to the surface, TP12), the surface on an interior.
         // Which edges count is the theme's (TP3) — the void alone, every drop, or every plateau boundary.
@@ -259,10 +259,10 @@ public static class TerrainPainter
             drop = MinNonNeg(column.VoidDrop, theme.WallOnTerrainFaces ? column.TerrainDrop : -1);
         var wallLo = drop >= 0 ? Math.Clamp(drop, paintFloor, treatLo) : treatLo;
 
-        if (paintFloor < wallLo) bands.Add(new TerrainBand(paintFloor, wallLo, TerrainBucket.Fill));
-        if (wallLo < treatLo) bands.Add(new TerrainBand(wallLo, treatLo, TerrainBucket.Wall));
-        if (treatLo < top) bands.Add(new TerrainBand(treatLo, top, topBucket));
-        return bands;
+        if (paintFloor < wallLo) spans.Add(new BucketSpan(paintFloor, wallLo, TerrainBucket.Fill));
+        if (wallLo < treatLo) spans.Add(new BucketSpan(wallLo, treatLo, TerrainBucket.Wall));
+        if (treatLo < top) spans.Add(new BucketSpan(treatLo, top, topBucket));
+        return spans;
     }
 
     private static int MinNonNeg(int a, int b)

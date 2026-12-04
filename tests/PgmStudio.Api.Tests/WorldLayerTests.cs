@@ -9,7 +9,7 @@ namespace PgmStudio.Api.Tests;
 /// draw the highest thing in it, so on a stacked board they drew the topmost storey and nothing else — and
 /// `ymax`, the only cut they had, separates two storeys only where the upper one happens to be flat.
 /// </summary>
-public sealed class WorldStoreyTests
+public sealed class WorldLayerTests
 {
     /// <summary>A yard at y0–4 with a hut standing on it at y5–8, a deck at y20–24, and a mast on the deck at
     /// y25. One column, so what each storey keeps is exactly what the window says.</summary>
@@ -45,7 +45,7 @@ public sealed class WorldStoreyTests
     [Test]
     public async Task A_storey_keeps_its_ground_and_what_stands_on_it_up_to_the_next_layer()
     {
-        var yard = WorldStorey.Of(Board(), Spans(), "yard", new WorldProvenance())!.World;
+        var yard = WorldLayer.Of(Board(), Spans(), "yard", new WorldProvenance())!.World;
         await Assert.That(Solid(yard)).IsEquivalentTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 });
     }
 
@@ -53,7 +53,7 @@ public sealed class WorldStoreyTests
     [Test]
     public async Task The_topmost_storey_runs_to_the_ceiling()
     {
-        var deck = WorldStorey.Of(Board(), Spans(), "deck", new WorldProvenance())!.World;
+        var deck = WorldLayer.Of(Board(), Spans(), "deck", new WorldProvenance())!.World;
         await Assert.That(Solid(deck)).IsEquivalentTo(new[] { 20, 21, 22, 23, 24, 25 });
     }
 
@@ -63,8 +63,8 @@ public sealed class WorldStoreyTests
     public async Task Naming_no_layer_is_the_whole_world()
     {
         var world = Board();
-        await Assert.That(WorldStorey.Of(world, Spans(), null, new WorldProvenance())!.World).IsSameReferenceAs(world);
-        await Assert.That(WorldStorey.Of(world, Spans(), "", new WorldProvenance())!.World).IsSameReferenceAs(world);
+        await Assert.That(WorldLayer.Of(world, Spans(), null, new WorldProvenance())!.World).IsSameReferenceAs(world);
+        await Assert.That(WorldLayer.Of(world, Spans(), "", new WorldProvenance())!.World).IsSameReferenceAs(world);
     }
 
     /// <summary>A layer the board does not have answers null, so the route refuses by naming the ones it does
@@ -72,10 +72,10 @@ public sealed class WorldStoreyTests
     [Test]
     public async Task A_layer_the_board_lacks_answers_nothing_and_the_names_say_what_it_has()
     {
-        await Assert.That(WorldStorey.Of(Board(), Spans(), "cellar", new WorldProvenance())).IsNull();
-        await Assert.That(WorldStorey.Of(Board(), null, "yard", new WorldProvenance())).IsNull();
-        await Assert.That(WorldStorey.Names(Spans())).IsEquivalentTo(new[] { "yard", "deck" });
-        await Assert.That(WorldStorey.Names(null)).IsEmpty();
+        await Assert.That(WorldLayer.Of(Board(), Spans(), "cellar", new WorldProvenance())).IsNull();
+        await Assert.That(WorldLayer.Of(Board(), null, "yard", new WorldProvenance())).IsNull();
+        await Assert.That(WorldLayer.Names(Spans())).IsEquivalentTo(new[] { "yard", "deck" });
+        await Assert.That(WorldLayer.Names(null)).IsEmpty();
     }
 
     /// <summary>A column the layer never drew contributes nothing, which is what makes a gallery under a deck
@@ -88,7 +88,7 @@ public sealed class WorldStoreyTests
         var spans = Spans();
         spans.Add(new ColumnSegment(9, 9, 20, 25, "deck"));
 
-        var yard = WorldStorey.Of(world, spans, "yard", new WorldProvenance())!.World;
+        var yard = WorldLayer.Of(world, spans, "yard", new WorldProvenance())!.World;
         await Assert.That(yard.GetBlock(9, 22, 9).Id).IsEqualTo(0);
         await Assert.That(yard.GetBlock(0, 2, 0).Id).IsEqualTo(1);
     }
@@ -102,8 +102,8 @@ public sealed class WorldStoreyTests
         var record = new WorldProvenance();
         record.Claim(0, 0, ProvenancePass.Structure, new StampId("mast", "m1", 0));   // the world's top, y25
 
-        var deck = WorldStorey.Of(Board(), Spans(), "deck", record)!;
-        var yard = WorldStorey.Of(Board(), Spans(), "yard", record)!;
+        var deck = WorldLayer.Of(Board(), Spans(), "deck", record)!;
+        var yard = WorldLayer.Of(Board(), Spans(), "yard", record)!;
 
         // The deck storey shows the column's own top, so the claim is what it was recorded as.
         await Assert.That(deck.Provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
@@ -124,7 +124,7 @@ public sealed class WorldStoreyTests
         var record = new WorldProvenance();
         record.Claim(0, 0, ProvenancePass.Structure, new StampId("mast", "m1", 0));
 
-        var yard = WorldStorey.Of(world, Spans(), "yard", record)!;
+        var yard = WorldLayer.Of(world, Spans(), "yard", record)!;
 
         await Assert.That(yard.Provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Ground);
         await Assert.That(yard.Provenance.OwnerAt(0, 0)).IsNull();
@@ -143,8 +143,8 @@ public sealed class WorldStoreyTests
         world.SetBlock(0, 28, 0, 17, 0);                                  // a tree on the landmass
         List<ColumnSegment> spans = [new(0, 0, 1, 18, "under"), new(0, 0, 18, 28, "ground")];
 
-        var under = WorldStorey.Of(world, spans, "under", new WorldProvenance())!;
-        var ground = WorldStorey.Of(world, spans, "ground", new WorldProvenance())!;
+        var under = WorldLayer.Of(world, spans, "under", new WorldProvenance())!;
+        var ground = WorldLayer.Of(world, spans, "ground", new WorldProvenance())!;
 
         await Assert.That(Solid(under.World)).IsEquivalentTo(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 });
         await Assert.That(Solid(ground.World)).IsEquivalentTo(new[] { 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 });

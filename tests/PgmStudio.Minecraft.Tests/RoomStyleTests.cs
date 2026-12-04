@@ -130,7 +130,7 @@ public sealed class RoomStyleTests
         await Assert.That(world.GetBlock(-4, 70, -3)).IsEqualTo((Blocks.Air, 0));       // slit still at layer 6
         await Assert.That(world.GetBlock(-4, 74, -3)).IsEqualTo((Blocks.Bedrock, 0));   // grown in bedrock
         await Assert.That(world.GetBlock(-4, 76, -3)).IsEqualTo((Blocks.Bedrock, 0));   // roof rode up with it
-        await Assert.That(tall.TopLayer).IsEqualTo(12);
+        await Assert.That(tall.TopCourse).IsEqualTo(12);
     }
 
     [Test]

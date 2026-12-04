@@ -55,7 +55,7 @@ public static class RoomStyleScope
     {
         if (style is null) return Findings.None;       // open ground carries no shell to be too tall
         var span = RoomFrames.MinSpan(walled: true);
-        var reach = style.TopLayerOver(span, span);
+        var reach = style.TopCourseOver(span, span);
         if (reach <= BuildCeiling.OverGround) return Findings.None;
         return new List<Finding>
         {

@@ -72,7 +72,7 @@ public sealed class TintsByTeamTests
         await Assert.That(Materials.TintsByTeam(TerrainTheme.Default with { Fill = Tint })).IsTrue();
         await Assert.That(Materials.TintsByTeam(TerrainTheme.Default with { Wall = Tint })).IsTrue();
         await Assert.That(Materials.TintsByTeam(
-            TerrainTheme.Default with { Surface = new TopBand(Tint, Depth: 1) })).IsTrue();
+            TerrainTheme.Default with { Surface = new BucketSetting(Tint, Depth: 1) })).IsTrue();
     }
 
     /// <summary>A bucket its own toggle turns off writes nothing, so the colour it would have stated is a
@@ -83,6 +83,6 @@ public sealed class TintsByTeamTests
         await Assert.That(Materials.TintsByTeam(
             TerrainTheme.Default with { Wall = Tint, WallEnabled = false })).IsFalse();
         await Assert.That(Materials.TintsByTeam(
-            TerrainTheme.Default with { Rim = new TopBand(Tint, Depth: 1, Enabled: false) })).IsFalse();
+            TerrainTheme.Default with { Rim = new BucketSetting(Tint, Depth: 1, Enabled: false) })).IsFalse();
     }
 }

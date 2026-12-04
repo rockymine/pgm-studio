@@ -140,7 +140,7 @@ public static class HouseStamper
         var (body, deck) = SplitPorch(ground, style.Porch, front);
         var doorHeight = Math.Min(
             doors is { Count: > 0 } ? style.Doorway.Height : Math.Max(3, style.Doorway.Height),
-            Math.Max(1, style.Levels[0].Headroom));
+            Math.Max(1, style.ResolvedStoreys[0].Headroom));
         // The run of wall the building fronts on: what its own door is cut through, and what the way up stands
         // against. A rectangle has one run per side, so this is that side; a plan that turns a corner has to
         // pick, and the rule is on the plan.
@@ -149,8 +149,8 @@ public static class HouseStamper
 
         var overhang = Math.Max(0, style.Roof.Overhang);
         var pitch = Math.Max(1, style.Roof.Pitch);
-        var levels = style.Levels;
-        var bases = style.LevelBases;
+        var levels = style.ResolvedStoreys;
+        var bases = style.StoreyFloors;
         var wallTop = floorY + style.WallCourses;                  // the eave course sits on this
         var topWall = levels[^1].Wall ?? style.Wall;               // what a gable end climbs in
         var groundWall = levels[0].Wall ?? style.Wall;             // what a porch post falls back to

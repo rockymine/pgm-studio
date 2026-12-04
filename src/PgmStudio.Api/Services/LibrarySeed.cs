@@ -399,7 +399,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     /// the floor's own top material, which is exactly what a storey naming no deck stands on.</summary>
     private static StoreyStyleSaveRequest StoreyRequest(HouseStyle style, int level, Patterns patterns)
     {
-        var storey = style.Levels[level];
+        var storey = style.ResolvedStoreys[level];
         var courses = new List<RoomCourseDto>();
         void Bind(string part, TerrainMaterial? material, int ordinal = 0, int height = 1)
         {
@@ -774,8 +774,8 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         // The stack storey by storey, not just how many there are: a building whose storeys differ from each
         // other must not come back as the same storey repeated.
-        var mine = preset.Levels;
-        var theirs = back.Levels;
+        var mine = preset.ResolvedStoreys;
+        var theirs = back.ResolvedStoreys;
         if (mine.Count != theirs.Count) lost.Add($"storeys ({mine.Count} became {theirs.Count})");
         else
             for (var at = 0; at < mine.Count; at++)

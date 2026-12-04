@@ -5,7 +5,7 @@ namespace PgmStudio.Geom.Relief;
 /// and a road. Each answers the change it makes to every column's height; a river and a lake also write the
 /// surface their water stands at into <c>waters</c> for each column they wet.
 /// </summary>
-internal static class Courses
+internal static class Paths
 {
     private static double[] None(AreaView view) => new double[view.E.Length];
 

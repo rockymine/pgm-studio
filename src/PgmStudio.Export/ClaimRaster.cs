@@ -113,7 +113,7 @@ public static class ClaimRaster
     /// once may name either, and the count is what the tally is for.</para>
     ///
     /// <para><paramref name="standoff"/> is the kind's own <see cref="PlacedProp.RouteStandoff"/>, and it is
-    /// measured the way <see cref="GroundClaims.Storey.NearerThan"/> measures it: a route cell strictly
+    /// measured the way <see cref="GroundClaims.LayerClaims.NearerThan"/> measures it: a route cell strictly
     /// nearer than the standoff in Chebyshev blocks refuses, so a cell exactly at the distance stands.</para>
     ///
     /// <para>For a <b>building</b> the way past it is asked too (<c>DR-PASS</c>): the footprint is the walls,

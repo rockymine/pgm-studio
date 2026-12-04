@@ -7,7 +7,7 @@ namespace PgmStudio.Geom.Tests.Relief;
 /// holds water that never flows uphill, a lake's surface is its level over the bed it cut with its shore held at
 /// the water, and a road's grade never exceeds the grade it states along its run.
 /// </summary>
-public sealed class CoursesTests
+public sealed class PathsTests
 {
     private const int Width = 60;
     private const int Depth = 40;

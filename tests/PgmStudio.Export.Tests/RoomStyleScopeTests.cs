@@ -254,7 +254,7 @@ public sealed class RoomStyleScopeTests
             Wall = HouseStyle.Wool.Wall with { Extent = BuildCeiling.OverGround - 1 },
         };
 
-        await Assert.That(atTheCap.TopLayer).IsEqualTo(BuildCeiling.OverGround);
+        await Assert.That(atTheCap.TopCourse).IsEqualTo(BuildCeiling.OverGround);
         await Assert.That(RoomStyleScope.Check(atTheCap, "roomStyles.wool")).IsEmpty();
     }
 

@@ -290,7 +290,7 @@ public sealed class HouseStamperTests
         var style = new HouseStyle { Roof = new RoofStyle { Form = form, Pitch = pitch } };
         var world = House(11, 9, style);
 
-        await Assert.That(Highest(world, 11, 9) - FloorY).IsEqualTo(style.TopLayerOver(11, 9));
+        await Assert.That(Highest(world, 11, 9) - FloorY).IsEqualTo(style.TopCourseOver(11, 9));
     }
 
     [Test]
@@ -313,7 +313,7 @@ public sealed class HouseStamperTests
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(front, 4, 2)]);
 
-        await Assert.That(Highest(world, 11, 9) - FloorY).IsEqualTo(style.TopLayerOver(11, 9, front));
+        await Assert.That(Highest(world, 11, 9) - FloorY).IsEqualTo(style.TopCourseOver(11, 9, front));
     }
 
     [Test]
@@ -616,7 +616,7 @@ public sealed class HouseStamperTests
             Roof = new RoofStyle { Verge = new SolidMaterial(Blocks.Obsidian) },
         });
 
-        var ridge = FloorY + new HouseStyle().TopLayerOver(11, 9);
+        var ridge = FloorY + new HouseStyle().TopCourseOver(11, 9);
         await Assert.That(capped.GetBlock(5, ridge, 4).Id).IsEqualTo(Blocks.Obsidian);
         await Assert.That(plain.GetBlock(5, ridge, 4).Id).IsNotEqualTo(Blocks.Obsidian);
     }
@@ -830,7 +830,7 @@ public sealed class HouseStamperTests
             for (var z = -3; z < 8; z++)
                 for (var y = FloorY; y < FloorY + 40; y++)
                     if (world.GetBlock(x, y, z).Id != Blocks.Air) highest = Math.Max(highest, y);
-        await Assert.That(highest - FloorY).IsEqualTo(style.TopLayerOver(5, 5));
+        await Assert.That(highest - FloorY).IsEqualTo(style.TopCourseOver(5, 5));
     }
 
     [Test]

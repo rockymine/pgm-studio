@@ -22,7 +22,7 @@ public sealed record DecomposedTheme(
 /// material and the binding is carried only for its depth and its toggle. That is what lets a theme say "no
 /// rim" — switching the rim off needs no material for it, and demanding one to store the refusal would be
 /// asking an author to pick the colour of something they have just said they do not want.</para></summary>
-/// <para><see cref="Soil"/> is the surface's depth by slope (<see cref="TopBand.Soil"/>), absent everywhere else.</para>
+/// <para><see cref="Soil"/> is the surface's depth by slope (<see cref="BucketSetting.Soil"/>), absent everywhere else.</para>
 public sealed record ThemeStyleBinding(TerrainBucket Bucket, string? Kind, string? MaterialJson, int Depth, bool Enabled,
                                        IReadOnlyList<SoilDepth>? Soil = null);
 
@@ -100,9 +100,9 @@ public static class TerrainThemeComposer
             Bedrock = new BedrockSpec(decomposed.BedrockRelative, decomposed.BedrockValue),
             RimEdges = decomposed.RimEdges,
             WallOnTerrainFaces = decomposed.WallOnTerrainFaces,
-            Rim = rim is null ? def.Rim : new TopBand(Material(rim) ?? def.Rim.Material, rim.Depth, rim.Enabled),
+            Rim = rim is null ? def.Rim : new BucketSetting(Material(rim) ?? def.Rim.Material, rim.Depth, rim.Enabled),
             Surface = surface is null ? def.Surface
-                : new TopBand(Material(surface) ?? def.Surface.Material, surface.Depth, surface.Enabled, surface.Soil),
+                : new BucketSetting(Material(surface) ?? def.Surface.Material, surface.Depth, surface.Enabled, surface.Soil),
             Wall = Material(wall) ?? def.Wall,
             WallEnabled = wall?.Enabled ?? def.WallEnabled,
             Fill = Material(fill) ?? def.Fill,

@@ -216,7 +216,7 @@ public sealed class TerrainThemeScopeTests
             ["kerbed"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(TerrainTheme.Default with
             {
                 RimEdges = RimEdges.Void,
-                Rim = new TopBand(new SolidMaterial(7), Depth: 1),
+                Rim = new BucketSetting(new SolidMaterial(7), Depth: 1),
                 Wall = new SolidMaterial(8),
                 Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(9) },
                 Fill = new SolidMaterial(9),
@@ -242,12 +242,12 @@ public sealed class TerrainThemeScopeTests
 
     /// <summary>A theme with a rim that paints, which is the default and the only case SK23 judges.</summary>
     private static JsonElement Kerbed() => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with { Rim = new TopBand(new SolidMaterial(7), Depth: 1) }));
+        TerrainThemeJson.Serialize(TerrainTheme.Default with { Rim = new BucketSetting(new SolidMaterial(7), Depth: 1) }));
 
     private static JsonElement Unkerbed() => JsonSerializer.Deserialize<JsonElement>(
         TerrainThemeJson.Serialize(TerrainTheme.Default with
         {
-            Rim = new TopBand(new SolidMaterial(7), Depth: 1, Enabled: false),
+            Rim = new BucketSetting(new SolidMaterial(7), Depth: 1, Enabled: false),
         }));
 
     [Test]
@@ -319,9 +319,9 @@ public sealed class TerrainThemeScopeTests
     private static JsonElement Everywhere(int rim, int wall, int surface, int fill, bool edgesFromGround = false) =>
         JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new TerrainTheme
         {
-            Rim = new TopBand(new SolidMaterial(rim), Depth: 1),
+            Rim = new BucketSetting(new SolidMaterial(rim), Depth: 1),
             Wall = new SolidMaterial(wall),
-            Surface = new TopBand(new SolidMaterial(surface), Depth: 1),
+            Surface = new BucketSetting(new SolidMaterial(surface), Depth: 1),
             Fill = new SolidMaterial(fill),
             EdgesFromGround = edgesFromGround,
         }));

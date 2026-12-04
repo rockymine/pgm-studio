@@ -60,7 +60,7 @@ public sealed class HouseStoreyTests
     /// courses spent under them.</summary>
     [Test]
     public async Task Each_storey_stands_on_the_slab_below_it()
-        => await Assert.That(Stacked(3, clear: 4).LevelBases).IsEquivalentTo([0, 5, 10]);
+        => await Assert.That(Stacked(3, clear: 4).StoreyFloors).IsEquivalentTo([0, 5, 10]);
 
     // ── the stamped building ───────────────────────────────────────────────────────────────────────
     /// <summary>The slab is where the arithmetic says it is: solid across the interior at the top of each
@@ -93,7 +93,7 @@ public sealed class HouseStoreyTests
     {
         var style = Stacked(count, clear: 4);
         var world = House(11, 11, style);
-        var bases = style.LevelBases;
+        var bases = style.StoreyFloors;
 
         for (var level = 0; level < count; level++)
             for (var clear = 1; clear <= 4; clear++)
@@ -138,7 +138,7 @@ public sealed class HouseStoreyTests
     {
         var style = Stacked(3, clear: 5) with { Windows = WindowStyle.Glazed with { Sill = 2, Height = 2 } };
         var world = House(13, 11, style);
-        var bases = style.LevelBases;
+        var bases = style.StoreyFloors;
 
         // Every glass cell of the far wall, as an offset within its own storey. Offsets rather than heights is
         // the whole assertion: the same window in the same place, one storey up.
@@ -169,7 +169,7 @@ public sealed class HouseStoreyTests
         var style = Stacked(3, form: form) with { Doorway = new Doorway { Door = DoorMaterial.StainedGlass } };
         var world = House(11, 9, style);
 
-        var seeds = style.LevelBases.Select(at => (5, FloorY + at + 1, 4)).ToList();
+        var seeds = style.StoreyFloors.Select(at => (5, FloorY + at + 1, 4)).ToList();
         var seen = new HashSet<(int X, int Y, int Z)>(seeds);
         var queue = new Queue<(int X, int Y, int Z)>(seeds);
         while (queue.Count > 0)
@@ -211,12 +211,12 @@ public sealed class HouseStoreyTests
             ],
         };
         var world = House(11, 9, style);
-        var bases = style.LevelBases;
+        var bases = style.StoreyFloors;
 
         // A cell of interior clear of the ladder, which stands in its own column through the whole stack.
         (int X, int Z) cell = (7, 6);
-        var groundSlab = FloorY + bases[0] + style.Levels[0].Courses(topmost: false);
-        var firstSlab = FloorY + bases[1] + style.Levels[1].Courses(topmost: false);
+        var groundSlab = FloorY + bases[0] + style.ResolvedStoreys[0].Courses(topmost: false);
+        var firstSlab = FloorY + bases[1] + style.ResolvedStoreys[1].Courses(topmost: false);
 
         await Assert.That(world.GetBlock(cell.X, groundSlab, cell.Z).Id).IsEqualTo(Blocks.Cobblestone);
         await Assert.That(world.GetBlock(cell.X, firstSlab, cell.Z).Id).IsEqualTo(Blocks.Planks);
@@ -245,7 +245,7 @@ public sealed class HouseStoreyTests
             ],
         };
         var world = House(11, 9, style);
-        var slab = FloorY + style.Levels[0].Courses(topmost: false);
+        var slab = FloorY + style.ResolvedStoreys[0].Courses(topmost: false);
 
         // Ring 1 is the border this storey asked for; the middle of the room is its deck.
         await Assert.That(world.GetBlock(1, slab, 1).Id).IsEqualTo(Blocks.Bedrock);
@@ -300,8 +300,8 @@ public sealed class HouseStoreyTests
         await Assert.That(terrace.WallCourses).IsEqualTo(8);
         // Written: the parapet's one course, standing on the upper storey's own base.
         await Assert.That(terrace.HighestWallCourse).IsEqualTo(6);
-        await Assert.That(terrace.TopLayer).IsEqualTo(6);
-        await Assert.That(terrace.TopLayerOver(10, 10)).IsEqualTo(6);
+        await Assert.That(terrace.TopCourse).IsEqualTo(6);
+        await Assert.That(terrace.TopCourseOver(10, 10)).IsEqualTo(6);
 
         // And the stamp agrees: nothing at all stands over the parapet course.
         var world = House(11, 9, terrace);
@@ -392,7 +392,7 @@ public sealed class HouseStoreyTests
         {
             Head = LaidSpruce, Storeys = [new Storey { Clear = 3, Head = own }, new Storey { Clear = 3 }],
         };
-        await Assert.That(style.Levels[0].Head).IsEqualTo(own);
-        await Assert.That(style.Levels[1].Head).IsEqualTo(LaidSpruce);
+        await Assert.That(style.ResolvedStoreys[0].Head).IsEqualTo(own);
+        await Assert.That(style.ResolvedStoreys[1].Head).IsEqualTo(LaidSpruce);
     }
 }

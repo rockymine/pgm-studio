@@ -16,7 +16,7 @@ namespace PgmStudio.Minecraft.Tests;
 public sealed class TerrainThemeValidationTests
 {
     private static TerrainTheme Surfaced(TerrainMaterial material, int depth = 3) =>
-        TerrainTheme.Default with { Surface = new TopBand(material, depth) };
+        TerrainTheme.Default with { Surface = new BucketSetting(material, depth) };
 
     /// <summary>The standard stack: grass at one course over two of dirt. The shape every other case is
     /// measured against, and the answer the finding points an author at.</summary>

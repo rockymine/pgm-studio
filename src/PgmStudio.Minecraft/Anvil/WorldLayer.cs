@@ -3,57 +3,57 @@ using PgmStudio.Geom;
 namespace PgmStudio.Minecraft.Anvil;
 
 /// <summary>
-/// One storey of a built world, as a world of its own: the blocks a named sketch layer laid down, and
+/// One layer of a built world, as a world of its own: the blocks a named sketch layer laid down, and
 /// everything standing on them up to whatever the next layer starts at.
 ///
 /// <para>The reads that project a column to one cell — top-down, heightmap, surface, structures — draw the
-/// highest thing in it, so on a stacked board they draw the topmost storey and nothing else. <c>ymax</c> is
-/// the only cut they had, and a single height separates two storeys only where the upper one happens to be
+/// highest thing in it, so on a stacked board they draw the topmost layer and nothing else. <c>ymax</c> is
+/// the only cut they had, and a single height separates two layers only where the upper one happens to be
 /// flat: on <c>opus5-mineshaft</c> the deck roofs all 6,400 cells and the gallery under it is reachable at
 /// <c>ymax=19</c> because that deck is level, which is a property of that board rather than of stacking.</para>
 ///
-/// <para><b>A storey is the layer's own span plus what stands on it.</b> Keeping only the span would drop the
-/// houses, the trees and the goal markers — which is most of what a picture of a storey is for — so the
+/// <para><b>A layer's view is its own span plus what stands on it.</b> Keeping only the span would drop the
+/// houses, the trees and the goal markers — which is most of what a picture of a layer is for — so the
 /// window runs from the layer's floor up to the block below the next layer's floor in that same column, and
 /// to the world ceiling for the topmost. A column the layer never drew contributes nothing, which is what
 /// makes a gallery under a deck read as the gallery's own footprint rather than as the whole board.</para>
 ///
 /// <para><b>The provenance record is narrowed with the world.</b> A claim is recorded per column and carries
 /// no course, so it describes that column's <em>topmost</em> block: left alone under a narrowed read it
-/// paints the storey over it — a house onto a cellar floor, a tree into a tunnel. What replaces it is what
-/// the spans already say about the course this storey actually shows: at or below the layer's own top the
+/// paints the layer over it — a house onto a cellar floor, a tree into a tunnel. What replaces it is what
+/// the spans already say about the course this view actually shows: at or below the layer's own top the
 /// block is the rasterizer's terrain and reads <see cref="ProvenancePass.Ground"/>, above it something is
-/// standing on the storey and the recorded claim is kept only where this storey shows the column's own top.
+/// standing on the layer and the recorded claim is kept only where this view shows the column's own top.
 /// A claim that describes neither is dropped, so the render falls back to the material estimate and its
 /// legend says so rather than attributing a course nothing recorded.</para>
 /// </summary>
-public static class WorldStorey
+public static class WorldLayer
 {
-    /// <summary>One storey as a read of it sees it: the narrowed world, the provenance record that describes
-    /// the courses it shows, and the storey's own ground — per column the first course above the last one the
-    /// layer drew, in the count <c>BuiltWorld.Surface</c> keeps, so a height or a step on that storey is read
-    /// against the storey rather than the board. Null where the world was not narrowed.</summary>
-    public sealed record Storey(VoxelWorld World, WorldProvenance Provenance,
+    /// <summary>One layer as a read of it sees it: the narrowed world, the provenance record that describes
+    /// the courses it shows, and the layer's own ground — per column the first course above the last one the
+    /// layer drew, in the count <c>BuiltWorld.Surface</c> keeps, so a height or a step on that layer is read
+    /// against the layer rather than the board. Null where the world was not narrowed.</summary>
+    public sealed record View(VoxelWorld World, WorldProvenance Provenance,
         IReadOnlyDictionary<(int X, int Z), int>? Ground);
 
-    /// <summary>The world narrowed to one layer's storey, or the world itself where the layer is not named.
+    /// <summary>The world narrowed to one layer's view, or the world itself where the layer is not named.
     /// Null where the spans carry no such layer — the caller's cue to refuse by naming the ones they do.
     /// </summary>
     /// <param name="world">The built world.</param>
     /// <param name="columns">The rasterizer's spans, which carry the layer that drew each.</param>
     /// <param name="layer">The layer id to keep. Null or empty answers <paramref name="world"/> unchanged.</param>
     /// <param name="provenance">The record the build kept, narrowed with the world.</param>
-    public static Storey? Of(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns, string? layer,
+    public static View? Of(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns, string? layer,
         WorldProvenance provenance)
     {
-        if (layer is not { Length: > 0 }) return new Storey(world, provenance, null);
+        if (layer is not { Length: > 0 }) return new View(world, provenance, null);
         if (columns is null || !columns.Any(segment => segment.Layer == layer)) return null;
 
         // Per column: where this layer starts, and where the next one up does. Both are read off the spans
         // rather than off the world, because the world no longer knows which slab any of its blocks came from.
         // A span is half-open — `[YFloor, YTop)` — so the layer above starts *at* this one's YTop and the
         // last course this layer drew is YTop - 1. `Drawn` is that course: at or below it a block is the
-        // rasterizer's terrain, above it something is standing on the storey.
+        // rasterizer's terrain, above it something is standing on the layer.
         var window = new Dictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)>();
         foreach (var group in columns.GroupBy(segment => segment.Cell))
         {
@@ -69,29 +69,29 @@ public static class WorldStorey
             }
         }
 
-        var storey = new VoxelWorld();
+        var cut = new VoxelWorld();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
         {
             if (!window.TryGetValue((x, z), out var keep)) continue;
             foreach (var run in runs)
                 for (var y = Math.Max(run.YBottom, keep.Floor); y <= Math.Min(run.YTop, keep.Ceiling); y++)
-                    storey.SetBlock(x, y, z, run.BlockId, run.BlockData);
+                    cut.SetBlock(x, y, z, run.BlockId, run.BlockData);
         }
-        var tops = WorldColumns.Tops(storey);
+        var tops = WorldColumns.Tops(cut);
         var ground = window.Where(entry => tops.ContainsKey(entry.Key))
             .ToDictionary(entry => entry.Key, entry => Math.Min(entry.Value.Drawn, tops[entry.Key]) + 1);
-        return new Storey(storey, Narrow(provenance, storey, world, window), ground);
+        return new View(cut, Narrow(provenance, cut, world, window), ground);
     }
 
-    /// <summary>The record as this storey's read of it: the claim kept where the storey still shows the
+    /// <summary>The record as this view's read of it: the claim kept where the view still shows the
     /// column's own top, <see cref="ProvenancePass.Ground"/> where the course shown is inside the layer's
     /// own drawn span, and nothing where it is neither. What floats over a column inside the window is kept.</summary>
-    private static WorldProvenance Narrow(WorldProvenance provenance, VoxelWorld storey, VoxelWorld world,
+    private static WorldProvenance Narrow(WorldProvenance provenance, VoxelWorld cut, VoxelWorld world,
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)> window)
     {
         var whole = WorldColumns.Tops(world);
         var narrowed = new WorldProvenance();
-        foreach (var (x, z, runs) in WorldColumns.Of(storey))
+        foreach (var (x, z, runs) in WorldColumns.Of(cut))
         {
             var top = runs[0].YTop;
             if (whole.TryGetValue((x, z), out var over) && top == over)

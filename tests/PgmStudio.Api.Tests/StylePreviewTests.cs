@@ -86,8 +86,8 @@ public sealed class StylePreviewTests
         // each bucket has to appear somewhere in the cut-open picture, bedrock included.
         var theme = new TerrainTheme
         {
-            Rim = new TopBand(new SolidMaterial(Blocks.GoldBlock), Depth: 1),
-            Surface = new TopBand(new SolidMaterial(Blocks.Grass), Depth: 2),
+            Rim = new BucketSetting(new SolidMaterial(Blocks.GoldBlock), Depth: 1),
+            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 2),
             Wall = new SolidMaterial(Blocks.Obsidian),
             Fill = new SolidMaterial(Blocks.EndStone),
         };

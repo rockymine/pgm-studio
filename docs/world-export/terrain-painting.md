@@ -12,7 +12,7 @@ materials.
 `TerrainPainter` (`PgmStudio.Minecraft`) paints every sketch export, wired last into `WorldBuilder.Build`;
 the four-stage architecture of §5 is in place. A theme is resolved **per cell** through `TerrainThemeScope` (a
 sketch shape's own theme, else the map default); themes are authored in the Sketch tool's **Theme** phase and
-stored on the sketch layout. Depth is a per-bucket knob (`TopBand`
+stored on the sketch layout. Depth is a per-bucket knob (`BucketSetting`
 carries a bucket's material, depth and toggle), so a theme sets the rim depth and the surface stack
 independently; the built-in default states no finish — stone, one block deep (TP11) — and a picked theme,
 such as the library's seeded Meadow finish (grass over two dirt, three deep), states one. Any bucket's material can
@@ -729,7 +729,7 @@ difference shows.
    and one that names `inward` reads its bands as rings.
 
 2. **Theme resolution — the scope layer.** A `Theme` is a data row: the bedrock mode, the `rimEdges` and
-   wall-face knobs, plus a `TopBand` per top bucket (its material, depth and toggle) and a material for the wall and
+   wall-face knobs, plus a `BucketSetting` per top bucket (its material, depth and toggle) and a material for the wall and
    fill — each bucket's depth living with its bucket, not as a loose scalar. Scoping (TP10) resolves the theme
    **per cell**: `TerrainThemeScope` picks the **whole** theme of the narrowest scope over a cell — the
    shape's own theme, else the map default, winner-takes-all, not a field merge — reading the sketch shape
@@ -901,7 +901,7 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
   exposed height **below** the rim, down to the drop. The rim never overrides the bedrock floor: it is clamped
   to the stone available above bedrock, so a column with only one paintable course is all rim and no wall, and
   the bedrock course is never recoloured. Default `Rim.Depth = 1` — the base model. Depth lives on the bucket's
-  `TopBand`, not a loose theme scalar, so the rim and the surface each carry their own.
+  `BucketSetting`, not a loose theme scalar, so the rim and the surface each carry their own.
 
 - **TP8** *(built)* *Bedrock floor thickness is configurable, in two modes.* The bedrock floor (`BedrockSpec`)
   is that many blocks up from y=0, at least **1**, never more than the column is tall. It is claimed before
@@ -960,7 +960,7 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
   **one grass over two dirt**. It has a total depth (`Surface.Depth`) like the rim, and the same clamp: it
   cannot descend past what the bedrock floor leaves (bedrock takes priority), so a shallow column drops the
   surface stack's **deepest** layers first and keeps the topmost. Below the surface, fill takes the rest.
-  Default `Surface = TopBand(SolidMaterial(Stone), Depth: 1)` — a bare depth-1 band, not a stack; a theme
+  Default `Surface = BucketSetting(SolidMaterial(Stone), Depth: 1)` — a bare depth-1 band, not a stack; a theme
   states a layered surface by naming one.
 
 - **TP12** *(built)* *Surface, rim and wall are toggleable; fill is required and is the fallback.* Fill always

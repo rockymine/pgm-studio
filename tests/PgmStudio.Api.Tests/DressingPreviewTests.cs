@@ -29,7 +29,7 @@ public sealed class DressingPreviewTests
     // paints nothing organic.
     private static readonly TerrainTheme Grassed = TerrainTheme.Default with
     {
-        Surface = new TopBand(new SolidMaterial(Blocks.Grass), 1),
+        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), 1),
     };
 
     [Test]
@@ -205,7 +205,7 @@ public sealed class DressingPreviewTests
     public async Task The_theme_underneath_is_what_decides_whether_anything_grows()
     {
         var meadow = new FloraProp { Points = [[0, 0], [40, 0], [40, 40], [0, 40]], Spec = new FloraSpec(Coverage: 0.8), Seed = 7 };
-        var paved = TerrainTheme.Default with { Surface = new TopBand(new SolidMaterial(Blocks.QuartzBlock), 1) };
+        var paved = TerrainTheme.Default with { Surface = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock), 1) };
 
         await Assert.That(DressingPreview.Views(meadow, Grassed).Counts.Plants).IsGreaterThan(0);
         await Assert.That(DressingPreview.Views(meadow, paved).Counts.Plants).IsEqualTo(0);

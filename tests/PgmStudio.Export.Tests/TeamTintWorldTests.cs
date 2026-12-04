@@ -22,7 +22,7 @@ public sealed class TeamTintWorldTests
 {
     private static TerrainTheme Tinted => TerrainTheme.Default with
     {
-        Surface = new TopBand(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.Grass)), 1),
+        Surface = new BucketSetting(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.Grass)), 1),
     };
 
     private static string Board(TerrainTheme theme, params SketchShape[] shapes) => new SketchLayout

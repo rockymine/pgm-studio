@@ -103,8 +103,8 @@ public static class DressingPreview
     /// prop did not bring, so the picture is of the prop and not of a theme's ground cover.</summary>
     public static TerrainTheme GrassGround { get; } = new()
     {
-        Surface = new TopBand(new SolidMaterial(Blocks.Grass), Depth: 1),
-        Rim = new TopBand(new SolidMaterial(Blocks.Grass), Depth: 1),
+        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
+        Rim = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
         Wall = new SolidMaterial(Blocks.Dirt),
         Fill = new SolidMaterial(Blocks.Dirt),
     };

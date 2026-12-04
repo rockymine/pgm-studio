@@ -179,15 +179,15 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         + "`structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes` or `observer`. "
         + "Absent draws the finished world. `GET …/record` lists the stages a map has.");
 
-    protected static QueryWord Storey => new("layer",
-        "Draw one storey of a stacked board: the named sketch layer's own ground and everything standing on "
+    protected static QueryWord LayerWord => new("layer",
+        "Draw one layer of a stacked board: the named sketch layer's own ground and everything standing on "
         + "it, up to whatever the next layer starts at. Absent draws the whole world, which on a stacked "
-        + "board is the topmost storey and whatever shows past it.");
+        + "board is the topmost layer and whatever shows past it.");
 
-    /// <summary>Whether this read narrows to a storey. The reads that keep Y — `section`, `column` — and the
+    /// <summary>Whether this read narrows to a layer. The reads that keep Y — `section`, `column` — and the
     /// two that walk the ground rather than draw it — `traversability`, `walk` — do not: the first two show
-    /// every storey already and the last two answer per storey without being asked.</summary>
-    protected virtual bool Storeyed => false;
+    /// every layer already and the last two answer per layer without being asked.</summary>
+    protected virtual bool Layered => false;
 
     protected abstract byte[]? Draw(BuiltRead read);
 
@@ -264,12 +264,12 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         using var turn = await TurnAsync(ct);
         var read = WorldReads.Build(map, documents, stage);
 
-        if (Storeyed && Query<string?>("layer", isRequired: false) is { Length: > 0 } asked)
+        if (Layered && Query<string?>("layer", isRequired: false) is { Length: > 0 } asked)
         {
-            var storey = WorldStorey.Of(read.Built.World, read.Built.Columns, asked, read.Built.Provenance);
-            if (storey is null)
+            var view = WorldLayer.Of(read.Built.World, read.Built.Columns, asked, read.Built.Provenance);
+            if (view is null)
             {
-                var names = WorldStorey.Names(read.Built.Columns);
+                var names = WorldLayer.Names(read.Built.Columns);
                 await Refusals.WriteAsync(HttpContext, 422, "no such layer",
                     [new Vocabulary.Finding(RequestRules.NoSuchSubject,
                         names.Count == 0
@@ -281,7 +281,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             {
                 Built = read.Built with
                 {
-                    World = storey.World, Provenance = storey.Provenance, Ground = storey.Ground ?? read.Built.Ground,
+                    World = view.World, Provenance = view.Provenance, Ground = view.Ground ?? read.Built.Ground,
                 },
             };
         }
@@ -368,11 +368,11 @@ internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, 
                 + "what answers \"what kind of thing is here\"; the material reading answers \"what is it "
                 + "made of\"."),
             new QueryWord("ymax", "Ignore everything above this height, for looking under a roof or a canopy."),
-            Storey,
+            LayerWord,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
     }
 
-    protected override bool Storeyed => true;
+    protected override bool Layered => true;
 
     protected override string Empty => "the world has no column that is not air";
 
@@ -474,13 +474,13 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
             new QueryWord("contour", "Blocks between contour lines. Absent draws one every 4."),
             new QueryWord("grey", "Present draws elevation in grey rather than in tone, for a board whose own "
                 + "palette fights the height reading."),
-            Storey,
+            LayerWord,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16),
             new QueryWord("every", "For `?format=text`: sample every Nth block, 1 to 8. Absent takes the "
                 + "smallest that keeps the grid at most 100 characters wide.", Min: 1, Max: 8)));
     }
 
-    protected override bool Storeyed => true;
+    protected override bool Layered => true;
 
     protected override string Empty => "the world has no ground column";
 
@@ -700,11 +700,11 @@ internal sealed class SurfaceReadEndpoint(MapRepository repo, MapReader reader, 
         Get("/map/{slug}/render/surface");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/surface"));
         Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            Storey,
+            LayerWord,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
     }
 
-    protected override bool Storeyed => true;
+    protected override bool Layered => true;
 
     protected override string Empty => "the world has no column";
 
@@ -747,11 +747,11 @@ internal sealed class StructuresReadEndpoint(MapRepository repo, MapReader reade
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/structures"));
         Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
             new QueryWord("minarea", "The smallest footprint counted as a structure, in blocks. Absent is 16."),
-            Storey,
+            LayerWord,
             new QueryWord("scale", "Pixels a block takes, 1 to 16. Absent draws at 4, and out of range clamps.", Min: 1, Max: 16)));
     }
 
-    protected override bool Storeyed => true;
+    protected override bool Layered => true;
 
     protected override string Empty => "the world has no column";
 

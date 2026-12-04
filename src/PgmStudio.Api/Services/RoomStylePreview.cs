@@ -181,13 +181,13 @@ public static class RoomStylePreview
     /// deepest floor to over the highest course of roof.</summary>
     private static BlockBox Outer(HouseStyle style, RoomFrame sample) => new(
         sample.MinX - Margin, FloorY - style.Foundation.Plate.Extent, sample.MinZ - Margin,
-        sample.MaxX + Margin - 1, FloorY + style.TopLayerOver(sample.Width, sample.Depth, sample.Doors[0].Edge), sample.MaxZ + Margin - 1);
+        sample.MaxX + Margin - 1, FloorY + style.TopCourseOver(sample.Width, sample.Depth, sample.Doors[0].Edge), sample.MaxZ + Margin - 1);
 
     /// <summary>The box the cutaway is drawn over — the shell itself, since a slice through the ground beside
     /// it is a slice through stone.</summary>
     private static BlockBox Inner(HouseStyle style, RoomFrame sample) => new(
         sample.MinX, FloorY - 1, sample.MinZ,
-        sample.MaxX, FloorY + style.TopLayerOver(sample.Width, sample.Depth, sample.Doors[0].Edge), sample.MaxZ);
+        sample.MaxX, FloorY + style.TopCourseOver(sample.Width, sample.Depth, sample.Doors[0].Edge), sample.MaxZ);
 
     /// <summary>The plane the cutaway is taken on: the one the ladder stands in where the building has
     /// storeys, since that is where the slab, the clear under it and the way through it are all visible at

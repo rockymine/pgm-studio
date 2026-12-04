@@ -1020,7 +1020,7 @@ eleven courses of wall, not nine. Measuring by the air rather than by the masonr
 that is true: three is the least a room may be, because a room a player cannot stand up in is not a room, and
 a clear asked for under three is read as three.
 
-A plain shell is the same building said differently, and `Levels` is where the two meet. A style that names no
+A plain shell is the same building said differently, and `ResolvedStoreys` is where the two meet. A style that names no
 storeys resolves to the single one its wall, windows and floor describe, so nothing downstream has to know
 which of the two it was handed. That fallback storey is marked as a **shell**, and the mark matters: a wall
 height is literal where a clear is not, so a two-course shed stays two courses instead of being rounded up to
@@ -1035,7 +1035,7 @@ that, because it already takes a sill and a wall height and a storey is simply a
 ground storey is told about the doorway; there is no door to avoid on the ones above. A storey may name its
 own wall, posts, head course, windows, floor zoning and deck, and falls back to the building's where it does not — a stack of
 identical storeys is a count rather than a repeated description, and every one of those fallbacks is resolved
-in `HouseStyle.Levels` rather than at the point each is used.
+in `HouseStyle.ResolvedStoreys` rather than at the point each is used.
 
 **The foundation levels the ground a cell has and never invents one.** It fills **upward only**, from each
 column's own surface to the floor course the room reads off the footprint's highest column, so a room over
@@ -1129,7 +1129,7 @@ sky. The ladder is already there, because a slab has to have a way through it.
 
 One thing about it costs something. The storey carrying the parapet still **states a clear of three** — a room has
 to be stood up in and a storey cannot say it is not a room — so the building reserves courses it never writes.
-What it does not cost is the number every caller reserves against: `TopLayerOver` answers where the highest
+What it does not cost is the number every caller reserves against: `TopCourseOver` answers where the highest
 block **lands**, walking the wall stack down past whatever courses resolve to air and dropping the roof's own
 contribution where all three of its materials are air. The reservation is still what the roof is seated on, so
 nothing about the geometry moves; what moves is that a terraced building is no longer refused headroom it does

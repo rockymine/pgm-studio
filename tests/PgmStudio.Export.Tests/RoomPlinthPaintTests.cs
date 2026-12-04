@@ -34,7 +34,7 @@ public sealed class RoomPlinthPaintTests
         var quartz = new SolidMaterial(Quartz);
         return TerrainTheme.Default with
         {
-            Surface = new TopBand(quartz, Depth: 1), Rim = new TopBand(quartz, Depth: 1),
+            Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1),
             Fill = quartz, Wall = quartz,
         };
     }

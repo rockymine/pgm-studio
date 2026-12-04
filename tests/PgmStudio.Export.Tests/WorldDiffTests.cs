@@ -54,7 +54,7 @@ public sealed class WorldDiffTests
         var quartz = new SolidMaterial(155);
         var theme = TerrainTheme.Default with
         {
-            Surface = new TopBand(quartz, Depth: 1), Rim = new TopBand(quartz, Depth: 1), Fill = quartz, Wall = quartz,
+            Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1), Fill = quartz, Wall = quartz,
         };
         var themed = Edited(root =>
         {

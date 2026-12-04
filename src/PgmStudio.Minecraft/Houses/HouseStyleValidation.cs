@@ -271,7 +271,7 @@ public static class HouseStyleValidation
     private static void CheckBeamsHaveTimber(HouseStyle style, List<Finding> findings)
     {
         if (!style.Beams.Any) return;
-        var levels = style.Levels;
+        var levels = style.ResolvedStoreys;
         for (var at = 0; at < levels.Count - 1; at++)
         {
             var wall = levels[at].Wall ?? style.Wall;
@@ -293,7 +293,7 @@ public static class HouseStyleValidation
     private static void CheckBeamsHavePosts(HouseStyle style, List<Finding> findings)
     {
         if (!style.Beams.Any) return;
-        var levels = style.Levels;
+        var levels = style.ResolvedStoreys;
         for (var at = 0; at < levels.Count - 1; at++)
         {
             if (levels[at].Post is SolidMaterial post && BlockFamilies.IsLog(post.Id)) continue;
@@ -326,7 +326,7 @@ public static class HouseStyleValidation
     /// course they are the ends of. A frame in two woods is a frame nobody cut.</summary>
     private static void CheckFrameTimber(HouseStyle style, List<Finding> findings)
     {
-        if (!style.Beams.Any || style.Levels.Count < 2) return;
+        if (!style.Beams.Any || style.ResolvedStoreys.Count < 2) return;
         var beam = BlockMaterials.Of(style.Beams.Block, style.Beams.Data);
 
         foreach (var (where, id, data) in Timbers(style))
@@ -343,7 +343,7 @@ public static class HouseStyleValidation
     {
         if (style.Roof.Form is RoofForm.Hip or RoofForm.Flat) return;
         if (style.Roof.Verge.IsAir() || SingleBlock(style.Roof.Verge) is not { } verge) return;
-        var topWall = style.Levels[^1].Wall ?? style.Wall;
+        var topWall = style.ResolvedStoreys[^1].Wall ?? style.Wall;
         var named = style.Roof.Gable is not null;
         if (SingleBlock(style.Roof.Gable ?? topWall.At(topWall.Extent - 1).Material) is not { } gable) return;
         if (gable != verge) return;
@@ -356,7 +356,7 @@ public static class HouseStyleValidation
     /// <summary>HS13 — the ground storey's first course laid in log.</summary>
     private static void CheckLogAtTheFoot(HouseStyle style, List<Finding> findings)
     {
-        var ground = style.Levels[0].Wall ?? style.Wall;
+        var ground = style.ResolvedStoreys[0].Wall ?? style.Wall;
         if (ground.At(0).Material is not LaidLogMaterial laid) return;
 
         findings.Add(new Finding(HouseStyleRules.LogAtTheFoot,
@@ -498,7 +498,7 @@ public static class HouseStyleValidation
     /// storey, since the post that stands beside a checker is that storey's.</summary>
     private static void CheckCheckerAgainstPosts(HouseStyle style, List<Finding> findings)
     {
-        var levels = style.Levels;
+        var levels = style.ResolvedStoreys;
         for (var at = 0; at < levels.Count; at++)
         {
             if (levels[at].Post is not SolidMaterial post || !BlockFamilies.IsLog(post.Id)) continue;
@@ -560,7 +560,7 @@ public static class HouseStyleValidation
     /// its surface lays no field over it.</summary>
     private static void CheckFloors(HouseStyle style, List<Finding> findings)
     {
-        var levels = style.Levels;
+        var levels = style.ResolvedStoreys;
         for (var at = 1; at < levels.Count; at++)
         {
             if (!levels[at].Deck.IsAir() || !(levels[at].Surface?.Field).IsAir()) continue;

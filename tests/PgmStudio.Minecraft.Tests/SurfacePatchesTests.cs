@@ -11,7 +11,7 @@ public sealed class SurfacePatchesTests
 {
     private static readonly TerrainTheme Theme = TerrainTheme.Default with
     {
-        Surface = new TopBand(new SolidMaterial(Blocks.Grass), Depth: 1),
+        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
         Fill = new SolidMaterial(Blocks.Dirt),
         RimEdges = RimEdges.Void,
     };

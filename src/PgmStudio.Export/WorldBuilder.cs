@@ -1105,8 +1105,8 @@ public static class WorldBuilder
     internal static int SafeFloor(
         int y, HouseStyle? style = null, int width = 0, int depth = 0, RoomEdge? front = null)
         => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (style is null
-            ? HouseStyle.MaxTopLayer
-            : style.TopLayerOver(width, depth, front)));
+            ? HouseStyle.MaxTopCourse
+            : style.TopCourseOver(width, depth, front)));
 
     /// <summary>Record a room's plinth against the plinths already recorded, keeping the higher top where two
     /// footprints overlap — which is the level the later fill actually left, since each one levels to its own

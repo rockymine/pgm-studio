@@ -694,7 +694,7 @@ public sealed class HouseStyleValidationTests
         var shipped = SeedFolder.Houses;
         var floorless = shipped
             .Where(entry => entry.Style.Foundation.Deck.IsAir())
-            .SelectMany(entry => entry.Style.Levels.Skip(1)
+            .SelectMany(entry => entry.Style.ResolvedStoreys.Skip(1)
                 .Select((level, at) => (entry.Name, Storey: at + 1, level.Deck)))
             .Where(entry => entry.Deck.IsAir())
             .Select(entry => $"{entry.Name} storey {entry.Storey}")

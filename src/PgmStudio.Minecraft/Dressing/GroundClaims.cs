@@ -251,19 +251,19 @@ public enum ClaimKind
 /// </summary>
 public sealed class GroundClaims
 {
-    private readonly Dictionary<(string Storey, int X, int Z), (ClaimKind Kind, string Owner)> cells = [];
+    private readonly Dictionary<(string Layer, int X, int Z), (ClaimKind Kind, string Owner)> cells = [];
 
-    /// <summary>The book as one storey sees it. A stacked board carries a surface per storey and a prop rests
+    /// <summary>The book as one layer sees it. A stacked board carries a surface per layer and a prop rests
     /// on the one it names, so a claim is a claim <em>of a layer</em>: a channel cut in the ground holds the
-    /// columns it carved on its own storey and none of the columns above it. A prop naming no layer rests on
-    /// the top surface, which is a storey like any other here, so a board with one layer answers exactly as a
-    /// book with no storeys in it does.</summary>
-    public Storey On(string? layer) => new(this, layer ?? "");
+    /// columns it carved on its own layer and none of the columns above it. A prop naming no layer rests on
+    /// the top surface, which is a layer like any other here, so a board with one layer answers exactly as a
+    /// book with no layers in it does.</summary>
+    public LayerClaims On(string? layer) => new(this, layer ?? "");
 
-    /// <summary>One storey's view of the claims — the same verbs, bound to the layer the asking prop rests
-    /// on. Every placement takes one of these rather than the book, so a call site cannot forget which storey
+    /// <summary>One layer's view of the claims — the same verbs, bound to the layer the asking prop rests
+    /// on. Every placement takes one of these rather than the book, so a call site cannot forget which layer
     /// it is claiming for.</summary>
-    public readonly record struct Storey(GroundClaims Book, string Layer)
+    public readonly record struct LayerClaims(GroundClaims Book, string Layer)
     {
         /// <summary>Record that <paramref name="owner"/> — the prop's own id — took this cell as
         /// <paramref name="kind"/>. The owner rides along so a later prop refused here can name what holds
