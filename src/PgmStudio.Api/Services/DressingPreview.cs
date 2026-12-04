@@ -280,6 +280,7 @@ public static class DressingPreview
     {
         TreeProp tree => tree with { X = x, Z = z },
         BoulderProp boulder => boulder with { X = x, Z = z },
+        SchematicProp schematic => schematic with { X = x, Z = z },
         StrokeProp path => path with { Points = Recentre(path.Points, x, z) },
         FluidProp fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
         FloraProp area => area with { Points = Recentre(area.Points, x, z) },

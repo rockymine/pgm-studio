@@ -370,6 +370,32 @@ public sealed class DecoratorTests
         }
     }
 
+    /// <summary>A schematic is stamped block for block, turned with its image, on any ground — stone asks no
+    /// rooting of it — and its builder is reported for the schematics, never for the trees.</summary>
+    [Test]
+    public async Task A_schematic_stands_block_for_block_on_any_ground_and_credits_its_builder()
+    {
+        var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
+        var cart = new SchematicStyle
+        {
+            Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast], [0, 1, 0, Blocks.Leaves, 8]],
+            Builder = "rockymine",
+        };
+        var placed = Decorator.Decorate(world, Context(top,
+            [new SchematicProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
+            symmetry: "rot_90", centerX: 30, centerZ: 30));
+
+        await Assert.That(placed.Schematics).IsEqualTo(4);
+        await Assert.That(placed.Trees).IsEqualTo(0);
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((5, 0));
+        await Assert.That(world.GetBlock(21, 9, 20)).IsEqualTo((164, Blocks.StairEast));
+        await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
+        await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
+        await Assert.That(placed.TreeBuilders).IsEmpty();
+        await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == PropKinds.Schematic)).IsEqualTo(4);
+    }
+
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
     /// never for a tree declined everywhere, which is not in the map to be credited for.</summary>
     [Test]
@@ -3117,8 +3143,8 @@ public sealed class PropRecipeTests
         // collide: the second is numbered rather than quietly becoming the first.
         var doc = DressingJson.Deserialize("""
             {"props":[
-              {"kind":"tree","id":"a","x":0,"z":0,"form":"copied","body":[[0,0,0,17,0],[0,1,0,18,0]]},
-              {"kind":"tree","id":"b","x":9,"z":0,"form":"copied","body":[[0,0,0,17,1],[0,1,0,18,1]]}]}
+              {"kind":"tree","id":"a","x":0,"z":0,"form":"copied","body":[[0,0,0,17,0],[0,1,0,18,0]],"cut":{"world":"w","x":0,"y":1,"z":0}},
+              {"kind":"tree","id":"b","x":9,"z":0,"form":"copied","body":[[0,0,0,17,1],[0,1,0,18,1]],"cut":{"world":"w","x":9,"y":1,"z":0}}]}
             """);
         await Assert.That(doc.Styles.Count).IsEqualTo(2);
         await Assert.That(doc.Props.OfType<TreeProp>().Select(tree => tree.Style.BodyCells.First().Data))

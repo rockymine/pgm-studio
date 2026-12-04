@@ -3767,6 +3767,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
 - **A copied tree states no species (`TL35`).** A copied row stores none and its recipe writes none, `M0092` nulls
   every stored copied row's, the seed folder's `trees.json` carries none, and a template saved without one is
   refused `RQ1`. `docs/tools/library.md`.
+- **A hand-built body is a schematic (`WE134`).** A map's `dressing.styles` takes a body of blocks as
+  `{"kind":"schematic","body","builder"}`, stamped block for block the way a copied tree is and credited as the
+  original builder of the schematics; a copied tree recipe stating no `cut` is read as one, and a pull carries the
+  library row's cut into the recipe. `M0097` gave every stored copied recipe whose body is a cut row's that cut and
+  made every other a schematic, in current and recorded documents. `docs/world-export/decoration.md` §6.
 - **A material stated with a null is refused where it is stored (`RP98`).** `SketchMaterialGate` reads every
   material a layout states — a shape's, a paint rule's, a water's bed — and refuses one that will not read `RQ1` at
   its path, and the Python kit writes a `None` handed to a field that takes no null as unstated.

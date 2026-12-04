@@ -40,6 +40,10 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Body = BodyOf(row.Body),
         Builder = TreeForms.Canonical(row.Form) == TreeForms.Copied && row.CutBuilder is { Length: > 0 } builder
             ? builder : null,
+        Cut = TreeForms.Canonical(row.Form) == TreeForms.Copied
+              && row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
+            ? new WorldCut(row.CutWorld, x, y, z, row.CutAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null)
+            : null,
     };
 
     /// <summary>The tree gate a save passes: a <c>copied</c> recipe states where it was cut

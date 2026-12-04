@@ -81,8 +81,9 @@ public enum TreeForm
     /// <summary>The vanilla tree of a named species.</summary>
     Template,
     /// <summary>A tree an author built by hand, cut out of a world and carried block by block as the recipe's
-    /// own <see cref="TreeStyle.Body"/>. It has no species, no wood and no knob: what it looks like is what
-    /// was built, and the studio's part is only to seat it, turn it round the symmetry and keep its leaves.</summary>
+    /// own <see cref="TreeStyle.Body"/>, with the <see cref="TreeStyle.Cut"/> that says where. It has no species,
+    /// no wood and no knob: what it looks like is what was built, and the studio's part is only to seat it, turn
+    /// it round the symmetry and keep its leaves.</summary>
     Copied,
 }
 
@@ -256,7 +257,50 @@ public static class CloudShapes
 [JsonDerivedType(typeof(TreeStyle), "tree")]
 [JsonDerivedType(typeof(BoulderStyle), "boulder")]
 [JsonDerivedType(typeof(HouseStyleRef), "house")]
+[JsonDerivedType(typeof(SchematicStyle), PropKinds.Schematic)]
 public abstract record PropStyle;
+
+/// <summary>A body of blocks carried block for block: <c>[x, y, z, id, data]</c> rows, offsets from the body's
+/// foot at <c>(0, 0, 0)</c>, every block at <c>y 0</c> resting on the ground. What a copied tree and a
+/// schematic both carry.</summary>
+public static class PropBody
+{
+    /// <summary>The rows as cells, dropping any row that does not carry five numbers. A document is read by
+    /// hand as often as by a tool, and a short row is a slip rather than a reason to refuse the whole recipe.</summary>
+    public static IEnumerable<(int X, int Y, int Z, int Id, int Data)> Cells(IReadOnlyList<int[]>? body) =>
+        (body ?? []).Where(row => row.Length >= 5).Select(row => (row[0], row[1], row[2], row[3], row[4]));
+
+    /// <summary>How many courses the body stands, or nought where it carries none.</summary>
+    public static int Height(IReadOnlyList<int[]>? body)
+    {
+        var courses = Cells(body).Select(cell => cell.Y).ToList();
+        return courses.Count > 0 ? courses.Max() - courses.Min() + 1 : 0;
+    }
+}
+
+/// <summary>Where in a world a copied tree was cut: the world's directory and the foot's position there, and
+/// when, where the cut recorded it. A pull from the tree library carries it into a map's recipe.</summary>
+public sealed record WorldCut(string World, int X, int Y, int Z, DateTime? At = null);
+
+/// <summary>A hand-built body, as a recipe: a body of blocks the map states as it is, stamped block for block and
+/// turned round the symmetry. What an author or an agent built by hand rather than pulled from the library —
+/// a copied body that names no cut is read as one.</summary>
+public sealed record SchematicStyle : PropStyle
+{
+    /// <summary>The blocks, as <see cref="PropBody"/> rows. Leaves take the no-decay bit as a copied tree's
+    /// do.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int[]>? Body { get; init; }
+
+    /// <summary>Who built it, as a Minecraft name; a map it stands on credits them
+    /// (<see cref="DressingPlacement.SchematicBuilders"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Builder { get; init; }
+
+    [JsonIgnore] public IEnumerable<(int X, int Y, int Z, int Id, int Data)> BodyCells => PropBody.Cells(Body);
+
+    [JsonIgnore] public int BodyHeight => PropBody.Height(Body);
+}
 
 /// <summary>
 /// One tree, as a recipe — and one of <b>two</b> trees, which <see cref="Form"/> picks.
@@ -270,17 +314,18 @@ public sealed record TreeStyle : PropStyle
 {
     public TreeForm Form { get; init; } = TreeForm.Template;
 
-    /// <summary>Copied only — the tree's blocks as <c>[x, y, z, id, data]</c> offsets from its foot, the foot
-    /// being the lowest wood block: it stands at <c>(0, 0, 0)</c> and every block at <c>y 0</c> rests on the
-    /// ground. Leaves carry whatever data they were cut with; the stamp sets the no-decay bit and clears the
+    /// <summary>Copied only — the tree's blocks as <see cref="PropBody"/> rows, the foot being the lowest wood
+    /// block. Leaves carry whatever data they were cut with; the stamp sets the no-decay bit and clears the
     /// game's own check bit, so a copied crown neither rots nor depends on how it was saved.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<int[]>? Body { get; init; }
 
-    /// <summary>The body as cells, dropping any row that does not carry five numbers. A document is read by
-    /// hand as often as by a tool, and a short row is a slip rather than a reason to refuse the whole recipe.</summary>
-    [JsonIgnore] public IEnumerable<(int X, int Y, int Z, int Id, int Data)> BodyCells =>
-        (Body ?? []).Where(row => row.Length >= 5).Select(row => (row[0], row[1], row[2], row[3], row[4]));
+    [JsonIgnore] public IEnumerable<(int X, int Y, int Z, int Id, int Data)> BodyCells => PropBody.Cells(Body);
+
+    /// <summary>Copied only — where the body was cut. A copied recipe a document states without one is read as
+    /// a <see cref="SchematicStyle"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WorldCut? Cut { get; init; }
 
     /// <summary>Copied only — who built the tree in the world it was cut from, as a Minecraft name. A pull
     /// carries it from the library's cut, and a map the tree stands on credits them as a contributor for its
@@ -288,9 +333,7 @@ public sealed record TreeStyle : PropStyle
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Builder { get; init; }
 
-    /// <summary>How many courses the body stands, or nought where it carries none.</summary>
-    [JsonIgnore] public int BodyHeight =>
-        Body is { Count: > 0 } ? BodyCells.Max(cell => cell.Y) - BodyCells.Min(cell => cell.Y) + 1 : 0;
+    [JsonIgnore] public int BodyHeight => PropBody.Height(Body);
 
     /// <summary>Template only — a row in <see cref="DressingPalette.Species"/>: the wood, the canopy profile
     /// and the proportions of one vanilla species. A template stating none grows as the first row, the oak; a

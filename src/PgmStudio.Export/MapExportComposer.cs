@@ -57,7 +57,7 @@ public static class MapExportComposer
     /// <c>itemremove</c>. Ignored for a sketch map, which has no scanned world.</para>
     /// <para><b>resources</b> — The cached resource blocks, for a non-sketch intent map's renewables. Ignored for
     /// a sketch map, which derives its own renewable cubes from the world it just built.</para>
-    /// <para><b>accounts</b> — The tree builders the layout names (<see cref="TreeBuilderCredits.Named"/>) that the
+    /// <para><b>accounts</b> — The builders the layout names (<see cref="BuilderCredits.Named"/>) that the
     /// caller resolved to accounts, so their credit is written by uuid. Null credits every one by name.</para>
     /// <para><b>banners</b> — The block every banner the world scan found stands in, for a non-sketch intent map's
     /// flags (<see cref="XmlChecks.BannerlessFlags"/>). Ignored for a sketch map, whose build stands its own.</para>
@@ -118,7 +118,7 @@ public static class MapExportComposer
     /// a headless driver keeps its own crash semantics.
     /// <para><b>Every gate a sketch map is held to is in this chain</b>, so which door a caller came through
     /// cannot change what it is judged by.</para>
-    /// <para>The tree builders' credits (<see cref="TreeBuilderCredits"/>) are added last, after
+    /// <para>The builders' credits (<see cref="BuilderCredits"/>) are added after
     /// <paramref name="decorate"/>, so a person the driver credits is not credited twice;
     /// <paramref name="accounts"/> is <see cref="Compose"/>'s.</para></summary>
     public static ExportComposition BuildAndCompose(
@@ -142,7 +142,7 @@ public static class MapExportComposer
 
         IntentGenerator.Apply(doc, goals);
         decorate?.Invoke(doc);
-        TreeBuilderCredits.Apply(doc, built.Dressing.TreeBuilders, accounts);
+        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
 
         // Every check of the document the slices have just written (CheckStation.Xml), then every check of the walk
         // over the world this export writes, bridged where that document grants building (CheckStation.Walk). Both

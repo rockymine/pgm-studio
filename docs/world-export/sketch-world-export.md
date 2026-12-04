@@ -280,24 +280,25 @@ world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` 
 
 ## 4a. Credits in `map.xml`
 
-**A map the studio builds credits the builders of its trees, beside the people it states, and nobody else.**
+**A map the studio builds credits the builders of its trees and schematics, beside the people it states, and nobody else.**
 `map.xml`'s `<authors>` and `<contributors>` are the map's own people, stated in Configure's Identity phase
 (`docs/tools/configure.md`). The studio is a tool the author uses and is not one of them, so it never names
-itself in the document. The one contributor the export adds after the stated people is **the builder of every
-copied tree that stands in the world** (`TreeBuilderCredits`), read off the map on its way out and never
-stored.
+itself in the document. The contributors the export adds after the stated people are **the builder of every
+copied tree and every schematic that stands in the world** (`BuilderCredits`), read off the map on its way out
+and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
 tree on the same map is not theirs. A copied tree cut from a world whose builder was named carries the name as
 `builder` (`decoration.md` §6), and the dressing pass reports the builders of the trees that landed. A tree
-declined everywhere credits nobody, since it is not in the map. A corpus map is left as its authors credited
-it.
+declined everywhere credits nobody, since it is not in the map. A schematic's builder is credited the same way
+as `Original builder of the schematics`, and a person who built both a tree and a schematic on one map is
+credited once, for the trees. A corpus map is left as its authors credited it.
 
 A person the map already credits, in either role and by name or account, is not credited a second time. A
 builder whose name an account answers is written by `uuid`, which `GET /map/{slug}/xml` and
 `GET /map/{slug}/export` look up before the build; one that answers nothing is written as a pseudonym. Both
 routes are open to anyone and a map's recipes may name anyone, so one export looks up at most four builders
-(`TreeBuilderCredits.MaxResolved`) and the rest are credited by name. With the showcase's trees on a board, the
+(`BuilderCredits.MaxResolved`) and the rest are credited by name. With the showcase's trees on a board, the
 block reads:
 
 ```xml

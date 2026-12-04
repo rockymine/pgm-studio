@@ -145,10 +145,3 @@ with a wool section under it: rooms, halls and lanes held through the ground, bo
 uses or in what a build writes. They are worked before the fixes and the user experience that wait in
 `BACKLOG.md`.
 
-- [ ] **WE134 — A map's own dressing registry still takes a hand-written `copied` body.** The tree library
-  refuses a `copied` save carrying no cut (`DR-COPY`), but a map's `dressing.styles` takes
-  `{"kind":"tree","form":"copied","body":…}` as written and nothing asks where the body came from.
-  **The author's ruling:** "hand-built props are not wanted" is the library's rule only. A map builds whatever
-  prop it needs, and a hand-built one is marked as such: it is a **schematic** (`docs/pgmvox-port.md`, D17), so
-  an inline body that names no library tree is stored and served as a schematic rather than as a `copied` tree.
-  `docs/world-export/decoration.md`.

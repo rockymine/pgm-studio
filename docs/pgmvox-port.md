@@ -285,8 +285,9 @@ and `M0086` carried every stored relief into modifiers (D20). Because every modi
 addressing work of `B264`, `WE28` and `TS64` retired unbuilt with that migration.
 
 **The rest of D17–D23 settles a document the sketch does not have yet, and no step of this programme builds it.**
-Placements of presets and schematics, schematics as documents of their own, a shape's `on`, recipes (D22) and a
-mask's warp, rough, fray and lobes (D23) are not built.
+A schematic stands on a board as a recipe in the dressing document's registry, which a placement names by key
+(`docs/world-export/decoration.md` §6). Placements of presets, schematics as documents of their own, a shape's
+`on`, recipes (D22) and a mask's warp, rough, fray and lobes (D23) are not built.
 
 ## The author's decisions
 

@@ -156,6 +156,24 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
+    public async Task A_schematic_stated_inline_previews_as_a_png()
+    {
+        // The worked example decoration.md gives for a schematic, posted as it is written there.
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var example = """
+            {"kind":"schematic","id":"cart-1","x":4,"z":-6,"seed":1,"style":"schematic-3",
+             "styles":{"schematic-3":{"kind":"schematic",
+               "body":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}}}
+            """;
+        var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
+        var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",
+            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK)
+            .Because(await resp.Content.ReadAsStringAsync());
+        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+    }
+
+    [Test]
     public async Task A_prop_resting_on_a_named_layer_is_still_drawn_on_the_sample()
     {
         // Every prop placed on the canvas names the storey it rests on; the sample patch has one ground and no

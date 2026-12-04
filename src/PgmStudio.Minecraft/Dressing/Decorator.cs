@@ -138,13 +138,15 @@ public sealed record DressingContext(
 /// <see cref="TreeOutlines"/>.</para>
 /// <para><b>Builders</b> — Who built the copied trees that stand in the world (<see cref="TreeStyle.Builder"/>),
 /// each once in the order first met, or null where none of them names anybody. Read <see cref="TreeBuilders"/>.
-/// A tree declined everywhere credits nobody, since it is not in the map.</para></summary>
+/// A tree declined everywhere credits nobody, since it is not in the map.</para>
+/// <para><b>Makers</b> — Who built the schematics that stand in the world (<see cref="SchematicStyle.Builder"/>),
+/// the same way. Read <see cref="SchematicBuilders"/>.</para></summary>
 public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
-    int Chests = 0, int Clouds = 0,
+    int Chests = 0, int Clouds = 0, int Schematics = 0,
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
-    IReadOnlyList<ProvenanceRoute>? Routed = null)
+    IReadOnlyList<ProvenanceRoute>? Routed = null, IReadOnlyList<string>? Makers = null)
 {
     /// <summary>Every tree standing in the world with the blocks it landed, one per distinct trunk column of
     /// its orbit. Never null.</summary>
@@ -156,6 +158,9 @@ public readonly record struct DressingPlacement(
 
     /// <summary>Who built the copied trees standing in the world. Never null.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
+
+    /// <summary>Who built the schematics standing in the world. Never null.</summary>
+    public IReadOnlyList<string> SchematicBuilders => Makers ?? [];
 
     /// <summary>Everything this pass actually put down, each with the columns it owns. Never null.</summary>
     public IReadOnlyList<PlacementClaim> Placements => Claimed ?? [];
@@ -317,10 +322,17 @@ public static class Decorator
             Cover(result, "tree", prop.Id);
             Outline(trees, context, prop, IdOf(prop.Id, propIndex), result);
             placed = placed with { Trees = placed.Trees + result.Count };
-            if (result.Count > 0 && prop.Style is { Form: TreeForm.Copied, Builder: { } builder }
-                && builder.Trim() is { Length: > 0 } named
-                && !builders.Contains(named, StringComparer.OrdinalIgnoreCase))
-                builders.Add(named);
+            if (result.Count > 0 && prop.Style.Form == TreeForm.Copied) Credit(builders, prop.Style.Builder);
+            propIndex++;
+        }
+        var makers = new List<string>();
+        foreach (var prop in context.Props.OfType<SchematicProp>())
+        {
+            var result = Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), Stamped(prop.Style.BodyCells),
+                claims.On(prop.Layer), prop.RouteStandoff, prop.Id, PropKinds.Schematic, declined);
+            Cover(result, PropKinds.Schematic, prop.Id);
+            placed = placed with { Schematics = placed.Schematics + result.Count };
+            if (result.Count > 0) Credit(makers, prop.Style.Builder);
             propIndex++;
         }
         foreach (var prop in context.Props.OfType<FloraProp>())
@@ -354,6 +366,7 @@ public static class Decorator
             Builders = builders.Count > 0 ? builders : null,
             Outlined = trees.Trees.Count > 0 ? trees.Trees : null,
             Routed = routes.Count > 0 ? routes : null,
+            Makers = makers.Count > 0 ? makers : null,
         };
     }
 
@@ -371,6 +384,13 @@ public static class Decorator
         }
         foreach (var (anchor, (image, landed)) in byAnchor)
             trees.Add(new TreeOutline(new StampId("tree", unit, image), anchor, landed));
+    }
+
+    // A builder's name, once, however many of their bodies stand.
+    private static void Credit(List<string> builders, string? builder)
+    {
+        if (builder?.Trim() is { Length: > 0 } named && !builders.Contains(named, StringComparer.OrdinalIgnoreCase))
+            builders.Add(named);
     }
 
     /// <summary>What one prop put down: the number it contributes to its own tally — a tree or a boulder
@@ -847,15 +867,18 @@ public static class Decorator
     private static void UnheldFaces(DressingContext context, List<Finding> declined)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var tree in context.Props.OfType<TreeProp>())
+        var bodies = context.Props.OfType<TreeProp>().Where(tree => tree.Style.Form == TreeForm.Copied)
+            .Select(tree => (Key: tree.StyleKey, What: "copied body", Cells: tree.Style.BodyCells.ToList()))
+            .Concat(context.Props.OfType<SchematicProp>()
+                .Select(made => (Key: made.StyleKey, What: "schematic", Cells: made.Style.BodyCells.ToList())));
+        foreach (var (key, what, cells) in bodies)
         {
-            if (tree.Style.Form != TreeForm.Copied || !seen.Add(tree.StyleKey)) continue;
-            var body = tree.Style.BodyCells.ToDictionary(cell => (cell.X, cell.Y, cell.Z),
-                                                         cell => (cell.Id, cell.Data));
+            if (!seen.Add(key)) continue;
+            var body = cells.ToDictionary(cell => (cell.X, cell.Y, cell.Z), cell => (cell.Id, cell.Data));
 
             var unheld = 0;
             (int X, int Y, int Z)? first = null;
-            foreach (var (x, y, z, id, data) in tree.Style.BodyCells)
+            foreach (var (x, y, z, id, data) in cells)
             {
                 if (id != Blocks.Vine) continue;
                 foreach (var (bit, dx, dz) in VineFaces)
@@ -873,9 +896,9 @@ public static class Decorator
             if (unheld == 0) continue;
 
             declined.Add(new Finding(DressingRules.UnheldFace,
-                $"the copied body '{tree.StyleKey}' has {Wording.Count(unheld, "vine side", "vine sides")} with no "
+                $"the {what} '{key}' has {Wording.Count(unheld, "vine side", "vine sides")} with no "
                 + $"block behind them, first at ({first!.Value.X}, {first.Value.Y}, {first.Value.Z})",
-                Severity.Complaint, Subjects: [tree.StyleKey]));
+                Severity.Complaint, Subjects: [key]));
         }
     }
 
@@ -1799,7 +1822,7 @@ public static class Decorator
     /// after the map loads.</summary>
     private static List<PropCell> TreeCells(TreeProp tree)
     {
-        if (tree.Style.Form == TreeForm.Copied) return CopiedCells(tree);
+        if (tree.Style.Form == TreeForm.Copied) return Stamped(tree.Style.BodyCells);
         var (wood, leaves) = TemplateTree(tree);
         var timber = tree.Style.Timber;
         var leafData = timber.LeafData | DressingPalette.LeafNoDecay;
@@ -1824,7 +1847,7 @@ public static class Decorator
 
     /// <summary>The copied tree, block for block. Wood is every log; leaves are every leaf block; what the
     /// author built out of anything else — a slab branch, a wool bough — is neither and is carried by
-    /// <see cref="CopiedCells"/> alone, which is why the crown's reach is measured on the leaves.</summary>
+    /// <see cref="Stamped"/> alone, which is why the crown's reach is measured on the leaves.</summary>
     private static (HashSet<(int X, int Y, int Z)> Wood, IReadOnlyList<(int X, int Y, int Z)> Leaves) CopiedTree(TreeProp tree)
     {
         var wood = new HashSet<(int X, int Y, int Z)>();
@@ -1837,14 +1860,15 @@ public static class Decorator
         return (wood, leaves);
     }
 
-    /// <summary>A copied tree's blocks as the stamp writes them: every block the author placed, at its own
-    /// offset. A leaf takes the no-decay bit and loses the game's check bit, so the crown stands however the
-    /// source world happened to save it; every other block is written with the data it was cut with, and the
-    /// orbit turns a log's axis and a stair's facing with the body (<see cref="BlockGeometry.Turned"/>).</summary>
-    private static List<PropCell> CopiedCells(TreeProp tree)
+    /// <summary>A body's blocks as the stamp writes them — a copied tree's or a schematic's: every block the
+    /// author placed, at its own offset. A leaf takes the no-decay bit and loses the game's check bit, so a
+    /// crown stands however the source world happened to save it; every other block is written with the data it
+    /// was cut with, and the orbit turns a log's axis and a stair's facing with the body
+    /// (<see cref="BlockGeometry.Turned"/>).</summary>
+    private static List<PropCell> Stamped(IEnumerable<(int X, int Y, int Z, int Id, int Data)> body)
     {
         var cells = new List<PropCell>();
-        foreach (var (x, y, z, id, data) in tree.Style.BodyCells)
+        foreach (var (x, y, z, id, data) in body)
         {
             if (id == Blocks.Air) continue;
             var written = id is Blocks.Leaves or Blocks.Leaves2

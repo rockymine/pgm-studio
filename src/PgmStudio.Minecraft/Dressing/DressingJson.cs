@@ -114,6 +114,7 @@ public static class DressingJson
             TreeProp tree => (tree.Style, "tree", key => tree with { StyleKey = key }),
             BoulderProp boulder => (boulder.Style, "boulder", key => boulder with { StyleKey = key }),
             HouseProp house => (new HouseStyleRef { Shell = house.Style }, "house", key => house with { StyleKey = key }),
+            SchematicProp schematic => (schematic.Style, Vocabulary.PropKinds.Schematic, key => schematic with { StyleKey = key }),
             _ => (null, "", _ => prop),
         };
 
@@ -182,6 +183,7 @@ public static class DressingJson
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
+        SchematicProp schematic => schematic with { Style = Recipe<SchematicStyle>(styles, schematic.StyleKey, subject) },
         ChestProp chest => Checked(chest, subject),
         CloudProp { Y: var y } when y < 1 || y >= Anvil.VoxelWorld.MaxHeight =>
             throw new DressingParseException(subject, "y", $"is y{y}, not between y1 and y{Anvil.VoxelWorld.MaxHeight - 1}"),
@@ -238,7 +240,8 @@ public static class DressingJson
 
     private static string StyleWord(PropStyle style) => style switch
     {
-        TreeStyle => "tree", BoulderStyle => "boulder", HouseStyleRef => "house", _ => "different",
+        TreeStyle => "tree", BoulderStyle => "boulder", HouseStyleRef => "house",
+        SchematicStyle => Vocabulary.PropKinds.Schematic, _ => "different",
     };
 
     public static string SerializeProp(PlacedProp prop) => JsonSerializer.Serialize(prop, Options);
@@ -352,9 +355,45 @@ public static class DressingJson
         var props = node is JsonObject doc && doc["props"] is JsonArray list ? list.AsEnumerable() : [node];
         foreach (var prop in props) UpgradeProp(prop as JsonObject);
         TerrainThemeJson.Upgrade(node);
-        if (node is JsonObject document) Registered(document);
+        if (node is JsonObject document)
+        {
+            Registered(document);
+            Schematics(document);
+        }
         return node;
     }
+
+    /// <summary>
+    /// Read every copied tree recipe that names no cut as the schematic it is, and every tree placement wearing
+    /// one as a schematic placement. <c>copied</c> means cut out of a world; a body written into a document by
+    /// hand names no world, so it is a body the map states rather than a tree the library cut. The
+    /// body and its builder carry over, and the tree's other fields, which a copy never reads, are dropped.
+    /// </summary>
+    private static void Schematics(JsonObject document)
+    {
+        if (document["styles"] is not JsonObject styles) return;
+        var made = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (key, node) in styles.ToList())
+        {
+            if (node is not JsonObject recipe || Word(recipe["kind"]) != "tree" || Word(recipe["form"]) != "copied"
+                || recipe["cut"] is not null) continue;
+            var schematic = new JsonObject { ["kind"] = Vocabulary.PropKinds.Schematic };
+            if (recipe["body"] is { } body) schematic["body"] = body.DeepClone();
+            if (recipe["builder"] is { } builder) schematic["builder"] = builder.DeepClone();
+            styles[key] = schematic;
+            made.Add(key);
+        }
+        if (made.Count == 0) return;
+
+        IEnumerable<JsonObject> props = document["props"] is JsonArray list ? list.OfType<JsonObject>()
+            : document["kind"] is not null ? [document] : [];
+        foreach (var prop in props)
+            if (Word(prop["kind"]) == "tree" && Word(prop["style"]) is { } key && made.Contains(key))
+                prop["kind"] = Vocabulary.PropKinds.Schematic;
+    }
+
+    private static string? Word(JsonNode? node)
+        => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>
     /// Lift every placement's inline recipe into the document's registry, under a key one recipe owns.
@@ -380,9 +419,7 @@ public static class DressingJson
         {
             if (node is not JsonObject prop) continue;
             var kind = prop["kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
-            if (kind is not ("tree" or "boulder" or "house")) continue;
-            // A prop already naming its recipe is one this has read before; a house's `style` is an object
-            // until it is lifted, so the string is what says "already named".
+            if (kind is not ("tree" or "boulder" or "house" or Vocabulary.PropKinds.Schematic)) continue;
             // A prop already naming its recipe is one this has read before: the key is a string where an
             // unlifted recipe is an object (a house's shell) or a spread of fields (a tree's, a boulder's).
             if (prop["style"] is JsonValue) continue;
@@ -412,9 +449,13 @@ public static class DressingJson
                 ? new JsonObject { ["kind"] = "house", ["shell"] = shell.DeepClone() }
                 : new JsonObject { ["kind"] = "house", ["shell"] = new JsonObject() };
 
-        string[] fields = kind == "tree"
-            ? ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled", "leafSize", "body"]
-            : ["form", "size", "rock", "mossy"];
+        string[] fields = kind switch
+        {
+            "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
+                       "leafSize", "body", "cut", "builder"],
+            Vocabulary.PropKinds.Schematic => ["body", "builder"],
+            _ => ["form", "size", "rock", "mossy"],
+        };
 
         var recipe = new JsonObject { ["kind"] = kind };
         foreach (var field in fields)
@@ -437,8 +478,10 @@ public static class DressingJson
                 ? Slug(shell) : "building";
         if (kind == "boulder") return $"{Text("form", "round")}-{Number("size", 4)}";
 
-        if (Text("form", "template") == "copied")
-            return $"copied-{(recipe["body"] is JsonArray body ? body.Count : 0)}";
+        var blocks = recipe["body"] is JsonArray body ? body.Count : 0;
+        if (kind == Vocabulary.PropKinds.Schematic || (Text("form", "template") == "copied" && recipe["cut"] is null))
+            return $"schematic-{blocks}";
+        if (Text("form", "template") == "copied") return $"copied-{blocks}";
         return $"{Slug(Text("species", "oak"))}-{Number("height", 12)}";
     }
 

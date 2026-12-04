@@ -62,7 +62,7 @@ export function defaultProp(kind, seed) {
  *  name. Takes a kind or a prop, since callers have one or the other and neither should have to unwrap. */
 export const isMarker = (propOrKind) => {
   const kind = typeof propOrKind === "string" ? propOrKind : propOrKind?.kind;
-  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud";
+  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud" || kind === "schematic";
 };
 
 /** Whether a prop — or a kind — is a route, an open line that goes somewhere and keeps two points: a stroke, and a
@@ -208,6 +208,10 @@ export function propReach(prop, styles = {}) {
   if (prop?.kind === "tree") return Math.max(3, (recipe?.height ?? 12) * 0.35);
   if (prop?.kind === "boulder") return Math.max(2, recipe?.size ?? 4);
   if (prop?.kind === "cloud") return Math.max(4, prop.size ?? 9);
+  if (prop?.kind === "schematic") {
+    const across = (recipe?.body ?? []).map(([x, , z]) => Math.max(Math.abs(x ?? 0), Math.abs(z ?? 0)));
+    return Math.max(2, ...across);
+  }
   return 0;
 }
 

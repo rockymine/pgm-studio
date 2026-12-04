@@ -659,11 +659,39 @@ built from two blocks — the species' log and its leaf — so anything else a r
 a bush at the foot) and anything that is not a tree at all has nowhere to go but a copied body, which is the
 one recipe carrying an arbitrary `[x, y, z, id, data]`. Measured over the 81 copied bodies in
 `pgm-studio-mapgen/specs`: 44 are genuinely cut from a world, logs and leaves only; 37 are hand-written, and 27
-of those carry a block the generative forms cannot emit. Hand-built props are not wanted (the author's ruling),
-so the tree library records each copied row's cut — the world, the foot there, the time — and refuses a
-`copied` save without one (`DR-COPY`, `docs/tools/library.md`); no second form word takes the hand-written
-bodies. A map's own dressing registry holds its copy of a recipe and carries no cut — only the builder the cut
-named, below — so a body written straight into a document's `styles` is not asked this question.
+of those carry a block the generative forms cannot emit. The library takes no hand-built prop (the author's
+ruling), so it records each copied row's cut — the world, the foot there, the time — and refuses a `copied`
+save without one (`DR-COPY`, `docs/tools/library.md`); no second form word takes the hand-written bodies.
+
+**A map's registry keeps the cut a copied tree was pulled with.** A pull carries the library row's cut into the
+recipe as `cut`, `{world, x, y, z, at}`, beside its `builder`, so a copied tree in a map is one the library can
+name. The cut is carried, never checked against the library: the export has no database, and a map built next
+year builds from what its document holds.
+
+**A body that names no cut is a schematic, not a copied tree.** A map builds whatever prop it needs, and the
+library's ruling is the library's alone, so a map's `styles` takes a hand-built body and marks it as one. A
+recipe `{"kind":"tree","form":"copied","body":…}` stating no `cut` is read as `{"kind":"schematic","body":…}`,
+its `builder` kept and the tree knobs a copy never reads dropped, and every tree placement wearing it becomes a
+schematic placement. A write stores it in that shape, and `M0097` carried every stored layout, refinement and
+recorded document into it: a stored copied recipe whose body is a cut library row's — the same blocks at the same
+offsets, or the same once the planks are left out and each is moved to its own lowest corner — was given that
+row's cut and stayed a tree, and every other became a schematic.
+
+**A schematic is stamped as it is, the way a copied tree is.** `SchematicStyle` carries the `body` and the
+`builder`, nothing else; `SchematicProp` carries `x`, `z`, a seed and its `style` key. The stamp is the copied
+tree's own (`Decorator.Stamped`): the foot course rests on the ground and is asked about ground, protection,
+claims and roads like any point prop's, leaves take the no-decay bit, a facing turns with the orbit, and it
+stands three blocks off a road as a tree does. Three tree rules do not reach it: it is not asked to stand in
+soil (`DR-ROOT`), it is not held a block apart from the trees' own blocks (`DR-TOUCH`), and the foliage
+render does not read it, since each of those is about a trunk and a crown. `DR-FACE` does reach it, since a vine side with nothing
+behind it falls off a schematic as off a tree. Its builder is credited as the original builder of the
+schematics (`DressingPlacement.SchematicBuilders`, `sketch-world-export.md` §4a).
+
+```json
+{"kind":"schematic","id":"cart-1","x":4,"z":-6,"seed":1,"style":"schematic-3",
+ "styles":{"schematic-3":{"kind":"schematic",
+   "body":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}}}
+```
 
 **The second tree is copied, and it decides nothing about its own shape.** A `TreeForm.Copied` recipe carries
 a `body` — every block of a tree an author built, as `[x, y, z, id, data]` offsets from its foot, the lowest
