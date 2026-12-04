@@ -300,7 +300,7 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 
 ## The author's decisions
 
-**Every decision listed is taken.** Two questions wait on the author and are parked at the head of step 5 in `TODO.md`. The ids are stable: tasks, documents and code cite them.
+**Every decision is taken, and none is open.** The ids are stable: tasks, documents and code cite them.
 
 | # | Decision | Answer |
 |---|---|---|
@@ -348,3 +348,5 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D42 | How the section's walls are finished | **the team colour pattern as one band;** faces from pgmvox's grammar follow when walls are to be detailed |
 | D43 | How the stage colours are shown | **a setting that is switched on and off:** one material for the blocks each stage laid, in place of the theme's paint |
 | D44 | How the lofted ground moves (supersedes `D30` for boards) | **in one go.** A board is a stored sketch map and no script; the hand-over and the stepwise Python are deleted together |
+| D45 | Who states a loft's frames | **the build derives them from a road's edge,** as pgmvox's first pass does and with its numbers; a road states that its sides are lofted |
+| D46 | How a place and a shape meet | **a place is taken over as a shape.** An agent plans a map in places, and an approved place becomes the shape of its kind; the two carry one format for that reason |

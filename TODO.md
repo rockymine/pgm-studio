@@ -49,18 +49,15 @@ erected pass. The entries are in build order, each accepted once against the pgm
 maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
 goes with `WE211`.
 
-**Parked on the author: who states a loft's frames.** pgmvox derives them from a road's edge in its first pass.
-Either the document holds the frames, or a road polyline states that its sides are lofted and the build derives
-them, as an `enclose` derives its walls. `WE200` waits on it.
-
-**Parked on the author: whether a shape may take its outline from a place.** A place states a road's line and
-its heights (`D36`); a polyline states the same. Either the agent writes the shape and the place stays a note,
-or a shape names a place and reads its points. `WE195` and `WE203` are written for the first.
-
 - [ ] **WE224 — Erected shapes are laid in an order by type, and each type is a stage.**
   `SketchRasterizer.Erect` lays the height words first, then lofts, then meshes; `GroundHistory` gains one
   stage per type laid, so `StagedWorld` stops after any of them. A loft or a mesh is computed on the drawn half
   and its columns copied through `Symmetry.ApplyCell`, group or no group. `docs/tools/sketch.md`.
+- [ ] **TS242 — A place is taken over as a shape.** `POST /api/map/{slug}/places/{id}/shape` writes an approved
+  place into the layout as the shape its kind names: a `road` or `crest` line as a polyline with
+  `anchor_heights` from its points' heights, a `flat` ring as a polygon stating `level`, an enclosure's ring as a
+  polygon with `enclose`. The shape keeps the place's id, so a later read says which place it came from; a
+  place that is not approved is refused. `docs/tools/sketch.md`.
 - [~] **WE195 — A road is a polyline, and the stepwise run frame is not its home.** `boards/feat-roads.json`'s
   road is stated as a `polyline` with `anchor_heights` (a thickness over `floor`, so each knot's height less the
   floor) and its columns compared once with `Stepwise/Road`'s 958. Where the band differs (a width of 4 laying
@@ -69,12 +66,13 @@ or a shape names a place and reads its points. `WE195` and `WE203` are written f
   `shaped.py` lay beyond that (cliff, rings, wall, face cells) and `road.middle_plan`'s middle are each stated
   with the shape fields that exist, and a form none can state is named with its measurement. Accepted against
   `boards/map-ctw-r5.json` after its flats step. `docs/tools/sketch.md`.
-- [ ] **WE200 — The loft is a shape type.** `ShapeKinds.Loft`: frames at stated heights, laid by `Loft.Blocks`
-  (four samples a block, stacked down to the ground below, a road's columns skipped), seated on the flats. The
-  first pass's numbers hold wherever frames are derived: stations 3 to 5 apart, far clicks never crossing nor
-  crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a dramatic side,
-  the last three blocks before a flat graded to its rim. Accepted against `feat-roads.json` steps 3 and 4.
-  `docs/tools/sketch.md`.
+- [ ] **WE200 — A road's sides are lofted, and the loft is a shape type.** A polyline states that its sides are
+  lofted, and the build derives the frames from the road's edge as pgmvox's first pass does: stations 3 to 5
+  apart, a far click ending on a flat's rim, past the land's edge or at the band's distance, clicks never
+  crossing nor crowding (far 3, near 2.5), a climb of at most 0.8 a block between neighbours and 1.6 on a
+  dramatic side, the last three blocks before a flat graded to its rim. `ShapeKinds.Loft` holds frames at stated
+  heights for a loft an author states alone; both are laid by `Loft.Blocks`. Accepted against
+  `feat-roads.json` steps 3 and 4. `docs/tools/sketch.md`.
 - [~] **WE201 — The mesh is a shape type that fills what nothing laid.** `ShapeKinds.Mesh` over crest
   polylines and the ground laid so far: a point every 3 blocks, eased 0.6 toward a blur of σ 1.0, bowls of 1.4
   radii at σ 2.2, then tidied, calling `Delaunay.Triangulate`, `Triangulation.Raster` and `Gaussian.Blur`.
