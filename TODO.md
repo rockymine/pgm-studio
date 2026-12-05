@@ -89,10 +89,10 @@ its height, its cover and its entries; the build derives the air, the surround a
   One material per ground stage, switched on and off, is a paint setting read from the build record.
   `docs/world-export/terrain-painting.md`.
   The team band is stained clay on the three hybrid maps; which block a map uses is its theme's own.
-- [ ] **WE226 — The three hybrid maps are stored sketch maps.** `map-hybrid-r5`, `-r6` and `-r7` are each
-  stated as a layout, places and intent, stored through the API and built by the export; `-r7`'s build gap is a
-  subtract across the lane with its build area. Each world is compared once with the one on `claude/hybrid-map`
-  and the differences listed with coordinates. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE226 — `map-hybrid-r5` is a stored sketch map.** The first hybrid map is stated as a layout, places
+  and intent, stored through the API and built by the export, as the demonstration of the underground section;
+  `-r6` and `-r7` are not restated. The world is compared once with the one on `claude/hybrid-map` and the
+  differences listed with coordinates. `docs/world-export/sketch-world-export.md`.
 
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
