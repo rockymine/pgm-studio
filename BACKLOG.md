@@ -495,6 +495,14 @@ server's backups.
   at y 10 under the roof at y 24, `WX11` "stands 6 blocks above the ground beside it at (-21, 84)" where the hill
   over the roof tops out at y 36 to 43. `docs/world-export/structures.md`.
 
+- [ ] **WS61 — The walk reads a wool room's breakable door as a wall.** A wool room stamped with a door of
+  `stained-glass-pane`, `stained-glass` or `web` (`Domain.DoorMaterials`, the materials `WoolGenerator`'s block
+  rule lets a player break) stands its door in `BuiltWalk`'s ground as solid, because `BlockRoles.WalkedThrough`
+  names none of them, so `EX1` reaches the room only over its roof. Read the cells of a stamped room's door from
+  the provenance and let the walk pass them, at a cost a gameplay ruling sets. Evidence: `map-hybrid-r5` with the
+  built-in wool room under a roof 6 high, the panes at (-24..-22, 11..13, 85), `EX1` "2 spawns or objectives
+  cannot be walked to". `docs/world-scan/read-backs.md`.
+
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
   their two rules (`ED1`, `ED2`) are described nowhere, and the filter and apply-rule editors have no HTTP
