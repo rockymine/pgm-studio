@@ -27,18 +27,13 @@ point, so the board exceeds its cap on the author's call and takes nothing new u
 fixes in `BACKLOG.md` wait behind it.
 
 ## Step 4. The walked faults as rules, raised as complaints
-- [~] **WE186 — An underground section is boxed in bedrock.** `ST13`: a section's walls and roof are bedrock, open
-  only at its named openings; `ST14`: 1 to 2 blocks of other material over that bedrock. Two `World` checks in
-  `WorldChecks`, reading each section and its entries from `BuiltWorld.Enclosures`.
-  `docs/world-export/structures.md` §10.
 - [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
   check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
   `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
   complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
   Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
 - [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits waits for a
-  record of what each carve opened, the carves stage filing one span set for all of them. `LN7` void beside a wool
-  lane waits for a lane the build knows (`WE199` on). `WL22` entrances too close waits for the author's distance.
+  record of what each carve opened, the carves stage filing one span set for all of them. `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/world-export/decoration.md`.
 
@@ -72,11 +67,6 @@ its height, its cover and its entries; the build derives the air, the surround a
 `stepwise/section.py` is the derivation, and the section's numbers are in
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
 
-- [ ] **WE207 — A shape is laid as bedrock.** The surround and the roof slab an `enclose` derives are written
-  as bedrock from a floor y to a top y, the top exclusive, before paint, and recorded as structure; the lane
-  stays solid down to the bedrock course the paint lays. `ST13`, `ST14` and `LN7` (`WE186`, `WE188`) read the
-  enclosure from the layout. Accepted by no finding from the three on `map-hybrid-r5`.
-  `docs/world-export/structures.md`.
 - [ ] **WE206 — An entry's flight, its flat place and its cheek walls.** Each entry of an `enclose` states its
   edge and width; the build lays a tilted flight bridging at most 7 with treads of length 2, the flat place at
   its outer end, and a cheek wall beside a flight cut into risen ground. `SK26` walks every flight. Accepted

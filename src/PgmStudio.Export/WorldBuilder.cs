@@ -235,6 +235,12 @@ public static class WorldBuilder
         if (options.StopAfter == "ground") return Stopped();
         StageBegins("structures");
 
+        // ── The bedrock of each underground section: its ring and its roof's slab, under the paint, which
+        // finishes stone only.
+        foreach (var run in (ground.Enclosures ?? []).SelectMany(enclosure => enclosure.BedrockRuns(columns)))
+            for (var y = Math.Max(run.YFloor, 0); y < Math.Min(run.YTop, VoxelWorld.MaxHeight); y++)
+                world.SetBlock(run.X, y, run.Z, Blocks.Bedrock);
+
         // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
         var resolvedWools = new List<WoolIntent>(wools.Count);
         var woolFrame = new RoomFrame[wools.Count];

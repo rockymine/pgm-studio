@@ -1430,10 +1430,29 @@ any of them: the roof of a lane, a deck, an island hanging over the approach. Th
 layer, how many of the wall's columns it covers and the first, at the height the roof starts. A wall carries no
 layer of its own, so a wall standing on the roof of a buried lane reads as a wall under it.
 
-**An underground section is enclosed in bedrock with one or two blocks of cover over it (`ST13`, `ST14`, open
-as `WE186`).** A section — a room, a hall or a lane held under the ground — is walled and roofed in bedrock,
-open only at its named openings, and the bedrock carries at least 1 and at most 2 blocks of other material
-outside it, so nobody hides in the roof and digging into it shows at once. The two rules are not checked yet: a
-built world states neither where a section is nor which of its openings are named, so a hollow under the ground
-cannot be told from the open air under an overhang. A sketch's ground names each section it encloses
-(`BuiltWorld.Enclosures`, `docs/tools/sketch.md`), and the two rules read it once its bedrock is laid (`WE207`).
+**An underground section is enclosed in bedrock with one or two blocks of other material against it (`ST13`,
+`ST14`).** A section — a hall or a lane held under the ground — is walled and roofed in bedrock, open only at
+its entries, and the bedrock stands behind at least 1 and at most 2 blocks of other material, so nobody hides
+in the wall and digging into it shows at once. A sketch's ground names each section it encloses
+(`BuiltWorld.Enclosures`, `docs/tools/sketch.md`), and that is what the checks read: a hollow the build did not
+enclose is not asked.
+
+**The build writes a section's bedrock when the structures stage opens, under the paint.** Each run is a column
+from a floor y to a top y, the top exclusive (`Enclosure.BedrockRuns`): the bedrock ring of the surround from
+the floor of its run to the roof's floor, and the roof's slab, one block thick over every cell under the roof.
+The build record files them under `structures`. The paint finishes stone only, so the bedrock stays, the fill
+between it and the hall takes the theme, and the lane under the floor stands solid down to the bedrock course
+the paint lays at the bottom. No column is claimed for the section, so the land over the roof is dressed as
+land.
+
+**`ST13` reads the bedrock and `ST14` what lies against it.** `WorldChecks.EnclosuresStandInBedrock` complains
+of an enclosure where a block of the ring between the lowest floor top and the roof, or a block of the slab, is
+not bedrock, or a block of the fill over that height is air. `WorldChecks.EnclosuresAreLinedAndCovered` reads
+the course under the roof: a block of the surround sharing a side with the hall or with a passage is not
+bedrock, a block of it further than 2 from them is, and the block over each block of the slab is neither air
+nor bedrock. Ground over the cover is the land's own and is not limited. Each finding names the enclosure, the
+counts and the first block.
+
+**A lane under the ground has void beside it (`LN7`).** `WorldChecks.EnclosedLanesHaveVoidBeside` complains of
+an enclosure with no void beside its floor, which is one whose every edge carries an entry, and of a void
+column holding a block under the roof, with the first such block.

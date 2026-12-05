@@ -90,6 +90,22 @@ public sealed record Enclosure(
     public IEnumerable<(int X, int Z)> Roofed =>
         Floor.Keys.Concat(Void).Concat(Fill).Concat(Bedrock).Concat(Entries.SelectMany(entry => entry.Passage.Keys)).Distinct();
 
+    /// <summary>The hall: the floor and the void beside it, the cells whose air the surround and the roof close.</summary>
+    public IEnumerable<(int X, int Z)> Hall => Floor.Keys.Concat(Void);
+
+    /// <summary>The runs of this enclosure that are bedrock, each from its floor y to its top y, the top
+    /// exclusive: the bedrock ring from the floor of its run in <paramref name="columns"/> to the roof's floor,
+    /// and the roof's slab, one block thick over every cell under the roof. A part that is not laid has none.</summary>
+    public IEnumerable<ColumnSegment> BedrockRuns(IEnumerable<ColumnSegment> columns)
+    {
+        if (Laid.Contains(SurroundPart))
+            foreach (var run in columns.Where(run => run.Layer == MadeLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
+                yield return run;
+        if (Laid.Contains(RoofPart))
+            foreach (var cell in Roofed)
+                yield return new ColumnSegment(cell.X, cell.Z, RoofY, RoofY + 1, Layer);
+    }
+
     /// <summary>Whether a shape states an enclosure the build reads.</summary>
     public static bool Is(SketchShape shape) => shape.Operation == ShapeOperations.Enclose && Unread(shape) is null;
 

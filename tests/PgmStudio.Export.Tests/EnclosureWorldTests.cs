@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
@@ -71,5 +72,99 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Rule))
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
+    }
+
+    private static string[] Rules(IEnumerable<PgmStudio.Vocabulary.Finding> findings) => [.. findings.Select(finding => finding.Rule)];
+
+    [Test]
+    public async Task The_ring_and_the_roof_slab_are_bedrock_under_the_paint_and_the_lane_stands_on_the_bedrock_course()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent());
+        var world = built.World;
+
+        foreach (var enclosure in built.Enclosures!)
+        {
+            foreach (var cell in enclosure.Bedrock)
+                for (var y = 0; y < enclosure.RoofY; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id).IsEqualTo(Blocks.Bedrock);
+            foreach (var cell in enclosure.Roofed)
+            {
+                await Assert.That(world.GetBlock(cell.X, enclosure.RoofY, cell.Z).Id).IsEqualTo(Blocks.Bedrock);
+                await Assert.That(world.GetBlock(cell.X, enclosure.RoofY + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock).IsFalse();
+            }
+            foreach (var cell in enclosure.Fill)
+                for (var y = 1; y < enclosure.RoofY; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id is Blocks.Air or Blocks.Bedrock).IsFalse();
+            foreach (var (cell, top) in enclosure.Floor)
+            {
+                await Assert.That(world.GetBlock(cell.X, 0, cell.Z).Id).IsEqualTo(Blocks.Bedrock);
+                for (var y = 1; y < top; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id is Blocks.Air or Blocks.Bedrock).IsFalse();
+            }
+        }
+        var structures = built.Provenance.Steps.Single(step => step.Stage == "structures").Spans;
+        await Assert.That(built.Enclosures.SelectMany(enclosure => enclosure.Roofed).All(structures.ContainsKey)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_built_enclosure_raises_none_of_the_three()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent());
+
+        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_ring_block_that_is_not_bedrock_and_a_fill_block_that_is_air_are_named()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent());
+        var enclosure = built.Enclosures![0];
+        var ring = enclosure.Bedrock.First();
+        built.World.SetBlock(ring.X, enclosure.RoofY - 2, ring.Z, Blocks.Stone);
+        var fill = enclosure.Fill.First();
+        built.World.SetBlock(fill.X, enclosure.RoofY - 2, fill.Z, Blocks.Air);
+
+        var findings = WorldChecks.EnclosuresStandInBedrock(built).ToList();
+
+        await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.EnclosureNotBedrock]);
+        await Assert.That(findings[0].Message).Contains("1 blocks of its bedrock ring and roof slab without bedrock and 1 blocks of its fill open");
+    }
+
+    [Test]
+    public async Task Bedrock_against_the_hall_and_a_slab_with_nothing_over_it_are_named()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent());
+        var enclosure = built.Enclosures![0];
+        var hall = enclosure.Hall.ToHashSet();
+        var against = enclosure.Fill.First(cell => hall.Contains((cell.X + 1, cell.Z)) || hall.Contains((cell.X - 1, cell.Z)));
+        built.World.SetBlock(against.X, enclosure.RoofY - 1, against.Z, Blocks.Bedrock);
+
+        await Assert.That(Rules(WorldChecks.EnclosuresAreLinedAndCovered(built))).IsEquivalentTo([LayoutRules.EnclosureLining]);
+
+        var bare = WorldBuilder.Build(Board, new MapIntent());
+        var roofed = bare.Enclosures![0].Roofed.First();
+        for (var y = bare.Enclosures[0].RoofY + 1; y < 60; y++) bare.World.SetBlock(roofed.X, y, roofed.Z, Blocks.Air);
+
+        var findings = WorldChecks.EnclosuresAreLinedAndCovered(bare).ToList();
+        await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.EnclosureLining]);
+        await Assert.That(findings[0].Message).Contains("1 blocks of its roof slab");
+    }
+
+    [Test]
+    public async Task A_block_in_the_void_is_named_and_so_is_an_enclosure_with_no_void()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent());
+        var enclosure = built.Enclosures![0];
+        var open = enclosure.Void.First();
+        built.World.SetBlock(open.X, 5, open.Z, Blocks.Stone);
+
+        var findings = WorldChecks.EnclosedLanesHaveVoidBeside(built).ToList();
+        await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.LaneVoidClosed]);
+        await Assert.That(findings[0].Message).Contains($"first at ({open.X}, 5, {open.Z})");
+
+        var entered = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",
+            "\"entries\": [{ \"edge\": 0, \"width\": 5 }, { \"edge\": 1, \"width\": 5 }, { \"edge\": 2, \"width\": 5 }, { \"edge\": 3, \"width\": 5 }]");
+        var closed = WorldBuilder.Build(entered, new MapIntent());
+        await Assert.That(closed.Enclosures![0].Void.Count).IsEqualTo(0);
+        await Assert.That(Rules(WorldChecks.EnclosedLanesHaveVoidBeside(closed))).IsEquivalentTo([LayoutRules.LaneVoidClosed, LayoutRules.LaneVoidClosed]);
     }
 }

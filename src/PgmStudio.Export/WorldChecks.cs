@@ -8,6 +8,7 @@ using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
@@ -233,6 +234,110 @@ public static class WorldChecks
             for (var i = 1; i < stacked.Count; i++)
                 if (stacked[i].YFloor > stacked[..i].Max(run => run.YTop)) return stacked[i];
             return null;
+        }
+    }
+
+    /// <summary>The four steps from a cell to the cells sharing a side with it.</summary>
+    private static readonly (int X, int Z)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+    /// <summary><b><c>ST13</c> — an underground section is enclosed in bedrock</b>: every block of each
+    /// enclosure's bedrock ring over the height of its hall and every block of its roof's slab is bedrock, and
+    /// no block of its fill over that height is air, read off the world as built. An entry's passage is the one
+    /// way through.</summary>
+    [Check(CheckStation.World, Gate = "an underground section is enclosed in bedrock", Order = 11)]
+    public static IEnumerable<Finding> EnclosuresStandInBedrock(BuiltWorld built)
+    {
+        foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
+        {
+            var lowest = enclosure.Floor.Values.Min();
+            var bare = new List<(int X, int Y, int Z)>();
+            var open = new List<(int X, int Y, int Z)>();
+            foreach (var cell in enclosure.Bedrock)
+                for (var y = lowest; y < enclosure.RoofY; y++)
+                    if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, y, cell.Z));
+            foreach (var cell in enclosure.Roofed)
+                if (built.World.GetBlock(cell.X, enclosure.RoofY, cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, enclosure.RoofY, cell.Z));
+            foreach (var cell in enclosure.Fill)
+                for (var y = lowest; y < enclosure.RoofY; y++)
+                    if (built.World.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air) open.Add((cell.X, y, cell.Z));
+            if (bare.Count == 0 && open.Count == 0) continue;
+
+            var first = bare.Concat(open).OrderBy(block => block.X).ThenBy(block => block.Z).ThenBy(block => block.Y).First();
+            yield return new Finding(LayoutRules.EnclosureNotBedrock,
+                $"enclosure '{enclosure.Id}' has {bare.Count} blocks of its bedrock ring and roof slab without bedrock and "
+                + $"{open.Count} blocks of its fill open between y {lowest} and y {enclosure.RoofY}, first at "
+                + $"({first.X}, {first.Y}, {first.Z})",
+                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(bare.Count + open.Count, High: 0));
+        }
+    }
+
+    /// <summary><b><c>ST14</c> — the bedrock of an underground section carries 1 to 2 blocks of other material</b>:
+    /// at the course under the roof, no block of the surround sharing a side with the hall or a passage is
+    /// bedrock, every block of it further than 2 from them is, and over every block of the roof's slab lies a
+    /// block that is neither air nor bedrock.</summary>
+    [Check(CheckStation.World, Gate = "the bedrock of an underground section is lined and covered", Order = 12)]
+    public static IEnumerable<Finding> EnclosuresAreLinedAndCovered(BuiltWorld built)
+    {
+        foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
+        {
+            var course = enclosure.RoofY - 1;
+            var inside = enclosure.Hall.Concat(enclosure.Entries.SelectMany(entry => entry.Passage.Keys)).ToHashSet();
+            bool Within((int X, int Z) cell, int reach)
+            {
+                for (var dx = -reach; dx <= reach; dx++)
+                for (var dz = -reach; dz <= reach; dz++)
+                    if (inside.Contains((cell.X + dx, cell.Z + dz))) return true;
+                return false;
+            }
+
+            var wrong = new List<(int X, int Z, bool Bare)>();
+            foreach (var cell in enclosure.Fill.Concat(enclosure.Bedrock))
+            {
+                var bedrock = built.World.GetBlock(cell.X, course, cell.Z).Id == Blocks.Bedrock;
+                if (bedrock && Sides.Any(step => inside.Contains((cell.X + step.X, cell.Z + step.Z)))) wrong.Add((cell.X, cell.Z, true));
+                else if (!bedrock && !Within(cell, Enclosure.FillWidth)) wrong.Add((cell.X, cell.Z, false));
+            }
+            var uncovered = enclosure.Roofed
+                .Where(cell => built.World.GetBlock(cell.X, enclosure.RoofY + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock)
+                .OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
+            if (wrong.Count == 0 && uncovered.Count == 0) continue;
+
+            var where = wrong.Count > 0
+                ? wrong.OrderBy(block => block.X).ThenBy(block => block.Z).Select(block =>
+                    $"({block.X}, {course}, {block.Z}) with {(block.Bare ? "none" : $"more than {Enclosure.FillWidth}")}").First()
+                : $"({uncovered[0].X}, {enclosure.RoofY + 1}, {uncovered[0].Z}) with nothing over the slab";
+            yield return new Finding(LayoutRules.EnclosureLining,
+                $"enclosure '{enclosure.Id}' has {wrong.Count} places where its bedrock does not stand behind 1 or "
+                + $"{Enclosure.FillWidth} blocks of other material and {uncovered.Count} blocks of its roof slab with no "
+                + $"block of other material over them, first at {where}",
+                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(wrong.Count + uncovered.Count, High: 0));
+        }
+    }
+
+    /// <summary><b><c>LN7</c> — a lane under the ground has void beside it</b>: each enclosure has void beside
+    /// its floor, and no column of that void holds a block under the roof.</summary>
+    [Check(CheckStation.World, Gate = "a lane under the ground has void beside it", Order = 13)]
+    public static IEnumerable<Finding> EnclosedLanesHaveVoidBeside(BuiltWorld built)
+    {
+        foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
+        {
+            if (enclosure.Void.Count == 0)
+            {
+                var at = enclosure.Floor.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).First();
+                yield return new Finding(LayoutRules.LaneVoidClosed,
+                    $"enclosure '{enclosure.Id}' has no void beside its floor, whose first cell is ({at.X}, {at.Z})",
+                    Severity.Complaint, Subjects: [enclosure.Id]);
+                continue;
+            }
+            var closed = new List<(int X, int Y, int Z)>();
+            foreach (var cell in enclosure.Void.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+                for (var y = 0; y < enclosure.RoofY; y++)
+                    if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) { closed.Add((cell.X, y, cell.Z)); break; }
+            if (closed.Count == 0) continue;
+            yield return new Finding(LayoutRules.LaneVoidClosed,
+                $"enclosure '{enclosure.Id}' has {closed.Count} of the {enclosure.Void.Count} columns of its void holding a "
+                + $"block under the roof at y {enclosure.RoofY}, first at ({closed[0].X}, {closed[0].Y}, {closed[0].Z})",
+                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(closed.Count, High: 0));
         }
     }
 

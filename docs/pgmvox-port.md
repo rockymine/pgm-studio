@@ -182,16 +182,16 @@ constant no check raises, since no read of the built world says what an eye at a
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
 | bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its cover not 1–2 blocks | `ST` (`ST13`, `ST14`) | `WE186` |
+| an underground section not enclosed in bedrock, or its bedrock not behind 1–2 blocks | `ST13`, `ST14`, asked of every build by the `World` station | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml`; a spawn that does not see its objective's approach | `OB`, `ST`, `EX`, `SP` | `WE187` |
-| houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane; wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
+| houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
 **Bedrock has three kinds, so the walk's bedrock rules do not conflict with amendment 29.** A floor lies under
 ground and never under void; a defence wall stands on an open-air approach, about twelve blocks before a wool room;
 an underground section is walled and roofed in bedrock with one or two blocks of other material over it, so nobody
 hides in the roof and digging shows at once. All three frame the build, so all three are `ST` and `EZ` rules and no
-underground family is opened. The floor and the wall are asked of every build; the enclosure waits for the ground to
-name its sections and their openings (`WE186`, `docs/world-export/structures.md` §10).
+underground family is opened. All three are asked of every build; the enclosure is read from the sections the sketch's
+ground names (`docs/world-export/structures.md` §10).
 
 ## How a step moves into the studio
 

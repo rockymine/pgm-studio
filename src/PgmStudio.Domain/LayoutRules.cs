@@ -54,6 +54,13 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string HoleWidth = "LN6";
 
+    /// <summary>The void beside the floor of an underground section holds a block under the roof, or an underground
+    /// section has no void beside its floor.</summary>
+    /// <remarks>Either move what stands in the void out of it, or delete an entry from the <c>entries</c> of the
+    /// shape until an edge of its outline has no entry.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.World)]
+    public const string LaneVoidClosed = "LN7";
+
     /// <summary>A layout has more than 3 build regions that join two team sides.</summary>
     /// <remarks>Either merge two build regions between the same team sides into one entry in <c>zones</c>, or
     /// delete one from <c>zones</c>.</remarks>
@@ -410,4 +417,18 @@ public static class LayoutRules
     /// edge has nothing over it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.World)]
     public const string WallUnderRoof = "ST12";
+
+    /// <summary>A block of the bedrock ring or of the roof's slab of an underground section is not bedrock, or a
+    /// block of its fill is air.</summary>
+    /// <remarks>Either move the shape whose <c>operation</c> is <c>enclose</c> until nothing else is laid in its
+    /// surround, or delete the carve that cuts the surround from <c>carves</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
+    public const string EnclosureNotBedrock = "ST13";
+
+    /// <summary>The bedrock of an underground section has fewer than 1 or more than 2 blocks of other material
+    /// between it and the hall, or the roof's slab has no block over it.</summary>
+    /// <remarks>Either move the shape whose <c>operation</c> is <c>enclose</c> until nothing else is laid in its
+    /// surround, or set its <c>cover</c> to at least 1.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
+    public const string EnclosureLining = "ST14";
 }

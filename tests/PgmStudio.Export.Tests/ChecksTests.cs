@@ -49,7 +49,9 @@ public sealed class ChecksTests
                                                 "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
                                                 "an approach wall stands in the open", "a building or a boulder stands whole",
-                                                "a road ends at a place" },
+                                                "a road ends at a place", "an underground section is enclosed in bedrock",
+                                                "the bedrock of an underground section is lined and covered",
+                                                "a lane under the ground has void beside it" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

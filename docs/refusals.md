@@ -168,7 +168,7 @@ and a rule that changed its name between the two would be two rules.
 | `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22, HS23, HS24 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
 | `IM` | IM1, IM2, IM3, IM4, IM5, IM6, IM7 | `ImportRules` — What the import refuses that is neither the request's shape nor the studio's own fault: the world it was pointed at is one the studio will not or cannot take. |
 | `LB` | LB1, LB2, LB3, LB4, LB5, LB6, LB7 | `LibraryRules` — The library's own refusals: what a pattern is, what a slot binds, what a row is called and whose it is. |
-| `LN` | LN1, LN2, LN5, LN6 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `LN` | LN1, LN2, LN5, LN6, LN7 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `MD` | MD7, MD8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `OB` | OB14, OB17, OB19, OB20, OB22, OB23, OB24, OB25, OB26, OB27, OB28, OB29, OB30, OB31, OB32, OB33, OB34, OB35, OB36, OB37, OB38, OB39 | `ObjectiveRules` — The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in docs/pgm/destroyables-and-cores.md. |
 | `PC` | PC-C | `BoardRules` — The board rule ids a finding cites — the structural ones the board validator owns itself. |
@@ -179,7 +179,7 @@ and a rule that changed its name between the two would be two rules.
 | `SK` | SK2, SK3, SK4, SK5, SK6, SK7, SK8, SK9, SK10, SK11, SK12, SK13, SK15, SK16, SK17, SK18, SK19, SK20, SK21, SK22, SK23, SK24, SK25, SK26, SK27, SK28, SK31 | `SketchRules` — The sketch document's own rule ids — what a layout is refused for, and what it is told about a layout that builds but does not build what it says. |
 | `SP` | SP1, SP2, SP3, SP8, SP9, SP10, SP11 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `SR` | SR1, SR2, SR3, SR4, SR5, SR6, SR7, SR8 | `SourceRules` — The rules a map's source fires as it is applied. |
-| `ST` | ST1, ST2, ST4, ST6, ST8, ST9, ST10, ST11, ST12 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
+| `ST` | ST1, ST2, ST4, ST6, ST8, ST9, ST10, ST11, ST12, ST13, ST14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WL` | WL2, WL7, WL9, WL10, WL11, WL12, WL13, WL14, WL15, WL16, WL17, WL18, WL19, WL20, WL21 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WX` | WX1, WX2, WX3, WX4, WX5, WX6, WX7, WX8, WX9, WX10, WX11, WX12, WX13, WX14, WX15, WX16, WX17 | `RoomFrameRules` — The room-frame rule ids a refusal cites, from the WX checklist in docs/world-export/structures.md. |
 <!-- /families -->
@@ -394,6 +394,9 @@ a station is listed there with nothing to wire.
 | `World` | `WorldChecks.ApproachWallsStandInTheOpen` — no ground or made thing roofs an approach wall; gate `an approach wall stands in the open` | `ST12` |
 | `World` | `WorldChecks.PropsStandWhole` — every block a building's or a boulder's stamp sets is in the finished world; gate `a building or a boulder stands whole` | `DR-CUT` |
 | `World` | `WorldChecks.RoadsEndAtPlaces` — each end of a road's line lies on an objective, a spawn, a wool room, a building, a cave mouth or another road; gate `a road ends at a place` | `DR-END` |
+| `World` | `WorldChecks.EnclosuresStandInBedrock` — every block of an enclosure's bedrock ring and roof slab is bedrock and no block of its fill is air; gate `an underground section is enclosed in bedrock` | `ST13` |
+| `World` | `WorldChecks.EnclosuresAreLinedAndCovered` — an enclosure's bedrock stands behind 1 or 2 blocks of other material, and its roof slab under one; gate `the bedrock of an underground section is lined and covered` | `ST14` |
+| `World` | `WorldChecks.EnclosedLanesHaveVoidBeside` — an enclosure has void beside its floor, open from the bottom to the roof; gate `a lane under the ground has void beside it` | `LN7` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |

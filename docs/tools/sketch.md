@@ -723,7 +723,9 @@ and the largest `cover` any of them states.
 **The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
 band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
 The fill is 2 wide round floor and void, and the bedrock ring 1 wide round the fill; both stand from the bottom
-to the roof. The widths are `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`.
+to the roof. The widths are `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring and the roof's
+slab as bedrock under the paint, and three checks of the built world read the enclosure: `ST13`, `ST14` and
+`LN7` (`docs/world-export/structures.md` §10).
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
 enclosure's floor plus the `clearance`, 13 where no shape states one and never less. Over the slab lies the
@@ -3556,9 +3558,9 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 has no control for `clearance`, `cover` or `entries`; its build and carve switch would turn the shape into a
 `subtract`.
 
-**An enclosure has one roof, closed walls and plain stone.** Several roof heights in one section, an opening
+**An enclosure has one roof, closed walls and a plain lining.** Several roof heights in one section, an opening
 in the surround toward the outside void, a void wider than 3 beside a flight and a room with a roof of its own
-are not stated. The surround's fill is stone until its lining is painted (`WE225`).
+are not stated. The paint finishes the surround's fill as it finishes any stone; a lining of its own is `WE225`.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they

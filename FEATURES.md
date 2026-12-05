@@ -6493,6 +6493,17 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   averaged over `reach` plus `depth` eighths, its surface at most one eighth over a neighbour's unless its own ground
   stands higher, one eighth where the snow ends, never over two blocks. The world check `WorldChecks.SnowLiesOnGround` complains (`PT6`) of snow on a
   tree's block and of a column of snow over two blocks high. `docs/world-export/terrain-painting.md` §3.1d. (`WE192`)
+- **An enclosure's ring and roof slab are bedrock, and three checks read it (`WE207`, `WE186`, `ST13`, `ST14`, `LN7`)** —
+  `Enclosure.BedrockRuns` states each run from a floor y to a top y, the top exclusive: the bedrock ring from the
+  floor of its run to the roof's floor and the slab one block thick over every cell under the roof. `WorldBuilder`
+  writes them as the `structures` stage opens, under the paint, which finishes stone only; the lane stands solid
+  down to the paint's bedrock course. Three `World` complaints with coordinates: `ST13` a ring or slab block that
+  is not bedrock or a fill block that is air (`WorldChecks.EnclosuresStandInBedrock`); `ST14` bedrock against the
+  hall, a surround block further than 2 from it that is not bedrock, or a slab block with nothing over it
+  (`EnclosuresAreLinedAndCovered`); `LN7` an enclosure with no void or a void column holding a block
+  (`EnclosedLanesHaveVoidBeside`). On `map-hybrid-r5` stated as five enclosing polygons the three raise nothing,
+  and 2,304 bedrock blocks over y 0 of the drawn half are the hand-over's own.
+  `docs/world-export/structures.md` §10. (`WE207`, `WE186`)
 - **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
   `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
   (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of
