@@ -6381,6 +6381,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   studio's column for column on the drawn half, outside the wool room's end wall at z 81..83; the roof, the
   attackers' lip (x -27..-6, z 31..33) and both cheeks' cells (x -30..-28, x -5..-3, z 20..30) match.
   `docs/tools/sketch.md`. (`WE228`)
+- **A wool room stands under a lower roof of its own (`WE230`)** — a shape of an enclosure stating a `clearance`
+  under 13 (3 or more) has its slab at its own floor's highest top plus that clearance, and the column over it is
+  solid up to its cover or the land, so the roof steps down where the room meets the hall; `ST13` and `ST14` read
+  the slab per cell (`Enclosure.RoofYAt`). `docs/tools/sketch.md`. (`WE230`)
 - **`map-hybrid-r5` is a stored sketch map, its underground section six polygons that enclose (`WE226`)** — the
   first hybrid board is stated as a layout, places and intent in `pgm-studio-mapgen`'s
   `specs/map-hybrid-r5/build-spec.py`, stored through the API and built by the export with no `GS` finding. A

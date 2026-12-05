@@ -256,7 +256,7 @@ public static class WorldChecks
                 for (var y = lowest; y < enclosure.RoofY; y++)
                     if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, y, cell.Z));
             foreach (var cell in enclosure.Roofed)
-                if (built.World.GetBlock(cell.X, enclosure.RoofY, cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, enclosure.RoofY, cell.Z));
+                if (built.World.GetBlock(cell.X, enclosure.RoofYAt(cell), cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, enclosure.RoofYAt(cell), cell.Z));
             foreach (var cell in enclosure.Fill)
                 for (var y = lowest; y < enclosure.RoofY; y++)
                     if (built.World.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air) open.Add((cell.X, y, cell.Z));
@@ -298,14 +298,14 @@ public static class WorldChecks
                 else if (!bedrock && !Within(cell, Enclosure.FillWidth)) wrong.Add((cell.X, cell.Z, false));
             }
             var uncovered = enclosure.Roofed
-                .Where(cell => built.World.GetBlock(cell.X, enclosure.RoofY + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock)
+                .Where(cell => built.World.GetBlock(cell.X, enclosure.RoofYAt(cell) + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock)
                 .OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
             if (wrong.Count == 0 && uncovered.Count == 0) continue;
 
             var where = wrong.Count > 0
                 ? wrong.OrderBy(block => block.X).ThenBy(block => block.Z).Select(block =>
                     $"({block.X}, {course}, {block.Z}) with {(block.Bare ? "none" : $"more than {Enclosure.FillWidth}")}").First()
-                : $"({uncovered[0].X}, {enclosure.RoofY + 1}, {uncovered[0].Z}) with nothing over the slab";
+                : $"({uncovered[0].X}, {enclosure.RoofYAt(uncovered[0]) + 1}, {uncovered[0].Z}) with nothing over the slab";
             yield return new Finding(LayoutRules.EnclosureLining,
                 $"enclosure '{enclosure.Id}' has {wrong.Count} places where its bedrock does not stand behind 1 or "
                 + $"{Enclosure.FillWidth} blocks of other material and {uncovered.Count} blocks of its roof slab with no "

@@ -138,7 +138,8 @@ pgmvox lets fall along the line.
 first hybrid board, `map-hybrid-r5`, 74 by 196 under a half turn, is stated as one mesh polygon over the land, a
 polygon with a height at each corner for the ramp, four flats, six crests and the road taken over from places, one
 `lake` modifier, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
-lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24. The landing
+lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24 with the wool
+room under a lower roof of its own at y 17. The landing
 states the void the floor adds east of the forecourt, the void it holds back, the two west openings, the pillar's
 core and the theme that lines the hall (`docs/world-export/terrain-painting.md` §3.2b). It stands in
 `pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build

@@ -124,6 +124,44 @@ public sealed class EnclosureTests
     }
 
     [Test]
+    [Arguments("none")]
+    [Arguments("rot_180")]
+    [Arguments("rot_90")]
+    [Arguments("mirror_x")]
+    public async Task A_shape_stating_a_clearance_under_13_stands_under_a_lower_roof_of_its_own(string mode)
+    {
+        const int lower = 5;
+        var board = Board(mode, lane: $$""", "clearance": {{lower}}""");
+        var enclosures = SketchRasterizer.Enclosures(board);
+        var drawn = enclosures[0];
+        var columns = Columns(board);
+        var slabs = drawn.BedrockRuns(columns.SelectMany(runs => runs)).Where(run => run.YTop == run.YFloor + 1)
+            .ToDictionary(run => run.Cell, run => run.YFloor);
+        var lane = drawn.Floor.Keys.Where(cell => cell.X < 79).ToList();
+        var passage = drawn.Entries.Single().Passage.Keys.ToHashSet();
+
+        await Assert.That(drawn.RoofY).IsEqualTo(LandingTop + Enclosure.LeastClearance);
+        await Assert.That(drawn.Entries.Single().LipFloorY).IsEqualTo(LaneTop + lower - Enclosure.LipHeight);
+        foreach (var cell in drawn.Floor.Keys)
+        {
+            var roof = lane.Contains(cell) ? LaneTop + lower : drawn.RoofY;
+            var over = columns[cell].Single(run => run.Layer == "ground");
+            await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(roof);
+            await Assert.That(slabs[cell]).IsEqualTo(roof);
+            await Assert.That(over.YFloor).IsEqualTo(roof);
+            await Assert.That(over.YTop).IsEqualTo(Math.Max(Land, roof + 1 + Enclosure.CoverDepth));
+            await Assert.That(columns[cell].Single(run => run.Layer == drawn.MadeLayer).YTop).IsEqualTo(drawn.Floor[cell]);
+        }
+        foreach (var cell in drawn.Roofed.Where(cell => !drawn.Floor.ContainsKey(cell) && !passage.Contains(cell)))
+            await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(drawn.RoofY);
+
+        var axes = Symmetry.OrbitAxes(mode);
+        for (var at = 0; at < axes.Length; at++)
+            foreach (var cell in lane)
+                await Assert.That(enclosures[at + 1].RoofYAt(Symmetry.ApplyCell(cell.X, cell.Z, axes[at], 0, 0))).IsEqualTo(LaneTop + lower);
+    }
+
+    [Test]
     public async Task Ground_standing_over_the_roof_stays()
     {
         var board = Board("none", land: """, "anchor_heights": [12, 12, 40, 40]""");
@@ -294,7 +332,7 @@ public sealed class EnclosureTests
 
     [Test]
     [Arguments(""", "type": "circle" """, "not a polygon")]
-    [Arguments(""", "clearance": 9""", "13 or more")]
+    [Arguments(""", "clearance": 2""", "3 or more")]
     [Arguments(""", "cover": 4""", "1 to 2")]
     [Arguments(""", "height_mode": "level" """, "beside")]
     [Arguments(""", "entries": [{ "edge": 7, "width": 5 }]""", "edges 0 to 3")]

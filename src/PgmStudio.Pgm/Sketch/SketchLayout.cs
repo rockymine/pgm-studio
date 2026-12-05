@@ -502,7 +502,8 @@ public sealed class SketchShape
     public double[][]? Points { get; set; }
 
     /// <summary>On a shape stating <c>operation: enclose</c>, how far the roof's floor stands over the highest
-    /// top of the enclosure's floor, in blocks: 13 or more, and 13 where none is stated.</summary>
+    /// top of the floor under it, in blocks, and 13 where none is stated: 13 or more raises the enclosure's roof,
+    /// 3 to 12 sets the shape under a lower roof of its own.</summary>
     [JsonPropertyName("clearance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Clearance { get; set; }
 

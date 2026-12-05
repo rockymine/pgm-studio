@@ -50,7 +50,8 @@ public sealed record EnclosureEntry(
 /// <param name="Layer">The layer its shapes are drawn on; the roof and the ground over it are that layer's.</param>
 /// <param name="Shapes">The ids of its shapes, in document order.</param>
 /// <param name="FloorY">The y its floor, its fill and its bedrock stand from where no ground gives one.</param>
-/// <param name="RoofY">The y of the roof's slab: the highest top of the floor and the clearance over it.</param>
+/// <param name="RoofY">The y of the roof's slab: the highest top of the floor under it and the clearance over
+/// it.</param>
 /// <param name="Cover">The least depth of ground over the roof's slab.</param>
 /// <param name="Floor">The floor's cells, each with its top.</param>
 /// <param name="Void">The cells of the void: round the floor, added, and the openings. Air from the bottom to the
@@ -60,12 +61,15 @@ public sealed record EnclosureEntry(
 /// <param name="Bedrock">The cells of the bedrock ring round the fill, and of the stated cores.</param>
 /// <param name="Entries">The entries through the surround.</param>
 /// <param name="Through">The last of <see cref="Parts"/> the build lays; null lays every part.</param>
+/// <param name="LowerRoofs">The floor cells under a roof lower than <see cref="RoofY"/>, each with the y of its
+/// slab.</param>
 public sealed record Enclosure(
     string Id, string Layer, IReadOnlyList<string> Shapes, int FloorY, int RoofY, int Cover,
     IReadOnlyDictionary<(int X, int Z), int> Floor,
     IReadOnlySet<(int X, int Z)> Void, IReadOnlySet<(int X, int Z)> Open,
     IReadOnlySet<(int X, int Z)> Fill, IReadOnlySet<(int X, int Z)> Bedrock,
-    IReadOnlyList<EnclosureEntry> Entries, string? Through = null)
+    IReadOnlyList<EnclosureEntry> Entries, string? Through = null,
+    IReadOnlyDictionary<(int X, int Z), int>? LowerRoofs = null)
 {
     /// <summary>How wide the void beside the floor is.</summary>
     public const int VoidWidth = 3;
@@ -73,9 +77,11 @@ public sealed record Enclosure(
     public const int FillWidth = 2;
     /// <summary>How wide the bedrock ring round the fill is.</summary>
     public const int BedrockWidth = 1;
-    /// <summary>The least clearance of the roof over the highest top of the floor, and the one a shape stating
-    /// none takes.</summary>
+    /// <summary>The least clearance of the enclosure's roof over the highest top of the floor under it, and the
+    /// one a shape stating none takes. A shape stating less stands under a lower roof of its own.</summary>
     public const int LeastClearance = 13;
+    /// <summary>The least clearance of a lower roof over its shape's floor.</summary>
+    public const int LeastLowerClearance = 3;
     /// <summary>The cover a shape stating none takes, and the most one may state.</summary>
     public const int CoverDepth = 2;
     /// <summary>The height of a lip where an entry states none, and the most one may state.</summary>
@@ -134,6 +140,9 @@ public sealed record Enclosure(
                 _ => true,
             })];
 
+    /// <summary>The y of the roof's slab over <paramref name="cell"/>: its lower roof's where it has one.</summary>
+    public int RoofYAt((int X, int Z) cell) => LowerRoofs?.GetValueOrDefault(cell, RoofY) ?? RoofY;
+
     /// <summary>Every cell under the roof: the floor, the void that is not open, the fill, the bedrock and the
     /// passages.</summary>
     public IEnumerable<(int X, int Z)> Roofed =>
@@ -153,7 +162,7 @@ public sealed record Enclosure(
                 yield return run;
         if (Laid.Contains(RoofPart))
             foreach (var cell in Roofed)
-                yield return new ColumnSegment(cell.X, cell.Z, RoofY, RoofY + 1, Layer);
+                yield return new ColumnSegment(cell.X, cell.Z, RoofYAt(cell), RoofYAt(cell) + 1, Layer);
     }
 
     /// <summary>Whether a shape states an enclosure the build reads.</summary>
@@ -171,8 +180,8 @@ public sealed record Enclosure(
         if (shape.Role is not null || shape.Override || shape.HeightMode is not null || shape.Frames is not null
             || shape.Sides is not null || shape.Points is not null)
             return "states `operation: enclose` beside `override`, `role`, `height_mode`, `frames`, `sides` or `points`";
-        if (shape.Clearance is { } clearance && clearance < LeastClearance)
-            return $"states a `clearance` of {clearance}, and a roof stands {LeastClearance} or more over the floor";
+        if (shape.Clearance is { } clearance && clearance < LeastLowerClearance)
+            return $"states a `clearance` of {clearance}, and a roof stands {LeastLowerClearance} or more over the floor";
         if (shape.Cover is { } cover && cover is < 1 or > CoverDepth)
             return $"states a `cover` of {cover}, and a roof's cover is 1 to {CoverDepth} deep";
         if (shape.Through is { } through && !Parts.Contains(through))
@@ -299,7 +308,23 @@ public sealed record Enclosure(
 
             // A passage runs from the entry's face through the surround's width. The fill and the bedrock are
             // measured round it as round the floor, so its sides are lined, and they end at its outer end.
-            var roofY = floor.Values.Max() + own.Max(member => member.Shape.Clearance ?? LeastClearance);
+            // Shapes stating no clearance, or one of 13 or more, share the enclosure's roof; a shape stating less
+            // stands under a lower roof of its own, over its own floor.
+            static bool Lower(SketchShape shape) => shape.Clearance is < LeastClearance;
+            var shared = own.Where(member => !Lower(member.Shape)).ToList();
+            int OwnTop((SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops) member) => member.Tops.Values.Max() + baseY;
+            var roofY = shared.Count > 0
+                ? shared.Max(OwnTop) + shared.Max(member => member.Shape.Clearance ?? LeastClearance)
+                : own.Max(member => OwnTop(member) + member.Shape.Clearance!.Value);
+            var lowerRoofs = new Dictionary<(int X, int Z), int>();
+            var shapeRoof = new Dictionary<string, int>();
+            foreach (var member in own)
+            {
+                var roof = Lower(member.Shape) ? Math.Min(roofY, OwnTop(member) + member.Shape.Clearance!.Value) : roofY;
+                shapeRoof[member.Shape.Id] = roof;
+                if (roof < roofY)
+                    foreach (var cell in member.Tops.Keys) lowerRoofs[cell] = roof;
+            }
             var wall = FillWidth + BedrockWidth;
             var derived = new List<EnclosureEntry>();
             var beyond = new HashSet<(int X, int Z)>();
@@ -352,7 +377,7 @@ public sealed record Enclosure(
                     }
                 if (rise > 0 && length > wall)
                 {
-                    var over = roofY + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
+                    var over = shapeRoof[shape.Id] + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
                     foreach (var (edge, from, side) in new[] { (face[0], first, -1), (face[^1], last, 1) })
                         for (var past = wall + 1; past <= length; past++)
                         {
@@ -363,7 +388,7 @@ public sealed record Enclosure(
                             for (var width = 0; width < CheekWidth; width++) cheeks[At(from + side * (across + width), past)] = course + 1;
                         }
                 }
-                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, roofY - (entry.Lip ?? LipHeight),
+                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, shapeRoof[shape.Id] - (entry.Lip ?? LipHeight),
                                                rise, flight, place, cheeks, lip));
             }
 
@@ -392,7 +417,7 @@ public sealed record Enclosure(
                 own[0].Shape.Id, layer, [.. own.Select(member => member.Shape.Id)],
                 baseY + (int)Math.Round(own.Min(member => Math.Max(0, member.Shape.Floor ?? 0))), roofY,
                 own.Max(member => member.Shape.Cover ?? CoverDepth), floor, hollow, open, fill, bedrock, derived,
-                own.Select(member => member.Shape.Through).FirstOrDefault(through => through is not null)));
+                own.Select(member => member.Shape.Through).FirstOrDefault(through => through is not null), lowerRoofs));
         }
         return enclosures;
     }
@@ -406,7 +431,7 @@ public sealed record Enclosure(
             tops.ToDictionary(top => carry(top.Key), top => top.Value);
         return this with
         {
-            Floor = Topped(Floor), Void = Carried(Void), Open = Carried(Open), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
+            Floor = Topped(Floor), LowerRoofs = LowerRoofs is null ? null : Topped(LowerRoofs), Void = Carried(Void), Open = Carried(Open), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
             Entries = [.. Entries.Select(entry =>
             {
                 var from = entry.Face[0];
@@ -485,9 +510,9 @@ public sealed record Enclosure(
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> under, IReadOnlyDictionary<(int X, int Z), int> bottoms)
     {
         int Bottom((int X, int Z) cell) => Math.Min(bottoms.GetValueOrDefault(cell, FloorY), FloorY);
-        // What a column keeps over the roof's floor once the hall is cut under it: the ground that stood higher.
+        // What a column keeps over its roof's floor once the hall is cut under it: the ground that stood higher.
         (int Floor, int Top)? Over((int X, int Z) cell) =>
-            above.TryGetValue(cell, out var run) && run.Top > RoofY ? (Math.Max(run.Floor, RoofY), run.Top) : null;
+            above.TryGetValue(cell, out var run) && run.Top > RoofYAt(cell) ? (Math.Max(run.Floor, RoofYAt(cell)), run.Top) : null;
 
         switch (part)
         {
@@ -509,10 +534,10 @@ public sealed record Enclosure(
                 }
                 foreach (var cell in Roofed)
                 {
-                    var stands = Math.Max(above.TryGetValue(cell, out var run) ? run.Top : 0, RoofY + 1 + Cover);
+                    var stands = Math.Max(above.TryGetValue(cell, out var run) ? run.Top : 0, RoofYAt(cell) + 1 + Cover);
                     (int Floor, int Top)? floor = passages.TryGetValue(cell, out var top) ? (Bottom(cell), top)
                         : under.TryGetValue(cell, out var stood) ? stood : null;
-                    yield return (cell, ((lips.GetValueOrDefault(cell, RoofY), stands), floor));
+                    yield return (cell, ((lips.GetValueOrDefault(cell, RoofYAt(cell)), stands), floor));
                 }
                 break;
             case FlightsPart:

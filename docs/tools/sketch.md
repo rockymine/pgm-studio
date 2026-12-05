@@ -725,9 +725,8 @@ back, openings toward the outside and the cores of the pillars between them. The
 beside it, the surround and the roof are not drawn: `Pgm/Sketch/Enclosure` lays them outward from the floor.
 
 **Polygons whose floors touch are one enclosure.** Shapes of one layer that share a cell or an edge of one form
-a single section under a single roof, so a lane that changes height, a landing and a crossing are each a polygon
-at its own height. The enclosure takes the id of the first of them in document order, the largest `clearance`
-and the largest `cover` any of them states.
+a single section, so a lane that changes height, a landing and a crossing are each a polygon at its own height.
+The enclosure takes the id of the first of them in document order and the largest `cover` any of them states.
 
 **The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
 band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
@@ -738,10 +737,26 @@ as bedrock under the paint, and three checks of the built world read the enclosu
 `LN7` (`docs/world-export/structures.md` §10).
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
-enclosure's floor plus the `clearance`, 13 where no shape states one and never less. Over the slab lies the
+floor under it plus the largest `clearance` of 13 or more any shape states, 13 where none does. Over the slab lies the
 `cover`, 2 deep unless a shape states 1. Ground that stood higher than the cover before the enclosure was laid
 stays, so a hill over a section is the land's own: a mesh lies over the floor's outline as over open ground, and
 the roof is laid under what it raised.
+
+**A shape stating a `clearance` under 13 stands under a lower roof of its own.** Its slab lies at the highest
+top of its own floor plus its `clearance`, never under 3 (`Enclosure.LeastLowerClearance`) and never over the
+enclosure's roof. The column over it is solid from that slab up to the cover over it, or to the ground that stood
+higher, so where the room meets the hall the roof steps down: the hall's air stands to its own roof, and over the
+room's edge a face of ground closes the step from the lower slab to the higher. The surround round the room stands
+to the enclosure's roof as it does round the hall, and an entry on the room's outline hangs its lip from the
+room's roof. A wool room at the end of a lane is the case: its floor at the lane's height, its own air 6 high.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "wool-room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 11,
+ "vertices": [[-27.5, 80.5], [-18.5, 80.5], [-18.5, 92.5], [-27.5, 92.5]], "clearance": 6}
+```
+
+Drawn beside a lane whose top is also 11 under a roof at y 24, that room's slab lies at y 17, its air from y 11
+to 16, and from y 17 the column stands solid up to the land over it.
 
 **An entry is a way through the surround on one edge of the outline.** `entries` lists them, each with the
 `edge` it opens on and its `width`. Edge `n` runs from vertex `n` to the vertex after it and has to run along x
@@ -3641,8 +3656,9 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 has no control for `clearance`, `cover`, `entries`, `added_void`, `no_void`, `openings` or `cores`; its build
 and carve switch would turn the shape into a `subtract`.
 
-**An enclosure has one roof.** Several roof heights in one section and a room with a roof of its own are not
-stated, and the lining is one theme's wall: a material laid over the courses one ground stage wrote is `WE225`.
+**An enclosure has one roof and the lower roofs of its rooms.** A roof higher than the enclosure's over part
+of the floor is not stated, and the lining is one theme's wall: a material laid over the courses one ground stage
+wrote is `WE225`.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
