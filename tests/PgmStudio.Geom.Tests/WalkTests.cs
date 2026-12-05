@@ -122,6 +122,22 @@ public sealed class WalkTests
     }
 
     [Test]
+    public async Task A_fall_that_hurts_gives_way_to_a_stair_that_costs_less_walking_than_its_weight()
+    {
+        // A ledge at 20 over a floor at 7, and a stair beside it falling 3 a cell to the floor's far end.
+        var ground = Rect(0, 0, 6, 2);
+        int[] stair = [20, 17, 14, 11, 8, 7];
+        var surface = ground.ToDictionary(cell => cell, cell => cell.Z == 0 ? stair[cell.X] : cell.X == 0 ? 20 : 7);
+        var walkable = Board(ground, new HashSet<(int X, int Z)>(), surface, new CellRect(0, 0, 6, 2));
+
+        var path = Walk.Between(At(walkable, (0, 1)), At(walkable, (1, 1)), walkable)!;
+
+        await Assert.That(path.Cost.WorstDrop).IsLessThanOrEqualTo(Walk.FreeDrop + 1)
+            .Because("the 13-block fall beside the start is charged 20 blocks of walking, and the stair is 5 or 6");
+        await Assert.That(path.Cost.Distance).IsLessThan(10);
+    }
+
+    [Test]
     public async Task Bridged_void_costs_one_block_a_cell()
     {
         var ground = new HashSet<(int X, int Z)> { (0, 0), (4, 0) };

@@ -309,6 +309,11 @@ public static class Walk
     /// <summary>How far a player falls for nothing. Four is where fall damage starts.</summary>
     public const int FreeDrop = 3;
 
+    /// <summary>How many blocks of walking a block fallen past <see cref="FreeDrop"/> is worth when a route is
+    /// chosen, whatever the aim: a fall that hurts is taken only where it saves that much walking. It moves the
+    /// choice and never the answer, which reports the route's own distance and its drops.</summary>
+    public const int FallWeight = 2;
+
     /// <summary>How many clear blocks a surface needs over it before a player can stand there. A surface
     /// without them is a floor under something — a house's ground course, a ledge under an overhang — and a
     /// column offers one <see cref="WalkPlace"/> for each surface that has them. A walled cell without this
@@ -787,7 +792,8 @@ public static class Walk
     ///
     /// <para>The ordering key is lexicographic rather than a weighted sum: the aim's own quantity first and
     /// the others after it, which is what lets the walk answer every question without ever having to say how
-    /// many blocks a block of walking is worth. The clearance term is the route's <b>worst</b> shortfall
+    /// many blocks a block of walking is worth. The distance in it carries every fall that hurts at
+    /// <see cref="FallWeight"/>. The clearance term is the route's <b>worst</b> shortfall
     /// rather than its total, so it measures how exposed a journey gets rather than how long it is — a sum
     /// charges a longer route for its own length and would rank a safe detour below the edge it avoids.
     /// </para></summary>
@@ -819,7 +825,8 @@ public static class Walk
                 var next = step.Next;
                 if (settled.Contains(next)) continue;
                 var blocks = here.Blocks + StandingBlocks(next, ground) + step.Blocks;
-                var candidate = (here.Distance + step.Hundredths, blocks, Math.Max(here.Deficit, Deficit(next)));
+                var candidate = (here.Distance + step.Hundredths + FallCharge(step), blocks,
+                    Math.Max(here.Deficit, Deficit(next)));
                 if (best.TryGetValue(next, out var known) && Rank(known).CompareTo(Rank(candidate)) <= 0) continue;
                 best[next] = candidate;
                 came[next] = place;
@@ -827,6 +834,10 @@ public static class Walk
             }
         }
         return came;
+
+        int FallCharge(WalkStep step) => step.Fall <= FreeDrop
+            ? 0
+            : (step.Fall - FreeDrop) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
 
         int Deficit(WalkPlace place)
             => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, 0));

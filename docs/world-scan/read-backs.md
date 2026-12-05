@@ -199,7 +199,11 @@ which storey a spawn is on.
 make. **A drop is free to 3 and counted beyond it**, because 4 is where fall damage starts — a fall hurts
 rather than stops, and a built-on board's kit carries a water bucket to break one, so a fall walls off no
 route, but the damage or the bucket is time the distance does not show, which is why it is reported as a count
-of falls rather than as blocks. **Void inside a build zone
+of falls rather than as blocks. **Choosing a route, every aim charges a fall that hurts as walking**: each
+block past 3 is worth 2 blocks of walking (`Walk.FallWeight`), so a fall is taken only where it saves that
+much. A cheek wall that climbs a block a row beside a flight is not a way into a hall: walked up and dropped 13
+blocks from, it saves 4 blocks of a 67-block route and is charged 20. The charge moves the choice and never the
+answer, which is the route's own distance and its falls. **Void inside a build zone
 costs one block a cell**, and a bridged cell is given the height of the ground nearest it, so a crossing is
 level and the climb is charged where the player steps up onto the far side. **Water costs no block and blocks
 no route**; it is slower, so it doubles the distance of the cells it covers.
