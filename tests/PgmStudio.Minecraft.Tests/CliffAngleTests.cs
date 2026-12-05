@@ -18,7 +18,7 @@ public sealed class CliffAngleTests
     private const int Stone = Palette.Blocks.Stone;
     private const int Sand = Palette.Blocks.Sand;
 
-    private static LayeredMaterial Graded(BandEnding ending, params Band[] bands) =>
+    private static BandedMaterial Graded(BandEnding ending, params Band[] bands) =>
         new(new BandStack(bands, ending), BandAxis.Slope);
 
     /// <summary>The corpus shape: meadow, a transition, then bare rock taking everything steeper. The rock

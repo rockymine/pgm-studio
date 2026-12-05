@@ -15,7 +15,7 @@ public sealed class WorldDiffTests
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,
-                      "floor":0,"base_height":8}],
+                      "floor":0,"height":8}],
            "groups":[]}}]}
         """;
 
@@ -74,7 +74,7 @@ public sealed class WorldDiffTests
         var statue = Edited(root => root["layers"]!.AsArray().Add(JsonNode.Parse("""
             {"id":"statue","base_y":8,"kind":"made","layout":{
               "shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":4,"max_z":4,
-                         "floor":0,"base_height":3}],"groups":[]}}
+                         "floor":0,"height":3}],"groups":[]}}
             """)));
 
         var diff = WorldDiff.Between(Build(Plate), Build(statue));
@@ -92,7 +92,7 @@ public sealed class WorldDiffTests
             shapes[0]!["max_x"] = 24;
             shapes.Add(JsonNode.Parse("""
                 {"id":"b","type":"rectangle","operation":"add","min_x":-30,"min_z":0,"max_x":-28,"max_z":2,
-                 "floor":0,"base_height":8}
+                 "floor":0,"height":8}
                 """));
         });
 

@@ -13,12 +13,12 @@ public sealed class ShapeEdgesTests
         {"setup":{"mirror_mode":"{{{mode}}}","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
-             {"id":"moor-12","type":"polygon","operation":"add","base_height":12,
+             {"id":"moor-12","type":"polygon","operation":"add","height":12,
               "vertices":[[0,0],[40,0],[40,40],[0,40]]},
-             {"id":"crag-20","type":"polygon","operation":"add","base_height":20,
+             {"id":"crag-20","type":"polygon","operation":"add","height":20,
               "vertices":[[40,0],[60,0],[60,20],[40,20]]},
              {"id":"spawn-red","type":"rectangle","operation":"add","role":"spawn",
-              "min_x":2,"max_x":8,"min_z":2,"max_z":8,"base_height":12}],
+              "min_x":2,"max_x":8,"min_z":2,"max_z":8,"height":12}],
            "groups":[{"id":"moor","name":"Moor","shapeIds":["moor-12","crag-20"]}]}}]}
         """)!;
 

@@ -72,7 +72,7 @@
             takes the neutral material.</p>
           break;
 
-        case MaterialKind.Layered:
+        case MaterialKind.Banded:
           <p>Bands of a set thickness, counted along the distance <strong>Read along</strong> picks.
             <strong>Past the last band</strong> says what lies beyond them.</p>
           break;
@@ -134,7 +134,7 @@
         <MaterialEditor Nested Flat="Flat" Label="@ChildLabel(ThemeFields.Neutral)" Blocks="Blocks" Styles="Styles" Node="Neutral" OnChanged="Changed" />
         break;
 
-      case MaterialKind.Layered:
+      case MaterialKind.Banded:
         <div class="material-editor-scalars">
           <Field Label="Read along">
             <Select Options="@Select.Words(BandAxes.All, BandAxes.Name, BandAxes.Describe)" Value="@Axis" ValueChanged="SetAxis" />

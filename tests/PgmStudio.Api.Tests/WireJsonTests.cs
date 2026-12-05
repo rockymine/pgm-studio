@@ -32,7 +32,7 @@ public sealed class WireJsonTests
         {"layout":{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
           "layers":[{"id":"ground","base_y":0,"layout":{
             "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                       "min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"floor":8,"base_height":12}],
+                       "min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"floor":8,"height":12}],
             "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
           "themes":{"heath":{"surface":{"material":{"kind":"solid","id":2},"depth":1},
                              "wall":{"kind":"solid","id":1},"fill":{"kind":"solid","id":1}}},

@@ -20,9 +20,9 @@ public sealed class SketchSidesTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
-            "min_x": 4, "min_z": -30, "max_x": 64, "max_z": 30, "base_height": {{Plate}}, "floor": 0 },
+            "min_x": 4, "min_z": -30, "max_x": 64, "max_z": 30, "height": {{Plate}}, "floor": 0 },
           { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
-            "min_x": 26, "min_z": -14, "max_x": 30, "max_z": -10, "base_height": {{Pad}}, "floor": 0 },
+            "min_x": 26, "min_z": -14, "max_x": 30, "max_z": -10, "height": {{Pad}}, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
             "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]],
             "anchor_heights": [9, 10, 11, 12, 12], "stroke_seed": 11
@@ -135,7 +135,7 @@ public sealed class SketchSidesTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
-            "min_x": 4, "min_z": -45, "max_x": 132, "max_z": 50, "base_height": {{Plate}}, "floor": 0 },
+            "min_x": 4, "min_z": -45, "max_x": 132, "max_z": 50, "height": {{Plate}}, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": {{BendRadius}}, "floor": 0,
             "vertices": [{{string.Join(", ", Bends.Select(point => FormattableString.Invariant($"[{point[0]}, {point[1]}]")))}}],
             "anchor_heights": [7, 7, 8, 8, 9, 9, 10, 11, 12, 13, 14, 14, 15, 15, 15], "stroke_seed": {{seed}}
@@ -210,9 +210,9 @@ public sealed class SketchSidesTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 90, "max_z": 40, "base_height": 12, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 90, "max_z": 40, "height": 12, "floor": 0 },
               { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
-                "base_height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
+                "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
                 "sides": { "left": { "setback": [4, 6], "rise": [-3, 4] }, "right": { "setback": [4, 6], "rise": [-3, 4] } } }
             ],
             "groups": []
@@ -257,7 +257,7 @@ public sealed class SketchSidesTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 64, "max_z": 64, "base_height": 5, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 64, "max_z": 64, "height": 5, "floor": 0 },
               { "id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "stroke_seed": 7,
                 "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
                 "sides": { "right": { "setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true } } }

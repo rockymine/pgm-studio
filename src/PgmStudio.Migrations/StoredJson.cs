@@ -8,13 +8,16 @@ namespace PgmStudio.Migrations;
 
 /// <summary>
 /// One JSON value as it stands in a stored document: what it is, where its token lies in the bytes, and what it
-/// holds. A string's span covers its quotes; an object or an array has no span of its own.
+/// holds. A string's span covers its quotes; an object or an array states where it opens and where it ends.
 /// </summary>
 internal sealed class JsonSpan
 {
     public JsonTokenType Type { get; init; }
     public int Start { get; init; }
     public int Length { get; init; }
+
+    /// <summary>The offset just past an object's or an array's closing bracket.</summary>
+    public int End { get; set; }
 
     /// <summary>The value of a string, unescaped; null for anything else.</summary>
     public string? Text { get; init; }
@@ -53,6 +56,9 @@ internal sealed class JsonEdits
 
     /// <summary>State <paramref name="text"/> where the string <paramref name="value"/> stands.</summary>
     public void Restate(JsonSpan value, string text) => edits.Add((value.Start, value.Length, Quoted(text)));
+
+    /// <summary>Write <paramref name="json"/> at <paramref name="offset"/>, ahead of what stands there.</summary>
+    public void Insert(int offset, string json) => edits.Add((offset, 0, Encoding.UTF8.GetBytes(json)));
 
     public byte[] Apply(byte[] document)
     {
@@ -181,12 +187,14 @@ internal static class StoredJson
                     reader.Read();
                     made.Members.Add(new JsonMember(name, start, length, Read(ref reader)));
                 }
+                made.End = (int)reader.TokenStartIndex + 1;
                 return made;
             }
             case JsonTokenType.StartArray:
             {
                 var made = new JsonSpan { Type = JsonTokenType.StartArray, Start = (int)reader.TokenStartIndex };
                 while (reader.Read() && reader.TokenType != JsonTokenType.EndArray) made.Items.Add(Read(ref reader));
+                made.End = (int)reader.TokenStartIndex + 1;
                 return made;
             }
             case JsonTokenType.String:

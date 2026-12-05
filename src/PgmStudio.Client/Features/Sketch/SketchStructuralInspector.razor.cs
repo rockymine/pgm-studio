@@ -77,7 +77,7 @@ public partial class SketchStructuralInspector
     /// <summary>What the region's surface stands for: the author's number, the layout's, or none.</summary>
     private string HeightNote =>
         Piece.HeightAuthored ? "Held at this height, and the ground around it meets it."
-        : Piece.BaseHeight is null ? "Auto: stands level on the ground the modifiers leave under it."
+        : Piece.Height is null ? "Auto: stands level on the ground the modifiers leave under it."
         : "Held at the layout's height, and the ground around it meets it.";
 
     /// <summary>How the canvas moves and reshapes the picked piece, in at most 25 words.</summary>

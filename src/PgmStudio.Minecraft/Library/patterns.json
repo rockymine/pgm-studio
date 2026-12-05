@@ -941,7 +941,7 @@
   "rise": 0
  },
  "grass-block-podzol-dirt-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1009,7 +1009,7 @@
   "rise": 3
  },
  "sand-red-sand-sandstone-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1086,7 +1086,7 @@
   "rise": 3
  },
  "gravel-coarse-dirt-andesite-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1163,7 +1163,7 @@
   "rise": 3
  },
  "snow-block-white-stained-clay-diorite-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1231,7 +1231,7 @@
   "rise": 3
  },
  "hardened-clay-brown-stained-clay-clay-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1299,7 +1299,7 @@
   "rise": 3
  },
  "grass-block-andesite-dirt-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1367,7 +1367,7 @@
   "rise": 3
  },
  "green-wool-green-stained-clay-grass-block-mix-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {
@@ -1474,7 +1474,7 @@
   "axis": "depth"
  },
  "light-blue-stained-clay-light-gray-stained-clay-mycelium-mix-layers": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {

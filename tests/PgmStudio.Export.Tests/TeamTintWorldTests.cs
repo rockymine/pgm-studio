@@ -39,7 +39,7 @@ public sealed class TeamTintWorldTests
     private static SketchShape Slab(string id, int minX, int maxX) => new()
     {
         Id = id, Type = "rectangle", Operation = "add",
-        MinX = minX, MinZ = -30, MaxX = maxX, MaxZ = 30, BaseHeight = 4,
+        MinX = minX, MinZ = -30, MaxX = maxX, MaxZ = 30, Height = 4,
     };
 
     private static MapIntent TwoTeams => new()

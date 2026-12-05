@@ -44,7 +44,7 @@ public static class PlaceShape
     /// <summary>The shape <paramref name="place"/> is taken over as, standing on <paramref name="floor"/>: a line
     /// as a <c>polyline</c> of half-width <paramref name="radius"/> with each point's height as its
     /// <c>anchor_heights</c>, a ring as a <c>polygon</c> and a box as a <c>rectangle</c> with the place's
-    /// <c>floor</c> as its <c>base_height</c>. A place stating no height is its outline alone. The kind chooses
+    /// <c>floor</c> as its <c>height</c>. A place stating no height is its outline alone. The kind chooses
     /// the operation, <c>add</c> for a road, a crest, a flat and a place stating none. Refused for a point, for a
     /// painted path, which is never laid, for a room, a hall, a lane or a stair, whose operation the layout does
     /// not have, and for a height under the floor.</summary>
@@ -99,7 +99,7 @@ public static class PlaceShape
         shape["height_mode"] = HeightModes.Level;
         shape["floor"] = floor;
         if (place.Shape == PlaceShapes.Line) shape["anchor_heights"] = new JsonArray([.. heights.Select(height => (JsonNode)(height + 1 - floor))]);
-        else shape["base_height"] = heights[0] + 1 - floor;
+        else shape["height"] = heights[0] + 1 - floor;
         return (shape, null);
     }
 

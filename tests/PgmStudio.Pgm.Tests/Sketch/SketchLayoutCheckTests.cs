@@ -18,7 +18,7 @@ public sealed class SketchLayoutCheckTests
         + "\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}]" + extra + "}";
 
     private const string Rect =
-        """{"id":"s1","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}""";
+        """{"id":"s1","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}""";
 
     [Test]
     public async Task A_layout_that_builds_what_it_says_has_nothing_to_report()
@@ -83,7 +83,7 @@ public sealed class SketchLayoutCheckTests
         // else says so: it rasterizes where it was drawn and the drawn group outline still covers it.
         var findings = SketchLayoutCheck.Check(Layout(
             Rect + ""","""
-            + """{"id":"s2","type":"rectangle","operation":"add","min_x":10,"max_x":40,"min_z":-20,"max_z":20,"floor":8,"base_height":12}"""));
+            + """{"id":"s2","type":"rectangle","operation":"add","min_x":10,"max_x":40,"min_z":-20,"max_z":20,"floor":8,"height":12}"""));
 
         var finding = findings.Single(f => f.Rule == SketchRules.ShapeInNoGroup);
         await Assert.That(findings.Refuses).IsFalse();
@@ -100,7 +100,7 @@ public sealed class SketchLayoutCheckTests
         + (mirrors ? "true" : "false") + ",\"shapeIds\":[\"w1\"]}]}}]}";
 
     private const string OffCentre =
-        """{"id":"w1","type":"rectangle","operation":"add","min_x":10,"max_x":55,"min_z":10,"max_z":12,"floor":14,"base_height":4}""";
+        """{"id":"w1","type":"rectangle","operation":"add","min_x":10,"max_x":55,"min_z":10,"max_z":12,"floor":14,"height":4}""";
 
     [Test]
     [Arguments("rot_180")]
@@ -125,7 +125,7 @@ public sealed class SketchLayoutCheckTests
         // A landmark seated on the centre is already every one of its images, and fanning it would stamp it
         // onto itself. The footprint is what says so, which is why the flag alone is not the fault.
         var centred =
-            """{"id":"w1","type":"circle","operation":"add","center_x":0,"center_z":0,"radius":8,"floor":14,"base_height":12}""";
+            """{"id":"w1","type":"circle","operation":"add","center_x":0,"center_z":0,"radius":8,"floor":14,"height":12}""";
 
         await Assert.That(SketchLayoutCheck.Check(Unmirrored(centred))
                                            .Where(f => f.Rule == SketchRules.BuiltOnOneImage)).IsEmpty();
@@ -185,7 +185,7 @@ public sealed class SketchLayoutCheckTests
     {
         var findings = SketchLayoutCheck.Check(Layout(
             Rect + ""","""
-            + """{"id":"s2","type":"rectangle","operation":"add","min_x":10,"max_x":40,"min_z":-20,"max_z":20,"floor":8,"base_height":12}""",
+            + """{"id":"s2","type":"rectangle","operation":"add","min_x":10,"max_x":40,"min_z":-20,"max_z":20,"floor":8,"height":12}""",
             mode: "none"));
 
         await Assert.That(findings.Any(f => f.Rule == SketchRules.ShapeInNoGroup)).IsFalse();
@@ -224,7 +224,7 @@ public sealed class SketchLayoutCheckTests
     public async Task A_column_the_world_cannot_hold_is_named_as_the_height_it_states(double floor, double height, string says)
     {
         var shape = "{\"id\":\"s1\",\"type\":\"rectangle\",\"min_x\":-20,\"max_x\":20,\"min_z\":-20,"
-                  + "\"max_z\":20,\"floor\":" + floor + ",\"base_height\":" + height + "}";
+                  + "\"max_z\":20,\"floor\":" + floor + ",\"height\":" + height + "}";
         var finding = SketchLayoutCheck.Check(Layout(shape)).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(SketchRules.UnbuildableHeight);
@@ -312,7 +312,7 @@ public sealed class SketchLayoutCheckTests
     // ── SK22: a height per vertex the kind has no reader for ─────────────────────────────────────────────
 
     /// <summary>`anchor_heights` is stated at a shape's own points, and a rectangle and a circle have none —
-    /// they state bounds. Such a shape falls back to its `base_height` and builds one thickness the whole way,
+    /// they state bounds. Such a shape falls back to its `height` and builds one thickness the whole way,
     /// and without this the author's stated grade is simply nowhere in the world.</summary>
     [Test]
     [Arguments("rectangle", "min_x\": 0, \"max_x\": 40, \"min_z\": 0, \"max_z\": 40")]
@@ -331,7 +331,7 @@ public sealed class SketchLayoutCheckTests
 
     /// <summary>And a shape whose array is not the length of its own point list is the same silence for the
     /// same reason under either frame — the reading is one height to one point, so a mismatch cannot be built
-    /// and the shape falls back to its `base_height`. A polygon and a polyline both, since both state points;
+    /// and the shape falls back to its `height`. A polygon and a polyline both, since both state points;
     /// the two that line up are built as stated and say nothing.</summary>
     [Test]
     public async Task A_shape_whose_heights_do_not_match_its_points_says_so()
@@ -433,9 +433,9 @@ public sealed class SketchLayoutCheckTests
 
     // ── SK9: a layer holds one span per column ───────────────────────────────────────────────────────────
     private const string Gallery =
-        """{"id":"gallery","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":0,"base_height":4}""";
+        """{"id":"gallery","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":0,"height":4}""";
     private const string Roof =
-        """{"id":"roof","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":16,"base_height":6}""";
+        """{"id":"roof","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":16,"height":6}""";
 
     /// <summary>A floor with a roof drawn over it on one layer builds as the roof alone — the taller add
     /// replaces the shorter outright, floor included. The board reads as authored and the gallery is gone, so
@@ -469,7 +469,7 @@ public sealed class SketchLayoutCheckTests
     public async Task Two_adds_at_one_floor_are_not_a_stack()
     {
         const string tall =
-            """{"id":"tall","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":0,"base_height":20}""";
+            """{"id":"tall","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":-6,"max_z":6,"floor":0,"height":20}""";
         await Assert.That(SketchLayoutCheck.Check(Layout(Gallery + "," + tall))
             .Where(finding => finding.Rule == SketchRules.StackedInOneLayer)).IsEmpty();
     }
@@ -513,7 +513,7 @@ public sealed class SketchLayoutCheckTests
         "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
         + "\"layers\":[{\"id\":\"ground\",\"base_y\":0,\"layout\":{\"shapes\":[" + Rect + ","
         + "{\"id\":\"s2\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":60,\"max_x\":70,"
-        + "\"min_z\":60,\"max_z\":70,\"floor\":8,\"base_height\":12}],"
+        + "\"min_z\":60,\"max_z\":70,\"floor\":8,\"height\":12}],"
         + "\"groups\":[{\"id\":\"" + first + "\",\"name\":\"I\",\"shapeIds\":[\"s1\"]},"
         + "{\"id\":\"" + second + "\",\"name\":\"J\",\"shapeIds\":[\"s2\"]}]}}]}";
 
@@ -525,7 +525,7 @@ public sealed class SketchLayoutCheckTests
         + "\"groups\":[{\"id\":\"" + ground + "\",\"name\":\"Ground\",\"shapeIds\":[\"s1\"]}]}},"
         + "{\"id\":\"under\",\"base_y\":0,\"layout\":{\"shapes\":["
         + "{\"id\":\"s2\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":-20,\"max_x\":20,"
-        + "\"min_z\":-20,\"max_z\":20,\"floor\":8,\"base_height\":12}],"
+        + "\"min_z\":-20,\"max_z\":20,\"floor\":8,\"height\":12}],"
         + "\"groups\":[{\"id\":\"" + under + "\",\"name\":\"Under\",\"shapeIds\":[\"s2\"]}]}}]}";
 
     /// <summary>Walls clamped around a tucked-in floor is how a roofed gallery is built, and the shapes do
@@ -534,15 +534,15 @@ public sealed class SketchLayoutCheckTests
     public async Task Clamped_walls_beside_a_floor_are_not_a_stack()
     {
         const string wallNorth =
-            """{"id":"wall-n","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":7,"max_z":20,"floor":0,"base_height":20}""";
+            """{"id":"wall-n","type":"rectangle","operation":"add","min_x":-30,"max_x":24,"min_z":7,"max_z":20,"floor":0,"height":20}""";
         await Assert.That(SketchLayoutCheck.Check(Layout(Gallery + "," + wallNorth))
             .Where(finding => finding.Rule == SketchRules.StackedInOneLayer)).IsEmpty();
     }
 
     private const string Ground =
-        """{"id":"g","type":"rectangle","operation":"add","min_x":-40,"max_x":40,"min_z":-40,"max_z":40,"floor":0,"base_height":9}""";
+        """{"id":"g","type":"rectangle","operation":"add","min_x":-40,"max_x":40,"min_z":-40,"max_z":40,"floor":0,"height":9}""";
     private const string Wall =
-        """{"id":"wall","type":"rectangle","operation":"add","override":true,"theme":"stone","min_x":-40,"max_x":40,"min_z":10,"max_z":14,"floor":0,"base_height":22}""";
+        """{"id":"wall","type":"rectangle","operation":"add","override":true,"theme":"stone","min_x":-40,"max_x":40,"min_z":10,"max_z":14,"floor":0,"height":22}""";
 
     /// <summary>A shape in a mirroring group stands on the board once per axis of the orbit, so what a patch
     /// contests is as often another patch's reflection as the patch itself.</summary>
@@ -551,8 +551,8 @@ public sealed class SketchLayoutCheckTests
     {
         // A mound laid clear of the raised court on the half it is drawn on, whose rot_180 image lands in it:
         // shorter, so the court forms the surface there and the mound's theme is on none of those columns.
-        var court = """{"id":"court","type":"rectangle","operation":"add","override":true,"theme":"flags","min_x":-16,"max_x":16,"min_z":4,"max_z":20,"floor":0,"base_height":13}""";
-        var mound = """{"id":"mound","type":"rectangle","operation":"add","override":true,"theme":"turf","min_x":-14,"max_x":-6,"min_z":-18,"max_z":-10,"floor":0,"base_height":10}""";
+        var court = """{"id":"court","type":"rectangle","operation":"add","override":true,"theme":"flags","min_x":-16,"max_x":16,"min_z":4,"max_z":20,"floor":0,"height":13}""";
+        var mound = """{"id":"mound","type":"rectangle","operation":"add","override":true,"theme":"turf","min_x":-14,"max_x":-6,"min_z":-18,"max_z":-10,"floor":0,"height":10}""";
         var board = "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
                   + "\"layers\":[{\"id\":\"ground\",\"base_y\":0,\"layout\":{\"shapes\":[" + court + "," + mound + "],"
                   + "\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"mirrors\":true,\"shapeIds\":[\"court\",\"mound\"]}]}}]}";
@@ -570,7 +570,7 @@ public sealed class SketchLayoutCheckTests
 
     // ── SK15: a theme stated over ground another shape stands taller on ──────────────────────────────────
     private const string Mound =
-        """{"id":"mound","type":"rectangle","operation":"add","override":true,"theme":"grass","min_x":-8,"max_x":8,"min_z":8,"max_z":16,"floor":0,"base_height":11}""";
+        """{"id":"mound","type":"rectangle","operation":"add","override":true,"theme":"grass","min_x":-8,"max_x":8,"min_z":8,"max_z":16,"floor":0,"height":11}""";
 
     /// <summary>The taller add wins the column and the paint follows what forms the surface, so a mound's
     /// ring crossing a wall leaves the wall in its own stone and the mound's theme on none of it.</summary>
@@ -591,7 +591,7 @@ public sealed class SketchLayoutCheckTests
     [Test]
     public async Task A_theme_scoped_to_a_patch_is_not_this()
     {
-        var patch = Mound.Replace("\"base_height\":11", "\"base_height\":22");
+        var patch = Mound.Replace("\"height\":11", "\"height\":22");
         await Assert.That(SketchLayoutCheck.Check(Layout(Wall + "," + patch))
             .Where(finding => finding.Rule == SketchRules.ThemeHiddenUnderAnother)).IsEmpty();
 
@@ -658,7 +658,7 @@ public sealed class SketchRecipeGateTests
         "{\"setup\":{\"mirror_mode\":\"rot_180\",\"center\":{\"cx\":0,\"cz\":0}},"
         + "\"layers\":[{\"base_y\":0,\"layout\":{\"shapes\":[{\"id\":\"s1\",\"type\":\"rectangle\","
         + "\"operation\":\"add\",\"min_x\":-20,\"max_x\":20,\"min_z\":-20,\"max_z\":20,\"floor\":8,"
-        + "\"base_height\":12}],\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}],"
+        + "\"height\":12}],\"groups\":[{\"id\":\"i\",\"name\":\"I\",\"shapeIds\":[\"s1\"]}]}}],"
         + "\"dressing\":" + dressing + "}";
 
     [Test]
@@ -727,7 +727,7 @@ public sealed class SketchRecipeGateTests
         + "\"themes\":{\"moor\":{},\"yard\":{},\"crag\":{}},\"mapTheme\":\"" + mapTheme + "\"}";
 
     private static string Plateau(string id, int surface, string? theme = null, string? material = null) =>
-        $$"""{"id":"{{id}}","type":"polygon","operation":"add","vertices":[[-20,-20],[20,-20],[20,20],[-20,20]],"base_height":{{surface}}"""
+        $$"""{"id":"{{id}}","type":"polygon","operation":"add","vertices":[[-20,-20],[20,-20],[20,20],[-20,20]],"height":{{surface}}"""
         + (theme is null ? "" : $",\"theme\":\"{theme}\"")
         + (material is null ? "" : $",\"material\":{material}")
         + "}";
@@ -787,8 +787,8 @@ public sealed class SketchRecipeGateTests
     [Test]
     public async Task A_drawn_shape_whose_id_ends_in_a_number_is_not_a_plateau()
     {
-        var drawn = """{"id":"car-0-1-4","type":"rectangle","operation":"add","min_x":-60,"max_x":-55,"min_z":0,"max_z":4,"floor":23,"base_height":1,"theme":"yard"}""";
-        var beside = """{"id":"car-0-1-5","type":"rectangle","operation":"add","min_x":-59,"max_x":-56,"min_z":0,"max_z":4,"floor":23,"base_height":1,"theme":"crag"}""";
+        var drawn = """{"id":"car-0-1-4","type":"rectangle","operation":"add","min_x":-60,"max_x":-55,"min_z":0,"max_z":4,"floor":23,"height":1,"theme":"yard"}""";
+        var beside = """{"id":"car-0-1-5","type":"rectangle","operation":"add","min_x":-59,"max_x":-56,"min_z":0,"max_z":4,"floor":23,"height":1,"theme":"crag"}""";
 
         var findings = SketchLayoutCheck.Check(Steps(drawn + "," + beside));
 

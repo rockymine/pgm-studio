@@ -94,7 +94,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
   `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.
 - [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
-  is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `layered`
+  is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `banded`
   material on the `height` axis with one `teamTint` band. No face type, no face-scoped paint rule and no new
   band axis is added; a `PaintRule` reads a column's top and is null for a covered column. First, one build
   settles whether `TerrainProfile.Classify` gives the surround's innermost ring under a roof the wall bucket.

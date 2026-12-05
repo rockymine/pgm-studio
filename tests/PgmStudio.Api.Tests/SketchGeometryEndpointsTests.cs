@@ -81,7 +81,7 @@ public sealed class SketchGeometryEndpointsTests
         using var client = await SketchBoard.FreshAsync();
 
         var drawn = await client.PostAsync($"{Sketch}/layers/layer0/shapes?group=i",
-            Body("""{"type":"circle","center_x":30,"center_z":0,"radius":8,"floor":8,"base_height":10}"""));
+            Body("""{"type":"circle","center_x":30,"center_z":0,"radius":8,"floor":8,"height":10}"""));
         await Assert.That(drawn.IsSuccessStatusCode).IsTrue().Because(await drawn.Content.ReadAsStringAsync());
         var id = (await drawn.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
         await Assert.That(id).IsEqualTo("circle-1");
@@ -224,8 +224,8 @@ public sealed class SketchGeometryEndpointsTests
         using var client = await SketchBoard.FreshAsync();
         foreach (var shape in new[]
                  {
-                     """{"id":"floor","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":0,"base_height":4}""",
-                     """{"id":"roof","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":16,"base_height":6}""",
+                     """{"id":"floor","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":0,"height":4}""",
+                     """{"id":"roof","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-8,"max_z":8,"floor":16,"height":6}""",
                  })
         {
             var drawn = await client.PostAsync($"{Sketch}/layers/layer0/shapes?group=i", Body(shape));
@@ -248,7 +248,7 @@ public sealed class SketchGeometryEndpointsTests
     {
         var client = await SketchBoard.FreshAsync();
         var drawn = await client.PostAsync($"{Sketch}/layers/layer0/shapes?group=i", Body("""
-            {"id":"coast","type":"polygon","operation":"add","base_height":12,
+            {"id":"coast","type":"polygon","operation":"add","height":12,
              "vertices":[[0,0],[100,0],[100,100],[0,100]]}
             """));
         drawn.EnsureSuccessStatusCode();

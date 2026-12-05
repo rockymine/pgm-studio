@@ -71,7 +71,7 @@ public partial class SketchInspector
 
     private bool IsLevel => Shape?.HeightMode == HeightModeWords.Level && !Shape.IsSolid;
 
-    /// <summary>Whether the shape's height is the <c>base_height</c> the Height row edits: ground and the
+    /// <summary>Whether the shape's height is the <c>height</c> the Height row edits: ground and the
     /// solids that are as tall as they are stated (box, wedge, cylinder). A sphere and a torus are as tall as
     /// their radii make them and an arch is its deck.</summary>
     private bool HasHeight => Shape is not null && (!Shape.IsSolid || Shape.Type is ShapeKinds.Box or ShapeKinds.Wedge or ShapeKinds.Cylinder);
@@ -132,7 +132,7 @@ public partial class SketchInspector
     };
 
     private Task FloorChanged(double v)
-        => Shape is null ? Task.CompletedTask : OnSetHeight.InvokeAsync((Shape.Id, Shape.BaseHeight, v));
+        => Shape is null ? Task.CompletedTask : OnSetHeight.InvokeAsync((Shape.Id, Shape.Height, v));
 
     /// <summary>How a shape's top is decided against the ground it stands on (docs/tools/sketch.md). The words are
     /// the document's own. Ground is first and is the default: a shape is part of the landmass unless its author
@@ -150,7 +150,7 @@ public partial class SketchInspector
     /// states it, where the top is measured from the ground under the shape, and on a solid as tall as its radii.</summary>
     private string TopReadout => Shape is null || IsLevel || !HasHeight || !string.IsNullOrEmpty(Shape.HeightMode)
         ? ""
-        : $"Top at y {Shape.Floor + Shape.BaseHeight}.";
+        : $"Top at y {Shape.Floor + Shape.Height}.";
 
     /// <summary>What the Surface slope section asks of the canvas, by how many points are marked.</summary>
     private string SlopeDescription => SlopeControls.Count >= 2

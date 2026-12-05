@@ -20,8 +20,8 @@ public sealed class WorldReadEndpointTests
     private const string Board = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"base_height":6},
-            {"id":"b","type":"rectangle","operation":"add","min_x":-10,"max_x":10,"min_z":-10,"max_z":10,"base_height":14}],
+            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
+            {"id":"b","type":"rectangle","operation":"add","min_x":-10,"max_x":10,"min_z":-10,"max_z":10,"height":14}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
         """;
 
@@ -30,8 +30,8 @@ public sealed class WorldReadEndpointTests
     private const string Lopsided = """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"base_height":6},
-            {"id":"b","type":"rectangle","operation":"add","min_x":5,"max_x":25,"min_z":5,"max_z":25,"base_height":14}],
+            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
+            {"id":"b","type":"rectangle","operation":"add","min_x":5,"max_x":25,"min_z":5,"max_z":25,"height":14}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
         """;
 

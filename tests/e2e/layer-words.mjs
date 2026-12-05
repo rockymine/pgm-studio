@@ -22,11 +22,11 @@ const ruin = {
   layout: {
     shapes: [
       { id: "ruin-wall", type: "rectangle", operation: "add", min_x: 0, max_x: 4, min_z: 0, max_z: 1,
-        floor: 0, base_height: 3 },
+        floor: 0, height: 3 },
       { id: "ruin-tower", type: "rectangle", operation: "add", min_x: 20, max_x: 22, min_z: 0, max_z: 2,
-        floor: 0, base_height: 5 },
+        floor: 0, height: 5 },
       { id: "ruin-post", type: "rectangle", operation: "add", min_x: 1, max_x: 2, min_z: 0, max_z: 1,
-        floor: 0, base_height: 4 },
+        floor: 0, height: 4 },
     ],
     groups: [
       { id: "ruin-g", name: "Ruin", mirrors: true, shapeIds: ["ruin-wall", "ruin-tower"] },

@@ -463,7 +463,7 @@ public static class SketchLayoutCheck
     /// <para>The compiler names a terrain shape <c>{component}-{surface}</c>, numbered past the first where
     /// one surface breaks into several patches, and gives it that surface as its thickness over a floor it
     /// states nothing about. So the component is read back by requiring the name's trailing number to be the
-    /// shape's own <see cref="SketchShape.BaseHeight"/>: a drawn shape whose id happens to end in a number
+    /// shape's own <see cref="SketchShape.Height"/>: a drawn shape whose id happens to end in a number
     /// agrees with it only by coincidence, and a drawn shape sits on a stated <see cref="SketchShape.Floor"/>
     /// where a compiled one never does. The ringed form is tried second, so a component whose own name ends in
     /// a number keeps it.</para></summary>
@@ -471,7 +471,7 @@ public static class SketchLayoutCheck
     {
         if (shape.Type != ShapeKinds.Polygon || shape.Operation != "add") return null;
         if (shape.Role is not null || shape.Floor is not null || shape.Vertices is not { Length: > 0 }) return null;
-        if (shape.BaseHeight is not { } thickness || thickness != Math.Floor(thickness)) return null;
+        if (shape.Height is not { } thickness || thickness != Math.Floor(thickness)) return null;
 
         var surface = (int)thickness;
         return Trailing(shape.Id, surface) is { } anchor ? (anchor, surface)
@@ -597,8 +597,8 @@ public static class SketchLayoutCheck
                 return (SketchRules.DrawsNothing, $"has {Wording.Count(shape.Vertices?.Length ?? 0, "point")}, less than 2");
             case ShapeKinds.Torus when !(shape.Tube is null or > 0):
                 return (SketchRules.DrawsNothing, $"has a `tube` of {shape.Tube:0.##} blocks");
-            case ShapeKinds.Box or ShapeKinds.Wedge or ShapeKinds.Cylinder when !(shape.BaseHeight is null or > 0):
-                return (SketchRules.DrawsNothing, $"has a `base_height` of {shape.BaseHeight:0.##} blocks");
+            case ShapeKinds.Box or ShapeKinds.Wedge or ShapeKinds.Cylinder when !(shape.Height is null or > 0):
+                return (SketchRules.DrawsNothing, $"has a `height` of {shape.Height:0.##} blocks");
             default:
                 return null;
         }
@@ -608,8 +608,8 @@ public static class SketchLayoutCheck
     private static string? Unbuildable(SketchShape shape)
     {
         double floor = shape.Floor ?? 0,
-               top = SketchSolids.Is(shape) ? SketchSolids.Top(shape) : floor + (shape.BaseHeight ?? 0);
-        if (shape.BaseHeight < 0) return $"has a `base_height` of {shape.BaseHeight:0.##} blocks, less than 0 blocks";
+               top = SketchSolids.Is(shape) ? SketchSolids.Top(shape) : floor + (shape.Height ?? 0);
+        if (shape.Height < 0) return $"has a `height` of {shape.Height:0.##} blocks, less than 0 blocks";
         if (floor < 0) return $"has a `floor` of {floor:0.##} blocks, less than 0 blocks";
         if (top >= WorldHeight) return $"has a top of {top:0.##} blocks, more than {WorldHeight - 1} blocks";
         return null;

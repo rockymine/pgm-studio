@@ -36,8 +36,8 @@ const voronoi = {
   bands: [{ depth: 1, material: solid }, { depth: 2, material: { kind: "solid", id: 4, data: 0 } }],
 };
 const style = await api("/styles", { method: "POST", body: {
-  name: "E2E control row", kind: "layered",
-  params: JSON.stringify({ kind: "layered", layers: [{ thickness: 1, material: voronoi }] }),
+  name: "E2E control row", kind: "banded",
+  params: JSON.stringify({ kind: "banded", stack: { bands: [{ thickness: 1, material: voronoi }], ending: "hold" } }),
 } });
 const room = await api("/room-styles", { method: "POST", body: {
   name: "flat-roofed-stone-hall", floorDepth: 1, wallHeight: 5, roofThickness: 1,

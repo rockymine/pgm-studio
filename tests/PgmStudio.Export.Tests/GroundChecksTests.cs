@@ -33,9 +33,9 @@ public sealed class GroundChecksTests
           "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
-              { "id": "hill", "type": "rectangle", "operation": "add", "min_x": 26, "min_z": -14, "max_x": 44, "max_z": 10, "base_height": 22, "floor": 0 },
+              { "id": "hill", "type": "rectangle", "operation": "add", "min_x": 26, "min_z": -14, "max_x": 44, "max_z": 10, "height": 22, "floor": 0 },
               { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
-                "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "base_height": 6, "floor": 0 },
+                "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "height": 6, "floor": 0 },
               { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
                 "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]],
                 "anchor_heights": [9, 10, 11, 12, 12], "stroke_seed": 11,

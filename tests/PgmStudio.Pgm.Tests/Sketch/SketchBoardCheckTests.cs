@@ -95,7 +95,7 @@ public sealed class SketchBoardCheckTests
             ? new Geom.Rect(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
             : new Geom.Rect(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
         var (layout, intent) = Compiled(
-            $$"""{"id":"annex","type":"rectangle","operation":"add","min_x":{{annex.MinX}},"min_z":{{annex.MinZ}},"max_x":{{annex.MaxX}},"max_z":{{annex.MaxZ}},"base_height":9}""");
+            $$"""{"id":"annex","type":"rectangle","operation":"add","min_x":{{annex.MinX}},"min_z":{{annex.MinZ}},"max_x":{{annex.MaxX}},"max_z":{{annex.MaxZ}},"height":9}""");
         var wools = intent.Wools!.Select(wool => wool.Stamp.Image == 0
             ? wool with { Protection = [annex], Spawn = wool.Spawn with { X = (annex.MinX + annex.MaxX) / 2, Z = (annex.MinZ + annex.MaxZ) / 2 } }
             : wool).ToList();
@@ -114,7 +114,7 @@ public sealed class SketchBoardCheckTests
     {
         var (layout, intent) = Compiled(
             """
-            {"id":"quay","type":"rectangle","operation":"add","min_x":-10,"min_z":-15,"max_x":10,"max_z":5,"base_height":8}
+            {"id":"quay","type":"rectangle","operation":"add","min_x":-10,"min_z":-15,"max_x":10,"max_z":5,"height":8}
             """);
 
         var strait = SketchBoardCheck.Check(layout, intent).Single(finding => finding.Rule == LayoutRules.TeamGapWidth);
@@ -130,7 +130,7 @@ public sealed class SketchBoardCheckTests
         {
             var (layout, intent) = Compiled(
                 $$"""
-                {"id":"islet","type":"rectangle","operation":"add","min_x":{{10 + gap}},"min_z":-25,"max_x":{{30 + gap}},"max_z":-15,"base_height":8}
+                {"id":"islet","type":"rectangle","operation":"add","min_x":{{10 + gap}},"min_z":-25,"max_x":{{30 + gap}},"max_z":-15,"height":8}
                 """);
             intent = intent with
             {

@@ -13,7 +13,7 @@ public sealed record SketchShapeRow(
     [property: JsonPropertyName("operation")] string Operation,
     [property: JsonPropertyName("override")] bool Override,
     [property: JsonPropertyName("dim")] string Dim,
-    [property: JsonPropertyName("baseHeight")] double BaseHeight = 1,   // a shape is never zero-height
+    [property: JsonPropertyName("height")] double Height = 1,   // a shape is never zero-height
     [property: JsonPropertyName("floor")] double Floor = 0,
     // How the top is decided against the ground it stands on. Empty is ordinary ground; level / raise / sink /
     // drape make the shape something standing IN the terrain rather than being it, which the modifiers leave out.
@@ -83,7 +83,7 @@ public sealed record SketchShapeRow(
 /// bridge keeps the plan's pieces apart from the shapes an author drew — so the row carries what it states
 /// rather than an id to look up.
 ///
-/// <para><see cref="HeightAuthored"/> says the region's <see cref="BaseHeight"/> is a number the author
+/// <para><see cref="HeightAuthored"/> says the region's <see cref="Height"/> is a number the author
 /// corrected rather than the one the layout was written with. A <c>building</c> carries no height of its own —
 /// the region it stands in is what its ground is — so its fields read empty.</para>
 ///
@@ -95,7 +95,7 @@ public sealed record SketchStructuralRow(
     [property: JsonPropertyName("role")] string Role,
     [property: JsonPropertyName("color")] string? Color,
     [property: JsonPropertyName("piece")] bool Piece,
-    [property: JsonPropertyName("baseHeight")] double? BaseHeight,
+    [property: JsonPropertyName("height")] double? Height,
     [property: JsonPropertyName("heightAuthored")] bool HeightAuthored,
     [property: JsonPropertyName("minX")] double MinX,
     [property: JsonPropertyName("minZ")] double MinZ,

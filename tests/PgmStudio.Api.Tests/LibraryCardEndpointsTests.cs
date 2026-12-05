@@ -18,8 +18,8 @@ public sealed class LibraryCardEndpointsTests
 {
     private static async Task SaveStyleAsync(HttpClient client, string name, int block)
     {
-        var saved = await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest(name, MaterialKind.Layered,
-            TerrainThemeJson.Serialize(new LayeredMaterial(new BandStack(
+        var saved = await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest(name, MaterialKind.Banded,
+            TerrainThemeJson.Serialize(new BandedMaterial(new BandStack(
                 [new Band(new SolidMaterial(block), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])))));
         await Assert.That(saved.IsSuccessStatusCode).IsTrue().Because(await saved.Content.ReadAsStringAsync());
     }

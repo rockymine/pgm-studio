@@ -38,7 +38,7 @@ public static class SketchSteps
                 if (++standing <= cut.Stood) continue;
                 if (stated?[order] is not JsonObject shape) continue;
                 foreach (var word in SettlingWords) shape.Remove(word);
-                shape["base_height"] = 1;
+                shape["height"] = 1;
             }
         }
         return document.ToJsonString();

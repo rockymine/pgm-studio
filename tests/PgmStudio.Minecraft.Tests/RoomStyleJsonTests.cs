@@ -135,9 +135,8 @@ public sealed class RoomStyleJsonTests
         await Assert.That(style.Wall.Extent).IsEqualTo(5);
     }
 
-    /// <summary>A room part was a bare course list and a layer stack a bare layer list, the same rule spelled
-    /// twice; both are a <see cref="BandStack"/> now, and a course's <c>height</c> is a band's
-    /// <c>thickness</c>. A stored style keeps every band of every part, in order and at its own thickness —
+    /// <summary>A room part stored as a bare course list reads as a <see cref="BandStack"/>, and a course's
+    /// <c>height</c> as a band's <c>thickness</c>. A stored style keeps every band of every part, in order and at its own thickness —
     /// a stack that came back as one flat band would still stamp a building, just not the one that was
     /// picked.</summary>
     [Test]
@@ -146,9 +145,9 @@ public sealed class RoomStyleJsonTests
         var stored = """
             {"wall":{"courses":[
                 {"material":{"kind":"solid","id":98,"data":0},"height":3},
-                {"material":{"kind":"layered","layers":[
+                {"material":{"kind":"banded","stack":{"bands":[
                     {"material":{"kind":"solid","id":5,"data":0},"thickness":1},
-                    {"material":{"kind":"solid","id":4,"data":0},"thickness":2}]},"height":2}],"extent":7},
+                    {"material":{"kind":"solid","id":4,"data":0},"thickness":2}],"ending":"hold"}},"height":2}],"extent":7},
              "foundation":{"plate":{"courses":[
                 {"material":{"kind":"solid","id":24,"data":0},"height":1}],"extent":2}}}
             """;
@@ -161,9 +160,8 @@ public sealed class RoomStyleJsonTests
         await Assert.That(style.Wall.At(3).Material).IsEqualTo(style.Wall.Stack.Bands[1].Material);
         await Assert.That(style.Foundation.Plate.Stack.Bands.Single().Thickness).IsEqualTo(1);
 
-        // The nested layer stack is a material like any other, and the material walk reaches it — which it did
-        // not before, since a style ran no material upgrade at all.
-        var nested = (LayeredMaterial)style.Wall.Stack.Bands[1].Material;
+        // A band stack nested in a course is a material like any other and keeps its own bands.
+        var nested = (BandedMaterial)style.Wall.Stack.Bands[1].Material;
         await Assert.That(nested.Stack.Bands.Select(band => band.Thickness)).IsEquivalentTo([1, 2]);
         await Assert.That(nested.Stack.Ending).IsEqualTo(BandEnding.Hold);
     }
@@ -262,7 +260,7 @@ public sealed class RoomStyleJsonTests
         {
             Wall = new RoomPart(new BandStack(
             [
-                new Band(new LayeredMaterial(new BandStack(
+                new Band(new BandedMaterial(new BandStack(
                 [
                     new Band(new SolidMaterial(Blocks.Stone), 1),
                     new Band(new SolidMaterial(Blocks.Dirt), 2),

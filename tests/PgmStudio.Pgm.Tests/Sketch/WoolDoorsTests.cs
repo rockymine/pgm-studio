@@ -37,7 +37,7 @@ public sealed class WoolDoorsTests
     {
         const string layout = """
             {"layers":[{"id":"l0","layout":{"shapes":[
-              {"id":"lane","type":"rectangle","operation":"add","min_x":18,"min_z":5,"max_x":32,"max_z":30,"base_height":9}]}}]}
+              {"id":"lane","type":"rectangle","operation":"add","min_x":18,"min_z":5,"max_x":32,"max_z":30,"height":9}]}}]}
             """;
         var stated = new WoolIntent { Id = "stated", Protection = [Region], Doors = [StatedDoor.Centred(RoomEdge.NegZ)] };
         var bare = new WoolIntent { Id = "bare", Protection = [Region] };

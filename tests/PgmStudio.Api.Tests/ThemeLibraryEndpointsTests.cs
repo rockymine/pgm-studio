@@ -99,9 +99,9 @@ public sealed class ThemeLibraryEndpointsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var stack = TerrainThemeJson.Serialize(new LayeredMaterial(new BandStack(
+        var stack = TerrainThemeJson.Serialize(new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])));
-        await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest("meadow top", MaterialKind.Layered, stack));
+        await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest("meadow top", MaterialKind.Banded, stack));
 
         var styles = await client.GetFromJsonAsync<List<StyleDto>>("/api/styles");
         // A stack is browsed by its section view, which is where its layers are — both blocks have to be in it.

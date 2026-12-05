@@ -17,12 +17,12 @@ public sealed class RefinementTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
-             {"id":"moor-12","type":"polygon","operation":"add","base_height":12,
+             {"id":"moor-12","type":"polygon","operation":"add","height":12,
               "vertices":[[0,0],[40,0],[40,40],[0,40]]},
-             {"id":"crag-20","type":"polygon","operation":"add","base_height":20,
+             {"id":"crag-20","type":"polygon","operation":"add","height":20,
               "vertices":[[40,0],[60,0],[60,20],[40,20]]}],
            "groups":[{"id":"moor","name":"Moor","shapeIds":["moor-12","crag-20"]}]}}],
-         "rooms":{"spawn-red":{"base_height":12}}}
+         "rooms":{"spawn-red":{"height":12}}}
         """;
 
     private const string Intent = """
@@ -231,7 +231,7 @@ public sealed class RefinementTests
         await Assert.That(refined.Findings.Single(finding => finding.Field == "outlines.spawn-red").Message).Contains("spawn");
         await Assert.That(refined.Findings.Single(finding => finding.Field == "outlines.nowhere").Rule)
             .IsEqualTo(SourceRules.NamesNothing);
-        await Assert.That(Room(refined, "spawn-red")["base_height"]!.GetValue<double>()).IsEqualTo(12)
+        await Assert.That(Room(refined, "spawn-red")["height"]!.GetValue<double>()).IsEqualTo(12)
             .Because("the room is left as it was");
     }
 
@@ -250,9 +250,9 @@ public sealed class RefinementTests
         {"setup":{"mirror_mode":"{{{mode}}}","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
-             {"id":"isle","type":"polygon","operation":"add","base_height":18,
+             {"id":"isle","type":"polygon","operation":"add","height":18,
               "vertices":[[-10,-6],[10,-6],[10,6],[-10,6]]},
-             {"id":"tor","type":"polygon","operation":"add","base_height":22,
+             {"id":"tor","type":"polygon","operation":"add","height":22,
               "vertices":[[-8,0],[0,-5],[8,0],[0,5]]}],
            "groups":[{"id":"mid","name":"Mid","shapeIds":["isle","tor"]}]}}]}
         """;
@@ -437,14 +437,14 @@ public sealed class RefinementTests
     public async Task A_material_named_once_is_copied_wherever_it_is_used_with_what_is_stated_beside_it()
     {
         var refined = Apply("""
-            {"materials":{"strata":{"kind":"layered","bands":[{"id":24,"thickness":2}]}},
+            {"materials":{"strata":{"kind":"banded","bands":[{"id":24,"thickness":2}]}},
              "themes":{"heath":{"surface":{"material":{"use":"strata"},"depth":1},"wall":{"use":"strata","seed":9}}}}
             """);
 
         var layout = JsonNode.Parse(refined.LayoutJson)!;
         var heath = layout["themes"]!["heath"]!;
-        await Assert.That(heath["surface"]!["material"]!["kind"]!.GetValue<string>()).IsEqualTo("layered");
-        await Assert.That(heath["wall"]!["kind"]!.GetValue<string>()).IsEqualTo("layered");
+        await Assert.That(heath["surface"]!["material"]!["kind"]!.GetValue<string>()).IsEqualTo("banded");
+        await Assert.That(heath["wall"]!["kind"]!.GetValue<string>()).IsEqualTo("banded");
         await Assert.That(heath["wall"]!["seed"]!.GetValue<int>()).IsEqualTo(9)
             .Because("a field stated beside a name is laid over the copy");
         await Assert.That(heath["surface"]!["material"]!.AsObject().ContainsKey("seed")).IsFalse()

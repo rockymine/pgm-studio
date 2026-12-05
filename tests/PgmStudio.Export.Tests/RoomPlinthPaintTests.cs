@@ -124,7 +124,7 @@ public sealed class RoomPlinthPaintTests
         doc["layers"]![0]!["layout"]!["shapes"]!.AsArray().Add(JsonNode.Parse(
             """
             {"id":"step","type":"rectangle","operation":"add","min_x":11,"min_z":41,
-             "max_x":25,"max_z":69,"floor":0,"base_height":16}
+             "max_x":25,"max_z":69,"floor":0,"height":16}
             """)!);
 
         var framed = intent with

@@ -300,11 +300,11 @@ A drawing, what it is played for, its refinement, and where all three came from,
     "layers": [{"id": "ground", "name": "Ground", "base_y": 0, "layout": {
       "shapes": [
         {"id": "dale", "type": "polygon", "operation": "add",
-         "vertices": [[-30, 10], [30, 10], [30, 40], [-30, 40]], "floor": 0, "base_height": 9},
+         "vertices": [[-30, 10], [30, 10], [30, 40], [-30, 40]], "floor": 0, "height": 9},
         {"id": "ford", "type": "rectangle", "operation": "add",
-         "min_x": -5, "max_x": 5, "min_z": -10, "max_z": 10, "floor": 0, "base_height": 9},
+         "min_x": -5, "max_x": 5, "min_z": -10, "max_z": 10, "floor": 0, "height": 9},
         {"id": "tor", "type": "rectangle", "operation": "add",
-         "min_x": 15, "max_x": 25, "min_z": 25, "max_z": 40, "floor": 0, "base_height": 13}],
+         "min_x": 15, "max_x": 25, "min_z": 25, "max_z": 40, "floor": 0, "height": 13}],
       "groups": [{"id": "team", "name": "Team", "mirrors": true, "shapeIds": ["dale", "tor"]},
                  {"id": "mid", "name": "Middle", "shapeIds": ["ford"]}]}}]
   },

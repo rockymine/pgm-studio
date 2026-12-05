@@ -209,7 +209,7 @@ public sealed class TerrainPaletteTests
         SolidMaterial solid => [(solid.Id, solid.Data)],
         // a tint places its block in all sixteen shades, so the family has to be offered whole
         TeamTintedMaterial tint => Enumerable.Range(0, 16).Select(data => (tint.BlockId, data)).Concat(BlocksOf(tint.Neutral)),
-        LayeredMaterial layered => layered.Stack.Bands.SelectMany(layer => BlocksOf(layer.Material)),
+        BandedMaterial banded => banded.Stack.Bands.SelectMany(layer => BlocksOf(layer.Material)),
         VoronoiMaterial voronoi => voronoi.Bands.SelectMany(band => BlocksOf(band.Material)),
         CellMaterial cell => cell.Palette.SelectMany(BlocksOf),
         NoiseMaterial noise => noise.Stops.SelectMany(BlocksOf),

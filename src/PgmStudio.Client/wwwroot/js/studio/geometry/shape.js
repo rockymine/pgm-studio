@@ -151,7 +151,7 @@ function strokeRingOf(shape) {
 /**
  * Promote a rectangle shape to an equivalent **polygon** — its 4 corners as open vertices
  * (clockwise from min,min), keeping id/operation/override **and the height fields**
- * (base_height/floor/anchor_heights). Lets the author then drag corners off-axis, insert midpoints,
+ * (height/floor/anchor_heights). Lets the author then drag corners off-axis, insert midpoints,
  * or curve edges (none of which a rectangle can represent). Identity geometry, so the footprint and
  * column are unchanged; only the editing affordances open up.
  */
@@ -162,7 +162,7 @@ export function rectToPolygon(shape) {
     vertices: [[min_x, min_z], [max_x, min_z], [max_x, max_z], [min_x, max_z]],
   };
   // Carry the column through — a promoted rectangle must keep its height, not reset to the default.
-  if (shape.base_height    !== undefined) poly.base_height    = shape.base_height;
+  if (shape.height    !== undefined) poly.height    = shape.height;
   if (shape.floor          !== undefined) poly.floor          = shape.floor;
   if (shape.anchor_heights !== undefined) poly.anchor_heights = shape.anchor_heights;
   return poly;
@@ -208,7 +208,7 @@ function translateControls(controls, dx, dz) {
  * the canvas (x right, z down). A **rectangle** can't hold a non-axis angle, so it's promoted via
  * `rectToPolygon` first (which carries its height fields); a **circle** keeps its radius and only its centre
  * orbits; **polygon/lasso** rotate their vertices + Bézier control handles. Pure — id / operation / override /
- * base_height / floor / anchor_heights ride through untouched (height is X/Z-invariant).
+ * height / floor / anchor_heights ride through untouched (height is X/Z-invariant).
  */
 export function rotateShape(shape, angleRad, pivot) {
   const [px, pz] = pivot;
@@ -254,7 +254,7 @@ function rotateControls(controls, rot) {
  * **rectangle stays a rectangle** (min/max scaled + normalised — no promotion needed, unlike rotation);
  * a **circle** keeps its round shape (centre scaled about the anchor, radius by the geometric mean of
  * |sx|·|sz| — there is no ellipse type); **polygon/lasso** scale their vertices + Bézier controls. Pure —
- * id / operation / override / base_height / floor / anchor_heights ride through untouched.
+ * id / operation / override / height / floor / anchor_heights ride through untouched.
  */
 export function scaleShape(shape, sx, sz, anchor) {
   const [ax, az] = anchor;
@@ -341,7 +341,7 @@ function segCross(a, b, p, q) {
  * cross the shape's outline at least twice; the cut runs between the first and last crossing along a→b
  * (for a concave >2-crossing shape this takes the outermost pair). A rectangle is promoted via
  * {@link rectToPolygon} first; circles are unsupported. Returns `[shapeA, shapeB]` (plain polygons that
- * keep the source's operation / override / base_height / floor — Bézier controls and per-vertex
+ * keep the source's operation / override / height / floor — Bézier controls and per-vertex
  * anchor_heights are dropped on a cut), or `null` if the segment doesn't make a clean two-way cut. Pure.
  */
 export function splitShape(shape, a, b) {
@@ -363,7 +363,7 @@ export function splitShape(shape, a, b) {
   const res = splitPiece({ exterior: ring, holes: [] }, seamA, seamB, c0.point);
   if (!res) return null;
   const carry = { operation: shape.operation ?? "add", override: !!shape.override };
-  if (shape.base_height !== undefined) carry.base_height = shape.base_height;
+  if (shape.height !== undefined) carry.height = shape.height;
   if (shape.floor !== undefined) carry.floor = shape.floor;
   return res.map(p => ({ type: "polygon", ...carry, vertices: p.exterior }));
 }

@@ -23,7 +23,7 @@ public sealed class SketchSeamCheckTests
     """;
 
     private const string Quay = """
-    {"id":"quay","type":"rectangle","operation":"add","min_x":30,"min_z":-10,"max_x":60,"max_z":10,"base_height":8}
+    {"id":"quay","type":"rectangle","operation":"add","min_x":30,"min_z":-10,"max_x":60,"max_z":10,"height":8}
     """;
 
     private static (string Layout, MapIntent Intent) Compiled(params string[] shapes)
@@ -37,7 +37,7 @@ public sealed class SketchSeamCheckTests
 
     // Ground drawn against one side of the room at a height: the room stands at 9.
     private static string Apron(double minZ, double maxZ, int height) =>
-        $$"""{"id":"apron-{{minZ}}","type":"rectangle","operation":"add","min_x":-10,"min_z":{{minZ}},"max_x":10,"max_z":{{maxZ}},"base_height":{{height}}}""";
+        $$"""{"id":"apron-{{minZ}}","type":"rectangle","operation":"add","min_x":-10,"min_z":{{minZ}},"max_x":10,"max_z":{{maxZ}},"height":{{height}}}""";
 
     private static List<Finding> Check(Func<MapIntent, MapIntent> change, params string[] shapes)
     {

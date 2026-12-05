@@ -32,7 +32,7 @@ public sealed class SketchPaintCellsTests
         {
             Id = id, Type = "rectangle", Operation = "add",
             MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ,
-            BaseHeight = 4, Floor = 0, Theme = theme,
+            Height = 4, Floor = 0, Theme = theme,
         };
 
     // A non-mirroring island, so each shape paints exactly its own footprint.

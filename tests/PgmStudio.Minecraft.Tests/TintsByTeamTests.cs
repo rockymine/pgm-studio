@@ -35,7 +35,7 @@ public sealed class TintsByTeamTests
     [Test]
     public async Task A_tint_inside_a_stack_states_one()
     {
-        var surface = new LayeredMaterial(new BandStack(
+        var surface = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Grass), 1), new Band(Tint, 2)], BandEnding.Hold));
 
         await Assert.That(Materials.TintsByTeam(surface)).IsTrue();
@@ -56,7 +56,7 @@ public sealed class TintsByTeamTests
     [Test]
     public async Task A_tint_a_stack_hands_over_to_states_one()
     {
-        var ringed = new LayeredMaterial(
+        var ringed = new BandedMaterial(
             new BandStack([new Band(new SolidMaterial(Stone), 3)], BandEnding.HandOver),
             BandAxis.Inward, Beyond: Tint);
 

@@ -42,13 +42,13 @@
         @if (IsLevel)
         {
           <Field Label="Top" Unit="world y">
-            <NumberField Value="Shape.Floor + Shape.BaseHeight" ValueChanged="TopChanged" Min="Shape.Floor + 1" aria-label="Top" />
+            <NumberField Value="Shape.Floor + Shape.Height" ValueChanged="TopChanged" Min="Shape.Floor + 1" aria-label="Top" />
           </Field>
         }
         else
         {
           <Field Label="@HeightLabel" Unit="blocks" Note="@HeightNote">
-            <NumberField Value="Shape.BaseHeight" ValueChanged="HeightChanged" Min="1" />
+            <NumberField Value="Shape.Height" ValueChanged="HeightChanged" Min="1" />
           </Field>
         }
       }

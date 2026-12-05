@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Sketch;
 // Rasterizes a sketch layout (the sketch_layout_json blob) into the solid block cells of the finished world
 // (docs/tools/sketch.md). Pure: no DOM, no DB. Rasterize yields the (x,z) footprint; RasterizeColumns also
 // carries each cell's vertical span [YFloor, YTop], where Floor is the shape's elevation and Height its
-// thickness: YTop = base_y + floor + height. Height is a uniform base_height, or, for a polygon or lasso
+// thickness: YTop = base_y + floor + height. Height is a uniform height, or, for a polygon or lasso
 // whose anchor_heights line up with its vertices, a per-vertex thickness TIN-interpolated across the
 // footprint through Triangulation. Mirrors the JS geometry it must agree with (circle = 64-gon, Bézier = 16
 // samples per edge); per-group mirror copies follow the saved group shapeIds.
@@ -320,7 +320,7 @@ public static class SketchRasterizer
             {
                 var region = shape.Role == StructuralRoles.Building && regions.TryGetValue(RegionOf(shape.Id), out var own) ? own : shape;
                 var cells = CellsOf(shape).ToList();
-                if (region.BaseHeight is { } height)
+                if (region.Height is { } height)
                 {
                     var top = (int)Math.Floor((region.Floor ?? 0) + height + 0.5);
                     foreach (var cell in cells) stated[cell] = top;
@@ -1326,7 +1326,7 @@ public static class SketchRasterizer
                              && shape.Role is null && shape.Theme is { Length: > 0 })
                 .Select(shape => (shape.Id, shape.Theme!,
                                   Top: Math.Max(0, (int)Math.Round(shape.Floor ?? 0))
-                                     + Math.Max(1, (int)Math.Round(shape.BaseHeight ?? 1)),
+                                     + Math.Max(1, (int)Math.Round(shape.Height ?? 1)),
                                   Cells: Placed(shape, fanned.Contains(shape.Id))))
                 .Where(entry => entry.Cells.Count > 0)
                 .ToList();
@@ -2019,7 +2019,7 @@ public static class SketchRasterizer
     }
 
     // The thickness sampler for a shape: a per-vertex reading where anchor_heights lines up with the vertices,
-    // else the uniform base_height (default 1). The result is a thickness above the floor, not an absolute
+    // else the uniform height (default 1). The result is a thickness above the floor, not an absolute
     // top.
     //
     // A closed ring and an open line read the same statement differently, because their vertices mean
@@ -2048,7 +2048,7 @@ public static class SketchRasterizer
                 return (x, z) => profile.At(Geom.Algorithms.Polyline.Nearest(centerline, x, z).Arc);
         }
 
-        double bh = s.BaseHeight ?? 1;
+        double bh = s.Height ?? 1;
         return (_, _) => bh;
     }
 
@@ -2175,7 +2175,7 @@ public static class SketchRasterizer
             {
                 Image = carried,
                 Id = s.Id, Type = s.Type, Operation = s.Operation, Override = s.Override,
-                Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, BaseHeight = s.BaseHeight, Floor = s.Floor,
+                Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, Height = s.Height, Floor = s.Floor,
                 HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
                 Material = s.Material, Points = s.Points,
             };
@@ -2188,7 +2188,7 @@ public static class SketchRasterizer
         {
             Image = carried,
             Id = s.Id, Type = "polygon", Operation = s.Operation, Override = s.Override,
-            Vertices = ring, BaseHeight = s.BaseHeight, Floor = s.Floor,
+            Vertices = ring, Height = s.Height, Floor = s.Floor,
             HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
             Material = s.Material,
         };

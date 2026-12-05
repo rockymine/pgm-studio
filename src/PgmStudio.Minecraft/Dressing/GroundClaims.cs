@@ -184,7 +184,7 @@ public static class DressingRules
 
     /// <summary>The ground under the trunk of a tree is not soil.</summary>
     /// <remarks>Either move the tree in <c>dressing.props</c> onto soil, or change the <c>surface</c> of the
-    /// palette under it in <c>themes</c> to a <c>layered</c> material whose first band is soil.</remarks>
+    /// palette under it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 

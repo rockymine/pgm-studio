@@ -23,7 +23,7 @@
       "id": "h",
       "type": "polygon",
       "operation": "add",
-      "base_height": 9,
+      "height": 9,
       "vertices": [
        [
         5,
@@ -79,7 +79,7 @@
       "id": "wool2",
       "type": "polygon",
       "operation": "add",
-      "base_height": 13,
+      "height": 13,
       "vertices": [
        [
         25,
@@ -111,7 +111,7 @@
       "id": "square",
       "type": "polygon",
       "operation": "add",
-      "base_height": 13,
+      "height": 13,
       "vertices": [
        [
         5,

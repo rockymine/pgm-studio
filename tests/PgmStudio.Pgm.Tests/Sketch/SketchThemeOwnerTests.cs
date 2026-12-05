@@ -19,7 +19,7 @@ public sealed class SketchThemeOwnerTests
                                int height, string? heightMode = null) =>
         $@"{{""id"":""{id}"",""type"":""rectangle"",""operation"":""add"",""override"":true,"
         + $@"""theme"":""{theme}"",""min_x"":{minX},""min_z"":{minZ},""max_x"":{maxX},""max_z"":{maxZ},"
-        + $@"""floor"":0,""base_height"":{height}"
+        + $@"""floor"":0,""height"":{height}"
         + (heightMode is null ? "" : $@",""height_mode"":""{heightMode}"",""skirt"":0") + "}";
 
     private static string Board(params string[] shapes) =>
@@ -33,7 +33,7 @@ public sealed class SketchThemeOwnerTests
         $@"{{""id"":""{id}"",""type"":""rectangle"",""operation"":""add"",""role"":""{role}"","
         + (theme is null ? "" : $@"""theme"":""{theme}"",")
         + $@"""min_x"":{minX},""min_z"":{minZ},""max_x"":{maxX},""max_z"":{maxZ},"
-        + $@"""floor"":0,""base_height"":{height}}}";
+        + $@"""floor"":0,""height"":{height}}}";
 
     /// <summary>The same board with every terrain shape in one named group — what a compiled layout carries,
     /// and what the group read is asked about.</summary>

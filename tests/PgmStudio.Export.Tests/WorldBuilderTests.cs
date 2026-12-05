@@ -25,7 +25,7 @@ public sealed class WorldBuilderTests
 {
     private const string Layout =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":1}],"groups":[]} }]}
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} }]}
         """;
 
     private static MapIntent SampleIntent() => new()
@@ -123,7 +123,7 @@ public sealed class WorldBuilderTests
         const string layout =
             """
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
              "groups":[]}}],
              "paint":[{"id":"sand","material":{"kind":"solid","id":12}}],
              "dressing":{"props":[{"kind":"stroke","id":"lane","points":[[-30,-30],[-30,-5]],"radius":1,"seed":5,
@@ -152,7 +152,7 @@ public sealed class WorldBuilderTests
         const string hill =
             """
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+              {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
              "groups":[]} }],
              "modifiers": [
                { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
@@ -361,7 +361,7 @@ public sealed class WorldBuilderTests
         // bottom: solid to y=4, first air at y=5, so the room's floor is the platform's own top block.
         const string plateau =
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":5}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         var intent = SampleIntent();
         var piece = new Rect(-16, 4, -4, 16);
@@ -398,16 +398,16 @@ public sealed class WorldBuilderTests
     public async Task Team_tint_owns_terrain_by_island_and_leaves_anchorless_land_neutral()
     {
         // Three separate islands (no mirroring): a red-spawn island, a blue-spawn island, and one with no
-        // anchor. Each is a base_height-5 plateau, so the painter walls their edges. Themed with Meadow — a
+        // anchor. Each is a height-5 plateau, so the painter walls their edges. Themed with Meadow — a
         // team-tinted wall is what this test is about, and unthemed stone carries no team colour at all.
         var layout = new SketchLayout
         {
             Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = 0, Cz = 0 } },
             Layers = [SketchLayer.Ground(
                 [
-                    new SketchShape { Id = "a", Type = "rectangle", Operation = "add", MinX = -30, MaxX = -10, MinZ = -10, MaxZ = 10, BaseHeight = 5 },
-                    new SketchShape { Id = "b", Type = "rectangle", Operation = "add", MinX = 10, MaxX = 30, MinZ = -10, MaxZ = 10, BaseHeight = 5 },
-                    new SketchShape { Id = "c", Type = "rectangle", Operation = "add", MinX = -5, MaxX = 5, MinZ = 30, MaxZ = 50, BaseHeight = 5 },
+                    new SketchShape { Id = "a", Type = "rectangle", Operation = "add", MinX = -30, MaxX = -10, MinZ = -10, MaxZ = 10, Height = 5 },
+                    new SketchShape { Id = "b", Type = "rectangle", Operation = "add", MinX = 10, MaxX = 30, MinZ = -10, MaxZ = 10, Height = 5 },
+                    new SketchShape { Id = "c", Type = "rectangle", Operation = "add", MinX = -5, MaxX = 5, MinZ = 30, MaxZ = 50, Height = 5 },
                 ],
                 [])],
             Themes = new Dictionary<string, JsonElement>
@@ -515,7 +515,7 @@ public sealed class WorldBuilderTests
         // stays under y=256 rather than throwing ArgumentOutOfRangeException mid-export.
         const string tall =
             """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":300}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":300}],"groups":[]} }]}
             """;
         var intent = new MapIntent
         {
@@ -538,7 +538,7 @@ public sealed class WorldBuilderTests
         // not float at (0, y, 0) over the void.
         const string offset =
             """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":10,"min_z":10,"max_x":35,"max_z":35,"base_height":5}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":10,"min_z":10,"max_x":35,"max_z":35,"height":5}],"groups":[]} }]}
             """;
         var intent = new MapIntent
         {
@@ -604,7 +604,7 @@ public sealed class WorldBuilderTests
             Layers = [SketchLayer.Ground([new SketchShape
                 {
                     Id = "a", Type = "rectangle", Operation = "add",
-                    MinX = -40, MinZ = -40, MaxX = 40, MaxZ = 40, BaseHeight = 4,
+                    MinX = -40, MinZ = -40, MaxX = 40, MaxZ = 40, Height = 4,
                 }],
                 [])],
             Themes = new Dictionary<string, JsonElement>
@@ -626,7 +626,7 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(themedLayout, intent);
 
         // The material alone reads Structure — proving the theme actually painted the built-looking block.
-        // Surface top is y=4 (base_height 4), the one-block bedrock floor takes y=0, so the painted surface
+        // Surface top is y=4 (height 4), the one-block bedrock floor takes y=0, so the painted surface
         // course — the one this theme names stone brick — is the topmost solid block, y=3.
         var (blockId, _) = built.World.GetBlock(-20, 3, 20);
         await Assert.That(blockId).IsEqualTo(98);
@@ -707,7 +707,7 @@ public sealed class WorldBuilderTests
     {
         const string plateau =
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":5}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         var piece = new Rect(-16, 4, -4, 16);
         return WorldBuilder.Build(plateau, new MapIntent
@@ -734,7 +734,7 @@ public sealed class WorldBuilderTests
     {
         const string plateau =
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":5}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         return WorldBuilder.Build(plateau, new MapIntent
         {
@@ -840,7 +840,7 @@ public sealed class WorldBuilderTests
         var walled = WallOnly();
         var unwalled = WorldBuilder.Build(
             """
-            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":5}],"groups":[]} }]}
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """,
             new MapIntent
             {

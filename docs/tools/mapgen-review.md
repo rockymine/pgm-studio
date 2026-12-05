@@ -280,14 +280,14 @@ also what a prose-described map needs: a description names intent — *a stepped
 natural ground falling away west* — and the author turns it into shapes, heights and themes through the
 document that already has the words for them, not through a spec that renamed a handful.
 The layout and the intent are the reference `MapSpec` should have been written against from the start, and `tools/seeds/ruediger.layout.json` is a hand-drawn map that uses the layout format to its width —
-three themes chosen per shape, ten `base_height` tiers stepping the ground with no relief block at all,
+three themes chosen per shape, ten `height` tiers stepping the ground with no relief block at all,
 Bézier outlines, a subtract, and defence walls authored by hand.
 
 **MG34 — The sketch stage was skipped as an authoring step.** mapgen composes a plan, compiles it and builds
 the world, so whatever rectangles the compiler emitted are what got built. But the compiler emits
 rectilinear pieces *to keep the first pass simple*, and the sketch tool is the stage where they stop being
 rectangles: an edge takes Bézier `controls`, a run becomes a `path`, a shape is cut with a `subtract` or
-stepped by `base_height`. Compiling straight through to the world treats the scaffolding as the building,
+stepped by `height`. Compiling straight through to the world treats the scaffolding as the building,
 which is why fifteen boards look like plans rather than like places — and why a capture layout came out as
 rectangular as a destroy one, when neither has to be.
 
@@ -345,7 +345,7 @@ already produced) and a **void channel could not be cut** — and that last is w
 the run also named the wrong layer for it. A channel is not relief and no mark of any kind makes one: it is a
 **negative shape**, an outline carrying `operation: subtract` standing tall enough to take the whole column,
 which *removes* ground rather than lowering it. `ruediger.layout.json` cuts one with a rectangle at
-`base_height` 100 over `floor` 0, and it is the instrument this document names as the primary control on flow
+`height` 100 over `floor` 0, and it is the instrument this document names as the primary control on flow
 for a capture board. The run searched the relief block, because that is where the spec kept elevation and the
 spec had no word for a shape at all — and now does: a subtract is a `layout` fragment's shape, added the same
 way any other is.

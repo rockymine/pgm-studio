@@ -11,7 +11,7 @@ import { newModifier } from "../../src/PgmStudio.Client/wwwroot/js/studio/relief
 
 const SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]];
 const rect = (id, min_x, min_z) =>
-  ({ id, type: "rectangle", operation: "add", override: false, min_x, min_z, max_x: min_x + 10, max_z: min_z + 10, base_height: 9 });
+  ({ id, type: "rectangle", operation: "add", override: false, min_x, min_z, max_x: min_x + 10, max_z: min_z + 10, height: 9 });
 
 const shapesOf = (state) => state.layers.flatMap(layer => layer.layout.shapes);
 

@@ -19,7 +19,7 @@ public sealed class SketchBuiltSurfaceTests
           "shapes": [
             { "id": "ramp", "type": "polygon", "operation": "add",
               "vertices": [[0, 0], [30, 0], [30, 10], [0, 10]], "anchor_heights": [8, 20, 20, 8],
-              "base_height": 8, "floor": 0 }
+              "height": 8, "floor": 0 }
             {{(wallOnItsOwnLayer ? "" : "," + Wall)}}
           ],
           "groups": [ { "id": "land", "mirrors": false, "shapeIds": ["ramp"] }
@@ -32,7 +32,7 @@ public sealed class SketchBuiltSurfaceTests
 
     private const string Wall = """
         { "id": "w", "type": "rectangle", "operation": "add", "min_x": 2, "max_x": 28, "min_z": 4, "max_z": 5,
-          "height_mode": "drape", "base_height": 1, "floor": 0 }
+          "height_mode": "drape", "height": 1, "floor": 0 }
         """;
 
     // A 40-wide flat island with a Hill of eight blocks over its middle.
@@ -42,7 +42,7 @@ public sealed class SketchBuiltSurfaceTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "rectangle", "operation": "add", "min_x": 0, "max_x": 40, "min_z": 0, "max_z": 40,
-            "base_height": 6, "floor": 0 }
+            "height": 6, "floor": 0 }
         ],
         "groups": [ { "id": "land", "mirrors": false, "shapeIds": ["land"] } ]
       } }],

@@ -23,7 +23,7 @@ public sealed class ThemeCensusTests
         new()
         {
             Id = id, Type = "rectangle", Operation = "add",
-            MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, BaseHeight = 1, Theme = theme,
+            MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Height = 1, Theme = theme,
         };
 
     private static string Layout(Dictionary<string, JsonElement> themes, string mapTheme, params SketchShape[] shapes) =>

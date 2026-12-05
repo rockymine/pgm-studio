@@ -457,7 +457,7 @@ public sealed record Doorway
 /// proportions.
 ///
 /// <para>The walls and the floor are <see cref="RoomPart"/> stacks rather than single materials. A stack is
-/// not needed to band a wall — a <see cref="LayeredMaterial"/> does that, and any pattern may — but it counts
+/// not needed to band a wall — a <see cref="BandedMaterial"/> does that, and any pattern may — but it counts
 /// its courses <b>up from the floor</b>, so a stripe written at the fourth course stays at the fourth course
 /// when the wall grows instead of sliding with the top. That is what it is for: pinning a band without
 /// working out which layer combination lands where.</para>

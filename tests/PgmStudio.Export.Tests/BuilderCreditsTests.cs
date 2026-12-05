@@ -100,7 +100,7 @@ public sealed class BuilderCreditsTests
     private static string Board(string? builder, bool cut = true) =>
         """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"base_height":10}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
          "groups":[]} }],
          "dressing":{"styles":{"cut":{"kind":"tree","form":"copied","body":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,18,0]]
         """ + (cut ? ",\"cut\":{\"world\":\"showcase\",\"x\":8,\"y\":1,\"z\":-493}" : "")

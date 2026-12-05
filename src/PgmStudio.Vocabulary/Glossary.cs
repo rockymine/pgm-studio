@@ -480,7 +480,7 @@ public static class Glossary
             "The strip of open ground, eight blocks wide, a building or group of buildings must leave along every side.",
             [], ["group of buildings"]),
         new("pattern",
-            "A saved mix of blocks, such as layers, patches, stripes, a checkerboard or a team colour, that fills part of a palette or a building.",
+            "A saved mix of blocks, such as bands, patches, stripes, a checkerboard or a team colour, that fills part of a palette or a building.",
             ["style"], ["palette", "material", "band stack", "team colour"]),
         new("period",
             "The size in blocks of the features a pattern varies over across the ground; its rise is the same size measured upward.",

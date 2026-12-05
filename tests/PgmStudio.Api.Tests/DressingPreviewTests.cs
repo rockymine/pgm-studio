@@ -321,7 +321,7 @@ public sealed class DressingPreviewTests
     private const string ClaimsBoard = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-            {"id":"a","type":"rectangle","operation":"add","min_x":-60,"max_x":60,"min_z":-60,"max_z":60,"base_height":10}],
+            {"id":"a","type":"rectangle","operation":"add","min_x":-60,"max_x":60,"min_z":-60,"max_z":60,"height":10}],
           "groups":[{"id":"i1","name":"Ground","mirrors":false,"shapeIds":["a"]}]} }],
          "dressing":{"props":[
             {"kind":"stroke","id":"p1","points":[[-40,0],[40,0]],"radius":2,"seed":5}]}}

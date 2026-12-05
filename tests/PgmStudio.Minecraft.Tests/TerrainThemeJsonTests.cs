@@ -151,7 +151,7 @@ public sealed class TerrainThemeJsonTests
     {
         var bands = new BandStack([new Band(new SolidMaterial(Blocks.HardenedClay), 3),
                                    new Band(new SolidMaterial(Blocks.StainedClay, 1), 2)]);
-        var following = new LayeredMaterial(bands, BandAxis.Height, From: -40, Follow: 100, Reach: 24);
+        var following = new BandedMaterial(bands, BandAxis.Height, From: -40, Follow: 100, Reach: 24);
         var json = TerrainThemeJson.Serialize(following);
         await Assert.That(json).Contains("\"follow\":100");
         await Assert.That(json).Contains("\"reach\":24");
@@ -160,7 +160,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(unread).IsEmpty();
         await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(json);
 
-        var level = TerrainThemeJson.Serialize(new LayeredMaterial(bands, BandAxis.Height, From: 12));
+        var level = TerrainThemeJson.Serialize(new BandedMaterial(bands, BandAxis.Height, From: 12));
         await Assert.That(level).DoesNotContain("follow");
         await Assert.That(level).DoesNotContain("reach");
     }
@@ -173,7 +173,7 @@ public sealed class TerrainThemeJsonTests
     {
         var bands = new BandStack([new Band(new SolidMaterial(Blocks.HardenedClay), 3),
                                    new Band(new SolidMaterial(Blocks.StainedClay, 1), 2)]);
-        var bent = new LayeredMaterial(bands, BandAxis.Height, From: -8, Dip: new BedDip(0.5, -0.25), Fold: 3.5);
+        var bent = new BandedMaterial(bands, BandAxis.Height, From: -8, Dip: new BedDip(0.5, -0.25), Fold: 3.5);
         var json = TerrainThemeJson.Serialize(bent);
         await Assert.That(json).Contains("\"dip\":[0.5,-0.25]");
         await Assert.That(json).Contains("\"fold\":3.5");
@@ -183,7 +183,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(back).IsEqualTo(bent);
         await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(json);
 
-        var level = TerrainThemeJson.Serialize(new LayeredMaterial(bands, BandAxis.Height, From: 12));
+        var level = TerrainThemeJson.Serialize(new BandedMaterial(bands, BandAxis.Height, From: 12));
         await Assert.That(level).DoesNotContain("dip");
         await Assert.That(level).DoesNotContain("fold");
     }
@@ -193,7 +193,7 @@ public sealed class TerrainThemeJsonTests
     public async Task The_documented_leaning_stack_parses()
     {
         const string Example = """
-            {"kind":"layered","axis":"height","from":-8,"follow":60,"reach":24,"dip":[0.25,-0.1],"fold":3,
+            {"kind":"banded","axis":"height","from":-8,"follow":60,"reach":24,"dip":[0.25,-0.1],"fold":3,
              "beyond":{"kind":"solid","id":172,"data":0},
              "stack":{"ending":"handOver","bands":[
                {"material":{"kind":"solid","id":172,"data":0},"thickness":3},
@@ -201,7 +201,7 @@ public sealed class TerrainThemeJsonTests
                {"material":{"kind":"solid","id":172,"data":0},"thickness":2},
                {"material":{"kind":"solid","id":159,"data":12},"thickness":1}]}}
             """;
-        var material = (LayeredMaterial)TerrainThemeJson.DeserializeMaterial(Example, out var unread);
+        var material = (BandedMaterial)TerrainThemeJson.DeserializeMaterial(Example, out var unread);
         await Assert.That(unread).IsEmpty();
         await Assert.That(material.Dip).IsEqualTo(new BedDip(0.25, -0.1));
         await Assert.That(material.Fold).IsEqualTo(3.0);
@@ -210,9 +210,9 @@ public sealed class TerrainThemeJsonTests
 
     /// <summary>A dip is two numbers; any other shape is a fault of the document, named at the read.</summary>
     [Test]
-    [Arguments("""{"kind":"layered","axis":"height","dip":[1],"stack":{"bands":[]}}""")]
-    [Arguments("""{"kind":"layered","axis":"height","dip":[1,2,3],"stack":{"bands":[]}}""")]
-    [Arguments("""{"kind":"layered","axis":"height","dip":{"x":1,"z":2},"stack":{"bands":[]}}""")]
+    [Arguments("""{"kind":"banded","axis":"height","dip":[1],"stack":{"bands":[]}}""")]
+    [Arguments("""{"kind":"banded","axis":"height","dip":[1,2,3],"stack":{"bands":[]}}""")]
+    [Arguments("""{"kind":"banded","axis":"height","dip":{"x":1,"z":2},"stack":{"bands":[]}}""")]
     public async Task A_dip_that_is_not_two_numbers_is_refused(string json)
         => await Assert.That(() => TerrainThemeJson.DeserializeMaterial(json)).Throws<JsonException>();
 }

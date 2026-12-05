@@ -19,7 +19,7 @@ public static class ThemeFields
     public const string Data = "data";
     public const string BlockId = "blockId";
     public const string Neutral = "neutral";
-    /// <summary>A layered material's own <c>BandStack</c>: the bands under a name of their own, plus what the
+    /// <summary>A banded material's own <c>BandStack</c>: the bands under a name of their own, plus what the
     /// stack does where they run out. The bands do not sit on the material, because where they end is the
     /// stack's statement and along which distance they are read is the material's.</summary>
     public const string Stack = "stack";
@@ -40,7 +40,7 @@ public static class ThemeFields
     public const string Dip = "dip";
     /// <summary>Blocks of noise lift that bend a height stack's beds.</summary>
     public const string Fold = "fold";
-    /// <summary>The path from a layered material to its bands. A path rather than a field because the list is
+    /// <summary>The path from a banded material to its bands. A path rather than a field because the list is
     /// one level down, and <c>bands</c> alone names two lists — a voronoi's, measured in depth, and a stack's,
     /// measured in thickness.</summary>
     public const string StackBands = "stack/bands";
@@ -318,7 +318,7 @@ public static class JsonEdit
     public static JsonObject AsObject(JsonNode? entry) => entry as JsonObject ?? [];
 
     /// <summary>The array a slash-separated path names, creating each step that is missing — so
-    /// <c>stack/bands</c> reaches a layered material's bands the same way <c>bands</c> reaches a voronoi's,
+    /// <c>stack/bands</c> reaches a banded material's bands the same way <c>bands</c> reaches a voronoi's,
     /// and a caller never has to know which of the two it is holding.</summary>
     public static JsonArray ArrayAt(JsonObject? node, string path)
     {

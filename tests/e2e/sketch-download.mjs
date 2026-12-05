@@ -56,8 +56,8 @@ await api(`/map/${cut.slug}/sketch`, { method: "PUT", body: {
   setup: { mirror_mode: "none", center: { cx: 0, cz: 0 } },
   layers: [{ id: "ground", name: "Ground", base_y: 0, layout: {
     shapes: [
-      { id: "west", type: "rectangle", operation: "add", min_x: -40, min_z: -20, max_x: -1, max_z: 20, floor: 0, base_height: 1 },
-      { id: "east", type: "rectangle", operation: "add", min_x: 1, min_z: -20, max_x: 40, max_z: 20, floor: 0, base_height: 1 }],
+      { id: "west", type: "rectangle", operation: "add", min_x: -40, min_z: -20, max_x: -1, max_z: 20, floor: 0, height: 1 },
+      { id: "east", type: "rectangle", operation: "add", min_x: 1, min_z: -20, max_x: 40, max_z: 20, floor: 0, height: 1 }],
     groups: [{ id: "west-g", name: "West", mirrors: false, shapeIds: ["west"] },
              { id: "east-g", name: "East", mirrors: false, shapeIds: ["east"] }] } }] } });
 await api(`/map/${cut.slug}/intent`, { method: "PUT", body: {

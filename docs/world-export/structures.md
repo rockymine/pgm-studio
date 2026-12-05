@@ -1202,7 +1202,7 @@ the author's verdicts on how a house looks and complain.
   checker, and is not asked.
 - **`HS23` — no glowstone**, anywhere a style names a block, its floors included: the author's ruling against
   glowstone as a building's light. It complains once per field.
-- **`HS24` — no floor checkered in a dirt block and cobblestone.** A checker, alone or as a band of a layered
+- **`HS24` — no floor checkered in a dirt block and cobblestone.** A checker, alone or as a band of a banded
   stack, whose one square is grass, dirt of any kind, farmland, mycelium or a grass path and whose other is
   cobblestone or mossy cobblestone, laid in a floor: the plate's top course, a storey's deck, or the field, border
   or inlay of a floor surface (author). The same checker in a wall is not asked.

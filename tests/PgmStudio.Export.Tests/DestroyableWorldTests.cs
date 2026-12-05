@@ -231,7 +231,7 @@ public sealed class DestroyableWorldTests
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
              "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
                {"id":"mesa","type":"rectangle","operation":"add",
-                "min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"base_height":30}
+                "min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":30}
              ],"groups":[]} }]}
             """;
 
@@ -241,7 +241,7 @@ public sealed class DestroyableWorldTests
         foreach (var destroyable in built.ResolvedIntent.Destroyables!)
         {
             var box = destroyable.Box!.Value;
-            // The mesa's surface top is y=30 (its base_height); the default float is 4, so the goal floats
+            // The mesa's surface top is y=30 (its height); the default float is 4, so the goal floats
             // at 34 — the offset counted from the ground actually solved there, not from any plan surface
             // (the plan carried no piece, so it had none to offer).
             await Assert.That(box.MinY).IsEqualTo(34);
@@ -282,7 +282,7 @@ public sealed class DestroyableWorldTests
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
              "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
                {"id":"mesa","type":"rectangle","operation":"add",
-                "min_x":-118,"min_z":-94,"max_x":-68,"max_z":-40,"base_height":58}
+                "min_x":-118,"min_z":-94,"max_x":-68,"max_z":-40,"height":58}
              ],"groups":[]} }]}
             """;
 

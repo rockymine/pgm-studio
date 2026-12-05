@@ -10,7 +10,7 @@ public sealed class ChecksTests
 {
     private const string Layout =
         """
-        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":1}],"groups":[]} }]}
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} }]}
         """;
 
     private static MapIntent Intent(bool blueSpawns) => new()
@@ -91,7 +91,7 @@ public sealed class ChecksTests
     [Test]
     public async Task A_dressed_build_raises_no_trees_touching()
     {
-        var layout = Layout.Replace("\"base_height\":1", "\"base_height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"props\":["
+        var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"props\":["
             + string.Join(",", Enumerable.Range(0, 10).SelectMany(i => Enumerable.Range(0, 10).Select(j =>
                 $"{{\"kind\":\"tree\",\"id\":\"t{i}-{j}\",\"x\":{-30 + 3 * i},\"z\":{-30 + 3 * j},\"seed\":{i * 10 + j}}}")))
             + "]}}";
@@ -132,7 +132,7 @@ public sealed class ChecksTests
     [Test]
     public async Task A_snowy_dressed_build_lays_snow_and_raises_no_snow_off_the_ground()
     {
-        var layout = Layout.Replace("\"base_height\":1", "\"base_height\":8").TrimEnd()[..^1]
+        var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1]
             + ",\"themes\":{\"cold\":{\"snow\":{\"depth\":3}}},\"mapTheme\":\"cold\",\"dressing\":{\"props\":["
             + string.Join(",", Enumerable.Range(0, 6).Select(i => $"{{\"kind\":\"tree\",\"id\":\"t{i}\",\"x\":{-25 + 9 * i},\"z\":5,\"seed\":{i}}}"))
             + "]}}";

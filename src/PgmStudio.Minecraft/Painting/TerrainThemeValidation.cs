@@ -12,7 +12,7 @@ public static class TerrainThemeRules
 {
     /// <summary>A surfacing block in a palette part is more than 1 block thick, or lies below the first band of its
     /// band stack.</summary>
-    /// <remarks>Either change the pattern to a <c>layered</c> one whose first band is the surfacing block at a
+    /// <remarks>Either change the pattern to a <c>banded</c> one whose first band is the surfacing block at a
     /// <c>thickness</c> of 1, or delete the surfacing block from the <c>bands</c>, <c>palette</c> or <c>stops</c>
     /// of the pattern.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain)]
@@ -73,7 +73,7 @@ public static class TerrainThemeRules
 /// is a ground made of its own skin, and it is the single most repeated authoring mistake in this repository
 /// (author).</para>
 ///
-/// <para>A <see cref="LayeredMaterial"/> is the exception and the answer both: it is a stack rather than a
+/// <para>A <see cref="BandedMaterial"/> is the exception and the answer both: it is a stack rather than a
 /// pick, so a surfacing block is legal as its <b>top band at one course</b>, which is what the standard
 /// grass-over-two-dirt surface already is.</para>
 /// </summary>
@@ -121,12 +121,12 @@ public static class TerrainThemeValidation
     {
         if (material is null) return;
 
-        if (material is LayeredMaterial layered)
+        if (material is BandedMaterial banded)
         {
-            var bands = layered.Stack?.Bands ?? [];
+            var bands = banded.Stack?.Bands ?? [];
             for (var at = 0; at < bands.Count; at++)
                 CheckRise($"{bucket}.stack[{at}]", bands[at].Material, findings);
-            if (layered.Beyond is { } beyond) CheckRise($"{bucket}.beyond", beyond, findings);
+            if (banded.Beyond is { } beyond) CheckRise($"{bucket}.beyond", beyond, findings);
             return;
         }
 
@@ -232,7 +232,7 @@ public static class TerrainThemeValidation
         TerrainMaterial material, string path)
         => material switch
         {
-            LayeredMaterial layered => Members(layered.Stack?.Bands, $"{path}.stack",
+            BandedMaterial banded => Members(banded.Stack?.Bands, $"{path}.stack",
                                                band => (TerrainMaterial?)band.Material),
             VoronoiMaterial voronoi => Members(voronoi.Bands, $"{path}.bands",
                                                band => (TerrainMaterial?)band.Material),
@@ -269,17 +269,17 @@ public static class TerrainThemeValidation
         // Only the depth axis measures courses. A stack read inward, by world height or by inclination states
         // its thicknesses in rings, in world Y or in degrees, so each of its bands covers the bucket's whole
         // depth and is asked the same question the bucket was.
-        if (material is LayeredMaterial { Axis: not BandAxis.Depth } across)
+        if (material is BandedMaterial { Axis: not BandAxis.Depth } across)
         {
             foreach (var band in across.Stack?.Bands ?? []) CheckDepth(bucket, band.Material, depth, findings);
             if (across.Beyond is { } beyond) CheckDepth(bucket, beyond, depth, findings);
             return;
         }
 
-        if (material is LayeredMaterial layered)
+        if (material is BandedMaterial banded)
         {
             var course = 0;
-            foreach (var band in layered.Stack?.Bands ?? [])
+            foreach (var band in banded.Stack?.Bands ?? [])
             {
                 // The top band at one course is the surface itself, which is the whole point of the stack.
                 var surfacing = Surfacing(band.Material).ToList();

@@ -105,7 +105,7 @@ public sealed class TerrainThemeScopeTests
     {
         Id = id, Type = "rectangle", Operation = "add",
         MinX = 0, MinZ = 0, MaxX = 8, MaxZ = 8,
-        Floor = floor, BaseHeight = height, Theme = theme,
+        Floor = floor, Height = height, Theme = theme,
     };
 
     private static string Stacked(Dictionary<string, JsonElement> themes, string mapTheme,
@@ -433,7 +433,7 @@ public sealed class TerrainThemeScopeTests
     private static SketchShape Block(string id, (int X, int Z) cell, int blockId, int data) => new()
     {
         Id = id, Type = "rectangle", Operation = "add",
-        MinX = cell.X, MinZ = cell.Z, MaxX = cell.X + 1, MaxZ = cell.Z + 1, BaseHeight = 1,
+        MinX = cell.X, MinZ = cell.Z, MaxX = cell.X + 1, MaxZ = cell.Z + 1, Height = 1,
         Material = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new SolidMaterial(blockId, data))),
     };
 
@@ -605,7 +605,7 @@ public sealed class TerrainThemeScopeTests
     private const string HeldLayout = """
         { "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
           "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [
-            { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "base_height": 4 } ],
+            { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "height": 4 } ],
             "groups": [] } } ],
           "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0, 0], [8, 0]], "width": 4 } ] } } ],
           "paint": [ { "id": "yard", "material": { "kind": "solid", "id": 12 }, "near": { "place": "yard", "width": 0 } } ] }

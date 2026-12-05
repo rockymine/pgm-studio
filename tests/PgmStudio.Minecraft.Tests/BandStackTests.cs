@@ -58,8 +58,8 @@ public sealed class BandStackTests
         await Assert.That(new BandStack([new Band(First, 2)])).IsEqualTo(new BandStack([new Band(First, 2)]));
         await Assert.That(new RoomPart(new BandStack([new Band(First, 2)]), 5))
             .IsEqualTo(new RoomPart(new BandStack([new Band(First, 2)]), 5));
-        await Assert.That(new LayeredMaterial(new BandStack([new Band(First)])))
-            .IsEqualTo(new LayeredMaterial(new BandStack([new Band(First)])));
+        await Assert.That(new BandedMaterial(new BandStack([new Band(First)])))
+            .IsEqualTo(new BandedMaterial(new BandStack([new Band(First)])));
     }
 
     /// <summary>The ending is not part of the bands: two stacks of identical bands that end differently are
@@ -145,7 +145,7 @@ public sealed class BandStackTests
         var bands = new[] { new Band(First, 2), new Band(Second, 3) };
         var beyond = new SolidMaterial(9);
         TerrainMaterial Height(BandEnding ending) =>
-            new LayeredMaterial(new BandStack(bands, ending), BandAxis.Height, beyond, From: 10);
+            new BandedMaterial(new BandStack(bands, ending), BandAxis.Height, beyond, From: 10);
         BucketContext At(int y) => new(0, y, 0, TerrainBucket.Surface, 0);
 
         var cycles = Height(BandEnding.Cycle);
@@ -161,7 +161,7 @@ public sealed class BandStackTests
     [Test]
     public async Task A_cycling_inward_stack_is_not_asked_off_the_footprint()
     {
-        var stack = new LayeredMaterial(
+        var stack = new BandedMaterial(
             new BandStack([new Band(First, 1), new Band(Second, 1)], BandEnding.Cycle), BandAxis.Inward, new SolidMaterial(9));
         var offFootprint = new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, Inset: -1);
 
@@ -175,7 +175,7 @@ public sealed class BandStackTests
     public async Task A_held_band_reads_one_field_rather_than_starting_a_second()
     {
         var pattern = new VoronoiMaterial(7, 8, [new VoronoiBand(First, 1), new VoronoiBand(Second, 1)]);
-        var stack = new LayeredMaterial(new BandStack([new Band(pattern, 1)]));
+        var stack = new BandedMaterial(new BandStack([new Band(pattern, 1)]));
 
         // Two columns of the same stack, four courses deep: the answer at a cell is the pattern's answer at
         // that cell, whichever band of the stack it fell in.
@@ -217,16 +217,16 @@ public sealed class BandWordTests
     [Arguments(PgmStudio.Vocabulary.BandAxes.Depth, BandAxis.Depth)]
     public async Task An_axis_word_deserializes_to_the_axis_it_names(string word, BandAxis axis)
     {
-        var json = """{"kind":"layered","axis":"AXIS","stack":{"ending":"handOver","bands":[]}}"""
+        var json = """{"kind":"banded","axis":"AXIS","stack":{"ending":"handOver","bands":[]}}"""
             .Replace("AXIS", word);
         var read = JsonSerializer.Deserialize<TerrainMaterial>(json, TerrainThemeJson.Options);
-        await Assert.That(((LayeredMaterial)read!).Axis).IsEqualTo(axis);
-        await Assert.That(((LayeredMaterial)read!).Stack.Ending).IsEqualTo(BandEnding.HandOver);
+        await Assert.That(((BandedMaterial)read!).Axis).IsEqualTo(axis);
+        await Assert.That(((BandedMaterial)read!).Stack.Ending).IsEqualTo(BandEnding.HandOver);
     }
 }
 
 /// <summary>
-/// The JSON the Theme editor writes for a layered material is the JSON the painter reads.
+/// The JSON the Theme editor writes for a banded material is the JSON the painter reads.
 ///
 /// <para>The editor speaks the wire form directly — <c>axis</c> and <c>beyond</c> on the material, the bands
 /// and their <c>ending</c> under <c>stack</c> — rather than the flat <c>layers</c> list a stored theme may
@@ -234,21 +234,21 @@ public sealed class BandWordTests
 /// every list written before there was an ending meant, and it is the reason a ring stack could not be
 /// authored through it: an inward stack is the first thing that has to hand over.</para>
 /// </summary>
-public sealed class LayeredAuthoringTests
+public sealed class BandedAuthoringTests
 {
     private static readonly BucketContext Ctx = new(
         4, 9, 4, TerrainBucket.Surface, DepthFromTop: 0, TeamData: -1,
         PerimeterArc: 0, HeightFromBottom: 0, PerimeterTurn: 0, PerimeterRun: 0, Inset: 0);
 
-    private static LayeredMaterial Read(string json)
-        => (LayeredMaterial)JsonSerializer.Deserialize<TerrainMaterial>(json, TerrainThemeJson.Options)!;
+    private static BandedMaterial Read(string json)
+        => (BandedMaterial)JsonSerializer.Deserialize<TerrainMaterial>(json, TerrainThemeJson.Options)!;
 
     [Test]
     public async Task A_rim_two_rings_in_then_the_ground_is_what_the_editor_writes()
     {
         // The author's own sequence: a cobble rim, two rings of stone brick, then whatever is under it.
         var material = Read("""
-            {"kind":"layered","axis":"inward","beyond":{"kind":"solid","id":2,"data":0},
+            {"kind":"banded","axis":"inward","beyond":{"kind":"solid","id":2,"data":0},
              "stack":{"ending":"handOver","bands":[
                {"material":{"kind":"solid","id":4,"data":0},"thickness":1},
                {"material":{"kind":"solid","id":98,"data":0},"thickness":2}]}}
@@ -264,28 +264,12 @@ public sealed class LayeredAuthoringTests
     }
 
     [Test]
-    public async Task A_stored_flat_list_still_reads_and_still_holds()
-    {
-        // What a theme written before the stack had an ending carries. The editor does not write this, and
-        // reading it forward is why it may not: every such list owned its whole space, so it ends `hold`.
-        var theme = TerrainThemeJson.Deserialize("""
-            {"fill":{"kind":"layered",
-              "layers":[{"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}}
-            """);
-        var material = (LayeredMaterial)theme.Fill;
-
-        await Assert.That(material.Axis).IsEqualTo(BandAxis.Depth);
-        await Assert.That(material.Stack.Ending).IsEqualTo(BandEnding.Hold);
-        await Assert.That(material.Resolve(Ctx with { DepthFromTop = 9 }).Id).IsEqualTo(2);
-    }
-
-    [Test]
     [Arguments("hold", BandEnding.Hold)]
     [Arguments("handOver", BandEnding.HandOver)]
     [Arguments("cycle", BandEnding.Cycle)]
     public async Task An_ending_word_reads_to_the_ending_it_names_and_writes_back_as_the_same_word(string word, BandEnding ending)
     {
-        var json = """{"kind":"layered","stack":{"ending":"WORD","bands":[]}}""".Replace("WORD", word);
+        var json = """{"kind":"banded","stack":{"ending":"WORD","bands":[]}}""".Replace("WORD", word);
         var read = Read(json);
 
         await Assert.That(read.Stack.Ending).IsEqualTo(ending);
@@ -296,7 +280,7 @@ public sealed class LayeredAuthoringTests
     [Test]
     public async Task The_old_word_for_holding_is_no_ending_at_all()
     {
-        await Assert.That(() => Read("""{"kind":"layered","stack":{"ending":"repeat","bands":[]}}"""))
+        await Assert.That(() => Read("""{"kind":"banded","stack":{"ending":"repeat","bands":[]}}"""))
             .Throws<JsonException>();
     }
 
@@ -304,7 +288,7 @@ public sealed class LayeredAuthoringTests
     public async Task A_cycling_stack_the_editor_writes_bands_the_depth_again_and_again()
     {
         var material = Read("""
-            {"kind":"layered","stack":{"ending":"cycle","bands":[
+            {"kind":"banded","stack":{"ending":"cycle","bands":[
               {"material":{"kind":"solid","id":1,"data":0},"thickness":2},
               {"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}}
             """);

@@ -15,7 +15,7 @@ public sealed class CarveWorldTests
     private static string Board(string carves) =>
         $$$"""
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":10}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
          "groups":[]} }],
          "modifiers": [
            { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,

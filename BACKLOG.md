@@ -100,19 +100,6 @@ untouched.
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
 
-## One word for one measure: the renames that carry stored data
-
-**A height, a depth and a band each mean one thing in the glossary, and four names on the wire and in the
-database still say another.** Each entry is one commit with one migration that carries every row, and no
-second spelling is read afterwards. They come before any further grammar work.
-
-- [ ] **RP151 — A shape's `base_height` is its `height`, and a `layered` material is `banded`.** One commit, so
-  `pgm-studio-mapgen` is swept once. Wire `base_height` on a sketch shape becomes `height`, after confirming a
-  shape object holds no other `height` key; `LayeredMaterial` becomes `BandedMaterial` and the `MaterialKind`
-  word `layered` becomes `banded`. Migration: the `M0088` sweep over both, plus `style.kind` values; the
-  `"layers"` fallback in `TerrainThemeJson` is settled first. `docs/tools/sketch.md`,
-  `docs/world-export/terrain-painting.md`.
-
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative

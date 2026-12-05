@@ -172,7 +172,7 @@ point and deleted through the shape routes, and the place is left as it was.
 **A place's height is absolute and a shape's is a thickness over its `floor`, so the take-over converts.** A place
 names the course its top block lies in; a shape's column spans `[floor, floor + thickness)`. Each height is
 therefore written as `height + 1 − floor`: a line's point heights as the polyline's `anchor_heights`, a ring's or
-a box's `floor` as the shape's `base_height`. The shape states `height_mode: level`, which reads its top from its
+a box's `floor` as the shape's `height`. The shape states `height_mode: level`, which reads its top from its
 own floor and not from the ground under it, so its top course is the place's height wherever it is drawn, and it
 is a stage of the ground's history (*What the rasterizer makes of it*). The body states the shape's `floor`, 0
 where it states none, and a height under it is refused. A place stating no height is taken over as its outline
@@ -235,15 +235,15 @@ and a Bézier edge, a carve, and an erected shape standing out of the ground:
     { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
       "shapes": [
         { "id": "s0", "type": "rectangle", "operation": "add",
-          "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "base_height": 9 },
+          "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "height": 9 },
         { "id": "s1", "type": "polygon", "operation": "add",
           "vertices": [[0, -20], [30, -20], [30, 20], [0, 20]],
-          "anchor_heights": [9, 13, 13, 9], "floor": 0, "base_height": 9,
+          "anchor_heights": [9, 13, 13, 9], "floor": 0, "height": 9,
           "controls": { "1": { "out": [38, -12], "in": [38, -18] } } },
         { "id": "s2", "type": "rectangle", "operation": "subtract",
-          "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "base_height": 100 },
+          "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "height": 100 },
         { "id": "s3", "type": "rectangle", "operation": "add", "override": true,
-          "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "base_height": 9,
+          "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "height": 9,
           "height_mode": "raise", "skirt": 2, "relief_scope": "hold" }
       ],
       "groups": [ { "id": "i1", "name": "Team island", "mirrors": true,
@@ -252,7 +252,7 @@ and a Bézier edge, a carve, and an erected shape standing out of the ground:
 }
 ```
 
-Read against the fields above: `s2`'s `base_height` of 100 is the statement of intent a subtract's height
+Read against the fields above: `s2`'s `height` of 100 is the statement of intent a subtract's height
 always is — it carves the whole column whatever the number — and `s3` sits *inside* the hole `s2` cut, which
 is what `override` is for, since an override-add is laid after the ordinary subtracts. `controls` is keyed by
 the index of the vertex whose edges the handles bend. The whole document adds the finish keys and `modifiers`
@@ -322,8 +322,8 @@ the world. Marked `override` it is laid after the ordinary pass and overwrites t
 which is what puts a floor inside a tower, a lid on a shaft and a walkway across a court without a second
 layer.
 
-Height is two numbers. `floor` is where the shape's base sits and `base_height` is its thickness, so the
-column spans `[floor, floor + base_height]`. A polygon or lasso whose `anchor_heights` line up with its
+Height is two numbers. `floor` is where the shape's base sits and `height` is its thickness, so the
+column spans `[floor, floor + height]`. A polygon or lasso whose `anchor_heights` line up with its
 vertices varies that thickness per vertex, interpolated across the footprint as a TIN. A shape is never
 thinner than one block and never floors below zero; a freshly drawn one starts at height 9.
 
@@ -344,7 +344,7 @@ That is what makes a causeway the ramp it is: `"vertices": [[-60,0],[0,0],[60,0]
 Before the first drawn point and past the last it is that end's own value, a band being cut square at its
 ends. An array that is not the length of its own point list is `SK22` too, for the same reason under either
 frame: the reading is one height to one point, so a mismatch cannot be built and the shape falls back to its
-`base_height`.
+`height`.
 
 **A road is a polyline standing level with a height at every point.** `height_mode: level` reads the heights from
 the shape's own `floor`, so the band cuts through ground that stands higher and stands on its own columns where
@@ -370,7 +370,7 @@ through the heights, which dips under a run of level knots and swells between cl
 straight along its arc. The band is not made to match either.
 
 **A flat is a polygon standing level, and a tilted one states a height at every corner.** A plain flat states
-`height_mode: level` with its `floor` and `base_height`, so its top is cut at one course whatever ground stands
+`height_mode: level` with its `floor` and `height`, so its top is cut at one course whatever ground stands
 under it; a tilted one states `anchor_heights` beside the word and its top is the plane through them, read from
 its own `floor`.
 
@@ -482,7 +482,7 @@ floor.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "causeway", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
- "base_height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
+ "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
  "sides": {"left": {"setback": [4, 6], "rise": [-3, 4]},
            "right": {"setback": [4, 6], "rise": [-3, 4]}}}
 ```
@@ -614,8 +614,8 @@ Four further fields decide how a shape meets the ground under it and the modifie
 part of it: a mesa cut flat at an absolute height, a
 plinth held a fixed amount above the middle of the ground it sits on, a quarry the same downward, and a field
 wall or a hedge held that amount above the ground at every cell, so it climbs the hillside it is laid over.
-The Draw inspector names `base_height` by what it is under the mode: **Top** for `level`, edited as the
-absolute y of the flat top (`floor + base_height`); **Height above ground** for `raise`, measured from the median
+The Draw inspector names `height` by what it is under the mode: **Top** for `level`, edited as the
+absolute y of the flat top (`floor + height`); **Height above ground** for `raise`, measured from the median
 height of the ground under the shape; **Depth below ground** for `sink`; **Height above ground**, measured at every
 cell, for `drape`; and **Height above floor** for ordinary ground, with a readout under it stating the top's y. `skirt` is how far in
 from its own outline an erected shape eases back into the ground it meets, in blocks; zero is a sheer face,
@@ -652,7 +652,7 @@ not alternatives: a ring is a closed outline of ground and takes handles, a poly
 a spline it did not ask for.
 
 **A `polyline` shape and a `stroke` prop are not the same thing, and only one of them is terrain.** The shape
-adds columns — `floor` to `floor + base_height`, the ground a player stands on. The prop repaints the top
+adds columns — `floor` to `floor + height`, the ground a player stands on. The prop repaints the top
 course of whatever it crosses and adds no cell at all. They share one leaf, `Centerline`, so both flow the
 same way; everything else differs, including the band words: a shape's `stroke_edge` is one of three
 (`solid`, `rough`, `tapered`) because an outline can express nothing else, while a prop's `style` is one of
@@ -674,7 +674,7 @@ The plinth the build levels under a room's footprint is finished by whatever the
 spawn and wool whose `protection` is one rectangle is drawn into the first layer as it is read
 (`RoomShapes.Project`) — by `GET /sketch`, by every partial write, by the world build — and no stored layout
 holds one. What the layout states about a room lives in its **`rooms`** record, keyed by the id the room is
-drawn under: `floor`, `base_height`, `anchor_heights`, `relief_scope`, `height_authored`, `doors`, `theme` and
+drawn under: `floor`, `height`, `anchor_heights`, `relief_scope`, `height_authored`, `doors`, `theme` and
 `material`, each meaning what it means on a shape. A body `PUT` back with its rooms drawn is stored folded
 (`RoomShapes.Fold`): the rectangles go, and what each room shape stated about its ground lands in its record.
 A room with no record stands on the ground the modifiers leave under it (*How a room meets the stack*, below).
@@ -711,7 +711,7 @@ modifier stack's relations, the walk and the symmetry through the machinery ever
 second world to keep in step. A body is in a column when the **centre of a block** is in the body, and a centre
 exactly on its surface counts as inside, so a body and its mirror image cover the same blocks.
 
-**A solid reads the footprint of the kind it is drawn as, and its height from `floor` and `base_height`.** A
+**A solid reads the footprint of the kind it is drawn as, and its height from `floor` and `height`.** A
 `box` and a `wedge` read a rectangle (`min_x`, `min_z`, `max_x`, `max_z`); a `cylinder`, a `sphere` and a `torus`
 a circle (`center_x`, `center_z`, `radius`); an `arch` a polyline (`vertices`, the open centreline, and `radius`,
 its half-width). The canvas draws, groups, moves and hit-tests a solid as that footprint (`ShapeKinds.Footprint`,
@@ -720,9 +720,9 @@ changing a word.
 
 | `type` | Reads | Size | Body |
 |---|---|---|---|
-| `box` | the rectangle | `base_height` tall | a cuboid the footprint wide and deep |
-| `wedge` | the rectangle | `base_height` at its tall end | a box cut by the plane falling to nothing at the far (`+depth`) end |
-| `cylinder` | the circle | `base_height` tall | an upright cylinder of the radius |
+| `box` | the rectangle | `height` tall | a cuboid the footprint wide and deep |
+| `wedge` | the rectangle | `height` at its tall end | a box cut by the plane falling to nothing at the far (`+depth`) end |
+| `cylinder` | the circle | `height` tall | an upright cylinder of the radius |
 | `sphere` | the circle | the radius, all three ways | a sphere standing on its `floor` |
 | `torus` | the circle: `radius` is its outer edge | `tube`, the tube's radius (default a quarter of `radius`, at least 1) | a ring lying flat, `2 · tube` tall |
 | `arch` | the polyline | `deck`, `thick`, `camber` (below) | a deck over rock, one run a column |
@@ -769,7 +769,7 @@ thin at the crown and heavy at the feet. `camber` lowers the deck that many bloc
 of the distance from the centreline over the half-width. A column of the arch is `[deck − thick, deck + 1)` — the top
 course is the surface — so the arch is a convex single run, and what is under it is the ground of the layer beneath: where
 the underside is higher than the ground the span is an opening, and where `thick` reaches the ground the arch has its
-feet. A `deck` not stated is flat at `floor + base_height`.
+feet. A `deck` not stated is flat at `floor + height`.
 
 A board of every solid, an arch on a layer of its own over the ground:
 
@@ -779,19 +779,19 @@ A board of every solid, an arch on a layer of its own over the ground:
   "layers": [
     { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
       { "id": "plate", "type": "rectangle", "operation": "add",
-        "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "base_height": 10 },
+        "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "height": 10 },
       { "id": "monolith", "type": "box", "operation": "add",
-        "min_x": 6, "min_z": -3, "max_x": 10, "max_z": 3, "floor": 10, "base_height": 14, "sunk": 2, "turn": 20 },
+        "min_x": 6, "min_z": -3, "max_x": 10, "max_z": 3, "floor": 10, "height": 14, "sunk": 2, "turn": 20 },
       { "id": "fallen", "type": "box", "operation": "add",
-        "min_x": -30, "min_z": -6, "max_x": -18, "max_z": -3, "floor": 11, "base_height": 3, "sunk": 1, "turn": 15, "tilt": 8 },
+        "min_x": -30, "min_z": -6, "max_x": -18, "max_z": -3, "floor": 11, "height": 3, "sunk": 1, "turn": 15, "tilt": 8 },
       { "id": "dome", "type": "sphere", "operation": "add",
         "center_x": 0, "center_z": -12, "radius": 5, "floor": 10, "sunk": 2 },
       { "id": "ring", "type": "torus", "operation": "add",
         "center_x": -24, "center_z": 18, "radius": 8, "tube": 2, "floor": 10, "tilt": 90 },
       { "id": "ramp", "type": "wedge", "operation": "add",
-        "min_x": 14, "min_z": 6, "max_x": 22, "max_z": 14, "floor": 10, "base_height": 6 },
+        "min_x": 14, "min_z": 6, "max_x": 22, "max_z": 14, "floor": 10, "height": 6 },
       { "id": "drum", "type": "cylinder", "operation": "add",
-        "center_x": -8, "center_z": 24, "radius": 4, "floor": 10, "base_height": 5, "relief_scope": "follow" }
+        "center_x": -8, "center_z": 24, "radius": 4, "floor": 10, "height": 5, "relief_scope": "follow" }
     ], "groups": [] } },
     { "id": "span", "name": "Natural arch", "base_y": 0, "layout": { "shapes": [
       { "id": "arch", "type": "arch", "operation": "add",
@@ -809,8 +809,8 @@ falling to 11 at the feet, rock three blocks thick under the crown, so the openi
 at 10. Every image the symmetry draws is the exact mirror of what is stated.
 
 **The gate knows them.** An unknown word is `SK3`; a body with no volume (a radius of nothing, a footprint with no
-area, a `base_height` or `tube` of nothing, an arch of fewer than two points) draws nothing (`SK4`, `SK31`); and a
-solid's own top, not its `base_height`, is what `SK5` holds against the world's height. The 3-D preview and the
+area, a `height` or `tube` of nothing, an arch of fewer than two points) draws nothing (`SK4`, `SK31`); and a
+solid's own top, not its `height`, is what `SK5` holds against the world's height. The 3-D preview and the
 column reads see a solid as the segments it makes, so they show it as they show any ground.
 
 ### Groups and layers
@@ -882,7 +882,7 @@ is the taller add. `opus5-mineshaft` is that board built both ways: the two-laye
 variants that do not work, all three committed.
 
 **The three height words, and where each is measured from.** `floor` is the underside of a shape, measured
-*inside* its layer; `base_height` is the thickness above that floor; `base_y` shifts the whole layer. A cell's
+*inside* its layer; `height` is the thickness above that floor; `base_y` shifts the whole layer. A cell's
 column is that layer's `[floor, floor + height)` shifted by `base_y`, so `base_y 20` with `floor 4` puts a
 soffit at y 24 whatever the modifiers do above it. `anchor_heights` interpolates thickness per vertex across a
 polygon, which is how a ramp climbs from one layer's floor to another's.
@@ -1052,16 +1052,16 @@ An island of one shape with a rough, sheer-edged underside, set 40 blocks over v
   "layout": {
     "shapes": [
       { "id": "cliff", "type": "rectangle", "operation": "add",
-        "min_x": 0, "min_z": 0, "max_x": 6, "max_z": 40, "floor": 0, "base_height": 1 },
+        "min_x": 0, "min_z": 0, "max_x": 6, "max_z": 40, "floor": 0, "height": 1 },
       { "id": "body", "type": "rectangle", "operation": "add",
-        "min_x": 6, "min_z": 0, "max_x": 40, "max_z": 40, "floor": 0, "base_height": 1 }
+        "min_x": 6, "min_z": 0, "max_x": 40, "max_z": 40, "floor": 0, "height": 1 }
     ],
     "groups": []
   }
 }
 ```
 
-Read against the fields above: both shapes are one island of one layer, `base_height` 1 leaves the rock to the
+Read against the fields above: both shapes are one island of one layer, `height` 1 leaves the rock to the
 underside, and the west edge, which `cliff` draws, hangs 26 blocks at its rim where the other three hang 4. In the
 Draw phase the active layer's panel carries an *Underside* box with the four numbers; `sheer` is stated over the
 API and rides through a save from the browser untouched.
@@ -1115,7 +1115,7 @@ on, so a stage is never named twice. A standing shape a subtract removed whole i
 **The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, `rooms` keeps the whole document, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
-settles later into what it had laid by then — an ordinary shape of its outline, `base_height` 1, without its
+settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
 `height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
@@ -1798,7 +1798,7 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
   "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
   "layers": [ { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
     { "id": "s0", "type": "rectangle", "operation": "add",
-      "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "base_height": 10 } ], "groups": [] } } ],
+      "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "height": 10 } ], "groups": [] } } ],
   "modifiers": [
     { "id": "west-hills", "op": "mound", "mask": { "areas": [
         { "kind": "ellipse", "at": [-40, 8], "rx": 14, "rz": 10 },
@@ -2633,7 +2633,7 @@ and the terrain themes it registers, in one gate, because they enter together an
 themes answer for what their own materials cannot do at the depth a bucket claims (`PT1`,
 `docs/world-export/terrain-painting.md`): a surfacing block below the course it surfaces, which is the single
 most repeated authoring mistake in this repository. They answer for what a pattern states and did not carry as
-well (`PT2`): a `voronoi`'s `bands` and a `layered`'s `stack` each take a **pair** — a material and a depth —
+well (`PT2`): a `voronoi`'s `bands` and a `banded`'s `stack` each take a **pair** — a material and a depth —
 where a `noise`'s `stops` takes bare materials, so a list of materials handed to `bands` binds one band per
 entry with the material left empty. Each of those three members is a value type, so the document binds rather
 than failing, and without the gate the empty material is met by the painter while the world is being built.
@@ -2846,7 +2846,7 @@ A **modifier** moves the top of the columns inside its mask, so an override add 
 the stack leaves unless it says otherwise: a `relief_scope` of `hold` or a `level` height keeps its top where it
 was stated, and a `raise`, `sink`, `drape` or a scope of `ride` carries it on the ground the stack left. Nothing complains about an
 override add that says neither, so a wall drawn under a Hill's mask comes out raised with the ground. An override
-add carrying no `base_height`, `floor` or `anchor_heights` is a footprint holding a theme, and the ground the
+add carrying no `height`, `floor` or `anchor_heights` is a footprint holding a theme, and the ground the
 stack leaves under it is the ground it was drawn for — a scree apron over a swell is written exactly that way.
 
 A **theme** follows the shape that forms the surface, so where two override adds share a column the taller
@@ -3241,7 +3241,7 @@ honest answer: the wood wants a soil band under it before it wants a position.
 {"setup": {"mirror_mode": "none", "center": {"cx": 0, "cz": 0}},
  "layers": [{"id": "ground", "base_y": 0, "layout": {
     "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
-                "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "base_height": 10}],
+                "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
     "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
  "dressing": {"props": [{"kind": "stroke", "id": "p1", "points": [[-20, 0], [20, 0]], "radius": 2, "seed": 5}]}}
 ```

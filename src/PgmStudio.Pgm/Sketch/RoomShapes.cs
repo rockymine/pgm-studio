@@ -19,7 +19,7 @@ public sealed class RoomGround
     [JsonPropertyName("floor")] public double? Floor { get; set; }
 
     /// <summary>The room's stated top, over <see cref="Floor"/>.</summary>
-    [JsonPropertyName("base_height")] public double? BaseHeight { get; set; }
+    [JsonPropertyName("height")] public double? Height { get; set; }
 
     /// <summary>A top per corner, interpolated across the region.</summary>
     [JsonPropertyName("anchor_heights")] public double[]? AnchorHeights { get; set; }
@@ -43,7 +43,7 @@ public sealed class RoomGround
 
     /// <summary>Whether the record states nothing.</summary>
     [JsonIgnore]
-    public bool IsEmpty => Floor is null && BaseHeight is null && AnchorHeights is null && ReliefScope is null
+    public bool IsEmpty => Floor is null && Height is null && AnchorHeights is null && ReliefScope is null
                            && HeightAuthored is null && Doors is null && Theme is null && Material is null;
 }
 
@@ -152,7 +152,7 @@ public static class RoomShapes
         {
             Id = id, Type = "rectangle", Operation = "add", Role = role, Color = color,
             MinX = rect.MinX, MinZ = rect.MinZ, MaxX = rect.MaxX, MaxZ = rect.MaxZ,
-            Floor = ground?.Floor, BaseHeight = ground?.BaseHeight, AnchorHeights = ground?.AnchorHeights,
+            Floor = ground?.Floor, Height = ground?.Height, AnchorHeights = ground?.AnchorHeights,
             ReliefScope = ground?.ReliefScope, HeightAuthored = ground?.HeightAuthored, Doors = ground?.Doors,
             Theme = ground?.Theme, Material = ground?.Material,
         };
@@ -160,7 +160,7 @@ public static class RoomShapes
 
     private static RoomGround Ground(SketchShape shape) => new()
     {
-        Floor = shape.Floor, BaseHeight = shape.BaseHeight, AnchorHeights = shape.AnchorHeights,
+        Floor = shape.Floor, Height = shape.Height, AnchorHeights = shape.AnchorHeights,
         ReliefScope = shape.ReliefScope, HeightAuthored = shape.HeightAuthored, Doors = shape.Doors,
         Theme = shape.Theme, Material = shape.Material,
     };

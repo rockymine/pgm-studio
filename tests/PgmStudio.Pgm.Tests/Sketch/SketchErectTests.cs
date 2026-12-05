@@ -17,10 +17,10 @@ public sealed class SketchErectTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "s1", "type": "polygon", "operation": "add",
-            "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "base_height": 6, "floor": 0 },
+            "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "height": 6, "floor": 0 },
           { "id": "s2", "type": "rectangle", "operation": "add",
             "min_x": 14, "min_z": 14, "max_x": 24, "max_z": 24,
-            "base_height": {{amount}}, "floor": {{floor}}
+            "height": {{amount}}, "floor": {{floor}}
             {{(mode is null ? "" : $", \"height_mode\": \"{mode}\"")}} }
         ],
         "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
@@ -102,10 +102,10 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "polygon", "operation": "add",
-                "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "base_height": 6, "floor": 0 },
+                "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "height": 6, "floor": 0 },
               { "id": "s2", "type": "rectangle", "operation": "add", "height_mode": "raise",
                 "min_x": {{minX}}, "min_z": {{minZ}}, "max_x": {{minX + 8}}, "max_z": {{minZ + 8}},
-                "base_height": 6, "floor": 0 }
+                "height": 6, "floor": 0 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
           } }]
@@ -142,9 +142,9 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "polygon", "operation": "add",
-                "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "base_height": 6, "floor": 0 },
+                "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]], "anchor_heights": [6, 26, 26, 6], "height": 6, "floor": 0 },
               { "id": "w", "type": "polyline", "operation": "add", "height_mode": "drape", "skirt": 0,
-                "vertices": [[4, 6], [20, 20], [36, 34]], "radius": 0.6, "base_height": 1, "floor": 0 }
+                "vertices": [[4, 6], [20, 20], [36, 34]], "radius": 0.6, "height": 1, "floor": 0 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "w"] } ]
           } }]
@@ -189,11 +189,11 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 60, "max_z": 40, "base_height": 6, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 60, "max_z": 40, "height": 6, "floor": 0 },
               { "id": "s2", "type": "polygon", "operation": "add",
                 {{(mode is null ? "" : $"\"height_mode\": \"{mode}\",")}}
                 "vertices": [[10,10],[50,10],[50,30],[10,30]],
-                "anchor_heights": [8, 20, 20, 8], "base_height": 14, "floor": 0 }
+                "anchor_heights": [8, 20, 20, 8], "height": 14, "floor": 0 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
           } }]
@@ -222,10 +222,10 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 60, "max_z": 40, "base_height": 6, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 60, "max_z": 40, "height": 6, "floor": 0 },
               { "id": "s2", "type": "rectangle", "operation": "add", "height_mode": "level",
                 "min_x": 20, "min_z": 12, "max_x": 44, "max_z": 30,
-                "base_height": 24, "floor": 0, "skirt": {{skirt}} }
+                "height": 24, "floor": 0, "skirt": {{skirt}} }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
           } }]
@@ -261,9 +261,9 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "polygon", "operation": "add",
-                "vertices": [[0, 0], [60, 0], [60, 40], [0, 40]], "anchor_heights": [8, 22, 22, 8], "base_height": 8, "floor": 0 },
+                "vertices": [[0, 0], [60, 0], [60, 40], [0, 40]], "anchor_heights": [8, 22, 22, 8], "height": 8, "floor": 0 },
               { "id": "s2", "type": "rectangle", "operation": "add", "height_mode": "level",
-                "min_x": 20, "min_z": 12, "max_x": 44, "max_z": 30, "base_height": 26, "floor": 0, "skirt": 6 }
+                "min_x": 20, "min_z": 12, "max_x": 44, "max_z": 30, "height": 26, "floor": 0, "skirt": 6 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
           } }]
@@ -295,9 +295,9 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "s1", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 30, "max_z": 30, "base_height": 5, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 30, "max_z": 30, "height": 5, "floor": 0 },
               { "id": "s2", "type": "rectangle", "operation": "add", "height_mode": "raise",
-                "min_x": 10, "min_z": 10, "max_x": 18, "max_z": 18, "base_height": 9, "floor": 0 }
+                "min_x": 10, "min_z": 10, "max_x": 18, "max_z": 18, "height": 9, "floor": 0 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["s1", "s2"] } ]
           } }]
@@ -321,11 +321,11 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "g", "type": "rectangle", "operation": "add",
-                "min_x": -4, "min_z": -4, "max_x": 28, "max_z": 12, "floor": 0, "base_height": 4 },
+                "min_x": -4, "min_z": -4, "max_x": 28, "max_z": 12, "floor": 0, "height": 4 },
               { "id": "ramp", "type": "polygon", "operation": "add", "override": true,
                 "height_mode": "level", "skirt": 0,
                 "vertices": [[0,0],[24,0],[24,8],[0,8]],
-                "anchor_heights": [4, 28, 28, 4], "floor": 0, "base_height": 29 }],
+                "anchor_heights": [4, 28, 28, 4], "floor": 0, "height": 29 }],
             "groups": [{ "id": "i", "mirrors": false, "shapeIds": ["g", "ramp"] }] } }] }
         """).Where(cell => cell.Z == 4 && cell.X >= 0 && cell.X < 24)
             .OrderBy(cell => cell.X).Select(cell => cell.YTop).ToList();
@@ -346,11 +346,11 @@ public sealed class SketchErectTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "g", "type": "rectangle", "operation": "add",
-                "min_x": -4, "min_z": -4, "max_x": 28, "max_z": 12, "floor": 0, "base_height": 4 },
+                "min_x": -4, "min_z": -4, "max_x": 28, "max_z": 12, "floor": 0, "height": 4 },
               { "id": "ramp", "type": "polygon", "operation": "add", "override": true,
                 "height_mode": "level", "skirt": 0,
                 "vertices": [[0,0],[24,0],[24,8],[0,8]],
-                "anchor_heights": [4, 16, 16, 4], "floor": 0, "base_height": 17 }],
+                "anchor_heights": [4, 16, 16, 4], "floor": 0, "height": 17 }],
             "groups": [{ "id": "i", "mirrors": false, "shapeIds": ["g", "ramp"] }] } }] }
         """).Where(cell => cell.Z == 4 && cell.X >= 0 && cell.X < 24)
             .OrderBy(cell => cell.X).Select(cell => cell.YTop).ToList();

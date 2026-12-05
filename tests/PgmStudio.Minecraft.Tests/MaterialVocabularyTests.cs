@@ -45,8 +45,8 @@ public sealed class MaterialVocabularyTests
     [Test]
     public async Task An_optional_fields_stated_default_is_the_records_own()
     {
-        var layered = MaterialVocabulary.Of("layered")!.Value;
-        var axis = layered.Fields.Single(f => f.Name == "axis");
+        var banded = MaterialVocabulary.Of("banded")!.Value;
+        var axis = banded.Fields.Single(f => f.Name == "axis");
 
         await Assert.That(axis.Required).IsFalse();
         await Assert.That(axis.Default).IsEqualTo("depth");
@@ -54,15 +54,15 @@ public sealed class MaterialVocabularyTests
 
         // The height axis is the one with an origin, and the origin is optional like the axis itself: a stack
         // that names no `from` reads from y0, which is what every other axis already means by "the start".
-        var from = layered.Fields.Single(f => f.Name == "from");
+        var from = banded.Fields.Single(f => f.Name == "from");
         await Assert.That(from.Required).IsFalse();
         await Assert.That(from.Default).IsEqualTo(0);
 
         // Following the ground is optional in the same way: a stack that names no `follow` is level, and one
         // that names no `reach` averages the ground over the default window.
-        var follow = layered.Fields.Single(f => f.Name == "follow");
+        var follow = banded.Fields.Single(f => f.Name == "follow");
         await Assert.That((follow.Type, follow.Required, follow.Default)).IsEqualTo(("int", false, (object?)0));
-        var reach = layered.Fields.Single(f => f.Name == "reach");
+        var reach = banded.Fields.Single(f => f.Name == "reach");
         await Assert.That((reach.Type, reach.Required, reach.Default)).IsEqualTo(("int", false, (object?)null));
 
         var frame = MaterialVocabulary.Of("wallFrame")!.Value;
@@ -77,7 +77,7 @@ public sealed class MaterialVocabularyTests
         // arc says nothing away from a perimeter, and one reading only position works anywhere.
         await Assert.That(MaterialVocabulary.Of("wallRun")!.Value.Reads).IsEquivalentTo(new[] { CellFact.Arc });
         await Assert.That(MaterialVocabulary.Of("voronoi")!.Value.Reads).IsEquivalentTo(new[] { CellFact.Position });
-        await Assert.That(MaterialVocabulary.Of("layered")!.Value.Reads)
+        await Assert.That(MaterialVocabulary.Of("banded")!.Value.Reads)
             .IsEquivalentTo(new[] { CellFact.Depth, CellFact.Inset, CellFact.Height, CellFact.Slope });
         await Assert.That(MaterialVocabulary.Of("solid")!.Value.Reads).IsEmpty();
     }
@@ -91,7 +91,7 @@ public sealed class MaterialVocabularyTests
     {
         TerrainMaterial stone = new SolidMaterial(1);
         yield return (stone, "solid");
-        yield return (new LayeredMaterial(new BandStack([new Band(stone, 1)])), "layered");
+        yield return (new BandedMaterial(new BandStack([new Band(stone, 1)])), "banded");
         yield return (new TeamTintedMaterial(159, stone), "teamTint");
         yield return (new VoronoiMaterial(1, 9, [new VoronoiBand(stone, 1)]), "voronoi");
         yield return (new CellMaterial(2, 10, 55, 4, [stone]), "cell");
@@ -155,8 +155,8 @@ public sealed class MaterialVocabularyTests
     {
         TerrainMaterial a = new SolidMaterial(1), b = new SolidMaterial(4);
         yield return (new SolidMaterial(1), "solid");
-        yield return (new LayeredMaterial(new BandStack([new Band(a, 1), new Band(b, 1)])), "layered");
-        yield return (new LayeredMaterial(new BandStack([new Band(a, 1), new Band(b, 1)]), BandAxis.Inward), "layered");
+        yield return (new BandedMaterial(new BandStack([new Band(a, 1), new Band(b, 1)])), "banded");
+        yield return (new BandedMaterial(new BandStack([new Band(a, 1), new Band(b, 1)]), BandAxis.Inward), "banded");
         yield return (new TeamTintedMaterial(159, a), "teamTint");
         yield return (new VoronoiMaterial(1, 4, [new VoronoiBand(a, 1), new VoronoiBand(b, 1)]), "voronoi");
         yield return (new CellMaterial(2, 4, 55, 4, [a, b]), "cell");

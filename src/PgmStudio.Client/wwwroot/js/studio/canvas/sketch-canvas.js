@@ -369,13 +369,13 @@ export class SketchCanvas extends CanvasBase {
 
   /**
    * The level a group's ground already stands at: the most common top among its add shapes, ties to the
-   * tallest. A column's top is <code>floor + base_height</code> and the tallest add wins a column, so a board
+   * tallest. A column's top is <code>floor + height</code> and the tallest add wins a column, so a board
    * drawn at one height answers that height and a mixed one answers the height most of its pieces state.
    * Null for a group with no add shape to read — there is then nothing to agree with, and a caller says so
    * rather than inventing a level.
    *
    * A subtract states no ground and a role-tagged annotation is not terrain, so neither is counted. A shape
-   * with per-vertex anchors is counted at its uniform `base_height`: an anchored top varies by definition and
+   * with per-vertex anchors is counted at its uniform `height`: an anchored top varies by definition and
    * has no single level to report.
    */
   groupTop(groupId) {
@@ -385,7 +385,7 @@ export class SketchCanvas extends CanvasBase {
     for (const shapeId of group.shapeIds ?? []) {
       const shape = this.#shapes.get(shapeId);
       if (!shape || shape.operation === "subtract" || shape.role) continue;
-      const top = Math.round((shape.floor ?? 0) + (shape.base_height ?? 1));
+      const top = Math.round((shape.floor ?? 0) + (shape.height ?? 1));
       counts.set(top, (counts.get(top) ?? 0) + 1);
     }
     let best = null;

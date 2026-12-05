@@ -10,16 +10,16 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class SketchPolylineShapeTests
 {
     // A straight east-west path across a plate, so the band's width is a column count and not an estimate.
-    private static string Layout(double radius, string? edge = null, double baseHeight = 3, bool mirrors = false) => $$"""
+    private static string Layout(double radius, string? edge = null, double height = 3, bool mirrors = false) => $$"""
     {
       "setup": { "mirror_mode": "mirror_x", "center": { "cx": 40, "cz": 40 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "plate", "type": "rectangle", "operation": "add",
-            "min_x": 0, "min_z": 0, "max_x": 80, "max_z": 80, "base_height": 2, "floor": 0 },
+            "min_x": 0, "min_z": 0, "max_x": 80, "max_z": 80, "height": 2, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add",
             "vertices": [[10, 40], [40, 40], [70, 40]],
-            "radius": {{radius}}, "base_height": {{baseHeight}}, "floor": 0
+            "radius": {{radius}}, "height": {{height}}, "floor": 0
             {{(edge is null ? "" : $", \"stroke_edge\": \"{edge}\", \"stroke_seed\": 7")}} }
         ],
         "groups": [ { "id": "i1", "mirrors": {{(mirrors ? "true" : "false")}}, "shapeIds": ["plate", "road"] } ]
@@ -69,7 +69,7 @@ public sealed class SketchPolylineShapeTests
     {
         // The band is a footprint like a rectangle's, so the height fields mean on a path what they mean
         // everywhere else — a raised causeway is a path with a thickness, not a new kind of shape.
-        var tops = Tops(Layout(radius: 3, baseHeight: 9));
+        var tops = Tops(Layout(radius: 3, height: 9));
 
         await Assert.That(tops[(40, 40)]).IsEqualTo(9);
         await Assert.That(tops[(40, 34)]).IsEqualTo(2);
@@ -118,9 +118,9 @@ public sealed class SketchPolylineShapeTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add",
-                "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "base_height": 2, "floor": 0 },
+                "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "height": 2, "floor": 0 },
               { "id": "road", "type": "polyline", "operation": "add",
-                "vertices": [[10, 10]], "radius": 3, "base_height": 9, "floor": 0 }
+                "vertices": [[10, 10]], "radius": 3, "height": 9, "floor": 0 }
             ],
             "groups": [ { "id": "i1", "mirrors": false, "shapeIds": ["plate", "road"] } ]
           } }]
@@ -141,7 +141,7 @@ public sealed class SketchPolylineShapeTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "plate", "type": "rectangle", "operation": "add", "min_x": -30, "min_z": 0, "max_x": 30, "max_z": 72,
-                "base_height": 5, "floor": 0 },
+                "height": 5, "floor": 0 },
               { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
                 "vertices": [[0, 0], [6, 8], [4, 15], [-5, 21], [-10, 29], [-5, 37], [5, 43], [9, 50], [5, 57], [0, 62]],
                 "anchor_heights": [11, 11, 12, 13, 14, 15, 16, 17, 18, 19] }
@@ -201,7 +201,7 @@ public sealed class SketchPolylineShapeTests
     ///
     /// <para>The shape is what is asserted rather than the courses: the top rises from the first anchor to
     /// the middle one and falls back, symmetrically, which is the ramp and is what a uniform
-    /// <c>base_height</c> could not be.</para></summary>
+    /// <c>height</c> could not be.</para></summary>
     [Test]
     public async Task A_polyline_grades_its_thickness_along_its_own_arc()
     {
@@ -209,7 +209,7 @@ public sealed class SketchPolylineShapeTests
         {
           "layers": [{ "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
             { "id": "causeway", "type": "polyline", "operation": "add", "radius": 4, "floor": 0,
-              "base_height": 8, "vertices": [[-60, 0], [0, 0], [60, 0]],
+              "height": 8, "vertices": [[-60, 0], [0, 0], [60, 0]],
               "anchor_heights": [4, 20, 4] } ] } }]
         }
         """;
@@ -236,7 +236,7 @@ public sealed class SketchPolylineShapeTests
         {
           "layers": [{ "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
             { "id": "causeway", "type": "polyline", "operation": "add", "radius": 4, "floor": 0,
-              "base_height": 8, "vertices": [[-60, 0], [0, 0], [60, 0]],
+              "height": 8, "vertices": [[-60, 0], [0, 0], [60, 0]],
               "anchor_heights": [4, 20] } ] } }]
         }
         """;
@@ -244,6 +244,6 @@ public sealed class SketchPolylineShapeTests
         var tops = SketchRasterizer.RasterizeColumns(Mismatched)
             .Where(column => column.Z == 0).Select(column => column.YTop).Distinct().ToList();
 
-        await Assert.That(tops.Count).IsEqualTo(1).Because("every column is the shape's own base_height");
+        await Assert.That(tops.Count).IsEqualTo(1).Because("every column is the shape's own height");
     }
 }

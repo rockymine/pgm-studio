@@ -20,7 +20,7 @@ await api(`/map/${slug}/sketch`, {
   body: {
     setup: { mirror_mode: "rot_180", center: { cx: 0, cz: 0 } },
     layers: [{ id: "ground", layout: { shapes: [
-      { id: "land", type: "rectangle", operation: "add", min_x: -60, min_z: -30, max_x: 60, max_z: 30, base_height: 9 },
+      { id: "land", type: "rectangle", operation: "add", min_x: -60, min_z: -30, max_x: 60, max_z: 30, height: 9 },
     ], groups: [] } }],
   },
 });
@@ -235,8 +235,8 @@ try {
   await height.press("Enter");
   await page.waitForTimeout(2500);
   const stored = (await api(`/map/${slug}/sketch`)).layers[0].layout.shapes.find(shape => shape.id === room.id);
-  checks.add("a height given to it is stored with hold", stored?.base_height === 14 && stored?.relief_scope === "hold"
-    && stored?.height_authored === true, JSON.stringify({ h: stored?.base_height, scope: stored?.relief_scope }));
+  checks.add("a height given to it is stored with hold", stored?.height === 14 && stored?.relief_scope === "hold"
+    && stored?.height_authored === true, JSON.stringify({ h: stored?.height, scope: stored?.relief_scope }));
 
   checks.section("a control point is put down with a click and laid round from its rail");
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");

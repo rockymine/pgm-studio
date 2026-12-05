@@ -48,13 +48,13 @@ public sealed class TerrainThemeTests
 
     /// <summary>Sixteen one-course beds, each its own wool colour, handing over past the last, so the colour a
     /// block reads names the bed it is in and the lowest block of that colour is where the bed begins.</summary>
-    private static LayeredMaterial Beds(int from = 0, BedDip? dip = null, double fold = 0)
+    private static BandedMaterial Beds(int from = 0, BedDip? dip = null, double fold = 0)
         => new(new BandStack([.. Enumerable.Range(0, BedColours).Select(i => new Band(new SolidMaterial(Blocks.Wool, i)))],
                              BandEnding.HandOver),
                BandAxis.Height, From: from, Dip: dip, Fold: fold);
 
     /// <summary>The world Y at which <paramref name="bed"/> begins in the column <c>(x, z)</c>.</summary>
-    private static int BedStart(LayeredMaterial beds, int bed, int x, int z)
+    private static int BedStart(BandedMaterial beds, int bed, int x, int z)
     {
         for (var y = -150; y < 150; y++)
             if (beds.Resolve(new BucketContext(x, y, z, TerrainBucket.Fill, 0)) == (Blocks.Wool, bed))

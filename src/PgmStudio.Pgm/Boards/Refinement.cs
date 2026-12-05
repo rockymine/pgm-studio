@@ -614,7 +614,7 @@ public sealed record Refinement
             .ToDictionary(pair => pair.Key, pair => pair.Value!.GetValue<string>(), StringComparer.Ordinal) ?? [];
 
     private static string? Height(JsonObject shape) =>
-        shape["base_height"] is JsonValue value && value.TryGetValue<double>(out var height)
+        shape["height"] is JsonValue value && value.TryGetValue<double>(out var height)
             ? ((int)height).ToString(CultureInfo.InvariantCulture) : null;
 
     private static void Merge(JsonObject shape, JsonObject fields)

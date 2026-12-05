@@ -19,13 +19,13 @@ public sealed class SketchGroundStagesTests
           { "id": "plate", "type": "polygon", "operation": "add",
             "vertices": [[4, -30], [64, -30], [64, 30], [4, 30]], "anchor_heights": [6, 16, 16, 6], "floor": 0 },
           { "id": "mesa", "type": "rectangle", "operation": "add", "height_mode": "level", "skirt": 2,
-            "min_x": 10, "min_z": -20, "max_x": 24, "max_z": -6, "base_height": 22, "floor": 0 },
+            "min_x": 10, "min_z": -20, "max_x": 24, "max_z": -6, "height": 22, "floor": 0 },
           { "id": "plinth", "type": "rectangle", "operation": "add", "height_mode": "raise",
-            "min_x": 20, "min_z": -10, "max_x": 30, "max_z": 2, "base_height": 3, "floor": 0 },
+            "min_x": 20, "min_z": -10, "max_x": 30, "max_z": 2, "height": 3, "floor": 0 },
           { "id": "wall", "type": "polyline", "operation": "add", "height_mode": "drape", "radius": 2,
-            "vertices": [[8, 12], [40, 20]], "base_height": 2, "floor": 0 },
+            "vertices": [[8, 12], [40, 20]], "height": 2, "floor": 0 },
           { "id": "fence", "type": "polyline", "operation": "add", "height_mode": "drape", "radius": 2,
-            "vertices": [[26, -16], [26, 10]], "base_height": 4, "floor": 0 }
+            "vertices": [[26, -16], [26, 10]], "height": 4, "floor": 0 }
         ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["plate", "mesa", "plinth", "wall", "fence"] }""" : "")}} ]
       } }],
@@ -116,9 +116,9 @@ public sealed class SketchGroundStagesTests
           "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
-              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "base_height": 5 },
+              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "height": 5 },
               { "id": "gone", "type": "rectangle", "operation": "add", "height_mode": "level",
-                "min_x": 30, "min_z": 0, "max_x": 36, "max_z": 6, "base_height": 9 },
+                "min_x": 30, "min_z": 0, "max_x": 36, "max_z": 6, "height": 9 },
               { "id": "cut", "type": "rectangle", "operation": "subtract", "min_x": 28, "min_z": -2, "max_x": 38, "max_z": 8 }
             ], "groups": [] } }]
         }
@@ -137,11 +137,11 @@ public sealed class SketchGroundStagesTests
           "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
-              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "base_height": 5 },
+              { "id": "plate", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 20, "max_z": 20, "height": 5 },
               { "id": "post", "type": "rectangle", "operation": "add", "height_mode": "raise",
-                "min_x": 2, "min_z": 2, "max_x": 4, "max_z": 4, "base_height": 3 },
+                "min_x": 2, "min_z": 2, "max_x": 4, "max_z": 4, "height": 3 },
               { "id": "post", "type": "rectangle", "operation": "add", "height_mode": "raise",
-                "min_x": 12, "min_z": 12, "max_x": 14, "max_z": 14, "base_height": 6 }
+                "min_x": 12, "min_z": 12, "max_x": 14, "max_z": 14, "height": 6 }
             ], "groups": [] } }]
         }
         """;

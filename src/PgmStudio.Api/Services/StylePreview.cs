@@ -208,7 +208,7 @@ public static class StylePreview
     /// <summary>The blocks a style's card shows: the grid, whether it is seen from above, and whether it is an
     /// area pattern's wide patch.</summary>
     public static (BlockGrid Grid, bool Top, bool Area) CardGrid(string kind, TerrainMaterial material)
-        => kind == MaterialKind.Layered || IsWallPattern(kind)
+        => kind == MaterialKind.Banded || IsWallPattern(kind)
             ? (SectionGrid(material, columns: 24, courses: 12), false, false)
          : IsAreaPattern(kind) ? (PlanGrid(material, columns: 60), true, true)
          : (PlanGrid(material, columns: 24), true, false);

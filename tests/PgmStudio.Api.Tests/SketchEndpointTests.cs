@@ -86,11 +86,11 @@ public sealed class SketchEndpointTests
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
              "layers":[
                {"id":"rock","base_y":0,"layout":{"shapes":[
-                  {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"base_height":30,
+                  {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"height":30,
                    "theme":"stone","material":{"kind":"solid","id":1}}],
                 "groups":[{"id":"g","mirrors":false,"shapeIds":["mass"]}]}},
                {"id":"floor","base_y":40,"layout":{"shapes":[
-                  {"id":"f","type":"rectangle","operation":"add","min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0,"base_height":4}],
+                  {"id":"f","type":"rectangle","operation":"add","min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0,"height":4}],
                 "groups":[{"id":"h","mirrors":false,"shapeIds":["f"]}]}}]}
             """;
         var body = new StringContent(refused, Encoding.UTF8, "application/json");
@@ -135,7 +135,7 @@ public sealed class SketchEndpointTests
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
              "layers":[{"base_y":0,"layout":{
                "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                          "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}],
+                          "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
                "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
             """;
         var body = new StringContent(layout, Encoding.UTF8, "application/json");
@@ -168,11 +168,11 @@ public sealed class SketchEndpointTests
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
              "layers":[
                {"id":"rock","base_y":0,"layout":{"shapes":[
-                  {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"base_height":27},
+                  {"id":"mass","type":"rectangle","operation":"add","min_x":-15,"min_z":-10,"max_x":15,"max_z":10,"floor":0,"height":27},
                   {"id":"hole","type":"rectangle","operation":"subtract","min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0}],
                 "groups":[{"id":"g","mirrors":false,"shapeIds":["mass","hole"]}]}},
                {"id":"floor","base_y":0,"layout":{"shapes":[
-                  {"id":"f","type":"rectangle","operation":"add","override":true,"min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0,"base_height":5}],
+                  {"id":"f","type":"rectangle","operation":"add","override":true,"min_x":-2,"min_z":-6,"max_x":10,"max_z":6,"floor":0,"height":5}],
                 "groups":[{"id":"h","mirrors":false,"shapeIds":["f"]}]}}]}
             """;
 

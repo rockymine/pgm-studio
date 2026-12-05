@@ -43,9 +43,9 @@ public sealed class SketchRasterizerTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"island","type":"rectangle","operation":"add","min_x":-6,"max_x":6,"min_z":-6,"max_z":-1,
-            "floor":0,"base_height":20},
+            "floor":0,"height":20},
            {"id":"deck","type":"rectangle","operation":"add","min_x":-2,"max_x":2,"min_z":-2,"max_z":2,
-            "floor":16,"base_height":4}],
+            "floor":16,"height":4}],
           "groups":[{"id":"g","name":"G","mirrors":true,"shapeIds":["island","deck"]}]}}]}
         """);
 
@@ -74,9 +74,9 @@ public sealed class SketchRasterizerTests
         var columns = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
          "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-            {"id":"mass","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":10,"min_z":0,"max_z":10,"floor":0,"base_height":10},
-            {"id":"wall","type":"rectangle","operation":"add","override":true,"min_x":8,"max_x":14,"min_z":0,"max_z":2,"floor":4,"base_height":8},
-            {"id":"deck","type":"rectangle","operation":"add","override":true,"min_x":2,"max_x":4,"min_z":4,"max_z":6,"floor":14,"base_height":2}],
+            {"id":"mass","type":"rectangle","operation":"add","override":false,"min_x":0,"max_x":10,"min_z":0,"max_z":10,"floor":0,"height":10},
+            {"id":"wall","type":"rectangle","operation":"add","override":true,"min_x":8,"max_x":14,"min_z":0,"max_z":2,"floor":4,"height":8},
+            {"id":"deck","type":"rectangle","operation":"add","override":true,"min_x":2,"max_x":4,"min_z":4,"max_z":6,"floor":14,"height":2}],
           "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["mass","wall","deck"]}]} }]}
         """);
         var inGround = columns.Single(c => c is { X: 9, Z: 1 });
@@ -168,12 +168,12 @@ public sealed class SketchRasterizerTests
     // ── height ────────────────────────────────────────────────────────────
 
     [Test]
-    public async Task Base_height_and_floor_give_a_uniform_column()
+    public async Task Height_and_floor_give_a_uniform_column()
     {
         // Floor = elevation, Height = thickness: floor 3 + height 12 → the column spans [3, 15].
         var cells = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"base_height":12,"floor":3}],
+         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":12,"floor":3}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Count).IsEqualTo(16);
@@ -183,7 +183,7 @@ public sealed class SketchRasterizerTests
     [Test]
     public async Task Unset_height_defaults_to_one()
     {
-        // A shape with no base_height is one block tall (top 1, floor 0) — never zero-height.
+        // A shape with no height is one block tall (top 1, floor 0) — never zero-height.
         var cells = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
          "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],
@@ -198,7 +198,7 @@ public sealed class SketchRasterizerTests
         // Legacy/out-of-range stored values are clamped on finish: floor >= 0, top >= 1.
         var cells = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"base_height":-5,"floor":-2}],
+         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":-5,"floor":-2}],
                    "groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.All(c => c.YTop == 1 && c.YFloor == 0)).IsTrue();
@@ -243,8 +243,8 @@ public sealed class SketchRasterizerTests
         var cells = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
          "layers":[
-           {"base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"base_height":5}],"groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]}},
-           {"base_y":20,"layout":{"shapes":[{"id":"b","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"base_height":4}],"groups":[{"id":"i2","mirrors":false,"shapeIds":["b"]}]}}
+           {"base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":5}],"groups":[{"id":"i1","mirrors":false,"shapeIds":["a"]}]}},
+           {"base_y":20,"layout":{"shapes":[{"id":"b","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,"height":4}],"groups":[{"id":"i2","mirrors":false,"shapeIds":["b"]}]}}
          ]}
         """);
         var col = cells.Where(c => c.X == 1 && c.Z == 1).OrderBy(c => c.YFloor).ToList();
@@ -270,7 +270,7 @@ public sealed class SketchRasterizerTests
         // rot_180 of a height-12 rect about the origin: both the primary and its mirror are at YTop 12.
         var cells = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":4,"max_x":8,"min_z":4,"max_z":8,"base_height":12}],
+         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":4,"max_x":8,"min_z":4,"max_z":8,"height":12}],
                    "groups":[{"id":"i1","mirrors":true,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Any(c => c.X >= 4 && c.YTop == 12)).IsTrue();   // primary
@@ -288,10 +288,10 @@ public sealed class SketchRasterizerTests
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[
-             {"id":"s0","type":"polygon","operation":"add","base_height":14,
+             {"id":"s0","type":"polygon","operation":"add","height":14,
               "vertices":[[-20,0],[20,0],[20,60],[-20,60]]},
              {"id":"room","type":"rectangle","operation":"add","role":"woolRoom","intentRef":"red:blue",
-              "base_height":18,"min_x":-5,"min_z":40,"max_x":5,"max_z":50}],
+              "height":18,"min_x":-5,"min_z":40,"max_x":5,"max_z":50}],
            "groups":[{"id":"team","mirrors":false,"shapeIds":["s0"]}]}}],
          "modifiers":[{"id":"rise","op":"mound","rise":6,"mask":{"mirror":false,
            "areas":[{"kind":"polygon","points":[[-18,20],[18,20],[18,60],[-18,60]]}]}}]}
@@ -369,11 +369,11 @@ public sealed class SketchRasterizerTests
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
-              {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"base_height":9},
-              {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":12,"min_z":0,"max_z":12,"floor":0,"base_height":13}],
+              {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9},
+              {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":13}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0","g1"]}]}},
            {"id":"thing","kind":"KIND","part_of":"thing"SEAT,"base_y":0,"layout":{"shapes":[
-              {"id":"t0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":40,"base_height":4}],
+              {"id":"t0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":40,"height":4}],
             "groups":[{"id":"body","mirrors":false,"shapeIds":["t0"]}]}}]}
         """.Replace("KIND", kind).Replace("SEAT", seat);
 
@@ -416,13 +416,13 @@ public sealed class SketchRasterizerTests
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
-              {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"base_height":9}],
+              {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
            {"id":"a","kind":"made","part_of":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
-              {"id":"a0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":40,"base_height":2}],
+              {"id":"a0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":40,"height":2}],
             "groups":[{"id":"ab","mirrors":false,"shapeIds":["a0"]}]}},
            {"id":"b","kind":"made","part_of":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
-              {"id":"b0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":50,"base_height":2}],
+              {"id":"b0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":50,"height":2}],
             "groups":[{"id":"bb","mirrors":false,"shapeIds":["b0"]}]}}]}
         """;
         var spans = SketchRasterizer.RasterizeColumns(json);
@@ -445,13 +445,13 @@ public sealed class SketchRasterizerTests
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
              "layers":[
                {"id":"ground","base_y":0,"layout":{"shapes":[
-                  {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"base_height":9}],
+                  {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":9}],
                 "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
                {"id":"foot","kind":"KIND","part_of":"thing","base_y":0,"layout":{"shapes":[
-                  {"id":"t0","type":"rectangle","operation":"add","min_x":4,"max_x":10,"min_z":4,"max_z":10,"floor":4,"base_height":4}],
+                  {"id":"t0","type":"rectangle","operation":"add","min_x":4,"max_x":10,"min_z":4,"max_z":10,"floor":4,"height":4}],
                 "groups":[{"id":"a","mirrors":false,"shapeIds":["t0"]}]}},
                {"id":"canopy","kind":"KIND","part_of":"thing","base_y":0,"layout":{"shapes":[
-                  {"id":"t1","type":"rectangle","operation":"add","min_x":2,"max_x":12,"min_z":2,"max_z":12,"floor":30,"base_height":2}],
+                  {"id":"t1","type":"rectangle","operation":"add","min_x":2,"max_x":12,"min_z":2,"max_z":12,"floor":30,"height":2}],
                 "groups":[{"id":"b","mirrors":false,"shapeIds":["t1"]}]}}]}
             """.Replace("KIND", kind);
 
@@ -475,9 +475,9 @@ public sealed class SketchRasterizerTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"meadow","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":10,"max_z":30,
-             "floor":0,"base_height":12},
+             "floor":0,"height":12},
             {"id":"terrace","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":30,"max_z":50,
-             "floor":0,"base_height":18,"relief_scope":"hold"}],
+             "floor":0,"height":18,"relief_scope":"hold"}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["meadow","terrace"]}]}}],
          "modifiers":[{"id":"flat","op":"level","top":15,"mask":{"areas":[{"kind":"board"}],"mirror":true}}]}
         """);
@@ -502,7 +502,7 @@ public sealed class SketchRasterizerTests
         var columns = SketchRasterizer.RasterizeColumns("""
         {"setup":{"mirror_mode":"rot_90","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-            {"id":"q","type":"rectangle","operation":"add","min_x":-40,"max_x":-10,"min_z":-40,"max_z":-10,"floor":0,"base_height":4}],
+            {"id":"q","type":"rectangle","operation":"add","min_x":-40,"max_x":-10,"min_z":-40,"max_z":-10,"floor":0,"height":4}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["q"]}]}}],
          "modifiers":[{"id":"knoll","op":"mound","rise":10,
            "mask":{"areas":[{"kind":"ellipse","at":[-24.5,-24.5],"rx":7,"rz":7}],"mirror":true}}]}

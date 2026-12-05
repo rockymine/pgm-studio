@@ -11,7 +11,7 @@ public sealed class SketchUndersideTests
 {
     private static string Slab(string id, int minX, int minZ, int maxX, int maxZ, int height, string extra = "") =>
         $@"{{""id"":""{id}"",""type"":""rectangle"",""operation"":""add"",""min_x"":{minX},""min_z"":{minZ},"
-        + $@"""max_x"":{maxX},""max_z"":{maxZ},""base_height"":{height}{extra}}}";
+        + $@"""max_x"":{maxX},""max_z"":{maxZ},""height"":{height}{extra}}}";
 
     private static string Layer(string id, int baseY, string shapes, string? underside = null) =>
         $@"{{""id"":""{id}"",""base_y"":{baseY},"

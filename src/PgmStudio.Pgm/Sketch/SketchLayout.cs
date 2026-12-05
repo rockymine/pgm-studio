@@ -434,8 +434,8 @@ public sealed class SketchShape
     /// author rerolls it.</summary>
     [JsonPropertyName("stroke_seed")] public uint? StrokeSeed { get; set; }
 
-    // Height. Floor = the shape's elevation (where its base sits), BaseHeight = its thickness: the column
-    // spans [Floor, Floor + BaseHeight]. For a polygon/lasso whose AnchorHeights line up with its Vertices,
+    // Height. Floor = the shape's elevation (where its base sits), Height = its thickness: the column
+    // spans [Floor, Floor + Height]. For a polygon/lasso whose AnchorHeights line up with its Vertices,
     // the thickness varies per vertex (TIN-interpolated across the footprint). All optional; absent = the
     // flat one-block Y=0 behaviour.
     /// <summary>How this shape's top is decided. Absent, the shape is ordinary ground, its top the height
@@ -464,9 +464,9 @@ public sealed class SketchShape
     /// <see cref="Points"/> is held only where it says <c>hold</c>.</para></summary>
     [JsonPropertyName("relief_scope")]   public string? ReliefScope { get; set; }
 
-    /// <summary>The shape's thickness: its column spans <c>[floor, floor + base_height]</c>. Absent is the
+    /// <summary>The shape's thickness: its column spans <c>[floor, floor + height]</c>. Absent is the
     /// flat one-block behaviour at y=0.</summary>
-    [JsonPropertyName("base_height")]    public double? BaseHeight { get; set; }
+    [JsonPropertyName("height")]    public double? Height { get; set; }
 
     /// <summary>A thickness per vertex, for a polygon or lasso whose count lines up with its
     /// <see cref="Vertices"/> — interpolated across the footprint, so the top varies rather than sitting
@@ -511,7 +511,7 @@ public sealed class SketchShape
     /// <summary>The dye or team slug the labelled box is filled with.</summary>
     [JsonPropertyName("color")]      public string? Color { get; set; }
 
-    /// <summary>Whether a room shape's <see cref="Floor"/> and <see cref="BaseHeight"/> were stated by the
+    /// <summary>Whether a room shape's <see cref="Floor"/> and <see cref="Height"/> were stated by the
     /// author rather than given by whatever wrote the layout. Never set by the compiler.</summary>
     [JsonPropertyName("height_authored")] public bool? HeightAuthored { get; set; }
 
@@ -550,7 +550,7 @@ public sealed class SketchShape
     [JsonPropertyName("material")]   public JsonElement? Material { get; set; }
 
     // The solids. A box and a wedge read a rectangle's bounds; a cylinder, a sphere and a torus a circle's
-    // centre and radius; an arch a polyline's vertices and radius. Height is `floor` and `base_height`.
+    // centre and radius; an arch a polyline's vertices and radius. Height is `floor` and `height`.
     /// <summary>Degrees a solid is turned about the vertical through its centre, clockwise as the canvas draws
     /// it: its width axis points <c>(cos turn, sin turn)</c> on the plan. Absent is none.</summary>
     [JsonPropertyName("turn")]  public double? Turn { get; set; }
@@ -569,7 +569,7 @@ public sealed class SketchShape
 
     /// <summary>An arch's deck as <c>[crown, end]</c> or <c>[crown, end, power]</c>: the height, over the
     /// layer's base, of the walkable surface at the middle of the span and at its feet, eased by the power
-    /// (1 is straight). Absent is a flat deck at <c>floor + base_height</c>.</summary>
+    /// (1 is straight). Absent is a flat deck at <c>floor + height</c>.</summary>
     [JsonPropertyName("deck")]  public double[]? Deck { get; set; }
 
     /// <summary>The rock under an arch's deck as <c>[crown, end]</c> or <c>[crown, end, power]</c>, in blocks

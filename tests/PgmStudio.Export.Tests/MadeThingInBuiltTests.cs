@@ -56,7 +56,7 @@ public sealed class MadeThingInBuiltTests
                     ["operation"] = "add",
                     ["min_x"] = x - 4, ["min_z"] = z - 4, ["max_x"] = x + 4, ["max_z"] = z + 4,
                     ["floor"] = floor,
-                    ["base_height"] = 8,
+                    ["height"] = 8,
                 }),
             },
         });

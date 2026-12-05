@@ -524,7 +524,7 @@ public static class HouseStyleValidation
         {
             LogCheckerMaterial logs => IsPostLog(new SolidMaterial(logs.Id, logs.Data)),
             CheckerMaterial checker => IsPostLog(checker.Even) || IsPostLog(checker.Odd),
-            LayeredMaterial layered => (layered.Stack?.Bands ?? []).Any(band => CheckersIn(band.Material, post)),
+            BandedMaterial banded => (banded.Stack?.Bands ?? []).Any(band => CheckersIn(band.Material, post)),
             WallRunMaterial run => (run.Runs ?? []).Any(stripe => CheckersIn(stripe.Material, post)),
             WallDiagonalMaterial diagonal => (diagonal.Runs ?? []).Any(stripe => CheckersIn(stripe.Material, post)),
             WallFrameMaterial frame => CheckersIn(frame.Edge, post) || CheckersIn(frame.Fill, post),
@@ -583,7 +583,7 @@ public static class HouseStyleValidation
     }
 
     /// <summary>HS24 — a floor checkered in a dirt block and cobblestone: grass, dirt of any kind, farmland,
-    /// mycelium or a grass path against cobblestone or mossy cobblestone, looked for through a layered stack.</summary>
+    /// mycelium or a grass path against cobblestone or mossy cobblestone, looked for through a banded stack.</summary>
     private static void CheckFloorChecker(HouseStyle style, List<Finding> findings)
     {
         static bool Dirt(TerrainMaterial square) => SingleBlock(square) is { } block
@@ -592,7 +592,7 @@ public static class HouseStyleValidation
         static bool DirtAndCobble(TerrainMaterial material) => material switch
         {
             CheckerMaterial checker => (Dirt(checker.Even) && Cobble(checker.Odd)) || (Cobble(checker.Even) && Dirt(checker.Odd)),
-            LayeredMaterial layered => (layered.Stack?.Bands ?? []).Any(band => DirtAndCobble(band.Material)),
+            BandedMaterial banded => (banded.Stack?.Bands ?? []).Any(band => DirtAndCobble(band.Material)),
             _ => false,
         };
 

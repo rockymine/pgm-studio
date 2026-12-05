@@ -141,7 +141,7 @@ top-most block, when it is an edge), the **wall** (the exposed riser below the r
 ### Interior — the grass top
 
 - **TP5** *The interior is the top of every non-edge column.* The top course at `surfaceTop − 1` —
-  the **surface** bucket (grass in the examples; layered to a depth under TP11) — everywhere the column is
+  the **surface** bucket (grass in the examples; banded to a depth under TP11) — everywhere the column is
   neither rim nor covered (TP25). The body beneath it is the **fill** bucket (§3).
 
 - **TP27** *The surface thins with the slope.* A theme's surface may state `soil`, its depth by how steep
@@ -171,13 +171,13 @@ the blocks each bucket resolves to are a **preset** — the same style-as-data s
 
 - **rim** — the edge lip (TP1).
 - **wall** — the exposed riser (TP4).
-- **surface** — the top of the interior, a **layered stack** to a configured depth, not fixed at one block
+- **surface** — the top of the interior, a **banded stack** to a configured depth, not fixed at one block
   (TP11) — one block of stone by default; grass over two dirt, three deep, in the seeded Meadow finish.
 - **fill** — the interior body below the surface. The **required** bucket: it claims whatever no other
   enabled bucket took, so a theme is never partial (TP12).
 
 A bucket's material is a **spec** (`TerrainMaterial`), not necessarily a single id. Its forms: a single block
-(`SolidMaterial`); a **band stack** (`LayeredMaterial` — a run of materials each with a thickness, read along a
+(`SolidMaterial`); a **band stack** (`BandedMaterial` — a run of materials each with a thickness, read along a
 stated axis, §3.1); the **team tint** (`TeamTintedMaterial`, below); and the
 **patterns** that vary the block across the bucket's cells (`VoronoiMaterial`, `CellMaterial`, `NoiseMaterial`,
 `TurbulenceMaterial`, `ElectricMaterial`, `WallRunMaterial` — TP13, §6). Each nests any material, so a pattern can embed a tint or another pattern. The quartz / clay /
@@ -186,7 +186,7 @@ sight — none is canonical.
 
 ### 3.1 A band stack, and which way it is read
 
-`LayeredMaterial` is a `BandStack` — an ordered run of `(material, thickness)` — plus the **axis** it is read
+`BandedMaterial` is a `BandStack` — an ordered run of `(material, thickness)` — plus the **axis** it is read
 along. The stack states its bands and what happens where they run out, and deliberately not the distance,
 because the distance belongs to whoever is measuring it.
 
@@ -199,7 +199,7 @@ because the distance belongs to whoever is measuring it.
 
 **One type with the axis named, not four types.** The bands, the thicknesses and the run-out rule are identical
 whichever way it is read and only the distance differs, so a second material reading a different property would
-have been the same code twice. `depth` is what a layered material always meant and stays the default, which is why
+have been the same code twice. `depth` is what a banded material always meant and stays the default, which is why
 nothing already stored has to be rewritten.
 
 **`ending` decides what happens past the last band, and `beyond` says what shows there.** Under `hold` the
@@ -249,7 +249,7 @@ A following stack, stored — a belt of stained beds from eight courses under th
 either side to four over it, in a body of plain terracotta that `beyond` answers above and below the belt:
 
 ```json
-{"kind":"layered","axis":"height","from":-8,"follow":100,"reach":16,
+{"kind":"banded","axis":"height","from":-8,"follow":100,"reach":16,
  "beyond":{"kind":"solid","id":172,"data":0},
  "stack":{"ending":"handOver","bands":[
    {"material":{"kind":"solid","id":172,"data":0},"thickness":3},
@@ -305,7 +305,7 @@ The author's own sequence — a rim, two rings of the next block, a checkered ri
 surface — stored:
 
 ```json
-{"kind":"layered","axis":"inward","beyond":{"kind":"solid","id":2,"data":0},
+{"kind":"banded","axis":"inward","beyond":{"kind":"solid","id":2,"data":0},
  "stack":{"ending":"handOver","bands":[
    {"material":{"kind":"solid","id":4,"data":0},"thickness":1},
    {"material":{"kind":"solid","id":98,"data":0},"thickness":2},
@@ -317,7 +317,7 @@ surface — stored:
 A slope mask, stored:
 
 ```json
-{"kind":"layered","axis":"slope","stack":{"ending":"hold","bands":[
+{"kind":"banded","axis":"slope","stack":{"ending":"hold","bands":[
    {"material":{"kind":"solid","id":2,"data":0},"thickness":30},
    {"material":{"kind":"solid","id":3,"data":1},"thickness":15},
    {"material":{"kind":"solid","id":4,"data":0},"thickness":45}]}}
@@ -344,7 +344,7 @@ A leaning, folding stack — four beds rising gently east and a little toward th
 blocks, following the land at 60%:
 
 ```json
-{"kind":"layered","axis":"height","from":-8,"follow":60,"reach":24,"dip":[0.25,-0.1],"fold":3,
+{"kind":"banded","axis":"height","from":-8,"follow":60,"reach":24,"dip":[0.25,-0.1],"fold":3,
  "beyond":{"kind":"solid","id":172,"data":0},
  "stack":{"ending":"handOver","bands":[
    {"material":{"kind":"solid","id":172,"data":0},"thickness":3},
@@ -358,18 +358,16 @@ ground stands in each ten degrees, which is the only thing that says whether a c
 thinks it does — and `?window=` answers the same board read wider, so the two decisions a mask needs are both
 made without an export.
 
-**What the schema carries on `layered` beyond the stack itself is seven optional fields** — `axis`, `beyond`
+**What the schema carries on `banded` beyond the stack itself is seven optional fields** — `axis`, `beyond`
 and, for the height axis, `from`, `follow`, `reach`, `dip` and `fold`. A theme naming no axis reads `depth` with no
-`beyond`, which is what a layered material always meant, and a height stack naming no `follow`, `dip` or `fold` is
+`beyond`, which is what a banded material always meant, and a height stack naming no `follow`, `dip` or `fold` is
 level. `dip` is the array `[east, south]`; any other shape is a fault of the document.
 
-**The editor writes this shape and no other.** A layered material's form offers the axis, the stack's ending,
+**The editor writes this shape and no other.** A banded material's form offers the axis, the stack's ending,
 the `beyond` slot and — on the height axis — `from` and `follow`, with `reach` once the stack follows, and *Tilt east*, *Tilt south* and *Fold* beside them; the band list is reached at `stack/bands`, which is why
 `MaterialTree` names a list by a path rather than by a field, `bands` alone naming two lists that measure
 different things. The offered words are `BandAxes` and `BandEndings` in `PgmStudio.Vocabulary`, because the
-client cannot see the enums, and a test pins each set against the enum it spells. A **stored** theme carrying
-the older flat `layers` list is still read forward, and reading it forward is why it could not author a ring:
-every such list owned its whole space, so it ends `hold`. `ending` is written as `"hold"`/`"handOver"`/`"cycle"` rather than 0/1, the way `rimEdges` and `axis` are:
+client cannot see the enums, and a test pins each set against the enum it spells. `ending` is written as `"hold"`/`"handOver"`/`"cycle"` rather than 0/1, the way `rimEdges` and `axis` are:
 it had never been read by a person before, because nothing authored a stack that ends.
 
 A disc and a cross are the two shapes worth walking this on, because an inner corner seeds ring 0 as surely as
@@ -379,7 +377,7 @@ an outer one does.
 stained glass) with the owning team's colour — **the same 0–15 damage scale wool uses** (`BlockColors`), so a
 team's clay wall matches its wools — falling back to `neutral` on a cell with no team. It is a **material,
 not a wall feature**: it works on any bucket (a team-tinted rim or surface is just a theme that puts it
-there) and composes inside a `LayeredMaterial` or a pattern, because the tint reads the owning team from the
+there) and composes inside a `BandedMaterial` or a pattern, because the tint reads the owning team from the
 shared `BucketContext`. The painter fills that context per cell from a `teamDamageAt(x, z)` map that `WorldBuilder` gets from
 **`TeamTerritory`** — one shared ownership decomposition. It splits the terrain footprint into the
 **canonical** islands (`IslandDetector`, the same 1-based ids `islands_json` and the configure canvas use)
@@ -435,9 +433,9 @@ terrain rather than being it, and the top it settles at is read against the grou
 footprint when the owners are resolved.
 
 **A stroke lying on ground has to state that ground's height, or it owns nothing.** A shape with no `floor`
-and no `base_height` is one course thick, so the top it is read at is 1 — below every terrace a board is cut
+and no `height` is one course thick, so the top it is read at is 1 — below every terrace a board is cut
 at, and so never the surface of a cell it covers. A path, a worn patch or a road marking therefore states
-`floor: 0` and the `base_height` of the terrace it runs over: that ties it with the terrace and lets area
+`floor: 0` and the `height` of the terrace it runs over: that ties it with the terrace and lets area
 decide, and where a modifier reshapes the ground the stated height changes nothing about where the stroke ends up,
 because the modifier owns the ground. The failure is silent — the stroke rasterizes, the theme resolves, the
 census counts the theme at zero cells and the board paints as though the shape were not there.
@@ -724,7 +722,7 @@ difference shows.
    *geometric* edge either way, not the `rimEdges` toggle — a rim mode chooses which drops a rim caps, which is
    a different question asked further down the pipeline.
 
-   **What reads the inset is `LayeredMaterial` under `BandAxis.Inward`**, described in full under *A band
+   **What reads the inset is `BandedMaterial` under `BandAxis.Inward`**, described in full under *A band
    stack and its axis* above: a theme that names no axis resolves exactly as it did before the axis existed,
    and one that names `inward` reads its bands as rings.
 
@@ -771,7 +769,7 @@ difference shows.
 4. **Materials — the painter (the pattern seam).** For each band, the bucket's `TerrainMaterial` resolves the
    actual block per `BucketContext` (`x/y/z`, bucket, depth-from-top, team nibble, perimeter arc, the image's
    turn) and writes it.
-   The material is the plug-in point: `SolidMaterial`, `LayeredMaterial` (surface's grass-over-dirt, a wall's
+   The material is the plug-in point: `SolidMaterial`, `BandedMaterial` (surface's grass-over-dirt, a wall's
    vertical bands), `TeamTintedMaterial`, and the patterns `VoronoiMaterial` / `NoiseMaterial` (area) and
    `WallRunMaterial` (perimeter stripes) — composable (each nests any material) and deterministic (hashed from a
    seed and the cell, never RNG, the same discipline as the rest of the generator). Adding a pattern was a new
@@ -955,13 +953,13 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
   them. A plan states no paint at all — `themes`, `mapTheme` and `themeScopes` on a plan document are dropped
   on parse.
 
-- **TP11** *(built)* *The surface is a layered stack with its own depth.* Not one block: an ordered run of
-  layers (`LayeredMaterial`) claimed from the top of an interior column — the seeded Meadow finish's being
+- **TP11** *(built)* *The surface is a banded stack with its own depth.* Not one block: an ordered run of
+  layers (`BandedMaterial`) claimed from the top of an interior column — the seeded Meadow finish's being
   **one grass over two dirt**. It has a total depth (`Surface.Depth`) like the rim, and the same clamp: it
   cannot descend past what the bedrock floor leaves (bedrock takes priority), so a shallow column drops the
   surface stack's **deepest** layers first and keeps the topmost. Below the surface, fill takes the rest.
   Default `Surface = BucketSetting(SolidMaterial(Stone), Depth: 1)` — a bare depth-1 band, not a stack; a theme
-  states a layered surface by naming one.
+  states a banded surface by naming one.
 
 - **TP12** *(built)* *Surface, rim and wall are toggleable; fill is required and is the fallback.* Fill always
   claims every block no enabled bucket took, so a theme is never partial. The fallbacks follow the treatments'
@@ -1013,7 +1011,7 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
   **`WallRunMaterial`** is the wall's own: a list of `(material, length)` runs that repeat in order along the
   **void-facing perimeter**, reading the arc index the profile assigns each outer-wall column, so any number of
   stripes of any widths cycle continuously around every corner (a cell off the outer wall reads as arc 0, the
-  first run). A wall's *vertical* bands up the riser are the existing `LayeredMaterial`.
+  first run). A wall's *vertical* bands up the riser are the existing `BandedMaterial`.
   **`WallDiagonalMaterial`** (TP17) is that same cycle sheared: each course begins `Slope` cells further round
   the loop than the one beneath, so at a slope of one a stripe travels one cell along per course up — 45° on a
   square-blocked face — while larger slopes lay it flatter, a negative slope leans it the other way, and zero is
@@ -1092,15 +1090,15 @@ gracefully rather than overlapping. Two rules are orthogonal to the depth stack 
 | **TP8** | Bedrock floor thickness is configurable — absolute, or terrain-relative (bedrock = column height − intended terrain depth); ≥1, ≤ column height. When it equals the height, no rim or wall. |
 | **TP9** | A toggle paints wall on exposed terrain-to-terrain faces (adjacent height difference ≥2 after the rim), not only void-facing ones. |
 | **TP10** | Theming is scoped: map default › shape, winner-takes-all (whole theme). A `themes` registry + `mapTheme` + each shape's own `theme` on the sketch layout; a per-cell `themeAt` resolver (`TerrainThemeScope`, the `TeamTerritory` shape) walking the rasterizer's shape footprints at export, the smaller shape winning an overlap. Authored in the Sketch tool's Palette phase. Resolves at interfaces with no special case. |
-| **TP11** | The surface is a layered stack to a configured depth (`Surface.Depth`; one block of stone by default, grass over two dirt in the seeded Meadow finish), clamped by the bedrock floor. |
+| **TP11** | The surface is a banded stack to a configured depth (`Surface.Depth`; one block of stone by default, grass over two dirt in the seeded Meadow finish), clamped by the bedrock floor. |
 | **TP12** | Surface, rim and wall are toggleable; fill is required and claims the rest. Rim off → surface, then fill; wall/surface off → fill. |
 | **TP13** | Buckets take patterns, not just a block. Region: `VoronoiMaterial` (bands inward from the cell boundary — band 0 is the grid line, the last is the middle, a small cell never reaches it), `CellMaterial` (one material per warped region). Field: `NoiseMaterial` · `TurbulenceMaterial` · `ElectricMaterial` (an N-stop ramp over a fractal field, bent plain / folded / ridged; spread held constant across octave counts). Wall: `WallRunMaterial` (N stripes wrapping the void-facing perimeter arc). All deterministic, and each entry nests any material. |
 | **TP14** | A theme is authored as a form, not as JSON: one section per bucket carrying its toggle, its depth and a material editor that switches the bucket between every kind and recurses into the materials a composite nests. Blocks are picked from `TerrainPalette` — the curated offer list, named and coloured by `BlockPalette`, so a swatch cannot promise a colour the export will not place — with the three sixteen-shade colour families offered as a colour row rather than forty-eight dropdown lines. The offer is not a restriction: a block it does not carry is typed as an id/data pair beside the name. The editor writes the theme node itself, so there is no second model of a material; every edit re-renders the server swatch through the real materials. |
 | **TP15** | Every area pattern carries a `Rise`: the vertical period of its field in blocks, 0 for the plane. At 0 a column resolves to one block and the pattern decides only the ground; above it the field is sampled over the volume, so the wall and the fill carry the pattern too. Off by default — it is the more expensive field and a three-course surface has nothing to vary. A volume field carries its own octave statistics, so its outer stops hold. |
-| **PT1** | *A block that surfaces ground is never painted below the course it surfaces.* Grass, podzol, mycelium and farmland are each exactly one course thick in the world — what lies under one is soil — so a bucket deeper than a course filled with one writes it into every course of its depth, and the ground comes out made of its own skin. The rule is about **depth**, which is where a theme's materials and its buckets meet: a `layered` material is a stack and may carry a surfacing block as its **top band at one course**, which is what the seeded Meadow finish's grass-over-two-dirt surface does; every other kind is a **pick**, so whichever block it picks fills the whole depth and a surfacing block cannot go in one at any depth over one. The fill claims everything under the buckets above it, so a surfacing block there is buried by definition. Refused where a layout is stored, alongside the house styles (`docs/tools/sketch.md`'s Refusals); podzol is answered by its variant, since it shares an id with the dirt under it. |
-| **PT2** | *A pattern states a band, a stop or a side and carries no material in it.* The three pair-carrying members — a `layered`'s `stack` band, a `voronoi`'s `bands` entry and a wall run's stripe — are each a value type, so an entry naming only its depth or its width binds with an **empty** material rather than refusing to bind at all; a bare list of materials handed to `bands` by analogy with `noise`'s `stops` produces exactly that, one empty band per entry. Nothing reads the member until the painter does, by which time the world is being built, so it is looked for where the layout is stored. The finding names the path to the member (`fill.bands[1]`). |
+| **PT1** | *A block that surfaces ground is never painted below the course it surfaces.* Grass, podzol, mycelium and farmland are each exactly one course thick in the world — what lies under one is soil — so a bucket deeper than a course filled with one writes it into every course of its depth, and the ground comes out made of its own skin. The rule is about **depth**, which is where a theme's materials and its buckets meet: a `banded` material is a stack and may carry a surfacing block as its **top band at one course**, which is what the seeded Meadow finish's grass-over-two-dirt surface does; every other kind is a **pick**, so whichever block it picks fills the whole depth and a surfacing block cannot go in one at any depth over one. The fill claims everything under the buckets above it, so a surfacing block there is buried by definition. Refused where a layout is stored, alongside the house styles (`docs/tools/sketch.md`'s Refusals); podzol is answered by its variant, since it shares an id with the dirt under it. |
+| **PT2** | *A pattern states a band, a stop or a side and carries no material in it.* The three pair-carrying members — a `banded`'s `stack` band, a `voronoi`'s `bands` entry and a wall run's stripe — are each a value type, so an entry naming only its depth or its width binds with an **empty** material rather than refusing to bind at all; a bare list of materials handed to `bands` by analogy with `noise`'s `stops` produces exactly that, one empty band per entry. Nothing reads the member until the painter does, by which time the world is being built, so it is looked for where the layout is stored. The finding names the path to the member (`fill.bands[1]`). |
 | **PT3** | *A sampled pattern's brush is finer than the blocks it paints.* A `cell`'s and a `voronoi`'s `cellSize`, and a `noise`, `turbulence` or `electric` field's `scale`, are the period the pattern varies over in **blocks**; below two it changes faster than the ground it is laid on can show, every block is its own feature, and the pattern reads as noise at any distance however good its palette. The floor is **2** and it is a guard against a pathological number rather than a judgement about taste — how coarse a brush should be is the author's, and only a brush finer than one block is nobody's; the shipped presets sit at four to ten and a test holds every one of them silent. Asked of every pattern in the tree, so a fine field nested in a coarse voronoi's band is named where it sits (`fill.bands[1].scale`). A `checker`'s square and a wall run's stripe are **drawn** rather than sampled — geometry an author placed at the width they meant — so neither is asked. |
-| **PT4** | *A sampled field paints a face and states no vertical period.* A field of the **plane** gives every block in a column the same answer, which is a fabric read from above and a run of vertical stripes read edge-on; a `rise` is the vertical period that samples the volume instead and gives a face its grain. Asked of both tall buckets. The **wall** is a face by definition, and is asked only where it paints. The **fill** is the face every cut through a board leaves — a cliff, a tunnel, a void edge — and is the bucket a shape's own `material` reaches, so it is asked the same way; a fill flat through its whole depth stripes exactly where a player stands closest to it (author). Every band of a stack is asked whatever its thickness: a course sits against the courses around it, so a field flat through one still meets its neighbours in a straight seam, and **a rise is never nought on a face**. Only a **sampled** field is asked, which is the five kinds that carry a `rise` at all — `voronoi`, `cell`, `noise`, `turbulence`, `electric`. Everything else is **drawn**: a `checker`'s square, a `logChecker`'s, a `wallRun`'s stripe, a `wallDiagonal`'s, a `wallFrame`'s edge and a `laidLog`'s axis are geometry an author placed and each already states what it does with height, while a `solid`, a `layered` and a `teamTint` vary with something that is not position. None of them has a rise to state and none is asked for one. The committed bodies give the number its scale — two or three blocks against a `cellSize` of nine or ten, so the fabric turns over every few courses without the face reading as noise. *The pair the finding was read off separates on it: `probe-plains-1` raises nothing across its eight themes, `probe-plains-2` eight across its five and on 31 of its 39 shape materials — one agent gave every field a rise by hand, the other shipped striped tunnel walls. Three of the ten probe boards raise nothing on their themes at all.* |
+| **PT4** | *A sampled field paints a face and states no vertical period.* A field of the **plane** gives every block in a column the same answer, which is a fabric read from above and a run of vertical stripes read edge-on; a `rise` is the vertical period that samples the volume instead and gives a face its grain. Asked of both tall buckets. The **wall** is a face by definition, and is asked only where it paints. The **fill** is the face every cut through a board leaves — a cliff, a tunnel, a void edge — and is the bucket a shape's own `material` reaches, so it is asked the same way; a fill flat through its whole depth stripes exactly where a player stands closest to it (author). Every band of a stack is asked whatever its thickness: a course sits against the courses around it, so a field flat through one still meets its neighbours in a straight seam, and **a rise is never nought on a face**. Only a **sampled** field is asked, which is the five kinds that carry a `rise` at all — `voronoi`, `cell`, `noise`, `turbulence`, `electric`. Everything else is **drawn**: a `checker`'s square, a `logChecker`'s, a `wallRun`'s stripe, a `wallDiagonal`'s, a `wallFrame`'s edge and a `laidLog`'s axis are geometry an author placed and each already states what it does with height, while a `solid`, a `banded` and a `teamTint` vary with something that is not position. None of them has a rise to state and none is asked for one. The committed bodies give the number its scale — two or three blocks against a `cellSize` of nine or ten, so the fabric turns over every few courses without the face reading as noise. *The pair the finding was read off separates on it: `probe-plains-1` raises nothing across its eight themes, `probe-plains-2` eight across its five and on 31 of its 39 shape materials — one agent gave every field a rise by hand, the other shipped striped tunnel walls. Three of the ten probe boards raise nothing on their themes at all.* |
 | **PT5** | *A team tint paints land more than one team enters.* The tint is one colour per canonical island, which is what makes it readable — a player standing anywhere on a landmass knows whose it is — so an island two teams' spawns stand on wears whichever team the ownership resolved, everywhere, and on a board whose ground is a single landmass that is the whole map. `TeamTerritory.Shared` names those islands off the same decomposition the tint paints through and `Materials.TintsByTeam` walks a material tree for the tint itself, since one sits as readily inside a pattern or a band as at a bucket's root and a bucket its own toggle turns off states no colour. Asked of the themes the painter **resolves**, on the shared island's own cells, so a registry theme no shape applies never raises it and a board with no shared island never takes the walk; the finding names the island, the teams, the colour and how many cells wear it. A **complaint on a built world**, because the map builds and the answer is the author's: ownership per structure with a shape's own theme, a split in the land, or the tint left off the terrain. |
 | **TP22b** | **A tone family is a colour, and a block is also a texture.** The palette answers one mean per block, which is the right answer for a pixel and a poor one for a choice: `stone` and `cobblestone` are four counts apart per channel and differ by a factor of **2.5** in contrast, and `stone_andesite` and its polished variant are four apart and close in contrast, separated only by a bevel. So each block also carries, **per face**, the sprite it wears and what that sprite reads as — `contrast` (the standard deviation of luma over the sprite's opaque pixels), `colours` (distinct RGB values in its 256: five is a hand-picked ramp, two hundred a generated field) and `construction` (`inlaid` · `masonry` · `tiled` · `panelled` · `bevelled` · `dithered` · `ramped` · `grained-x` · `grained-y` · `flat`, not exclusive). **Two faces because a theme paints two**: the surface and rim buckets write the top, the wall and fill the side. Sandstone, smooth sandstone and the double sandstone slab all wear `sandstone_top`, so a *surface* pattern built from two of them holds one block whatever the document says, while a *wall* pattern from the same two holds two. Measured off the 1.8 textures and stored as a table (`BlockLookData`) rather than computed: the sprites are Mojang's and are not in the repository, which is what makes the numbers a result worth committing — the same division the mean colours already sit under. A biome-tinted block is greyscale in the file and tinted at render, so `grass_top` reads here as the grey it is stored as while its swatch carries the tint; `grass_side` needs no such caveat, shipping with its green fringe drawn in. Served on `GET /terrain/blocks`, with `GET /terrain/looks` naming the construction words. |
 | **TP16** | `TerrainPalette` is grouped by **tone family** — the set of blocks that read as one ground with a texture — and a family is the unit a material's list is filled from: one entry per block, in the family's light-to-dark order, replacing what the list held. An author then removes the blocks that ground does not use, which is shorter than picking each one by hand. Only full cubes are named; an ore sits with its stone, planks are in where logs are out, and bedrock has no family because it is the map's floor and the shell of its walls. Where colour and use disagree the use wins — gravel is cobble, not grey stone, because it is laid at the water's edge. **A neutral family holds neutral blocks**, though: where a family's own colour is a grey every block in it has to read as one, since asking the picker for the pale grey and being handed a yellow-tan is the swatch lying about what it offers — which is why mushroom pores and stem sit with sand, whose colour they actually read as, and the two caps with dirt and rust, and why a test holds every grey family to it with the two by-use exceptions named rather than derived. The same table names ground in the surface analysis, so what an author paints and what a report measures cannot drift apart — which is what makes the table's completeness load-bearing: `SurfaceReport` counts a full cube no family names as **unnamed material** and legends it magenta, so a block missing from a family reads as a fault in the board rather than as a hole in the vocabulary. Two things follow. A **data variant** of a claimed id is claimed too wherever it reads as the same ground — smooth sandstone beside sandstone, chiselled stone brick beside stone brick — and the **blocks a board's own fixtures are built of** are named, since an iron block left out put a permanent magenta speck on every board carrying an iron cube. |

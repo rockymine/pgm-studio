@@ -14,7 +14,7 @@ public sealed class SketchMeshTests
 
     private const string Road = """
           { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
-            "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "base_height": 6, "floor": 0 },
+            "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "height": 6, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
             "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]],
             "anchor_heights": [9, 10, 11, 12, 12], "stroke_seed": 11,

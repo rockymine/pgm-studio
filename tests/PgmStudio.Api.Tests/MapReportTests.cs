@@ -28,9 +28,9 @@ public sealed partial class MapReportTests
             intent = compiled.GetProperty("intent"),
             refinement = JsonDocument.Parse("""
                 {"authors":["rockymine"],"addShapes":[
-                  {"id":"knoll","type":"rectangle","operation":"add","min_x":-4,"max_x":4,"min_z":-2,"max_z":2,"base_height":16},
-                  {"id":"shelf","type":"rectangle","operation":"add","min_x":4,"max_x":9,"min_z":-4,"max_z":4,"base_height":11},
-                  {"id":"foot","type":"rectangle","operation":"add","min_x":9,"max_x":14,"min_z":-4,"max_z":4,"base_height":9}]}
+                  {"id":"knoll","type":"rectangle","operation":"add","min_x":-4,"max_x":4,"min_z":-2,"max_z":2,"height":16},
+                  {"id":"shelf","type":"rectangle","operation":"add","min_x":4,"max_x":9,"min_z":-4,"max_z":4,"height":11},
+                  {"id":"foot","type":"rectangle","operation":"add","min_x":9,"max_x":14,"min_z":-4,"max_z":4,"height":9}]}
                 """).RootElement,
         });
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());

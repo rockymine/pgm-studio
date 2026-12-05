@@ -15,7 +15,7 @@ public sealed class SketchLayoutStackTests
 {
     private const string Square =
         @"{""shapes"":[{""id"":""a"",""type"":""rectangle"",""operation"":""add""," +
-        @"""min_x"":0,""min_z"":0,""max_x"":3,""max_z"":3,""base_height"":4}],""groups"":[]}";
+        @"""min_x"":0,""min_z"":0,""max_x"":3,""max_z"":3,""height"":4}],""groups"":[]}";
 
     private const string Setup = @"""setup"":{""mirror_mode"":""none"",""center"":{""cx"":0,""cz"":0}}";
 

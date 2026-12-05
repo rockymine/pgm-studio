@@ -691,7 +691,7 @@ own span answers **422** naming the axis and the range rather than a blank pictu
 outside the world is a fault and a blank image is the slowest possible way to be told so.
 
 **`section` reads a plane or a slab, and `depth` picks which.** Without it the cut is one block thick, which
-is the right read for a `layered` material — the whole reason that material kind exists is to vary a colour
+is the right read for a `banded` material — the whole reason that material kind exists is to vary a colour
 down a riser — and the wrong one for looking at a map, since a cut through a house that misses its walls
 reads as floor, air, roof. With it each column takes the nearest block up to that many behind the plane, so
 the walls are in the picture. **Hue stays the material and the depth is carried in the value**: what stands on

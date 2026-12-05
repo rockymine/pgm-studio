@@ -80,7 +80,7 @@ public static class MaterialVocabulary
     private static readonly (string Kind, string Name, string Summary, CellFact[] Reads)[] Described =
     [
         ("solid", "Solid block", "One block everywhere in the bucket.", []),
-        ("layered", "Band stack",
+        ("banded", "Band stack",
             "An ordered run of materials, each claiming a thickness, read along a stated axis: down from the "
           + "top of the bucket, in from the landmass's edge, up from a stated world height, or by how steeply "
           + "the ground is inclined. On the slope axis a thickness is a span of degrees rather than of blocks, "

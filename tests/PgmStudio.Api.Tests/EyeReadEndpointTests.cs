@@ -18,8 +18,8 @@ public sealed class EyeReadEndpointTests
     private const string Board = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"base_height":6},
-            {"id":"b","type":"rectangle","operation":"add","min_x":-4,"max_x":4,"min_z":-4,"max_z":4,"base_height":10}],
+            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":6},
+            {"id":"b","type":"rectangle","operation":"add","min_x":-4,"max_x":4,"min_z":-4,"max_z":4,"height":10}],
           "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a","b"]}]} }]}
         """;
 

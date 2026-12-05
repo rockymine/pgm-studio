@@ -3826,6 +3826,13 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   the absolute y its column's top course must stand at, and `PaintRule` holds it as `YFrom`/`YTo`. `M0101`
   renames the key on every rule of every stored `paint` list and on no other `height`.
   `docs/world-export/terrain-painting.md`.
+- **A shape's thickness is its `height`, and a band stack material is `banded` (`RP151`).** A sketch
+  shape, a room's ground and a refinement patch state `height` where they stated `base_height`
+  (`SketchShape.Height`, `RoomGround.Height`, the canvas and the inspector with them), and the material kind
+  `layered` is `banded` (`BandedMaterial`, `MaterialKind.Banded`, the seeded palettes and patterns). `M0102`
+  carries both through every stored document and the `style.kind` column, and carries a bare `layers` list
+  into the `stack` it read as, so `TerrainThemeJson` reads one shape; an object stating both `base_height`
+  and `height` stops the migration.
 
 ## Pipeline / world import (M7)
 - **World folders only where someone can put one (`TC12`).** `/maps/new` lists the imports root's world

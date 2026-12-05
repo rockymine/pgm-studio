@@ -152,7 +152,7 @@ test("settleGroups keeps the untouched groups when an edit lands elsewhere", () 
 test("settleGroups ignores a change that does not move an outline", () => {
   const shapes = handGrouped();
   const baseline = loaded(shapes);
-  shapes[0] = { ...shapes[0], theme: "moor", base_height: 9 };
+  shapes[0] = { ...shapes[0], theme: "moor", height: 9 };
   assert.deepEqual(uniqueGroups(settleGroups(shapes, handGroups, baseline)), handGroups);
 });
 

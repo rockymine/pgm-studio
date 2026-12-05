@@ -15,7 +15,7 @@ public sealed class SketchSolidsTests
     private static string Num(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private const string Board =
-        """{ "id": "board", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 40, "max_z": 40, "base_height": 8 }""";
+        """{ "id": "board", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 40, "max_z": 40, "height": 8 }""";
 
     private static string Layer(string id, int baseY, params string[] shapes) =>
         $$"""{ "id": "{{id}}", "base_y": {{baseY}}, "layout": { "shapes": [ {{string.Join(",", shapes)}} ], "groups": [] } }""";
@@ -65,7 +65,7 @@ public sealed class SketchSolidsTests
     public async Task A_sunk_box_has_its_lowest_point_under_its_floor()
     {
         var layout = Layout(Layer("pier", 0,
-            """{ "id": "b", "type": "box", "min_x": 10, "min_z": 10, "max_x": 14, "max_z": 14, "floor": 10, "base_height": 6, "sunk": 4 }"""));
+            """{ "id": "b", "type": "box", "min_x": 10, "min_z": 10, "max_x": 14, "max_z": 14, "floor": 10, "height": 6, "sunk": 4 }"""));
 
         var middle = Of(layout, "pier").Single(segment => segment.X == 11 && segment.Z == 11);
         await Assert.That((middle.YFloor, middle.YTop)).IsEqualTo((6, 12));
@@ -75,14 +75,14 @@ public sealed class SketchSolidsTests
     public async Task A_solid_holds_against_a_hill_raised_over_it_and_a_follow_word_lets_the_hill_reshape_it()
     {
         string Box(string scope) => $$"""
-            { "id": "b", "type": "box", "min_x": 18, "min_z": 18, "max_x": 23, "max_z": 23, "base_height": 12{{scope}} }
+            { "id": "b", "type": "box", "min_x": 18, "min_z": 18, "max_x": 23, "max_z": 23, "height": 12{{scope}} }
             """;
         int Top(SketchLayout layout) => Of(layout, "ground").Single(segment => segment.X == 20 && segment.Z == 20).YTop;
 
         var held = Layout(Layer("ground", 0, Board, Box("")), modifiers: Hill);
         var followed = Layout(Layer("ground", 0, Board, Box(""", "relief_scope": "follow" """)), modifiers: Hill);
         var rectangle = Layout(Layer("ground", 0, Board,
-            """{ "id": "b", "type": "rectangle", "operation": "add", "min_x": 18, "min_z": 18, "max_x": 23, "max_z": 23, "base_height": 12 }"""),
+            """{ "id": "b", "type": "rectangle", "operation": "add", "min_x": 18, "min_z": 18, "max_x": 23, "max_z": 23, "height": 12 }"""),
             modifiers: Hill);
 
         await Assert.That(Top(held)).IsEqualTo(12);
@@ -100,9 +100,9 @@ public sealed class SketchSolidsTests
     {
         // Grouped, each image is the shape itself carried through the axis; ungrouped, the layer's columns are.
         var layer = Layer("sculpture", 4,
-            """{ "id": "w", "type": "wedge", "min_x": 22, "min_z": 6, "max_x": 30, "max_z": 12, "base_height": 7, "turn": 25, "tilt": 15 }""",
+            """{ "id": "w", "type": "wedge", "min_x": 22, "min_z": 6, "max_x": 30, "max_z": 12, "height": 7, "turn": 25, "tilt": 15 }""",
             """{ "id": "t", "type": "torus", "center_x": 8, "center_z": 30, "radius": 6, "tube": 2, "turn": 40, "tilt": 70 }""",
-            """{ "id": "b", "type": "box", "min_x": 28, "min_z": 28, "max_x": 34, "max_z": 33, "base_height": 5, "turn": 30, "tilt": 20 }""");
+            """{ "id": "b", "type": "box", "min_x": 28, "min_z": 28, "max_x": 34, "max_z": 33, "height": 5, "turn": 30, "tilt": 20 }""");
         if (grouped)
             layer = layer.Replace("\"groups\": []", "\"groups\": [ { \"id\": \"all\", \"shapeIds\": [\"w\", \"t\", \"b\"], \"mirrors\": true } ]");
         var layout = Layout(layer, mode);
@@ -141,7 +141,7 @@ public sealed class SketchSolidsTests
     [Test]
     public async Task A_torus_standing_on_the_ground_of_its_own_layer_leaves_the_ground_under_its_lower_arc()
     {
-        var layout = Layout(Layer("ground", 0, Board.Replace("\"base_height\": 8", "\"base_height\": 10"),
+        var layout = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 10"),
             """{ "id": "r", "type": "torus", "center_x": 20.5, "center_z": 20.5, "radius": 6, "tube": 2, "floor": 10, "tilt": 90 }"""));
 
         var column = Of(layout, "ground").Where(segment => segment.X == 20 && segment.Z == 20)
@@ -152,7 +152,7 @@ public sealed class SketchSolidsTests
     [Test]
     public async Task A_sphere_hung_over_the_ground_of_its_own_layer_does_not_take_the_ground_away()
     {
-        var layout = Layout(Layer("ground", 0, Board.Replace("\"base_height\": 8", "\"base_height\": 10"),
+        var layout = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 10"),
             """{ "id": "s", "type": "sphere", "center_x": 20.5, "center_z": 20.5, "radius": 3, "floor": 14 }"""));
 
         var column = Of(layout, "ground").Where(segment => segment.X == 20 && segment.Z == 20)
@@ -175,7 +175,7 @@ public sealed class SketchSolidsTests
     [Test]
     public async Task An_arch_is_a_deck_over_a_gap_with_its_feet_on_the_ground()
     {
-        var arch = Layout(Layer("ground", 0, Board.Replace("\"base_height\": 8", "\"base_height\": 4")) + ","
+        var arch = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 4")) + ","
             + Layer("arch", 0,
                 """{ "id": "a", "type": "arch", "vertices": [[4, 20], [36, 20]], "radius": 3, "deck": [14, 5, 1], "thick": [3, 10, 1] }"""));
 
@@ -206,7 +206,7 @@ public sealed class SketchSolidsTests
             .Because("every solid is a kind the gate knows");
         await Assert.That(findings.Any(finding => finding.Rule == SketchRules.DrawsNothing && finding.Subjects?.Contains("nothing") == true)).IsTrue();
         await Assert.That(findings.Any(finding => finding.Rule == SketchRules.UnbuildableHeight && finding.Subjects?.Contains("towering") == true)).IsTrue()
-            .Because("the sphere's own top, not its base_height, is what the world has to hold");
+            .Because("the sphere's own top, not its height, is what the world has to hold");
         await Assert.That(findings.Count(finding => finding.Subjects?.Contains("a") == true)).IsEqualTo(0);
     }
 

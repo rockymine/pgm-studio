@@ -25,7 +25,7 @@ public sealed class SketchSubtractedGroundTests
     private static string Rect(string id, string operation, int minX, int minZ, int maxX, int maxZ,
                                bool over = false, int floor = 0, int height = 8) =>
         $@"{{""id"":""{id}"",""type"":""rectangle"",""operation"":""{operation}"",""override"":{(over ? "true" : "false")},"
-        + $@"""min_x"":{minX},""min_z"":{minZ},""max_x"":{maxX},""max_z"":{maxZ},""floor"":{floor},""base_height"":{height}}}";
+        + $@"""min_x"":{minX},""min_z"":{minZ},""max_x"":{maxX},""max_z"":{maxZ},""floor"":{floor},""height"":{height}}}";
 
     private static string Layer(string id, params string[] shapes) => Layer(id, 0, shapes);
 

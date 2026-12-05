@@ -11,7 +11,7 @@ import {
 } from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/shape.js";
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
-const box = { id: "b", type: "box", min_x: 0, min_z: 0, max_x: 8, max_z: 4, base_height: 5, floor: 2 };
+const box = { id: "b", type: "box", min_x: 0, min_z: 0, max_x: 8, max_z: 4, height: 5, floor: 2 };
 const sphere = { id: "s", type: "sphere", center_x: 10, center_z: 10, radius: 4 };
 
 /** The `public const string` values of ShapeKinds, in declaration order. */
@@ -87,9 +87,9 @@ test("rotating an arch moves its centreline", () => {
 });
 
 test("a rectangle or circle is read as a solid and back, and a polygon is neither", () => {
-  const ball = asSolid({ id: "r", type: "rectangle", min_x: 0, min_z: 0, max_x: 8, max_z: 6, base_height: 4 }, "sphere");
+  const ball = asSolid({ id: "r", type: "rectangle", min_x: 0, min_z: 0, max_x: 8, max_z: 6, height: 4 }, "sphere");
   assert.deepEqual([ball.type, ball.center_x, ball.center_z, ball.radius, ball.min_x], ["sphere", 4, 3, 3, undefined]);
-  assert.equal(ball.base_height, 4);
+  assert.equal(ball.height, 4);
 
   const slab = asSolid(sphere, "box");
   assert.deepEqual([slab.type, slab.min_x, slab.max_x, slab.min_z, slab.max_z, slab.radius], ["box", 6, 14, 6, 14, undefined]);

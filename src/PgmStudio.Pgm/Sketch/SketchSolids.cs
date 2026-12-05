@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Sketch;
 ///
 /// <para>A solid reads the footprint of the kind it is drawn as — a box and a wedge a rectangle's bounds, a
 /// cylinder, sphere and torus a circle's centre and radius, an arch a polyline's vertices and radius — and its
-/// height from <c>floor</c> and <c>base_height</c>, so the drawing tools place one with the gesture that places
+/// height from <c>floor</c> and <c>height</c>, so the drawing tools place one with the gesture that places
 /// the footprint.</para>
 /// </summary>
 internal static class SketchSolids
@@ -22,7 +22,7 @@ internal static class SketchSolids
     /// <summary>The body a box, wedge, cylinder, sphere or torus describes, or null for any other shape.</summary>
     public static Solid? BodyOf(SketchShape shape)
     {
-        var height = shape.BaseHeight ?? 1;
+        var height = shape.Height ?? 1;
         var radius = Math.Abs(shape.Radius ?? 0);
         var floor = shape.Floor ?? 0;
         double turn = shape.Turn ?? 0, tilt = shape.Tilt ?? 0, sunk = shape.Sunk ?? 0;
@@ -51,7 +51,7 @@ internal static class SketchSolids
     /// <summary>The arch an <c>arch</c> shape describes, or null for any other shape.</summary>
     public static NaturalArch? ArchOf(SketchShape shape) => shape.Type != ShapeKinds.Arch ? null
         : NaturalArch.Of(Math.Abs(shape.Radius ?? 0), shape.Deck, shape.Thick, shape.Camber ?? 0,
-                         (shape.Floor ?? 0) + (shape.BaseHeight ?? 1));
+                         (shape.Floor ?? 0) + (shape.Height ?? 1));
 
     /// <summary>Every run of blocks the shape makes, lowest first in a column, cut at the layer's own floor:
     /// nothing below 0 is built, and a run that ends there is dropped.</summary>
@@ -176,7 +176,7 @@ internal static class SketchSolids
         Id = shape.Id, Type = shape.Type, Operation = shape.Operation, Override = shape.Override,
         MinX = shape.MinX, MinZ = shape.MinZ, MaxX = shape.MaxX, MaxZ = shape.MaxZ,
         CenterX = shape.CenterX, CenterZ = shape.CenterZ, Radius = shape.Radius, Vertices = shape.Vertices,
-        BaseHeight = shape.BaseHeight, Floor = shape.Floor, ReliefScope = shape.ReliefScope,
+        Height = shape.Height, Floor = shape.Floor, ReliefScope = shape.ReliefScope,
         Theme = shape.Theme, Material = shape.Material, Turn = shape.Turn, Tilt = shape.Tilt, Sunk = shape.Sunk,
         Tube = shape.Tube, Deck = shape.Deck, Thick = shape.Thick, Camber = shape.Camber,
     };

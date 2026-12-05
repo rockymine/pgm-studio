@@ -63,7 +63,7 @@ internal static class BoardTestSupport
 
     /// <summary>Map each terrain shape's normalised ring to its base height, for structural comparison.</summary>
     public static Dictionary<string, double> RingHeights(SketchLayout layout) =>
-        TerrainShapes(layout).ToDictionary(s => NormRing(s.Vertices ?? []), s => s.BaseHeight ?? 0);
+        TerrainShapes(layout).ToDictionary(s => NormRing(s.Vertices ?? []), s => s.Height ?? 0);
 
     public static (double X, double Y, double Z) T(Pt p) => (Math.Round(p.X), Math.Round(p.Y), Math.Round(p.Z));
 

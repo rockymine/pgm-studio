@@ -112,7 +112,7 @@ public sealed class RockToneTests
     [Test]
     public async Task A_meadow_whose_cliffs_are_stone_is_still_a_meadow_under_a_stone_rock()
     {
-        var slope = new LayeredMaterial(
+        var slope = new BandedMaterial(
             new BandStack([new Band(new SolidMaterial(Grass), 20),
                            new Band(new SolidMaterial(Dirt), 15)], BandEnding.HandOver),
             BandAxis.Slope, Beyond: new SolidMaterial(Stone));

@@ -9,7 +9,7 @@ namespace PgmStudio.Vocabulary;
 public static class MaterialKind
 {
     public const string Solid = "solid";
-    public const string Layered = "layered";
+    public const string Banded = "banded";
     public const string TeamTint = "teamTint";
     public const string Voronoi = "voronoi";
     public const string Cell = "cell";
@@ -32,7 +32,7 @@ public static class MaterialKind
     /// the route.</para></summary>
     public static readonly string[] All =
     [
-        Solid, Layered, TeamTint, Voronoi, Cell, Noise, Turbulence, Electric,
+        Solid, Banded, TeamTint, Voronoi, Cell, Noise, Turbulence, Electric,
         WallRun, WallDiagonal, Checker, LogChecker, LaidLog, WallFrame,
     ];
 }

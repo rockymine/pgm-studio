@@ -19,7 +19,7 @@ public sealed class RoomShapesTests
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"land","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":60}],
           "groups":[]}}],
-         "rooms":{"spawn-red":{"base_height":9,"relief_scope":"hold","doors":["-z"]},
+         "rooms":{"spawn-red":{"height":9,"relief_scope":"hold","doors":["-z"]},
                   "spawn-red-building":{"theme":"stone"}}}
         """;
 
@@ -80,13 +80,13 @@ public sealed class RoomShapesTests
         var read = JsonNode.Parse(RoomShapes.Project(Stored, Intent()))!;
         var spawn = ((JsonArray)read["layers"]![0]!["layout"]!["shapes"]!).OfType<JsonObject>()
             .Single(shape => shape["id"]!.GetValue<string>() == "spawn-red");
-        spawn["base_height"] = 14;
+        spawn["height"] = 14;
         spawn["height_authored"] = true;
         spawn["min_x"] = 500;
 
         var stored = SketchLayout.Parse(RoomShapes.Fold(read.ToJsonString()))!;
 
-        await Assert.That(stored.Rooms!["spawn-red"].BaseHeight).IsEqualTo(14);
+        await Assert.That(stored.Rooms!["spawn-red"].Height).IsEqualTo(14);
         await Assert.That(stored.Rooms["spawn-red"].HeightAuthored).IsTrue();
         await Assert.That(SketchLayout.Stack(stored)[0].Shapes.Any(shape => shape.Role is not null)).IsFalse();
         await Assert.That(Rooms(RoomShapes.Project(stored.ToJson(), Intent())).Single(room => room.Id == "spawn-red").MinX)

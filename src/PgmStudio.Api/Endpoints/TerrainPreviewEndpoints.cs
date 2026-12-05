@@ -78,7 +78,7 @@ public sealed class TerrainBiomesEndpoint : EndpointWithoutRequest<List<BiomeOpt
 ///
 /// <para><b><c>reads</c> is the field worth reading first.</b> It says which fact about a cell a kind varies
 /// with, and therefore where it is legible at all: a <c>wallRun</c> varies along the perimeter arc and is one
-/// flat colour in the middle of a plateau; a <c>layered</c> stack pointed inward draws rings and answers its
+/// flat colour in the middle of a plateau; a <c>banded</c> stack pointed inward draws rings and answers its
 /// fallback off a footprint; a <c>voronoi</c> reads position alone and works anywhere.</para>
 ///
 /// <para>Map-independent and anonymous, like the block list beside it — choosing a pattern happens before

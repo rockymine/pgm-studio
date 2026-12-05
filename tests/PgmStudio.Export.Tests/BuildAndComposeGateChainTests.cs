@@ -28,8 +28,8 @@ public sealed class BuildAndComposeGateChainTests
     private const string TwoIslands =
         """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":-20,"max_z":20,"base_height":1},
-          {"id":"b","type":"rectangle","operation":"add","min_x":20,"min_z":-20,"max_x":60,"max_z":20,"base_height":1}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":-20,"max_z":20,"height":1},
+          {"id":"b","type":"rectangle","operation":"add","min_x":20,"min_z":-20,"max_x":60,"max_z":20,"height":1}],
          "groups":[]} }]}
         """;
 
@@ -37,7 +37,7 @@ public sealed class BuildAndComposeGateChainTests
     private const string OneIsland =
         """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"base_height":1}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":1}],
          "groups":[]} }]}
         """;
 
@@ -96,8 +96,8 @@ public sealed class BuildAndComposeGateChainTests
     private const string TwoPlatesAJumpApart =
         """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":-1,"max_z":20,"base_height":1},
-          {"id":"b","type":"rectangle","operation":"add","min_x":1,"min_z":-20,"max_x":40,"max_z":20,"base_height":1}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":-1,"max_z":20,"height":1},
+          {"id":"b","type":"rectangle","operation":"add","min_x":1,"min_z":-20,"max_x":40,"max_z":20,"height":1}],
          "groups":[]} }]}
         """;
 

@@ -16,7 +16,7 @@
  },
  "surface": {
   "material": {
-   "kind": "layered",
+   "kind": "banded",
    "stack": {
     "bands": [
      {

@@ -195,7 +195,7 @@ public sealed class SketchGeometryEditTests
     private const string Sloped = """
         {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{
-           "shapes":[{"id":"hill","type":"polygon","operation":"add","floor":0,"base_height":6,
+           "shapes":[{"id":"hill","type":"polygon","operation":"add","floor":0,"height":6,
                       "vertices":[[0,0],[28,0],[28,14],[28,28],[0,28],[0,14]],
                       "anchor_heights":[6,6,4,16,6,6]}],
            "groups":[{"id":"i","name":"I","mirrors":false,"shapeIds":["hill"]}]}}]}

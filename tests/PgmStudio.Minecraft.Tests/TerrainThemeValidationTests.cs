@@ -23,9 +23,9 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task Grass_at_one_course_over_dirt_is_the_clean_reference()
     {
-        var layered = new LayeredMaterial(new BandStack(
+        var banded = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)]));
-        await Assert.That(TerrainThemeValidation.Check(Surfaced(layered))).IsEmpty();
+        await Assert.That(TerrainThemeValidation.Check(Surfaced(banded))).IsEmpty();
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default)).IsEmpty();
     }
 
@@ -73,11 +73,11 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_stack_may_carry_a_surfacing_block_only_as_its_top_course()
     {
-        var thick = new LayeredMaterial(new BandStack(
+        var thick = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 2), new Band(new SolidMaterial(Blocks.Dirt), 1)]));
         await Assert.That(TerrainThemeValidation.Check(Surfaced(thick))).IsNotEmpty();
 
-        var buried = new LayeredMaterial(new BandStack(
+        var buried = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Dirt), 1), new Band(new SolidMaterial(Blocks.Grass), 1)]));
         await Assert.That(TerrainThemeValidation.Check(Surfaced(buried))).IsNotEmpty();
     }
@@ -115,7 +115,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task Every_member_that_holds_a_material_is_walked()
     {
-        var stack = new LayeredMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Stone), 1), default]));
+        var stack = new BandedMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Stone), 1), default]));
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = stack })
             .Single().Field).IsEqualTo("fill.stack[1]");
 
@@ -147,16 +147,16 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_bands_number_is_only_a_depth_on_the_depth_axis()
     {
-        var meadow = new LayeredMaterial(new BandStack(
+        var meadow = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)]));
-        var mask = new LayeredMaterial(new BandStack(
+        var mask = new BandedMaterial(new BandStack(
             [new Band(meadow, 20), new Band(new SolidMaterial(Blocks.Cobblestone), 70)]), BandAxis.Slope);
 
         await Assert.That(TerrainThemeValidation.Check(Surfaced(mask))).IsEmpty();
 
         // The recursion still names a band that genuinely buries its surfacing block: bare grass on the
         // shallow side fills all three courses of the bucket, mask or no mask.
-        var bare = new LayeredMaterial(new BandStack(
+        var bare = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 20),
              new Band(new SolidMaterial(Blocks.Cobblestone), 70)]), BandAxis.Slope);
         await Assert.That(TerrainThemeValidation.Check(Surfaced(bare)).Single().Rule)
@@ -322,7 +322,7 @@ public sealed class TerrainThemeValidationTests
         var body = new NoiseMaterial(2, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
 
-        var stack = new LayeredMaterial(new BandStack([new Band(turf, 1), new Band(body, 6)]));
+        var stack = new BandedMaterial(new BandStack([new Band(turf, 1), new Band(body, 6)]));
         var findings = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = stack });
 
         await Assert.That(findings.Select(f => f.Field!))
@@ -366,7 +366,7 @@ public sealed class TerrainThemeValidationTests
     {
         var flat = new NoiseMaterial(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
-        var across = new LayeredMaterial(new BandStack([new Band(flat, 1)]), BandAxis.Slope);
+        var across = new BandedMaterial(new BandStack([new Band(flat, 1)]), BandAxis.Slope);
 
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = across })
             .Single().Field).IsEqualTo("wall.stack[0].rise");

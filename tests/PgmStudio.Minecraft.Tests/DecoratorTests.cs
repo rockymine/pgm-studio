@@ -2833,10 +2833,10 @@ public sealed class DecoratorTests
     /// <summary>Depth on a rock is measured from the rock's own crust, not the map's surface, so a layer stack
     /// reads as a weathered skin over a core rather than as the terrain bands it names anywhere else.</summary>
     [Test]
-    public async Task A_layered_rock_weathers_its_crust_and_not_the_ground_it_sits_in()
+    public async Task A_banded_rock_weathers_its_crust_and_not_the_ground_it_sits_in()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false, Rock = new LayeredMaterial(new BandStack([
+        Decorator.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false, Rock = new BandedMaterial(new BandStack([
                 new Band(new SolidMaterial(Blocks.Cobblestone), 1),
                 new Band(new SolidMaterial(Blocks.Stone), 1)])) } }]));
 

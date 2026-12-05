@@ -17,7 +17,7 @@ public enum SectionAxis { AlongX, AlongZ }
 /// pixel. This is the one renderer that keeps it.
 ///
 /// <para><b>Material carries the reading, the same way it does in every other block render here.</b> A section
-/// exists to check a <c>layered</c> material — the whole reason that material kind exists is to vary a colour
+/// exists to check a <c>banded</c> material — the whole reason that material kind exists is to vary a colour
 /// down a riser — so the diagnostic signal is which block sits at which height, not a category standing in for
 /// it; <see cref="BlockPalette"/> already gives every material its own distinguishable colour, which is what
 /// every plan-view render in the studio already leans on. What this render adds on top, in the spirit a stage
@@ -216,7 +216,7 @@ public static class SectionRender
     /// everything behind reads as the same material further away.
     ///
     /// <para>Hue could as easily have carried a category, and does not, because the reason this render exists
-    /// is to check <c>layered</c> materials — which block sits at which height, not a category standing in
+    /// is to check <c>banded</c> materials — which block sits at which height, not a category standing in
     /// for it. A depth mode that swapped the material out would answer a different question than the mode it
     /// is a mode of.</para>
     ///

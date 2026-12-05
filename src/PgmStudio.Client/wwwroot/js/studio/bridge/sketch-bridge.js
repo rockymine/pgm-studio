@@ -234,7 +234,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     onViewPicked:    (from, look, id) => fire("OnViewPicked", from?.[0] ?? null, from?.[1] ?? null, look[0], look[1], id ?? null),
     onVertexSelected: (shapeId, idx) => {
       const s = canvas.getShape(shapeId);
-      const h = s ? clampHeight(s.anchor_heights?.[idx] ?? s.base_height) : MIN_HEIGHT;
+      const h = s ? clampHeight(s.anchor_heights?.[idx] ?? s.height) : MIN_HEIGHT;
       fire("OnVertexSelected", shapeId ?? null, idx, h);
     },
     // The shift-marked surface-slope control set changed — send each control's index + its current height
@@ -242,7 +242,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     onSlopeControls: (shapeId, indices) => {
       const s = canvas.getShape(shapeId);
       if (!s?.vertices) { fire("OnSlopeControls", shapeId ?? null, "[]"); return; }
-      const base = clampHeight(s.base_height);
+      const base = clampHeight(s.height);
       const controls = indices.map(idx => ({ idx, height: clampHeight(s.anchor_heights?.[idx] ?? base) }));
       fire("OnSlopeControls", shapeId ?? null, JSON.stringify(controls));
     },
@@ -267,7 +267,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       if (!halves) continue;
       canvas.removeShape(s.id);
       for (const h of halves)
-        canvas.addShape({ ...h, id: genId(), override: h.override ?? false, base_height: clampHeight(h.base_height), floor: clampFloor(h.floor) });
+        canvas.addShape({ ...h, id: genId(), override: h.override ?? false, height: clampHeight(h.height), floor: clampFloor(h.floor) });
       recompute();
       dropTool();
       selectShape(null);
@@ -288,7 +288,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
    * id: the shape is not in `canvas.getShape`, so nothing on the other side could look it up, and the rail
    * needs what it states — the role, who it belongs to, and the height a region carries.
    *
-   * `heightAuthored` is the fact the rail is for. A region's `base_height` is the flat surface the layout was
+   * `heightAuthored` is the fact the rail is for. A region's `height` is the flat surface the layout was
    * written with until an author corrects it, so the rail has to show which of the two an author is looking at.
    */
   function selectStructural(id) {
@@ -305,7 +305,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   /** A structural piece as the host reads it — `SketchStructuralRow`. */
   const structuralRow = (s) => ({
     id: s.id, role: s.role, color: s.color ?? null, piece: s.piece === true,
-    baseHeight: s.base_height ?? null, heightAuthored: s.height_authored === true,
+    height: s.height ?? null, heightAuthored: s.height_authored === true,
     minX: s.min_x, minZ: s.min_z, maxX: s.max_x, maxZ: s.max_z, carried: s.carried === true,
   });
 
@@ -406,7 +406,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   /** A drawn rectangle becomes a shape of the active layer. The drag's two end blocks are a line tool's and
    *  are not part of a shape. */
   const addShape = edit(({ from: _from, to: _to, ...partial }) => {
-    const shape = { ...partial, id: genId(), override: partial.override ?? false, base_height: clampHeight(partial.base_height ?? NEW_SHAPE_HEIGHT), floor: clampFloor(partial.floor) };
+    const shape = { ...partial, id: genId(), override: partial.override ?? false, height: clampHeight(partial.height ?? NEW_SHAPE_HEIGHT), floor: clampFloor(partial.floor) };
     canvas.addShape(shape);
     recompute();
     if (dropTool()) selectShape(shape.id);
@@ -691,7 +691,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     const list = layers[active].structural ?? [];
     const s = list.find(x => x.id === id);
     if (!s || s.role === "building") return;
-    s.base_height = clampHeight(height);
+    s.height = clampHeight(height);
     s.height_authored = true;
     s.relief_scope = "hold";
     showStructural();
@@ -819,7 +819,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   function pushLayout() {
     const shapes = canvas.getShapes().map(s => ({
       id: s.id, type: s.type, operation: s.operation, override: !!s.override, dim: dimLabel(s),
-      baseHeight: clampHeight(s.base_height), floor: clampFloor(s.floor),
+      height: clampHeight(s.height), floor: clampFloor(s.floor),
       heightMode: s.height_mode ?? "", skirt: s.skirt ?? 0, reliefScope: s.relief_scope ?? "",
       radius: s.radius ?? 0, strokeEdge: s.stroke_edge ?? "", strokeSeed: s.stroke_seed ?? 0,
       turn: s.turn ?? 0, tilt: s.tilt ?? 0, sunk: s.sunk ?? 0, tube: s.tube ?? 0,
@@ -1491,7 +1491,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     },
     setHeight(id, base, floor) {
       const s = canvas.getShape(id); if (!s) return;
-      if (base  !== null && base  !== undefined) s.base_height = clampHeight(base);   // >= 1
+      if (base  !== null && base  !== undefined) s.height = clampHeight(base);   // >= 1
       if (floor !== null && floor !== undefined) s.floor = clampFloor(floor);         // >= 0
       canvas.updateShape(s);   // refresh vertex labels (default = base height)
       pushLayout(); iso.drop(); markDirty();
@@ -1500,7 +1500,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     setVertexHeight(id, idx, h) {
       const s = canvas.getShape(id);
       if (!s?.vertices || idx < 0 || idx >= s.vertices.length) return;
-      const base = clampHeight(s.base_height);
+      const base = clampHeight(s.height);
       if (!Array.isArray(s.anchor_heights) || s.anchor_heights.length !== s.vertices.length)
         s.anchor_heights = s.vertices.map((_, i) => clampHeight(s.anchor_heights?.[i] ?? base));
       s.anchor_heights[idx] = clampHeight(h);   // a vertex is a height too — never below 1

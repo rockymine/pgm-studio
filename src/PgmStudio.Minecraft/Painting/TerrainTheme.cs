@@ -24,7 +24,7 @@ public enum RimEdges { Void, Drop, Boundary }
 public sealed class RimEdgesConverter() : JsonStringEnumConverter<RimEdges>(JsonNamingPolicy.CamelCase);
 
 /// <summary>Where a block sits for the material resolver: its world coordinate, its bucket, its depth below the
-/// top of that bucket's band (0 = the band's top course) — the parameter a layered material (grass over dirt)
+/// top of that bucket's band (0 = the band's top course) — the parameter a banded material (grass over dirt)
 /// reads — the <see cref="TeamData"/> of the team that owns the cell (a 0–15 wool/clay damage nibble, -1 =
 /// neutral), and <see cref="PerimeterArc"/>, the cell's arc index along the outer void-facing wall (-1 off it)
 /// that a wall-run pattern reads (TP13). <para><b>PerimeterRun</b> — Which axis the wall runs along where this
@@ -93,7 +93,7 @@ public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket B
 public enum BandAxis
 {
     /// <summary>Down from the top of the bucket: grass over two dirt, a wall's banded riser. The reading every
-    /// layered material had before there was a second one.</summary>
+    /// banded material had before there was a second one.</summary>
     Depth,
 
     /// <summary>In from the landmass's void-facing edge: a cobble rim, then two rings of stone brick, then a
@@ -101,7 +101,7 @@ public enum BandAxis
     /// than as courses down a column.</summary>
     Inward,
 
-    /// <summary>Up from a stated world height (<see cref="LayeredMaterial.From"/>): the first band is the
+    /// <summary>Up from a stated world height (<see cref="BandedMaterial.From"/>): the first band is the
     /// course at that Y, the next the one above it. Reads <see cref="BucketContext.Y"/>, so the bands are
     /// pinned to the world and not to the column — which is what lets one span carry a stack of colours that
     /// lands at the same height in every column it covers, rather than a layer per colour.</summary>
@@ -127,7 +127,7 @@ public sealed class BandAxisConverter() : JsonStringEnumConverter<BandAxis>(Json
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SolidMaterial), "solid")]
-[JsonDerivedType(typeof(LayeredMaterial), "layered")]
+[JsonDerivedType(typeof(BandedMaterial), "banded")]
 [JsonDerivedType(typeof(TeamTintedMaterial), "teamTint")]
 [JsonDerivedType(typeof(VoronoiMaterial), "voronoi")]
 [JsonDerivedType(typeof(CellMaterial), "cell")]
@@ -185,8 +185,8 @@ public static class Materials
     private static IEnumerable<(int Id, int Data)> Walk(TerrainMaterial? material, bool fixtures) => material switch
     {
         SolidMaterial solid => [(solid.Id, solid.Data)],
-        LayeredMaterial layered => (layered.Stack?.Bands ?? []).SelectMany(band => Walk(band.Material, fixtures))
-                                                              .Concat(Walk(layered.Beyond, fixtures)),
+        BandedMaterial banded => (banded.Stack?.Bands ?? []).SelectMany(band => Walk(band.Material, fixtures))
+                                                              .Concat(Walk(banded.Beyond, fixtures)),
         TeamTintedMaterial tinted => Walk(tinted.Neutral, fixtures),
         VoronoiMaterial voronoi => (voronoi.Bands ?? []).SelectMany(band => Walk(band.Material, fixtures)),
         CellMaterial cell => (cell.Palette ?? []).SelectMany(stop => Walk(stop, fixtures)),
@@ -213,12 +213,12 @@ public static class Materials
     /// a course at a stated Y are both ground a prop can sit on.</para></summary>
     public static IEnumerable<(int Id, int Data)> Resting(TerrainMaterial? material) => material switch
     {
-        LayeredMaterial { Axis: BandAxis.Depth } stacked
+        BandedMaterial { Axis: BandAxis.Depth } stacked
             when stacked.Stack?.Bands is { Count: > 0 } bands => Resting(bands[0].Material),
-        LayeredMaterial { Axis: BandAxis.Slope } graded =>
+        BandedMaterial { Axis: BandAxis.Slope } graded =>
             StoodOn(graded).SelectMany(band => Resting(band.Material)),
-        LayeredMaterial layered => (layered.Stack?.Bands ?? []).SelectMany(band => Resting(band.Material))
-                                                              .Concat(Resting(layered.Beyond)),
+        BandedMaterial banded => (banded.Stack?.Bands ?? []).SelectMany(band => Resting(band.Material))
+                                                              .Concat(Resting(banded.Beyond)),
         TeamTintedMaterial tinted => Resting(tinted.Neutral),
         CheckerMaterial checker => Resting(checker.Even).Concat(Resting(checker.Odd)),
         _ => BlocksOf(material),
@@ -227,7 +227,7 @@ public static class Materials
     /// <summary>The bands of a slope stack that paint ground a prop may stand on — every band beginning under
     /// the stack's <see cref="CliffAngle"/>. At least the first, so a stack whose every band is a face still
     /// answers the shallowest of them rather than nothing.</summary>
-    private static IEnumerable<Band> StoodOn(LayeredMaterial graded)
+    private static IEnumerable<Band> StoodOn(BandedMaterial graded)
     {
         var bands = graded.Stack?.Bands ?? [];
         var cliff = CliffAngle(graded);
@@ -244,7 +244,7 @@ public static class Materials
     /// and becomes a face — the start of the band that paints the steepest ground there is.
     ///
     /// <para>A board that grades its surface by angle has already answered this: the band spanning 89° is its
-    /// cliff, whether the stack reaches that far itself or hands over to its <see cref="LayeredMaterial.Beyond"/>,
+    /// cliff, whether the stack reaches that far itself or hands over to its <see cref="BandedMaterial.Beyond"/>,
     /// and where that band begins is where the board stopped calling the ground a meadow. A material that
     /// grades by nothing states no angle and takes <see cref="DefaultCliffAngle"/>.</para>
     ///
@@ -280,12 +280,12 @@ public static class Materials
     }
 
     /// <summary>The outermost slope-axis stack in a material tree, or null where nothing grades by angle.</summary>
-    private static LayeredMaterial? Graded(TerrainMaterial? material) => material switch
+    private static BandedMaterial? Graded(TerrainMaterial? material) => material switch
     {
-        LayeredMaterial { Axis: BandAxis.Slope } graded => graded,
-        LayeredMaterial layered =>
-            (layered.Stack?.Bands ?? []).Select(band => Graded(band.Material)).FirstOrDefault(found => found is not null)
-            ?? Graded(layered.Beyond),
+        BandedMaterial { Axis: BandAxis.Slope } graded => graded,
+        BandedMaterial banded =>
+            (banded.Stack?.Bands ?? []).Select(band => Graded(band.Material)).FirstOrDefault(found => found is not null)
+            ?? Graded(banded.Beyond),
         TeamTintedMaterial tinted => Graded(tinted.Neutral),
         VoronoiMaterial voronoi => (voronoi.Bands ?? []).Select(band => Graded(band.Material)).FirstOrDefault(found => found is not null),
         CellMaterial cell => (cell.Palette ?? []).Select(Graded).FirstOrDefault(found => found is not null),
@@ -302,7 +302,7 @@ public static class Materials
     /// same surface, however its pattern varies the block.</summary>
     public static TerrainMaterial Decided(TerrainMaterial material, in BucketContext ctx)
     {
-        while (material is LayeredMaterial { Axis: BandAxis.Slope or BandAxis.Height } graded
+        while (material is BandedMaterial { Axis: BandAxis.Slope or BandAxis.Height } graded
                && graded.Chosen(in ctx) is { } chosen)
             material = chosen;
         return material;
@@ -320,8 +320,8 @@ public static class Materials
     public static bool TintsByTeam(TerrainMaterial? material) => material switch
     {
         TeamTintedMaterial => true,
-        LayeredMaterial layered => (layered.Stack?.Bands ?? []).Any(band => TintsByTeam(band.Material))
-                                   || TintsByTeam(layered.Beyond),
+        BandedMaterial banded => (banded.Stack?.Bands ?? []).Any(band => TintsByTeam(band.Material))
+                                   || TintsByTeam(banded.Beyond),
         VoronoiMaterial voronoi => (voronoi.Bands ?? []).Any(band => TintsByTeam(band.Material)),
         CellMaterial cell => (cell.Palette ?? []).Any(TintsByTeam),
         NoiseMaterial noise => (noise.Stops ?? []).Any(TintsByTeam),
@@ -370,7 +370,7 @@ public static class Materials
 /// stack of grass at 20 then coarse dirt at 15 is meadow up to 19° and coarse dirt from 20° to 34°, with
 /// <see cref="Beyond"/> — or the last band under <see cref="BandEnding.Hold"/> — taking every steeper
 /// cell.</para></summary>
-public sealed record LayeredMaterial(
+public sealed record BandedMaterial(
     BandStack Stack,
     BandAxis Axis = BandAxis.Depth,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TerrainMaterial? Beyond = null,
@@ -404,7 +404,7 @@ public sealed record LayeredMaterial(
     /// <see cref="Beyond"/>; null where neither says anything and the block is stone.</summary>
     public TerrainMaterial? Chosen(in BucketContext ctx)
     {
-        // A stated layered carrying no stack is a document fault, not a crash: it falls through to the same
+        // A stated banded carrying no stack is a document fault, not a crash: it falls through to the same
         // answer a voronoi with no bands gives, and the reader's unread walk is what names the field that was
         // written instead. Painting is called per column, so a throw here is a 500 on a whole request.
         if (Stack is null) return Beyond;
@@ -459,7 +459,7 @@ internal static class MaterialHash
 /// <summary>The bucket's block tinted by the team that owns the cell — the same 0–15 damage scale wool uses,
 /// so a clay / wool / stained-glass block takes the team's colour (docs/world-export/terrain-painting.md §3).
 /// A cell with no team (a neutral mid) falls back to <paramref name="Neutral"/>. Usable on <b>any</b> bucket,
-/// and composable inside a <see cref="LayeredMaterial"/> or a pattern (the tint reads from the shared
+/// and composable inside a <see cref="BandedMaterial"/> or a pattern (the tint reads from the shared
 /// <see cref="BucketContext"/>, so it is not wall-specific).</summary>
 public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : TerrainMaterial
 {

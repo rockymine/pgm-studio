@@ -294,7 +294,7 @@ public sealed class BoardCompilerTests
         await Assert.That(buildings.Select(b => b.Id))
             .IsEquivalentTo(new[] { "spawn-red-building", "spawn-blue-building",
                                     "wool-red-red-building", "wool-blue-blue-building" });
-        await Assert.That(buildings.All(b => b.BaseHeight is null && b.ReliefScope is null && b.Doors is null))
+        await Assert.That(buildings.All(b => b.Height is null && b.ReliefScope is null && b.Doors is null))
             .IsTrue();
 
         // Each stands inside the region it belongs to, and is the same rectangle the intent hands the export.
@@ -361,7 +361,7 @@ public sealed class BoardCompilerTests
         var (layout, _) = BoardCompiler.Compile(p);
         // one island (all three pieces one component), one surface-9 shape, two surface-11 shapes
         await Assert.That(SketchLayout.Stack(layout)[0].Groups.Count).IsEqualTo(1);
-        var surface11 = SketchLayout.Stack(layout)[0].Shapes.Where(s => s.BaseHeight == 11).ToList();
+        var surface11 = SketchLayout.Stack(layout)[0].Shapes.Where(s => s.Height == 11).ToList();
         await Assert.That(surface11.Count).IsEqualTo(2);
         // the two patches are A's block box x[0,10]z[10,20] and B's x[20,30]z[10,20]
         var boxes = surface11.Select(s => Bbox(s.Vertices!)).ToHashSet();
@@ -389,7 +389,7 @@ public sealed class BoardCompilerTests
         await Assert.That(SketchLayout.Stack(layout)[0].Groups.Count).IsEqualTo(1);
         // one shape per plateau: base 9 (bar + step1 unioned), 11, 13.
         await Assert.That(SketchLayout.Stack(layout)[0].Shapes.Count).IsEqualTo(3);
-        await Assert.That(SketchLayout.Stack(layout)[0].Shapes.Select(s => s.BaseHeight!.Value).OrderBy(h => h).ToList())
+        await Assert.That(SketchLayout.Stack(layout)[0].Shapes.Select(s => s.Height!.Value).OrderBy(h => h).ToList())
             .IsEquivalentTo(new[] { 9d, 11d, 13d });
     }
 

@@ -69,7 +69,7 @@ public static class MaterialRecipes
     /// <summary>One course of grass over dirt, and only one course — the one place a top-faced block reads.
     /// Dirt below is what keeps it a single course; a surface that repeats grass down every course is the
     /// most-repeated authoring mistake in this repository.</summary>
-    public static readonly TerrainMaterial Grass = new LayeredMaterial(new BandStack([
+    public static readonly TerrainMaterial Grass = new BandedMaterial(new BandStack([
         new Band(new SolidMaterial(2, 0), 1),
         new Band(new SolidMaterial(3, 0), 2)]));
 

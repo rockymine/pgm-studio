@@ -15,7 +15,7 @@ public sealed class SketchTerraformTests
     // A square ground eight thick, 40 on a side, folding about its middle.
     private const string Ground = """
         { "id": "ground", "base_y": 0, "layout": { "shapes": [
-          { "id": "board", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 40, "max_z": 40, "base_height": 8 }
+          { "id": "board", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 40, "max_z": 40, "height": 8 }
           {0}
         ], "groups": [] } }
         """;
@@ -52,7 +52,7 @@ public sealed class SketchTerraformTests
 
     private const string Spawn = """
         { "id": "spawn-1", "type": "rectangle", "operation": "add", "role": "spawn",
-          "min_x": 18, "min_z": 18, "max_x": 22, "max_z": 22, "base_height": 8 }
+          "min_x": 18, "min_z": 18, "max_x": 22, "max_z": 22, "height": 8 }
         """;
 
     [Test]
@@ -130,7 +130,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_play_room_stands_level_on_the_ground_the_stack_left()
     {
-        var layout = Layout(Hill(), roomShapes: Spawn.Replace(", \"base_height\": 8", ""));
+        var layout = Layout(Hill(), roomShapes: Spawn.Replace(", \"height\": 8", ""));
         var tops = RoomCells.Select(cell => Top(layout, cell.X, cell.Z)).ToList();
 
         await Assert.That(tops.Distinct().Count()).IsEqualTo(1).Because("a room moves as one, so its floor stays level");
@@ -141,7 +141,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_play_room_stating_hold_keeps_the_ground_it_was_drawn_on()
     {
-        var layout = Layout(Hill(), roomShapes: Spawn.Replace("\"base_height\": 8", "\"base_height\": 8, \"relief_scope\": \"hold\""));
+        var layout = Layout(Hill(), roomShapes: Spawn.Replace("\"height\": 8", "\"height\": 8, \"relief_scope\": \"hold\""));
 
         foreach (var (x, z) in RoomCells)
             await Assert.That(Top(layout, x, z)).IsEqualTo(8);
@@ -153,7 +153,7 @@ public sealed class SketchTerraformTests
     [Arguments(false)]
     public async Task A_play_room_stating_a_height_stands_at_it(bool hill)
     {
-        var authored = Spawn.Replace("\"base_height\": 8", "\"base_height\": 12, \"height_authored\": true");
+        var authored = Spawn.Replace("\"height\": 8", "\"height\": 12, \"height_authored\": true");
         var layout = Layout(hill ? Hill() : "", roomShapes: authored);
 
         foreach (var (x, z) in RoomCells)
@@ -165,7 +165,7 @@ public sealed class SketchTerraformTests
     {
         const string sculpture = """
             { "id": "tower", "kind": "made", "base_y": 30, "layout": { "shapes": [
-              { "id": "block", "type": "rectangle", "operation": "add", "min_x": 16, "min_z": 16, "max_x": 24, "max_z": 24, "base_height": 4 }
+              { "id": "block", "type": "rectangle", "operation": "add", "min_x": 16, "min_z": 16, "max_x": 24, "max_z": 24, "height": 4 }
             ], "groups": [] } }
             """;
         var layout = Layout(Hill(), otherLayers: "," + sculpture);
@@ -180,7 +180,7 @@ public sealed class SketchTerraformTests
         const string perched = """
             { "id": "perch", "kind": "made", "seat": "ground", "base_y": 0, "layout": { "shapes": [
               { "id": "block", "type": "rectangle", "operation": "add", "min_x": 19, "min_z": 19, "max_x": 22, "max_z": 22,
-                "floor": 30, "base_height": 4 }
+                "floor": 30, "height": 4 }
             ], "groups": [] } }
             """;
         var plain = SketchRasterizer.RasterizeColumns(Layout("", otherLayers: "," + perched))
@@ -197,7 +197,7 @@ public sealed class SketchTerraformTests
         var slab = """
             { "id": "ground", "base_y": 0, "layout": { "shapes": [
               { "id": "board", "type": "rectangle", "operation": "add", "min_x": 0, "min_z": 0, "max_x": 40, "max_z": 40,
-                "floor": 6, "base_height": 2 }
+                "floor": 6, "height": 2 }
             ], "groups": [] } }
             """;
         var layout = SketchLayout.Parse($$"""
@@ -232,7 +232,7 @@ public sealed class SketchTerraformTests
 
     private static string Pad(string extra) => $$"""
         { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 18, "min_z": 18, "max_x": 22, "max_z": 22,
-          "base_height": 8 {{extra}} }
+          "height": 8 {{extra}} }
         """;
 
     [Test]
@@ -265,7 +265,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_shape_standing_at_its_own_height_mode_is_held()
     {
-        var layout = Layout(Hill(), roomShapes: Pad(", \"height_mode\": \"level\", \"base_height\": 11"));
+        var layout = Layout(Hill(), roomShapes: Pad(", \"height_mode\": \"level\", \"height\": 11"));
 
         foreach (var (x, z) in new[] { (18, 18), (20, 20), (21, 21) })
             await Assert.That(Top(layout, x, z)).IsEqualTo(11);
@@ -277,7 +277,7 @@ public sealed class SketchTerraformTests
     {
         const string held = """
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14,
-              "base_height": 8, "relief_scope": "hold" }
+              "height": 8, "relief_scope": "hold" }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held));
         var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
@@ -290,7 +290,7 @@ public sealed class SketchTerraformTests
 
     private const string Wall = """
         { "id": "wall", "type": "rectangle", "operation": "add", "min_x": 12, "min_z": 20, "max_x": 30, "max_z": 21,
-          "base_height": 2, "height_mode": "drape" }
+          "height": 2, "height_mode": "drape" }
         """;
 
     [Test]
@@ -307,7 +307,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_raised_shape_moves_with_the_ground_under_it_as_one_flat_thing()
     {
-        var tops = Tops(Layout(Hill(), roomShapes: Pad(", \"height_mode\": \"raise\", \"base_height\": 3")));
+        var tops = Tops(Layout(Hill(), roomShapes: Pad(", \"height_mode\": \"raise\", \"height\": 3")));
         var plinth = new[] { (18, 18), (20, 20), (21, 21), (18, 21) }.Select(cell => tops[cell]).Distinct().ToList();
 
         await Assert.That(plinth.Count).IsEqualTo(1);
@@ -405,7 +405,7 @@ public sealed class SketchTerraformTests
     {
         const string rider = """
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14,
-              "base_height": 8, "relief_scope": "ride" }
+              "height": 8, "relief_scope": "ride" }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: rider));
         var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
@@ -441,7 +441,7 @@ public sealed class SketchTerraformTests
     public async Task A_leave_out_holds_at_the_images_of_the_shape()
     {
         const string pad = """
-            { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14, "base_height": 8 }
+            { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14, "height": 8 }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, leaves: ", \"leaves\": [\"pad\"]"),
                                mode: "rot_180", roomShapes: pad));

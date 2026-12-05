@@ -25,7 +25,7 @@ public sealed class SpawnerPadWorldTests
         Layers = [SketchLayer.Ground([new SketchShape
         {
             Id = "a", Type = "rectangle", Operation = "add",
-            MinX = -40, MinZ = -40, MaxX = 40, MaxZ = 40, BaseHeight = Floor,
+            MinX = -40, MinZ = -40, MaxX = 40, MaxZ = 40, Height = Floor,
         }], [])],
     }.ToJson();
 

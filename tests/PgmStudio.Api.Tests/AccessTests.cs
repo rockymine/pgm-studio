@@ -132,7 +132,7 @@ public sealed class AccessTests
     /// <summary>One plate, as the Sketch page posts its live layout to the routes that draw it.</summary>
     private const string Plate = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":24,"max_z":24,"base_height":6}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":24,"max_z":24,"height":6}],
          "groups":[{"id":"g","name":"Plate","mirrors":false,"shapeIds":["a"]}]}}]}
         """;
 

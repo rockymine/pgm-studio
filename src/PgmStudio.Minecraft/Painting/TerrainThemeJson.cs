@@ -113,19 +113,11 @@ public static class TerrainThemeJson
             obj.Remove("palette"); obj.Remove("rim"); obj.Remove("rimWidth");
         }
 
-        // A stored stack may carry a bare `layers` list where today's shape is a `BandStack`: the bands under
-        // a name of their own, plus what the stack does where they run out. The list is read forward into it.
-        if (obj["stack"] is null && obj["layers"] is JsonArray layers)
-        {
-            obj["stack"] = Stacked(layers, "thickness");
-            obj.Remove("layers");
-        }
-
         foreach (var (_, child) in obj.ToList()) Upgrade(child);
     }
 
-    /// <summary>A stored list of bands as the stack it is now, reading each band's thickness from whichever key
-    /// that list spelled it with. Both lists this reads owned their whole space, so both hold.</summary>
+    /// <summary>A stored list of bands as the stack it is now, reading each band's thickness from the key
+    /// that list spelled it with. Such a list owned its whole space, so the stack holds.</summary>
     internal static JsonObject Stacked(JsonArray bands, string thickness)
     {
         var carried = new JsonArray();

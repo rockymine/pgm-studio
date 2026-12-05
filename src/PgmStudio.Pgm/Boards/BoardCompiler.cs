@@ -40,7 +40,7 @@ public static class BoardCompiler
     /// alone, and every other orbit image needs no record.</summary>
     private static RoomGround AuthoredRoom(int surface, IEnumerable<RoomEdge> doors) => new()
     {
-        BaseHeight = surface,
+        Height = surface,
         Doors = [.. doors.Distinct().Select(RoomEdges.Word)],
     };
 
@@ -91,7 +91,7 @@ public static class BoardCompiler
                         Id = id,
                         Type = "polygon",
                         Operation = "add",
-                        BaseHeight = group.Key.Surface,
+                        Height = group.Key.Surface,
                         Vertices = [.. ring],
                     });
                     islandShapes.Add((group.First().Mirrors, id));

@@ -24,7 +24,7 @@ public sealed class TerrainPainterTests
     private static readonly TerrainTheme Themed = TerrainTheme.Default with
     {
         Rim = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock)),
-        Surface = new BucketSetting(new LayeredMaterial(new BandStack(
+        Surface = new BucketSetting(new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
         Wall = new SolidMaterial(Blocks.StainedClay, 8),
     };
@@ -367,9 +367,9 @@ public sealed class TerrainPainterTests
     public async Task Team_tint_nested_in_a_layer_stack_keeps_the_cell_team()
     {
         // a team-tinted layer inside a stack still reads the cell's team from the shared context.
-        var layered = new LayeredMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new TeamTintedMaterial(Blocks.Wool, new SolidMaterial(Blocks.Dirt)), 2)]));
-        await Assert.That(layered.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, TeamData: 3))).IsEqualTo((Blocks.Grass, 0));
-        await Assert.That(layered.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 1, TeamData: 3))).IsEqualTo((Blocks.Wool, 3));
+        var banded = new BandedMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new TeamTintedMaterial(Blocks.Wool, new SolidMaterial(Blocks.Dirt)), 2)]));
+        await Assert.That(banded.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, TeamData: 3))).IsEqualTo((Blocks.Grass, 0));
+        await Assert.That(banded.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 1, TeamData: 3))).IsEqualTo((Blocks.Wool, 3));
     }
 
     [Test]
@@ -520,8 +520,8 @@ public sealed class TerrainPainterTests
     // ── a band stack read inward ─────────────────────────────────────────────────
     /// <summary>A rim, two rings of the next block, a checkered ring, five of a field, and then nothing —
     /// the author's own sequence, resolved straight off the axis. The stack is the same
-    /// <see cref="LayeredMaterial"/> a depth reading uses; only <see cref="BandAxis"/> differs.</summary>
-    private static LayeredMaterial RingStack() => new(
+    /// <see cref="BandedMaterial"/> a depth reading uses; only <see cref="BandAxis"/> differs.</summary>
+    private static BandedMaterial RingStack() => new(
         new BandStack(
             [
                 new Band(new SolidMaterial(4, 0), 1),        // ring 0
@@ -567,15 +567,15 @@ public sealed class TerrainPainterTests
         // block already does.
         await Assert.That(RingStack().Resolve(
             new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: -1)).Id).IsEqualTo(3);
-        await Assert.That(new LayeredMaterial(new BandStack([new Band(new SolidMaterial(4, 0), 1)]), BandAxis.Inward)
+        await Assert.That(new BandedMaterial(new BandStack([new Band(new SolidMaterial(4, 0), 1)]), BandAxis.Inward)
             .Resolve(new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: -1)).Id).IsEqualTo(Blocks.Stone);
     }
 
     [Test]
     public async Task A_depth_stack_is_unchanged_by_the_axis_existing()
     {
-        // The default is what every layered material always meant, so an unmarked stack still reads downward.
-        var depth = new LayeredMaterial(new BandStack(
+        // The default is what every banded material always meant, so an unmarked stack still reads downward.
+        var depth = new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(2, 0), 1), new Band(new SolidMaterial(3, 0), 2)]));
         foreach (var (fromTop, expected) in new[] { (0, 2), (1, 3), (2, 3), (9, 3) })
             await Assert.That((fromTop, depth.Resolve(
@@ -588,7 +588,7 @@ public sealed class TerrainPainterTests
         // How a ring set is restricted to the top course without a knob: a depth stack whose first band is one
         // course thick and is itself the inward stack, with dirt under it. The top course rings; the courses
         // below it are dirt, which is what keeps a grass ring one block thick.
-        var surface = new LayeredMaterial(new BandStack(
+        var surface = new BandedMaterial(new BandStack(
             [new Band(RingStack(), 1), new Band(new SolidMaterial(3, 0), 2)]));
 
         await Assert.That(surface.Resolve(new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: 0)).Id).IsEqualTo(4);
@@ -611,16 +611,16 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task A_stored_theme_written_before_the_axis_existed_still_reads_as_depth()
     {
-        // Purely additive: a layered material with no axis is the depth reading it always was, so nothing
+        // Purely additive: a banded material with no axis is the depth reading it always was, so nothing
         // already stored has to be rewritten.
         const string json = """
-            {"surface":{"material":{"kind":"layered","stack":{"bands":[{"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}},"depth":1,"enabled":true}}
+            {"surface":{"material":{"kind":"banded","stack":{"bands":[{"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}},"depth":1,"enabled":true}}
             """;
         var theme = TerrainThemeJson.Deserialize(json);
-        var layered = (LayeredMaterial)theme.Surface.Material;
+        var banded = (BandedMaterial)theme.Surface.Material;
 
-        await Assert.That(layered.Axis).IsEqualTo(BandAxis.Depth);
-        await Assert.That(layered.Beyond).IsNull();
+        await Assert.That(banded.Axis).IsEqualTo(BandAxis.Depth);
+        await Assert.That(banded.Beyond).IsNull();
     }
 
     /// <summary>
@@ -742,7 +742,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var meadow = TerrainTheme.Default with
         {
-            Surface = new BucketSetting(new LayeredMaterial(new BandStack(
+            Surface = new BucketSetting(new BandedMaterial(new BandStack(
                 [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
             Wall = new SolidMaterial(Blocks.Stone),
             Fill = new SolidMaterial(Blocks.Stone),
@@ -875,7 +875,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task A_height_stack_reads_the_same_band_at_the_same_world_y()
     {
-        var banded = new LayeredMaterial(
+        var banded = new BandedMaterial(
             new BandStack([new Band(new SolidMaterial(Blocks.Wool, 14), 2),
                            new Band(new SolidMaterial(Blocks.Wool, 4), 3)], BandEnding.HandOver),
             BandAxis.Height, new SolidMaterial(Blocks.QuartzBlock), From: 20);
@@ -909,13 +909,13 @@ public sealed class TerrainPainterTests
         return (TerrainBuilder.Build(columns), x => 10 + x);
     }
 
-    private static LayeredMaterial Beds(int follow, int from) => new(
+    private static BandedMaterial Beds(int follow, int from) => new(
         new BandStack([.. Enumerable.Range(0, 12).Select(i => new Band(new SolidMaterial(Blocks.Wool, i + 1), 1))]),
         BandAxis.Height, From: from, Follow: follow, Reach: 4);
 
     /// <summary>The block each column holds <paramref name="depth"/> courses under its surface, across the
     /// middle of the ramp where the window is clear of both ends.</summary>
-    private static List<(int Id, int Data)> AtDepth(LayeredMaterial beds, int depth)
+    private static List<(int Id, int Data)> AtDepth(BandedMaterial beds, int depth)
     {
         var (terrain, top) = Ramp();
         TerrainPainter.Paint(terrain.World, terrain.SurfaceTop, TerrainTheme.OfMaterial(beds, TerrainTheme.Default));
@@ -1157,7 +1157,7 @@ public sealed class TerrainPainterTests
         // The angle mask: grass to 19 degrees, coarse dirt to 34, bare stone above. The wall bucket cannot
         // draw this — a 45-degree ramp has no exposed riser, so every cell here is surface.
         var terrain = Hillside();
-        var mask = new LayeredMaterial(
+        var mask = new BandedMaterial(
             new BandStack([new Band(new SolidMaterial(Blocks.Grass), 20),
                            new Band(new SolidMaterial(Blocks.Dirt, 1), 25),
                            new Band(new SolidMaterial(Blocks.Cobblestone), 45)]),

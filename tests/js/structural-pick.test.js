@@ -10,7 +10,7 @@ import { paintStructural } from "../../src/PgmStudio.Client/wwwroot/js/studio/re
 
 const region = {
   id: "wool-red", type: "rectangle", role: "woolRoom", color: "red",
-  min_x: 0, min_z: 0, max_x: 30, max_z: 30, base_height: 12,
+  min_x: 0, min_z: 0, max_x: 30, max_z: 30, height: 12,
 };
 const building = {
   id: "wool-red-building", type: "rectangle", role: "building", color: "red",

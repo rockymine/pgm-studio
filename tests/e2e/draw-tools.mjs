@@ -85,7 +85,7 @@ await api(`/map/${draft.slug}/sketch`, { method: "PUT", body: {
   setup: { mirror_mode: "none", center: { cx: 0, cz: 0 } },
   layers: [{ id: "ground", name: "Ground", base_y: 0, layout: {
     shapes: [{ id: "land", type: "rectangle", operation: "add", min_x: -40, max_x: 40, min_z: -30, max_z: 30,
-               floor: 0, base_height: 8 }],
+               floor: 0, height: 8 }],
     groups: [{ id: "land-g", name: "Land", mirrors: false, shapeIds: ["land"] }] } }] } });
 const linePage = await newPage(browser);
 await linePage.goto(`${BASE}/maps/${draft.slug}/sketch`, { waitUntil: "networkidle" });

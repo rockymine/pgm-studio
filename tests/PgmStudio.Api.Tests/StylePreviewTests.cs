@@ -18,7 +18,7 @@ namespace PgmStudio.Api.Tests;
 /// </summary>
 public sealed class StylePreviewTests
 {
-    private static readonly TerrainMaterial GrassOverDirt = new LayeredMaterial(new BandStack(
+    private static readonly TerrainMaterial GrassOverDirt = new BandedMaterial(new BandStack(
         [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)]));
 
     /// <summary>The distinct fill colours an SVG uses — what "the picture shows more than one thing" means here.</summary>
@@ -48,7 +48,7 @@ public sealed class StylePreviewTests
     [Test]
     public async Task A_following_stack_is_cut_open_under_level_ground()
     {
-        var belt = new LayeredMaterial(
+        var belt = new BandedMaterial(
             new BandStack([new Band(new SolidMaterial(Blocks.Wool, 14), 2), new Band(new SolidMaterial(Blocks.Wool, 11), 2)],
                           BandEnding.HandOver),
             BandAxis.Height, new SolidMaterial(Blocks.HardenedClay), From: -3, Follow: 100);
@@ -63,7 +63,7 @@ public sealed class StylePreviewTests
     public async Task The_card_view_is_the_one_that_shows_the_kind_something()
     {
         // A stack gets the section (its layers show); everything else gets the plan view.
-        await Assert.That(Card(MaterialKind.Layered, GrassOverDirt)).IsNotEqualTo(Card(MaterialKind.Solid, GrassOverDirt));
+        await Assert.That(Card(MaterialKind.Banded, GrassOverDirt)).IsNotEqualTo(Card(MaterialKind.Solid, GrassOverDirt));
 
         // A solid is one colour either way — the choice of view cannot invent detail that is not there.
         var solid = new SolidMaterial(Blocks.Stone);

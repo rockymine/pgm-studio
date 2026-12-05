@@ -31,7 +31,7 @@ public static class SketchRules
 
     /// <summary>The floor of a shape is less than 0 blocks, or its top is more than 255 blocks, or its thickness is
     /// less than 0.</summary>
-    /// <remarks>Change the <c>floor</c> and the <c>base_height</c> of the shape until the floor is at least 0, the
+    /// <remarks>Change the <c>floor</c> and the <c>height</c> of the shape until the floor is at least 0, the
     /// thickness is at least 0 and the top is at most 255 blocks.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.World)]
     public const string UnbuildableHeight = "SK5";
@@ -63,7 +63,7 @@ public static class SketchRules
 
     /// <summary>Two layers share more than 1 course in the same column.</summary>
     /// <remarks>Either set the <c>base_y</c> of the upper layer to the top of the layer below it, or change the
-    /// <c>base_height</c> of a shape on the layer below until the layers share at most 1 course.</remarks>
+    /// <c>height</c> of a shape on the layer below until the layers share at most 1 course.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string LayersOverlap = "SK10";
 
@@ -96,7 +96,7 @@ public static class SketchRules
     /// <summary>An override add overlaps a taller override add that covers more columns and states another
     /// palette.</summary>
     /// <remarks>Either set the <c>theme</c> of the smaller shape to the <c>theme</c> of the taller shape, or change
-    /// the <c>base_height</c> of the smaller shape until its top is at least the top of the taller shape.</remarks>
+    /// the <c>height</c> of the smaller shape until its top is at least the top of the taller shape.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
     public const string ThemeHiddenUnderAnother = "SK15";
 

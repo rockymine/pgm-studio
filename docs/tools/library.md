@@ -189,7 +189,7 @@ and the one to read rather than guessing a field name off a kind's.
 { "kind": "solid", "id": 1, "data": 0 }
 ```
 
-**`layered` — a band stack read along a stated `axis`.** Grass over two dirt; a wall's banded riser. Each band
+**`banded` — a band stack read along a stated `axis`.** Grass over two dirt; a wall's banded riser. Each band
 states its thickness, and the stack states what it does where they run out: where the bucket is the stack's
 whole space it `hold`s the last band and a band deeper than declared never falls through to nothing. The
 ending `handOver` claims nothing past the last band and leaves whatever is under the stack showing — which is
@@ -205,13 +205,13 @@ side, so strata rise and fall with the land (TP26), and which `dip` (`[east, sou
 another for the shoulder, another for the face of the same hill.
 
 ```json POST /api/terrain/material-preview
-{ "kind": "layered", "stack": { "ending": "hold", "bands": [
+{ "kind": "banded", "stack": { "ending": "hold", "bands": [
   { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
   { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } }
 ```
 
 ```json POST /api/terrain/material-preview
-{ "kind": "layered", "axis": "slope", "stack": { "ending": "hold", "bands": [
+{ "kind": "banded", "axis": "slope", "stack": { "ending": "hold", "bands": [
   { "material": { "kind": "solid", "id": 2 }, "thickness": 20 },
   { "material": { "kind": "solid", "id": 3, "data": 1 }, "thickness": 15 },
   { "material": { "kind": "solid", "id": 4 }, "thickness": 55 } ] } }
@@ -220,7 +220,7 @@ another for the shoulder, another for the face of the same hill.
 Strata that recur — three courses of sandstone then six of smooth sandstone, for as high as the face goes:
 
 ```json POST /api/terrain/material-preview
-{ "kind": "layered", "axis": "height", "stack": { "ending": "cycle", "bands": [
+{ "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
   { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
   { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
 ```
@@ -399,7 +399,7 @@ a sketch stores in its `themes` registry, and the form the export consumes:
   "rimEdges": "drop",
   "wallOnTerrainFaces": true,
   "rim":     { "material": { "kind": "solid", "id": 155 }, "depth": 1, "enabled": true },
-  "surface": { "material": { "kind": "layered", "stack": { "ending": "hold", "bands": [
+  "surface": { "material": { "kind": "banded", "stack": { "ending": "hold", "bands": [
                  { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
                  { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } },
                "depth": 3, "enabled": true },

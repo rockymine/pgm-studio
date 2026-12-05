@@ -21,7 +21,7 @@ public sealed class SolidWorldTests
         var doc = JsonNode.Parse($$$"""
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [
               { "id": "ground", "base_y": 0, "layout":{"shapes":[
-                {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"base_height":{{{plate}}}}],
+                {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":{{{plate}}}}],
                "groups":[]} },
               { "id": "solids", "base_y": 0, "layout":{"shapes":[ {{{solids}}} ],"groups":[]} } ]}
             """)!.AsObject();

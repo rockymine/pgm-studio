@@ -59,10 +59,10 @@ public static class PatternNames
 
     private static string KindWord(TerrainMaterial material) => material switch
     {
-        LayeredMaterial { Axis: BandAxis.Inward } => "rings",
-        LayeredMaterial { Axis: BandAxis.Height } => "strata",
-        LayeredMaterial { Axis: BandAxis.Slope } => "slope-bands",
-        LayeredMaterial => "layers",
+        BandedMaterial { Axis: BandAxis.Inward } => "rings",
+        BandedMaterial { Axis: BandAxis.Height } => "strata",
+        BandedMaterial { Axis: BandAxis.Slope } => "slope-bands",
+        BandedMaterial => "layers",
         VoronoiMaterial => "voronoi",
         CellMaterial => "cells",
         NoiseMaterial => "noise",

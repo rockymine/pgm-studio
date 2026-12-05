@@ -30,7 +30,7 @@ public sealed class UnreadFieldTests
          "dressing":{"props":[{"kind":"tree","at":[3,4]}]},
          "layers":[{"id":"L1","name":"base","base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}],
+                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
         """;
 

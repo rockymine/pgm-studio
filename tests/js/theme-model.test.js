@@ -26,7 +26,7 @@ test("every bucket of a fresh theme is stone", () => {
 test("no bucket carries a finish — no stack, no tint, no data value", () => {
   const theme = defaultThemeJson();
   const json = JSON.stringify(theme);
-  for (const opinion of ["layered", "teamTint", "voronoi", "noise", "field"]) {
+  for (const opinion of ["banded", "teamTint", "voronoi", "noise", "field"]) {
     assert.ok(!json.includes(opinion), `an unthemed default states no ${opinion}`);
   }
   // A data value is how a shade is chosen out of a block family, which is a finish by another name.

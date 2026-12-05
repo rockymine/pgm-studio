@@ -44,7 +44,7 @@ public static class TerrainThemeComposer
     public static string KindOf(TerrainMaterial material) => material switch
     {
         SolidMaterial => MaterialKind.Solid,
-        LayeredMaterial => MaterialKind.Layered,
+        BandedMaterial => MaterialKind.Banded,
         TeamTintedMaterial => MaterialKind.TeamTint,
         VoronoiMaterial => MaterialKind.Voronoi,
         CellMaterial => MaterialKind.Cell,

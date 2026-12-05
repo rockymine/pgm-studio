@@ -79,15 +79,15 @@ test("rectToPolygon keeps id/operation/override and the 4 corners CW", () => {
 test("rectToPolygon carries the height fields (S15 — no reset to the default)", () => {
   const poly = rectToPolygon({
     id: "r1", type: "rectangle", operation: "add", override: false,
-    min_x: 0, min_z: 0, max_x: 4, max_z: 4, base_height: 12, floor: 3,
+    min_x: 0, min_z: 0, max_x: 4, max_z: 4, height: 12, floor: 3,
   });
-  assert.equal(poly.base_height, 12);
+  assert.equal(poly.height, 12);
   assert.equal(poly.floor, 3);
 });
 
 test("rectToPolygon omits height fields that were never set", () => {
   const poly = rectToPolygon({ id: "r1", type: "rectangle", operation: "add", min_x: 0, min_z: 0, max_x: 4, max_z: 4 });
-  assert.equal("base_height" in poly, false);
+  assert.equal("height" in poly, false);
   assert.equal("floor" in poly, false);
   assert.equal("anchor_heights" in poly, false);
 });
@@ -127,9 +127,9 @@ test("rotateShape orbits a circle's centre and keeps its radius", () => {
 });
 
 test("rotateShape promotes a rectangle to a polygon, carrying its height fields", () => {
-  const out = rotateShape({ type: "rectangle", id: "r", operation: "add", min_x: 0, min_z: 0, max_x: 4, max_z: 2, base_height: 12, floor: 3 }, Math.PI / 2, [0, 0]);
+  const out = rotateShape({ type: "rectangle", id: "r", operation: "add", min_x: 0, min_z: 0, max_x: 4, max_z: 2, height: 12, floor: 3 }, Math.PI / 2, [0, 0]);
   assert.equal(out.type, "polygon");
-  assert.equal(out.base_height, 12);
+  assert.equal(out.height, 12);
   assert.equal(out.floor, 3);
   assert.equal(out.vertices.length, 4);
 });
@@ -182,9 +182,9 @@ test("splitShape cuts a polygon in two along a slice line (both halves share the
 });
 
 test("splitShape carries operation / override / height to both halves (controls dropped)", () => {
-  const src = { ...SQUARE(), operation: "subtract", override: true, base_height: 12, floor: 3, controls: { "0": { out: [3, 0] } } };
+  const src = { ...SQUARE(), operation: "subtract", override: true, height: 12, floor: 3, controls: { "0": { out: [3, 0] } } };
   const halves = splitShape(src, [-1, 5], [11, 5]);
-  assert.ok(halves.every(h => h.operation === "subtract" && h.override === true && h.base_height === 12 && h.floor === 3));
+  assert.ok(halves.every(h => h.operation === "subtract" && h.override === true && h.height === 12 && h.floor === 3));
   assert.ok(halves.every(h => h.controls === undefined));
 });
 
@@ -267,8 +267,8 @@ test("snapShape rounds a circle centre and floors the radius at 1", () => {
 });
 
 test("snapShape carries height fields untouched", () => {
-  const s = snapShape({ type: "polygon", vertices: [[0, 0], [4, 0], [4, 4]], base_height: 3, anchor_heights: [1, 2, 3], floor: 5 });
-  assert.equal(s.base_height, 3);
+  const s = snapShape({ type: "polygon", vertices: [[0, 0], [4, 0], [4, 4]], height: 3, anchor_heights: [1, 2, 3], floor: 5 });
+  assert.equal(s.height, 3);
   assert.deepEqual(s.anchor_heights, [1, 2, 3]);
   assert.equal(s.floor, 5);
 });

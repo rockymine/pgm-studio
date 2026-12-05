@@ -77,7 +77,7 @@ public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<Voro
         return far - near;
     }
 
-    // Bands by value — the generated equality would compare the list by reference (see LayeredMaterial).
+    // Bands by value — the generated equality would compare the list by reference (see BandedMaterial).
     public bool Equals(VoronoiMaterial? other)
         => other is not null && Seed == other.Seed && CellSize == other.CellSize && Rise == other.Rise
         && Bands.SequenceEqual(other.Bands);
@@ -318,7 +318,7 @@ public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Sl
 /// <para>That one number decides the shape's whole character. A rectangle's corners turn 90° and are always
 /// inked; a shallow bend in a polygon is not; a circle of any reasonable radius never reaches a usable
 /// threshold, so it has <b>no corners at all</b> and the frame falls back to its top and bottom courses — a
-/// layered material, which is the right answer for a shape with nothing to pick out. A very tight arc does ink,
+/// banded material, which is the right answer for a shape with nothing to pick out. A very tight arc does ink,
 /// which is also right, since a fillet a few blocks across is a corner.</para>
 ///
 /// <para>The same number sets how far the ink wraps round each corner, because the measured turn ramps to a

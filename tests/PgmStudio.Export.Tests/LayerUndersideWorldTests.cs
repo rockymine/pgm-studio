@@ -15,7 +15,7 @@ public sealed class LayerUndersideWorldTests
     {
         var island = SketchLayer.Ground([new SketchShape
         {
-            Id = "body", Type = "rectangle", Operation = "add", MinX = 0, MinZ = 0, MaxX = 21, MaxZ = 21, BaseHeight = 1,
+            Id = "body", Type = "rectangle", Operation = "add", MinX = 0, MinZ = 0, MaxX = 21, MaxZ = 21, Height = 1,
         }]);
         island.Id = "island";
         island.BaseY = 40;

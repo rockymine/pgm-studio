@@ -17,8 +17,8 @@ public sealed class HandoverTests
          "layers":[
            {"id":"ground","name":"Ground","base_y":0,"layout":{
              "shapes":[
-               {"id":"moor-12","type":"polygon","operation":"add","base_height":12,"vertices":[[0,0],[40,0],[40,40],[0,40]]},
-               {"id":"crag-20","type":"polygon","operation":"add","base_height":20,"vertices":[[40,0],[60,0],[60,20],[40,20]]},
+               {"id":"moor-12","type":"polygon","operation":"add","height":12,"vertices":[[0,0],[40,0],[40,40],[0,40]]},
+               {"id":"crag-20","type":"polygon","operation":"add","height":20,"vertices":[[40,0],[60,0],[60,20],[40,20]]},
                {"id":"tor","type":"circle","operation":"add","center_x":20,"center_z":20,"radius":4}],
              "groups":[{"id":"moor","name":"Moor","shapeIds":["moor-12","crag-20","tor"]}]}},
            {"id":"deck","name":"Deck","base_y":30,"layout":{

@@ -17,8 +17,8 @@ public sealed class StrokeReadTests
         """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"base_height":8},
-            {"id":"b","type":"rectangle","operation":"add","min_x":0,"min_z":-30,"max_x":30,"max_z":30,"base_height":10}],
+            {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"height":8},
+            {"id":"b","type":"rectangle","operation":"add","min_x":0,"min_z":-30,"max_x":30,"max_z":30,"height":10}],
           "groups":[]}}],
          "dressing":{"props":[
             {"kind":"stroke","id":"lane","points":[[-20,0],[20,0]],"radius":2,"seed":5,"claimsGround":true,
@@ -84,7 +84,7 @@ public sealed class StrokeReadTests
             """
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-                {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"base_height":8}],
+                {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":0,"max_z":30,"height":8}],
               "groups":[]}}],
              "dressing":{"props":[
                 {"kind":"stroke","id":"lane","points":[[60,60],[80,60]],"radius":2,"seed":5,"claimsGround":true,

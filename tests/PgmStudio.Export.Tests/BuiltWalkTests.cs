@@ -18,7 +18,7 @@ public sealed class BuiltWalkTests
     private const string LavaAcross =
         """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"base_height":8}],
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
          "groups":[]} }],
          "dressing":{"styles":{},"props":[
           {"kind":"fluid","id":"moat","fluid":"lava","points":[[0,-30],[0,30]],"radius":3,"depth":2}]}}
@@ -29,9 +29,9 @@ public sealed class BuiltWalkTests
     private const string Waters =
         """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"base_height":8},
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8},
           {"id":"dig","type":"rectangle","operation":"subtract","min_x":26,"min_z":-6,"max_x":40,"max_z":6},
-          {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"base_height":4}],
+          {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"height":4}],
          "groups":[{"id":"g","name":"Plate","mirrors":false,"shapeIds":["a","dig","floor"]}]} }],
          "dressing":{"styles":{},"props":[
           {"kind":"fluid","id":"mere","shape":"pool","points":[[-10,-10],[10,-10],[10,10],[-10,10]],"radius":3,"depth":2,"shore":0},

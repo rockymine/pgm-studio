@@ -11,7 +11,7 @@ public sealed class PlaceShapeTests
     private const string Layout = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
-           {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":40,"base_height":10}],
+           {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":60,"max_z":40,"height":10}],
            "groups":[]}}]}
         """;
 

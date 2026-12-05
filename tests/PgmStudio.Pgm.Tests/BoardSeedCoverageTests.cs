@@ -31,7 +31,7 @@ public sealed class BoardSeedCoverageTests
 
             foreach (var piece in derived.Pieces)
             {
-                var atSurface = shapes.Where(s => s.BaseHeight == piece.Surface).ToList();
+                var atSurface = shapes.Where(s => s.Height == piece.Surface).ToList();
                 // Sample the block-cell centres of the piece footprint (X.5, Z.5 — off the integer edge lines
                 // where the rectilinear shape boundaries lie) and require one same-surface shape to contain each.
                 for (double x = piece.Rect.MinX + 0.5; x < piece.Rect.MaxX; x += 1)

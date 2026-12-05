@@ -26,7 +26,7 @@ public sealed class SketchMaterialGateTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}],
+                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
          "roomStyles":{"wool":{"roof":{"form":"gable","pitch":1,"slab":-1,
                                        "body":{"kind":"solid","id":5,"data":1},
@@ -39,7 +39,7 @@ public sealed class SketchMaterialGateTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}],
+                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],
                                "style":{"roof":{"form":"gable","pitch":1,"slab":-1,
@@ -51,7 +51,7 @@ public sealed class SketchMaterialGateTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
-                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}],
+                      "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}]}
         """;
 
@@ -118,14 +118,14 @@ public sealed class SketchMaterialGateTests
     [Arguments("""
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
-           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}]}}],
+           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
                      "styles":{"bothy":{"kind":"house","shell":{"beams":null}}}}}
         """, "DR-DOC", "shell.beams")]
     [Arguments("""
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
-           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}]}}],
+           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "roomStyles":{"wool":{"beams":null}}}
         """, "RQ1", "roomStyles.wool.beams")]
     public async Task Beams_stated_as_null_are_refused_where_the_style_is_bound(
@@ -153,14 +153,14 @@ public sealed class SketchMaterialGateTests
     [Arguments("""
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
-           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}]}}],
+           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
                      "styles":{"bothy":{"kind":"house","shell":{"wall":{"kind":"solid","id":4}}}}}}
         """, "DR-DOC", "shell.wall")]
     [Arguments("""
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
-           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"base_height":12}]}}],
+           "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "roomStyles":{"wool":{"floor":{"kind":"solid","id":5},"ceiling":{"kind":"solid","id":5},
                                "wall":{"kind":"solid","id":4}}}}
         """, "RQ1", "roomStyles.wool.wall")]
@@ -185,7 +185,7 @@ public sealed class SketchMaterialGateTests
     private const string StiltsOnAFloor = """
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
          "layers":[{"base_y":0,"layout":{
-           "shapes":[{"id":"s1","type":"polygon","operation":"add","floor":8,"base_height":12,
+           "shapes":[{"id":"s1","type":"polygon","operation":"add","floor":8,"height":12,
                       "vertices":[[-20,-20],[20,-20],[20,20],[-20,20]]}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
          "roomStyles":{"wool":{
@@ -241,7 +241,7 @@ public sealed class SketchMaterialGateTests
         {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},{{{paint}}}{{{modifiers}}}
          "layers":[{"id":"ground","base_y":0,"layout":{
            "shapes":[{"id":"rim","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,
-                      "floor":8,"base_height":12{{{shapeMaterial}}}}],
+                      "floor":8,"height":12{{{shapeMaterial}}}}],
            "groups":[{"id":"i","name":"I","shapeIds":["rim"]}]}}]}
         """;
 

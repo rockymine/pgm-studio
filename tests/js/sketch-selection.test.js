@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mountSketchBridge } from "./_sketch-bridge-stub.js";
 
 const rectangle = (id, minX, minZ, maxX, maxZ) =>
-  ({ id, type: "rectangle", min_x: minX, min_z: minZ, max_x: maxX, max_z: maxZ, operation: "add", base_height: 9, floor: 0 });
+  ({ id, type: "rectangle", min_x: minX, min_z: minZ, max_x: maxX, max_z: maxZ, operation: "add", height: 9, floor: 0 });
 
 // Two overlapping rectangles fuse into one group; the third stands alone.
 const SHAPES = [rectangle("a", 0, 0, 10, 10), rectangle("b", 5, 5, 15, 15), rectangle("c", 40, 40, 50, 50)];

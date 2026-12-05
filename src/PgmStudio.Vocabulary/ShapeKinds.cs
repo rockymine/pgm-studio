@@ -28,7 +28,7 @@ public static class ShapeKinds
     /// centreline is the footprint, and <c>stroke_edge</c> says how its two long edges vary along it.</summary>
     public const string Polyline = "polyline";
 
-    /// <summary>A cuboid over a rectangle's bounds: <c>base_height</c> tall, turned by <c>turn</c>, tilted by
+    /// <summary>A cuboid over a rectangle's bounds: <c>height</c> tall, turned by <c>turn</c>, tilted by
     /// <c>tilt</c>, bedded <c>sunk</c> blocks under its <c>floor</c>.</summary>
     public const string Box = "box";
 
@@ -36,7 +36,7 @@ public static class ShapeKinds
     /// the fields of a <see cref="Box"/>.</summary>
     public const string Wedge = "wedge";
 
-    /// <summary>An upright cylinder over a circle's centre and radius, <c>base_height</c> tall.</summary>
+    /// <summary>An upright cylinder over a circle's centre and radius, <c>height</c> tall.</summary>
     public const string Cylinder = "cylinder";
 
     /// <summary>A sphere over a circle's centre and radius, standing on its <c>floor</c>.</summary>

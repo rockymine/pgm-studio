@@ -30,7 +30,7 @@
  },
  "wallEnabled": false,
  "fill": {
-  "kind": "layered",
+  "kind": "banded",
   "stack": {
    "bands": [
     {

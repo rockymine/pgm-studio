@@ -18,9 +18,9 @@ public sealed class SketchSelfImageIslandTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [
           { "id": "land", "type": "rectangle", "operation": "add",
-            "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 14, "base_height": 8 },
+            "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 14, "height": 8 },
           { "id": "descent", "type": "polygon", "operation": "add", "override": true,
-            "height_mode": "level", "skirt": 0, "floor": 8, "base_height": 14,
+            "height_mode": "level", "skirt": 0, "floor": 8, "height": 14,
             "vertices": [[-22, 2], [-18, 2], [-18, 16], [-22, 16]],
             "anchor_heights": [1, 1, 14, 14] }
         ],
@@ -68,8 +68,8 @@ public sealed class SketchSelfImageIslandTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "land", "type": "rectangle", "operation": "add",
-                "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "base_height": 9 },
-              { "id": "delve", "type": "rectangle", "operation": "add", "floor": 0, "base_height": 5,
+                "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "height": 9 },
+              { "id": "delve", "type": "rectangle", "operation": "add", "floor": 0, "height": 5,
                 "height_mode": "sink", "skirt": 0,
                 "min_x": -30, "min_z": 10, "max_x": -20, "max_z": 30 }
             ],
@@ -93,7 +93,7 @@ public sealed class SketchSelfImageIslandTests
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [
               { "id": "land", "type": "rectangle", "operation": "add",
-                "min_x": -40, "min_z": 10, "max_x": 40, "max_z": 40, "floor": 0, "base_height": 9 }
+                "min_x": -40, "min_z": 10, "max_x": 40, "max_z": 40, "floor": 0, "height": 9 }
             ],
             "groups": [ { "id": "team", "mirrors": true, "shapeIds": ["land"] } ]
           } }]
