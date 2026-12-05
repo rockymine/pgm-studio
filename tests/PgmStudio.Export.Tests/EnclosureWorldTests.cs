@@ -103,6 +103,45 @@ public sealed class EnclosureWorldTests
         await Assert.That(built.Enclosures.SelectMany(enclosure => enclosure.Roofed).All(structures.ContainsKey)).IsTrue();
     }
 
+    // The lane themed with a lining: stone, one course of team clay at y 4, and walls on every face.
+    private static readonly string Lined = Board
+        .Replace("\"setup\"", """
+        "themes": { "lining": {
+          "wallOnTerrainFaces": true,
+          "fill": { "kind": "solid", "id": 1, "data": 0 },
+          "wall": { "kind": "banded", "axis": "height", "from": 4, "beyond": { "kind": "solid", "id": 1, "data": 0 },
+                    "stack": { "ending": "handOver", "bands": [
+                      { "material": { "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 9 } },
+                        "thickness": 1 }] } } } },
+        "setup"
+        """)
+        .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
+
+    [Test]
+    public async Task The_enclosing_shapes_theme_lines_the_hall_through_its_wall_and_fills_the_rest()
+    {
+        var built = WorldBuilder.Build(Lined, new MapIntent());
+        var world = built.World;
+
+        foreach (var enclosure in built.Enclosures!)
+        {
+            var lining = enclosure.Fill.Where(cell => enclosure.Void.Any(beside => Math.Abs(beside.X - cell.X) + Math.Abs(beside.Z - cell.Z) == 1)).ToList();
+            var surround = enclosure.Fill.Concat(enclosure.Bedrock).ToHashSet();
+            var behind = enclosure.Fill.Where(cell => Enumerable.Range(-1, 3).All(dx => Enumerable.Range(-1, 3)
+                .All(dz => surround.Contains((cell.X + dx, cell.Z + dz))))).ToList();
+            await Assert.That(lining.Count).IsGreaterThan(0);
+            await Assert.That(behind.Count).IsGreaterThan(0);
+            foreach (var cell in lining)
+            {
+                await Assert.That(world.GetBlock(cell.X, 4, cell.Z)).IsEqualTo((Blocks.StainedClay, 9));
+                await Assert.That(world.GetBlock(cell.X, 3, cell.Z)).IsEqualTo((Blocks.Stone, 0));
+                await Assert.That(world.GetBlock(cell.X, enclosure.RoofY - 1, cell.Z)).IsEqualTo((Blocks.Stone, 0));
+            }
+            foreach (var cell in behind)
+                await Assert.That(world.GetBlock(cell.X, 4, cell.Z)).IsEqualTo((Blocks.Stone, 0));
+        }
+    }
+
     [Test]
     public async Task A_built_enclosure_raises_none_of_the_three()
     {

@@ -631,6 +631,43 @@ drawn as terrain raise none of it — `opus5-mootgate`, `opus5-alderfen`, `fable
 being the narrower statement, and a theme nothing reads is the silence the sketch gate exists to end.
 
 
+### 3.2b The lining of an underground section
+
+**An enclosure is painted by the first of its shapes that states its paint.** The floor, the fill, the bedrock
+ring and the passages of an `enclose` stand on a made layer of their own, `enclosure <id>`
+(`docs/tools/sketch.md`, *An underground section*), and `TerrainThemeScope` scopes every cell of that layer, on
+every image of the enclosure, to the `theme` or `material` of the first of its shapes stating one. With none
+stated the map default paints it. The ground over the roof — the cover, the hill and the lips that hang from it
+— is the drawn layer's and takes that layer's paint.
+
+**The hall's lining is that theme's `wall` bucket, and the profile gives it without a rule of its own.** The
+void beside the floor holds no column of the made layer, so to the made layer it is off the footprint: the
+innermost ring of the fill is a void edge, its wall runs from the bedrock course to its top, and its top is the
+roof's underside, since the slab over it covers it (TP25) and its top course is no rim and no
+surface. The floor's own face toward the void is a wall the same way. Where the fill stands against the floor,
+a passage or void held back, the drop is to ground and is walled only where the theme states
+`wallOnTerrainFaces`. The ring behind the lining is fill, and the bedrock is never painted (TP6). Built, a lane
+9 wide under a slab at y 21 reads its lining at (-8, 35) as wall from y 1 to y 20, and the fill at (-9, 35)
+as fill over the same courses.
+
+**A team band is a height stack in that wall.** A `banded` material on the `height` axis whose one band is a
+`teamTint` puts the owning team's colour at one course of every face of the hall, and `beyond` is the stone
+round it. Ownership is the island's (*Team tint*, above), so on a board whose halves are separate land each
+half's hall takes its own team's colour. The lining a theme states, stone with one course of clay at y 18:
+
+```json
+{"wallEnabled": true, "wallOnTerrainFaces": true,
+ "fill": {"kind": "solid", "id": 1, "data": 0},
+ "wall": {"kind": "banded", "axis": "height", "from": 18, "beyond": {"kind": "solid", "id": 1, "data": 0},
+          "stack": {"ending": "handOver", "bands": [
+            {"material": {"kind": "teamTint", "blockId": 159, "neutral": {"kind": "solid", "id": 159, "data": 0}},
+             "thickness": 1}]}}}
+```
+
+**A paint rule reaches the floor and never the lining.** A rule is met by a column's top course (§3.1b), and
+every column of the surround is covered by the slab, so the floor's top is the one course under the roof a rule
+lays over.
+
 ## 4. The cases — and the tests they drive
 
 Each scenario the prototype separated is a test fixture; several are now written as `TerrainPainterTests`

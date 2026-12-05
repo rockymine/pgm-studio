@@ -831,6 +831,13 @@ lays the cheek walls, where a flight has them. The stages are named `enclose <id
 is drawn on. The floor, the fill and the bedrock ring are runs of a made layer of the enclosure's own,
 `enclosure <id>`, under it; a void column has none. A play piece that stands in the hall names that layer.
 
+**The first of an enclosure's shapes that states its paint paints the made layer.** Its `theme` or `material`
+reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring and the passages — on every image,
+and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
+the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
+`height` axis (`docs/world-export/terrain-painting.md` §3.2b). The ground over the roof, the lips with it, is the
+drawn layer's and is painted as that layer is.
+
 **An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
 each image of a mirroring group or of a layer without groups is every cell of them carried through
 `Symmetry.ApplyCell`.
@@ -3631,9 +3638,8 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 has no control for `clearance`, `cover`, `entries`, `added_void`, `no_void`, `openings` or `cores`; its build
 and carve switch would turn the shape into a `subtract`.
 
-**An enclosure has one roof and a plain lining.** Several roof heights in one section and a room with a roof of
-its own are not stated. The paint finishes the surround's fill as it finishes any stone; a lining of its own is
-`WE225`.
+**An enclosure has one roof.** Several roof heights in one section and a room with a roof of its own are not
+stated, and the lining is one theme's wall: a material laid over the courses one ground stage wrote is `WE225`.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they

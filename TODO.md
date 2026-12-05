@@ -72,14 +72,10 @@ its height, its cover and its entries; the build derives the air, the surround a
   with its two wool rooms held (A centred (-57, 116.5), 11 by 10, floor 50; B centred (55.5, 90.5), 10 by 12,
   floor 38), build it, and list every column of the two footprints that differs from pgmvox's step 7.
   `docs/tools/sketch.md`.
-- [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
-  is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `banded`
-  material on the `height` axis with one `teamTint` band. No face type, no face-scoped paint rule and no new
-  band axis is added; a `PaintRule` reads a column's top and is null for a covered column. First, one build
-  settles whether `TerrainProfile.Classify` gives the surround's innermost ring under a roof the wall bucket.
-  One material per ground stage, switched on and off, is a paint setting read from the build record.
-  `docs/world-export/terrain-painting.md`.
-  The team band is stained clay on the three hybrid maps; which block a map uses is its theme's own.
+- [~] **WE225 — One material per ground stage, switched on and off.** A paint setting read from the build record:
+  a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
+  over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
+  that made it, as pgmvox's hand-over showed them. `docs/world-export/terrain-painting.md`.
 - [ ] **WE226 — `map-hybrid-r5` is a stored sketch map.** The first hybrid map is stated as a layout, places
   and intent, stored through the API and built by the export, as the demonstration of the underground section;
   `-r6` and `-r7` are not restated. The world is compared once with the one on `claude/hybrid-map` and the

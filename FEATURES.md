@@ -6381,6 +6381,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   studio's column for column on the drawn half, outside the wool room's end wall at z 81..83; the roof, the
   attackers' lip (x -27..-6, z 31..33) and both cheeks' cells (x -30..-28, x -5..-3, z 20..30) match.
   `docs/tools/sketch.md`. (`WE228`)
+- **An enclosure's lining is its own theme's wall, with one team band (`WE225`)** — the first of an enclosure's
+  shapes stating a `theme` or `material` paints its made layer `enclosure <id>` on every image
+  (`TerrainThemeScope.PaintEnclosures`). The profile already gives the innermost ring of the fill the wall bucket
+  from y 1 to the roof's underside, the void beside it being off the made layer, so the lining is that theme's
+  `wall`: a `banded` material on the `height` axis with one `teamTint` band, and fill against the floor or a
+  passage is lined where the theme states `wallOnTerrainFaces`. `docs/world-export/terrain-painting.md` §3.2b.
+  (`WE225`)
 - **A road's sides are lofted (`WE200`)** — a polyline states `sides`, a `left` and a `right` each with a
   `setback` and a `rise` as ranges, and the build derives two-point frames from the line's edge
   (`SideLoft.Frames`): stations 3 to 5 apart, far points 3 and edge points 2.5 apart at least, none crossing, a

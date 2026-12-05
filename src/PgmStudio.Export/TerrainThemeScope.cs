@@ -81,13 +81,14 @@ public static class TerrainThemeScope
         // own answer to what its landmass looks like where it stops (TP23). Composed here rather than stored
         // composed, because the same paint scoped onto a board with a different default takes that board's.
         var cellToShape = SketchRasterizer.ShapeThemeOwners(layoutJson);
+        // A shape stating what it is made of is that material whole, so no rule lays over it.
+        var madeOf = MadeOfMaterial(layout);
+        PaintEnclosures(layoutJson, layout, shapeTheme, shapeName, madeOf, cellToShape);
 
         // One turn per image, about the origin: a block's direction is an offset and has no position to fan.
         var symmetry = new DressingSymmetry(SketchLayout.MirrorModeOf(layout));
         var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.Turn).ToArray();
 
-        // A shape stating what it is made of is that material whole, so no rule lays over it.
-        var madeOf = MadeOfMaterial(layout);
         return (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
             && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme, mapDefault), turns[owner.Image],
@@ -97,6 +98,30 @@ public static class TerrainThemeScope
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
                                                                             .Select(shape => (layer.Id!, shape.Id)))];
+    }
+
+    /// <summary>Scopes the made layer of every enclosure to the first of its shapes that states its paint: each
+    /// cell of its floor, its fill, its bedrock ring and its passages, on <see cref="Enclosure.MadeLayer"/>, with
+    /// the image of the enclosure that laid it. That paint is what lines the hall, through its wall bucket.</summary>
+    private static void PaintEnclosures(
+        string layoutJson, SketchLayout? layout,
+        Dictionary<(string Layer, string Shape), TerrainTheme> shapeTheme,
+        Dictionary<(string Layer, string Shape), string> shapeName, HashSet<(string Layer, string Shape)> madeOf,
+        Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> cellToShape)
+    {
+        if (!SketchLayout.Stack(layout).Any(layer => layer.Shapes.Any(Enclosure.Is))) return;
+        foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.MadeLayer))
+        {
+            var drawn = copies.First();
+            if (drawn.Shapes.FirstOrDefault(id => shapeTheme.ContainsKey((drawn.Layer, id))) is not { } owner) continue;
+            shapeTheme[(drawn.MadeLayer, owner)] = shapeTheme[(drawn.Layer, owner)];
+            shapeName[(drawn.MadeLayer, owner)] = shapeName[(drawn.Layer, owner)];
+            if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((drawn.MadeLayer, owner));
+            foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
+                foreach (var (x, z) in copy.Floor.Keys.Concat(copy.Fill).Concat(copy.Bedrock)
+                             .Concat(copy.Entries.SelectMany(entry => entry.Passage.Keys)))
+                    cellToShape.TryAdd((drawn.MadeLayer, x, z), (owner, image));
+        }
     }
 
     /// <summary>What the build record calls the map default: the theme id the layout names, or
