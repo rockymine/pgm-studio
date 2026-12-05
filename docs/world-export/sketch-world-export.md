@@ -145,23 +145,25 @@ core and the theme that lines the hall (`docs/world-export/terrain-painting.md` 
 `pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build
 raises no `GS` finding.
 
-**Its ground is measured against pgmvox's, top course by top course.** Against pgmvox's bare ground, the last
-stage of its stepwise build, 3,984 of the drawn half's 6,195 columns are equal, 1,823 one course apart, 317 two
-apart and 71 further. The flights, their cheek walls and their flat places stand where pgmvox's do; the one patch
-of the 71 is x -2..1, z 22..29, 16 columns where the road's west side rises up to 2 along its whole length and
-pgmvox's band rises 0 there (`TS245`), 9 courses at (-2, 24). Against the hand-over world, which stands
+**Its ground is measured against pgmvox's, top course by top course.** Its crests are lines 1 block wide, as
+pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,107 of the drawn half's
+6,195 columns are equal, 1,746 one course apart, 277 two apart and 65 further. The flights, their cheek walls and
+their flat places stand where pgmvox's do. The largest patch of the 65 is x -2..1, z 22..28, 14 columns where the
+road's west side rises up to 2 along its whole length and pgmvox's band rises 0 there (`TS245`), 6 courses at
+(-2, 23); the land on the attackers' pit rim south of the crest along z 35 falls up to 4 lower than pgmvox's over
+x -37..-3, z 30..32. Against the hand-over world, which stands
 pgmvox's houses, boulders and stone masses on that ground, every patch of 40 columns or more is one of those,
 read with trees, plants and water left out:
 
 | Column | Studio top course | Hand-over top course | Where |
 |---|---|---|---|
-| (1, 81) | 22 | 36 | a stone mass with boulders over the ramp, 203 columns |
+| (1, 81) | 22 | 36 | a stone mass with boulders over the ramp, 205 columns |
 | (27, 27) | 12 | 19 | boulders by the pond, 101 columns |
-| (-10, 52) | 32 | 38 | boulders on the hill over the section, 76 columns |
+| (-14, 50) | 33 | 38 | boulders on the hill over the section, 75 columns |
 | (27, 64) | 22 | 36 | a house east of the main road, 72 columns |
 | (18, 89) | 24 | 34 | the spawn house, 64 columns |
 | (29, 73) | 23 | 37 | the second house east of the main road, 55 columns |
-| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 40 columns |
+| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 41 columns |
 
 ---
 
