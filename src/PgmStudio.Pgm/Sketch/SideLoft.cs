@@ -29,10 +29,13 @@ public static class SideLoft
 
     /// <summary>How far past its setback a frame runs on to reach laid ground, and to reach the land's
     /// edge.</summary>
-    public const double RimReach = 8, EdgeReach = 4;
+    public const double RimReach = 5, EdgeReach = 4;
 
     /// <summary>How far past the land's edge a frame that reaches it is aimed.</summary>
     public const double Overshoot = 4;
+
+    /// <summary>How far a frame may aim across laid ground that hugs the line to reach the end of the land.</summary>
+    public const double AimEdge = 15;
 
     /// <summary>How far from laid ground the lofted columns are graded to its rim.</summary>
     public const int SeatReach = 3;
@@ -137,11 +140,19 @@ public static class SideLoft
 
             double reach, height;
             var onRim = false;
-            if (rim is { } found)
+            if (rim is { } hugging && hugging.Distance < Shortest)
             {
-                if (found.Distance < Shortest) continue;
-                (reach, height, onRim) = (found.Distance, top(found.X, found.Z)!.Value, true);
+                // Laid ground hugging the line: the frame aims across it to the end of the land, or is not laid.
+                // A frame square on an end of the line is not laid.
+                if (station <= 0 || station >= length) continue;
+                var across = hugging.Distance;
+                while (across <= AimEdge + WalkStep && top(Cell(Out(across).X), Cell(Out(across).Z)) is not null) across += WalkStep;
+                var landAt = across - WalkStep;
+                if (landAt <= Shortest || landAt > AimEdge) continue;
+                (reach, height) = (landAt + Overshoot, course + rise);
             }
+            else if (rim is { } found)
+                (reach, height, onRim) = (found.Distance, top(found.X, found.Z)!.Value, true);
             else if (landEnds is { } ends && ends <= setback + EdgeReach)
                 (reach, height) = (Math.Max(setback, ends + Overshoot), course + rise);
             else (reach, height) = (setback, course + rise);

@@ -83,6 +83,30 @@ public sealed class SketchSidesTests
         await Assert.That(beside.All(cell => Math.Abs(tops[cell] - Pad) <= 1)).IsTrue();
     }
 
+    // A straight line along x whose left side, towards -z, has a flat hugging it out to z -10 and land out to
+    // z -landTo, every column of it at course 8; the band stands at course 10.
+    private static List<SideLoft.Frame> Hugged(int landTo)
+    {
+        var centerline = Enumerable.Range(0, 81).Select(step => new[] { step * 0.5, 0.0 }).ToList();
+        int? Top(int x, int z) => x is >= -5 and <= 45 && z >= -landTo && z <= 1 ? (z >= -2 ? 10 : 8) : null;
+        return SideLoft.Frames(centerline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
+            new Rng(5), Top, laid: (_, z) => z is >= -10 and <= -3, own: (_, z) => z is >= -2 and <= 1);
+    }
+
+    [Test]
+    public async Task A_frame_aims_across_laid_ground_hugging_the_line_to_the_end_of_the_land()
+    {
+        var reached = Hugged(landTo: 14);
+        var beyond = Hugged(landTo: 20);
+
+        Console.WriteLine(string.Join(" ", reached.Select(frame => $"({frame.Far.X},{frame.Far.Z},{frame.Far.Y})")));
+        await Assert.That(reached).IsNotEmpty();
+        // Each lands past the land's end, at the line's course and the side's rise.
+        await Assert.That(reached.All(frame => frame.Far.Z < -14 && frame.Far.Y == 12 && !frame.OnRim)).IsTrue();
+        // Land reaching further than a frame may aim leaves the side with none.
+        await Assert.That(beyond).IsEmpty();
+    }
+
     [Test]
     public async Task The_raised_columns_are_the_roads_own_stage()
     {

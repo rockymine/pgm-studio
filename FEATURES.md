@@ -6417,6 +6417,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   stretch is a station whose frame the frames before it give way to. A column between the band and the loft,
   or closed in by them on three sides, takes its lowest lofted neighbour's course, so no column within the least setback of a bending road's edge
   keeps the ground it had. `docs/tools/sketch.md`.
+- **A side aims across a flat that hugs the road (`TS243`)** — where laid ground lies within 3 blocks of the
+  band's edge, `SideLoft.Frames` walks on across it to the end of the land and, within 15 blocks of the edge
+  (`AimEdge`), aims the frame 4 past it at the side's rise; a frame reaches laid ground within 5 blocks past its
+  setback (`RimReach`). The numbers are the ones pgmvox's study boards state. `docs/tools/sketch.md`.
+- **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
+  the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
+  where the stated points put it. `docs/tools/sketch.md`.
 - **A lofted side reaches the line's last point** — the frame at the end of a polyline has the right of way,
   so a drawn station close before it gives way and the loft ends square on the road's end.
   `docs/tools/sketch.md`.

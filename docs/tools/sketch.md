@@ -459,12 +459,18 @@ reached takes the lowest course of the lofted columns touching it, and so, one a
 with the loft or the band on three of its four sides.
 
 **A side meets ground that was laid before it at that ground's rim.** A frame that reaches a column an earlier
-standing shape claimed, within 8 blocks past its setback, ends there at that column's height, and one such
+standing shape claimed, within 5 blocks past its setback, ends there at that column's height, and one such
 frame alone is left out: laid ground is joined by a run of frames or by none. A frame that reaches the end of
 the land within 4 blocks past its setback is aimed 4 blocks beyond it. The lofts move only columns that hold
 ground, never one a standing shape claimed nor the line's own band. A lofted column within 3 blocks of claimed
 ground is graded toward that ground's rim, by its distance. A flat a road's side is to meet is therefore stated
 before the road.
+
+**Laid ground hugging the line is aimed across.** Where the claimed column lies within 3 blocks of the band's
+edge — a flat or a place laid against the road — the frame walks on across it to the end of the land and, if
+that lies within 15 blocks of the edge, is aimed 4 blocks beyond it at the side's rise. Land reaching further
+leaves the station without a frame, as does a station square on an end of the line. The flat stands as it was
+laid, and what the frame lofts is the ground past it.
 
 **A side cuts ground that stands over it as it raises ground that stands under it.** A lofted column stands at
 the loft's course whatever ordinary ground held it before, so a road stated through a hill has the hill cut
@@ -530,6 +536,8 @@ roof is the mesh's (*An underground section*). It raises only, and every other c
 that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
 ground, the board's edge, at the course they stand at. A derived point within 4 blocks of a stated one is left
 out, so a stated point beside the board's edge or beside a road's side is what the surface runs through there.
+A stated point past the mesh's outline states its edge: once one is stated, no point is derived on the columns
+beside no ground, and the edge stands where the points stated past it put it rather than at the course it held.
 A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
 of its points: it is laid before the mesh, as every standing shape is, and the mesh reads its rim.
 

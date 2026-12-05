@@ -143,6 +143,18 @@ public sealed class SketchMeshTests
     }
 
     [Test]
+    public async Task A_stated_point_past_the_outline_states_the_edge_in_place_of_the_derived_points()
+    {
+        var past = Tops(Open(mesh: true, points: "[[70.5, 30.5, 20], [104.5, -30.5, 12], [104.5, 30.5, 12]]"));
+        var plain = Tops(Open(mesh: true));
+
+        Console.WriteLine(string.Join(" ", Enumerable.Range(-6, 13).Select(step => $"{step * 5}:{past[(99, step * 5)]}")));
+        await Assert.That(plain[(99, 0)]).IsEqualTo(1);
+        // The edge stands between the points stated past it, where the derived ones would hold it to the floor.
+        await Assert.That(Enumerable.Range(-6, 13).All(step => past[(99, step * 5)] >= 8)).IsTrue();
+    }
+
+    [Test]
     public async Task A_mesh_is_laid_last_whatever_its_place_in_the_document()
     {
         var (last, first) = (Open(mesh: true), Open(mesh: true, first: true));

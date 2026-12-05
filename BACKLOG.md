@@ -503,6 +503,19 @@ server's backups.
   `roomStyles.wool` whose `doorway.door` is the slug `stained-glass-pane` (the JSON word is `stainedGlassPane`)
   was stored, and the export raised `WX14` for the wool rooms. `docs/world-export/structures.md`.
 
+- [ ] **TS245 — A side's setback and rise vary along the line.** `SketchSide` states one `setback` and one
+  `rise` range for the whole line, where pgmvox's band states them by distance along it (r5's west side rises 0
+  over its first 15 blocks and up to 2 past 45). Let a side state stops along the line, each a station and its
+  two ranges, read by `SideLoft.Frames` at every station between the two stops it lies between, and the
+  single-range form stays a side of one stop. Evidence: on r5 the studio's west side stands at 19 where pgmvox's
+  stands at 13, x -2..1 and z 22..29, 16 columns off by 4.4 on average. `docs/tools/sketch.md`.
+
+- [ ] **TS246 — A flight's flat place against a wall stated beside it.** *Parked (author): is a flight's flat place
+  ever shorter than 12, and may a shape laid before the enclosure stand in it?* `Enclosure.PlaceLength` lays the
+  place 12 long for an entry 9 wide and levels whatever stands there; pgmvox's r5 lays its defenders' place 10
+  long and 15 wide, x 2..11 and z 59..73, ending at a wall x 12..14 standing at 25. The studio's place cuts
+  that wall to 17 over x 12..13, z 59..70: 24 columns. `docs/tools/sketch.md`.
+
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
   their two rules (`ED1`, `ED2`) are described nowhere, and the filter and apply-rule editors have no HTTP

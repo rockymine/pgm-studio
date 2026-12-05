@@ -59,7 +59,8 @@ public static class ShapeMesh
     /// <para>A derived point stands on every <see cref="PointSpacing"/> square of the staying ground's rim, at
     /// that ground's course, and of the mesh's own columns beside no ground, at the course they stand at. A
     /// derived point within <see cref="OverrideReach"/> of a stated one is left out, as is a stated point over
-    /// staying ground. Every point is joined by its images, so the surface runs on across a line of
+    /// staying ground. A stated point past the mesh's outline states its edge, and then no point is derived on
+    /// the columns beside no ground. Every point is joined by its images, so the surface runs on across a line of
     /// symmetry.</para></summary>
     public static Dictionary<(int X, int Z), int> Courses(
         IReadOnlyDictionary<(int X, int Z), int> own, Func<(int X, int Z), int?> staying,
@@ -71,6 +72,11 @@ public static class ShapeMesh
         var columns = own.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
 
         var kept = stated.Where(point => staying(((int)Math.Floor(point.X), (int)Math.Floor(point.Z))) is null).ToList();
+        var edgeStated = kept.Any(point =>
+        {
+            var at = ((int)Math.Floor(point.X), (int)Math.Floor(point.Z));
+            return !own.ContainsKey(at) && !beyond.Contains(at);
+        });
         var derived = new Dictionary<(int, int, bool), (double X, double Z, double Course)>();
         foreach (var cell in columns)
             foreach (var (dx, dz) in Around)
@@ -78,6 +84,7 @@ public static class ShapeMesh
                 var beside = (X: cell.X + dx, Z: cell.Z + dz);
                 if (own.ContainsKey(beside) || beyond.Contains(beside)) continue;
                 var rim = staying(beside);
+                if (rim is null && edgeStated) continue;
                 var (at, course) = rim is { } held ? (beside, held) : (cell, own[cell]);
                 derived.TryAdd((Math.DivRem(at.X - Mod(at.X), PointSpacing).Quotient,
                                 Math.DivRem(at.Z - Mod(at.Z), PointSpacing).Quotient, rim is null),
