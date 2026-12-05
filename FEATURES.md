@@ -6355,6 +6355,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **A held room's footprint is closed to the standing shapes (`WE204`)** — `SketchRasterizer.ClosedToStanding`
+  is every cell a room stating a height or `relief_scope: hold` stands on, its wings' with it, and each image
+  of one. The erected pass leaves them as the ordinary shapes laid them: `Erect` settles no standing shape on
+  one, a lofted side moves none and grades toward it as toward claimed ground, and `LayMeshes` raises none,
+  reading it as ground that stays. A room that rides is not closed. `docs/tools/sketch.md`. (`WE204`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to

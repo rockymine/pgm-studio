@@ -67,9 +67,11 @@ its height, its cover and its entries; the build derives the air, the surround a
 `stepwise/section.py` is the derivation, and the section's numbers are in
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
 
-- [ ] **WE204 — A room's footprint is closed to the loft and the mesh.** The erected pass leaves the cells a
-  held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
-  `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.
+- [~] **WE204 — A held room's footprint, accepted against the CTW board.** `boards/map-ctw-r5.json` has no
+  sketch statement and no hand-over, so its step 7 has not been compared. State the board's ground as a sketch
+  with its two wool rooms held (A centred (-57, 116.5), 11 by 10, floor 50; B centred (55.5, 90.5), 10 by 12,
+  floor 38), build it, and list every column of the two footprints that differs from pgmvox's step 7.
+  `docs/tools/sketch.md`.
 - [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
   is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `banded`
   material on the `height` axis with one `teamTint` band. No face type, no face-scoped paint rule and no new

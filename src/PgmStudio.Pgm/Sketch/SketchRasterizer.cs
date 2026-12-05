@@ -357,29 +357,52 @@ public static class SketchRasterizer
         var riding = new Dictionary<string, HashSet<(int X, int Z)>>(StringComparer.Ordinal);
         var stated = new Dictionary<(int X, int Z), int>();
         foreach (var layer in ResolveLayers(state))
-        {
-            var rooms = layer.Shapes.Where(shape => shape.Role is not null).ToList();
-            var regions = rooms.Where(shape => shape.Role != StructuralRoles.Building)
-                               .GroupBy(shape => shape.Id).ToDictionary(group => group.Key, group => group.First());
-            foreach (var shape in rooms)
+            foreach (var (shape, region) in Rooms(layer.Shapes))
             {
-                var region = shape.Role == StructuralRoles.Building && regions.TryGetValue(RegionOf(shape.Id), out var own) ? own : shape;
                 var cells = CellsOf(shape).ToList();
                 if (region.Height is { } height)
                 {
                     var top = (int)Math.Floor((region.Floor ?? 0) + height + 0.5);
                     foreach (var cell in cells) stated[cell] = top;
-                    held.UnionWith(cells);
                 }
-                else if (region.ReliefScope == ReliefScopes.Hold) held.UnionWith(cells);
+                if (RoomHolds(region)) held.UnionWith(cells);
                 else
                 {
                     if (!riding.TryGetValue(region.Id, out var together)) riding[region.Id] = together = [];
                     together.UnionWith(cells);
                 }
             }
-        }
         return (held, [.. riding.Values], stated);
+    }
+
+    /// <summary>Each play room shape of one layer with the region it reads: a wing reads its region, and a
+    /// region itself.</summary>
+    private static IEnumerable<(SketchShape Shape, SketchShape Region)> Rooms(IReadOnlyList<SketchShape> shapes)
+    {
+        var rooms = shapes.Where(shape => shape.Role is not null).ToList();
+        var regions = rooms.Where(shape => shape.Role != StructuralRoles.Building)
+                           .GroupBy(shape => shape.Id).ToDictionary(group => group.Key, group => group.First());
+        foreach (var shape in rooms)
+            yield return (shape, shape.Role == StructuralRoles.Building && regions.TryGetValue(RegionOf(shape.Id), out var own) ? own : shape);
+    }
+
+    /// <summary>Whether a room's region is held: it states a height, or <c>relief_scope: hold</c>.</summary>
+    private static bool RoomHolds(SketchShape region) => region.Height is not null || region.ReliefScope == ReliefScopes.Hold;
+
+    /// <summary>The cells of one layer that are closed to its standing shapes: every cell a held room stands on,
+    /// and each image of one under the board's axes. No loft, lofted side, mesh or other standing shape moves
+    /// a closed cell, so a held room's footprint stays as the ordinary shapes laid it.</summary>
+    private static HashSet<(int, int)> ClosedToStanding(IReadOnlyList<SketchShape> shapes, IReadOnlyList<string> axes, double cx, double cz)
+    {
+        var closed = new HashSet<(int, int)>();
+        foreach (var (shape, region) in Rooms(shapes))
+            if (RoomHolds(region))
+                foreach (var cell in CellsOf(shape))
+                {
+                    closed.Add(cell);
+                    foreach (var axis in axes) closed.Add(Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz));
+                }
+        return closed;
     }
 
     /// <summary>The region a room's wing belongs to: its id with <c>-building</c> and any count after it taken
@@ -890,7 +913,8 @@ public static class SketchRasterizer
         // it, and it can only stand out of ground that already exists.
         var sides = new Dictionary<int, List<SideColumn>>();
         var images = new List<(int Order, int Half, string Axis)>();
-        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, settled, half: 0, axes, cx, cz, sides);
+        var closed = ClosedToStanding(shapes, axes, cx, cz);
+        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, closed, settled, half: 0, axes, cx, cz, sides);
 
         if (metas.Count == 0)
         {
@@ -928,7 +952,7 @@ public static class SketchRasterizer
                     var copy = RasterGroup(mirrored.Select(image => image.Shape), out var mirroredClaims, spare);
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
-                    Erect(copy, mirrored, mirroredClaims, settled, half: halves.Count, axes, cx, cz);
+                    Erect(copy, mirrored, mirroredClaims, closed, settled, half: halves.Count, axes, cx, cz);
                     images.AddRange(groupShapes.Select(order => (order, halves.Count, axis)));
                     halves.Add(new LayerHalf(copy, mirroredClaims));
                 }
@@ -941,14 +965,14 @@ public static class SketchRasterizer
                 {
                     var cell = Symmetry.ApplyCell(seated.Cell.X, seated.Cell.Z, axis, cx, cz);
                     var image = halves[half];
-                    if (image.Claimed!.Contains(cell) || !halves.Any(other => other.Cells.ContainsKey(cell))) continue;
+                    if (image.Claimed!.Contains(cell) || closed.Contains(cell) || !halves.Any(other => other.Cells.ContainsKey(cell))) continue;
                     if (!image.Cells.TryGetValue(cell, out var column)) image.Cells[cell] = column = Met(halves, cell);
                     if (seated.Top == column.Top) continue;
                     settled.Add(new Settling(order, half, cell, column.Top, seated.Top, Claims: false, Side: true));
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
-        LayMeshes(shapes, halves, images, settled, metas.Count == 0, axes, cx, cz);
+        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, axes, cx, cz);
 
         var cells = new Dictionary<(int, int), (int Top, int Floor)>();
         foreach (var half in halves)
@@ -1008,19 +1032,21 @@ public static class SketchRasterizer
 
     /// <summary>Lays every mesh of a layer, in document order, over the halves as every other shape left them.
     /// A mesh raises the columns of its own outline on the drawn half that hold ground no shape claimed, no
-    /// standing shape settled and nothing raised over the mesh's own floor; all other ground stays. Its
+    /// standing shape settled, no held room stands on (<paramref name="closed"/>) and nothing raised over the
+    /// mesh's own floor; all other ground stays. Its
     /// columns are computed once and each image holds them copied through <see cref="Symmetry.ApplyCell"/>.
     /// A mesh claims no column, so where the drawn columns and an image's lie over each other the taller
     /// stands.</summary>
     private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
-                                  List<(int Order, int Half, string Axis)> images, List<Settling> settled,
-                                  bool copied, IReadOnlyList<string> axes, double cx, double cz)
+                                  List<(int Order, int Half, string Axis)> images, HashSet<(int, int)> closed,
+                                  List<Settling> settled, bool copied, IReadOnlyList<string> axes, double cx, double cz)
     {
         var meshes = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order]) && ShapeMesh.Is(shapes[order])).ToList();
         if (meshes.Count == 0) return;
 
         var drawn = halves[0];
         var laid = new HashSet<(int, int)>(settled.Select(found => found.Cell));
+        laid.UnionWith(closed);
         for (var at = 0; at < halves.Count; at++)
             if (halves[at].Claimed is { } claims) laid.UnionWith(claims);
             else if (copied)
@@ -1146,7 +1172,7 @@ public static class SketchRasterizer
     /// instead of digging into its high side and standing as a cliff on its low one.</para>
     /// </summary>
     private static void Erect(Dictionary<(int, int), (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
-                              HashSet<(int, int)> claimed, List<Settling> settled, int half,
+                              HashSet<(int, int)> claimed, HashSet<(int, int)> closed, List<Settling> settled, int half,
                               IReadOnlyList<string> axes, double cx, double cz,
                               Dictionary<int, List<SideColumn>>? sides = null)
     {
@@ -1156,7 +1182,7 @@ public static class SketchRasterizer
             var mode = ModeOf(shape);
 
             var covered = RasterShape(shape).Select(cell => (cell.X, cell.Z))
-                                            .Where(cells.ContainsKey).ToList();
+                                            .Where(cell => cells.ContainsKey(cell) && !closed.Contains(cell)).ToList();
             if (covered.Count == 0 && !(sides is not null && SideLoft.Is(shape))) continue;
 
             // The shape's OWN surface, whatever it is — a flat plate, a plane tilted through two vertices, or
@@ -1210,7 +1236,7 @@ public static class SketchRasterizer
 
             if (sides is not null && SideLoft.Is(shape))
             {
-                sides[order] = LoftSides(shape, cells, claimed, [.. covered]);
+                sides[order] = LoftSides(shape, cells, closed.Count == 0 ? claimed : [.. claimed, .. closed], [.. covered]);
                 foreach (var seated in sides[order])
                 {
                     settled.Add(new Settling(order, half, seated.Cell, cells[seated.Cell].Top, seated.Top, Claims: false, Side: true));

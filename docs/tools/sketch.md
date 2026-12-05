@@ -522,7 +522,7 @@ to match.
 unordered list of `[x, z, height]`, the height a thickness over the shape's `floor` as a frame's is. The polygon
 lays its outline one course thick at its `floor`, and the mesh raises the columns of that outline that hold
 ground no other shape laid: none an override add or a standing shape claimed, none a lofted side moved, none
-standing over the mesh's own floor course. It raises only, and every other column stays as it stood.
+a held room stands on, none standing over the mesh's own floor course. It raises only, and every other column stays as it stood.
 
 **The build adds derived points to the stated ones.** One stands on every 3 by 3 square of the rim of the ground
 that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
@@ -706,6 +706,12 @@ apron or the hollow it was placed in, and a Level traced round it makes the yard
 height — the plan's, where it was compiled from one, or the one an author corrects in Layout's *Surface* — stands
 at that height whatever the ground under it does, and the ground around it meets it. A room stating
 `relief_scope: hold` keeps the ground it was drawn on (`SketchRasterizer.RoomRelations`).
+
+**A held room's footprint is closed to the standing shapes.** The cells a room stating a height or
+`relief_scope: hold` stands on, its wings' with it, and each image of one under the board's axes, are left as
+the ordinary shapes laid them: no shape standing by a height word or by `frames` settles on one, no lofted side
+moves one and grades toward it as toward claimed ground, and no mesh raises one, reading it as ground that
+stays. A room that rides is not closed. The cells are `SketchRasterizer.ClosedToStanding`'s.
 
 ### An underground section: a polygon that encloses
 
