@@ -27,7 +27,7 @@ public static class GroundRules
 }
 
 /// <summary>What laid a stage of a sketch ground: the drawn shapes together, one standing shape, one mesh, one
-/// modifier, or the play rooms together.</summary>
+/// modifier, the play rooms together, or one part of an enclosure.</summary>
 public enum GroundStageKind
 {
     /// <summary>Every layer as its drawn shapes make it, the first stage.</summary>
@@ -38,8 +38,10 @@ public enum GroundStageKind
     Mesh,
     /// <summary>One modifier of the stack.</summary>
     Modifier,
-    /// <summary>The play rooms stating a height, together, the last stage.</summary>
+    /// <summary>The play rooms stating a height, together.</summary>
     Rooms,
+    /// <summary>One part of an enclosure: its floor, its void, its surround or its roof.</summary>
+    Enclosure,
 }
 
 /// <summary>One stage of a sketch ground's history as the <see cref="CheckStation.Ground"/> station reads it:
@@ -70,14 +72,14 @@ public sealed record GroundStage(
     /// <summary>Whether this stage may cut ground <paramref name="laidBy"/> laid at <paramref name="cell"/>. A
     /// mesh cuts none. Any other stage cuts its own ground and the drawn shapes'; a standing shape's outline
     /// cuts whatever it is stated over and its lofted sides no other standing shape's ground; a modifier cuts
-    /// every ground but a held shape's, and the rooms whatever they stand on.</summary>
+    /// every ground but a held shape's, and the rooms and an enclosure whatever they stand on.</summary>
     public bool Reads(GroundStage laidBy, (int X, int Z) cell) => Kind switch
     {
         GroundStageKind.Mesh => false,
         _ when ReferenceEquals(laidBy, this) || laidBy.Kind == GroundStageKind.Drawn => true,
         GroundStageKind.Standing => !Sides.Contains(cell),
         GroundStageKind.Modifier => !laidBy.Held,
-        GroundStageKind.Rooms => true,
+        GroundStageKind.Rooms or GroundStageKind.Enclosure => true,
         _ => false,
     };
 

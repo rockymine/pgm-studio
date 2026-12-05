@@ -42,7 +42,9 @@ namespace PgmStudio.Export;
 /// rectangle, so a guess names a room the export did not stamp. Stated rather than defaulted, because the
 /// value a struct defaults to is <b>open ground on both kinds</b> — the answer a caller least means.</para>
 /// <para><b>MadeLayers</b> — Which of <see cref="Columns"/>' layers are made things (<c>kind: "made"</c>) rather
-/// than ground: a run one of them drew is a ship or a balloon, and every other run a layer drew is terrain.</para></summary>
+/// than ground: a run one of them drew is a ship or a balloon, and every other run a layer drew is terrain.</para>
+/// <para><b>Enclosures</b> — The underground sections the ground holds, drawn ones and images alike
+/// (<see cref="BuildGround.Enclosures"/>): what a check of a section's surround, roof and void reads.</para></summary>
 public sealed record BuiltWorld(
     VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, MapIntent ResolvedIntent, WorldProvenance Provenance,
     RoomShells Shells,
@@ -50,7 +52,8 @@ public sealed record BuiltWorld(
     IReadOnlyList<ColumnSegment>? Columns = null,
     DressingPlacement Dressing = default,
     IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
-    IReadOnlySet<string>? MadeLayers = null)
+    IReadOnlySet<string>? MadeLayers = null,
+    IReadOnlyList<Enclosure>? Enclosures = null)
 {
     /// <summary>The <b>terrain's</b> surface, cell by cell — the tops of everything on the board that is not
     /// a made thing. What a pass reading "where does the ground reach here" takes: deriving it from
@@ -225,7 +228,8 @@ public static class WorldBuilder
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : (0, 0);
             return new BuiltWorld(world, x, Surface(x, z) + 1, z, intent, provenance, shells,
-                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, madeLayers);
+                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, madeLayers,
+                                  ground.Enclosures);
         }
 
         if (options.StopAfter == "ground") return Stopped();
@@ -655,7 +659,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, resolved, provenance, shells, complaints, columns,
-                              dressed, groundTop, madeLayers);
+                              dressed, groundTop, madeLayers, ground.Enclosures);
     }
 
 

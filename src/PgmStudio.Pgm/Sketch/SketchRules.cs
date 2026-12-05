@@ -145,10 +145,10 @@ public static class SketchRules
     public const string BendHeldBack = "SK21";
 
     /// <summary>The number of anchor heights of a shape is not the number of its points, or a rectangle or circle
-    /// states any, or the frames, sides or points of a shape cannot be read.</summary>
+    /// states any, or the frames, sides, points or enclosure of a shape cannot be read.</summary>
     /// <remarks>Either set the <c>anchor_heights</c> of the shape to <c>null</c>, or change the shape to a polygon
-    /// with as many <c>vertices</c> as it has <c>anchor_heights</c>. Set <c>frames</c>, <c>sides</c> or <c>points</c> that
-    /// cannot be read to <c>null</c>.</remarks>
+    /// with as many <c>vertices</c> as <c>anchor_heights</c>. Set <c>frames</c>, <c>sides</c>, <c>points</c>,
+    /// <c>entries</c> or <c>clearance</c> that cannot be read to <c>null</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World)]
     public const string PerVertexHeightUnread = "SK22";
 

@@ -75,8 +75,9 @@ public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artif
 /// <summary>POST /api/map/{slug}/places/{id}/shape — take one place over as a shape of the sketch layout
 /// (<see cref="PlaceShape"/>): its own points under its own id, its heights as the shape's. A write to the layout,
 /// so it is a map editor's, it is gated and stored as any shape write is, and the <c>If-Match</c> it guards is the
-/// layout's. Refused where the places are not approved, the place is a point, a painted path or an enclosure, or
-/// the layout already draws a shape under its id; 404 where the map has no place by that id.</summary>
+/// layout's. A room, a hall and a lane are taken over as a polygon stating <c>operation: enclose</c>. Refused
+/// where the places are not approved, the place is a point, a painted path or a stair, or the layout already
+/// draws a shape under its id; 404 where the map has no place by that id.</summary>
 public sealed class PlaceShapeEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {

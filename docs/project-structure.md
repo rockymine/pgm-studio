@@ -106,18 +106,18 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 25 | 4,727 | `Playability/` 14 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 173 | 23,919 | `Endpoints/` 85 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 173 | 23,920 | `Endpoints/` 85 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 32,933 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 3,872 | flat |
 | `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 37 | 4,769 | flat |
-| `Export` | 34 | 6,686 | flat |
+| `Export` | 34 | 6,695 | flat |
 | `Geom` | 77 | 9,209 | `Algorithms/` 28 · `Relief/` 14 · `Render/` 7 · 28 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 104 | 7,804 | `Migrations/` 102 · 2 at root |
 | `Minecraft` | 124 | 25,915 | `Render/` 23 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 199 | 39,462 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 27 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
-| `Vocabulary` | 53 | 3,601 | flat |
+| `Pgm` | 200 | 39,969 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 28 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Vocabulary` | 54 | 3,626 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest

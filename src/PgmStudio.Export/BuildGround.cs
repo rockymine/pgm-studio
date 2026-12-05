@@ -18,11 +18,14 @@ namespace PgmStudio.Export;
 /// the order it ran; the build record files these ahead of the laid ground. Null for a ground that states
 /// none.</para>
 /// <para><b>Raised</b> — what the <see cref="CheckStation.Ground"/> station found, asked after each stage of
-/// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para></summary>
+/// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para>
+/// <para><b>Enclosures</b> — the underground sections the ground holds, drawn ones and images alike, each with
+/// the cells of its floor, its void, its surround and its roof. Null for a ground that states none.</para></summary>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers,
     IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null,
-    IReadOnlyList<Finding>? Raised = null)
+    IReadOnlyList<Finding>? Raised = null,
+    IReadOnlyList<Enclosure>? Enclosures = null)
 {
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
     /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
@@ -36,7 +39,7 @@ public sealed record BuildGround(
         foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
             raised.AddRange(Checks.Run(CheckStation.Ground, stage));
         return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers,
-                               SketchRasterizer.GroundHistory(layoutJson), raised);
+                               SketchRasterizer.GroundHistory(layoutJson), raised, SketchRasterizer.Enclosures(layoutJson));
     }
 
     /// <summary>The ground a stepwise process made, as its last ground step left it

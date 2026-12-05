@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Sketch;
 
@@ -15,7 +16,9 @@ public static class SketchSteps
     /// <see cref="SketchRasterizer.GroundHistory"/>. Stopped at a modifier, it keeps the modifier list through
     /// that one. Stopped at <c>shapes</c> or a standing shape, it keeps no modifier, and every standing shape
     /// that settles later keeps only what it lays before it settles: its outline, one course thick at its floor,
-    /// as an ordinary shape. A name the history does not hold throws.</summary>
+    /// as an ordinary shape. Stopped before an enclosure's first part, the enclosure's shapes are the
+    /// <c>add</c> they are laid as until then; stopped at one of its parts, its first shape states that part as
+    /// its <c>through</c>. A name the history does not hold throws.</summary>
     public static string Through(string layoutJson, string stage)
     {
         var state = SketchLayout.Stated(layoutJson);
@@ -23,12 +26,31 @@ public static class SketchSteps
             throw new ArgumentException($"the ground has no stage named '{stage}'", nameof(stage));
         if (JsonNode.Parse(layoutJson) is not JsonObject document) return layoutJson;
 
+        var layers = state?.Layers ?? [];
+        JsonObject? Stated(string id)
+        {
+            for (var at = 0; at < layers.Count; at++)
+                if ((layers[at].Layout?.Shapes ?? []).FindIndex(shape => shape.Id == id) is >= 0 and var order)
+                    return document["layers"]?[at]?["layout"]?["shapes"]?[order] as JsonObject;
+            return null;
+        }
+        var parts = cut.Enclosed;
+        foreach (var enclosure in SketchRasterizer.DrawnEnclosures(state))
+        {
+            var laid = enclosure.Laid;
+            if (parts >= laid.Count) { parts -= laid.Count; continue; }
+            if (parts > 0 && Stated(enclosure.Id) is { } first) first["through"] = laid[parts - 1];
+            else
+                foreach (var id in enclosure.Shapes)
+                    if (Stated(id) is { } shape) shape["operation"] = ShapeOperations.Add;
+            parts = 0;
+        }
+
         if (document["modifiers"] is JsonArray modifiers)
             while (modifiers.Count > cut.Modifiers) modifiers.RemoveAt(modifiers.Count - 1);
-        if (cut.Modifiers > 0) return document.ToJsonString();
+        if (cut.Modifiers > 0 || cut.Enclosed > 0) return document.ToJsonString();
 
         var standing = 0;
-        var layers = state?.Layers ?? [];
         for (var at = 0; at < layers.Count; at++)
         {
             var shapes = layers[at].Layout?.Shapes ?? [];

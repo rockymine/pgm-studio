@@ -1435,5 +1435,5 @@ as `WE186`).** A section — a room, a hall or a lane held under the ground — 
 open only at its named openings, and the bedrock carries at least 1 and at most 2 blocks of other material
 outside it, so nobody hides in the roof and digging into it shows at once. The two rules are not checked yet: a
 built world states neither where a section is nor which of its openings are named, so a hollow under the ground
-cannot be told from the open air under an overhang. They read a section once the ground names its spaces and
-their openings (`WE205`, `WE207`).
+cannot be told from the open air under an overhang. A sketch's ground names each section it encloses
+(`BuiltWorld.Enclosures`, `docs/tools/sketch.md`), and the two rules read it once its bedrock is laid (`WE207`).

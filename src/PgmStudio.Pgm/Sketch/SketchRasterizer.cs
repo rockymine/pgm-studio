@@ -95,7 +95,8 @@ public static class SketchRasterizer
     private sealed record BuiltColumns(
         List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water,
         IReadOnlyList<GroundStage> Stages,
-        IReadOnlyList<(int Stood, int Modifiers)> Cuts)
+        IReadOnlyList<(int Stood, int Modifiers, int Enclosed)> Cuts,
+        IReadOnlyList<IReadOnlyList<Enclosure>> Enclosures)
     {
         public IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> History { get; } =
             [.. Stages.Select(stage => (stage.Stage, stage.Courses))];
@@ -105,8 +106,9 @@ public static class SketchRasterizer
     /// layers' solid runs before any standing shape settled and before any modifier, per column the lowest floor
     /// and the highest course — then one stage per standing shape in the order they settle
     /// (<see cref="StandingStages"/>), with the courses its settling raised or cut per column, and then one per
-    /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column, and
-    /// last <c>rooms</c>, where a play room stating a height raised or cut the ground it stands on.
+    /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column, then
+    /// <c>rooms</c>, where a play room stating a height raised or cut the ground it stands on, and last one per
+    /// part of each enclosure, <c>enclose &lt;id&gt; &lt;part&gt;</c> (<see cref="Enclosure.Parts"/>).
     /// Asked of the same build as the columns, so the two cannot disagree.</summary>
     public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
         GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).History;
@@ -119,14 +121,15 @@ public static class SketchRasterizer
         var state = SketchLayout.Parse(layoutJson);
         var built = Built(state);
         var made = SketchLayout.Stack(state).Where(layer => layer.IsMade || layer.SeatsOnGround)
-                               .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
+                               .Select(layer => layer.Id!)
+                               .Concat(built.Enclosures.Select(copies => copies[0].MadeLayer)).ToHashSet(StringComparer.Ordinal);
         return GroundStage.Replayed(built.Stages, built.Segments, made);
     }
 
     /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/> of its history: how
-    /// many standing shapes have settled and how many entries of the modifier list are kept. Null for a name
-    /// the history does not hold.</summary>
-    internal static (int Stood, int Modifiers)? CutAfter(SketchLayout? state, string stage)
+    /// many standing shapes have settled, how many entries of the modifier list are kept and how many parts of
+    /// the enclosures are laid. Null for a name the history does not hold.</summary>
+    internal static (int Stood, int Modifiers, int Enclosed)? CutAfter(SketchLayout? state, string stage)
     {
         var built = Built(state);
         for (var at = 0; at < built.History.Count; at++)
@@ -148,24 +151,66 @@ public static class SketchRasterizer
         var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var rooms = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves, rooms: rooms);
-        var cuts = new List<(int Stood, int Modifiers)> { (0, 0) };
+        var cuts = new List<(int Stood, int Modifiers, int Enclosed)> { (0, 0, 0) };
         foreach (var stage in stood)
         {
             history.Add(stage);
-            cuts.Add((cuts.Count, 0));
+            cuts.Add((cuts.Count, 0, 0));
         }
         foreach (var move in moves)
         {
             history.Add(new GroundStage($"modifier {move.Id}", move.Courses, GroundStageKind.Modifier, Held: false, none));
-            cuts.Add((stood.Count, move.At + 1));
+            cuts.Add((stood.Count, move.At + 1, 0));
         }
+        var modifiers = state?.Modifiers?.Count ?? 0;
         if (rooms.Count > 0)
         {
             history.Add(new GroundStage(GroundStage.Rooms, rooms, GroundStageKind.Rooms, Held: true, none));
-            cuts.Add((stood.Count, state?.Modifiers?.Count ?? 0));
+            cuts.Add((stood.Count, modifiers, 0));
         }
-        return new BuiltColumns(Hang(state, Seat(state, output), cx, cz, axes), water, history, cuts);
+        var segments = Hang(state, Seat(state, output), cx, cz, axes);
+        var enclosures = EnclosuresOf(state, cx, cz, axes);
+        foreach (var stage in Enclosure.Lay(segments, enclosures))
+        {
+            history.Add(stage);
+            cuts.Add((stood.Count, modifiers, cuts[^1].Enclosed + 1));
+        }
+        return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
+
+    /// <summary>The enclosures a layout states, layer by layer and in document order within one, each with its
+    /// images: the drawn enclosure first, then its copy under each of the board's axes where the group of its
+    /// first shape mirrors or its layer has no groups. An image holds the drawn enclosure's own cells, each
+    /// carried through <see cref="Symmetry.ApplyCell"/>.</summary>
+    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchLayout? state, double cx, double cz, IReadOnlyList<string> axes)
+    {
+        var all = new List<IReadOnlyList<Enclosure>>();
+        foreach (var layer in ResolveLayers(state))
+        {
+            var stated = layer.Shapes.Where(Enclosure.Is)
+                .Select(shape => (shape, (IReadOnlyDictionary<(int X, int Z), int>)RasterShape(shape)
+                    .GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top))).ToList();
+            if (stated.Count == 0) continue;
+            foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated))
+            {
+                var mirrors = layer.Groups.Count == 0
+                              || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(enclosure.Id));
+                all.Add([enclosure, .. mirrors
+                    ? axes.Select(axis => enclosure.Image(cell => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)))
+                    : []]);
+            }
+        }
+        return all;
+    }
+
+    /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
+    /// they are laid.</summary>
+    public static IReadOnlyList<Enclosure> Enclosures(string layoutJson) =>
+        [.. Built(SketchLayout.Parse(layoutJson)).Enclosures.SelectMany(copies => copies)];
+
+    /// <summary>The drawn enclosures of a layout, in the order they are laid.</summary>
+    internal static IReadOnlyList<Enclosure> DrawnEnclosures(SketchLayout? state) =>
+        [.. Built(state).Enclosures.Select(copies => copies[0])];
 
     /// <summary>Per column, the lowest floor and the highest course of every solid run laid there. A run's top
     /// is exclusive, so its highest course is one under it.</summary>
@@ -412,14 +457,14 @@ public static class SketchRasterizer
     }
 
     private static bool Holds(SketchShape shape)
-        => shape.Role is null && shape.Operation != "subtract"
+        => shape.Role is null && shape.Operation != ShapeOperations.Subtract
            && (shape.ReliefScope == ReliefScopes.Hold
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
                || IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) == HeightModes.Level);
 
     private static string? RideMode(SketchShape shape)
     {
-        if (shape.Role is not null || shape.Operation == "subtract" || shape.ReliefScope == ReliefScopes.Hold) return null;
+        if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract || shape.ReliefScope == ReliefScopes.Hold) return null;
         if (shape.ReliefScope == ReliefScopes.Ride) return ReliefScopes.Ride;
         return IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
     }
@@ -732,7 +777,7 @@ public static class SketchRasterizer
 
         void Claim(SketchShape shape, int image)
         {
-            if (shape.Operation == "subtract") return;
+            if (shape.Operation == ShapeOperations.Subtract) return;
             // A shape that says how its top is decided stands IN the terrain rather than being it, and what
             // it settles at is read against the ground under its own footprint — so it is always a candidate
             // and never sets the surface another shape is measured against. A role-tagged shape stands in it
@@ -1076,7 +1121,7 @@ public static class SketchRasterizer
     /// — including a word a later build knows and this one does not — is ordinary ground, which places terrain
     /// an author drew rather than terrain nobody asked for.</summary>
     internal static bool IsErected(SketchShape shape)
-        => shape.Role is null && shape.Operation != "subtract" && !SketchSolids.Is(shape)
+        => shape.Role is null && shape.Operation != ShapeOperations.Subtract && !SketchSolids.Is(shape)
            && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape)
                || ShapeMesh.Is(shape));
 
@@ -1322,7 +1367,7 @@ public static class SketchRasterizer
                                                           .SelectMany(group => group.ShapeIds),
                                              StringComparer.Ordinal);
             var adds = layer.Shapes
-                .Where(shape => shape.Override && shape.Operation != "subtract"
+                .Where(shape => shape.Override && shape.Operation != ShapeOperations.Subtract
                              && shape.Role is null && shape.Theme is { Length: > 0 })
                 .Select(shape => (shape.Id, shape.Theme!,
                                   Top: Math.Max(0, (int)Math.Round(shape.Floor ?? 0))
@@ -1443,7 +1488,7 @@ public static class SketchRasterizer
             var shift = (int)Math.Round(layer.BaseY);
             foreach (var shape in layer.Shapes)
             {
-                if (shape.Role is not null || shape.Operation == "subtract" || IsErected(shape)) continue;
+                if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract || IsErected(shape)) continue;
                 if (shape.AnchorHeights is not { Length: > 1 } anchors) continue;
                 if (anchors.Max() - anchors.Min() < 2) continue;         // not a climb worth the name
 
@@ -1597,7 +1642,7 @@ public static class SketchRasterizer
             var here = new Dictionary<(int, int), int>();
             foreach (var shape in layer.Shapes)
             {
-                if (shape.Role is not null || shape.Operation == "subtract") continue;
+                if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract) continue;
                 foreach (var (x, z, top, _) in RasterShape(shape))
                     if (!here.TryGetValue((x, z), out var held) || top > held) here[(x, z)] = top;
             }
@@ -1626,7 +1671,7 @@ public static class SketchRasterizer
             // annotation. An erected shape settles its top against the ground under it, so the span
             // it states here is not the span it builds and a pair holding one cannot be judged.
             var adds = layer.Shapes
-                .Where(shape => shape.Role is null && shape.Operation != "subtract" && !IsErected(shape)
+                .Where(shape => shape.Role is null && shape.Operation != ShapeOperations.Subtract && !IsErected(shape)
                                 && !SketchSolids.Is(shape))
                 .ToList();
             // An override add cannot be the shape a pair loses. It is laid after the ordinary pass and
@@ -1718,7 +1763,7 @@ public static class SketchRasterizer
                         ? (Math.Min(held.Floor, floor + baseY), Math.Max(held.Top, top + baseY))
                         : (floor + baseY, top + baseY);
                 if (spans.Count == 0) continue;
-                (shape.Operation == "subtract" ? subtracts : adds)
+                (shape.Operation == ShapeOperations.Subtract ? subtracts : adds)
                     .Add(new Cut(shape.Id, layer.Id!, shape.Override, index, spans));
             }
         }
@@ -1892,7 +1937,8 @@ public static class SketchRasterizer
     /// <summary>The ids of the layers holding a made thing rather than terrain — what the stacking rules skip.
     /// A layer that names no kind is ground, which is every board drawn before the word existed.</summary>
     public static HashSet<string> MadeLayers(SketchLayout? state) =>
-        [.. ResolveLayers(state).Where(layer => layer.IsMade).Select(layer => layer.Id!)];
+        [.. ResolveLayers(state).Where(layer => layer.IsMade).Select(layer => layer.Id!),
+         .. DrawnEnclosures(state).Select(enclosure => enclosure.MadeLayer)];
 
     // ── 4-step set algebra over a shape group, carrying each cell's column ─────────────────────────
     private static Dictionary<(int, int), (int Top, int Floor)> RasterGroup(IEnumerable<SketchShape> shapes)
@@ -1911,7 +1957,7 @@ public static class SketchRasterizer
         foreach (var s in shapes)
         {
             if (s.Role is not null) continue;   // structural annotation — not terrain, never rasterized
-            if (s.Operation == "subtract")
+            if (s.Operation == ShapeOperations.Subtract)
             {
                 var set = s.Override ? osub : sub;
                 foreach (var c in RasterShape(s)) set.Add((c.X, c.Z));

@@ -379,8 +379,10 @@ public sealed class SketchShape
     [WordSet(typeof(ShapeKinds))]
     [JsonPropertyName("type")]      public string Type { get; set; } = "";
 
-    /// <summary>Whether it adds ground or takes it away: <c>add</c> or <c>subtract</c>.</summary>
-    [JsonPropertyName("operation")] public string Operation { get; set; } = "add";
+    /// <summary>Whether it adds ground, takes it away or is the floor of an underground section: <c>add</c>,
+    /// <c>subtract</c> or <c>enclose</c>.</summary>
+    [WordSet(typeof(ShapeOperations))]
+    [JsonPropertyName("operation")] public string Operation { get; set; } = ShapeOperations.Add;
 
     /// <summary>Whether it overrides the shapes under it rather than combining with them.</summary>
     [JsonPropertyName("override")]  public bool Override { get; set; }
@@ -499,6 +501,27 @@ public sealed class SketchShape
     [JsonPropertyName("points"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[][]? Points { get; set; }
 
+    /// <summary>On a shape stating <c>operation: enclose</c>, how far the roof's floor stands over the highest
+    /// top of the enclosure's floor, in blocks: 13 or more, and 13 where none is stated.</summary>
+    [JsonPropertyName("clearance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Clearance { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, the least depth of ground over the roof's slab: 1
+    /// or 2, and 2 where none is stated.</summary>
+    [JsonPropertyName("cover"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Cover { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, the entries through the surround, each on one edge
+    /// of the outline.</summary>
+    [JsonPropertyName("entries"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SketchEntry>? Entries { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, the last part of its enclosure the build lays, one
+    /// of <see cref="Enclosure.Parts"/>. Absent, every part is laid. What a replay of the ground to one of an
+    /// enclosure's stages states (<see cref="SketchSteps.Through(string, string)"/>).</summary>
+    [JsonPropertyName("through"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Through { get; set; }
+
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }
 
@@ -579,6 +602,23 @@ public sealed class SketchShape
     /// <summary>Blocks an arch's deck falls towards its two sides, as the square of the distance from the
     /// centreline over the half-width. Absent is a deck level across.</summary>
     [JsonPropertyName("camber")] public double? Camber { get; set; }
+}
+
+/// <summary>One entry of a shape stating <c>operation: enclose</c>: a way through the surround, on one edge of
+/// the shape's outline and centred on it.</summary>
+public sealed class SketchEntry
+{
+    /// <summary>The edge of the outline the entry opens on, counted from 0: edge <c>n</c> runs from vertex
+    /// <c>n</c> to the vertex after it. The edge runs along x or along z.</summary>
+    [JsonPropertyName("edge")] public int Edge { get; set; }
+
+    /// <summary>How many blocks wide the entry is, across the way through it.</summary>
+    [JsonPropertyName("width")] public int Width { get; set; }
+
+    /// <summary>The height of the lip hanging from the roof across the entry: 2 or 3, and 3 where none is
+    /// stated.</summary>
+    [JsonPropertyName("lip"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Lip { get; set; }
 }
 
 /// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at

@@ -81,16 +81,33 @@ public sealed class PlaceShapeTests
     [Arguments(PlaceKinds.Room, PlaceShapes.Box)]
     [Arguments(PlaceKinds.Hall, PlaceShapes.Ring)]
     [Arguments(PlaceKinds.Lane, PlaceShapes.Ring)]
-    [Arguments(PlaceKinds.Stair, PlaceShapes.Box)]
-    [Arguments(PlaceKinds.Path, PlaceShapes.Line)]
-    public async Task An_enclosure_and_a_painted_path_are_refused_by_their_kind(string kind, string drawn)
+    public async Task A_room_a_hall_and_a_lane_are_taken_over_as_an_enclosure_whose_floors_top_course_is_the_places_floor(string kind, string drawn)
+    {
+        double[][] points = drawn == PlaceShapes.Box ? [[20, 10], [28, 18]] : [[20, 10], [28, 10], [28, 18], [20, 18]];
+        var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: 5)),
+                                       "held", null, null, null, null);
+
+        var shape = SketchLayout.Parse(edit.Layout!)!.Layers![0].Shapes.Single(stated => stated.Id == "held");
+        await Assert.That(shape.Operation).IsEqualTo(ShapeOperations.Enclose);
+        await Assert.That(Enclosure.Unread(shape)).IsNull();
+        var enclosure = SketchRasterizer.Enclosures(edit.Layout!).Single();
+        await Assert.That(enclosure.Floor.Count).IsEqualTo(64);
+        await Assert.That(enclosure.Floor.Values.Distinct()).IsEquivalentTo([6]);
+    }
+
+    [Test]
+    [Arguments(PlaceKinds.Stair, PlaceShapes.Box, 12.0, "kind")]
+    [Arguments(PlaceKinds.Path, PlaceShapes.Line, null, "kind")]
+    [Arguments(PlaceKinds.Lane, PlaceShapes.Line, null, "shape")]
+    [Arguments(PlaceKinds.Room, PlaceShapes.Box, null, "shape")]
+    public async Task A_stair_a_painted_path_and_an_enclosure_with_no_outline_or_floor_are_refused(string kind, string drawn, double? floor, string field)
     {
         double[][] points = drawn == PlaceShapes.Box ? [[0, 0], [8, 8]] : [[0, 0], [8, 0], [8, 8]];
-        var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: drawn == PlaceShapes.Line ? null : 12)),
+        var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: floor)),
                                        "held", null, null, null, null);
 
         await Assert.That(edit.Layout).IsNull();
-        await Assert.That(edit.Refusal?.Field).IsEqualTo("kind");
+        await Assert.That(edit.Refusal?.Field).IsEqualTo(field);
     }
 
     [Test]

@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Sketch;
 /// <para>A place states the course its top block lies in, and a shape states a thickness over its
 /// <c>floor</c>, the column spanning <c>[floor, floor + thickness)</c>: so a height is taken over as
 /// <c>height + 1 − floor</c>, on a shape stating <c>height_mode: level</c>, whose top is read from its floor and
-/// not from the ground under it.</para></summary>
+/// not from the ground under it. An enclosure states no word: its floor is laid by its own stages.</para></summary>
 public static class PlaceShape
 {
     /// <summary>The layout with the place <paramref name="placeId"/> of <paramref name="places"/> added to the
@@ -45,16 +45,21 @@ public static class PlaceShape
     /// as a <c>polyline</c> of half-width <paramref name="radius"/> with each point's height as its
     /// <c>anchor_heights</c>, a ring as a <c>polygon</c> and a box as a <c>rectangle</c> with the place's
     /// <c>floor</c> as its <c>height</c>. A place stating no height is its outline alone. The kind chooses
-    /// the operation, <c>add</c> for a road, a crest, a flat and a place stating none. Refused for a point, for a
-    /// painted path, which is never laid, for a room, a hall, a lane or a stair, whose operation the layout does
-    /// not have, and for a height under the floor.</summary>
+    /// the operation: <c>enclose</c> for a room, a hall and a lane, each a polygon whose top is the block over
+    /// its <c>floor</c>, and <c>add</c> for a road, a crest, a flat and a place stating none. Refused for a point,
+    /// for a painted path, which is never laid, for a stair, which an entry of its enclosure lays, for an
+    /// enclosure that is a line or states no <c>floor</c>, and for a height under the floor.</summary>
     public static (JsonObject? Shape, Finding? Refusal) Of(Place place, double floor, double radius)
     {
         Finding Refused(string why, string field) => new(RequestRules.Unreadable, why, Field: field, Subjects: [place.Id]);
 
-        if (place.Kind is PlaceKinds.Room or PlaceKinds.Hall or PlaceKinds.Lane or PlaceKinds.Stair)
-            return (null, Refused($"the place '{place.Id}' is a {place.Kind}, an enclosure, and the layout has no "
-                                  + "`enclose` operation to take one over with", "kind"));
+        var enclosed = place.Kind is PlaceKinds.Room or PlaceKinds.Hall or PlaceKinds.Lane;
+        if (place.Kind is PlaceKinds.Stair)
+            return (null, Refused($"the place '{place.Id}' is a stair, and a flight is laid from an entry of the "
+                                  + "enclosure it leads into", "kind"));
+        if (enclosed && (place.Shape is not (PlaceShapes.Ring or PlaceShapes.Box) || place.Floor is null))
+            return (null, Refused($"the place '{place.Id}' is a {place.Kind}, an enclosure, which is taken over from a "
+                                  + $"{PlaceShapes.Ring} or a {PlaceShapes.Box} stating its `floor`", "shape"));
         if (place.Kind is PlaceKinds.Path)
             return (null, Refused($"the place '{place.Id}' is a painted path, which is painted onto the ground and "
                                   + "never laid", "kind"));
@@ -64,7 +69,7 @@ public static class PlaceShape
             return (null, Refused($"the `radius` is {radius}, and a line is laid more than 0 blocks to each side", "radius"));
 
         var points = place.Points ?? [];
-        var shape = new JsonObject { ["id"] = place.Id, ["operation"] = "add" };
+        var shape = new JsonObject { ["id"] = place.Id, ["operation"] = enclosed ? ShapeOperations.Enclose : ShapeOperations.Add };
         double[]? heights = null;
         switch (place.Shape)
         {
@@ -78,6 +83,13 @@ public static class PlaceShape
                 shape["type"] = ShapeKinds.Polygon;
                 shape["vertices"] = Vertices(points);
                 if (place.Floor is { } level) heights = [level];
+                break;
+            case PlaceShapes.Box when points.Length == 2 && enclosed:
+                var (low, high) = ((Math.Min(points[0][0], points[1][0]), Math.Min(points[0][1], points[1][1])),
+                                   (Math.Max(points[0][0], points[1][0]), Math.Max(points[0][1], points[1][1])));
+                shape["type"] = ShapeKinds.Polygon;
+                shape["vertices"] = Vertices([[low.Item1, low.Item2], [high.Item1, low.Item2], [high.Item1, high.Item2], [low.Item1, high.Item2]]);
+                heights = [place.Floor!.Value];
                 break;
             case PlaceShapes.Box when points.Length == 2:
                 shape["type"] = ShapeKinds.Rectangle;
@@ -96,7 +108,7 @@ public static class PlaceShape
         if (heights.FirstOrDefault(height => height + 1 - floor < 1, double.NaN) is var under && !double.IsNaN(under))
             return (null, Refused($"the place '{place.Id}' stands at {under}, under the floor {floor} it is taken over on",
                                   "floor"));
-        shape["height_mode"] = HeightModes.Level;
+        if (!enclosed) shape["height_mode"] = HeightModes.Level;
         shape["floor"] = floor;
         if (place.Shape == PlaceShapes.Line) shape["anchor_heights"] = new JsonArray([.. heights.Select(height => (JsonNode)(height + 1 - floor))]);
         else shape["height"] = heights[0] + 1 - floor;

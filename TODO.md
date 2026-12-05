@@ -29,8 +29,8 @@ fixes in `BACKLOG.md` wait behind it.
 ## Step 4. The walked faults as rules, raised as complaints
 - [~] **WE186 — An underground section is boxed in bedrock.** `ST13`: a section's walls and roof are bedrock, open
   only at its named openings; `ST14`: 1 to 2 blocks of other material over that bedrock. Two `World` checks in
-  `WorldChecks`, once `BuiltWorld` carries each section's box and named openings (`WE205`); a built world alone
-  cannot tell a hollow under the ground from the air under an overhang. `docs/world-export/structures.md` §10.
+  `WorldChecks`, reading each section and its entries from `BuiltWorld.Enclosures`.
+  `docs/world-export/structures.md` §10.
 - [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
   check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
   `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
@@ -72,14 +72,6 @@ its height, its cover and its entries; the build derives the air, the surround a
 `stepwise/section.py` is the derivation, and the section's numbers are in
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
 
-- [ ] **WE205 — `enclose`: the air, the surround and the roof from a drawn floor.** A third `operation` on a
-  polygon. `Pgm/Sketch/Enclosure` derives the surround, a band stack measured out from the floor's outline of
-  void 3, fill 2 and bedrock 1; one flat roof with a clear height of 13 or more above the run's highest top and
-  a cover depth of 2; and a lip of height 2 to 3 hanging from the roof across each entry, the surround's extent
-  ending 3 past each entry's face. The cut is laid in the rasterizer, before paint, on a made layer of its own
-  under the ground layer, each part a stage. Accepted against hand-over `map-hybrid-r5` steps 10a to 10e.
-  `docs/tools/sketch.md`.
-  The shape states the roof's clearance, 13 where it does not. `EZ7` reads no column an `enclose` covers.
 - [ ] **WE207 — A shape is laid as bedrock.** The surround and the roof slab an `enclose` derives are written
   as bedrock from a floor y to a top y, the top exclusive, before paint, and recorded as structure; the lane
   stays solid down to the bedrock course the paint lays. `ST13`, `ST14` and `LN7` (`WE186`, `WE188`) read the

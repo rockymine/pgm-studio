@@ -189,10 +189,15 @@ Sent for `main-road` of the places above, that answers `{"id": "main-road"}`, an
 `"floor": 24` and `"anchor_heights": [7, 7, 8]`: the knots at 30, 30 and 31 as 7, 7 and 8 courses over a floor
 of 24.
 
-**It refuses what is not yet a shape.** Places whose `verdict` is not `approved` are refused, since the author has
+**A room, a hall and a lane are taken over as the floor of an enclosure.** Each becomes a polygon stating
+`operation: enclose` whose top course is the place's `floor`, a `box` as its four corners. It states no entry:
+those are added to the shape.
+
+**It refuses what is not a shape.** Places whose `verdict` is not `approved` are refused, since the author has
 not agreed to build on them. A `point` has no outline. A `path` is painted onto the ground and never laid. A
-`room`, a `hall`, a `lane` and a `stair` are enclosures, taken over with an operation the layout does not have
-(*Limits*). A place whose id a shape of the layout already carries is refused rather than drawn twice.
+`stair` is a flight, which an entry of its enclosure lays. A `room`, a `hall` or a `lane` drawn as a line or
+stating no `floor` has no floor to enclose. A place whose id a shape of the layout already carries is refused
+rather than drawn twice.
 
 **The notes an admin leaves in the Review phase are rows, not an artifact.** `map_note` holds one per note —
 its map by slug, what it is pinned to and its status — and `map_note_message` its thread, each message
@@ -262,7 +267,7 @@ beside `layers`; the stack is shown under *Terraform*.
 
 A shape is one entry in a layer's `shapes` array. Its geometry is a rectangle (`min_x`/`min_z`/`max_x`/`max_z`),
 a circle (`center_x`/`center_z`/`radius`), a vertex list (`vertices`, with optional Bézier `controls` per
-edge), or a solid that reads the footprint of one of those and stands in the block grid (*Solids*, below). Every shape carries an `operation` — `add` builds ground, `subtract` removes it — and an `override`
+edge), or a solid that reads the footprint of one of those and stands in the block grid (*Solids*, below). Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
 override-adds overwrite whatever column they land on, then override-subtracts remove theirs last.
 
@@ -702,6 +707,66 @@ height — the plan's, where it was compiled from one, or the one an author corr
 at that height whatever the ground under it does, and the ground around it meets it. A room stating
 `relief_scope: hold` keeps the ground it was drawn on (`SketchRasterizer.RoomRelations`).
 
+### An underground section: a polygon that encloses
+
+**A polygon stating `operation: enclose` is the floor of an underground section, and the build derives the rest.**
+The shape states the floor's outline and its height as any polygon does, `floor` and `height` or a height at
+each vertex, so the lane is solid from its floor to its top. Beside them it states the `clearance` of the roof,
+the `cover` over it and its `entries`. The air over the floor, the void beside it, the surround and the roof are
+not drawn: `Pgm/Sketch/Enclosure` lays them outward from the floor.
+
+**Polygons whose floors touch are one enclosure.** Shapes of one layer that share a cell or an edge of one form
+a single section under a single roof, so a lane that changes height, a landing and a crossing are each a polygon
+at its own height. The enclosure takes the id of the first of them in document order, the largest `clearance`
+and the largest `cover` any of them states.
+
+**The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
+band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
+The fill is 2 wide round floor and void, and the bedrock ring 1 wide round the fill; both stand from the bottom
+to the roof. The widths are `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`.
+
+**One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
+enclosure's floor plus the `clearance`, 13 where no shape states one and never less. Over the slab lies the
+`cover`, 2 deep unless a shape states 1. Ground that stood higher than the cover before the enclosure was laid
+stays, so a hill over a section is the land's own.
+
+**An entry is a way through the surround on one edge of the outline.** `entries` lists them, each with the
+`edge` it opens on and its `width`. Edge `n` runs from vertex `n` to the vertex after it and has to run along x
+or along z; the entry is centred on it. No void lies past the line of an edge that carries an entry, so there
+the fill and the bedrock stand against the floor and end 3 past the entry's face. The passage runs through
+those 3 at the entry's width, its floor at the height of the floor it leaves, and the fill and the bedrock
+line its two sides as they line the floor. A lip hangs from the roof over the passage, 3 high, or 2 where the
+entry states `lip`.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
+ "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
+ "clearance": 13, "cover": 2, "entries": [{"edge": 0, "width": 5}]}
+```
+
+That lane is 9 wide with its top at 8. Its roof's slab lies at y 21, the cover at y 22 and 23, and the lip over
+the entry reaches down to y 18. The void runs 3 wide along its two long sides and its far end; the surround ends
+at z 17, 3 past the face at z 20.
+
+**The enclosure is laid after the modifiers, in four parts, and each is a stage.** Until then an enclosing
+shape is the `add` its outline and height make, in the drawn shapes' set algebra and under the modifier stack
+like any ground. `floor` cuts the hall's air over the floor up to the roof's slab; `void` empties the void's
+columns under it; `surround` stands the fill and the bedrock ring; `roof` lays the slab with its cover, the
+passages and the lips. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
+
+**A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
+is drawn on. The floor, the fill and the bedrock ring are runs of a made layer of the enclosure's own,
+`enclosure <id>`, under it; a void column has none. A play piece that stands in the hall names that layer.
+
+**An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
+each image of a mirroring group or of a layer without groups is every cell of them carried through
+`Symmetry.ApplyCell`.
+
+**What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
+with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. A `clearance`
+under 13, a `cover` that is not 1 or 2, an entry on an edge the outline does not have or one along neither axis,
+a `width` longer than its edge and a `lip` that is not 2 or 3 are each refused the same way.
+
 ### Solids: shapes that stand in the block grid
 
 A shape's `type` is also one of six solid words: `box`, `wedge`, `cylinder`, `sphere`, `torus` and `arch`. Ground
@@ -1107,8 +1172,9 @@ Then comes one stage per standing shape, `shape <id>`, layer by layer and within
 every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
-settled after it: the banks raised to their water and the shapes that ride. Last is `rooms`, where a play room
-stating a height raised or cut the ground it stands on. A name is the shape's or the modifier's own
+settled after it: the banks raised to their water and the shapes that ride. Then comes `rooms`, where a play room
+stating a height raised or cut the ground it stands on, and last the four parts of each enclosure,
+`enclose <id> <part>`. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
@@ -1116,7 +1182,9 @@ on, so a stage is never named twice. A standing shape a subtract removed whole i
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
 through that modifier, `rooms` keeps the whole document, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
-`height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. The cut layout is an ordinary document, so every read of it is the
+`height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. A stage before an enclosure's first
+part turns its shapes into the `add` they are laid as until then, and a stage at one of its parts writes that
+part as the `through` of its first shape, which lays the enclosure no further. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
@@ -3484,9 +3552,13 @@ Sketch draws the ground and everything on it, and it does not know what any of i
 no spawns, no objectives, no build regions and no protection: a map begun here reaches Configure with geometry
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
 
-**An enclosure place is not taken over as a shape.** `POST /map/{slug}/places/{id}/shape` refuses a `room`, a
-`hall`, a `lane` and a `stair`: they are taken over with the operation `enclose`, which the layout does not have
-(`WE205`).
+**An enclosure is stated over the API.** The canvas draws an enclosing shape's outline as the ground it is and
+has no control for `clearance`, `cover` or `entries`; its build and carve switch would turn the shape into a
+`subtract`.
+
+**An enclosure has one roof, closed walls and plain stone.** Several roof heights in one section, an opening
+in the surround toward the outside void, a void wider than 3 beside a flight and a room with a roof of its own
+are not stated. The surround's fill is stone until its lining is painted (`WE225`).
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they

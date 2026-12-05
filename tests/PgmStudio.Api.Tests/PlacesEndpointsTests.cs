@@ -178,7 +178,8 @@ public sealed class PlacesEndpointsTests
     private const string Planned = """
         {"verdict":"approved","places":[
            {"id":"main-road","name":"Main road","shape":"line","kind":"road","points":[[2,5,12],[20,5,16],[40,5,16]]},
-           {"id":"vault","name":"Vault","shape":"box","kind":"room","floor":4,"points":[[50,0],[58,8]]}]}
+           {"id":"vault","name":"Vault","shape":"box","kind":"room","floor":4,"points":[[50,0],[58,8]]},
+           {"id":"steps","name":"Steps","shape":"box","kind":"stair","floor":4,"points":[[44,0],[50,8]]}]}
         """;
 
     private const string Ground = """
@@ -215,7 +216,7 @@ public sealed class PlacesEndpointsTests
     }
 
     [Test]
-    public async Task A_place_that_is_not_approved_an_enclosure_and_an_id_no_place_has_are_turned_away()
+    public async Task A_place_that_is_not_approved_a_stair_and_an_id_no_place_has_are_turned_away()
     {
         var (client, slug) = await BoardAsync();
         await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(Ground, Encoding.UTF8, "application/json"));
@@ -226,9 +227,15 @@ public sealed class PlacesEndpointsTests
         await Assert.That(await early.Content.ReadAsStringAsync()).Contains("approved");
 
         await PutAsync(client, slug, Planned);
+        var stair = await TakeOverAsync(client, slug, "steps");
+        await Assert.That(stair.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await stair.Content.ReadAsStringAsync()).Contains("entry");
+
         var enclosure = await TakeOverAsync(client, slug, "vault");
-        await Assert.That(enclosure.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(await enclosure.Content.ReadAsStringAsync()).Contains("enclose");
+        await Assert.That(enclosure.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await enclosure.Content.ReadAsStringAsync());
+        var vault = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/sketch/shapes/vault");
+        await Assert.That(vault.GetProperty("operation").GetString()).IsEqualTo("enclose");
+        await Assert.That(vault.GetProperty("type").GetString()).IsEqualTo("polygon");
 
         await Assert.That((await TakeOverAsync(client, slug, "nowhere")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }

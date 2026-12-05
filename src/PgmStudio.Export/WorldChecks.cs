@@ -181,13 +181,15 @@ public static class WorldChecks
     }
 
     /// <summary><b><c>EZ7</c> — ground over the void is marked at y 0</b>: every column of ground the build laid
-    /// that PGM reads as void, one finding per layer, named by the lowest run of ground in the column.</summary>
+    /// that PGM reads as void, one finding per layer, named by the lowest run of ground in the column. A column
+    /// under the roof of an enclosure is not asked: its void is the section's own.</summary>
     [Check(CheckStation.World, Gate = "ground over the void is marked", Order = 7)]
     public static IEnumerable<Finding> GroundOverTheVoidIsMarked(BuiltWorld built)
     {
         var made = built.MadeLayers ?? new HashSet<string>();
+        var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).ToHashSet();
         var floating = (built.Columns ?? [])
-            .Where(run => !made.Contains(run.Layer))
+            .Where(run => !made.Contains(run.Layer) && !enclosed.Contains(run.Cell))
             .GroupBy(run => run.Cell)
             .Where(cell => OverTheVoid(built.World, cell.Key.X, cell.Key.Z))
             .Select(cell => (cell.Key, cell.MinBy(run => run.YFloor)))

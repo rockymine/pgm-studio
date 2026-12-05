@@ -6340,6 +6340,21 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   polygon standing `level` and a tilted one states `anchor_heights`. pgmvox's `map-ctw-r5` middle stated so:
   161 of the 162 columns its flats step raises stand at the same course, the other outside the band.
   `docs/tools/sketch.md`. (`WE199`)
+- **A polygon that encloses is an underground section (`WE205`)** — a polygon stating `operation: enclose` is
+  the floor, and `Pgm/Sketch/Enclosure` derives the rest outward from it: the void 3 wide, the fill 2 and the
+  bedrock ring 1 by square distance, one flat roof at the highest top plus the `clearance` (13 unless stated
+  higher) with a `cover` of 2, and through the surround at each of its `entries` a passage 3 long under a lip 3
+  high. Polygons whose floors touch are one enclosure. The parts are laid after the modifiers as four stages of
+  the build record, `enclose <id> floor`, `void`, `surround` and `roof`, the floor and the surround on a made
+  layer `enclosure <id>` under the roof's; `SketchSteps.Through` cuts at each, images hold the drawn cells
+  through `Symmetry.ApplyCell`, an unreadable statement is `SK22`, `EZ7` asks no column under a roof, and a
+  `room`, `hall` or `lane` place is taken over as one. Read against hand-over `map-hybrid-r5`, the lane, its
+  landing and its crossing stated as five polygons over the hand-over's land: after `floor` 54 columns differ
+  from step 10a, the ground the hand-over stands proud over the north face at x -37 to -3, z 31 to 32; after
+  `roof` 471 differ from step 10d, each a thing the hand-over states and an enclosure does not derive: the
+  wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
+  void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
+  `docs/tools/sketch.md`. (`WE205`)
 - **A road's sides are lofted (`WE200`)** — a polyline states `sides`, a `left` and a `right` each with a
   `setback` and a `rise` as ranges, and the build derives two-point frames from the line's edge
   (`SideLoft.Frames`): stations 3 to 5 apart, far points 3 and edge points 2.5 apart at least, none crossing, a
