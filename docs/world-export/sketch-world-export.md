@@ -146,9 +146,9 @@ core and the theme that lines the hall (`docs/world-export/terrain-painting.md` 
 raises no `GS` finding.
 
 **Its ground is measured against pgmvox's, top course by top course.** Its crests are lines 1 block wide, as
-pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,107 of the drawn half's
-6,195 columns are equal, 1,746 one course apart, 277 two apart and 65 further. The flights, their cheek walls and
-their flat places stand where pgmvox's do. The largest patch of the 65 is x -2..1, z 22..28, 14 columns where the
+pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,109 of the drawn half's
+6,195 columns are equal, 1,745 one course apart, 277 two apart and 64 further. The flights, their cheek walls and
+their flat places stand where pgmvox's do. The largest patch of the 64 is x -2..1, z 22..28, 14 columns where the
 road's west side rises up to 2 along its whole length and pgmvox's band rises 0 there (`TS245`), 6 courses at
 (-2, 23); the land on the attackers' pit rim south of the crest along z 35 falls up to 4 lower than pgmvox's over
 x -37..-3, z 30..32. Against the hand-over world, which stands
