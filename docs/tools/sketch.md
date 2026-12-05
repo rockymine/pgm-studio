@@ -794,9 +794,10 @@ In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 
 z 12 at 12.
 
 **The flat place lies past the flight's outer end.** It is the flight's width and at the last tread's height,
-and it is where the teams arrive and fight, so it is 10 long whatever the entry's width
-(`Enclosure.PlaceLength`). The build levels the land that lies there to it and lays none where there is none: in
-the example z 11 to 2 at a top of 12.
+and it is where the teams arrive and fight, so it is at least 10 long whatever the entry's width
+(`Enclosure.LeastPlaceLength`). An entry stating `place` has one that long, for ground that wants more room past
+the flight; a `place` under 10, or one on an entry stating no `rise`, leaves the shape unread. The build levels
+the land that lies there to it and lays none where there is none: in the example z 11 to 2 at a top of 12.
 
 **`SK33` names a shape the flat place cuts.** The place is levelled down as well as up, so ground a drawn shape
 laid there above the last tread is taken away. The complaint names the entry's shape and edge, the shape that

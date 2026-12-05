@@ -648,6 +648,11 @@ public sealed class SketchEntry
     /// none has a level passage and no flight.</summary>
     [JsonPropertyName("rise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Rise { get; set; }
+
+    /// <summary>How long the flat place past the flight's outer end is, along the flight: 10 or more, and 10 where
+    /// none is stated. Only an entry stating a <c>rise</c> has a flat place.</summary>
+    [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Place { get; set; }
 }
 
 /// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at

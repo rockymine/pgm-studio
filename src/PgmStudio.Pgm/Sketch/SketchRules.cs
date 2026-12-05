@@ -179,8 +179,8 @@ public static class SketchRules
 
     /// <summary>The flat place past a flight's outer end stands lower than ground a shape laid, and the build cuts
     /// that ground down to it.</summary>
-    /// <remarks>Either move the shape clear of the flat past the flight's last tread, 10 blocks long and the
-    /// entry's width, or change the entry's <c>rise</c> until its last tread stands at the shape's top.</remarks>
+    /// <remarks>Either move the shape clear of the flat past the flight's last tread, the entry's width and its
+    /// <c>place</c> long, or change the entry's <c>rise</c> until its last tread stands at the shape's top.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string PlaceCutsShape = "SK33";
 

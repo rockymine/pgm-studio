@@ -93,9 +93,9 @@ public sealed record Enclosure(
     public const int MostRise = 7;
     /// <summary>How long a tread of a flight is, along the flight.</summary>
     public const int TreadLength = 2;
-    /// <summary>How long the flat place past a flight's outer end is, along the flight: room for the teams to arrive
-    /// and fight.</summary>
-    public const int PlaceLength = 10;
+    /// <summary>How long the flat place past a flight's outer end is at least, along the flight: room for the teams
+    /// to arrive and fight. An entry stating a longer <c>place</c> has a longer one.</summary>
+    public const int LeastPlaceLength = 10;
     /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
     public const int CheekWidth = 3;
 
@@ -227,6 +227,10 @@ public sealed record Enclosure(
             return Not($"with a `lip` of {lip}, and a lip is {LeastLip} to {LipHeight} high");
         if (entry.Rise is { } rise && (rise == 0 || Math.Abs(rise) > MostRise))
             return Not($"with a `rise` of {rise}, and a flight bridges 1 to {MostRise} blocks up or down");
+        if (entry.Place is { } place && entry.Rise is null)
+            return Not($"with a `place` of {place} and no `rise`, and only a flight has a flat place");
+        if (entry.Place is { } length && length < LeastPlaceLength)
+            return Not($"with a `place` of {length}, and a flat place is at least {LeastPlaceLength} long");
         var (from, to) = (ring[entry.Edge], ring[(entry.Edge + 1) % ring.Length]);
         var alongX = Math.Abs(from[1] - to[1]) < 1e-9;
         if (!alongX && Math.Abs(from[0] - to[0]) >= 1e-9)
@@ -363,7 +367,7 @@ public sealed record Enclosure(
                 var length = TreadLength * Math.Abs(rise);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 foreach (var from in face)
-                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength; past++)
+                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + (entry.Place ?? LeastPlaceLength); past++)
                     {
                         var cell = (from.X + past * step.X, from.Z + past * step.Z);
                         var tread = Math.Min(Math.Abs(rise), past / TreadLength);

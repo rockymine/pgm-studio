@@ -340,6 +340,8 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "lip": 5 }]""", "2 to 3 high")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "1 to 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "at least 10 long")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat place")]
     [Arguments(""", "vertices": [[70, 60], [79, 64], [79, 100], [70, 100]]""", "neither x nor z")]
     [Arguments(""", "added_void": [[[82, 70], [88, 70]]]""", "`added_void` (1) with fewer than 3 points")]
     [Arguments(""", "openings": [[[60, 70], [67], [67, 75]]]""", "`openings` (1) with a point that is not [x, z]")]
@@ -391,9 +393,22 @@ public sealed class EnclosureTests
             // No height is held for more than a tread's length before the flight's outer end.
             foreach (var level in tops.Where(top => top != LaneTop + rise).GroupBy(top => top))
                 await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : Enclosure.TreadLength);
-            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength))
+            foreach (var past in Enumerable.Range(length + 1, Enclosure.LeastPlaceLength))
                 await Assert.That(entry.Place[(from.X, from.Z - past)]).IsEqualTo(LaneTop + rise);
         }
+    }
+
+    [Test]
+    [Arguments(null, 10)]
+    [Arguments(10, 10)]
+    [Arguments(16, 16)]
+    public async Task The_flat_place_is_as_long_as_the_entry_states_and_never_under_ten(int? stated, int expected)
+    {
+        var board = Flighted(4).Replace("\"rise\": 4", stated is { } place ? $"\"rise\": 4, \"place\": {place}" : "\"rise\": 4");
+        var entry = Drawn(board).Entries.Single();
+
+        await Assert.That(entry.Place.Count).IsEqualTo(5 * expected);
+        await Assert.That(entry.Place.Values.Distinct()).IsEquivalentTo([LaneTop + 4]);
     }
 
     [Test]

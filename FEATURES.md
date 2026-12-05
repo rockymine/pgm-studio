@@ -6421,8 +6421,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   band's edge, `SideLoft.Frames` walks on across it to the end of the land and, within 15 blocks of the edge
   (`AimEdge`), aims the frame 4 past it at the side's rise; a frame reaches laid ground within 5 blocks past its
   setback (`RimReach`). The numbers are the ones pgmvox's study boards state. `docs/tools/sketch.md`.
-- **A flight's flat place is 10 long, and a shape it cuts is named (`TS246`)** — `Enclosure.PlaceLength` lays
-  the place 10 along the flight whatever the entry's width, and `SK33` names each drawn shape whose ground the
+- **A flight's flat place is at least 10 long, and a shape it cuts is named (`TS246`)** — an entry's `place`
+  says how long its flat place runs along the flight, 10 where none is stated and never under
+  (`Enclosure.LeastPlaceLength`), and `SK33` names each drawn shape whose ground the
   place levels down: the entry, the shape, the most blocks one column loses and where, and how many columns.
   `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
