@@ -492,8 +492,8 @@ server's backups.
   an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
   against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
   enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
-  at y 10 under the lower roof at y 17, `WX11` "stands 9 blocks above the ground beside it at (-18, 81)" where the
-  hill over the roof tops out at y 36 to 43. `docs/world-export/structures.md`.
+  at y 10 under the lower roof at y 17, `WX11` "stands 7 blocks above the ground beside it at (-18, 81)" where the
+  hill over the roof tops out at y 35 to 41. `docs/world-export/structures.md`.
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
