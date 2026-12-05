@@ -15,8 +15,9 @@ public static class ShapeMesh
     /// <summary>The side of the square of columns that yields one derived point, in blocks.</summary>
     public const int PointSpacing = 3;
 
-    /// <summary>How near a stated point a derived one is left out, in blocks.</summary>
-    public const double OverrideReach = 4;
+    /// <summary>How near a stated point a derived one is left out, in blocks: only one standing on it, so the
+    /// rim beside a stated point holds the surface to the ground there.</summary>
+    public const double OverrideReach = 0;
 
     /// <summary>The most a column is eased toward the blurred surface, as a share.</summary>
     public const double EaseMost = 0.6;

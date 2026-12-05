@@ -130,7 +130,7 @@ public sealed class SketchMeshTests
     }
 
     [Test]
-    public async Task A_stated_point_overrides_the_derived_ones_near_it()
+    public async Task A_stated_point_displaces_only_the_derived_point_it_stands_on()
     {
         var edge = Tops(Open(mesh: true, points: "[[70.5, 30.5, 20], [99.5, 0.5, 12]]"));
         var plain = Tops(Open(mesh: true));
@@ -138,8 +138,8 @@ public sealed class SketchMeshTests
         Console.WriteLine(string.Join(" ", Enumerable.Range(-8, 17).Select(z => $"{z}:{edge[(99, z)]}")));
         await Assert.That(Enumerable.Range(-8, 17).All(z => plain[(99, z)] == 1)).IsTrue();
         await Assert.That(edge[(99, 0)]).IsGreaterThanOrEqualTo(8);
-        // No derived point stands within 4 blocks of the stated one, so the edge falls away from it evenly.
-        await Assert.That(Enumerable.Range(-3, 7).All(z => edge[(99, z)] >= 5)).IsTrue();
+        // The derived points one square either side are kept, so the edge is back at its course 4 blocks away.
+        await Assert.That(Enumerable.Range(4, 5).All(away => edge[(99, away)] == 1 && edge[(99, -away)] == 1)).IsTrue();
     }
 
     [Test]

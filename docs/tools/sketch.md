@@ -534,8 +534,9 @@ roof is the mesh's (*An underground section*). It raises only, and every other c
 
 **The build adds derived points to the stated ones.** One stands on every 3 by 3 square of the rim of the ground
 that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
-ground, the board's edge, at the course they stand at. A derived point within 4 blocks of a stated one is left
-out, so a stated point beside the board's edge or beside a road's side is what the surface runs through there.
+ground, the board's edge, at the course they stand at. A derived point standing on a stated one is left out
+and every other is kept (`ShapeMesh.OverrideReach`), so a stated point beside a road's side or the rim of a hall's
+roof lifts the surface between it and that ground, and the rim still holds the surface to the ground's own course.
 A stated point past the mesh's outline states its edge: once one is stated, no point is derived on the columns
 beside no ground, and the edge stands where the points stated past it put it rather than at the course it held.
 A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
