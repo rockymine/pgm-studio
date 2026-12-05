@@ -3591,9 +3591,9 @@ and nothing else, and a map that came from a plan carries the plan's intent unch
 has no control for `clearance`, `cover` or `entries`; its build and carve switch would turn the shape into a
 `subtract`.
 
-**An enclosure has one roof, closed walls and a plain lining.** Several roof heights in one section, an opening
-in the surround toward the outside void, a void wider than 3 beside a flight and a room with a roof of its own
-are not stated. The paint finishes the surround's fill as it finishes any stone; a lining of its own is `WE225`.
+**An enclosure has one roof, closed walls and a plain lining.** Several roof heights in one section and a room
+with a roof of its own are not stated. An opening in the surround toward the outside void, void added beside a
+flight or held back from an entry, and the bedrock core of a pillar are not stated yet (`WE228`). The paint finishes the surround's fill as it finishes any stone; a lining of its own is `WE225`.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
