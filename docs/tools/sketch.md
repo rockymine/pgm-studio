@@ -743,18 +743,44 @@ entry states `lip`.
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
  "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
- "clearance": 13, "cover": 2, "entries": [{"edge": 0, "width": 5}]}
+ "clearance": 13, "cover": 2, "entries": [{"edge": 0, "width": 5, "rise": 4}]}
 ```
 
 That lane is 9 wide with its top at 8. Its roof's slab lies at y 21, the cover at y 22 and 23, and the lip over
 the entry reaches down to y 18. The void runs 3 wide along its two long sides and its far end; the surround ends
 at z 17, 3 past the face at z 20.
 
-**The enclosure is laid after the modifiers, in four parts, and each is a stage.** Until then an enclosing
+**An entry that states `rise` has a flight.** `rise` is how many blocks the flight bridges going out of the
+enclosure: over 0 where it climbs, under 0 where it descends, never more than 7 either way
+(`Enclosure.MostRise`). The flight is straight and as wide as the entry. Its first cell past the face lies level
+with the floor, each tread after it is 2 long and one block from the last, and the first cell of the last tread
+is the flight's outer end, so a flight bridging `n` is `2n` long. Under the roof the treads are the passage's
+floor, under the lip; past the surround each is a column of the layer the shape is drawn on, open to the sky.
+In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 at 10, z 14 and 13 at 11, and
+z 12 at 12.
+
+**The flat place lies past the flight's outer end.** It is the flight's width, 4 long
+(`Enclosure.PlaceLength`) and at the last tread's height. The build levels the land that lies there to it and
+lays none where there is none: in the example z 11 to 8 at a top of 12. An author who wants a longer one draws
+it.
+
+**A cheek wall stands either side of a flight that climbs out.** Each is 3 wide (`Enclosure.CheekWidth`)
+beside the treads past the surround, where land lies. Its top is a straight line from one block over the roof's
+cover, at the surround's outer row, down to the last tread's top at the flight's outer end, so the ground the
+flight is cut into is held back and the wall ends level with the flat place. In the example the cheeks stand
+on x -5 to -3 and x 3 to 5, with their highest blocks at y 21, 19, 16, 14 and 11 from z 16 to z 12. A flight
+that descends, and one of `rise` 1, has none.
+
+**`SK26` walks every flight.** From the treads at a flight's outer end the walk steps out onto the ground as
+built and asks for a top within one block of the tread. Where land lies past the end the flat place is that
+ground; where none does, the flight ends at a drop and `SK26` names the shape that states the entry.
+
+**The enclosure is laid after the modifiers, in up to six parts, and each is a stage.** Until then an enclosing
 shape is the `add` its outline and height make, in the drawn shapes' set algebra and under the modifier stack
 like any ground. `floor` cuts the hall's air over the floor up to the roof's slab; `void` empties the void's
 columns under it; `surround` stands the fill and the bedrock ring; `roof` lays the slab with its cover, the
-passages and the lips. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
+passages and the lips; `flights` lays every entry's treads and flat place, where an entry states `rise`; `cheeks`
+lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
 
 **A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
 is drawn on. The floor, the fill and the bedrock ring are runs of a made layer of the enclosure's own,
@@ -767,7 +793,8 @@ each image of a mirroring group or of a layer without groups is every cell of th
 **What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
 with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. A `clearance`
 under 13, a `cover` that is not 1 or 2, an entry on an edge the outline does not have or one along neither axis,
-a `width` longer than its edge and a `lip` that is not 2 or 3 are each refused the same way.
+a `width` longer than its edge, a `lip` that is not 2 or 3 and a `rise` of 0 or of more than 7 either way are
+each refused the same way.
 
 ### Solids: shapes that stand in the block grid
 
@@ -1175,7 +1202,7 @@ every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
 settled after it: the banks raised to their water and the shapes that ride. Then comes `rooms`, where a play room
-stating a height raised or cut the ground it stands on, and last the four parts of each enclosure,
+stating a height raised or cut the ground it stands on, and last the parts of each enclosure,
 `enclose <id> <part>`. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.

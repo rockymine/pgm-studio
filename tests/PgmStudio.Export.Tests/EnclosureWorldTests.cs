@@ -114,6 +114,34 @@ public sealed class EnclosureWorldTests
     }
 
     [Test]
+    public async Task A_flight_is_solid_to_each_tread_and_open_over_it_and_the_three_stay_silent()
+    {
+        var built = WorldBuilder.Build(Board.Replace("\"width\": 5", "\"width\": 5, \"rise\": 4"), new MapIntent());
+        var world = built.World;
+
+        foreach (var enclosure in built.Enclosures!)
+            foreach (var entry in enclosure.Entries)
+            {
+                await Assert.That(entry.Flight.Count).IsEqualTo(40);
+                foreach (var (cell, top) in entry.Flight)
+                {
+                    await Assert.That(world.GetBlock(cell.X, top - 1, cell.Z).Id).IsNotEqualTo(Blocks.Air);
+                    var ceiling = entry.Passage.ContainsKey(cell) ? entry.LipFloorY : 60;
+                    for (var y = top; y < ceiling; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id).IsEqualTo(Blocks.Air);
+                }
+                foreach (var (cell, top) in entry.Cheeks)
+                {
+                    await Assert.That(world.GetBlock(cell.X, top - 1, cell.Z).Id).IsNotEqualTo(Blocks.Air);
+                    await Assert.That(world.GetBlock(cell.X, top, cell.Z).Id).IsEqualTo(Blocks.Air);
+                }
+            }
+        await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_ring_block_that_is_not_bedrock_and_a_fill_block_that_is_air_are_named()
     {
         var built = WorldBuilder.Build(Board, new MapIntent());

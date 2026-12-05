@@ -619,6 +619,12 @@ public sealed class SketchEntry
     /// stated.</summary>
     [JsonPropertyName("lip"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Lip { get; set; }
+
+    /// <summary>How many blocks the entry's flight bridges from the floor it leaves: over 0 where the flight
+    /// climbs out of the enclosure, under 0 where it descends, never more than 7 either way. An entry stating
+    /// none has a level passage and no flight.</summary>
+    [JsonPropertyName("rise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rise { get; set; }
 }
 
 /// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at

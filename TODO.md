@@ -67,11 +67,6 @@ its height, its cover and its entries; the build derives the air, the surround a
 `stepwise/section.py` is the derivation, and the section's numbers are in
 `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
 
-- [ ] **WE206 — An entry's flight, its flat place and its cheek walls.** Each entry of an `enclose` states its
-  edge and width; the build lays a tilted flight bridging at most 7 with treads of length 2, the flat place at
-  its outer end, and a cheek wall beside a flight cut into risen ground. `SK26` walks every flight. Accepted
-  against hand-over `map-hybrid-r5` steps 10f and 10g. `docs/tools/sketch.md`.
-  A flight is straight.
 - [ ] **WE204 — A room's footprint is closed to the loft and the mesh.** The erected pass leaves the cells a
   held room stands on (`SketchRasterizer`'s `Held`) as the ordinary shapes laid them. Accepted against
   `boards/map-ctw-r5.json` step 7. `docs/tools/sketch.md`.

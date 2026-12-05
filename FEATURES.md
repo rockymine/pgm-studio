@@ -6355,6 +6355,16 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
+  `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
+  face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to
+  the sky past it; a flat place 4 long at the last tread's height, levelling the land that lies there; and beside
+  a flight that climbs, a cheek wall 3 wide each side whose top falls in a line from one block over the roof's
+  cover to the last tread. Two more stages, `enclose <id> flights` and `cheeks`. `SK26` walks each flight from
+  its outer end onto the ground as built. Against hand-over `map-hybrid-r5` steps 10f and 10g both flights
+  (x -27..-14 z 20..33, x -12..1 z 62..70) and the defenders' two cheeks (x -9..1 z 59..61 and z 71..73) are the
+  hand-over's block for block; the attackers' west cheek (x -30..-28 z 20..30) stands up to 3 lower, the
+  hand-over's face there being proud of the cover. `docs/tools/sketch.md`. (`WE206`)
 - **A road's sides are lofted (`WE200`)** — a polyline states `sides`, a `left` and a `right` each with a
   `setback` and a `rise` as ranges, and the build derives two-point frames from the line's edge
   (`SideLoft.Frames`): stations 3 to 5 apart, far points 3 and edge points 2.5 apart at least, none crossing, a

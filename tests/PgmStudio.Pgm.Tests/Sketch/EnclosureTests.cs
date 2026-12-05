@@ -213,13 +213,16 @@ public sealed class EnclosureTests
     }
 
     [Test]
-    public async Task Each_part_is_a_stage_and_the_ground_cut_at_it_is_that_parts_ground()
+    [Arguments(0, 4)]
+    [Arguments(1, 5)]
+    [Arguments(4, 6)]
+    public async Task Each_part_is_a_stage_and_the_ground_cut_at_it_is_that_parts_ground(int rise, int parts)
     {
-        var board = Board();
+        var board = rise == 0 ? Board() : Flighted(rise, "rot_180");
         var history = SketchRasterizer.GroundHistory(board);
         var stages = history.Select(stage => stage.Stage).Where(stage => stage.StartsWith("enclose ", StringComparison.Ordinal)).ToList();
 
-        await Assert.That(stages).IsEquivalentTo(Enclosure.Parts.Select(part => $"enclose lane {part}"));
+        await Assert.That(stages).IsEquivalentTo(Enclosure.Parts.Take(parts).Select(part => $"enclose lane {part}"));
 
         // Before the first part the shapes are the add they are laid as, with no run of the enclosure's own.
         var before = SketchRasterizer.RasterizeColumns(SketchSteps.Through(board, "shapes"));
@@ -264,6 +267,8 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 7, "width": 5 }]""", "edges 0 to 3")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 12 }]""", "9 blocks long")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "lip": 5 }]""", "2 to 3 high")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "1 to 7 blocks")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
     [Arguments(""", "vertices": [[70, 60], [79, 64], [79, 100], [70, 100]]""", "neither x nor z")]
     public async Task An_enclosure_that_cannot_be_read_is_named_and_laid_as_an_add(string stated, string why)
     {
@@ -282,5 +287,120 @@ public sealed class EnclosureTests
     public async Task A_readable_enclosure_raises_no_finding()
     {
         await Assert.That(SketchLayoutCheck.Check(Board()).Select(finding => finding.Rule)).IsEmpty();
+    }
+
+    // The board with the lane's entry stating a flight. The face lies along z 60 and the flight runs toward z 40.
+    private static string Flighted(int rise, string mode = "none", string land = "") =>
+        Board(mode).Replace("\"width\": 5", $"\"width\": 5, \"rise\": {rise}").Replace("[[40, 40], [130, 40]", land.Length > 0 ? land : "[[40, 40], [130, 40]");
+
+    [Test]
+    [Arguments(1)]
+    [Arguments(4)]
+    [Arguments(7)]
+    [Arguments(-3)]
+    [Arguments(-7)]
+    public async Task A_flight_bridges_its_rise_in_treads_two_long_from_a_cell_level_with_the_floor(int rise)
+    {
+        var entry = Drawn(Flighted(rise)).Entries.Single();
+        var length = Math.Max(2 * Math.Abs(rise), 3);
+
+        await Assert.That(entry.Flight.Count).IsEqualTo(5 * length);
+        foreach (var from in entry.Face)
+        {
+            var tops = Enumerable.Range(1, length).Select(past => entry.Flight[(from.X, from.Z - past)]).ToList();
+            await Assert.That(tops[0]).IsEqualTo(LaneTop);
+            await Assert.That(tops[^1]).IsEqualTo(LaneTop + rise);
+            for (var past = 1; past < tops.Count; past++)
+                await Assert.That(Math.Abs(tops[past] - tops[past - 1])).IsLessThanOrEqualTo(1);
+            // No height is held for more than a tread's length before the flight's outer end.
+            foreach (var level in tops.Where(top => top != LaneTop + rise).GroupBy(top => top))
+                await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : Enclosure.TreadLength);
+            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength))
+                await Assert.That(entry.Place[(from.X, from.Z - past)]).IsEqualTo(LaneTop + rise);
+        }
+    }
+
+    [Test]
+    public async Task A_tread_past_the_roof_is_open_to_the_sky_and_one_under_it_keeps_the_lip()
+    {
+        var board = Flighted(4);
+        var enclosure = Drawn(board);
+        var entry = enclosure.Entries.Single();
+        var columns = Columns(board);
+
+        foreach (var (cell, top) in entry.Flight)
+        {
+            var runs = columns[cell].OrderBy(run => run.YFloor).ToList();
+            await Assert.That(runs[0].YTop).IsEqualTo(top);
+            if (entry.Passage.ContainsKey(cell))
+            {
+                await Assert.That(runs.Count).IsEqualTo(2);
+                await Assert.That(runs[1].YFloor).IsEqualTo(entry.LipFloorY);
+            }
+            else
+            {
+                await Assert.That(runs.Count).IsEqualTo(1);
+                await Assert.That(runs[0].Layer).IsEqualTo("ground");
+            }
+        }
+        foreach (var (cell, top) in entry.Place)
+            await Assert.That(columns[cell].Single().YTop).IsEqualTo(top);
+    }
+
+    [Test]
+    public async Task A_cheek_wall_stands_three_wide_beside_a_climbing_flight_and_falls_to_its_last_tread()
+    {
+        var board = Flighted(4);
+        var enclosure = Drawn(board);
+        var entry = enclosure.Entries.Single();
+        var columns = Columns(board);
+        var (west, east) = (entry.Face.Min(cell => cell.X), entry.Face.Max(cell => cell.X));
+
+        await Assert.That(entry.Cheeks.Keys.Select(cell => cell.X).Distinct().Order())
+            .IsEquivalentTo(Enumerable.Range(west - 3, 3).Concat(Enumerable.Range(east + 1, 3)));
+        await Assert.That(entry.Cheeks.Keys.Any(enclosure.Roofed.Contains)).IsFalse();
+        foreach (var row in entry.Cheeks.GroupBy(cheek => cheek.Key.X))
+        {
+            // From the surround outward the top falls, from over the roof's cover to the last tread's top.
+            var tops = row.OrderByDescending(cheek => cheek.Key.Z).Select(cheek => cheek.Value).ToList();
+            await Assert.That(tops[0]).IsLessThanOrEqualTo(enclosure.RoofY + 1 + enclosure.Cover + 1);
+            await Assert.That(tops[^1]).IsEqualTo(LaneTop + 4);
+            for (var at = 1; at < tops.Count; at++) await Assert.That(tops[at]).IsLessThan(tops[at - 1]);
+        }
+        foreach (var (cell, top) in entry.Cheeks)
+        {
+            await Assert.That(columns[cell].Single().YTop).IsEqualTo(top);
+            await Assert.That(top).IsGreaterThanOrEqualTo(entry.Flight[(Math.Clamp(cell.X, west, east), cell.Z)]);
+        }
+
+        await Assert.That(Drawn(Flighted(-4)).Entries.Single().Cheeks.Count).IsEqualTo(0);
+        await Assert.That(Drawn(Flighted(1)).Entries.Single().Cheeks.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task A_flight_with_land_past_its_outer_end_arrives_and_one_with_none_is_named()
+    {
+        await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.FlightEndsAtADrop);
+
+        // The land ends at z 56: the flight's last treads and its flat place lie past it.
+        var ended = Flighted(4, land: "[[40, 56], [130, 56]");
+        var drops = SketchLayoutCheck.Check(ended).Where(finding => finding.Rule == SketchRules.FlightEndsAtADrop).ToList();
+        await Assert.That(drops.Count).IsEqualTo(1);
+        await Assert.That(drops[0].Subjects).IsEquivalentTo(["lane"]);
+        await Assert.That(Drawn(ended).Entries.Single().Place.Keys.Any(cell => Columns(ended)[cell].Any())).IsFalse();
+    }
+
+    [Test]
+    public async Task An_image_carries_the_treads_the_flat_place_and_the_cheeks()
+    {
+        var copies = SketchRasterizer.Enclosures(Flighted(4, "rot_180"));
+        var (drawn, image) = (copies[0].Entries.Single(), copies[1].Entries.Single());
+
+        foreach (var (part, carried) in new[] { (drawn.Flight, image.Flight), (drawn.Place, image.Place), (drawn.Cheeks, image.Cheeks) })
+        {
+            await Assert.That(carried.Count).IsEqualTo(part.Count);
+            foreach (var (cell, top) in part)
+                await Assert.That(carried[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
+        }
     }
 }

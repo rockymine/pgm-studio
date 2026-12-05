@@ -11,9 +11,22 @@ namespace PgmStudio.Pgm.Sketch;
 /// <param name="Out">The step from a face cell out of the enclosure.</param>
 /// <param name="Passage">The cells of the way through the surround, each with the top of its floor.</param>
 /// <param name="LipFloorY">The y the lip over the passage hangs down to, from the roof's floor.</param>
+/// <param name="Rise">How many blocks the entry's flight bridges going out, under 0 where it descends; 0 where
+/// the entry has no flight.</param>
+/// <param name="Flight">The treads of the flight, each cell with its top, from the first cell past the face,
+/// which lies level with the floor: a tread is <see cref="Enclosure.TreadLength"/> long and one block from the
+/// last, and the last tread's first cell is the flight's outer end.</param>
+/// <param name="Place">The flat place past the flight's outer end, each cell with its top, the last tread's.</param>
+/// <param name="Cheeks">The cheek walls beside the treads past the surround, each cell with its top.</param>
 public sealed record EnclosureEntry(
     string Shape, int Edge, IReadOnlyList<(int X, int Z)> Face, (int X, int Z) Out,
-    IReadOnlyDictionary<(int X, int Z), int> Passage, int LipFloorY);
+    IReadOnlyDictionary<(int X, int Z), int> Passage, int LipFloorY, int Rise,
+    IReadOnlyDictionary<(int X, int Z), int> Flight, IReadOnlyDictionary<(int X, int Z), int> Place,
+    IReadOnlyDictionary<(int X, int Z), int> Cheeks)
+{
+    /// <summary>The treads at the flight's outer end: those with no tread past them.</summary>
+    public IEnumerable<(int X, int Z)> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
+}
 
 /// <summary>
 /// An underground section as the build derives it from the shapes stating <c>operation: enclose</c>: the floor
@@ -63,6 +76,15 @@ public sealed record Enclosure(
     /// <summary>The least height of a lip.</summary>
     public const int LeastLip = 2;
 
+    /// <summary>The most blocks a flight bridges.</summary>
+    public const int MostRise = 7;
+    /// <summary>How long a tread of a flight is, along the flight.</summary>
+    public const int TreadLength = 2;
+    /// <summary>How long the flat place past a flight's outer end is, along the flight.</summary>
+    public const int PlaceLength = 4;
+    /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
+    public const int CheekWidth = 3;
+
     /// <summary>The floor: the lane solid to its top, with the air over it to the roof.</summary>
     public const string FloorPart = "floor";
     /// <summary>The void beside the floor.</summary>
@@ -72,8 +94,14 @@ public sealed record Enclosure(
     /// <summary>The roof's slab with its cover, the passages and the lip over each.</summary>
     public const string RoofPart = "roof";
 
+    /// <summary>The flights: each entry's treads cut open to the sky past the roof, and the flat place past
+    /// each flight's outer end.</summary>
+    public const string FlightsPart = "flights";
+    /// <summary>The cheek walls beside each flight that climbs out.</summary>
+    public const string CheeksPart = "cheeks";
+
     /// <summary>The parts an enclosure is laid in, in order, each a stage of the ground.</summary>
-    public static readonly string[] Parts = [FloorPart, VoidPart, SurroundPart, RoofPart];
+    public static readonly string[] Parts = [FloorPart, VoidPart, SurroundPart, RoofPart, FlightsPart, CheeksPart];
 
     /// <summary>The layer the floor, the fill and the bedrock ring are laid on: a made layer of the enclosure's
     /// own, under the layer its shapes are drawn on.</summary>
@@ -82,9 +110,16 @@ public sealed record Enclosure(
     /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
     public string StageOf(string part) => $"enclose {Id} {part}";
 
-    /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>.</summary>
+    /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, the
+    /// flights where an entry has one and the cheeks where a flight has them.</summary>
     public IReadOnlyList<string> Laid =>
-        Through is { } last && Array.IndexOf(Parts, last) is >= 0 and var at ? Parts[..(at + 1)] : Parts;
+        [.. (Through is { } last && Array.IndexOf(Parts, last) is >= 0 and var at ? Parts[..(at + 1)] : Parts)
+            .Where(part => part switch
+            {
+                FlightsPart => Entries.Any(entry => entry.Flight.Count > 0),
+                CheeksPart => Entries.Any(entry => entry.Cheeks.Count > 0),
+                _ => true,
+            })];
 
     /// <summary>Every cell under the roof: the floor, the void, the fill, the bedrock ring and the passages.</summary>
     public IEnumerable<(int X, int Z)> Roofed =>
@@ -146,6 +181,8 @@ public sealed record Enclosure(
             return Not($"on edge {entry.Edge}, and the outline has edges 0 to {ring.Length - 1}");
         if (entry.Lip is { } lip && lip is < LeastLip or > LipHeight)
             return Not($"with a `lip` of {lip}, and a lip is {LeastLip} to {LipHeight} high");
+        if (entry.Rise is { } rise && (rise == 0 || Math.Abs(rise) > MostRise))
+            return Not($"with a `rise` of {rise}, and a flight bridges 1 to {MostRise} blocks up or down");
         var (from, to) = (ring[entry.Edge], ring[(entry.Edge + 1) % ring.Length]);
         var alongX = Math.Abs(from[1] - to[1]) < 1e-9;
         if (!alongX && Math.Abs(from[0] - to[0]) >= 1e-9)
@@ -234,13 +271,52 @@ public sealed record Enclosure(
                 for (var past = wall + 1; past <= 2 * wall; past++)
                     for (var at = first - wall; at <= last + wall; at++)
                         beyond.Add(step.X == 0 ? (at, face[0].Z + past * step.Z) : (face[0].X + past * step.X, at));
-                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, roofY - (entry.Lip ?? LipHeight)));
+                // The flight's treads run out from the face, each a block from the last; the flat place lies
+                // past the last at its height; a cheek wall stands either side of the
+                // treads past the surround, its top a line from a block over the roof's cover to the last tread.
+                var rise = entry.Rise ?? 0;
+                var length = TreadLength * Math.Abs(rise);
+                var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
+                foreach (var from in face)
+                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength; past++)
+                    {
+                        var cell = (from.X + past * step.X, from.Z + past * step.Z);
+                        var tread = Math.Min(Math.Abs(rise), past / TreadLength);
+                        if (past > Math.Max(length, wall)) place[cell] = floor[from] + rise;
+                        else flight[cell] = floor[from] + Math.Sign(rise) * tread;
+                    }
+                if (rise > 0 && length > wall)
+                {
+                    var over = roofY + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
+                    foreach (var (from, side) in new[] { (face[0], -1), (face[^1], 1) })
+                        for (var across = 1; across <= CheekWidth; across++)
+                            for (var past = wall + 1; past <= length; past++)
+                            {
+                                var head = floor[from] + rise - 1;
+                                var course = (int)Math.Round(over + (double)(past - wall) / (length - wall) * (head - over));
+                                var beside = step.X == 0 ? (from.X + side * across, from.Z) : (from.X, from.Z + side * across);
+                                cheeks[(beside.Item1 + past * step.X, beside.Item2 + past * step.Z)] = course + 1;
+                            }
+                }
+                derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, roofY - (entry.Lip ?? LipHeight),
+                                               rise, flight, place, cheeks));
             }
 
             var inside = floor.Keys.Concat(hollow).Concat(derived.SelectMany(entry => entry.Passage.Keys)).ToHashSet();
             var lined = Grown(inside, FillWidth);
             var fill = lined.Where(cell => !inside.Contains(cell) && !beyond.Contains(cell)).ToHashSet();
             var bedrock = Grown(inside, wall).Where(cell => !lined.Contains(cell) && !beyond.Contains(cell)).ToHashSet();
+
+            // A tread, a flat place or a cheek wall lies outside the surround: under the roof only the passage
+            // carries treads.
+            var roofed = inside.Concat(fill).Concat(bedrock).ToHashSet();
+            Dictionary<(int X, int Z), int> Outside(IReadOnlyDictionary<(int X, int Z), int> cells, IReadOnlyDictionary<(int X, int Z), int> keep) =>
+                cells.Where(cell => keep.ContainsKey(cell.Key) || !roofed.Contains(cell.Key)).ToDictionary(cell => cell.Key, cell => cell.Value);
+            var none = new Dictionary<(int X, int Z), int>();
+            derived = [.. derived.Select(entry => entry with
+            {
+                Flight = Outside(entry.Flight, entry.Passage), Place = Outside(entry.Place, none), Cheeks = Outside(entry.Cheeks, none),
+            })];
 
             enclosures.Add(new Enclosure(
                 own[0].Shape.Id, layer, [.. own.Select(member => member.Shape.Id)],
@@ -268,7 +344,8 @@ public sealed record Enclosure(
                 return entry with
                 {
                     Face = [.. entry.Face.Select(carry)], Out = (beyond.X - at.X, beyond.Z - at.Z),
-                    Passage = Topped(entry.Passage),
+                    Passage = Topped(entry.Passage), Flight = Topped(entry.Flight), Place = Topped(entry.Place),
+                    Cheeks = Topped(entry.Cheeks),
                 };
             })],
         };
@@ -326,7 +403,8 @@ public sealed record Enclosure(
     }
 
     /// <summary>Every cell a part of this enclosure writes.</summary>
-    private IEnumerable<(int X, int Z)> Touched => Roofed;
+    private IEnumerable<(int X, int Z)> Touched =>
+        Roofed.Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
     /// <summary>The columns <paramref name="part"/> lays: per cell, the run of the enclosure's layer over the
     /// roof's floor and the run of <see cref="MadeLayer"/> under it, either null where none stands.
@@ -363,6 +441,26 @@ public sealed record Enclosure(
                         ? (cell, ((lip.Lip, stands), (Bottom(cell), lip.Top)))
                         : (cell, ((RoofY, stands), under.TryGetValue(cell, out var floor) ? floor : null));
                 }
+                break;
+            case FlightsPart:
+                // A tread under the roof is the passage's floor; past it the column is the tread and the sky.
+                // The flat place levels the land that lies there and lays none.
+                foreach (var entry in Entries)
+                {
+                    foreach (var (cell, top) in entry.Flight)
+                        yield return entry.Passage.ContainsKey(cell)
+                            ? (cell, (above.TryGetValue(cell, out var lip) ? lip : null, (Bottom(cell), top)))
+                            : (cell, ((Math.Min(Bottom(cell), top - 1), top), null));
+                    foreach (var (cell, top) in entry.Place)
+                        if (above.TryGetValue(cell, out var land))
+                            yield return (cell, ((Math.Min(land.Floor, top - 1), top), null));
+                }
+                break;
+            case CheeksPart:
+                foreach (var entry in Entries)
+                    foreach (var (cell, top) in entry.Cheeks)
+                        if (above.TryGetValue(cell, out var land))
+                            yield return (cell, ((Math.Min(land.Floor, top - 1), top), null));
                 break;
         }
     }

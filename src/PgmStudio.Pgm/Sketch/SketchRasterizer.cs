@@ -1540,6 +1540,26 @@ public static class SketchRasterizer
                 }
             }
         }
+
+        // An entry's flight states where it runs, and what it arrives on is the ground as built: the flat
+        // place the build levels past its outer end, where land lies there.
+        var built = Built(state);
+        if (built.Enclosures.Count == 0) return found;
+        var stands = new Dictionary<(int, int), List<int>>();
+        foreach (var run in built.Segments)
+        {
+            if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
+            stack.Add(run.YTop);
+        }
+        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
+            foreach (var entry in enclosure.Entries.Where(entry => entry.Flight.Count > 0))
+            {
+                var treads = entry.Flight.ToDictionary(tread => ((int, int))tread.Key, tread => tread.Value);
+                var lip = entry.Head.Select(cell => ((cell.X, cell.Z, entry.Flight[cell], 0), entry.Out)).ToList();
+                if (Arrival(lip, treads, stands) is { } miss)
+                    found.Add(new FlightEnd(enclosure.Layer, entry.Shape, entry.Rise > 0 ? "high" : "low",
+                                            miss.X, miss.Z, miss.Top, miss.Drop));
+            }
         return found;
     }
 
