@@ -65,8 +65,10 @@ public static class WoolStructureStamper
         return StampContents(world, room);
     }
 
-    /// <summary>The building the room is: its foundation and, where the frame carries walls, its house.</summary>
-    public static void StampShell(VoxelWorld world, WoolStructure room)
+    /// <summary>The building the room is: its foundation and, where the frame carries walls, its house.
+    /// Answers the blocks its doorways were filled with, which the wool room's block rule lets a player break
+    /// (<c>WoolGenerator</c>), so a walk passes them.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> StampShell(VoxelWorld world, WoolStructure room)
     {
         var frame = room.Frame;
         StructureStamper.StampFoundation(world, room.Ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ);
@@ -76,8 +78,9 @@ public static class WoolStructureStamper
         // The frame says whether a building stands here, not the binding: a footprint that cannot carry walls
         // resolves with none (WX2), and stamping a style onto it would raise a house the room has no floor
         // for. The wool, the chests and the foundation are what a room is and go down either way.
-        if (room.Shell is { } shell && frame.Wall > 0)
-            HouseStamper.Stamp(world, frame, room.FloorY, shell, BlockColors.BlockDamage(room.WoolSlug), room.Wings);
+        return room.Shell is { } shell && frame.Wall > 0
+            ? HouseStamper.Stamp(world, frame, room.FloorY, shell, BlockColors.BlockDamage(room.WoolSlug), room.Wings)
+            : [];
     }
 
     /// <summary>What the room is played with: the wool pad, the chests and the entrance line. After the shell,

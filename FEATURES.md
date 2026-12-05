@@ -11418,6 +11418,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
 - **The walk goes through carved space, and a lid over a hole is a complaint (`WS91`).** The walk reads the built
   world, so a tunnel's floor is walked as the way through a hill no block is placed for; `SK13` complains rather
   than refuses, since a carve is the way under the ground (`docs/world-scan/read-backs.md`).
+- **The walk goes through a wool room's door (`WS92`).** The house stamper answers the blocks it filled a doorway
+  with, the build keeps a wool room's on the built world (`BuiltWorld.WoolDoors`), and the built walk opens them
+  where the map lets a player break blocks in their column (`Editability.Result.BreakableAt`) — the rule a scanned
+  map's door runs open by. A room sealed under a low roof is reached through its panes rather than refused
+  (`docs/world-scan/read-backs.md`).
 - **Primitives in the block grid (`TS212`).** A shape's `type` is also `box`, `wedge`, `cylinder`, `sphere`, `torus` or
   `arch`, read off the footprint of a rectangle, circle or path with `turn`, `tilt`, `sunk`, a torus's `tube` and an
   arch's `deck`, `thick` and `camber`. A body is cut into the runs of blocks each column meets (`Geom.Solid`,

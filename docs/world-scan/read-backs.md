@@ -141,6 +141,15 @@ a cactus, what lies flat or hangs on a face — a torch, a sign, a carpet, a ban
 gate). So a tuft of grass does not lift the ground a block, a ladder against a wall is not a pillar to stand
 on, and a doorway is a way through. A fence, a wall, iron bars and a trapdoor stop a player and stay solid.
 
+**A wool room's door is open where the map lets a player break blocks in its column.** The house stamper answers
+the blocks it filled a doorway with — a pane, glass, a web, a leaf — and the build keeps a wool room's on the
+built world (`BuiltWorld.WoolDoors`). The built walk takes them out of the runs it stands on wherever
+`Editability.Result.BreakableAt` allows breaking in the column, which the room's block rule does for the
+materials it whitelists (`WoolGenerator`), and keeps them shut where breaking is denied or no document is given.
+It is the rule a scanned map's door runs open by (`terrain-ground-truth.md`); the built world knows its door
+blocks exactly rather than finding them by material. A room under a low roof with no space over its walls is
+reached through its door, where the walk would otherwise have priced a climb over the wall.
+
 **A ladder, a vine and a water column are climbed, and the climb is distance, not blocks.** Each is a
 `WalkLift` on its cell: the feet heights a player moves up and down through, a climbed run's own blocks and a
 water run's blocks with its surface over them. A step leaves a place from any height on the lift it stands on

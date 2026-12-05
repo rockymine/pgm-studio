@@ -267,6 +267,29 @@ public sealed class WorldColumnsTests
         await Assert.That(y0.Count).IsEqualTo(0);
     }
 
+    /// <summary>A passed block is in neither set whatever it is made of, and a run it stands in the middle of is
+    /// cut in two round it: a doorway of panes in a wall is the way through the wall.</summary>
+    [Test]
+    public async Task A_passed_block_is_taken_out_of_the_run_it_stands_in()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(0, 0, 0, Blocks.Bedrock);
+        for (var y = 1; y <= 4; y++) world.SetBlock(0, y, 0, Blocks.Stone);
+        for (var y = 5; y <= 7; y++) world.SetBlock(0, y, 0, Blocks.StainedGlassPane);
+        for (var y = 8; y <= 9; y++) world.SetBlock(0, y, 0, Blocks.Bedrock);
+        ColumnSegment[] terrain = [new(0, 0, 1, 5, "ground")];
+
+        var (walled, _, _, _) = WorldColumns.ForWalk(world, new WorldProvenance(), terrain);
+        var (ground, props, _, _) = WorldColumns.ForWalk(world, new WorldProvenance(), terrain,
+            new HashSet<(int X, int Y, int Z)> { (0, 5, 0), (0, 6, 0) });
+
+        await Assert.That(walled.Any(run => run.YFloor <= 6 && run.YTopCourse >= 6)).IsTrue()
+            .Because("unpassed, a pane is a wall");
+        await Assert.That(ground.Select(run => (run.YFloor, run.YTopCourse)).OrderBy(run => run.YFloor))
+            .IsEquivalentTo(new[] { (0, 0), (1, 4), (7, 7), (8, 9) });
+        await Assert.That(props).IsEmpty();
+    }
+
     /// <summary>Lava is not stood in: its run goes with the props, so neither its top nor the bed under it is
     /// a place, where water's run stays ground a player swims.</summary>
     [Test]

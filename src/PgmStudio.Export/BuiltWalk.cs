@@ -18,6 +18,11 @@ using Dict = Dictionary<string, object?>;
 /// stand. Where a block may be laid across is the map document's own answer (<see cref="BridgeableColumns"/>),
 /// the pass the editability read and the reach picture take, so a walk bridges exactly what a player may.</para>
 ///
+/// <para><b>A wool room's door is open where the map lets a player break blocks in its column</b>
+/// (<see cref="Editability.Result.BreakableAt"/>), the rule a scanned map's door runs are opened by: the build
+/// knows which blocks are the door (<see cref="BuiltWorld.WoolDoors"/>), and the room's block rule is what lets
+/// a player through them. Without a document nothing is opened.</para>
+///
 /// <para><b>Lava over drawn ground is crossed the way void in a build zone is</b>, a block a column: a block
 /// placed into lava replaces it, and on ground at y=0 the map's own void rule lets it be placed. Lava where the
 /// map forbids placing — or over the void outside every grant — is a wall.</para>
@@ -34,11 +39,16 @@ public static class BuiltWalk
     /// cref="BridgeableColumns.Zones"/>), null where there is no document to grant building.</summary>
     public static (WalkGround Ground, Editability.Result? Zones) GroundAndZones(BuiltWorld built, Dict? doc)
     {
-        var (ground, props, swum, lifts) = WorldColumns.ForWalk(built.World, built.Provenance, built.Columns ?? []);
+        var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc);
+        var doors = zones is null
+            ? null
+            : (built.WoolDoors ?? new HashSet<(int X, int Y, int Z)>())
+                .Where(block => zones.BreakableAt((block.X, block.Z))).ToHashSet();
+        var (ground, props, swum, lifts) =
+            WorldColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
-        if (doc is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
+        if (zones is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
 
-        var zones = BridgeableColumns.Zones(built.World, doc);
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
             if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))

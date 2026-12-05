@@ -44,7 +44,9 @@ namespace PgmStudio.Export;
 /// <para><b>MadeLayers</b> — Which of <see cref="Columns"/>' layers are made things (<c>kind: "made"</c>) rather
 /// than ground: a run one of them drew is a ship or a balloon, and every other run a layer drew is terrain.</para>
 /// <para><b>Enclosures</b> — The underground sections the ground holds, drawn ones and images alike
-/// (<see cref="BuildGround.Enclosures"/>): what a check of a section's surround, roof and void reads.</para></summary>
+/// (<see cref="BuildGround.Enclosures"/>): what a check of a section's surround, roof and void reads.</para>
+/// <para><b>WoolDoors</b> — The blocks every wool room's doorway was filled with: a pane, glass, a web or a leaf,
+/// which the room's block rule lets a player break, so a walk passes them (<see cref="BuiltWalk"/>).</para></summary>
 public sealed record BuiltWorld(
     VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, MapIntent ResolvedIntent, WorldProvenance Provenance,
     RoomShells Shells,
@@ -53,7 +55,8 @@ public sealed record BuiltWorld(
     DressingPlacement Dressing = default,
     IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
     IReadOnlySet<string>? MadeLayers = null,
-    IReadOnlyList<Enclosure>? Enclosures = null)
+    IReadOnlyList<Enclosure>? Enclosures = null,
+    IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null)
 {
     /// <summary>The <b>terrain's</b> surface, cell by cell — the tops of everything on the board that is not
     /// a made thing. What a pass reading "where does the ground reach here" takes: deriving it from
@@ -219,6 +222,7 @@ public static class WorldBuilder
         // What the build could not raise as authored, in build order: what the ground's stages were complained
         // of first, then the room loops below, since a region with no house stated IS the building it raises.
         var built = new List<Finding>(ground.Raised ?? []);
+        var woolDoors = new HashSet<(int X, int Y, int Z)>();
 
         // The world as it stands at a stage the build was asked to stop after: what every stage so far laid,
         // with the intent as far as it was resolved, and the world spawn on the ground nearest the origin.
@@ -229,7 +233,7 @@ public static class WorldBuilder
                 : (0, 0);
             return new BuiltWorld(world, x, Surface(x, z) + 1, z, intent, provenance, shells,
                                   built.Count > 0 ? built : null, columns, default, terrain.Ground, madeLayers,
-                                  ground.Enclosures);
+                                  ground.Enclosures, woolDoors);
         }
 
         if (options.StopAfter == "ground") return Stopped();
@@ -264,7 +268,7 @@ public static class WorldBuilder
                 Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Shell = shell, Wings = wings,
                 Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
             };
-            WoolStructureStamper.StampShell(world, woolRooms[i]);
+            woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i]));
             Raise(plinths, StructureStamper.FoundationTops(
                 woolGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
@@ -665,7 +669,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, resolved, provenance, shells, complaints, columns,
-                              dressed, groundTop, madeLayers, ground.Enclosures);
+                              dressed, groundTop, madeLayers, ground.Enclosures, woolDoors);
     }
 
 

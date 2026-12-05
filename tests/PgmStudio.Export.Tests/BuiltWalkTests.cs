@@ -1,6 +1,8 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;
@@ -36,6 +38,14 @@ public sealed class BuiltWalkTests
          "dressing":{"styles":{},"props":[
           {"kind":"fluid","id":"mere","shape":"pool","points":[[-10,-10],[10,-10],[10,10],[-10,10]],"radius":3,"depth":2,"shore":0},
           {"kind":"fluid","id":"wash","shape":"basin","level":6,"points":[[20,-10],[46,-10],[46,10],[20,10]],"shore":0}]}}
+        """;
+
+    /// <summary>One plate, x −60..60 and z −20..20, and nothing on it.</summary>
+    private const string Plate =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
+         "groups":[]} }]}
         """;
 
     private static MapIntent Intent() => new()
@@ -102,6 +112,79 @@ public sealed class BuiltWalkTests
         await Assert.That(ground.Ground.Any(place => place.X == 0 && place.Z == 0)).IsFalse()
             .Because("nobody stands in lava");
         await Assert.That(ground.Bridgeable.Any(place => place.X == 0 && place.Z == 0)).IsTrue();
+    }
+
+    /// <summary>The built-in wool room fills its doorway with stained glass panes, and the build keeps the blocks
+    /// it filled, which the room's block rule lets a player break.</summary>
+    [Test]
+    public async Task A_wool_rooms_door_blocks_are_kept_on_the_built_world()
+    {
+        var built = BuiltWorlds.Of(Plate, Intent());
+
+        var doors = built.WoolDoors!;
+        await Assert.That(doors.Count).IsGreaterThan(0);
+        await Assert.That(doors.All(block => built.World.GetBlock(block.X, block.Y, block.Z).Id == Blocks.StainedGlassPane))
+            .IsTrue().Because("the built-in wool room fills its doorway with panes");
+    }
+
+    /// <summary>A room sealed under a roof with nothing over it to climb onto, its doorway three panes high: the
+    /// door is the only way in, so the walk reaches the wool through it where the map lets a player break blocks
+    /// in the door's columns, and with the panes read as wall, or breaking denied there, the wool is cut
+    /// off.</summary>
+    [Test]
+    public async Task The_walk_reaches_a_wool_through_the_panes_of_its_door()
+    {
+        var world = new VoxelWorld();
+        for (var x = -20; x <= 20; x++)
+            for (var z = -10; z <= 10; z++)
+            {
+                world.SetBlock(x, 0, z, Blocks.Bedrock);
+                for (var y = 1; y <= 7; y++) world.SetBlock(x, y, z, Blocks.Stone);
+                var inRoom = x is >= 5 and <= 11 && z is >= -3 and <= 3;
+                var wall = inRoom && (x is 5 or 11 || z is -3 or 3);
+                if (wall) for (var y = 8; y <= 12; y++) world.SetBlock(x, y, z, Blocks.Bedrock);
+                // A ceiling over the whole board at the room's roof, so no wall is climbed over.
+                world.SetBlock(x, 13, z, Blocks.Bedrock);
+            }
+        var doors = new HashSet<(int X, int Y, int Z)>();
+        for (var z = -1; z <= 1; z++)
+            for (var y = 8; y <= 10; y++)
+            {
+                world.SetBlock(5, y, z, Blocks.StainedGlassPane, 14);
+                doors.Add((5, y, z));
+            }
+        var intent = new MapIntent
+        {
+            Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-15, 8, 0), Yaw = 0 }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
+        };
+        var doc = Doc();
+        IntentGenerator.Apply(doc, intent);
+        var built = new BuiltWorld(world, -15, 8, 0, intent, new WorldProvenance(), RoomShells.BuiltIn, WoolDoors: doors);
+
+        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue();
+        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built with { WoolDoors = null }, doc)).Connected)
+            .IsFalse().Because("with its door read as wall the room is sealed");
+
+        NoBreakingIn(doc, 5, -1, 5, 1);
+        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsFalse()
+            .Because("a door nobody may break is a wall");
+    }
+
+    /// <summary>A rule over the blocks x0..x1, z0..z1 that forbids breaking anything in them.</summary>
+    private static void NoBreakingIn(Dict doc, int x0, int z0, int x1, int z1)
+    {
+        var regions = doc.GetValueOrDefault("regions") as Dict ?? [];
+        regions["sealed"] = new Dict
+        {
+            ["type"] = "rectangle", ["min"] = Xz(x0, z0), ["max"] = Xz(x1 + 1, z1 + 1),
+            ["bounds_2d"] = new Dict { ["min"] = Xz(x0, z0), ["max"] = Xz(x1 + 1, z1 + 1) },
+        };
+        doc["regions"] = regions;
+        var rules = doc.GetValueOrDefault("apply_rules") as List<object?> ?? [];
+        rules.Insert(0, new Dict { ["region"] = "sealed", ["block_break"] = "never" });
+        doc["apply_rules"] = rules;
     }
 
     /// <summary>What a player swims is the water the world holds: a pool across the whole of its inside, and a

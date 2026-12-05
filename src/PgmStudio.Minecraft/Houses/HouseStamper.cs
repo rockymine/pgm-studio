@@ -89,23 +89,24 @@ public static class HouseStamper
     /// work out from its own proportions, so where a frame says, the frame wins. A
     /// <see cref="RoomFrame.Reflected"/> frame is laid out from the other hand, so a mirror image of a room is
     /// stamped as the mirror of it. <paramref name="wings"/> is the room's house where it has more than the
-    /// frame: the frame's own wing first, then the wings joined to it.</summary>
-    public static void Stamp(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style, int color = -1,
-                             IReadOnlyList<Wing>? wings = null)
-    {
-        if (wings is { Count: > 0 })
-            Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected);
-        else
-            Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
-                  frame.Reflected);
-    }
+    /// frame: the frame's own wing first, then the wings joined to it. Answers the blocks its doorways were
+    /// filled with.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, RoomFrame frame, int floorY,
+                                                             HouseStyle style, int color = -1,
+                                                             IReadOnlyList<Wing>? wings = null)
+        => wings is { Count: > 0 }
+            ? Stamp(world, new BuildingPlan(wings), floorY, style, color, frame.Doors, frame.Reflected)
+            : Stamp(world, frame.MinX, frame.MinZ, frame.Width, frame.Length, floorY, style, color, frame.Doors,
+                    frame.Reflected);
 
     /// <summary>Stamp a house whose walls occupy <paramref name="width"/> x <paramref name="depth"/> blocks
     /// with their south-west corner at <paramref name="minX"/>/<paramref name="minZ"/>, standing on
     /// <paramref name="floorY"/> — the course a player walks on inside it. <paramref name="color"/> rides the
     /// tint channel for a team-tinted material, exactly as a room's does. With no
-    /// <paramref name="doors"/> the house cuts one of its own through the middle of a long side.</summary>
-    public static void Stamp(VoxelWorld world, int minX, int minZ, int width, int depth, int floorY,
+    /// <paramref name="doors"/> the house cuts one of its own through the middle of a long side. Answers the
+    /// blocks its doorways were filled with.</summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, int minX, int minZ, int width,
+                             int depth, int floorY,
                              HouseStyle style, int color = -1, IReadOnlyList<RoomDoor>? doors = null,
                              bool reflected = false)
         => Stamp(world, new BuildingPlan(minX, minZ, minX + width - 1, minZ + depth - 1), floorY, style, color,
@@ -128,13 +129,19 @@ public static class HouseStamper
     ///
     /// <para><paramref name="reflected"/> says the building is a mirror image of the one authored: every
     /// choice a run cannot centre is then taken from the other hand (<see cref="RoomEdges.Handed"/>), which is
-    /// what makes the image the mirror of the original cell for cell.</para></summary>
-    public static void Stamp(VoxelWorld world, BuildingPlan ground, int floorY, HouseStyle style,
-                             int color = -1, IReadOnlyList<RoomDoor>? doors = null, bool reflected = false)
+    /// what makes the image the mirror of the original cell for cell.</para>
+    ///
+    /// <para>Answers the blocks its doorways were filled with — a pane, a web, a leaf — and not a door head or
+    /// an opening left as air.</para></summary>
+    public static IReadOnlyList<(int X, int Y, int Z)> Stamp(VoxelWorld world, BuildingPlan ground, int floorY,
+                                                             HouseStyle style, int color = -1,
+                                                             IReadOnlyList<RoomDoor>? doors = null,
+                                                             bool reflected = false)
     {
         // No room for two walls and an inside: a plan whose every cell is wall is a plan with no room in it.
         // Asked of the ring rather than of a span, so it holds whatever shape the plan is.
-        if (!ground.Cells().Any(cell => ground.Ring(cell.X, cell.Z) >= 1)) return;
+        if (!ground.Cells().Any(cell => ground.Ring(cell.X, cell.Z) >= 1)) return [];
+        var doorway = new List<(int X, int Y, int Z)>();
 
         var front = style.Porch?.Edge ?? FrontEdge(doors, style, ground);
         var (body, deck) = SplitPorch(ground, style.Porch, front);
@@ -410,7 +417,7 @@ public static class HouseStamper
         StampDoors();
 
         if (deck is { } porchDeck && style.Porch is { } porchStyle) StampPorch(porchDeck, porchStyle);
-        return;
+        return doorway;
 
         // ── the window in the gable ───────────────────────────────────────────────────────────────────
         // One per face and centred, where a wall takes as many as its run will hold. A gable is a triangle:
@@ -877,9 +884,15 @@ public static class HouseStamper
                             world.SetBlock(x, floorY + course, z, headId, headData);
                         }
                         else if (!fill.Opens)
+                        {
                             world.SetBlock(x, floorY + course, z, fill.BlockId, fill.Coloured && color >= 0 ? color : 0);
+                            if (fill.BlockId != Blocks.Air) doorway.Add((x, floorY + course, z));
+                        }
                         else if (course <= 2)
+                        {
                             world.SetBlock(x, floorY + course, z, fill.BlockId, Leaf(door, step, course));
+                            doorway.Add((x, floorY + course, z));
+                        }
                         // A leaf is two blocks tall, so the courses above it and under the head stay wall.
                     }
             }

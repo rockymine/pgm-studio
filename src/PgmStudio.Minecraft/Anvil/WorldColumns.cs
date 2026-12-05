@@ -132,11 +132,17 @@ public static class WorldColumns
     /// (<see cref="BlockRoles.WalkedThrough"/>) is in neither set: a ladder, a door or a tuft of grass is the
     /// air a player stands in, not the ground under them. The fourth set, <c>Lifts</c>, is every run a player
     /// moves up and down in: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) and a run of water. The courses
-    /// a floating thing holds (<see cref="WorldProvenance.AloftAt"/>) — a cloud — are a prop's too.</summary>
+    /// a floating thing holds (<see cref="WorldProvenance.AloftAt"/>) — a cloud — are a prop's too.
+    /// <paramref name="passed"/> are blocks a player passes whatever they are made of — a wool room's breakable
+    /// door — and are in neither set either.</summary>
     public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
         HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
-        ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain)
+        ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain,
+                IReadOnlySet<(int X, int Y, int Z)>? passed = null)
     {
+        var passedAt = (passed ?? new HashSet<(int X, int Y, int Z)>())
+            .GroupBy(block => (block.X, block.Z))
+            .ToDictionary(group => group.Key, group => group.Select(block => block.Y).ToHashSet());
         var laid = terrain.GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.Select(segment => (segment.YFloor, segment.YTop)).ToList());
         var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
@@ -148,6 +154,7 @@ public static class WorldColumns
             foreach (var run in read)
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
             var runs = read.Where(run => !BlockRoles.WalkedThrough(run.BlockId)).ToList();
+            if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
             if (provenance.AloftAt(x, z) is { } aloft) runs = OutOfTheSky(runs, aloft, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
@@ -180,6 +187,23 @@ public static class WorldColumns
             : null;
 
         static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;
+
+        // The runs with the passed courses taken out, a run cut in two where one passes through its middle.
+        static List<ColumnRun> Without(List<ColumnRun> runs, HashSet<int> courses)
+        {
+            var kept = new List<ColumnRun>(runs.Count);
+            foreach (var run in runs)
+            {
+                var top = run.YTopCourse;
+                for (var y = run.YTopCourse; y >= run.YBottom - 1; y--)
+                {
+                    if (y >= run.YBottom && !courses.Contains(y)) continue;
+                    if (top > y) kept.Add(run with { YTopCourse = top, YBottom = y + 1 });
+                    top = y - 1;
+                }
+            }
+            return kept;
+        }
 
         // The courses something floating holds are a prop's, and the runs either side of them are read as
         // the column's own.
