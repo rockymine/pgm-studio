@@ -315,7 +315,8 @@ public static class WorldChecks
     }
 
     /// <summary><b><c>LN7</c> — a lane under the ground has void beside it</b>: each enclosure has void beside
-    /// its floor, and no column of that void holds a block under the roof.</summary>
+    /// its floor, and no column of that void holds a block under the roof, or under the lip where one hangs over
+    /// it.</summary>
     [Check(CheckStation.World, Gate = "a lane under the ground has void beside it", Order = 13)]
     public static IEnumerable<Finding> EnclosedLanesHaveVoidBeside(BuiltWorld built)
     {
@@ -329,9 +330,11 @@ public static class WorldChecks
                     Severity.Complaint, Subjects: [enclosure.Id]);
                 continue;
             }
+            var lipped = enclosure.Entries.SelectMany(entry => entry.Lip.Select(cell => (cell, entry.LipFloorY)))
+                .GroupBy(lip => lip.cell).ToDictionary(lip => lip.Key, lip => lip.Min(entry => entry.LipFloorY));
             var closed = new List<(int X, int Y, int Z)>();
             foreach (var cell in enclosure.Void.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
-                for (var y = 0; y < enclosure.RoofY; y++)
+                for (var y = 0; y < lipped.GetValueOrDefault(cell, enclosure.RoofY); y++)
                     if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) { closed.Add((cell.X, y, cell.Z)); break; }
             if (closed.Count == 0) continue;
             yield return new Finding(LayoutRules.LaneVoidClosed,

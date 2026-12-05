@@ -187,7 +187,7 @@ public sealed class EnclosureTests
     [Arguments("mirror_d2")]
     public async Task An_image_holds_the_drawn_enclosures_own_cells(string mode)
     {
-        var board = Board(mode);
+        var board = Board(mode, lane: Stated);
         var enclosures = SketchRasterizer.Enclosures(board);
         var axes = Symmetry.OrbitAxes(mode);
         var columns = Columns(board);
@@ -201,6 +201,8 @@ public sealed class EnclosureTests
             await Assert.That(image.Void.SetEquals(drawn.Void.Select(Carry))).IsTrue();
             await Assert.That(image.Fill.SetEquals(drawn.Fill.Select(Carry))).IsTrue();
             await Assert.That(image.Bedrock.SetEquals(drawn.Bedrock.Select(Carry))).IsTrue();
+            await Assert.That(image.Open.SetEquals(drawn.Open.Select(Carry))).IsTrue();
+            await Assert.That(image.Entries.Single().Lip.SetEquals(drawn.Entries.Single().Lip.Select(Carry))).IsTrue();
             foreach (var (cell, top) in drawn.Floor) await Assert.That(image.Floor[Carry(cell)]).IsEqualTo(top);
             foreach (var cell in drawn.Roofed)
             {
@@ -270,6 +272,10 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "1 to 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
     [Arguments(""", "vertices": [[70, 60], [79, 64], [79, 100], [70, 100]]""", "neither x nor z")]
+    [Arguments(""", "added_void": [[[82, 70], [88, 70]]]""", "`added_void` (1) with fewer than 3 points")]
+    [Arguments(""", "openings": [[[60, 70], [67], [67, 75]]]""", "`openings` (1) with a point that is not [x, z]")]
+    [Arguments(""", "cores": [[[60, 78], [60.2, 78], [60.2, 78.2]]]""", "`cores` (1) that covers no block")]
+    [Arguments(""", "no_void": [null]""", "`no_void` (1) with fewer than 3 points")]
     public async Task An_enclosure_that_cannot_be_read_is_named_and_laid_as_an_add(string stated, string why)
     {
         // A later key of a JSON object replaces an earlier one, so the statement overrides the lane's own.
@@ -287,11 +293,12 @@ public sealed class EnclosureTests
     public async Task A_readable_enclosure_raises_no_finding()
     {
         await Assert.That(SketchLayoutCheck.Check(Board()).Select(finding => finding.Rule)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.Check(Board(lane: Stated)).Select(finding => finding.Rule)).IsEmpty();
     }
 
     // The board with the lane's entry stating a flight. The face lies along z 60 and the flight runs toward z 40.
-    private static string Flighted(int rise, string mode = "none", string land = "") =>
-        Board(mode).Replace("\"width\": 5", $"\"width\": 5, \"rise\": {rise}").Replace("[[40, 40], [130, 40]", land.Length > 0 ? land : "[[40, 40], [130, 40]");
+    private static string Flighted(int rise, string mode = "none", string land = "", string lane = "") =>
+        Board(mode, lane: lane).Replace("\"width\": 5", $"\"width\": 5, \"rise\": {rise}").Replace("[[40, 40], [130, 40]", land.Length > 0 ? land : "[[40, 40], [130, 40]");
 
     [Test]
     [Arguments(1)]
@@ -315,7 +322,7 @@ public sealed class EnclosureTests
             // No height is held for more than a tread's length before the flight's outer end.
             foreach (var level in tops.Where(top => top != LaneTop + rise).GroupBy(top => top))
                 await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : Enclosure.TreadLength);
-            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength))
+            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength(5)))
                 await Assert.That(entry.Place[(from.X, from.Z - past)]).IsEqualTo(LaneTop + rise);
         }
     }
@@ -402,5 +409,125 @@ public sealed class EnclosureTests
             foreach (var (cell, top) in part)
                 await Assert.That(carried[Symmetry.ApplyCell(cell.X, cell.Z, "rot_180", 0, 0)]).IsEqualTo(top);
         }
+    }
+
+    // What the lane states beside its floor. Void is added east of the lane's void (x 82..87, z 70..79) and past
+    // its entry beside the passage (x 77..80, z 46..59); it is held back east of the lane (x 79..81, z 62..66);
+    // two openings run west through the surround (x 60..66, z 70..74 and z 82..86), with a core between them
+    // (x 60..63, z 78).
+    private const string Stated = """
+        , "added_void": [[[82, 70], [88, 70], [88, 80], [82, 80]], [[77, 46], [81, 46], [81, 60], [77, 60]]],
+          "no_void": [[[79, 62], [82, 62], [82, 67], [79, 67]]],
+          "openings": [[[60, 70], [67, 70], [67, 75], [60, 75]], [[60, 82], [67, 82], [67, 87], [60, 87]]],
+          "cores": [[[60, 78], [64, 78], [64, 79], [60, 79]]]
+        """;
+
+    private static IEnumerable<(int X, int Z)> Block(int minX, int maxX, int minZ, int maxZ) =>
+        Enumerable.Range(minX, maxX - minX + 1).SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (x, z)));
+
+    [Test]
+    public async Task An_added_void_is_void_from_the_bottom_to_the_roof_and_the_surround_is_grown_round_it()
+    {
+        var board = Board("none", lane: Stated);
+        var enclosure = Drawn(board);
+        var columns = Columns(board);
+        var added = Block(82, 87, 70, 79).ToList();
+        var inside = enclosure.Floor.Keys.Concat(enclosure.Void).Concat(enclosure.Entries.SelectMany(entry => entry.Passage.Keys)).ToList();
+
+        foreach (var cell in added)
+        {
+            await Assert.That(enclosure.Void.Contains(cell)).IsTrue();
+            await Assert.That(columns[cell].Select(run => (run.Layer, run.YFloor))).IsEquivalentTo([("ground", enclosure.RoofY)]);
+        }
+        foreach (var cell in Block(79, 93, 67, 82).Where(cell => !inside.Contains(cell)))
+        {
+            var distance = Distance(cell, inside);
+            await Assert.That(enclosure.Fill.Contains(cell)).IsEqualTo(distance <= Enclosure.FillWidth);
+            await Assert.That(enclosure.Bedrock.Contains(cell)).IsEqualTo(distance == Enclosure.FillWidth + Enclosure.BedrockWidth);
+        }
+    }
+
+    [Test]
+    public async Task A_held_back_region_carries_no_void_and_the_surround_stands_there()
+    {
+        var enclosure = Drawn(Board("none", lane: Stated));
+
+        foreach (var cell in Block(79, 81, 62, 66))
+        {
+            await Assert.That(enclosure.Void.Contains(cell)).IsFalse();
+            await Assert.That(enclosure.Fill.Contains(cell) || enclosure.Bedrock.Contains(cell)).IsTrue();
+        }
+        await Assert.That(Drawn(Board("none")).Void.Contains((80, 64))).IsTrue();
+    }
+
+    [Test]
+    public async Task An_opening_is_void_under_the_roof_through_the_surround_and_open_at_its_outer_end()
+    {
+        var board = Board("none", lane: Stated);
+        var enclosure = Drawn(board);
+        var columns = Columns(board);
+        var roofed = enclosure.Roofed.ToHashSet();
+        var surround = enclosure.Fill.Concat(enclosure.Bedrock).ToHashSet();
+
+        foreach (var cell in Block(60, 66, 70, 74).Concat(Block(60, 66, 82, 86)))
+        {
+            await Assert.That(enclosure.Void.Contains(cell)).IsTrue();
+            await Assert.That(surround.Contains(cell)).IsFalse();
+            await Assert.That(roofed.Contains(cell)).IsTrue();
+            await Assert.That(columns[cell].Select(run => (run.Layer, run.YFloor))).IsEquivalentTo([("ground", enclosure.RoofY)]);
+        }
+        // Its sides are lined as the floor is, and nothing of the surround lies past its outer end at x 60.
+        foreach (var x in Enumerable.Range(60, 4))
+        {
+            await Assert.That(enclosure.Fill.Contains((x, 68)) && enclosure.Fill.Contains((x, 69))).IsTrue();
+            await Assert.That(enclosure.Bedrock.Contains((x, 67))).IsTrue();
+        }
+        await Assert.That(surround.Any(cell => cell.X < 60)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_pillars_core_is_bedrock_from_the_bottom_to_the_roof()
+    {
+        var board = Board("none", lane: Stated);
+        var enclosure = Drawn(board);
+        var columns = Columns(board);
+        var runs = enclosure.BedrockRuns(SketchRasterizer.RasterizeColumns(board)).Select(run => (run.Cell, run.YFloor, run.YTop)).ToHashSet();
+
+        foreach (var cell in Block(60, 63, 78, 78))
+        {
+            await Assert.That(enclosure.Bedrock.Contains(cell)).IsTrue();
+            await Assert.That(enclosure.Fill.Contains(cell)).IsFalse();
+            var wall = columns[cell].Single(run => run.Layer == enclosure.MadeLayer);
+            await Assert.That((wall.YFloor, wall.YTop)).IsEqualTo((0, enclosure.RoofY));
+            await Assert.That(runs).Contains((cell, 0, enclosure.RoofY));
+        }
+        await Assert.That(Drawn(Board("none")).Bedrock.Contains((60, 78))).IsFalse();
+    }
+
+    [Test]
+    public async Task Void_added_past_an_entry_is_open_to_the_sky_under_a_lip_from_wall_to_wall_and_beside_a_cheek()
+    {
+        var board = Flighted(4, lane: Stated);
+        var enclosure = Drawn(board);
+        var entry = enclosure.Entries.Single();
+        var columns = Columns(board);
+        var roofed = enclosure.Roofed.ToHashSet();
+
+        // In the passage's rows, z 57..59, the void beside the passage is roofed and the lip hangs over it.
+        await Assert.That(entry.Lip.SetEquals(Block(72, 80, 57, 59))).IsTrue();
+        foreach (var cell in Block(77, 80, 57, 59))
+            await Assert.That(columns[cell].Select(run => (run.Layer, run.YFloor))).IsEquivalentTo([("ground", entry.LipFloorY)]);
+
+        // Past the surround the void is open from the bottom to the sky, and no surround stands beside it.
+        await Assert.That(enclosure.Open.SetEquals(Block(77, 80, 46, 56))).IsTrue();
+        foreach (var cell in enclosure.Open)
+        {
+            await Assert.That(roofed.Contains(cell)).IsFalse();
+            await Assert.That(columns[cell].Any()).IsFalse();
+        }
+        await Assert.That(enclosure.Fill.Concat(enclosure.Bedrock).Any(cell => cell.Z < 57 && cell.X is >= 69 and <= 83)).IsFalse();
+
+        // The cheek on the void's side stands on its far edge, x 81..83; the other beside the treads.
+        await Assert.That(entry.Cheeks.Keys.Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 81, 82, 83]);
     }
 }

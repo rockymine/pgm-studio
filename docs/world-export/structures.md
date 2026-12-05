@@ -1438,8 +1438,8 @@ in the wall and digging into it shows at once. A sketch's ground names each sect
 enclose is not asked.
 
 **The build writes a section's bedrock when the structures stage opens, under the paint.** Each run is a column
-from a floor y to a top y, the top exclusive (`Enclosure.BedrockRuns`): the bedrock ring of the surround from
-the floor of its run to the roof's floor, and the roof's slab, one block thick over every cell under the roof.
+from a floor y to a top y, the top exclusive (`Enclosure.BedrockRuns`): the bedrock ring of the surround and the
+cores of its pillars from the floor of their run to the roof's floor, and the roof's slab, one block thick over every cell under the roof.
 The build record files them under `structures`. The paint finishes stone only, so the bedrock stays, the fill
 between it and the hall takes the theme, and the lane under the floor stands solid down to the bedrock course
 the paint lays at the bottom. No column is claimed for the section, so the land over the roof is dressed as
@@ -1455,4 +1455,6 @@ counts and the first block.
 
 **A lane under the ground has void beside it (`LN7`).** `WorldChecks.EnclosedLanesHaveVoidBeside` complains of
 an enclosure with no void beside its floor, which is one whose every edge carries an entry, and of a void
-column holding a block under the roof, with the first such block.
+column holding a block under the roof, or under the lip where an entry's lip hangs over the void beside its
+passage, with the first such block. Void the enclosure adds and its openings are void like the rest, and the
+void past an entry's surround is under no roof (`docs/tools/sketch.md`, *An underground section*).

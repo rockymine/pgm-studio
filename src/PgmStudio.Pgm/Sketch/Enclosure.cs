@@ -18,11 +18,13 @@ namespace PgmStudio.Pgm.Sketch;
 /// last, and the last tread's first cell is the flight's outer end.</param>
 /// <param name="Place">The flat place past the flight's outer end, each cell with its top, the last tread's.</param>
 /// <param name="Cheeks">The cheek walls beside the treads past the surround, each cell with its top.</param>
+/// <param name="Lip">The cells the lip hangs over: the passage, and the void beside it in the passage's rows from
+/// wall to wall.</param>
 public sealed record EnclosureEntry(
     string Shape, int Edge, IReadOnlyList<(int X, int Z)> Face, (int X, int Z) Out,
     IReadOnlyDictionary<(int X, int Z), int> Passage, int LipFloorY, int Rise,
     IReadOnlyDictionary<(int X, int Z), int> Flight, IReadOnlyDictionary<(int X, int Z), int> Place,
-    IReadOnlyDictionary<(int X, int Z), int> Cheeks)
+    IReadOnlyDictionary<(int X, int Z), int> Cheeks, IReadOnlySet<(int X, int Z)> Lip)
 {
     /// <summary>The treads at the flight's outer end: those with no tread past them.</summary>
     public IEnumerable<(int X, int Z)> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
@@ -35,9 +37,11 @@ public sealed record EnclosureEntry(
 ///
 /// <para>The surround is a band stack measured out from the floor's outline by square distance: the void
 /// <see cref="VoidWidth"/> wide, the fill <see cref="FillWidth"/> and the bedrock <see cref="BedrockWidth"/>.
-/// No void lies past the edge an entry opens on, so the fill and the bedrock end
-/// <see cref="FillWidth"/> + <see cref="BedrockWidth"/> past the entry's face and the passage runs through
-/// them, lined on both sides as the floor is.</para>
+/// The shapes state what the floor cannot: void added, void held back, openings and the bedrock cores between
+/// them; the fill and the bedrock are grown round the floor and every void. No void lies past the edge an entry
+/// opens on unless it is added, so the fill and the bedrock end <see cref="FillWidth"/> +
+/// <see cref="BedrockWidth"/> past the entry's face and the passage runs through them, lined on both sides as
+/// the floor is.</para>
 ///
 /// <para>Every y is the world's. A top is exclusive: a floor whose top is 11 has its highest block at
 /// y 10.</para>
@@ -49,15 +53,18 @@ public sealed record EnclosureEntry(
 /// <param name="RoofY">The y of the roof's slab: the highest top of the floor and the clearance over it.</param>
 /// <param name="Cover">The least depth of ground over the roof's slab.</param>
 /// <param name="Floor">The floor's cells, each with its top.</param>
-/// <param name="Void">The cells of the void beside the floor: air from the bottom to the roof.</param>
+/// <param name="Void">The cells of the void: round the floor, added, and the openings. Air from the bottom to the
+/// roof, and to the sky where <see cref="Open"/>.</param>
+/// <param name="Open">The cells of the void past an entry's surround, under no roof.</param>
 /// <param name="Fill">The cells of the fill round floor and void: solid from the bottom to the roof.</param>
-/// <param name="Bedrock">The cells of the bedrock ring round the fill.</param>
+/// <param name="Bedrock">The cells of the bedrock ring round the fill, and of the stated cores.</param>
 /// <param name="Entries">The entries through the surround.</param>
 /// <param name="Through">The last of <see cref="Parts"/> the build lays; null lays every part.</param>
 public sealed record Enclosure(
     string Id, string Layer, IReadOnlyList<string> Shapes, int FloorY, int RoofY, int Cover,
     IReadOnlyDictionary<(int X, int Z), int> Floor,
-    IReadOnlySet<(int X, int Z)> Void, IReadOnlySet<(int X, int Z)> Fill, IReadOnlySet<(int X, int Z)> Bedrock,
+    IReadOnlySet<(int X, int Z)> Void, IReadOnlySet<(int X, int Z)> Open,
+    IReadOnlySet<(int X, int Z)> Fill, IReadOnlySet<(int X, int Z)> Bedrock,
     IReadOnlyList<EnclosureEntry> Entries, string? Through = null)
 {
     /// <summary>How wide the void beside the floor is.</summary>
@@ -80,8 +87,14 @@ public sealed record Enclosure(
     public const int MostRise = 7;
     /// <summary>How long a tread of a flight is, along the flight.</summary>
     public const int TreadLength = 2;
-    /// <summary>How long the flat place past a flight's outer end is, along the flight.</summary>
-    public const int PlaceLength = 4;
+    /// <summary>The least length of the flat place past a flight's outer end, along the flight.</summary>
+    public const int LeastPlaceLength = 12;
+    /// <summary>How much longer than its entry is wide the flat place past a flight's outer end is.</summary>
+    public const int PlaceOverWidth = 3;
+
+    /// <summary>How long the flat place past the outer end of a flight <paramref name="width"/> wide is, along
+    /// the flight: room for the teams to arrive and fight.</summary>
+    public static int PlaceLength(int width) => Math.Max(width + PlaceOverWidth, LeastPlaceLength);
     /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
     public const int CheekWidth = 3;
 
@@ -121,9 +134,11 @@ public sealed record Enclosure(
                 _ => true,
             })];
 
-    /// <summary>Every cell under the roof: the floor, the void, the fill, the bedrock ring and the passages.</summary>
+    /// <summary>Every cell under the roof: the floor, the void that is not open, the fill, the bedrock and the
+    /// passages.</summary>
     public IEnumerable<(int X, int Z)> Roofed =>
-        Floor.Keys.Concat(Void).Concat(Fill).Concat(Bedrock).Concat(Entries.SelectMany(entry => entry.Passage.Keys)).Distinct();
+        Floor.Keys.Concat(Void.Where(cell => !Open.Contains(cell))).Concat(Fill).Concat(Bedrock)
+            .Concat(Entries.SelectMany(entry => entry.Passage.Keys)).Distinct();
 
     /// <summary>The hall: the floor and the void beside it, the cells whose air the surround and the roof close.</summary>
     public IEnumerable<(int X, int Z)> Hall => Floor.Keys.Concat(Void);
@@ -162,12 +177,37 @@ public sealed record Enclosure(
             return $"states a `cover` of {cover}, and a roof's cover is 1 to {CoverDepth} deep";
         if (shape.Through is { } through && !Parts.Contains(through))
             return $"states `through: {through}`, which is not one of {string.Join(", ", Parts)}";
+        foreach (var (field, outlines) in Statements(shape))
+            for (var at = 0; at < outlines.Length; at++)
+                if (Unoutlined(outlines[at]) is { } why) return $"states `{field}` ({at + 1}) {why}";
         var cells = SketchRasterizer.CellsOfRing(SketchRasterizer.RingOf(shape)).ToHashSet();
         var entries = shape.Entries ?? [];
         for (var at = 0; at < entries.Count; at++)
             if (Opening(shape, entries[at], cells).Why is { } why) return $"states an entry ({at + 1}) {why}";
         return null;
     }
+
+    /// <summary>The outlines a shape states beside its floor, each list under its field's name.</summary>
+    private static IEnumerable<(string Field, double[][][] Outlines)> Statements(SketchShape shape) =>
+        new (string, double[][][]?)[]
+        {
+            ("added_void", shape.AddedVoid), ("no_void", shape.NoVoid), ("openings", shape.Openings), ("cores", shape.Cores),
+        }.Where(stated => stated.Item2 is not null).Select(stated => (stated.Item1, stated.Item2!));
+
+    /// <summary>Why <paramref name="outline"/> is not a ring of <c>[x, z]</c> points covering a block, or null where
+    /// it is.</summary>
+    private static string? Unoutlined(double[][]? outline)
+    {
+        if (outline is null || outline.Length < 3) return "with fewer than 3 points";
+        if (outline.Any(point => point is not { Length: 2 } || !double.IsFinite(point[0]) || !double.IsFinite(point[1])))
+            return "with a point that is not [x, z]";
+        if (!SketchRasterizer.CellsOfRing(outline).Any()) return "that covers no block";
+        return null;
+    }
+
+    /// <summary>The cells the outlines of <paramref name="shapes"/> under one field cover.</summary>
+    private static HashSet<(int X, int Z)> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
+        [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => SketchRasterizer.CellsOfRing(outline))];
 
     /// <summary>Where an entry opens: the floor cells along its edge across its width and the step out, or why
     /// it cannot be read. <paramref name="cells"/> are the cells of the shape's own outline.</summary>
@@ -235,7 +275,8 @@ public sealed record Enclosure(
                 foreach (var (cell, top) in tops) floor[cell] = top + baseY;
 
             // No void lies past the line of an edge an entry opens on, along that edge and the void's width
-            // to either end of it.
+            // to either end of it, nor where a shape holds it back; an added void and an opening are void all
+            // the same.
             var entries = new List<(SketchShape Shape, SketchEntry Entry, List<(int X, int Z)> Face, (int X, int Z) Out)>();
             var kept = new HashSet<(int X, int Z)>();
             foreach (var (shape, tops) in own)
@@ -247,7 +288,14 @@ public sealed record Enclosure(
                         for (var at = along.First - VoidWidth; at <= along.Last + VoidWidth; at++)
                             kept.Add(step.X == 0 ? (at, face[0].Z + past * step.Z) : (face[0].X + past * step.X, at));
                 }
+            var stating = own.Select(member => member.Shape).ToList();
+            var openings = stating.SelectMany(shape => shape.Openings ?? [])
+                .Select(outline => SketchRasterizer.CellsOfRing(outline).Where(cell => !floor.ContainsKey(cell)).ToHashSet())
+                .Where(cells => cells.Count > 0).ToList();
             var hollow = Grown(floor.Keys, VoidWidth).Where(cell => !floor.ContainsKey(cell) && !kept.Contains(cell)).ToHashSet();
+            hollow.ExceptWith(Outlined(stating, shape => shape.NoVoid));
+            hollow.UnionWith(Outlined(stating, shape => shape.AddedVoid).Concat(openings.SelectMany(cells => cells))
+                .Where(cell => !floor.ContainsKey(cell)));
 
             // A passage runs from the entry's face through the surround's width. The fill and the bedrock are
             // measured round it as round the floor, so its sides are lined, and they end at its outer end.
@@ -255,8 +303,13 @@ public sealed record Enclosure(
             var wall = FillWidth + BedrockWidth;
             var derived = new List<EnclosureEntry>();
             var beyond = new HashSet<(int X, int Z)>();
+            var open = new HashSet<(int X, int Z)>();
             foreach (var (shape, entry, face, step) in entries)
             {
+                (int X, int Z) At(int along, int past) => step.X == 0 ? (along, face[0].Z + past * step.Z) : (face[0].X + past * step.X, along);
+                int Along((int X, int Z) cell) => step.X == 0 ? cell.X : cell.Z;
+                int Past((int X, int Z) cell) => step.X == 0 ? (cell.Z - face[0].Z) * step.Z : (cell.X - face[0].X) * step.X;
+
                 var passage = new Dictionary<(int X, int Z), int>();
                 foreach (var from in face)
                     for (var past = 1; past <= wall; past++)
@@ -265,20 +318,32 @@ public sealed record Enclosure(
                         if (floor.ContainsKey(cell) || hollow.Contains(cell)) break;
                         passage[cell] = floor[from];
                     }
-                var (first, last) = step.X == 0
-                    ? (face.Min(cell => cell.X), face.Max(cell => cell.X))
-                    : (face.Min(cell => cell.Z), face.Max(cell => cell.Z));
+                var (first, last) = (face.Min(Along), face.Max(Along));
+
+                // The lip spans the passage's rows from wall to wall: the passage and the void either side of it.
+                // The surround ends past it, and the void past its rows is open to the sky.
+                var lip = new HashSet<(int X, int Z)>(passage.Keys);
+                for (var past = 1; past <= wall; past++)
+                {
+                    for (var at = first; at <= last; at++)
+                        if (hollow.Contains(At(at, past))) lip.Add(At(at, past));
+                    for (var at = first - 1; hollow.Contains(At(at, past)); at--) lip.Add(At(at, past));
+                    for (var at = last + 1; hollow.Contains(At(at, past)); at++) lip.Add(At(at, past));
+                }
+                var (low, high) = (lip.Concat(face).Min(Along) - wall, lip.Concat(face).Max(Along) + wall);
                 for (var past = wall + 1; past <= 2 * wall; past++)
-                    for (var at = first - wall; at <= last + wall; at++)
-                        beyond.Add(step.X == 0 ? (at, face[0].Z + past * step.Z) : (face[0].X + past * step.X, at));
+                    for (var at = low; at <= high; at++) beyond.Add(At(at, past));
+                open.UnionWith(hollow.Where(cell => Past(cell) > wall && Along(cell) >= low && Along(cell) <= high));
+
                 // The flight's treads run out from the face, each a block from the last; the flat place lies
-                // past the last at its height; a cheek wall stands either side of the
-                // treads past the surround, its top a line from a block over the roof's cover to the last tread.
+                // past the last at its height; a cheek wall stands either side of the treads past the surround,
+                // on the far side of any void beside them, its top a line from a block over the roof's cover to
+                // the last tread.
                 var rise = entry.Rise ?? 0;
                 var length = TreadLength * Math.Abs(rise);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 foreach (var from in face)
-                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength; past++)
+                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength(face.Count); past++)
                     {
                         var cell = (from.X + past * step.X, from.Z + past * step.Z);
                         var tread = Math.Min(Math.Abs(rise), past / TreadLength);
@@ -288,24 +353,29 @@ public sealed record Enclosure(
                 if (rise > 0 && length > wall)
                 {
                     var over = roofY + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
-                    foreach (var (from, side) in new[] { (face[0], -1), (face[^1], 1) })
-                        for (var across = 1; across <= CheekWidth; across++)
-                            for (var past = wall + 1; past <= length; past++)
-                            {
-                                var head = floor[from] + rise - 1;
-                                var course = (int)Math.Round(over + (double)(past - wall) / (length - wall) * (head - over));
-                                var beside = step.X == 0 ? (from.X + side * across, from.Z) : (from.X, from.Z + side * across);
-                                cheeks[(beside.Item1 + past * step.X, beside.Item2 + past * step.Z)] = course + 1;
-                            }
+                    foreach (var (edge, from, side) in new[] { (face[0], first, -1), (face[^1], last, 1) })
+                        for (var past = wall + 1; past <= length; past++)
+                        {
+                            var head = floor[edge] + rise - 1;
+                            var course = (int)Math.Round(over + (double)(past - wall) / (length - wall) * (head - over));
+                            var across = 1;
+                            while (hollow.Contains(At(from + side * across, past))) across++;
+                            for (var width = 0; width < CheekWidth; width++) cheeks[At(from + side * (across + width), past)] = course + 1;
+                        }
                 }
                 derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, roofY - (entry.Lip ?? LipHeight),
-                                               rise, flight, place, cheeks));
+                                               rise, flight, place, cheeks, lip));
             }
 
-            var inside = floor.Keys.Concat(hollow).Concat(derived.SelectMany(entry => entry.Passage.Keys)).ToHashSet();
+            var passages = derived.SelectMany(entry => entry.Passage.Keys).ToList();
+            var inside = floor.Keys.Concat(hollow.Where(cell => !open.Contains(cell))).Concat(passages).ToHashSet();
             var lined = Grown(inside, FillWidth);
-            var fill = lined.Where(cell => !inside.Contains(cell) && !beyond.Contains(cell)).ToHashSet();
-            var bedrock = Grown(inside, wall).Where(cell => !lined.Contains(cell) && !beyond.Contains(cell)).ToHashSet();
+            var cut = beyond.Concat(hollow).Concat(Unlined(inside, openings, wall)).ToHashSet();
+            var fill = lined.Where(cell => !inside.Contains(cell) && !cut.Contains(cell)).ToHashSet();
+            var bedrock = Grown(inside, wall).Where(cell => !lined.Contains(cell) && !cut.Contains(cell)).ToHashSet();
+            var cores = Outlined(stating, shape => shape.Cores).Where(cell => !inside.Contains(cell) && !hollow.Contains(cell)).ToList();
+            bedrock.UnionWith(cores);
+            fill.ExceptWith(cores);
 
             // A tread, a flat place or a cheek wall lies outside the surround: under the roof only the passage
             // carries treads.
@@ -321,7 +391,7 @@ public sealed record Enclosure(
             enclosures.Add(new Enclosure(
                 own[0].Shape.Id, layer, [.. own.Select(member => member.Shape.Id)],
                 baseY + (int)Math.Round(own.Min(member => Math.Max(0, member.Shape.Floor ?? 0))), roofY,
-                own.Max(member => member.Shape.Cover ?? CoverDepth), floor, hollow, fill, bedrock, derived,
+                own.Max(member => member.Shape.Cover ?? CoverDepth), floor, hollow, open, fill, bedrock, derived,
                 own.Select(member => member.Shape.Through).FirstOrDefault(through => through is not null)));
         }
         return enclosures;
@@ -336,7 +406,7 @@ public sealed record Enclosure(
             tops.ToDictionary(top => carry(top.Key), top => top.Value);
         return this with
         {
-            Floor = Topped(Floor), Void = Carried(Void), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
+            Floor = Topped(Floor), Void = Carried(Void), Open = Carried(Open), Fill = Carried(Fill), Bedrock = Carried(Bedrock),
             Entries = [.. Entries.Select(entry =>
             {
                 var from = entry.Face[0];
@@ -345,7 +415,7 @@ public sealed record Enclosure(
                 {
                     Face = [.. entry.Face.Select(carry)], Out = (beyond.X - at.X, beyond.Z - at.Z),
                     Passage = Topped(entry.Passage), Flight = Topped(entry.Flight), Place = Topped(entry.Place),
-                    Cheeks = Topped(entry.Cheeks),
+                    Cheeks = Topped(entry.Cheeks), Lip = Carried(entry.Lip),
                 };
             })],
         };
@@ -404,7 +474,7 @@ public sealed record Enclosure(
 
     /// <summary>Every cell a part of this enclosure writes.</summary>
     private IEnumerable<(int X, int Z)> Touched =>
-        Roofed.Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
+        Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
     /// <summary>The columns <paramref name="part"/> lays: per cell, the run of the enclosure's layer over the
     /// roof's floor and the run of <see cref="MadeLayer"/> under it, either null where none stands.
@@ -425,21 +495,24 @@ public sealed record Enclosure(
                 foreach (var (cell, top) in Floor) yield return (cell, (Over(cell), (Bottom(cell), top)));
                 break;
             case VoidPart:
-                foreach (var cell in Void) yield return (cell, (Over(cell), null));
+                foreach (var cell in Void) yield return (cell, (Open.Contains(cell) ? null : Over(cell), null));
                 break;
             case SurroundPart:
                 foreach (var cell in Fill.Concat(Bedrock)) yield return (cell, (Over(cell), (Bottom(cell), RoofY)));
                 break;
             case RoofPart:
-                var lips = new Dictionary<(int X, int Z), (int Lip, int Top)>();
+                var (lips, passages) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 foreach (var entry in Entries)
-                    foreach (var (cell, top) in entry.Passage) lips[cell] = (entry.LipFloorY, top);
+                {
+                    foreach (var cell in entry.Lip) lips[cell] = entry.LipFloorY;
+                    foreach (var (cell, top) in entry.Passage) passages[cell] = top;
+                }
                 foreach (var cell in Roofed)
                 {
                     var stands = Math.Max(above.TryGetValue(cell, out var run) ? run.Top : 0, RoofY + 1 + Cover);
-                    yield return lips.TryGetValue(cell, out var lip)
-                        ? (cell, ((lip.Lip, stands), (Bottom(cell), lip.Top)))
-                        : (cell, ((RoofY, stands), under.TryGetValue(cell, out var floor) ? floor : null));
+                    (int Floor, int Top)? floor = passages.TryGetValue(cell, out var top) ? (Bottom(cell), top)
+                        : under.TryGetValue(cell, out var stood) ? stood : null;
+                    yield return (cell, ((lips.GetValueOrDefault(cell, RoofY), stands), floor));
                 }
                 break;
             case FlightsPart:
@@ -477,6 +550,35 @@ public sealed record Enclosure(
         while (low <= high && Solid(before, low) == Solid(after, low)) low++;
         while (high >= low && Solid(before, high) == Solid(after, high)) high--;
         return low <= high ? (low, high) : null;
+    }
+
+    /// <summary>The cells round <paramref name="openings"/> the surround leaves open: those within
+    /// <paramref name="wall"/> of an opening and farther from the rest of the hall, <paramref name="inside"/>
+    /// without the openings, than both the opening reaches and the wall stands. An opening reaching no cell of the
+    /// rest within its own extent leaves none.</summary>
+    private static IEnumerable<(int X, int Z)> Unlined(IReadOnlySet<(int X, int Z)> inside, IReadOnlyList<HashSet<(int X, int Z)>> openings, int wall)
+    {
+        var rest = inside.Where(cell => !openings.Any(opening => opening.Contains(cell))).ToHashSet();
+        foreach (var opening in openings)
+        {
+            var extent = Math.Max(opening.Max(cell => cell.X) - opening.Min(cell => cell.X), opening.Max(cell => cell.Z) - opening.Min(cell => cell.Z)) + 1;
+            var reach = opening.Max(cell => Distance(cell, rest, extent));
+            if (reach > extent) continue;
+            var most = Math.Max(reach, wall);
+            foreach (var cell in Grown(opening, wall))
+                if (Distance(cell, rest, most) > most) yield return cell;
+        }
+    }
+
+    /// <summary>The square distance from <paramref name="cell"/> to the nearest of <paramref name="to"/>, or
+    /// <paramref name="most"/> + 1 where none lies within <paramref name="most"/>.</summary>
+    private static int Distance((int X, int Z) cell, IReadOnlySet<(int X, int Z)> to, int most)
+    {
+        for (var ring = 0; ring <= most; ring++)
+            for (var dx = -ring; dx <= ring; dx++)
+                for (var dz = -ring; dz <= ring; dz++)
+                    if ((Math.Abs(dx) == ring || Math.Abs(dz) == ring) && to.Contains((cell.X + dx, cell.Z + dz))) return ring;
+        return most + 1;
     }
 
     private static readonly (int, int)[] Beside4 = [(1, 0), (-1, 0), (0, 1), (0, -1)];

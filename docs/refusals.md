@@ -396,7 +396,7 @@ a station is listed there with nothing to wire.
 | `World` | `WorldChecks.RoadsEndAtPlaces` — each end of a road's line lies on an objective, a spawn, a wool room, a building, a cave mouth or another road; gate `a road ends at a place` | `DR-END` |
 | `World` | `WorldChecks.EnclosuresStandInBedrock` — every block of an enclosure's bedrock ring and roof slab is bedrock and no block of its fill is air; gate `an underground section is enclosed in bedrock` | `ST13` |
 | `World` | `WorldChecks.EnclosuresAreLinedAndCovered` — an enclosure's bedrock stands behind 1 or 2 blocks of other material, and its roof slab under one; gate `the bedrock of an underground section is lined and covered` | `ST14` |
-| `World` | `WorldChecks.EnclosedLanesHaveVoidBeside` — an enclosure has void beside its floor, open from the bottom to the roof; gate `a lane under the ground has void beside it` | `LN7` |
+| `World` | `WorldChecks.EnclosedLanesHaveVoidBeside` — an enclosure has void beside its floor, open from the bottom to the roof, or to the lip where one hangs over it; gate `a lane under the ground has void beside it` | `LN7` |
 | `Xml` | `XmlChecks.Gamemodes` — every declared gamemode is one PGM has; gate `unknown gamemode` | `OB20` |
 | `Xml` | `XmlChecks.Flags` — every flag starts where the scanned world stands a banner; gate `flag without a banner` | `OB36` |
 | `Xml` | `XmlChecks.IsAMap` — a spawn, a team, every stated piece carried, the objectives and shops as PGM reads them; gate `not a playable map` | `EX2`, `EX3`, `EX4`, `OB26`, `OB27`, `OB28`, `SH1` |

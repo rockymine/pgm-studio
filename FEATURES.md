@@ -6363,13 +6363,24 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to
-  the sky past it; a flat place 4 long at the last tread's height, levelling the land that lies there; and beside
+  the sky past it; a flat place at the last tread's height, levelling the land that lies there; and beside
   a flight that climbs, a cheek wall 3 wide each side whose top falls in a line from one block over the roof's
   cover to the last tread. Two more stages, `enclose <id> flights` and `cheeks`. `SK26` walks each flight from
   its outer end onto the ground as built. Against hand-over `map-hybrid-r5` steps 10f and 10g both flights
   (x -27..-14 z 20..33, x -12..1 z 62..70) and the defenders' two cheeks (x -9..1 z 59..61 and z 71..73) are the
   hand-over's block for block; the attackers' west cheek (x -30..-28 z 20..30) stands up to 3 lower, the
   hand-over's face there being proud of the cover. `docs/tools/sketch.md`. (`WE206`)
+- **An enclosure states the void it adds and holds back, its openings and their pillars (`WE228`)** — an
+  enclosing polygon states `added_void`, `no_void`, `openings` and `cores`, each a list of `[x, z]` rings. Held-back
+  void leaves the fill and the bedrock against the floor; added void and an opening are void from the bottom to
+  the roof's underside, the surround grown round them, an opening open at its outer end; a core is bedrock from
+  the bottom to the roof. Void added past an entry's surround is open to the sky (`Enclosure.Open`), the lip hangs
+  over the void in the passage's rows from wall to wall (`EnclosureEntry.Lip`, read by `LN7`), and a cheek wall
+  stands on the void's far edge. A flight's flat place is its entry's width plus 3 long and never under 12
+  (`Enclosure.PlaceLength`). On `map-hybrid-r5` the void, fill and bedrock of hand-over steps 10b–c are the
+  studio's column for column on the drawn half, outside the wool room's end wall at z 81..83; the roof, the
+  attackers' lip (x -27..-6, z 31..33) and both cheeks' cells (x -30..-28, x -5..-3, z 20..30) match.
+  `docs/tools/sketch.md`. (`WE228`)
 - **A road's sides are lofted (`WE200`)** — a polyline states `sides`, a `left` and a `right` each with a
   `setback` and a `rise` as ranges, and the build derives two-point frames from the line's edge
   (`SideLoft.Frames`): stations 3 to 5 apart, far points 3 and edge points 2.5 apart at least, none crossing, a

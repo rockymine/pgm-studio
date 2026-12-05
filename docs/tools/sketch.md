@@ -718,8 +718,9 @@ stays. A room that rides is not closed. The cells are `SketchRasterizer.ClosedTo
 **A polygon stating `operation: enclose` is the floor of an underground section, and the build derives the rest.**
 The shape states the floor's outline and its height as any polygon does, `floor` and `height` or a height at
 each vertex, so the lane is solid from its floor to its top. Beside them it states the `clearance` of the roof,
-the `cover` over it and its `entries`. The air over the floor, the void beside it, the surround and the roof are
-not drawn: `Pgm/Sketch/Enclosure` lays them outward from the floor.
+the `cover` over it and its `entries`, and the few things the floor cannot decide: void it adds, void it holds
+back, openings toward the outside and the cores of the pillars between them. The air over the floor, the void
+beside it, the surround and the roof are not drawn: `Pgm/Sketch/Enclosure` lays them outward from the floor.
 
 **Polygons whose floors touch are one enclosure.** Shapes of one layer that share a cell or an edge of one form
 a single section under a single roof, so a lane that changes height, a landing and a crossing are each a polygon
@@ -728,9 +729,10 @@ and the largest `cover` any of them states.
 
 **The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
 band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
-The fill is 2 wide round floor and void, and the bedrock ring 1 wide round the fill; both stand from the bottom
-to the roof. The widths are `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring and the roof's
-slab as bedrock under the paint, and three checks of the built world read the enclosure: `ST13`, `ST14` and
+The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round the fill; both stand from the
+bottom to the roof, so they follow a void the shape adds and the sides of an opening. The widths are
+`Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring, the cores and the roof's slab
+as bedrock under the paint, and three checks of the built world read the enclosure: `ST13`, `ST14` and
 `LN7` (`docs/world-export/structures.md` §10).
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
@@ -740,8 +742,8 @@ stays, so a hill over a section is the land's own.
 
 **An entry is a way through the surround on one edge of the outline.** `entries` lists them, each with the
 `edge` it opens on and its `width`. Edge `n` runs from vertex `n` to the vertex after it and has to run along x
-or along z; the entry is centred on it. No void lies past the line of an edge that carries an entry, so there
-the fill and the bedrock stand against the floor and end 3 past the entry's face. The passage runs through
+or along z; the entry is centred on it. No void lies past the line of an edge that carries an entry unless the
+shape adds it, so there the fill and the bedrock stand against the floor and end 3 past the entry's face. The passage runs through
 those 3 at the entry's width, its floor at the height of the floor it leaves, and the fill and the bedrock
 line its two sides as they line the floor. A lip hangs from the roof over the passage, 3 high, or 2 where the
 entry states `lip`.
@@ -765,10 +767,11 @@ floor, under the lip; past the surround each is a column of the layer the shape 
 In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 at 10, z 14 and 13 at 11, and
 z 12 at 12.
 
-**The flat place lies past the flight's outer end.** It is the flight's width, 4 long
-(`Enclosure.PlaceLength`) and at the last tread's height. The build levels the land that lies there to it and
-lays none where there is none: in the example z 11 to 8 at a top of 12. An author who wants a longer one draws
-it.
+**The flat place lies past the flight's outer end.** It is the flight's width and at the last tread's height,
+and it is where the teams arrive and fight, so it is 3 longer than the entry is wide and never under 12
+(`Enclosure.PlaceLength`, `LeastPlaceLength`, `PlaceOverWidth`): 12 for an entry 9 wide, 17 for one 14 wide.
+The build levels the land that lies there to it and lays none where there is none: in the example z 11 to 0 at
+a top of 12.
 
 **A cheek wall stands either side of a flight that climbs out.** Each is 3 wide (`Enclosure.CheekWidth`)
 beside the treads past the surround, where land lies. Its top is a straight line from one block over the roof's
@@ -781,10 +784,46 @@ that descends, and one of `rise` 1, has none.
 built and asks for a top within one block of the tread. Where land lies past the end the flat place is that
 ground; where none does, the flight ends at a drop and `SK26` names the shape that states the entry.
 
+**Four lists state what the floor cannot.** Each is a list of outlines, every outline a ring of `[x, z]` points
+as a polygon's `vertices` are, covering the blocks whose centres lie inside it. They are read in this order:
+
+| Field | Each outline is | What the build lays |
+|---|---|---|
+| `no_void` | void held back | no void of the 3 round the floor, so the fill and the bedrock stand against the floor there |
+| `added_void` | void added | void from the bottom to the roof's underside, whether or not it lies within 3 of the floor; held-back void and the line past an entry give way to it |
+| `openings` | a way through the surround toward the outside | void as the added void is, under the roof; its sides are lined as the floor is, and no fill or bedrock lies farther from the rest of the hall than the opening reaches, so it is open at its outer end |
+| `cores` | the core of a pillar between two openings | bedrock from the bottom to the roof, where no floor, void or passage lies |
+
+No outline turns floor into void: a floor cell stays floor whatever covers it. A shape of the enclosure states
+its own lists and the enclosure reads all of them.
+
+**Void added past an entry's surround is open to the sky.** In the passage's three rows the void either side
+of the passage is under the roof, and the lip hangs over it as over the passage, from wall to wall. Past those
+rows it lies under no roof: air from the bottom of the world up, with no fill or bedrock round it, and the
+surround ends 3 past the entry's face along the whole width the lip spans and 3 beyond it. A cheek wall beside
+a flight stands on the far side of such a void, not on it.
+
+```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
+{"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
+ "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
+ "entries": [{"edge": 0, "width": 5, "rise": 4}],
+ "added_void": [[[3, 6], [8, 6], [8, 20], [3, 20]]],
+ "no_void": [[[5, 30], [8, 30], [8, 35], [5, 35]]],
+ "openings": [[[-13, 26], [-7, 26], [-7, 31], [-13, 31]], [[-13, 38], [-7, 38], [-7, 43], [-13, 43]]],
+ "cores": [[[-13, 34], [-9, 34], [-9, 35], [-13, 35]]]}
+```
+
+That lane adds void beside its passage and past it, x 3 to 7 from z 6 to 19: the rows z 17 to 19 are roofed and
+under the lip, which runs from x -2 to 7; z 6 to 16 are open to the sky, and the east cheek wall stands on x 8
+to 10. No void lies on x 5 to 7 from z 30 to 34, where the fill and the bedrock stand instead. Two openings run
+west from the void at x -7 to the outline's edge at x -13, lined on their sides, and the bedrock core at x -13
+to -10, z 34 closes the pillar between them.
+
 **The enclosure is laid after the modifiers, in up to six parts, and each is a stage.** Until then an enclosing
 shape is the `add` its outline and height make, in the drawn shapes' set algebra and under the modifier stack
 like any ground. `floor` cuts the hall's air over the floor up to the roof's slab; `void` empties the void's
-columns under it; `surround` stands the fill and the bedrock ring; `roof` lays the slab with its cover, the
+columns under it, and the whole column where the void is open to the sky; `surround` stands the fill, the
+bedrock ring and the cores; `roof` lays the slab with its cover, the
 passages and the lips; `flights` lays every entry's treads and flat place, where an entry states `rise`; `cheeks`
 lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
 
@@ -799,8 +838,9 @@ each image of a mirroring group or of a layer without groups is every cell of th
 **What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
 with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. A `clearance`
 under 13, a `cover` that is not 1 or 2, an entry on an edge the outline does not have or one along neither axis,
-a `width` longer than its edge, a `lip` that is not 2 or 3 and a `rise` of 0 or of more than 7 either way are
-each refused the same way.
+a `width` longer than its edge, a `lip` that is not 2 or 3, a `rise` of 0 or of more than 7 either way, and an
+outline of `added_void`, `no_void`, `openings` or `cores` with fewer than 3 points, a point that is not `[x, z]`
+or no block inside it are each refused the same way.
 
 ### Solids: shapes that stand in the block grid
 
@@ -3588,12 +3628,12 @@ no spawns, no objectives, no build regions and no protection: a map begun here r
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
 
 **An enclosure is stated over the API.** The canvas draws an enclosing shape's outline as the ground it is and
-has no control for `clearance`, `cover` or `entries`; its build and carve switch would turn the shape into a
-`subtract`.
+has no control for `clearance`, `cover`, `entries`, `added_void`, `no_void`, `openings` or `cores`; its build
+and carve switch would turn the shape into a `subtract`.
 
-**An enclosure has one roof, closed walls and a plain lining.** Several roof heights in one section and a room
-with a roof of its own are not stated. An opening in the surround toward the outside void, void added beside a
-flight or held back from an entry, and the bedrock core of a pillar are not stated yet (`WE228`). The paint finishes the surround's fill as it finishes any stone; a lining of its own is `WE225`.
+**An enclosure has one roof and a plain lining.** Several roof heights in one section and a room with a roof of
+its own are not stated. The paint finishes the surround's fill as it finishes any stone; a lining of its own is
+`WE225`.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they

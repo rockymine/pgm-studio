@@ -72,15 +72,6 @@ its height, its cover and its entries; the build derives the air, the surround a
   with its two wool rooms held (A centred (-57, 116.5), 11 by 10, floor 50; B centred (55.5, 90.5), 10 by 12,
   floor 38), build it, and list every column of the two footprints that differs from pgmvox's step 7.
   `docs/tools/sketch.md`.
-- [ ] **WE228 — An enclosure states the void it adds and holds back, its openings and their pillars.** The
-  floor cannot decide these, so the `enclose` shape states them as outlines, as pgmvox's section plan does: void
-  added beside a flight (`map-hybrid-r5`: x -13..-6, z 20..46, the wide gap east of the attackers' flight, open
-  into the inside void), void held back (none across an entry, none on the edge side of the attackers' flight,
-  x -37..-28, z 0..43), openings cut through the surround to the map's edge (x -37..-31, z 44..52 and
-  z 62..70), and the bedrock core of the pillar between them (x -37..-34, z 56..58). Each is void from the
-  bottom to the roof's underside, and an opening and an added void are void in the intent too. The cheek wall
-  beside an added void stands on its far edge (x -5..-3, z 20..30). Accepted when the void, fill and bedrock of
-  hand-over `map-hybrid-r5` steps 10b–c match column for column outside the wool room. `docs/tools/sketch.md`.
 - [ ] **WE225 — An enclosure's lining is the theme's wall, with one team band.** The lining an `enclose` lays
   is stone, and the shape's own theme paints it through the `wall` bucket: the lining's band stack, a `banded`
   material on the `height` axis with one `teamTint` band. No face type, no face-scoped paint rule and no new

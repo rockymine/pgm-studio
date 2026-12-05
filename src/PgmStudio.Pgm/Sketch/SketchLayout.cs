@@ -516,6 +516,28 @@ public sealed class SketchShape
     [JsonPropertyName("entries"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchEntry>? Entries { get; set; }
 
+    /// <summary>On a shape stating <c>operation: enclose</c>, outlines of void the enclosure adds to the void
+    /// round its floor, each a ring of <c>[x, z]</c> points. The surround is grown round it, and past an entry's
+    /// surround it is open to the sky.</summary>
+    [JsonPropertyName("added_void"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][][]? AddedVoid { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, outlines where no void lies round the floor, each a
+    /// ring of <c>[x, z]</c> points. An added void and an opening are void there all the same.</summary>
+    [JsonPropertyName("no_void"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][][]? NoVoid { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, outlines of the ways through the surround toward
+    /// the outside, each a ring of <c>[x, z]</c> points: void under the roof, lined at its sides, and open at its
+    /// outer end.</summary>
+    [JsonPropertyName("openings"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][][]? Openings { get; set; }
+
+    /// <summary>On a shape stating <c>operation: enclose</c>, outlines of bedrock standing from the bottom to the
+    /// roof, each a ring of <c>[x, z]</c> points: the core of a pillar between two openings.</summary>
+    [JsonPropertyName("cores"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][][]? Cores { get; set; }
+
     /// <summary>On a shape stating <c>operation: enclose</c>, the last part of its enclosure the build lays, one
     /// of <see cref="Enclosure.Parts"/>. Absent, every part is laid. What a replay of the ground to one of an
     /// enclosure's stages states (<see cref="SketchSteps.Through(string, string)"/>).</summary>

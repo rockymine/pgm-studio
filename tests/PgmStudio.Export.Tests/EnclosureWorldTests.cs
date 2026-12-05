@@ -195,4 +195,40 @@ public sealed class EnclosureWorldTests
         await Assert.That(closed.Enclosures![0].Void.Count).IsEqualTo(0);
         await Assert.That(Rules(WorldChecks.EnclosedLanesHaveVoidBeside(closed))).IsEquivalentTo([LayoutRules.LaneVoidClosed, LayoutRules.LaneVoidClosed]);
     }
+
+    // The lane with void added past its entry beside the passage (x 3..7, z 6..19), held back east of it
+    // (x 5..7, z 30..34), and two openings west through the surround (x -13..-8, z 26..30 and z 38..42) with a
+    // core between them (x -13..-10, z 34).
+    private static readonly string Stated = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]", """
+        "entries": [{ "edge": 0, "width": 5, "rise": 4 }],
+        "added_void": [[[3, 6], [8, 6], [8, 20], [3, 20]]],
+        "no_void": [[[5, 30], [8, 30], [8, 35], [5, 35]]],
+        "openings": [[[-13, 26], [-7, 26], [-7, 31], [-13, 31]], [[-13, 38], [-7, 38], [-7, 43], [-13, 43]]],
+        "cores": [[[-13, 34], [-9, 34], [-9, 35], [-13, 35]]]
+        """);
+
+    [Test]
+    public async Task Added_void_and_openings_are_open_to_y_0_and_the_three_stay_silent()
+    {
+        var built = WorldBuilder.Build(Stated, new MapIntent());
+        var world = built.World;
+
+        foreach (var enclosure in built.Enclosures!)
+        {
+            var lips = enclosure.Entries.SelectMany(entry => entry.Lip.Select(cell => (cell, entry.LipFloorY))).ToDictionary(lip => lip.cell, lip => lip.LipFloorY);
+            await Assert.That(enclosure.Open.Count).IsGreaterThan(0);
+            foreach (var cell in enclosure.Void)
+            {
+                var ceiling = enclosure.Open.Contains(cell) ? 60 : lips.GetValueOrDefault(cell, enclosure.RoofY);
+                for (var y = 0; y < ceiling; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id).IsEqualTo(Blocks.Air);
+            }
+            foreach (var cell in enclosure.Bedrock)
+                for (var y = 0; y < enclosure.RoofY; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id).IsEqualTo(Blocks.Bedrock);
+        }
+        await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+    }
 }
