@@ -134,6 +134,26 @@ pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the stud
 to the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
 pgmvox lets fall along the line.
 
+**An underground section is stated as polygons that enclose, and the export builds it with the rest.** pgmvox's
+first hybrid board, `map-hybrid-r5`, 74 by 196 under a half turn, is stated as one mesh polygon over the land, a
+polygon with a height at each corner for the ramp, four flats, six crests and the road taken over from places, one
+`lake` modifier, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
+lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24. The landing
+states the void the floor adds east of the forecourt, the void it holds back, the two west openings, the pillar's
+core and the theme that lines the hall (`docs/world-export/terrain-painting.md` §3.2b). It stands in
+`pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build
+raises no `GS` finding.
+
+**Its ground was measured once against the hand-over world's, top course by top course.** Of the drawn half's
+6,195 columns 2,526 are equal, 1,715 one course apart, 641 two apart and 1,313 further. The defenders' flight,
+its cheek walls and its flat place stand equal on 283 of 285 columns, and the attackers' flight on 158 of 196, the
+rest under the hill's front edge over the lip; the attackers' cheek walls stand 1 to 3 courses under the
+hand-over's on 48 of their 66 columns. The differences
+further than 2 lie where the hand-over has what the layout does not state: its houses, boulders and trees, the
+stone-brick wall beside the ramp and a stone mass standing over the ramp, 14 courses over the studio's ground at
+(1, 81); its defenders' flat place and forecourt, larger than the flights' own; and its edges, stated 4 blocks past
+the outline where the studio's stand on the outline's own columns, 9 courses apart at (-37, 82).
+
 | Column | Studio top course | pgmvox top course | Where |
 |---|---|---|---|
 | (12, 117) | 47 | 29 | the back edge, 12 blocks east of the spawn's flat |

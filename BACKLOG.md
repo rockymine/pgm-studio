@@ -487,6 +487,14 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **WE229 — `WX11` measures a room under a roof against the ground over the roof.**
+  `MapExportComposer.CheckStructureSites` reads `BuiltWorld.Surface`, the terrain's top, so a wool room standing on
+  an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
+  against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
+  enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
+  at y 10 under the roof at y 24, `WX11` "stands 6 blocks above the ground beside it at (-21, 84)" where the hill
+  over the roof tops out at y 36 to 43. `docs/world-export/structures.md`.
+
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
   their two rules (`ED1`, `ED2`) are described nowhere, and the filter and apply-rule editors have no HTTP

@@ -248,8 +248,8 @@ the `World` station, the projection, the `Xml` and `Walk` stations and the `Docu
 **The run frame and the hand-over are leaving.** The author's decision of 4 December 2026 (`D38`) states the lofted
 ground in the sketch document: a road and a crest as polylines, a flat as a polygon, a loft and a mesh as shape
 types, an underground section as a polygon with the operation `enclose`. Those are `WE224` and `WE199` to
-`WE227`, and `WE211` deletes this frame, the hand-over reader and `BuildGround.OfSteps` once the three hybrid
-boards are stored sketch maps. Until then a board's lofted ground comes from a hand-over.
+`WE227`. `map-hybrid-r5` is a stored sketch map built by the export (`docs/world-export/sketch-world-export.md`),
+`-r6` and `-r7` are not restated, and `WE211` deletes this frame, the hand-over reader and `BuildGround.OfSteps`.
 
 **Two steps are written in C#, and tests are their only caller.** The floor and the road run in the studio; no
 board builds through them.

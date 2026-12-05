@@ -76,10 +76,6 @@ its height, its cover and its entries; the build derives the air, the surround a
   a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
   over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
   that made it, as pgmvox's hand-over showed them. `docs/world-export/terrain-painting.md`.
-- [ ] **WE226 — `map-hybrid-r5` is a stored sketch map.** The first hybrid map is stated as a layout, places
-  and intent, stored through the API and built by the export, as the demonstration of the underground section;
-  `-r6` and `-r7` are not restated. The world is compared once with the one on `claude/hybrid-map` and the
-  differences listed with coordinates. `docs/world-export/sketch-world-export.md`.
 
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
@@ -95,7 +91,7 @@ its height, its cover and its entries; the build derives the air, the surround a
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.
 - [ ] **WE211 — One way in: the hand-over, the script route and the stepwise Python are gone.** Rocks go to
-  the layout's props as `WE191`'s boulders. Deleted once `WE226` holds: `StepwiseHandover`,
+  the layout's props as `WE191`'s boulders. Deleted: `StepwiseHandover`,
   `StepwiseGround` and `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace`, the stepwise overloads of
   `StagedWorld`; in `pgm-studio-mapgen`, `specs/map-hybrid-r5/build.cs`, each `finish.json`, the hand-over
   directories, `pgmvox/ground/stepwise/`, `arceon.py`, `sym.py`, their tests and `studies/dtm-plot/scripts/`.

@@ -1052,14 +1052,18 @@ public static class SketchRasterizer
             else if (copied)
                 laid.UnionWith(drawn.Claimed!.Select(cell => Symmetry.ApplyCell(cell.Item1, cell.Item2, axes[at - 1], cx, cz)));
 
+        // An enclosing shape stands as its floor until the enclosure is laid under the roof, so the land over it
+        // is the mesh's.
+        var enclosed = shapes.Where(Enclosure.Is).SelectMany(CellsOf).ToHashSet();
         foreach (var order in meshes)
         {
             var shape = shapes[order];
             var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
             var own = new Dictionary<(int X, int Z), int>();
             foreach (var cell in CellsOf(shape))
-                if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell) && Met(halves, cell).Top <= floor + 1)
-                    own[cell] = Met(halves, cell).Top - 1;
+                if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell)
+                    && (Met(halves, cell).Top <= floor + 1 || enclosed.Contains(cell)))
+                    own[cell] = Math.Min(Met(halves, cell).Top, floor + 1) - 1;
             var mine = images.Where(image => image.Order == order).ToList();
             var beyond = new HashSet<(int X, int Z)>();
             foreach (var (_, _, axis) in mine)

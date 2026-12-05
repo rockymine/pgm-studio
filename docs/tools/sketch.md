@@ -522,7 +522,9 @@ to match.
 unordered list of `[x, z, height]`, the height a thickness over the shape's `floor` as a frame's is. The polygon
 lays its outline one course thick at its `floor`, and the mesh raises the columns of that outline that hold
 ground no other shape laid: none an override add or a standing shape claimed, none a lofted side moved, none
-a held room stands on, none standing over the mesh's own floor course. It raises only, and every other column stays as it stood.
+a held room stands on, none standing over the mesh's own floor course. A column of an enclosing shape's outline
+is the mesh's all the same: the shape stands as its floor only until the enclosure is laid, and the land over its
+roof is the mesh's (*An underground section*). It raises only, and every other column stays as it stood.
 
 **The build adds derived points to the stated ones.** One stands on every 3 by 3 square of the rim of the ground
 that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
@@ -738,7 +740,8 @@ as bedrock under the paint, and three checks of the built world read the enclosu
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
 enclosure's floor plus the `clearance`, 13 where no shape states one and never less. Over the slab lies the
 `cover`, 2 deep unless a shape states 1. Ground that stood higher than the cover before the enclosure was laid
-stays, so a hill over a section is the land's own.
+stays, so a hill over a section is the land's own: a mesh lies over the floor's outline as over open ground, and
+the roof is laid under what it raised.
 
 **An entry is a way through the surround on one edge of the outline.** `entries` lists them, each with the
 `edge` it opens on and its `width`. Edge `n` runs from vertex `n` to the vertex after it and has to run along x

@@ -137,6 +137,37 @@ public sealed class EnclosureTests
         await Assert.That(enclosure.Roofed.Any(cell => open[cell] > enclosure.RoofY + 3)).IsTrue();
     }
 
+    // A mesh over the whole board with a peak over the lane, with the lane stated or not.
+    private static string Meshed(bool lane) => $$"""
+    {
+      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "land", "type": "polygon", "operation": "add", "floor": 0,
+            "vertices": [[40, 40], [130, 40], [130, 130], [40, 130]], "points": [[74.5, 80.5, 45], [100.5, 100.5, 14]] }
+          {{(lane ? """
+          , { "id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
+            "vertices": [[70, 60], [79, 60], [79, 100], [70, 100]] }
+          """ : "")}}
+        ],
+        "groups": []
+      } }]
+    }
+    """;
+
+    [Test]
+    public async Task A_mesh_over_the_floor_is_the_land_over_the_roof()
+    {
+        var board = Meshed(lane: true);
+        var enclosure = Drawn(board);
+        var open = SketchRasterizer.RasterizeColumns(Meshed(lane: false)).ToDictionary(run => run.Cell, run => run.YTop);
+        var columns = Columns(board);
+
+        foreach (var cell in enclosure.Floor.Keys)
+            await Assert.That(columns[cell].Max(run => run.YTop)).IsEqualTo(Math.Max(open[cell], enclosure.RoofY + 3));
+        await Assert.That(enclosure.Floor.Keys.Any(cell => open[cell] > enclosure.RoofY + 3)).IsTrue();
+    }
+
     [Test]
     public async Task A_column_is_floor_void_fill_or_bedrock_under_the_roof()
     {

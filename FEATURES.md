@@ -6381,6 +6381,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   studio's column for column on the drawn half, outside the wool room's end wall at z 81..83; the roof, the
   attackers' lip (x -27..-6, z 31..33) and both cheeks' cells (x -30..-28, x -5..-3, z 20..30) match.
   `docs/tools/sketch.md`. (`WE228`)
+- **`map-hybrid-r5` is a stored sketch map, its underground section six polygons that enclose (`WE226`)** — the
+  first hybrid board is stated as a layout, places and intent in `pgm-studio-mapgen`'s
+  `specs/map-hybrid-r5/build-spec.py`, stored through the API and built by the export with no `GS` finding. A
+  mesh lies over an enclosing shape's outline as over open ground (`SketchRasterizer.LayMeshes`), so the hill over
+  the section is the land's own. Compared once with the hand-over world: of 6,195 columns 2,526 equal, 1,715 one
+  course apart, 641 two apart, 1,313 further. `docs/world-export/sketch-world-export.md`. (`WE226`)
 - **An enclosure's lining is its own theme's wall, with one team band (`WE225`)** — the first of an enclosure's
   shapes stating a `theme` or `material` paints its made layer `enclosure <id>` on every image
   (`TerrainThemeScope.PaintEnclosures`). The profile already gives the innermost ring of the fill the wall bucket

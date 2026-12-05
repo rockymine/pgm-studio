@@ -262,8 +262,9 @@ and where `PgmStudio.Geom` has no equivalent one is written.
 
 **Three maps were made over a hand-over, on the author's call, and no more route is built on it.**
 `map-hybrid-r5`, `-r6` and `-r7` stand on branch `claude/hybrid-map` of `pgm-studio-mapgen` with their ground
-from pgmvox. The first map whose ground is all the studio's is `map-snow-r8`, a stored sketch map built by the export
-(`docs/world-export/sketch-world-export.md`).
+from pgmvox. The first map whose ground is all the studio's is `map-snow-r8`, a stored sketch map built by the export,
+and `map-hybrid-r5` is restated the same way, its underground section six polygons that enclose
+(`docs/world-export/sketch-world-export.md`); `-r6` and `-r7` are not restated.
 
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
