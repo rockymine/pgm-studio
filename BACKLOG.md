@@ -492,8 +492,16 @@ server's backups.
   an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
   against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
   enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
-  at y 10 under the roof at y 24, `WX11` "stands 6 blocks above the ground beside it at (-21, 84)" where the hill
-  over the roof tops out at y 36 to 43. `docs/world-export/structures.md`.
+  at y 10 under the lower roof at y 17, `WX11` "stands 9 blocks above the ground beside it at (-18, 81)" where the
+  hill over the roof tops out at y 36 to 43. `docs/world-export/structures.md`.
+
+- [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
+  and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
+  `PUT /map/{slug}/sketch` store a `roomStyles.<kind>` that `HouseStyleJson.DeserializeOr` cannot read, and the
+  build stands the bedrock box with `WX14` saying the rooms "have no house of their own". Refuse it at those two
+  writes with the same refusal, naming the path that failed (`roomStyles.wool.doorway.door`). Evidence: a
+  `roomStyles.wool` whose `doorway.door` is the slug `stained-glass-pane` (the JSON word is `stainedGlassPane`)
+  was stored, and the export raised `WX14` for the wool rooms. `docs/world-export/structures.md`.
 
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
