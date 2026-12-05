@@ -93,14 +93,9 @@ public sealed record Enclosure(
     public const int MostRise = 7;
     /// <summary>How long a tread of a flight is, along the flight.</summary>
     public const int TreadLength = 2;
-    /// <summary>The least length of the flat place past a flight's outer end, along the flight.</summary>
-    public const int LeastPlaceLength = 12;
-    /// <summary>How much longer than its entry is wide the flat place past a flight's outer end is.</summary>
-    public const int PlaceOverWidth = 3;
-
-    /// <summary>How long the flat place past the outer end of a flight <paramref name="width"/> wide is, along
-    /// the flight: room for the teams to arrive and fight.</summary>
-    public static int PlaceLength(int width) => Math.Max(width + PlaceOverWidth, LeastPlaceLength);
+    /// <summary>How long the flat place past a flight's outer end is, along the flight: room for the teams to arrive
+    /// and fight.</summary>
+    public const int PlaceLength = 10;
     /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
     public const int CheekWidth = 3;
 
@@ -368,7 +363,7 @@ public sealed record Enclosure(
                 var length = TreadLength * Math.Abs(rise);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
                 foreach (var from in face)
-                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength(face.Count); past++)
+                    for (var past = 1; rise != 0 && past <= Math.Max(length, wall) + PlaceLength; past++)
                     {
                         var cell = (from.X + past * step.X, from.Z + past * step.Z);
                         var tread = Math.Min(Math.Abs(rise), past / TreadLength);

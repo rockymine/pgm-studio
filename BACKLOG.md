@@ -510,12 +510,6 @@ server's backups.
   single-range form stays a side of one stop. Evidence: on r5 the studio's west side stands at 19 where pgmvox's
   stands at 13, x -2..1 and z 22..29, 16 columns off by 4.4 on average. `docs/tools/sketch.md`.
 
-- [ ] **TS246 — A flight's flat place against a wall stated beside it.** *Parked (author): is a flight's flat place
-  ever shorter than 12, and may a shape laid before the enclosure stand in it?* `Enclosure.PlaceLength` lays the
-  place 12 long for an entry 9 wide and levels whatever stands there; pgmvox's r5 lays its defenders' place 10
-  long and 15 wide, x 2..11 and z 59..73, ending at a wall x 12..14 standing at 25. The studio's place cuts
-  that wall to 17 over x 12..13, z 59..70: 24 columns. `docs/tools/sketch.md`.
-
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
   their two rules (`ED1`, `ED2`) are described nowhere, and the filter and apply-rule editors have no HTTP

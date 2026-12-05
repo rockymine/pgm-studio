@@ -145,28 +145,23 @@ core and the theme that lines the hall (`docs/world-export/terrain-painting.md` 
 `pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build
 raises no `GS` finding.
 
-**Its ground was measured once against the hand-over world's, top course by top course.** Of the drawn half's
-6,195 columns 2,526 are equal, 1,715 one course apart, 641 two apart and 1,313 further. The defenders' flight,
-its cheek walls and its flat place stand equal on 283 of 285 columns, and the attackers' flight on 158 of 196, the
-rest under the hill's front edge over the lip; the attackers' cheek walls stand 1 to 3 courses under the
-hand-over's on 48 of their 66 columns. The differences
-further than 2 lie where the hand-over has what the layout does not state: its houses, boulders and trees, the
-stone-brick wall beside the ramp and a stone mass standing over the ramp, 14 courses over the studio's ground at
-(1, 81); its defenders' flat place and forecourt, larger than the flights' own; and its edges, stated 4 blocks past
-the outline where the studio's stand on the outline's own columns, 9 courses apart at (-37, 82).
+**Its ground is measured against pgmvox's, top course by top course.** Against pgmvox's bare ground, the last
+stage of its stepwise build, 3,984 of the drawn half's 6,195 columns are equal, 1,823 one course apart, 317 two
+apart and 71 further. The flights, their cheek walls and their flat places stand where pgmvox's do; the one patch
+of the 71 is x -2..1, z 22..29, 16 columns where the road's west side rises up to 2 along its whole length and
+pgmvox's band rises 0 there (`TS245`), 9 courses at (-2, 24). Against the hand-over world, which stands
+pgmvox's houses, boulders and stone masses on that ground, every patch of 40 columns or more is one of those,
+read with trees, plants and water left out:
 
-| Column | Studio top course | pgmvox top course | Where |
+| Column | Studio top course | Hand-over top course | Where |
 |---|---|---|---|
-| (12, 117) | 47 | 29 | the back edge, 12 blocks east of the spawn's flat |
-| (8, 108) | 38 | 28 | 5 blocks east of the spawn's flat |
-| (21, 113) | 44 | 34 | the foot of the back east peak |
-| (38, 23) | 18 | 8 | the east lake's shore mountain, its foot |
-| (-5, 117) | 47 | 38 | the back edge behind the spawn |
-| (-16, 117) | 49 | 41 | the back edge, 9 blocks west of the spawn's flat |
-| (-12, 14) | 14 | 7 | the west lake's shore, beside the road's side |
-| (29, 20) | 15 | 8 | the east lake's shore |
-| (45, 113) | 41 | 48 | the back east peak |
-| (-47, 43) | 43 | 37 | the west edge under the range behind the plateau |
+| (1, 81) | 22 | 36 | a stone mass with boulders over the ramp, 203 columns |
+| (27, 27) | 12 | 19 | boulders by the pond, 101 columns |
+| (-10, 52) | 32 | 38 | boulders on the hill over the section, 76 columns |
+| (27, 64) | 22 | 36 | a house east of the main road, 72 columns |
+| (18, 89) | 24 | 34 | the spawn house, 64 columns |
+| (29, 73) | 23 | 37 | the second house east of the main road, 55 columns |
+| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 40 columns |
 
 ---
 

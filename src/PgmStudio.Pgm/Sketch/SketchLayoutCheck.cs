@@ -188,6 +188,13 @@ public static class SketchLayoutCheck
                     + $"with ground {drop} blocks below its last tread, more than 1 block",
                     Severity.Complaint, Subjects: [shape]));
 
+            // SK33 — a flat place is levelled whatever stands there, so a shape laid in its way is cut down to it.
+            foreach (var (shape, edge, cut, columns, removed, x, z) in SketchRasterizer.PlacesCuttingShapes(layout))
+                findings.Add(new Finding(SketchRules.PlaceCutsShape,
+                    $"the flat place of shape '{shape}' at its edge {edge} removes {Wording.Count(removed, "block")} at "
+                    + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
+                    Severity.Complaint, Subjects: [shape, cut]));
+
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in SketchRasterizer.OverlappingLayerSpans(layout))
                 findings.Add(new Finding(SketchRules.LayersOverlap,

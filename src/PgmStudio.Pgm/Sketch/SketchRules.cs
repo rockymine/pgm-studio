@@ -177,6 +177,13 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string BuiltOnOneImage = "SK28";
 
+    /// <summary>The flat place past a flight's outer end stands lower than ground a shape laid, and the build cuts
+    /// that ground down to it.</summary>
+    /// <remarks>Either move the shape clear of the flat past the flight's last tread, 10 blocks long and the
+    /// entry's width, or change the entry's <c>rise</c> until its last tread stands at the shape's top.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    public const string PlaceCutsShape = "SK33";
+
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>

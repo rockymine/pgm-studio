@@ -391,7 +391,7 @@ public sealed class EnclosureTests
             // No height is held for more than a tread's length before the flight's outer end.
             foreach (var level in tops.Where(top => top != LaneTop + rise).GroupBy(top => top))
                 await Assert.That(level.Count()).IsLessThanOrEqualTo(level.Key == LaneTop ? 1 : Enclosure.TreadLength);
-            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength(5)))
+            foreach (var past in Enumerable.Range(length + 1, Enclosure.PlaceLength))
                 await Assert.That(entry.Place[(from.X, from.Z - past)]).IsEqualTo(LaneTop + rise);
         }
     }
@@ -464,6 +464,28 @@ public sealed class EnclosureTests
         await Assert.That(drops.Count).IsEqualTo(1);
         await Assert.That(drops[0].Subjects).IsEquivalentTo(["lane"]);
         await Assert.That(Drawn(ended).Entries.Single().Place.Keys.Any(cell => Columns(ended)[cell].Any())).IsFalse();
+    }
+
+    [Test]
+    public async Task A_flat_place_cut_into_a_shapes_ground_names_the_shape_and_the_blocks_it_removes()
+    {
+        await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.PlaceCutsShape);
+
+        // A wall 20 high across z 44..47 stands in the flat place, which lies at z 51..42 at the last tread's top.
+        var walled = Flighted(4).Replace("\"shapes\": [", """
+            "shapes": [
+              { "id": "wall", "type": "polygon", "operation": "add", "floor": 0, "height": 20,
+                "vertices": [[60, 44], [90, 44], [90, 48], [60, 48]] },
+            """);
+        var cuts = SketchLayoutCheck.Check(walled).Where(finding => finding.Rule == SketchRules.PlaceCutsShape).ToList();
+        var place = Drawn(walled).Entries.Single().Place;
+        var columns = Columns(walled);
+        var removed = columns[(65, 45)].Max(run => run.YTop) - columns[(72, 44)].Max(run => run.YTop);
+
+        await Assert.That(cuts.Count).IsEqualTo(1);
+        await Assert.That(cuts[0].Subjects).IsEquivalentTo(["lane", "wall"]);
+        await Assert.That(cuts[0].Message).Contains($"removes {removed} blocks at (72, 44)");
+        await Assert.That(cuts[0].Message).Contains($"cuts {place.Keys.Count(cell => cell.Z is >= 44 and <= 47)} columns");
     }
 
     [Test]

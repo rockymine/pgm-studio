@@ -208,6 +208,40 @@ public static class SketchRasterizer
     public static IReadOnlyList<Enclosure> Enclosures(string layoutJson) =>
         [.. Built(SketchLayout.Parse(layoutJson)).Enclosures.SelectMany(copies => copies)];
 
+    /// <summary>Each shape a flight's flat place cuts on the drawn half: the enclosing shape and the edge of its
+    /// entry, the shape the cut ground belonged to, how many of its columns are cut, and the most blocks one of them
+    /// loses with that column. A mesh's land is the ground a flat place is levelled into, and is not named.</summary>
+    public static IEnumerable<(string Shape, int Edge, string Cut, int Columns, int Removed, int X, int Z)> PlacesCuttingShapes(
+        SketchLayout? state)
+    {
+        var built = Built(state);
+        if (state is null || built.Enclosures.Count == 0) yield break;
+        var owners = ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape) && shape.Operation != ShapeOperations.Enclose);
+        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]))
+        {
+            var stage = enclosure.StageOf(Enclosure.FlightsPart);
+            var before = new Dictionary<(int X, int Z), int>();
+            foreach (var (_, courses) in built.History.TakeWhile(made => made.Stage != stage))
+                foreach (var (cell, (_, top)) in courses) before[cell] = top;
+            // A stage records the span of courses it changed per column, so a span starting at or under the ground
+            // before it is a cut.
+            if (built.History.FirstOrDefault(made => made.Stage == stage).Courses is not { } laid) continue;
+            foreach (var entry in enclosure.Entries)
+                foreach (var cuts in entry.Place.Keys
+                             .Where(cell => before.TryGetValue(cell, out var was) && laid.TryGetValue(cell, out var span)
+                                            && span.Floor <= was
+                                            && owners.TryGetValue((enclosure.Layer, cell.X, cell.Z), out var owner)
+                                            && owner.Image == 0)
+                             .Select(cell => (Cell: cell, Removed: Math.Min(before[cell], laid[cell].TopCourse) - laid[cell].Floor + 1,
+                                              Owner: owners[(enclosure.Layer, cell.X, cell.Z)].Shape))
+                             .GroupBy(cut => cut.Owner))
+                {
+                    var most = cuts.OrderByDescending(cut => cut.Removed).ThenBy(cut => cut.Cell.X).ThenBy(cut => cut.Cell.Z).First();
+                    yield return (entry.Shape, entry.Edge, cuts.Key, cuts.Count(), most.Removed, most.Cell.X, most.Cell.Z);
+                }
+        }
+    }
+
     /// <summary>The drawn enclosures of a layout, in the order they are laid.</summary>
     internal static IReadOnlyList<Enclosure> DrawnEnclosures(SketchLayout? state) =>
         [.. Built(state).Enclosures.Select(copies => copies[0])];

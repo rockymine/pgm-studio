@@ -794,10 +794,16 @@ In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 
 z 12 at 12.
 
 **The flat place lies past the flight's outer end.** It is the flight's width and at the last tread's height,
-and it is where the teams arrive and fight, so it is 3 longer than the entry is wide and never under 12
-(`Enclosure.PlaceLength`, `LeastPlaceLength`, `PlaceOverWidth`): 12 for an entry 9 wide, 17 for one 14 wide.
-The build levels the land that lies there to it and lays none where there is none: in the example z 11 to 0 at
-a top of 12.
+and it is where the teams arrive and fight, so it is 10 long whatever the entry's width
+(`Enclosure.PlaceLength`). The build levels the land that lies there to it and lays none where there is none: in
+the example z 11 to 2 at a top of 12.
+
+**`SK33` names a shape the flat place cuts.** The place is levelled down as well as up, so ground a drawn shape
+laid there above the last tread is taken away. The complaint names the entry's shape and edge, the shape that
+lost ground, the most blocks one column lost and where, and how many of the shape's columns are cut: "the flat
+place of shape 'lane' at its edge 0 removes 8 blocks at (72, 44) from shape 'wall', and cuts 20 columns of it".
+A mesh's land is the ground a place is levelled into and is never named. The answer is to move the shape clear
+of the place, or to change the entry's `rise` until the last tread stands at the shape's top.
 
 **A cheek wall stands either side of a flight that climbs out.** Each is 3 wide (`Enclosure.CheekWidth`)
 beside the treads past the surround, where land lies. Its top is a straight line from one block over the roof's
