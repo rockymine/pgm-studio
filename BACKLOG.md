@@ -301,11 +301,12 @@ what is gathered here is the parked and dormant slices of the same surface.
 - [ ] **TS250 — An entry states its cheek walls.** `Enclosure.Of` lays a cheek wall either side of every flight
   that climbs more than one block, 3 wide, its top falling in a straight line from one over the roof's cover at the
   surround's outer row to the last tread, and no entry can say otherwise. Give `SketchEntry` a `cheeks` word:
-  `slope` is that wall and the default, `level` keeps it at one over the cover for the flight's whole length and
-  ends it flush at the outer end, and `none` lays no wall, so the ground the flight is cut into is its side
-  (author). Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its cheeks on x -5..-3 and
-  3..5, highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes them.
-  `docs/tools/sketch.md`.
+  `slope` is that wall and the default, `level` keeps it at one height for the flight's whole length, ends it
+  flush at the outer end and takes a `cheekHeight` in blocks over the last tread (one over the cover when unset),
+  and `none` lays no wall, so the ground the flight is cut into is its side (author). Wanted where ground laid over
+  the roof stacks in front of the cheek at the entry, which a sloped cheek shows as a wedge standing out of a
+  hill. Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its cheeks on x -5..-3 and 3..5,
+  highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes them. `docs/tools/sketch.md`.
 
 - [ ] **TS156 — An outline can be bent into a coast from the canvas.** `POST /map/{slug}/sketch/shapes/{id}/bend`
   resamples long edges, wanders the cut points and fits Béziers, optionally only on named shore edges; the canvas has
