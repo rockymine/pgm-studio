@@ -270,12 +270,14 @@ what is gathered here is the parked and dormant slices of the same surface.
   course out at its head. The tiered tower and the half-timbered overhang of the Brittlebush boards. A reach
   that leaves the 20×20 footprint (`ST9`) is refused as a new house rule.
 
-- [ ] **WE178 — A chimney rises through the roof.** `HouseStyle` states none. The author's own houses carry one
-  inside the roof, a shaft of cobblestone walls under a stone slab and cobwebs, never against an outer wall.
-  Add it to the style as what it is made of and how far it stands above the roof, seated clear of the ridge cap
-  and of a roof cut. Evidence: the hand-finished Millrace's houses
-  (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`), the spawn quarter at x −111..−62, y 41..65,
-  z 94..122. `docs/world-export/structures.md` §7.
+- [ ] **WE178 — A chimney rises through the roof.** `HouseStyle` states none. pgmvox's houses carry one by
+  default, one column at a quarter of the frame's length and width, rising from the floor to two blocks over
+  the roof's crown there, cobblestone under a cobblestone-wall cap (`pgm-studio-mapgen/freeform/lib/pgmvox/built/build.py:521-528`); the stack
+  against the gable is a style's opt-in and is not this. Add it to `HouseStyle` as what it is made of, its cap
+  and how far it stands over the crown, seated clear of the ridge cap and of a roof cut. Evidence: the snowy DTM
+  map's hamlet of five round the green at (24, 30), y 13 (`SNOW.md`), the hybrid maps' byre, inn, cottage,
+  lodge and store (`HYBRID.md`, both in `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps/`), and the author's own Millrace houses, cobble walls
+  under a slab and cobwebs (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`). `docs/world-export/structures.md` §7.
 
 - [ ] **WE234 — A door is stated, not given to every narrow opening.** `HouseStamper.StampDoors` hangs a wooden
   leaf in every one-wide opening, and `RoomFrames.DoorWidth` shifts a stated width by one to centre it on its
