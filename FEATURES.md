@@ -6363,6 +6363,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **A hole cut into an enclosure's floor holds the surround (`TS249`)** — an enclosing shape's floor is what the
+  layer's algebra leaves of it, the gathering of a layer's subtracts shared with the ground build
+  (`SketchRasterizer.Subtractions`), so a ring drawn as a polygon with a subtract inside it builds void 3, fill 2 and
+  bedrock 1 in from the floor, and an `added_void` over the hole makes it void under the roof. Read on the composed
+  Donut (seed 214, players 20, rot_180) with its approach enclosed: (-46, 56), inside the hole, is bedrock under the
+  roof where it was hall floor from y 0 to 8. `docs/tools/sketch.md`. (`TS249`)
 - **A held room's footprint is closed to the standing shapes (`WE204`)** — `SketchRasterizer.ClosedToStanding`
   is every cell a room stating a height or `relief_scope: hold` stands on, its wings' with it, and each image
   of one. The erected pass leaves them as the ordinary shapes laid them: `Erect` settles no standing shape on

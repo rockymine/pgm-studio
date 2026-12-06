@@ -187,9 +187,14 @@ public static class SketchRasterizer
         var all = new List<IReadOnlyList<Enclosure>>();
         foreach (var layer in ResolveLayers(state))
         {
+            // A floor is the shape's ground as the layer's algebra leaves it, so a hole a subtract cuts in it lies
+            // outside the outline and the surround stands in it.
+            var cuts = Subtractions(layer.Shapes);
             var stated = layer.Shapes.Where(Enclosure.Is)
                 .Select(shape => (shape, (IReadOnlyDictionary<(int X, int Z), int>)RasterShape(shape)
-                    .GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top))).ToList();
+                    .Where(cell => !Subtracted(cuts, shape, (cell.X, cell.Z)))
+                    .GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top)))
+                .Where(member => member.Item2.Count > 0).ToList();
             if (stated.Count == 0) continue;
             foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated))
             {
@@ -2036,17 +2041,13 @@ public static class SketchRasterizer
         List<(int X, int Z, int Floor, int Top)>? spare = null)
     {
         Dictionary<(int, int), (int Top, int Floor)> add = [], oadd = [];
-        HashSet<(int, int)> sub = [], osub = [];
+        var (sub, osub) = Subtractions(shapes);
         var solids = new List<SketchShape>();
         foreach (var s in shapes)
         {
             if (s.Role is not null) continue;   // structural annotation — not terrain, never rasterized
-            if (s.Operation == ShapeOperations.Subtract)
-            {
-                var set = s.Override ? osub : sub;
-                foreach (var c in RasterShape(s)) set.Add((c.X, c.Z));
-            }
-            else if (SketchSolids.Is(s)) solids.Add(s);
+            if (s.Operation == ShapeOperations.Subtract) continue;
+            if (SketchSolids.Is(s)) solids.Add(s);
             else
             {
                 var dict = s.Override ? oadd : add;
@@ -2076,6 +2077,23 @@ public static class SketchRasterizer
         claimed = [.. oadd.Keys.Where(result.ContainsKey)];
         return result;
     }
+
+    /// <summary>The cells a group's subtracts take away: the plain ones' and the overriding ones'. A plain add loses
+    /// both, an override add only the second, which is the algebra <see cref="RasterGroup(IEnumerable{SketchShape}, out HashSet{ValueTuple{int, int}}, List{ValueTuple{int, int, int, int}}?)"/> applies.</summary>
+    private static (HashSet<(int, int)> Plain, HashSet<(int, int)> Overriding) Subtractions(IEnumerable<SketchShape> shapes)
+    {
+        HashSet<(int, int)> plain = [], overriding = [];
+        foreach (var shape in shapes.Where(shape => shape.Role is null && shape.Operation == ShapeOperations.Subtract))
+        {
+            var set = shape.Override ? overriding : plain;
+            foreach (var cell in RasterShape(shape)) set.Add((cell.X, cell.Z));
+        }
+        return (plain, overriding);
+    }
+
+    /// <summary>Whether the group's subtracts take <paramref name="cell"/> from <paramref name="shape"/>.</summary>
+    private static bool Subtracted((HashSet<(int, int)> Plain, HashSet<(int, int)> Overriding) cuts, SketchShape shape, (int, int) cell) =>
+        cuts.Overriding.Contains(cell) || (!shape.Override && cuts.Plain.Contains(cell));
 
     // Taller surface wins where add shapes overlap (carrying that surface's floor), and at one height the
     // DEEPER column wins. Two masses meeting at the same top is the ordinary case — a deck drawn over the

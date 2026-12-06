@@ -290,7 +290,9 @@ public sealed record Enclosure(
             foreach (var (shape, tops) in own)
                 foreach (var entry in shape.Entries ?? [])
                 {
-                    var (face, step, along, _) = Opening(shape, entry, tops.Keys.ToHashSet());
+                    // A hole the layer cuts across an entry's face leaves it opening on no floor, and it is not laid.
+                    var (face, step, along, why) = Opening(shape, entry, tops.Keys.ToHashSet());
+                    if (why is not null) continue;
                     entries.Add((shape, entry, face, step));
                     for (var past = 1; past <= VoidWidth; past++)
                         for (var at = along.First - VoidWidth; at <= along.Last + VoidWidth; at++)

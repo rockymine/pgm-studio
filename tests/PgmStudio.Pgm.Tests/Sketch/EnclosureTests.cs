@@ -531,6 +531,55 @@ public sealed class EnclosureTests
     private static IEnumerable<(int X, int Z)> Block(int minX, int maxX, int minZ, int maxZ) =>
         Enumerable.Range(minX, maxX - minX + 1).SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (x, z)));
 
+    // A square enclosure with a hole 12 across cut by a subtract that follows it, as a composed donut is drawn.
+    private static string Holed(string hall = "") => $$"""
+    {
+      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "hall", "type": "polygon", "operation": "enclose", "floor": 0, "height": {{LaneTop}},
+            "vertices": [[60, 60], [96, 60], [96, 96], [60, 96]], "entries": [{ "edge": 0, "width": 8 }] {{hall}} },
+          { "id": "hole", "type": "polygon", "operation": "subtract", "floor": 0, "height": {{LaneTop}},
+            "vertices": [[72, 72], [84, 72], [84, 84], [72, 84]] }
+        ],
+        "groups": []
+      } }]
+    }
+    """;
+
+    [Test]
+    public async Task A_hole_a_subtract_cuts_in_the_floor_holds_the_surround()
+    {
+        var enclosure = Drawn(Holed());
+        var floor = enclosure.Floor.Keys.ToList();
+
+        foreach (var cell in Block(72, 83, 72, 83))
+        {
+            var distance = Distance(cell, floor);
+            await Assert.That(enclosure.Floor.ContainsKey(cell)).IsFalse();
+            await Assert.That(enclosure.Void.Contains(cell)).IsEqualTo(distance <= Enclosure.VoidWidth);
+            await Assert.That(enclosure.Fill.Contains(cell))
+                .IsEqualTo(distance > Enclosure.VoidWidth && distance <= Enclosure.VoidWidth + Enclosure.FillWidth);
+            await Assert.That(enclosure.Bedrock.Contains(cell))
+                .IsEqualTo(distance == Enclosure.VoidWidth + Enclosure.FillWidth + Enclosure.BedrockWidth);
+        }
+    }
+
+    [Test]
+    public async Task An_added_void_over_a_hole_makes_it_void_under_the_roof()
+    {
+        var board = Holed(""", "added_void": [[[72, 72], [84, 72], [84, 84], [72, 84]]]""");
+        var enclosure = Drawn(board);
+        var columns = Columns(board);
+
+        foreach (var cell in Block(72, 83, 72, 83))
+        {
+            await Assert.That(enclosure.Void.Contains(cell)).IsTrue();
+            await Assert.That(enclosure.Open.Contains(cell)).IsFalse();
+            await Assert.That(columns[cell].Select(run => (run.Layer, run.YFloor))).IsEquivalentTo([("ground", enclosure.RoofY)]);
+        }
+    }
+
     [Test]
     public async Task An_added_void_is_void_from_the_bottom_to_the_roof_and_the_surround_is_grown_round_it()
     {

@@ -737,6 +737,13 @@ beside it, the surround and the roof are not drawn: `Pgm/Sketch/Enclosure` lays 
 a single section, so a lane that changes height, a landing and a crossing are each a polygon at its own height.
 The enclosure takes the id of the first of them in document order and the largest `cover` any of them states.
 
+**A subtract cuts the floor as it cuts the ground.** The floor is what the layer's algebra leaves of the shape, so
+a `subtract` on the same layer over part of it — the hole of a ring, drawn as a polygon with a subtract inside it
+— is outside the outline, and the surround stands in it from every side as it stands outside: the void 3 in from
+the floor, the fill 2 past that and the bedrock 1, so a hole 12 across holds a bedrock core down its middle. An
+`added_void` over the hole makes it a void hole instead, air from the bottom of the world to the roof's underside.
+An entry whose face a hole cuts opens on no floor and is not laid.
+
 **The surround is a band stack measured out from the floor's outline.** The distance is the square one, so a
 band turns once where the floor turns once. The void is 3 wide: air from the bottom of the world to the roof.
 The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round the fill; both stand from the

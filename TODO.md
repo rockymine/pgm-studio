@@ -116,16 +116,6 @@ floor, or leaves an author to state by hand what a room at a hall's end always w
   at y 10 under the lower roof at y 17, `WX11` "stands 7 blocks above the ground beside it at (-18, 81)" where the
   hill over the roof tops out at y 35 to 41. `docs/world-export/structures.md`.
 
-- [ ] **TS249 — A hole cut into an enclosure's floor is not floor.** `SketchRasterizer.EnclosuresOf` takes each
-  enclosing shape's floor from `RasterShape(shape)` alone, so a `subtract` the layer's ground algebra applies to
-  the shape is not applied to its floor, and the hole becomes hall floor. Apply the same rule
-  `AddsOverSubtracts` states — a same-layer subtract beats a plain add where their courses meet — so a hole is
-  outside the outline and the surround stands in it from every side: void 3, fill 2, bedrock 1. An `added_void`
-  over the hole makes it a void hole under the roof instead (author). Evidence, the composed Donut (seed 214,
-  players 20, rot_180) with `wool-a-9` enclosed: at (-46, 56), inside `void-1-cut` (x -52..-40, z 48..64), the
-  open board has no block and the enclosed one has floor from y 0 to 8; drawn as two touching enclosing
-  polygons round the hole, the same column is a bedrock core. `docs/tools/sketch.md`.
-
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
   carves. What a carve cannot state is added to `CarveSpec`: floor waves of 13, 21 and 34 blocks at amplitude
