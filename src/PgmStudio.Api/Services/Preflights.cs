@@ -68,11 +68,9 @@ public static class Preflights
         if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
-        var (zones, _) = await feature.ZonesAsync(map.Id, doc, ct);
+        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var overVoid = OverTheVoid(zones, intent, log);
-        // A map read from a world states its ground in the world itself, so all of it is ground a build zone was
-        // meant to reach; a drawn map's build areas are held to the ground it draws by the sketch's own BZ9.
-        var reach = BuildZoneReach(zones, intent, drawn, log);
+        var reach = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log);
         var woolIslands = WoolIslandsOf(intent, await IslandTeamLookup.OfAsync(feature, map.Id, intent, ct), log);
 
         Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach, .. woolIslands]);
@@ -142,14 +140,11 @@ public static class Preflights
         static string WoolName(WoolIntent w) => string.IsNullOrWhiteSpace(w.Color) ? w.Owner : w.Color;
     }
 
-    // Every coast the plan put against a build zone must still reach it: void between the two that nobody may
-    // build across is a crossing in sight and out of reach (EZ2). A complaint, so the check fails without
-    // closing the export gate.
-    private static HashSet<(int X, int Z)> EveryColumn(Editability.Result zones) =>
-        [.. Enumerable.Range(0, zones.Height).SelectMany(iz => Enumerable.Range(0, zones.Width)
-            .Select(ix => (zones.MinX + ix, zones.MinZ + iz)))];
-
-    private static IReadOnlyList<Finding> BuildZoneReach(Editability.Result zones, MapIntent intent, bool drawn, List<string> log)
+    // Every coast must reach the build zone beside it: void between the two that nobody may build across is a
+    // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
+    // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
+    private static IReadOnlyList<Finding> BuildZoneReach(Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied,
+                                                         MapIntent intent, List<string> log)
     {
         if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void) return [];
         if (!zones.HasY0)
@@ -157,13 +152,8 @@ public static class Preflights
             log.Add("Build areas: can't be checked, the world has no scan of its lowest layer.");
             return [];
         }
-        if (drawn)
-        {
-            log.Add("Build areas: this map is drawn, so its build areas are checked against the sketch.");
-            return [];
-        }
-        var gaps = BuildZoneGap.Check(zones, EveryColumn(zones));
-        if (gaps.Count == 0) log.Add("Build areas: every build area reaches the ground it was drawn to.");
+        var gaps = BuildZoneGap.Check(zones, occupied);
+        if (gaps.Count == 0) log.Add("Build areas: every build area reaches the coast beside it.");
         return gaps;
     }
 

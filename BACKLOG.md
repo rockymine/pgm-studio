@@ -94,6 +94,17 @@ untouched.
   and its seven styles; made things (`place.made`); payload, free-for-all and arcade modes.
   `docs/pgmvox-port.md`.
 
+- [ ] **RP152 — Ground presets: a form laid as one object, a style spread over an area.** *Parked (author):
+  picked up with the programme's ground operations.* A preset expands into ordinary ground layers, as a grammar
+  style expands into paint, so the Layers tab still edits its parts. A **form** is laid at an anchor: a caldera
+  lake, a somma or a maar at a centre, turn and size, a fissure along a drawn polyline, each with a seed and its
+  numbers as fields. A **style** fills whatever area it is given at that area's size: a snowfield's outcrops,
+  drifts and crevasses, and an area may be stated against another layer (snow where the somma raised the
+  ground). Both need noise sampled at world coordinates, so a seed gives the same ground wherever the area sits.
+  `docs/pgmvox-port.md`. Evidence: `pgm-studio-mapgen/freeform/lib/studies/volcanoes/scripts/round2.py` lays
+  the caldera lake, somma, maar and fissure as fixed stamps, the fissure's path constants in `fissure`, and
+  `noise.fbm` seeds a lattice over the array's shape rather than its coordinates (`pgmvox/geom/noise.py:25`).
+
 - [ ] **TS126 — A note's checkable claim, kept as a check.** *Parked (author): not yet.* Some notes state
   what a board must keep being — a path reaches the bridge (note 58), a bedrock wall has void on both sides
   (note 48), a wall does not float (note 54). A reply could carry the claim as a measured check over the note's
@@ -275,6 +286,14 @@ what is gathered here is the parked and dormant slices of the same surface.
 - [ ] **WE178 — A chimney.** `HouseStyle.Chimney`: a body, a cap, which wall it rises against (`rear` by
   default) and how far it stands above the ridge (pgmvox: 2, `build.py:476-481`), placed clear of the doorway
   and of a roof cut. It changes the silhouette from across a board, which is why pgmvox puts one on every house.
+
+- [ ] **WE234 — A door is stated, not given to every narrow opening.** `HouseStamper.StampDoors` hangs a wooden
+  leaf in every one-wide opening, and `RoomFrames.DoorWidth` shifts a stated width by one to centre it on its
+  wall. The author's ruling: a door is placed only where it is stated, one leaf per block of opening, and only in
+  an opening at least two tall; an opening need not be centred and may sit off to one side of its wall. `HS2`
+  (`HouseStyleValidation.CheckDoorClearance`) keeps one job: every opening stays passable, at least one wide and
+  two tall, so a three-wide, three-tall opening hung with cobwebs is as valid as a door.
+  `docs/world-export/structures.md` §4 (`WX7`) and §7.
 
 - [ ] **WE180 — A heading on a placed house.** `HouseProp.Heading` in degrees, so a hamlet stops standing in a
   row (the author's review of Slatefold). A second stamper path over a turned frame, as pgmvox's `Frame` and

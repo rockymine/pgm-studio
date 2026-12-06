@@ -14,8 +14,8 @@ public static class EditZoneRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
     public const string DeadGround = "EZ1";
 
-    /// <summary>The void between a coast and a build region is less than 10 blocks wide, and the plan put ground in
-    /// it.</summary>
+    /// <summary>The void between a coast and a build region is less than 10 blocks wide, has no ground standing over
+    /// it, and is neither a hole the island encloses nor a corner of the region.</summary>
     /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> over the void, or add a build
     /// region to <c>zones</c> across the void.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]

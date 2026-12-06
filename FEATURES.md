@@ -518,6 +518,14 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   scan's occupied columns, so an empty void column, with nothing in it to break, reads `sealed` where the break
   exception made the whole void past the map read `filtered`. A wool is not asked: PGM's wool module decides a
   monument last. `docs/pgm/filter-region-wiring.md` states the sequence PGM decides a block change in.
+- **The build-zone gap is asked of a drawn map and raised only where the author would (`TC27`, `EZ2`).** The
+  pre-flight reads the gap off the scan the zones come from, which on a drawn map is the layout rasterized as it
+  stands, so a coast reshaped back from a zone's edge is named before export. A patch is not raised when ground
+  stands over every column (`EZ1`'s), when the island encloses it as a hole that reads as meant (a rectangle 5 on
+  its short side, any hole 8), or when it is the zone's corner (the zone at most 4 past the land's flank at the
+  rim, or at most 9 columns beside the crossing or against a zone over land); a one-row patch measures one block
+  wide. Evidence: over the 63 swept maps it raises 183 of 301 patches, the same 183 the author's ruling expects,
+  and all 32 maps the author ruled faulty while clearing all 15 ruled clean. `docs/tools/configure.md`. (`TC27`)
 - **A sketched map's symmetry is not asked again (`TC26`).** Configure's World phase drops its Symmetry step for a
   map made in Sketch and takes the mode and centre the sketch's setup states into the intent, so the steps that
   turn a spawn or a wool about the centre read it unasked. `docs/tools/configure.md`, *World*.

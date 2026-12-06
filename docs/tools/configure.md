@@ -354,15 +354,27 @@ rule refuses to break in one of its columns, and `EZ4` a core whose lava no colu
 a floating goal over columns with nothing at y=0, under a void rule, is both. The fix is the columns marked at
 y=0 or a build region over them; how PGM reaches the answer is `../pgm/filter-region-wiring.md`.
 
-**On a map read from a world, a coast has to reach the build zone beside it, and `EZ2` says where one does
-not.** A bridge is placed against a block, so the first column out from a coast has to take one. A strip of
-void between a coast and a zone that nobody may build across leaves the zone in sight and out of reach, and the
-zone grid shows nothing wrong, since the ground and the zone both read editable. `BuildZoneGap` reads it along
-the four axes from every column with a block at y=0, up to ten columns out, and raises the void it crosses on
-the way to a buildable column; a world states its ground in itself, so every coast counts. A drawn board's
-build areas are held to the ground it draws by the sketch instead: an area left running past a coast pulled
-back from it is `BZ9` (`docs/tools/sketch.md`). The fix is a build zone over the gap, extended or added, and
-never undoing the coast edit, which is the author's shape.
+**A coast has to reach the build zone beside it, and `EZ2` says where one does not.** A bridge is placed
+against a block, so the first column out from a coast has to take one. A strip of void between a coast and a
+zone that nobody may build across leaves the zone in sight and out of reach, and the zone grid shows nothing
+wrong, since the ground and the zone both read editable. The typical case is a coast reshaped away from the
+straight edge a zone still stands on. `BuildZoneGap` reads the zone grid's own y=0 layer — on a drawn map the
+scan rasterized from the layout as it stands now, on a map read from a world its scan — along the four axes
+from every column with a block at y=0, up to ten columns out, and gathers the void it crosses on the way to a
+buildable column into 4-connected patches.
+
+**Three kinds of patch are not a gap, and a patch is raised only when it is none of them.** A patch whose every
+column holds a block above y=0 is standing ground with no floor under it, which `EZ1` names. A patch the
+island encloses — its void never reaches the edge of the zone grid without crossing ground or a zone — is a
+bay when it reads as meant: a near-perfect rectangle (its hole fills 90 % of its box) at least 5 blocks on its
+short side, or any hole at least 8. An open patch is the zone's corner when the zone stands at most 4 blocks
+past the flank of the land at the grid's rim, measured across the zone along its edge; or when it has at most 9
+columns and touches the zone only on a side that faces no land across it, or lies against a zone that lies on
+land. A slit one block wide closed by ground at both ends is enclosed, so it is never a corner, and it stays a
+gap. Each raised patch carries its box and its width, measured across each run as the shorter of the run and
+the patch's thickness across it, so a one-row patch along a coast is one block wide. The fix is a build zone
+over the gap, extended or added to overlap the island, and never undoing the coast edit, which is the author's
+shape.
 
 This is the phase the *Checks* step sends an author back to, because an unbridged gap is what breaks the map.
 
@@ -573,7 +585,7 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Kit reach | does each team's kit pay for the bridge to every wool it captures — `OB39` | no |
 | Dead ground | is there ground a player stands on that nobody may edit — `EZ1` | no |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
-| Build areas | on a map read from a world, does every coast still reach the build zone beside it — `EZ2` per gap, with its box and width, every coast counting since the world is the ground; *skip* on a map nobody builds over the void on, a drawn map (its areas are the sketch's `BZ9`), or one without a Y=0 layer | no |
+| Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
 | Wool islands | do the wool and each monument stand on the islands of their teams — `OB35` (*Objectives follow the islands*, above) | no |
 
 They are drawn as check rows over a single static top-down picture of the map — real island geometry, the
@@ -820,7 +832,7 @@ design.
 | Endpoint | Answers | Fails with |
 |---|---|---|
 | `GET /map/{slug}/traversability` | whether every spawn reaches every objective **over the ground a walk runs on** — the same places `/walk` measures a distance across, so a verdict and a distance cannot disagree about whether there is a way. On a board the studio builds from its layout that ground is the **built world**, the one the export writes (`BuiltWalk`): its houses, trees and lava stand where they stand, and a block may be laid wherever the map document grants building (`Editability`); a map that ships its own world walks its scan. Kit reach, coverage, dead ground and the pre-flight take the same ground. A column offers a place for each surface with two clear blocks over it, so a building is not a shortcut through itself and a deck over a gallery is one component with it only where something joins them. Answers `connected`, the component count, each navigation point — one for every region a spawn states — with the component it landed in, and every point that is cut off — with `for` naming the team an entry denial shut out, where that is the cause — and `findings`, the `EX1` finding naming them, empty when nothing is cut off. A team that must **take** a goal has to stand on it; a team that **defends** one only has to reach the border of the barred ground it stands in, since its own wool room's `enter` rule keeps it out by design. This is `EX1` asked early: the export refuses on the same walk | 404 |
-| `GET /map/{slug}/editability` | which columns a player may edit and **what makes each one editable**, as digit rows over a bounding box with a zone legend and the counts. The four zones are `build_zone` (a rectangle the author drew), `ground` (nothing forbids it — on a void-enforced map exactly the columns with a block at y=0), `filtered` (a spawn's ore, a wool room's team-and-material whitelist) and `sealed`. Place and break are read as the separate scopes PGM makes them, so a canopy over the void that is breakable and not placeable-on reads as a permission rather than a refusal, and an empty void column, holding nothing to break, reads sealed. `findings` carries `EZ1` — a patch of standing ground nobody can edit, with its box — `EZ2`, on a map read from a world, void between ground and a build zone nobody may build across, with its box and width, `EZ3`, a core's or a monument's block the rules refuse to break where it stands, and `EZ4`, a core no column under or beside it lets lava into, each with its first column | 404 |
+| `GET /map/{slug}/editability` | which columns a player may edit and **what makes each one editable**, as digit rows over a bounding box with a zone legend and the counts. The four zones are `build_zone` (a rectangle the author drew), `ground` (nothing forbids it — on a void-enforced map exactly the columns with a block at y=0), `filtered` (a spawn's ore, a wool room's team-and-material whitelist) and `sealed`. Place and break are read as the separate scopes PGM makes them, so a canopy over the void that is breakable and not placeable-on reads as a permission rather than a refusal, and an empty void column, holding nothing to break, reads sealed. `findings` carries `EZ1` — a patch of standing ground nobody can edit, with its box — `EZ3`, a core's or a monument's block the rules refuse to break where it stands, and `EZ4`, a core no column under or beside it lets lava into, each with its first column | 404 |
 | `GET /map/{slug}/kit-reach` | the harder version of traversability: can a fresh spawn reach each wool with **only the placeable blocks its kit grants**? A map can be connected on paper and unreachable with the blocks players actually hold. `blocksNeeded` counts both halves of what a player builds — one a cell for void bridged, and Δ−1 for a rise of Δ — and beside it `blocks` says how far round the cheapest crossing goes and `drops` what it falls down on the way. Each team walks **its own** ground, with whatever an `enter` rule bars it from subtracted, so a wool behind an oversized protection reads unreachable here and not merely expensive. A spawn and a wool are each walked from the **storey their region states** — the floor of the spawn box, the wool's own `y` — so a spawn on a deck is priced along the deck rather than along whatever lies under it; a spawn stating several regions is walked from each, and a wool priced from the one that reaches it cheapest. Every wool is reported with the `owner` that defends it, and a team's **own** wool is never held against it — this budget is what a capture costs and a defender makes none, which is a narrower reading than the traversability verdict's, where a defender still has to reach its own room's border. Each wool carries its `reading` in a sentence, and `findings` says what is wrong: `EX1` for a wool a team cannot walk to at all, `OB39`, a complaint, for one its kit's blocks do not pay for | 404 |
 | `GET /map/{slug}/wool-availability` | per declared wool, whether it can be obtained at all, and whether the source is repeatable or one-time — a wool nobody can pick up is a match nobody can finish | 404 |
 | `GET /map/{slug}/coverage` | where the ground is lived on: every ground cell classed reached/decorated/dead (digit rows + legend), the shares, and each dead patch with its area, centroid and walk to the nearest used ground — the corridors between every waypoint pair, widened `GroundCoverage.CorridorMargin`, plus each waypoint's `PoiRadius` ring and each prop's `PropRadius` fringe. The journeys are walked storey by storey on the same ground the traversability verdict is taken over; the picture is one pixel a cell, so a stacked column is drawn once however many storeys it carries. `?format=png` answers the same grid as a picture. A measurement, not a gate — nothing refuses on it yet | 404 |
