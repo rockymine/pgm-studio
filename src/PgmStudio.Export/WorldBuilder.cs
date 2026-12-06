@@ -365,7 +365,7 @@ public static class WorldBuilder
         // Stamped after the cubes so an authoritative layout feature (an iron cube beside a spawn) wins any
         // footprint overlap. The room floors are not among them — they are the ground the rooms stand on and
         // were laid before them.
-        built.AddRange(StampStructures(world, terrain.Ground, intent.Structures));
+        built.AddRange(StampStructures(world, terrain, intent.Structures));
         ClaimStructures(provenance, intent.Structures);
 
         // ── Gameplay — what a match is played with, into the structures standing: each room's contents (the
@@ -400,7 +400,7 @@ public static class WorldBuilder
             };
         }
 
-        StampMarkings(world, terrain.Ground, intent.Structures);
+        StampMarkings(world, terrain, intent.Structures);
 
         // ── Build-region outline (ST5) — an unpowered redstone line in the void, one air block clear of the
         // region and of the terrain. Derived here rather than in the compiler because the clearance rule reads
@@ -717,16 +717,16 @@ public static class WorldBuilder
     }
 
     // Stamp the plan-compiled layout structures (already resolved + fanned to block coords) onto the world,
-    // and say where the ground made one of them taller than ST4 allows.
-    private static List<Finding> StampStructures(
-        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, StructureIntent? s)
+    // each on the ground of the layer it names, and say where the ground made one of them taller than ST4 allows.
+    private static List<Finding> StampStructures(VoxelWorld world, BuiltTerrain terrain, StructureIntent? s)
     {
         var said = new List<Finding>();
         if (s is null) return said;
         foreach (var w in s.Walls.Where(wall => StampSwitches.On(wall.StampsOff, StampSwitches.Wall)))
         {
             var cells = w.Cells().ToList();
-            var top = StructureStamper.StampWall(world, surface, cells, w.TopY);
+            var surface = terrain.SurfaceFor(w.Layer);
+            var top = StructureStamper.StampWall(world, surface, cells, w.TopY, terrain.FloorFor(w.Layer));
 
             // The wall's top is one level, taken from the highest ground it crosses, so ground that falls
             // away along the seam leaves it taller at the low end. Said once per wall, at the column a
@@ -740,19 +740,20 @@ public static class WorldBuilder
                     Severity.Complaint, Subjects: [w.Stamp.Unit]));
         }
         foreach (var ic in s.IronCubes)
-            StructureStamper.StampIronCubeAt(world, surface, ic.MinX, ic.MinZ, RoomFrames.IronSpan);
+            StructureStamper.StampIronCubeAt(world, terrain.SurfaceFor(ic.Layer), ic.MinX, ic.MinZ, RoomFrames.IronSpan);
         return said;
     }
 
     // The plan-compiled pieces a match is played with rather than built: the defence chests and the entrance
     // lines, stamped with the gameplay stage.
-    private static void StampMarkings(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, StructureIntent? s)
+    private static void StampMarkings(VoxelWorld world, BuiltTerrain terrain, StructureIntent? s)
     {
         if (s is null) return;
         foreach (var chest in s.Chests)
-            DefenseChest.Place(world, surface, chest.X, chest.Z, RoomEdges.OfWord(chest.Facing) ?? RoomEdge.PosZ);
+            DefenseChest.Place(world, terrain.SurfaceFor(chest.Layer), chest.X, chest.Z,
+                               RoomEdges.OfWord(chest.Facing) ?? RoomEdge.PosZ);
         foreach (var line in s.RedstoneLines)
-            StructureStamper.StampRedstoneLine(world, surface, line.X1, line.Z1, line.X2, line.Z2);
+            StructureStamper.StampRedstoneLine(world, terrain.SurfaceFor(line.Layer), line.X1, line.Z1, line.X2, line.Z2);
     }
 
     // Provenance for the same plan-derived structures StampStructures just stamped — a separate pass rather

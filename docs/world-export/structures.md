@@ -1427,8 +1427,18 @@ twelve blocks before a wool room (`ST4`, `ST8`, `ST11`); inside an encased lane 
 build their own. `WorldChecks.ApproachWallsStandInTheOpen` reads each wall's columns in the build's
 `Columns` and complains of a wall where a run of ground or of a made thing lies over air over another run in
 any of them: the roof of a lane, a deck, an island hanging over the approach. The finding names the roofing
-layer, how many of the wall's columns it covers and the first, at the height the roof starts. A wall carries no
-layer of its own, so a wall standing on the roof of a buried lane reads as a wall under it.
+layer, how many of the wall's columns it covers and the first, at the height the roof starts. The ground asked
+is the one the wall stands on: the top run of the layer its `layer` names, or with none named the highest run
+that is not a made thing. A wall stated on a hall's floor (`enclosure <id>`) is a wall under the hall's roof and
+is complained of; one naming no layer stands on the ground over the roof, in the open, and the hall under it is
+left as it was.
+
+**A structure stands on the layer it names.** An approach wall, an iron cube, a defence chest and an entrance
+redstone line each take an optional `layer`, read as a wool's is: the ground of that layer
+(`BuiltTerrain.SurfaceFor`), or the board's ground where it names none or one the board has no ground on. A wall
+rises in bedrock from the lowest course of that ground (`BuiltTerrain.FloorFor`) to three courses over its top,
+so one stated on a hall's floor stands from the floor to three over it under the roof, and one naming no layer
+over a hall stands on the roof's ground rather than filling the hall from y 0.
 
 **An underground section is enclosed in bedrock with one or two blocks of other material against it (`ST13`,
 `ST14`).** A section — a hall or a lane held under the ground — is walled and roofed in bedrock, open only at

@@ -206,18 +206,20 @@ public static class WorldChecks
         }
     }
 
-    /// <summary><b><c>ST12</c> — an approach wall stands on an open-air approach</b>: no column of a wall holds
-    /// a run of ground or of a made thing lying over air over another run, the roof of an encased lane or a
-    /// deck over the approach.</summary>
+    /// <summary><b><c>ST12</c> — an approach wall stands on an open-air approach</b>: no column of a wall holds a
+    /// run of ground or of a made thing lying over air over the ground the wall stands on — the roof of an encased
+    /// lane or a deck over the approach. The wall stands on the top run of the layer it names, or with none named
+    /// on the highest run that is not a made thing, as it is stamped.</summary>
     [Check(CheckStation.World, Gate = "an approach wall stands in the open", Order = 8)]
     public static IEnumerable<Finding> ApproachWallsStandInTheOpen(BuiltWorld built)
     {
         if (built.Columns is not { Count: > 0 } columns) yield break;
         var runs = columns.ToLookup(run => run.Cell);
+        var made = built.MadeLayers ?? new HashSet<string>();
         foreach (var wall in built.ResolvedIntent.Structures?.Walls ?? [])
         {
             var cells = wall.Cells().ToList();
-            var roofed = cells.Select(cell => (Cell: cell, Roof: Roof(runs[cell])))
+            var roofed = cells.Select(cell => (Cell: cell, Roof: Roof(runs[cell], wall.Layer, made)))
                 .Where(entry => entry.Roof is not null).ToList();
             if (roofed.Count == 0) continue;
             var (at, roof) = (roofed[0].Cell, roofed[0].Roof!.Value);
@@ -228,13 +230,18 @@ public static class WorldChecks
                 Severity.Complaint, Field: "walls", Subjects: [wall.Stamp.Unit]);
         }
 
-        static ColumnSegment? Roof(IEnumerable<ColumnSegment> cell)
+        static ColumnSegment? Roof(IEnumerable<ColumnSegment> cell, string? layer, IReadOnlySet<string> made)
         {
-            var stacked = cell.OrderBy(run => run.YFloor).ToList();
-            for (var i = 1; i < stacked.Count; i++)
-                if (stacked[i].YFloor > stacked[..i].Max(run => run.YTop)) return stacked[i];
-            return null;
+            var stacked = cell.ToList();
+            var standing = Standing(stacked, run => run.Layer == layer && layer is { Length: > 0 })
+                           ?? Standing(stacked, run => !made.Contains(run.Layer));
+            if (standing is not { } ground) return null;
+            return stacked.Where(run => run.YFloor > ground.YTop).OrderBy(run => run.YFloor)
+                .Select(run => (ColumnSegment?)run).FirstOrDefault();
         }
+
+        static ColumnSegment? Standing(List<ColumnSegment> cell, Func<ColumnSegment, bool> of) =>
+            cell.Where(of).OrderByDescending(run => run.YTop).Select(run => (ColumnSegment?)run).FirstOrDefault();
     }
 
     /// <summary>The four steps from a cell to the cells sharing a side with it.</summary>

@@ -44,6 +44,33 @@ public sealed record BuiltTerrain(
     public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : Ground;
 
+    /// <summary>The floor of the ground a thing placed on <paramref name="layer"/> stands on, per cell of
+    /// <see cref="SurfaceFor"/>: the lowest course of that layer's runs, or — for no layer, or one this board does
+    /// not have — of the layer whose top is <see cref="Ground"/> there. A wall rises from it, so one stood on
+    /// ground over a hall's roof starts on the roof instead of filling the hall.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int> FloorFor(string? layer)
+    {
+        if (layer is { Length: > 0 } named && FloorByLayer.TryGetValue(named, out var floors)
+            && SurfaceByLayer.ContainsKey(named)) return floors;
+        return groundFloor ??= GroundFloor();
+    }
+
+    private IReadOnlyDictionary<(int X, int Z), int>? groundFloor;
+
+    private Dictionary<(int X, int Z), int> GroundFloor()
+    {
+        var floor = new Dictionary<(int X, int Z), int>(Ground.Count);
+        foreach (var (layer, tops) in SurfaceByLayer)
+        {
+            if (MadeLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
+            foreach (var (cell, top) in tops)
+                if (Ground.TryGetValue(cell, out var ground) && top == ground && floors.TryGetValue(cell, out var from)
+                    && (!floor.TryGetValue(cell, out var known) || from < known))
+                    floor[cell] = from;
+        }
+        return floor;
+    }
+
     /// <summary>The board's surface with <paramref name="layers"/> taken out of the read — the tops of
     /// everything else, cell by cell. A made thing is not ground: a balloon flying thirty blocks over a field
     /// is the highest thing standing at those cells and therefore <see cref="SurfaceTop"/>'s answer for them,

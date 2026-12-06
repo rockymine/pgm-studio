@@ -6363,6 +6363,14 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **A structure stands on the layer it names (`WE232`)** — an approach wall, an iron cube, a defence chest and an
+  entrance redstone line each take an optional `layer` and are stamped on `BuiltTerrain.SurfaceFor` of it, as a wool
+  is; the board-wide `structures.layer` is gone, carried onto every structure by `M0103`. A wall rises from the lowest
+  course of the ground it stands on (`BuiltTerrain.FloorFor`) rather than from y 0, and `ST12` asks for a roof over
+  that ground. Read on the composed I approach (seed 19, players 20, rot_180) enclosed as `wool-a-9`: the wall at
+  x -29..-28, z 64..76 on `enclosure wool-a-9` is bedrock from y 0 to 11 over the hall floor at 9, air to the roof
+  at 22, and raises `ST12`; with no layer it is bedrock from 22 to 27 on the roof's ground and the hall is open.
+  `docs/world-export/structures.md`. (`WE232`)
 - **A hole cut into an enclosure's floor holds the surround (`TS249`)** — an enclosing shape's floor is what the
   layer's algebra leaves of it, the gathering of a layer's subtracts shared with the ground build
   (`SketchRasterizer.Subtractions`), so a ring drawn as a polygon with a subtract inside it builds void 3, fill 2 and

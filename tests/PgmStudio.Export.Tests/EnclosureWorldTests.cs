@@ -74,6 +74,48 @@ public sealed class EnclosureWorldTests
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
     }
 
+    // A wall across the lane at z 30 and a chest at (0, 35), stated on the layer named, or on none.
+    private static MapIntent Structures(string? layer) => new()
+    {
+        Structures = new StructureIntent
+        {
+            Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new StampId("wall", "w", 0), Layer: layer)],
+            Chests = [new ChestMarker(0, 35, "+z", new StampId("chest", "c", 0), Layer: layer)],
+        },
+    };
+
+    [Test]
+    public async Task A_wall_and_a_chest_on_the_halls_layer_stand_on_its_floor_under_the_roof()
+    {
+        var probe = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+        var built = WorldBuilder.Build(Board, Structures(lane.MadeLayer));
+        var world = built.World;
+        var floor = lane.Floor[(0, 30)];
+
+        for (var y = floor; y < floor + RoomFrames.WallCourses; y++)
+            await Assert.That(world.GetBlock(0, y, 30).Id).IsEqualTo(Blocks.Bedrock);
+        for (var y = floor + RoomFrames.WallCourses; y < lane.RoofY; y++)
+            await Assert.That(world.GetBlock(0, y, 30).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(world.GetBlock(0, lane.Floor[(0, 35)], 35).Id).IsEqualTo(Blocks.Chest);
+    }
+
+    [Test]
+    public async Task A_wall_naming_no_layer_stands_on_the_ground_over_the_roof_and_leaves_the_hall_open()
+    {
+        var probe = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+        var built = WorldBuilder.Build(Board, Structures(null));
+        var world = built.World;
+
+        for (var y = lane.Floor[(0, 30)]; y < lane.RoofY; y++)
+            await Assert.That(world.GetBlock(0, y, 30).Id).IsEqualTo(Blocks.Air);
+        var over = built.Surface[(0, 30)];
+        await Assert.That(world.GetBlock(0, over + RoomFrames.WallCourses - 1, 30).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(world.GetBlock(0, over + RoomFrames.WallCourses, 30).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(built)).IsEmpty();
+    }
+
     private static string[] Rules(IEnumerable<PgmStudio.Vocabulary.Finding> findings) => [.. findings.Select(finding => finding.Rule)];
 
     [Test]

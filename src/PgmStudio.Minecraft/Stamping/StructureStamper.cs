@@ -213,7 +213,8 @@ public static class StructureStamper
                            BlockGeometry.Fronting(RoomEdge.PosZ));
     }
 
-    /// <summary>Raise a solid bedrock wall in <paramref name="cells"/> from y=0 to <see cref="RoomFrames.WallCourses"/>
+    /// <summary>Raise a solid bedrock wall in <paramref name="cells"/> from <paramref name="floor"/> — the bottom of
+    /// the ground each column stands on, y 0 where it names none — to <see cref="RoomFrames.WallCourses"/>
     /// courses over the ground they cross (ST4) — the columns of a wall's line (<c>WallLine.Cells</c>). The top it
     /// reached is returned, so a caller can say how tall the wall came out.
     /// <para><b>The height comes from the ground as built, not from the surface the plan drew.</b> A
@@ -225,11 +226,11 @@ public static class StructureStamper
     /// that is both straight and never under the terrain.</para></summary>
     public static int StampWall(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        IReadOnlyCollection<(int X, int Z)> cells, int topY)
+        IReadOnlyCollection<(int X, int Z)> cells, int topY, IReadOnlyDictionary<(int X, int Z), int>? floor = null)
     {
         var top = WallTop(surfaceTop, cells, topY);
         foreach (var (x, z) in cells)
-            for (var y = 0; y <= top; y++) world.SetBlock(x, y, z, Blocks.Bedrock);
+            for (var y = floor?.GetValueOrDefault((x, z)) ?? 0; y <= top; y++) world.SetBlock(x, y, z, Blocks.Bedrock);
         return top;
     }
 

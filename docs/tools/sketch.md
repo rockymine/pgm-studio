@@ -1093,9 +1093,12 @@ already holds *stone*, and the gap between a gallery and the deck over it is air
 band resolver — which runs bedrock at the bottom and surface at the top of a column — would fill the layer
 out of existence.
 
-**A placement names the layer it rests on.** An objective, a spawn, a room and a prop each carry an optional
-`layer`; naming none takes the top surface, and naming one the board has no ground on is declined rather than
-seated on the top. `docs/world-export/decoration.md` §1 carries the prop half.
+**A placement names the layer it rests on.** An objective, a spawn, a room, a prop and a structure — an approach
+wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
+board's ground, the tops of everything that is not a made thing. A prop naming a layer the board has no ground on
+is declined rather than seated on the top, and any other placement naming one takes the board's ground.
+`docs/world-export/decoration.md` §1 carries the prop half, and `docs/world-export/structures.md` (`ST12`) the
+structures'.
 
 **A column carries one theme per layer, not one theme.** The board is painted one pass per layer, each layer
 against its own surface, so a cell standing on two layers is painted twice. Within a layer the paint follows

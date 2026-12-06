@@ -83,23 +83,14 @@ its height, its cover and its entries; the build derives the air, the surround a
 Every entry here reads or stamps a piece on the drawn layer's top where the piece stands on an enclosure's
 floor, or leaves an author to state by hand what a room at a hall's end always wants.
 
-- [ ] **WE232 — A structure stands on the layer it states.** `WorldBuilder.StampStructures` and `StampMarkings`
-  stamp every approach wall, iron cube, defence chest and redstone line on `terrain.Ground`, and
-  `StructureIntent.Layer`, documented as the surface they stand on, is read by nothing. Give `RedstoneLine`,
-  `IronCube`, `WallStructure` and `ChestMarker` a `layer` each, stamped on `terrain.SurfaceFor(layer)` as a wool
-  is, and remove the board-wide field. An approach wall in a hall tops out 3 over the hall's floor. Evidence, a
-  composed board (seed 0, players 20, rot_180) with one lane enclosed at floor y 2: `wall-1` across x -4..8 at
-  z 100 stands bedrock from y 0 to y 20 through the roof and seals the hall, the redstone line at x -4..7, z 112
-  and the chests at (0, 98) and (4, 98) stand on the roof's cover at y 18. `docs/world-export/structures.md`.
-
 - [ ] **TS247 — A wool room at a hall's end has its own roof and no void round it by default.** A wool whose
   `layer` is `enclosure <id>` makes its protection region a part of that enclosure: a lower roof whose slab lies
   one block over the room's shell (a clearance of 8 for the shipped shell, 6 for a 6-course house), and the void
   held back along every edge of the region that lies on the hall's outline, so the fill and the bedrock stand
-  flush behind and beside the room. An `added_void` over those edges brings the void back. Evidence: the same
-  board stated by hand as r5 states its room (a room polygon with `clearance` 8, `no_void` over x -20..23,
-  z 112..131) builds flush, with no `ST14`; left unstated, 3 void columns stand behind the room at z 120..122.
-  `docs/tools/sketch.md`.
+  flush behind and beside the room. An `added_void` over those edges brings the void back. Evidence: a composed
+  board (seed 0, players 20, rot_180) with one lane enclosed at floor y 2, stated by hand as r5 states its room
+  (a room polygon with `clearance` 8, `no_void` over x -20..23, z 112..131), builds flush, with no `ST14`; left
+  unstated, 3 void columns stand behind the room at z 120..122. `docs/tools/sketch.md`.
 
 - [ ] **TS248 — `WL11` measures a room under a lower roof against the ground over the hall.**
   `SketchSeamCheck` reads the top course of every column, so a wool room on an enclosure's floor under a roof of

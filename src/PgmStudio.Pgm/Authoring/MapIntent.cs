@@ -193,11 +193,6 @@ public sealed record MapIntent
 /// symmetry orbit (docs/generator/rules-history.md ST1–ST4). Consumed by the sketch world-export path.</summary>
 public sealed record StructureIntent
 {
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
-    public string? Layer { get; init; }
-
     /// <summary>Wool-room entrance redstone lines: a wire row with an end torch each side (ST1).</summary>
     public List<RedstoneLine> RedstoneLines { get; init; } = new();
 
@@ -224,7 +219,10 @@ public sealed record StructureIntent
 /// <param name="Z2">That end, north–south.</param>
 /// <param name="Stamp">Which stamping of the structure this is, so the same line lays identically on every
 /// export.</param>
-public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, StampId Stamp = default);
+/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
+/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+[method: JsonConstructor]
+public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, StampId Stamp = default, string? Layer = null);
 
 /// <summary>A resolved iron cube: <see cref="RoomFrames.IronSpan"/> blocks square, standing on the surface
 /// its footprint spans (ST3). The corner rather than the marker, because the marker is what an author places
@@ -238,11 +236,13 @@ public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, Stamp
 /// through the map's renewables wiring.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
+/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
+/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId Stamp = default, string Id = "");
+public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>A pre-built bedrock approach wall: a line through two or more block corners, <see cref="WallLine.Thickness"/>
-/// blocks thick across every leg at any angle, rising from y=0 up to <see cref="TopY"/> inclusive (ST4). Its columns
+/// blocks thick across every leg at any angle, rising from the floor of the ground it stands on up to <see cref="TopY"/> inclusive (ST4). Its columns
 /// are <see cref="WallLine.Cells"/>.</summary>
 /// <param name="Points">Its corners in order, each <c>[x, z]</c> on a block corner: two for a straight wall, one
 /// more for every bend.</param>
@@ -251,10 +251,12 @@ public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId S
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
 /// <param name="StampsOff">The stamps switched off for it (<see cref="StampSwitches"/>) — its own bedrock, where the
 /// world has the wall already; null runs every one.</param>
+/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
+/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
 public readonly record struct WallStructure(
     int[][] Points, int TopY, StampId Stamp = default, string Id = "",
-    [property: WordSet(typeof(StampSwitches))] string[]? StampsOff = null)
+    [property: WordSet(typeof(StampSwitches))] string[]? StampsOff = null, string? Layer = null)
 {
     /// <summary>Its corners, in order.</summary>
     public IReadOnlyList<(int X, int Z)> Corners() => [.. Points.Select(point => (point[0], point[1]))];
@@ -284,8 +286,10 @@ public readonly record struct WallStructure(
 /// <c>+x</c>).</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
+/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
+/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, string Facing, StampId Stamp = default, string Id = "");
+public readonly record struct ChestMarker(int X, int Z, string Facing, StampId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>The confirmed map symmetry: a <see cref="Mode"/> (<c>mirror_x</c>/<c>mirror_z</c>/
 /// <c>mirror_d1</c>/<c>mirror_d2</c>/<c>rot_180</c>/<c>rot_90</c>) about the centre (<see cref="CenterX"/>,

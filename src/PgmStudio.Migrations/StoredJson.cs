@@ -60,6 +60,19 @@ internal sealed class JsonEdits
     /// <summary>Write <paramref name="json"/> at <paramref name="offset"/>, ahead of what stands there.</summary>
     public void Insert(int offset, string json) => edits.Add((offset, 0, Encoding.UTF8.GetBytes(json)));
 
+    /// <summary>Take <paramref name="member"/> out of <paramref name="holder"/>, with the comma that joined it to
+    /// a neighbour.</summary>
+    public void Remove(JsonSpan holder, JsonMember member)
+    {
+        var at = holder.Members.IndexOf(member);
+        var (start, end) = at + 1 < holder.Members.Count ? (member.Start, holder.Members[at + 1].Start)
+            : at > 0 ? (Past(holder.Members[at - 1].Value), Past(member.Value))
+            : (member.Start, Past(member.Value));
+        edits.Add((start, end - start, []));
+    }
+
+    private static int Past(JsonSpan value) => value.IsObject || value.IsArray ? value.End : value.Start + value.Length;
+
     public byte[] Apply(byte[] document)
     {
         var written = new MemoryStream(document.Length + 16);

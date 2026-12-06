@@ -132,7 +132,8 @@ public sealed class WorldChecksTests
             new(0, 2, 0, 6, "lane"), new(0, 2, 6, 9, "hill"),
         ];
 
-        var findings = WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall)).ToList();
+        var findings = WorldChecks.ApproachWallsStandInTheOpen(
+            Standing(new VoxelWorld(), columns, Wall with { Layer = "lane" })).ToList();
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
@@ -140,6 +141,25 @@ public sealed class WorldChecksTests
         });
         await Assert.That(findings[0].Rule).IsEqualTo(LayoutRules.WallUnderRoof);
         await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+    }
+
+    [Test]
+    public async Task A_wall_naming_no_layer_stands_on_the_roof_and_is_in_the_open()
+    {
+        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof")];
+
+        await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(Standing(new VoxelWorld(), columns, Wall))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_made_thing_over_a_wall_naming_no_layer_is_its_roof()
+    {
+        ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "balloon")];
+
+        var finding = WorldChecks.ApproachWallsStandInTheOpen(
+            Standing(new VoxelWorld(), columns, Wall, made: new HashSet<string> { "balloon" })).Single();
+
+        await Assert.That(finding.Message).Contains("has layer 'balloon' over it at 1 of its 8 columns");
     }
 
     [Test]
@@ -157,7 +177,8 @@ public sealed class WorldChecksTests
         world.SetBlock(9, 0, 9, Blocks.Bedrock);
         ColumnSegment[] columns = [new(0, 1, 0, 6, "lane"), new(0, 1, 20, 24, "roof"), new(30, 30, 10, 12, "isle")];
 
-        var rules = Checks.Run(CheckStation.World, Standing(world, columns, Wall)).Select(finding => finding.Rule).ToHashSet();
+        var rules = Checks.Run(CheckStation.World, Standing(world, columns, Wall with { Layer = "lane" }))
+            .Select(finding => finding.Rule).ToHashSet();
 
         await Assert.That(rules).Contains(EditZoneRules.BedrockUnderVoid);
         await Assert.That(rules).Contains(EditZoneRules.UnmarkedIsland);

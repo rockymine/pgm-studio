@@ -69,7 +69,8 @@ consults splits by how a stamp is anchored:
   painted.
 - **Interface-relative** — the **bedrock approach wall** (`StructureStamper.StampWall`, from
   `StructureIntent.Walls`; rule ST4). Not a piece but a **barrier along a line**: two blocks thick across it
-  at any angle, filled with bedrock from y=0 up to three courses over the **solved** surface — so it stands
+  at any angle, filled with bedrock from the bottom of the ground it stands on (y 0 on open ground; the roof's
+  floor where it stands over a hall) up to three courses over the **solved** surface — so it stands
   **above** the terrain on both sides. A plan-compiled wall runs down the shared edge between two pieces, the
   interface width along it. It is the solved surface and not the piece's own that decides this: a modifier lifts the ground under
   a seam and the plan's number does not move with it, so a wall measured from the plan is left under the
