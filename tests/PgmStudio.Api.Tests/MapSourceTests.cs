@@ -80,7 +80,7 @@ public sealed class MapSourceTests
         // A bare string is a pseudonym: PGM takes a person as an account or a name, and this one has no uuid.
         await Assert.That(authors[0].GetProperty("name").GetString()).IsEqualTo("Opus 5");
 
-        // And into the intent, which is the half the world reads: the observer platform's board is stamped
+        // And into the intent, which is the half the world reads: the observer stand's signs are stamped
         // from meta.authors, so a map credited on its rows alone is exported carrying EX6 and no sign.
         var intent = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/intent");
         await Assert.That(intent.GetProperty("meta").GetProperty("authors")[0].GetProperty("name").GetString())

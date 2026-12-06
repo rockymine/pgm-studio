@@ -19,7 +19,7 @@ using Dict = Dictionary<string, object?>;
 /// author writes when there is no account behind the name.</para>
 ///
 /// <para><b>The rows and the intent are written together.</b> The rows are the map's own record and
-/// <c>meta.authors</c> is what the export reads — the observer platform's board is stamped from the intent —
+/// <c>meta.authors</c> is what the export reads — the observer stand's signs are stamped from the intent —
 /// so a caller writing one without the other credits the map on the row and is told it names nobody
 /// (<c>EX6</c>). <see cref="ReplaceAsync"/> runs inside the caller's transaction and
 /// <see cref="ProjectAsync"/> outside it, because storing an artifact opens its own; every caller does both.</para>

@@ -354,7 +354,7 @@ public static class BoardCompiler
 
         // A nominal height over the nominal ground: the plan states neither the terrain that will roll under
         // the centre nor anything drawn over it, so this is a starting point rather than an answer. The
-        // export seats the platform clear of what the world actually builds there and writes the height it
+        // export seats the stand clear of what the world actually builds there and writes the height it
         // settled on back into the intent (EX5).
         var observerY = plan.Globals.ObserverY ?? plan.Globals.Surface + 15;
 

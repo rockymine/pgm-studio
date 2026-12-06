@@ -75,7 +75,7 @@ public sealed record BuiltWorld(
 /// <summary>
 /// Assembles a playable Anvil world for a sketch-originated map from its sketch layout + authoring intent
 /// (docs/world-export/sketch-world-export.md): terrain from the rasterised columns, a wool room at each wool,
-/// a spawn room + auto-wired monuments at each team spawn, and the observer platform. Pure — no DB, no IO —
+/// a spawn room + auto-wired monuments at each team spawn, and the observer stand. Pure — no DB, no IO —
 /// so it unit-tests directly.
 /// </summary>
 public static class WorldBuilder
@@ -151,7 +151,7 @@ public static class WorldBuilder
     }
 
     /// <summary>The world an intent builds on a laid ground: the rooms, the structures, the goals, the paint,
-    /// the carves, the dressing, the markers, the biome and the observer platform, in that order, each reading
+    /// the carves, the dressing, the markers, the biome and the observer stand, in that order, each reading
     /// what the stages before it placed. Every map the studio builds in full passes through here, whatever
     /// its ground was made by.</summary>
     public static BuiltWorld BuildOn(BuildGround ground, MapIntent intent, BuildOptions options)
@@ -607,21 +607,25 @@ public static class WorldBuilder
         // cares that it ran at all.
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
-        // ── Observer platform (floating at the authored Y) ───────────────────────────────────────────
+        // ── Observer stand (floating at the authored Y) ──────────────────────────────────────────────
         if (StageBegins("observer")) return Stopped();
         int spawnX, spawnY, spawnZ;
         ObserverIntent? resolvedObserver = null;
         if (intent.Observer is { } obs)
         {
             var (ox, oz) = PositionSnap.SnapXZ(obs.Point.X, obs.Point.Z);
+            var (sides, turnedYaw) = ObserverStandStamper.Sides(ox, oz, obs.Yaw, boardSymmetry?.Mode,
+                boardSymmetry?.CenterX ?? 0, boardSymmetry?.CenterZ ?? 0,
+                [.. resolvedSpawns.Select(spawn => (spawn.Team, spawn.Point.X, spawn.Point.Z))]);
             var statedFloor = SafeFloor((int)Math.Round(obs.Point.Y, MidpointRounding.AwayFromZero));
-            var platformFloor = SafeFloor(ObserverPlatformStamper.ClearFloorAt(world, ox, oz, statedFloor));
+            var platformFloor = SafeFloor(ObserverStandStamper.ClearFloorAt(
+                world, ObserverStandStamper.Footprint(ox, oz, sides), statedFloor));
             if (platformFloor != statedFloor)
                 built.Add(new Finding(ExportRules.ObserverSeated,
-                    $"the observer platform at ({ox}, {oz}) is stated at y{statedFloor} "
+                    $"the observer stand at ({ox}, {oz}) is stated at y{statedFloor} "
                     + $"and the layout builds up to y{platformFloor - 1} there",
                     Severity.Complaint, Subjects: ["observer"]));
-            // The board reads what the map is: the same gamemode set the <gamemode> elements are written from,
+            // The signs read what the map is: the same gamemode set the <gamemode> elements are written from,
             // so the sign every player lands on and the document PGM parses cannot say different things.
             var authorNames = intent.Meta?.Authors.Select(a => a.Name).Where(name => !string.IsNullOrWhiteSpace(name))
                                     .ToList() ?? [];
@@ -629,10 +633,10 @@ public static class WorldBuilder
                 built.Add(new Finding(ExportRules.NoAuthor,
                     "the map has no author in `meta.authors`",
                     Severity.Complaint, Field: "meta.authors", Subjects: ["observer"]));
-            ObserverPlatformStamper.Stamp(world, ox, oz, platformFloor, intent.Meta?.Name ?? "",
-                                          authorNames, intent.Gamemodes);
+            ObserverStandStamper.Stamp(world, ox, oz, platformFloor, sides, intent.Meta?.Name ?? "",
+                                       authorNames, intent.Gamemodes);
             (spawnX, spawnY, spawnZ) = (ox, platformFloor + 1, oz);
-            resolvedObserver = new ObserverIntent { Point = new Pt(ox, platformFloor + 1, oz), Yaw = obs.Yaw };
+            resolvedObserver = new ObserverIntent { Point = new Pt(ox, platformFloor + 1, oz), Yaw = turnedYaw ?? obs.Yaw };
         }
         else
         {

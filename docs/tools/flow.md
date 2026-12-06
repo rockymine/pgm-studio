@@ -287,7 +287,7 @@ intent names only whom its author credited, so `authors` states who the map is c
 them rather than a second call the caller has to remember. A person is a bare pseudonym or
 `{uuid, name, role, contribution}`, and both forms go to the same two places: the map's author rows, and the
 stored intent's `meta.authors`/`meta.contributors`, split by role. Both, because the rows are the map's own
-record and the intent is what the export reads — the observer platform's board is stamped from `meta.authors`
+record and the intent is what the export reads — the observer stand's signs are stamped from `meta.authors`
 — so a store writing one without the other credits the map on its rows and exports it carrying `EX6` over a
 blank sign.
 

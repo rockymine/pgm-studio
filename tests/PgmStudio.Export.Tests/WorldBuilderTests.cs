@@ -18,7 +18,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The sketch → world assembly (no DB): a rectangular layout + a 2-team intent yields terrain, wool cages,
-/// spawn cubes with auto-derived monuments, and an observer platform — plus a resolved intent whose spawns
+/// spawn cubes with auto-derived monuments, and an observer stand — plus a resolved intent whose spawns
 /// are integer-snapped and whose monument locations point at the world air cells.
 /// </summary>
 public sealed class WorldBuilderTests
@@ -53,12 +53,46 @@ public sealed class WorldBuilderTests
         // Terrain: bedrock floor at y=0 under the footprint.
         await Assert.That(built.World.GetBlock(0, 0, 0)).IsEqualTo((Blocks.Bedrock, 0));
 
-        // Observer platform floats at the authored Y=20; world spawn stands on it (21).
+        // Observer stand floats at the authored Y=20; world spawn stands on it (21).
         await Assert.That(built.SpawnY).IsEqualTo(21);
-        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((Blocks.Bedrock, 0));   // platform floor
+        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((Blocks.Bedrock, 0));   // the pad
 
         // Wool cage at the (snapped) red wool spawn: 2×2 wool marker on the floor (surface top y=1).
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));   // red = 14
+    }
+
+    /// <summary>An observer on a two-team board's mirror line gets a holder toward each team, across the
+    /// mirror, and none along it.</summary>
+    [Test]
+    public async Task An_observer_on_the_mirror_line_has_a_holder_toward_each_team()
+    {
+        var intent = SampleIntent() with { Symmetry = new SymmetryIntent { Mode = "mirror_x" } };
+        var built = WorldBuilder.Build(Layout, intent);
+
+        await Assert.That(built.World.GetBlock(-3, 21, -1)).IsEqualTo((Blocks.Bedrock, 0));   // toward red, west
+        await Assert.That(built.World.GetBlock(2, 21, 0)).IsEqualTo((Blocks.Bedrock, 0));     // toward blue, east
+        await Assert.That(built.World.GetBlock(-1, 21, -3).Id).IsEqualTo(Blocks.Air);        // none to the north
+        await Assert.That(built.World.GetBlock(-1, 21, 2).Id).IsEqualTo(Blocks.Air);         // none to the south
+        await Assert.That(built.ResolvedIntent.Observer!.Yaw).IsEqualTo(0);
+    }
+
+    /// <summary>An observer off the middle gets one holder, on the side toward the board's centre, and is turned
+    /// to look over its signs into the middle: the resolved intent, which the map.xml is written from, carries
+    /// the turn.</summary>
+    [Test]
+    public async Task An_observer_off_the_middle_looks_over_one_holder_into_it()
+    {
+        var intent = SampleIntent() with
+        {
+            Symmetry = new SymmetryIntent { Mode = "rot_180" },
+            Observer = new ObserverIntent { Point = new Pt(0, 20, 15), Yaw = 0 },
+        };
+        var built = WorldBuilder.Build(Layout, intent);
+
+        await Assert.That(built.World.GetBlock(-1, 21, 12)).IsEqualTo((Blocks.Bedrock, 0));   // the holder, north
+        await Assert.That(built.World.GetBlock(-1, 21, 13).Id).IsEqualTo(Blocks.WallSign);
+        await Assert.That(built.World.GetBlock(-1, 21, 17).Id).IsEqualTo(Blocks.Air);        // none to the south
+        await Assert.That(built.ResolvedIntent.Observer!.Yaw).IsEqualTo(180);
     }
 
     // ── building on a given ground ─────────────────────────────────────────────────────────────
@@ -111,7 +145,7 @@ public sealed class WorldBuilderTests
         await Assert.That(ground).IsEqualTo((0, 0));
         await Assert.That(rooms.TopCourse).IsGreaterThan(ground.TopCourse);
 
-        // The observer platform, stated at y20, is the observer stage's and no earlier stage's.
+        // The observer stand, stated at y20, is the observer stage's and no earlier stage's.
         var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Spans[(0, 0)];
         await Assert.That(observer.Floor).IsEqualTo(20);
     }
@@ -183,7 +217,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo("gameplay");
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
-        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer platform yet
+        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer stand yet
 
         var full = WorldBuilder.Build(Layout, SampleIntent());
         var roomsOfFull = full.Provenance.Steps.Single(step => step.Stage == "gameplay").Spans;

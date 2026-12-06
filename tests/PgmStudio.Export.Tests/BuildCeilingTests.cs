@@ -18,7 +18,7 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class BuildCeilingTests
 {
-    // One flat plate at y=1. Everything stamped on this map — cages, spawn cubes, the observer platform —
+    // One flat plate at y=1. Everything stamped on this map — cages, spawn cubes, the observer stand —
     // therefore stands *above* the terrain, which is what makes it a fixture for the distinction.
     private const string Flat =
         """
@@ -62,7 +62,7 @@ public sealed class BuildCeilingTests
 
     /// <summary>
     /// <b>The measurement, and the assertion this file exists for.</b> The map stamps wool cages, a spawn
-    /// cube and an observer platform on ground at y=1, and the cap sits twenty over the ground rather than
+    /// cube and an observer stand on ground at y=1, and the cap sits twenty over the ground rather than
     /// over their roofs. A cap that climbed for every building would follow the tallest thing an author
     /// happened to place.
     /// </summary>

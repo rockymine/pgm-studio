@@ -13,7 +13,7 @@ namespace PgmStudio.Export.Tests;
 /// Drives the committed base 2-island seed (<c>tools/seeds/base-2island.*.json</c>) through the export
 /// pipeline — rasterize → <see cref="WorldBuilder"/> → world — and asserts the world invariants the
 /// live end-to-end run checks: islands are bedrock-floored, spawn/wool cubes rest on the terrain surface
-/// (their 2×2 markers sit at the authored anchor), and the observer platform floats at the authored Y.
+/// (their 2×2 markers sit at the authored anchor), and the observer stand floats at the authored Y.
 /// Expectations are derived from the seed's own intent, so the test survives geometry edits to the seed.
 /// </summary>
 public sealed class BaseSeedWorldTests
@@ -68,7 +68,7 @@ public sealed class BaseSeedWorldTests
             await Assert.That(w.GetBlock(ax, fy - 2, az).Id).IsNotEqualTo(Blocks.Air);
         }
 
-        // Observer platform: bedrock at the authored (floating) Y, air directly below (it floats).
+        // Observer stand: bedrock at the authored (floating) Y, air directly below (it floats).
         var ob = intent.Observer!;
         int ox = Snap(ob.Point.X), oz = Snap(ob.Point.Z), pf = Math.Max(1, Snap(ob.Point.Y));
         await Assert.That(w.GetBlock(ox, pf, oz).Id).IsEqualTo(Blocks.Bedrock);

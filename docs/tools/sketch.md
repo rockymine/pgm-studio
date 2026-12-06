@@ -1312,7 +1312,7 @@ seats have settled the tops (`SketchRasterizer.Hang`). A solid states its own ru
 the spans under it ride beside the cells as further segments (*Solids*).
 
 What becomes of those columns once the map is exported — the layer scheme the world folder is written in, its
-`level.dat`, the coordinate anchoring, the wool-cage chests and the observer platform — is
+`level.dat`, the coordinate anchoring, the wool-cage chests and the observer stand — is
 `docs/world-export/sketch-world-export.md`.
 
 ## Phases
@@ -1459,7 +1459,7 @@ with `PATCH /api/map/{slug}/metadata` as it is typed, the way Configure's Identi
 800 ms, and on leaving the phase. The editor bar says where the save stands — *Unsaved*, *Saving…*, *Saved*, or
 why it was not saved; a name left empty is not saved. **An author named here is named in the map's intent too**, where the map
 holds one: the rows are what the map document is written from and `meta.authors` is what the *export* reads,
-since the observer platform's board is stamped from the intent. A panel writing one of the two would credit the
+since the observer stand's signs are stamped from the intent. A panel writing one of the two would credit the
 map on its row and leave `EX6` saying it names nobody, with nothing in the interface able to settle it. The
 traffic already ran the other way — an intent write resolves its names into the rows — so this is the return
 leg, and the intent is patched as JSON rather than round-tripped through `MapIntent`, since a rename is not the

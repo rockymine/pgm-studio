@@ -6767,6 +6767,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (`[CTW/DTM]`) and left off for a board with nothing to win. The authors sign is left off entirely where the
   map names nobody, rather than stamping `made by` over three blank lines as 69 of those 74 did, and `EX6`
   says so. `MetaGenerator` reads the same member, so the sign and the document cannot drift.
+- **The observer stands on a 2×2 pad with one, two or four sign holders, read off the map (`WE233`)** —
+  `ObserverStandStamper` stamps a bedrock pad round the corner the observer point snaps to and, per holder, a
+  1×2 bedrock wall one row out with the name and authors signs in the row between, the floor course under all of
+  it. On the middle (every symmetry image of the corner within a block of it) a two-team board gets two holders
+  toward the teams, on the axis between their spawns, and any other board four; off the middle one holder stands
+  toward the centre and the observer's yaw is turned to face it. `EX5` seats the stand above what the board
+  builds in its own footprint. `docs/world-export/sketch-world-export.md` §2b. (`WE233`)
 - **The stair repair is gone, and a relief that strands ground says so instead (WE86).** A `stairs` switch cut
   one flight per stranded place through its cheapest riser, which restored connectivity *by measurement* and
   hid the fault it was measuring: a board broken in six by its own two-block step read as one place again. What

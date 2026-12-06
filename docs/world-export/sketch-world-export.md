@@ -263,24 +263,43 @@ end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes
 team holds, which is why it is one chest rather than two designs.
 
 
-### 2b. Observer platform (standalone — not a cube)
+### 2b. Observer stand (standalone — not a cube)
 
-The observer/default spawn (`ObserverIntent.Point`) gets its own template: a **solid 6×6 bedrock platform**
-(integer-snapped X/Z; placed at the observer's **authored, floating Y** — *not* terrain-snapped, §5 — and lifted above the highest block in its own 6×6 where the board builds something over that point, since the floor course is bedrock written through whatever occupies those cells; a lift is reported as `EX5`). At the
-centre of **each of the four edges** sits an identical **"info board"**: a **1-tall × 2-wide bedrock wall** with a
-**2-sign pair mounted on its inner face, facing the platform centre**. Top-down layout (`b` = raised bedrock,
-`s` = sign, `o` = solid bedrock floor):
+The observer/default spawn (`ObserverIntent.Point`) gets its own template, `ObserverStandStamper`: a **2×2
+bedrock pad** the observer stands on the middle of, and **one, two or four sign holders** beside it. The pad
+covers the four cells round the integer corner the point snaps to, so a board whose middle is the corner (0, 0)
+gets a pad on x and z −1..0. It is placed at the observer's **authored, floating Y** — *not* terrain-snapped,
+§5 — and lifted above the highest block in its own footprint where the board builds something there, since the
+floor course is bedrock written through whatever occupies those cells; a lift is reported as `EX5`.
+
+**A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
+The signs hang on the holder's face toward the pad at the floor plus one, and the floor course runs under the
+sign row and the holder, so a stand over the void is walkable to its signs. Top-down, a stand with a holder to
+the north and one to the south (`H` = holder, `s` = sign, `P` = pad, the floor course under every cell):
 
 ```
-oobboo
-oossoo
-bsoosb
-bsoosb
-oossoo
-oobboo
+HH
+ss
+PP
+PP
+ss
+HH
 ```
 
-Each board's two signs are **split by role** — viewed from the centre, the **left sign = map name**, the
+**Which sides carry a holder is read off the map, not stated.** The observer is **on the middle** when every
+image of its corner under the board's symmetry lies within a block of it — a mirror board's mirror line, a
+turned board's centre. There:
+
+- a **two-team** board gets two holders, toward the two teams: on the cardinal axis nearest the line between
+  their spawns, so the holders stand across the mirror line and the view along it stays open;
+- any other board gets **four**, one on every side.
+
+**Off the middle the stand has one holder, on the side toward the board's centre**, and the observer's yaw is
+turned to face it: the observer spawns looking at the signs with the middle of the map behind them, and the
+resolved intent, and so the `<default>` spawn's `yaw`, carries that turn. A board with no symmetry has no middle
+to read, so its one holder stands in front of the yaw the observer was given, and the yaw is kept.
+
+Each holder's two signs are **split by role** — viewed from the pad, the **left sign = map name**, the
 **right sign = author info** (map name + authors from the map meta):
 
 - **Left sign:**
@@ -298,8 +317,8 @@ Each board's two signs are **split by role** — viewed from the centre, the **l
   {author 3}
   ```
 
-All four boards are identical; the stamper computes each board's left/right sign placement + facing from which
-edge it sits on.
+Every holder carries the same pair; the stamper places each one's left and right sign and their facing from the
+side of the pad it stands on.
 
 **Both signs say what the map says, and neither invents anything.** The label is the map's own gamemode set —
 `MapIntent.Gamemodes`, the one rule (`Gamemodes.From`) the `<gamemode>` elements are also written from — joined
@@ -441,6 +460,6 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
   layer 4, light slit at layer 6, roof hole at layer 8. Colour-strip size is identical across both variants; the
   only differences are door count/size and chests (wool cage) vs monuments (spawn cube).
 
-- **Observer platform (§2b)** — solid 6×6 bedrock; four identical inward-facing info boards (1×2 bedrock +
-  2-sign pair each); per board the **left sign = map name**, **right sign = authors**; placed at the observer's
-  **floating authored Y** (not terrain-snapped).
+- **Observer stand (§2b)** — a 2×2 bedrock pad and one, two or four 1×2 bedrock holders, each one row out with
+  its sign pair in the row between, read off the board's symmetry and teams; per holder the **left sign = map
+  name**, **right sign = authors**; placed at the observer's **floating authored Y** (not terrain-snapped).

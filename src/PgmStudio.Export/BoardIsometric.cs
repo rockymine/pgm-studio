@@ -35,7 +35,7 @@ public static class BoardIsometric
     public const int SmallestCavity = 6;
 
     /// <summary>The tallest run of air a room is. Past it the air is what a cloud, a sky-written letter or an
-    /// observer platform roofs, which covers everything under it without being a ceiling.</summary>
+    /// observer stand roofs, which covers everything under it without being a ceiling.</summary>
     public const int TallestRoom = 24;
 
     /// <summary>The corners the camera stands at, in the order a quarter turn of the board takes it round —
