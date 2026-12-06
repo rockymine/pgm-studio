@@ -184,6 +184,10 @@ stated axis, §3.1); the **team tint** (`TeamTintedMaterial`, below); and the
 grass / stone in this document and the prototype are **examples**, chosen only to tell the buckets apart on
 sight — none is canonical.
 
+**What authors lay is a mottle, not a pair.** Over the 51 boards in `pgm-studio-mapgen/specs` that carry a theme
+registry, 85% of the **277 patterns** carry three entries or more — 51 carry five and 8 carry six or seven — and 15%
+carry two. Of the **50 voronois**, 44 paint the surface and none paints the fill.
+
 ### 3.1 A band stack, and which way it is read
 
 `BandedMaterial` is a `BandStack` — an ordered run of `(material, thickness)` — plus the **axis** it is read

@@ -24,7 +24,8 @@ copies of them; the stepwise lofted ground is stated in the sketch document and 
 stage (`D38` to `D44`, 4 December); the faults the author walked on seven pgmvox maps become rules, raised as
 complaints first. The design and the author's decisions are `docs/pgmvox-port.md`. The programme's order is the
 point, so the board exceeds its cap on the author's call and takes nothing new until a step drains. The bugs and
-fixes in `BACKLOG.md` wait behind it.
+fixes in `BACKLOG.md` wait behind it, save one group the author put beside it on 6 December 2026: what stands
+in a covered lane, and what the build lays round it.
 
 ## Step 4. The walked faults as rules, raised as complaints
 - [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
@@ -76,6 +77,54 @@ its height, its cover and its entries; the build derives the air, the surround a
   a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
   over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
   that made it, as pgmvox's hand-over showed them. `docs/world-export/terrain-painting.md`.
+
+## Step 5, a covered lane: what stands in a hall, and what the build lays round it
+
+Every entry here reads or stamps a piece on the drawn layer's top where the piece stands on an enclosure's
+floor, or leaves an author to state by hand what a room at a hall's end always wants.
+
+- [ ] **WE232 — A structure stands on the layer it states.** `WorldBuilder.StampStructures` and `StampMarkings`
+  stamp every approach wall, iron cube, defence chest and redstone line on `terrain.Ground`, and
+  `StructureIntent.Layer`, documented as the surface they stand on, is read by nothing. Give `RedstoneLine`,
+  `IronCube`, `WallStructure` and `ChestMarker` a `layer` each, stamped on `terrain.SurfaceFor(layer)` as a wool
+  is, and remove the board-wide field. An approach wall in a hall tops out 3 over the hall's floor. Evidence, a
+  composed board (seed 0, players 20, rot_180) with one lane enclosed at floor y 2: `wall-1` across x -4..8 at
+  z 100 stands bedrock from y 0 to y 20 through the roof and seals the hall, the redstone line at x -4..7, z 112
+  and the chests at (0, 98) and (4, 98) stand on the roof's cover at y 18. `docs/world-export/structures.md`.
+
+- [ ] **TS247 — A wool room at a hall's end has its own roof and no void round it by default.** A wool whose
+  `layer` is `enclosure <id>` makes its protection region a part of that enclosure: a lower roof whose slab lies
+  one block over the room's shell (a clearance of 8 for the shipped shell, 6 for a 6-course house), and the void
+  held back along every edge of the region that lies on the hall's outline, so the fill and the bedrock stand
+  flush behind and beside the room. An `added_void` over those edges brings the void back. Evidence: the same
+  board stated by hand as r5 states its room (a room polygon with `clearance` 8, `no_void` over x -20..23,
+  z 112..131) builds flush, with no `ST14`; left unstated, 3 void columns stand behind the room at z 120..122.
+  `docs/tools/sketch.md`.
+
+- [ ] **TS248 — `WL11` measures a room under a lower roof against the ground over the hall.**
+  `SketchSeamCheck` reads the top course of every column, so a wool room on an enclosure's floor under a roof of
+  its own is measured from the roof over it to the roof over the lane. Measure the seam at the floor of the
+  layer the wool names. Evidence: the board above with the room's `clearance` 8 raises "the room of wool
+  'wool-red-red' steps 7 blocks to the ground of 'team' at its -z entry", where the room's floor and the lane's
+  are both at y 2 and the walk reaches the room with no step. `docs/tools/sketch.md`.
+
+- [ ] **WE229 — `WX11` measures a room under a roof against the ground over the roof.**
+  `MapExportComposer.CheckStructureSites` reads `BuiltWorld.Surface`, the terrain's top, so a wool room standing on
+  an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
+  against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
+  enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
+  at y 10 under the lower roof at y 17, `WX11` "stands 7 blocks above the ground beside it at (-18, 81)" where the
+  hill over the roof tops out at y 35 to 41. `docs/world-export/structures.md`.
+
+- [ ] **TS249 — A hole cut into an enclosure's floor is not floor.** `SketchRasterizer.EnclosuresOf` takes each
+  enclosing shape's floor from `RasterShape(shape)` alone, so a `subtract` the layer's ground algebra applies to
+  the shape is not applied to its floor, and the hole becomes hall floor. Apply the same rule
+  `AddsOverSubtracts` states — a same-layer subtract beats a plain add where their courses meet — so a hole is
+  outside the outline and the surround stands in it from every side: void 3, fill 2, bedrock 1. An `added_void`
+  over the hole makes it a void hole under the roof instead (author). Evidence, the composed Donut (seed 214,
+  players 20, rot_180) with `wool-a-9` enclosed: at (-46, 56), inside `void-1-cut` (x -52..-40, z 48..64), the
+  open board has no block and the enclosed one has floor from y 0 to 8; drawn as two touching enclosing
+  polygons round the hole, the same column is a bedrock core. `docs/tools/sketch.md`.
 
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`

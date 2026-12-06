@@ -139,6 +139,15 @@ them one rather than with the contract work that shipped them.
   derived unless one names a place of its own (`docs/pgm/shops.md` §9), so the step offers the place and
   fills nothing in where the board says nothing.
 
+- [ ] **TC28 — An island's team follows the island, not its number.** `IslandAssignment.Assign` writes
+  `intent.IslandTeams` once, when the composer hands a board over, keyed on the ids the islands feature numbers in
+  scan order. An edit that changes which island scans first renumbers them, the stored teams swap, and `OB35`
+  then puts every wool on the other team's island. Key an assignment on a cell the island holds, so that a
+  renumbering leaves it on the island it was made for. Evidence, the composed Clamp (seed 118, players 20,
+  rot_180) with `wool-a-9` enclosed: the enclosure's surround widens the +z island to x -50, island 1 moves from
+  x -48..44, z -112..-24 to x -50..48, z 24..112, and four `OB35` complaints follow; swapping the two stored
+  teams clears them. `docs/tools/configure.md`.
+
 - [ ] **TC16 — The Build phase offers the build mode.** `BuildIntent.Mode` (`void`, `never`, `only`, from
   `BuildModes`) and `Materials` are stated on the intent and nowhere in the wizard: a select beside Build
   height showing the default `BuildIntent.ModeFor` takes, and a material list where the mode is `only`.
@@ -168,20 +177,15 @@ what is gathered here is the parked and dormant slices of the same surface.
   family — the house analogue of `DR-TONE` (`RockTone.cs`), raised where `SketchMaterialGate` reads the ground.
   `docs/world-export/decoration.md`.
 
+  *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
+  three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
+
 - [ ] **WS93 — The column read says what chose each block.** The build record keeps, per column and layer,
   the theme, the band of the surface course and the paint rule that laid it (`ProvenancePaint`,
   `GET …/record`). Nothing records what chose a block under the surface, so a wrong block in a wall or a fill
   can be read and not traced. Record the paint's choice per course (theme, band and the pattern entry it
   resolved to) in the build record beside the stage that laid the course, and print it beside each block in
   `GET …/column?format=text`. `docs/world-scan/read-backs.md`.
-
-  *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
-  three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
-
-  *Measured over the 51 boards in `pgm-studio-mapgen/specs` that carry a theme registry: of **277 patterns**,
-  85% carry three entries or more — 51 carry five, 8 carry six or seven — and only 15% carry two. Of **50
-  voronois**, 44 are on the surface and none is in the fill. The earlier candidates (one family per pattern:
-  157/201; a neutral family mixed with a warm one: 54) are superseded.*
 
 ### The finished sketch's scan
 
@@ -504,45 +508,14 @@ server's backups.
   deploy failed — a GitHub issue opened with a fine-grained token scoped to issues, or mail — since today a
   failure is only in the journal and `/var/lib/pgm-studio-deploy/failed`. `docs/deployment.md` *Limits*.
 
-## A covered lane: what stands in a hall, and what the build lays round it
-
-Every entry here reads or stamps a piece on the drawn layer's top where the piece stands on an enclosure's
-floor, or leaves an author to state by hand what a room at a hall's end always wants.
-
-- [ ] **WE232 — A structure stands on the layer it states.** `WorldBuilder.StampStructures` and `StampMarkings`
-  stamp every approach wall, iron cube, defence chest and redstone line on `terrain.Ground`, and
-  `StructureIntent.Layer`, documented as the surface they stand on, is read by nothing. Give `RedstoneLine`,
-  `IronCube`, `WallStructure` and `ChestMarker` a `layer` each, stamped on `terrain.SurfaceFor(layer)` as a wool
-  is, and remove the board-wide field. An approach wall in a hall tops out 3 over the hall's floor. Evidence, a
-  composed board (seed 0, players 20, rot_180) with one lane enclosed at floor y 2: `wall-1` across x -4..8 at
-  z 100 stands bedrock from y 0 to y 20 through the roof and seals the hall, the redstone line at x -4..7, z 112
-  and the chests at (0, 98) and (4, 98) stand on the roof's cover at y 18. `docs/world-export/structures.md`.
-
-- [ ] **TS247 — A wool room at a hall's end has its own roof and no void round it by default.** A wool whose
-  `layer` is `enclosure <id>` makes its protection region a part of that enclosure: a lower roof whose slab lies
-  one block over the room's shell (a clearance of 8 for the shipped shell, 6 for a 6-course house), and the void
-  held back along every edge of the region that lies on the hall's outline, so the fill and the bedrock stand
-  flush behind and beside the room. An `added_void` over those edges brings the void back. Evidence: the same
-  board stated by hand as r5 states its room (a room polygon with `clearance` 8, `no_void` over x -20..23,
-  z 112..131) builds flush, with no `ST14`; left unstated, 3 void columns stand behind the room at z 120..122.
-  `docs/tools/sketch.md`.
-
-- [ ] **TS248 — `WL11` measures a room under a lower roof against the ground over the hall.**
-  `SketchSeamCheck` reads the top course of every column, so a wool room on an enclosure's floor under a roof of
-  its own is measured from the roof over it to the roof over the lane. Measure the seam at the floor of the
-  layer the wool names. Evidence: the board above with the room's `clearance` 8 raises "the room of wool
-  'wool-red-red' steps 7 blocks to the ground of 'team' at its -z entry", where the room's floor and the lane's
-  are both at y 2 and the walk reaches the room with no step. `docs/tools/sketch.md`.
-
-- [ ] **WE229 — `WX11` measures a room under a roof against the ground over the roof.**
-  `MapExportComposer.CheckStructureSites` reads `BuiltWorld.Surface`, the terrain's top, so a wool room standing on
-  an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
-  against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
-  enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
-  at y 10 under the lower roof at y 17, `WX11` "stands 7 blocks above the ground beside it at (-18, 81)" where the
-  hill over the roof tops out at y 35 to 41. `docs/world-export/structures.md`.
-
 ## The remainder: work no concept above has claimed
+
+- [ ] **WS94 — The combined top-down names every colour it draws.** `TopDownRender.LegendEntries` gives the
+  combined picture ground, structure, foliage, water and void, and `Paint` also draws a made thing in
+  `RenderCategories.MadeRgb`, which is how an enclosure's floor, fill and ring come out, with nothing naming it.
+  Add the made entry to the combined legend. Evidence: the composed I (seed 19, players 20, rot_180) with
+  `wool-a-9` enclosed, `GET …/render/topdown?ymax=18`: x -54..-22, z 58..90 is drawn yellow under a legend of
+  five entries. `docs/world-scan/read-backs.md`.
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
