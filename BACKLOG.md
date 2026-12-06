@@ -156,39 +156,27 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Painting terrain
 
-- [ ] **TS51 — Scoping the paint repaint, and the preview it would pay for.** A full board paint is ~2.0s and
-  the column read ~2.9s / 2.6MB on a real agent board, tracking board *area* rather than shape count — a
-  112-shape board and a 534-shape board of the same size cost the same. So the Blocks overlay refreshes on
-  entering a phase and not per edit. A bbox or shape filter on `POST /map/{slug}/sketch/paint` would make a
-  one-shape repaint proportional (tens of milliseconds for a shape covering a fortieth of the board), which is
-  what the brush actually edits, and would also buy a scoped isometric preview of the selection in the
-  inspector — the affordable half of a live preview of the built world.
-
-- [ ] **S34 — Reuse a sketch paint's column classification across the edits of one drag.** `TerrainProfile`
-  construction is what a paint now costs — ~60 ms of the ~164 ms a 40k-cell board takes (S33, `FEATURES.md`),
-  and roughly 35 ms of that is its two `GridComponents.Label` passes: one flood fill for plateaus, a second for
-  landmasses, each sorting its seeds and hashing a coordinate pair per neighbour edge. They re-run from
-  scratch on every step of a drag, though only the moved shape's neighbourhood changed and the plateau
-  components are already a refinement of the landmass ones (equal-top cells are 4-connected), so the second
-  pass could be merged out of the first. Whether the rest is worth an incremental cache depends on a number
-  nobody has: a typical board is ~93 ms end to end now, so this is the 200×200 case, not the common one.
+- [ ] **TS51 — A paint scoped to the shape being edited.** `POST /map/{slug}/sketch/paint` paints the whole
+  board on every settled edit while the Blocks overlay is on (`PAINT_DEBOUNCE_MS`, `sketch-bridge.js`), and the
+  cost tracks the board's painted area. A bbox or shape filter on the route would make a one-shape repaint
+  proportional to that shape and would buy a scoped isometric preview of the selection in the inspector. Worth
+  it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
+  on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
 - [ ] **WE46 — A building is told when it is walled in its ground's colour.** Ore walls are refused (`HS5`). Left:
   a complaint for a house whose wall material and the ground ringing its footprint resolve to one `TerrainPalette`
   family — the house analogue of `DR-TONE` (`RockTone.cs`), raised where `SketchMaterialGate` reads the ground.
   `docs/world-export/decoration.md`.
 
+- [ ] **WS93 — The column read says what chose each block.** The build record keeps, per column and layer,
+  the theme, the band of the surface course and the paint rule that laid it (`ProvenancePaint`,
+  `GET …/record`). Nothing records what chose a block under the surface, so a wrong block in a wall or a fill
+  can be read and not traced. Record the paint's choice per course (theme, band and the pattern entry it
+  resolved to) in the build record beside the stage that laid the course, and print it beside each block in
+  `GET …/column?format=text`. `docs/world-scan/read-backs.md`.
+
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
-
-- [~] **WE41 — A pattern is a family shown off rather than a ground.** *Parked (author): not yet — the
-  predicate below is named, and nothing judging a pattern's look is built until the author says so.* The predicate the
-  author has since named is not colour distance but **how much of a family a pattern takes**: two blocks is a
-  texture, three a mottle, five a family on display. Complain where a pattern's entry list carries more than
-  two members of one `TerrainPalette` family. Beside it, two placements the author states absolutely: a
-  **voronoi** belongs in the **fill** and is made of stone — never the surface — and a **field** pattern's two
-  blocks must be near shades of one ground, so it carries a texture and never a border between two grounds.
-  `docs/world-export/terrain-painting.md`.
 
   *Measured over the 51 boards in `pgm-studio-mapgen/specs` that carry a theme registry: of **277 patterns**,
   85% carry three entries or more — 51 carry five, 8 carry six or seven — and only 15% carry two. Of **50
@@ -201,24 +189,13 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### A made thing is a third kind, and it is drawn out of layers
 
-- [ ] **WE74 — A made thing fanned across the axis cannot change colour with the side it lands on.** The
-  author's statue is red clay and wool on one island and blue on the other; a `teamTint` material answers
-  the team only where the column resolves one, and a made thing on a neutral island resolves none, so the
-  restated board states the statue twice, unmirrored, with the blues swapped by hand
-  (`specs/fable-millrace-revamp/build.py`). Let a made-thing layer state the team its images take — the
-  image index is what the fan already knows — so one authored statue fans into a red one and a blue one.
-  `docs/tools/sketch.md` § A made thing; `docs/world-export/terrain-painting.md` § 5.
-
-- [ ] **TS63 — A form library: the round structures a layer already draws.** `ring_wall`, `ellipse_wall`,
-  `dome`, `spire`, `ziggurat`, `arch`, `colonnade`, `tapered_tower`, `bowl`, `crenellated_wall`, `drum_tower`,
-  and a `gatehouse` composing five of them — a footprint and a few numbers each, emitting circles and polygons
-  with a floor and a height, so what lands stays draggable in Draw. Costs measured on
-  `pgm-studio-mapgen/sculpture/forms`: a hollow dome of radius 13 is 13 circles on one layer, a hollow ellipse
-  is 2 polygons, a thirty-course tapered tower is 6, the gatehouse 8 layers and 74 shapes. **Which forms earn
-  a place is the author's**: the arch, the ziggurat, the ellipse wall, the tapered tower and the domed roof
-  are wanted; the amphitheatre and the colonnade are not, as drawn. The two mechanisms every round form is
-  built out of — an annulus as one even-odd polygon, and an override add laying a floor inside a wall — are
-  written up in `docs/tools/sketch.md`, so a library emits what an author can already draw by hand.
+- [ ] **WE74 — Why a made thing on shared ground cannot wear a team's colour.** *Investigate before building;
+  no new field is expected.* A `teamTint` resolves through island ownership (`TeamTerritory.DamageAt`), which
+  is why an enclosure's walls under a team's island take its colour. A made thing whose images stand on one
+  neutral or shared island resolves no team, so the restated Millrace states its statue twice with the blues
+  swapped by hand (`specs/fable-millrace-revamp/build.py`). The sketch already gives every cell the team of
+  the spawn image nearest it (`SketchGround`, `docs/tools/sketch.md`): find whether the painter can read that
+  for a made layer, so one statue fans into a red one and a blue one. `docs/world-export/terrain-painting.md` § 5.
 
 ### Dressing: what the pass can place
 
@@ -226,46 +203,56 @@ what is gathered here is the parked and dormant slices of the same surface.
   recipes of the four lobe forms and none of the fifth, so a fresh library offers no Arceon rock to place. Add
   one seeded recipe (`form: "arceon"`, size 4, the stone palette its neighbours use) and its line in
   `docs/tools/library.md`.
-- [ ] **WE219 — A boulder recipe states its height and its width.** `BoulderStyle` and the library's
-  `boulder_style` row gain optional `height` and `width`, read by the `arceon` form (`Geom.ArceonBoulder`), with
-  the migration that carries every stored row. Without them a board's flat slabs (size 13, height 3, width 11)
-  and standing stones (size 3, height 8 to 9) can only be placed as round rocks, which is what `WE211` hands the
-  build. Evidence: `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/boards/design16.json`, `rocks.items`.
-- [ ] **WE220 — `DR-CUT` reads a boulder bedded in painted ground as cut.** A rock set into the ground has
-  painted ground blocks inside its own volume, and the check counts each as a block of the rock that is
-  missing, so a whole boulder is reported cut. The comparison takes the rock's blocks that stand above the
-  ground it was placed on. Evidence: `map-hybrid-r5` on the `claude/hybrid-map` branch, 14 findings over 7
-  boulders, first missing blocks at (0, 26, 91) and (6, 21, 54), both grass or coarse dirt.
-- [ ] **WE221 — A door's kept-clear lane is one column too wide.** `DressingScope.AddFrontages`
-  (`src/PgmStudio.Export/DressingScope.cs`) reads the frame's `MaxX` and `MaxZ` as inclusive, and they are
-  exclusive, so the lane in front of a door runs one column past the building on its far side.
-  `RoomStyleScopeTests` pins the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the
-  spawn's frame x 19..26 and its lane x 19..27.
-- [ ] **WE222 — A bedded boulder never writes over bedrock.** `Decorator` writes a boulder's buried cells
-  over any block (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2074`), bedrock included, so a rock bedded
-  on a hall's roof opens the shell. A buried cell that meets bedrock is skipped, with a test on a boulder
-  placed over a bedrock slab. Evidence: `map-hybrid-r6` on `claude/hybrid-map`, 124 roof bedrock blocks
-  around x -21..-19, y 23..24, z 13..16 turned to stone and cobblestone before the build kept boulders off
-  the roof.
+- [ ] **WE219 — The Arceon boulder takes the brush's height and width.** `Geom.ArceonBoulder.Body` scales its
+  icosphere by `size` alone, so the port draws only the brush's round rocks. The brush also states `height` and
+  `width`, which is what makes a flat slab (size 13, height 3, width 11) and a standing stone (size 3, height 8
+  to 9). `BoulderStyle` and the library's `boulder_style` row gain both as optional numbers, read by the
+  `arceon` form, with the migration that carries every stored row. Evidence:
+  `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/boards/design16.json`, `rocks.items`: 10 of 17 brushes state
+  a height.
+- [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
+  and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
+  (`Decorator.cs:2014`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
+  comparison takes the stamp's blocks that stand above the ground it was placed on. Evidence, reproduced on
+  this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
+  level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
+  position holds grass or dirt, the first at (29, 36, 30) on 30°.
+- [ ] **WE221 — A door's kept-clear lane misses the door's own column.** `DressingScope.AddFrontages`
+  (`src/PgmStudio.Export/DressingScope.cs:261`) reads `RoomFrame`'s `MaxX` and `MaxZ` as inclusive, and they
+  are exclusive. On a `+x` or `+z` face the lane starts one column out, so the column in front of the door is
+  not kept clear, and on every face it runs one column past the building's far side. `RoomStyleScopeTests` pins
+  the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the spawn's frame x 19..26 and
+  its lane x 19..27.
+- [ ] **WE222 — A prop writes only over what the ground stage laid.** `Decorator` writes a boulder's buried
+  cells over any block (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2019`), so a rock bedded on a hall's
+  roof opens its bedrock shell. A material test would miss a shell or a floor of another block that `map.xml`
+  makes unbreakable, so the rule is the build record's: a cell a prop writes into holds air or a block the
+  ground stage laid, never one a structure, a made thing or an earlier prop set (`WorldProvenance`'s stages).
+  The same rule keeps a rock out of a road a stroke paved. Evidence: `map-hybrid-r6` on `claude/hybrid-map`,
+  124 roof bedrock blocks around x −21..−19, y 23..24, z 13..16 turned to stone and cobblestone.
 - [ ] **WE223 — A build area under a roof gets its marker lines.** The lines stand where they stand on any
   map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
   `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
   drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
   x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/world-export/decoration.md` §5.
-- [ ] **WE216 — A floating layer is marked at y 0.** `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at
-  y 0 under every column of a layer whose run does not reach y 0 and that is not a made thing, so PGM reads the
-  column as ground for the void rule. Before it lands, read what the walk, `Editability` and the column readers
-  make of a block at y 0 there. Evidence: a board with a layer floored above 0 raises `EZ7` for that layer,
-  since nothing in the sketch build writes block 36. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
+  is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
+  air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
+  whose run does not reach y 0 and that is not a made thing, and the rule in
+  `docs/world-export/sketch-world-export.md` that a slab over open void lays nothing beneath itself changes with
+  it. Before it lands, read what the walk, `Editability` and the column readers make of block 36 there.
+  Evidence: `opus5-weirbank`'s `span` layer, a bridge decked at y 28 over x −10..9, z −5..4 and its image,
+  floors 8 to 25, nothing at y 0.
 - [ ] **TS241 — A paint rule is held to a place in the inspector.** `SketchPaintRuleInspector.razor` builds its
   `near` choice from `ModifierIds` alone, while `PaintNearJson` carries `Place`. Add a place picker beside the
   modifier's, fed from the map's places document, writing `near.place` and leaving `near.modifier` empty.
   `docs/tools/sketch.md`.
 - [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
   (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
-  preview of a house, a chest, a cloud or a schematic answers no count. `DressingPlacement` already holds
-  those tallies: carry them on the DTO and in the Dress step's count line. `docs/tools/sketch.md`.
+  preview of a house, a chest, a cloud or a schematic draws the prop and answers zero of everything. The client
+  shows no count; the caller who reads one is an agent on `POST /api/terrain/prop-preview`. `DressingPlacement`
+  already holds those tallies: carry them on the DTO. `docs/tools/sketch.md`.
 - [ ] **WE154 — A chest PGM refills.** A `chest` prop's stacks are written into the world and never
   refilled. PGM's `<lootables>` refills one: `<loot id>` states items the way a kit does, and `<fill loot=…
   filter=… refill-interval=…|refill-trigger=…>` fills every container its filter admits the first time it is
@@ -283,9 +270,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   course out at its head. The tiered tower and the half-timbered overhang of the Brittlebush boards. A reach
   that leaves the 20×20 footprint (`ST9`) is refused as a new house rule.
 
-- [ ] **WE178 — A chimney.** `HouseStyle.Chimney`: a body, a cap, which wall it rises against (`rear` by
-  default) and how far it stands above the ridge (pgmvox: 2, `build.py:476-481`), placed clear of the doorway
-  and of a roof cut. It changes the silhouette from across a board, which is why pgmvox puts one on every house.
+- [ ] **WE178 — A chimney rises through the roof.** `HouseStyle` states none. The author's own houses carry one
+  inside the roof, a shaft of cobblestone walls under a stone slab and cobwebs, never against an outer wall.
+  Add it to the style as what it is made of and how far it stands above the roof, seated clear of the ridge cap
+  and of a roof cut. Evidence: the hand-finished Millrace's houses
+  (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`), the spawn quarter at x −111..−62, y 41..65,
+  z 94..122. `docs/world-export/structures.md` §7.
 
 - [ ] **WE234 — A door is stated, not given to every narrow opening.** `HouseStamper.StampDoors` hangs a wooden
   leaf in every one-wide opening, and `RoomFrames.DoorWidth` shifts a stated width by one to centre it on its
@@ -489,6 +479,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   "nearer than N" over a set of cells with the edge stated (a thing exactly at the limit stands), replacing
   `GroundClaims.NearerThan`, `NearRoute` and `DressingScope`'s rect lambdas. It moves no number; the rulings
   that would (`G285`–`G288`) wait in `docs/generator/ideas.md`. `docs/generator/`.
+
+- [ ] **RP153 — A rectangle of blocks is a `BlockRect`.** The named rectangles each state which end is in:
+  `CellRect`, `BlockRect` and `RoomFrame` hold their far edge out, `Rect` and `BlockBox` hold it in. Beside
+  them, 57 bare `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site
+  decides afresh, and `WE221` is one that decided wrong. Every integer block rectangle becomes a `BlockRect`
+  and every cell rectangle a `CellRect`, asked through one `Contains` on each; `RectilinearUnion`, `MapReport`
+  and `SketchLayoutCheck` hold the most. It goes before `G289`, whose rectangle relation is asked of these
+  types. The 31 `double` tuples are `Rect`'s and are read after. `docs/project-structure.md`.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

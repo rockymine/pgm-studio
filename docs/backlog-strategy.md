@@ -237,21 +237,20 @@ address what it produced; and a coast is bent by the studio rather than restated
 What is left is the seam itself, and the author holds it settled: `PL17` warns when ground runs past a wall's
 end, and no lock holds the wall's span.
 
-**A convention is measured and nothing complains.** Four entries in one section each name a predicate, a
+**A convention is measured and nothing complains.** Three entries in one section each name a predicate, a
 corpus number and the document that would carry the rule, and none of them is a gate: a building walled in
 the ground's own family (`WE46`, 9 of 50 buildings), a board wearing a theme per piece (`WE47`, 24 themes on
-one board — shipped), a pattern brushed smaller than what it dresses (`WE48`), and a pattern showing off a family
-rather than being a ground (`WE41`). `WE45` was the same cause from the other end — a rule that existed and
-measured the wrong thing, which is drained by measuring it right rather than by filing a fifth complaint.
+one board — shipped), and a pattern brushed smaller than what it dresses (`WE48`). `WE45` was the same cause from the other end — a rule that existed and
+measured the wrong thing, which is drained by measuring it right rather than by filing a fourth complaint.
 
 **Working it split the cause in two, and the split is what the group is now ordered by.** A complaint closes
 when its **domain** closes: a house has a fixed parts list, which is why `HS1`–`HS19` is a rule set that could
 be finished, and terrain has none, so a catalogue over every pair of blocks against every pattern scale never
 closes. `WE48` and `WE45` were the closable kind — a number on a bounded field and a geometric measurement —
 and both landed (`FEATURES.md`), as did `WE47`'s local half: a compiled component's plateaus measured against
-each other rather than a board's theme count measured against a number. `WE46` and `WE41` are not: both reduce
+each other rather than a board's theme count measured against a number. `WE46` is not: it reduces
 to *do these two blocks read as one?*, and `TerrainPalette` answers only in a mean RGB, which puts stone and
-cobblestone four points apart per channel and andesite and its polished variant the same. They are parked on
+cobblestone four points apart per channel and andesite and its polished variant the same. It is parked on
 a measurement — texture variance per block — rather than filed as more complaints, because a complaint fires
 after the choice and the palette is what made the choice wrong. This is the largest cause on
 the board and the one closest to being work, because the measurements are already taken and the shape of the
@@ -391,14 +390,7 @@ wins. Patch-scoping is untouched — two shapes at one height are a theme scoped
 *under* another stops painting a surface it does not form, which is the whole of the defect. It is `TS23`'s
 rule read within a layer rather than across layers: each surface shows its own.
 
-Two entries carry an answer in their prose and still read as open, which costs a reader the same as an
-unanswered one. `WE41` opens *"Parked on a ruling: nothing is built until one is chosen"* and then states the
-predicate the author chose — two members of a `TerrainPalette` family, a voronoi in the fill and made of
-stone, a field pattern near shades of one ground. `TS63` asks which forms earn a place and then names them:
-the arch, the ziggurat, the ellipse wall, the tapered tower and the domed roof are wanted, the amphitheatre
-and the colonnade are not. Both are work; their entries want the parked sentence taken off.
-
-And `S47` was read here as a decision of scheduling rather than of gameplay, which is what kept it on the
+`S47` was read here as a decision of scheduling rather than of gameplay, which is what kept it on the
 board: how much pressure a relief should charge is squarely on `CLAUDE.md`'s oracle list — whether a measured
 difference is a defect or a convention — so it was never waiting on material. Asked, it came back **no budget**
 (withdrawn, below). A question filed as needing more measurement, when what it needed was a ruling, sits until
@@ -411,7 +403,7 @@ partition it — a third of the entries are cleanup, naming and consistency work
 but each of the three wants a different treatment, which is what makes them worth naming despite the
 ambiguity at their edges.
 
-**Blocked decisions** are what the board still marks as parked — `WE41` (not yet) and `B9` (imports are not a
+**Blocked decisions** are what the board still marks as parked — `B9` (imports are not a
 priority); `A8`, `G278` and `G282` (not now) wait in `docs/generator/ideas.md` with the rest of the frozen
 generator. A question put to the author comes back the
 same day, and five of the answers so far have been to decline the question. Each has a definite end
@@ -433,7 +425,7 @@ of them is the same thing: a document, a route or a solver that already answers,
 asks.
 
 **A roadmap** — capabilities the studio does not have and nobody is blocked on:
-`S34`, `TS51`, `TS63`, `B9`. `G187` and `G164` left this population by being read against the code
+`TS51`, `B9`. `G187` and `G164` left this population by being read against the code
 rather than built — plan-tier flow was already served and `Cells.WaysRound` already in use, so what one entry
 called a project was a primitive and a term, and the other was a term over two corridors that read itself
 (`FEATURES.md`). Six more left it by shipping —
