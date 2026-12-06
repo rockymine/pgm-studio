@@ -143,7 +143,8 @@ public static class WorldBuilder
     public static BuiltWorld Build(string layoutJson, MapIntent intent, string? stopAfter = null,
                                    string? placesJson = null)
     {
-        layoutJson = RoomShapes.Project(layoutJson, intent);
+        var woolStyle = BuildOptions.OfSketch(layoutJson, placesJson).Shells.Wool;
+        layoutJson = RoomShapes.Project(layoutJson, intent, wool => ShellClearance(wool, woolStyle));
         intent = PgmStudio.Pgm.Sketch.WoolDoors.Settled(WithStampIds(intent), layoutJson);
         return BuildOn(BuildGround.OfSketch(layoutJson), intent,
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
@@ -1193,6 +1194,17 @@ public static class WorldBuilder
             // room whose entry contract puts the door on the long wall reserves more headroom than the same
             // room fronting the short one.
             frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
+
+    /// <summary>How far over its floor the roof of a wool room standing on a hall's floor lies: its shell's top
+    /// course over the frame it is stamped on, so the slab lies on the shell, and the hall's own roof where it
+    /// stands on open ground.</summary>
+    public static int ShellClearance(WoolIntent wool, HouseStyle? woolStyle)
+    {
+        if (RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool) is not { } shell)
+            return PgmStudio.Pgm.Sketch.Enclosure.LeastClearance;
+        var frame = WoolFrame(wool, woolStyle);
+        return shell.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
+    }
 
     /// <summary>The frame the export stamps for a wool: resolved on the region it owns, with its entry
     /// interfaces cutting the doors (WX1/WX6). Shared with the structure preview so the drawn box and the

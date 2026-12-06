@@ -6363,6 +6363,15 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **A wool room on a hall's floor is a part of the hall (`TS247`)** — a wool whose `layer` names an enclosure's layer
+  and whose region meets its floor makes the region floor of the enclosure, level with the floor it meets, under a
+  lower roof whose slab lies on the room's shell (`WorldBuilder.ShellClearance`, 8 for the shipped shell), with no
+  void within 3 of the region; an `added_void` brings the void back. `RoomShapes.Project` states the clearance on the
+  room's shape, and `Enclosure.Of` takes the room in. Read on the composed I approach (seed 19, players 20, rot_180)
+  with the hall `wool-a-9` over x -48..-24, z 64..76 and the red room's region x -48..-36, z 76..84 left as ground:
+  the room stood in the hall's fill, stone from y 0 to 21 at (-42, 80); it stands on the floor at y 9 under a slab
+  at 17 on its shell's wall at (-47, 80), with fill flush behind at (-42, 85) and beside at (-49, 80), and the export
+  raises no `ST13` or `ST14`. `docs/tools/sketch.md`. (`TS247`)
 - **A wool's entry step is measured on the floor of its layer (`TS248`)** — `SketchSeamCheck` reads a wool naming a
   layer on that layer's tops, and a wool on a hall's floor on the floor of the hall and its entries' passages, so a
   room under a lower roof of its own meets the lane's floor and not the ground over the two roofs. Read on the

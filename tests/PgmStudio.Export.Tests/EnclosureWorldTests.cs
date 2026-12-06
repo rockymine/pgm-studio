@@ -116,6 +116,70 @@ public sealed class EnclosureWorldTests
         await Assert.That(WorldChecks.ApproachWallsStandInTheOpen(built)).IsEmpty();
     }
 
+    // A red wool room at the lane's +z end, x -8..9 and z 50..60, its door on the lane, on the hall's floor.
+    private static readonly WoolIntent HallEndWool = new()
+    {
+        Id = "wool-red", Owner = "red", Color = "red", Layer = "enclosure lane",
+        Spawn = new Pt(0, 9, 55), Protection = [new PgmStudio.Geom.Rect(-8, 50, 9, 60)],
+        Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
+    };
+
+    private static MapIntent HallEnd => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Wools = [HallEndWool],
+    };
+
+    private static readonly (int X, int Z)[] RoomCells =
+        [.. Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(50, 10).Select(z => (x, z)))];
+
+    [Test]
+    public async Task A_wool_room_at_a_halls_end_is_floored_with_it_under_a_roof_on_its_shell_and_no_void_round_it()
+    {
+        var built = WorldBuilder.Build(Board, HallEnd);
+        var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+        var clearance = WorldBuilder.ShellClearance(HallEndWool, RoomShells.BuiltIn.Wool);
+        var near = RoomCells.SelectMany(cell => Enumerable.Range(-3, 7).SelectMany(dx => Enumerable.Range(-3, 7)
+            .Select(dz => (cell.X + dx, cell.Z + dz)))).ToHashSet();
+
+        await Assert.That(clearance).IsEqualTo(Enclosure.ShellClearance).Because("the default is the shipped shell's");
+        foreach (var cell in RoomCells)
+        {
+            await Assert.That(lane.Floor[cell]).IsEqualTo(lane.Floor[(0, 30)]);
+            await Assert.That(lane.RoofYAt(cell)).IsEqualTo(lane.Floor[cell] + clearance);
+            await Assert.That(built.World.GetBlock(cell.X, lane.RoofYAt(cell), cell.Z).Id).IsEqualTo(Blocks.Bedrock);
+        }
+        await Assert.That(lane.RoofYAt((0, 55))).IsLessThan(lane.RoofY);
+        await Assert.That(RoomCells.Count(cell => built.World.GetBlock(cell.X, lane.RoofYAt(cell) - 1, cell.Z).Id != Blocks.Air))
+            .IsGreaterThan(0).Because("the slab lies on the shell's top course");
+        await Assert.That(lane.Void.Where(near.Contains)).IsEmpty();
+        await Assert.That(lane.Fill.Contains((0, 60)) && lane.Fill.Contains((-9, 55))).IsTrue()
+            .Because("the fill stands flush behind and beside the room");
+        await Assert.That(Rules(Checks.Run(PgmStudio.Vocabulary.CheckStation.World, built)))
+            .DoesNotContain(LayoutRules.EnclosureNotBedrock).And.DoesNotContain(LayoutRules.EnclosureLining);
+    }
+
+    [Test]
+    public async Task An_added_void_behind_a_hall_end_room_brings_the_void_back_there()
+    {
+        var voided = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",
+            "\"entries\": [{ \"edge\": 0, \"width\": 5 }], \"added_void\": [[[-8, 60], [9, 60], [9, 63], [-8, 63]]]");
+        var lane = WorldBuilder.Build(voided, HallEnd, stopAfter: "ground").Enclosures!
+            .First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+
+        await Assert.That(lane.Void.Contains((0, 61))).IsTrue();
+        await Assert.That(lane.Void.Contains((-10, 55))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_wool_room_naming_no_hall_is_not_part_of_the_enclosure()
+    {
+        var lane = WorldBuilder.Build(Board, HallEnd with { Wools = [HallEndWool with { Layer = null }] }, stopAfter: "ground")
+            .Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+
+        await Assert.That(lane.Floor.ContainsKey((0, 55))).IsFalse();
+    }
+
     private static string[] Rules(IEnumerable<PgmStudio.Vocabulary.Finding> findings) => [.. findings.Select(finding => finding.Rule)];
 
     [Test]

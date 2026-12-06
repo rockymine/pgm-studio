@@ -24,8 +24,7 @@ copies of them; the stepwise lofted ground is stated in the sketch document and 
 stage (`D38` to `D44`, 4 December); the faults the author walked on seven pgmvox maps become rules, raised as
 complaints first. The design and the author's decisions are `docs/pgmvox-port.md`. The programme's order is the
 point, so the board exceeds its cap on the author's call and takes nothing new until a step drains. The bugs and
-fixes in `BACKLOG.md` wait behind it, save one group the author put beside it on 6 December 2026: what stands
-in a covered lane, and what the build lays round it.
+fixes in `BACKLOG.md` wait behind it.
 
 ## Step 4. The walked faults as rules, raised as complaints
 - [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
@@ -77,20 +76,6 @@ its height, its cover and its entries; the build derives the air, the surround a
   a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
   over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
   that made it, as pgmvox's hand-over showed them. `docs/world-export/terrain-painting.md`.
-
-## Step 5, a covered lane: what stands in a hall, and what the build lays round it
-
-Every entry here reads or stamps a piece on the drawn layer's top where the piece stands on an enclosure's
-floor, or leaves an author to state by hand what a room at a hall's end always wants.
-
-- [ ] **TS247 — A wool room at a hall's end has its own roof and no void round it by default.** A wool whose
-  `layer` is `enclosure <id>` makes its protection region a part of that enclosure: a lower roof whose slab lies
-  one block over the room's shell (a clearance of 8 for the shipped shell, 6 for a 6-course house), and the void
-  held back along every edge of the region that lies on the hall's outline, so the fill and the bedrock stand
-  flush behind and beside the room. An `added_void` over those edges brings the void back. Evidence: a composed
-  board (seed 0, players 20, rot_180) with one lane enclosed at floor y 2, stated by hand as r5 states its room
-  (a room polygon with `clearance` 8, `no_void` over x -20..23, z 112..131), builds flush, with no `ST14`; left
-  unstated, 3 void columns stand behind the room at z 120..122. `docs/tools/sketch.md`.
 
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`

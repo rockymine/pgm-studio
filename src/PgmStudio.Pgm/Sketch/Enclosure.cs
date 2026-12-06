@@ -82,6 +82,11 @@ public sealed record Enclosure(
     public const int LeastClearance = 13;
     /// <summary>The least clearance of a lower roof over its shape's floor.</summary>
     public const int LeastLowerClearance = 3;
+    /// <summary>The clearance a wool room on a hall's floor stands under where the build does not say how tall its
+    /// shell is: the shipped wool shell's top course over its floor, so the slab lies on the shell.</summary>
+    public const int ShellClearance = 8;
+    /// <summary>What the name of an enclosure's own layer starts with, the enclosure's id after it.</summary>
+    public const string LayerPrefix = "enclosure ";
     /// <summary>The cover a shape stating none takes, and the most one may state.</summary>
     public const int CoverDepth = 2;
     /// <summary>The height of a lip where an entry states none, and the most one may state.</summary>
@@ -119,7 +124,7 @@ public sealed record Enclosure(
 
     /// <summary>The layer the floor, the fill and the bedrock ring are laid on: a made layer of the enclosure's
     /// own, under the layer its shapes are drawn on.</summary>
-    public string MadeLayer => $"enclosure {Id}";
+    public string MadeLayer => LayerPrefix + Id;
 
     /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
     public string StageOf(string part) => $"enclose {Id} {part}";
@@ -259,10 +264,15 @@ public sealed record Enclosure(
     /// <summary>The enclosures the shapes of one layer state, in document order of their first shape.
     /// <paramref name="shapes"/> are the layer's shapes that state an enclosure the build reads
     /// (<see cref="Is"/>), each with the cells of its floor and their tops in the layer's own y, and
-    /// <paramref name="baseY"/> the layer's.</summary>
+    /// <paramref name="baseY"/> the layer's. <paramref name="rooms"/> are the wool rooms standing on a hall's floor,
+    /// each with the cells of its region and the clearance its shell takes: a room whose region meets an enclosure's
+    /// floor is a part of it, floored level with the floor it meets, under a roof of its own over its shell, and with
+    /// no void within the void's width of it.</summary>
     internal static List<Enclosure> Of(string layer, int baseY,
-                                      IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops)> shapes)
+                                      IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<(int X, int Z), int> Tops)> shapes,
+                                      IReadOnlyList<(IReadOnlyCollection<(int X, int Z)> Cells, int Clearance)>? rooms = null)
     {
+        var placed = new HashSet<int>();
         // Shapes whose floors share a cell or an edge of one are one enclosure.
         var group = Enumerable.Range(0, shapes.Count).ToArray();
         int Root(int at) { while (group[at] != at) at = group[at] = group[group[at]]; return at; }
@@ -281,6 +291,19 @@ public sealed record Enclosure(
             var floor = new Dictionary<(int X, int Z), int>();
             foreach (var (_, tops) in own)
                 foreach (var (cell, top) in tops) floor[cell] = top + baseY;
+
+            var hall = floor.Keys.ToHashSet();
+            var joined = new List<(HashSet<(int X, int Z)> Cells, int Clearance)>();
+            for (var at = 0; at < (rooms?.Count ?? 0); at++)
+            {
+                var room = rooms![at];
+                var meets = room.Cells.SelectMany(cell => Beside4.Prepend((0, 0)).Select(beside => (cell.X + beside.Item1, cell.Z + beside.Item2)))
+                    .Where(hall.Contains).ToList();
+                if (meets.Count == 0 || !placed.Add(at)) continue;
+                var level = meets.Max(cell => floor[cell]);
+                foreach (var cell in room.Cells) floor.TryAdd(cell, level);
+                joined.Add((room.Cells.ToHashSet(), room.Clearance));
+            }
 
             // No void lies past the line of an edge an entry opens on, along that edge and the void's width
             // to either end of it, nor where a shape holds it back; an added void and an opening are void all
@@ -303,6 +326,7 @@ public sealed record Enclosure(
                 .Select(outline => SketchRasterizer.CellsOfRing(outline).Where(cell => !floor.ContainsKey(cell)).ToHashSet())
                 .Where(cells => cells.Count > 0).ToList();
             var hollow = Grown(floor.Keys, VoidWidth).Where(cell => !floor.ContainsKey(cell) && !kept.Contains(cell)).ToHashSet();
+            foreach (var (cells, _) in joined) hollow.ExceptWith(Grown(cells, VoidWidth));
             hollow.ExceptWith(Outlined(stating, shape => shape.NoVoid));
             hollow.UnionWith(Outlined(stating, shape => shape.AddedVoid).Concat(openings.SelectMany(cells => cells))
                 .Where(cell => !floor.ContainsKey(cell)));
@@ -325,6 +349,12 @@ public sealed record Enclosure(
                 shapeRoof[member.Shape.Id] = roof;
                 if (roof < roofY)
                     foreach (var cell in member.Tops.Keys) lowerRoofs[cell] = roof;
+            }
+            foreach (var (cells, clearance) in joined)
+            {
+                var roof = Math.Min(roofY, cells.Max(cell => floor[cell]) + clearance);
+                if (roof < roofY)
+                    foreach (var cell in cells) lowerRoofs[cell] = roof;
             }
             var wall = FillWidth + BedrockWidth;
             var derived = new List<EnclosureEntry>();

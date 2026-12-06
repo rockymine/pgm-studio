@@ -196,7 +196,11 @@ public static class SketchRasterizer
                     .GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top)))
                 .Where(member => member.Item2.Count > 0).ToList();
             if (stated.Count == 0) continue;
-            foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated))
+            // A wool room stating a clearance stands on a hall's floor (RoomShapes.Project) and joins the
+            // enclosure its region meets.
+            var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
+                .Select(shape => ((IReadOnlyCollection<(int X, int Z)>)RoomCells(shape), shape.Clearance!.Value)).ToList();
+            foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
             {
                 var mirrors = layer.Groups.Count == 0
                               || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(enclosure.Id));
@@ -206,6 +210,16 @@ public static class SketchRasterizer
             }
         }
         return all;
+    }
+
+    // The blocks a room's rectangle covers, max-exclusive.
+    private static List<(int X, int Z)> RoomCells(SketchShape room)
+    {
+        var cells = new List<(int X, int Z)>();
+        for (var x = (int)Math.Floor(room.MinX ?? 0); x < (int)Math.Ceiling(room.MaxX ?? 0); x++)
+            for (var z = (int)Math.Floor(room.MinZ ?? 0); z < (int)Math.Ceiling(room.MaxZ ?? 0); z++)
+                cells.Add((x, z));
+        return cells;
     }
 
     /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
