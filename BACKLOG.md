@@ -189,6 +189,17 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### The finished sketch's scan
 
+- [ ] **WE235 — The build record names the drops each ground step makes.** `GET /map/{slug}/record` gives each
+  step of the ground's history its columns, courses and reach, and says nothing of where a step leaves its ground
+  3 or more blocks above or below the ground beside it, the threshold the pgmvox comparison was read at. Under
+  each step's row, list every drop of 3 or more along the border between the columns it wrote and a neighbour it
+  did not, with the surface as it stands after the step: one line a straight run of equal drop, naming the
+  neighbour's stage, the cells, both heights and the drop, as `drop 5 at x -3..8, z 99|100, 18 → 13, against shape
+  land`. It lands beside `BuildStage` in `WorldProvenance`, filled where `ground.History` is built, and
+  `RecordReadEndpoint` prints it. Evidence: on `map-bowl-ctw` (`pgm-studio-mapgen`) `enclose lane flights` lays
+  its flat place 5 under the hub at x -3..8, z 99|100, and `enclose lane cheeks` stands its foot 9 under it at
+  x -6..-4 and 9..11, z 109|110; the record names neither. `docs/world-export/sketch-world-export.md`.
+
 ### Water
 
 ### A made thing is a third kind, and it is drawn out of layers
@@ -301,12 +312,14 @@ what is gathered here is the parked and dormant slices of the same surface.
 - [ ] **TS250 — An entry states its cheek walls.** `Enclosure.Of` lays a cheek wall either side of every flight
   that climbs more than one block, 3 wide, its top falling in a straight line from one over the roof's cover at the
   surround's outer row to the last tread, and no entry can say otherwise. Give `SketchEntry` a `cheeks` word:
-  `slope` is that wall and the default, `level` keeps it at one height for the flight's whole length, ends it
-  flush at the outer end and takes a `cheekHeight` in blocks over the last tread (one over the cover when unset),
-  and `none` lays no wall, so the ground the flight is cut into is its side (author). Wanted where ground laid over
-  the roof stacks in front of the cheek at the entry, which a sloped cheek shows as a wedge standing out of a
-  hill. Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its cheeks on x -5..-3 and 3..5,
-  highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes them. `docs/tools/sketch.md`.
+  `slope` is that wall and the default, `level` continues the hall's wall at its own height, the top of the roof's
+  cover, for the flight's whole length and ends flush at the outer end, taking a `cheekHeight` in blocks over the
+  last tread for a lower one, and `none` lays no wall, so the ground the flight is cut into is its side (author).
+  Wanted where the ground beside an entry stands above its cheek: on `map-bowl-ctw` (`pgm-studio-mapgen`) the
+  cheeks at x -6..-4 and 9..11 stand 13, 16, 18, 21 and 23 over z 110 to 114, against ground at 22 to 23 beside
+  them and 22 in front of their foot. Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its
+  cheeks on x -5..-3 and 3..5, highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes
+  them. `docs/tools/sketch.md`.
 
 - [ ] **TS156 — An outline can be bent into a coast from the canvas.** `POST /map/{slug}/sketch/shapes/{id}/bend`
   resamples long edges, wanders the cut points and fits Béziers, optionally only on named shore edges; the canvas has
