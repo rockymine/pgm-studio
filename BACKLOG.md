@@ -197,7 +197,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   neighbour's stage, the cells, both heights and the drop, as `drop 5 at x -3..8, z 99|100, 18 → 13, against shape
   land`. It lands beside `BuildStage` in `WorldProvenance`, filled where `ground.History` is built, and
   `RecordReadEndpoint` prints it. Evidence: on `map-bowl-ctw` (`pgm-studio-mapgen`) `enclose lane flights` lays
-  its flat place 5 under the hub at x -3..8, z 99|100, and `enclose lane cheeks` stands its foot 9 under it at
+  its flat place 5 under the hub at x -3..8, z 99|100 and 5 to 9 under it along both sides, and `enclose lane cheeks` stands its foot 9 under it at
   x -6..-4 and 9..11, z 109|110; the record names neither. `docs/world-export/sketch-world-export.md`.
 
 ### Water
@@ -320,6 +320,17 @@ what is gathered here is the parked and dormant slices of the same surface.
   them and 22 in front of their foot. Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its
   cheeks on x -5..-3 and 3..5, highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes
   them. `docs/tools/sketch.md`.
+
+- [ ] **TS251 — An entry's place and cheeks are held to the ground beside them.** `SketchRasterizer.PlacesCuttingShapes`
+  (`SK33`) names a drawn shape the flat place cuts and never the mesh, so a place levelled 9 blocks into a mesh
+  raises nothing. Raise a complaint, under an `SK` rule of its own, wherever an entry's flat place, a tread past the
+  surround or a cheek ends against ground of another stage 3 or more blocks above or below it: the entry's shape
+  and edge, the part, the other stage, the run's cells, both heights and the step, read off the same border as
+  `WE235`'s drop list. `SK33` keeps naming the shape a place cuts. Evidence: on `map-bowl-ctw`
+  (`pgm-studio-mapgen`) the place stands at 13 on x -3..8, z 100..110 against the land mesh at 18 across z 99|100
+  and 18 to 22 along x -4|-3 and 8|9, the cheeks' foot at 13 on z 110 against 22 across z 109|110, and the
+  cheeks at 16 and 18 against 22 and 23 across x -7|-6 and 11|12; `GET …/findings` names none of it.
+  `docs/tools/sketch.md`.
 
 - [ ] **TS156 — An outline can be bent into a coast from the canvas.** `POST /map/{slug}/sketch/shapes/{id}/bend`
   resamples long edges, wanders the cut points and fits Béziers, optionally only on named shore edges; the canvas has
