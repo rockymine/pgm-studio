@@ -298,6 +298,15 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Shapes
 
+- [ ] **TS250 — An entry states its cheek walls.** `Enclosure.Of` lays a cheek wall either side of every flight
+  that climbs more than one block, 3 wide, its top falling in a straight line from one over the roof's cover at the
+  surround's outer row to the last tread, and no entry can say otherwise. Give `SketchEntry` a `cheeks` word:
+  `slope` is that wall and the default, `level` keeps it at one over the cover for the flight's whole length and
+  ends it flush at the outer end, and `none` lays no wall, so the ground the flight is cut into is its side
+  (author). Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its cheeks on x -5..-3 and
+  3..5, highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes them.
+  `docs/tools/sketch.md`.
+
 - [ ] **TS156 — An outline can be bent into a coast from the canvas.** `POST /map/{slug}/sketch/shapes/{id}/bend`
   resamples long edges, wanders the cut points and fits Béziers, optionally only on named shore edges; the canvas has
   no control for it, so any polygon — a hand-drawn one or a plan import's rectangle — is roughened point by point.
