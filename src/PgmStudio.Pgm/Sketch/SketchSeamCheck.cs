@@ -56,8 +56,18 @@ public static class SketchSeamCheck
         findings.AddRange(Stitched(areas));
 
         var tops = new Dictionary<(int X, int Z), int>();
+        var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
         foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
+        {
             if (!tops.TryGetValue((column.X, column.Z), out var top) || column.YTop > top) tops[(column.X, column.Z)] = column.YTop;
+            if (!byLayer.TryGetValue(column.Layer, out var own)) byLayer[column.Layer] = own = [];
+            if (!own.TryGetValue((column.X, column.Z), out var ownTop) || column.YTop > ownTop) own[(column.X, column.Z)] = column.YTop;
+        }
+        var halls = HallFloors(layoutJson);
+        IReadOnlyDictionary<(int X, int Z), int> TopsOf(string? layer) =>
+            layer is not { Length: > 0 } named ? tops
+            : halls.TryGetValue(named, out var hall) ? hall
+            : byLayer.TryGetValue(named, out var own) ? own : tops;
         var entries = (intent.Wools ?? []).SelectMany(wool => Entries(wool).Select(side => (Wool: wool.Id, Side: side)))
             .ToList();
 
@@ -112,7 +122,7 @@ public static class SketchSeamCheck
         foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp)))
         {
             foreach (var side in Entries(wool))
-                foreach (var (owner, step) in Steps(side, wool.Protection, ground, tops))
+                foreach (var (owner, step) in Steps(side, wool.Protection, ground, TopsOf(wool.Layer)))
                     findings.Add(Complaint(LayoutRules.WoolEntryStep,
                         $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {side.Edge.Word()} "
                         + "entry, more than 1 block", new Measurement(step, High: 1), Subjects(wool.Id, owner)));
@@ -228,6 +238,22 @@ public static class SketchSeamCheck
 
     // Each owner of the ground outside a side whose easiest crossing steps two blocks or more, with that step: a
     // block along the side a player crosses at one block or less is the way in, however steep the rest is.
+    // The floor a hall's layer is walked on, every image's, by the layer the hall's floor is: its floor and the
+    // passages of its entries. The surround standing beside them is no ground to step onto.
+    private static Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> HallFloors(string layoutJson)
+    {
+        var halls = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>();
+        foreach (var hall in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.MadeLayer))
+        {
+            var floor = new Dictionary<(int X, int Z), int>();
+            foreach (var enclosure in hall)
+                foreach (var (cell, top) in enclosure.Floor.Concat(enclosure.Entries.SelectMany(entry => entry.Passage)))
+                    floor.TryAdd(cell, top);
+            halls[hall.Key] = floor;
+        }
+        return halls;
+    }
+
     private static IEnumerable<(string Owner, int Step)> Steps(
         Side side, IReadOnlyList<Rect> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks

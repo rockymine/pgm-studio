@@ -46,7 +46,9 @@ namespace PgmStudio.Export;
 /// <para><b>Enclosures</b> — The underground sections the ground holds, drawn ones and images alike
 /// (<see cref="BuildGround.Enclosures"/>): what a check of a section's surround, roof and void reads.</para>
 /// <para><b>WoolDoors</b> — The blocks every wool room's doorway was filled with: a pane, glass, a web or a leaf,
-/// which the room's block rule lets a player break, so a walk passes them (<see cref="BuiltWalk"/>).</para></summary>
+/// which the room's block rule lets a player break, so a walk passes them (<see cref="BuiltWalk"/>).</para>
+/// <para><b>SurfaceByLayer</b> — Each layer's own tops, cell by cell, as the terrain was laid: what
+/// <see cref="SurfaceFor"/> reads.</para></summary>
 public sealed record BuiltWorld(
     VoxelWorld World, int SpawnX, int SpawnY, int SpawnZ, MapIntent ResolvedIntent, WorldProvenance Provenance,
     RoomShells Shells,
@@ -56,8 +58,15 @@ public sealed record BuiltWorld(
     IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
     IReadOnlySet<string>? MadeLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
-    IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null)
+    IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null)
 {
+    /// <summary>The ground a thing placed on <paramref name="layer"/> stands on, as it was stamped
+    /// (<see cref="BuiltTerrain.SurfaceFor"/>): that layer's own tops, or <see cref="Surface"/> for no layer and for
+    /// one the board has no ground on.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
+        layer is { Length: > 0 } named && SurfaceByLayer?.TryGetValue(named, out var tops) == true ? tops! : Surface;
+
     /// <summary>The <b>terrain's</b> surface, cell by cell — the tops of everything on the board that is not
     /// a made thing. What a pass reading "where does the ground reach here" takes: deriving it from
     /// <see cref="Columns"/> answers with whatever flies over a cell, so a field a balloon stands off reads
@@ -233,7 +242,7 @@ public static class WorldBuilder
                 : (0, 0);
             return new BuiltWorld(world, x, Surface(x, z) + 1, z, intent, provenance, shells,
                                   built.Count > 0 ? built : null, columns, default, terrain.Ground, madeLayers,
-                                  ground.Enclosures, woolDoors);
+                                  ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
         }
 
         if (options.StopAfter == "ground") return Stopped();
@@ -673,7 +682,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, resolved, provenance, shells, complaints, columns,
-                              dressed, groundTop, madeLayers, ground.Enclosures, woolDoors);
+                              dressed, groundTop, madeLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
     }
 
 

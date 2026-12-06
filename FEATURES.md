@@ -6363,6 +6363,16 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   wide void at x -13 to -6, z 20 to 46, the two west openings at x -37 to -31, z 44 to 52 and 62 to 70, no
   void west of the landing at x -30 to -28, z 34 to 43, and none round the crossing's corners.
   `docs/tools/sketch.md`. (`WE205`)
+- **A wool's entry step is measured on the floor of its layer (`TS248`)** — `SketchSeamCheck` reads a wool naming a
+  layer on that layer's tops, and a wool on a hall's floor on the floor of the hall and its entries' passages, so a
+  room under a lower roof of its own meets the lane's floor and not the ground over the two roofs. Read on the
+  composed I approach (seed 19, players 20, rot_180) with the hall `wool-a-9` over x -48..-24, z 64..76 and the red
+  room's region x -48..-36, z 76..84 enclosed with `clearance` 8: `WL11` "steps 5 blocks to the ground of 'team'
+  at its -z entry" where both floors are at y 9, and nothing once measured on the floor. `docs/tools/sketch.md`.
+  (`TS248`)
+- **A room on a hall's floor is measured against the hall's floor (`WE229`)** — `WX11` reads a room whose wool or
+  spawn names a layer on that layer's ground (`BuiltWorld.SurfaceFor`, the tops the terrain was laid with), not on
+  the terrain's top over the roof. `docs/world-export/structures.md`. (`WE229`)
 - **A structure stands on the layer it names (`WE232`)** — an approach wall, an iron cube, a defence chest and an
   entrance redstone line each take an optional `layer` and are stamped on `BuiltTerrain.SurfaceFor` of it, as a wool
   is; the board-wide `structures.layer` is gone, carried onto every structure by `M0103`. A wall rises from the lowest

@@ -204,4 +204,46 @@ public sealed class SketchSeamCheckTests
         await Assert.That(farther.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ApproachWallStandoff)
             .Because("a wool takes a wall per approach, and one 25 blocks out guards its own");
     }
+    // A lane in a hall under the standard roof, and a room at its +z end under a roof 8 over the floor, both floored
+    // at 4 under land 2 thick, so the ground over the two roofs stands 5 apart. The room's door opens on the lane.
+    private const string HallEnd = """
+    {
+      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "layers": [{ "id": "ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "land", "type": "polygon", "operation": "add", "floor": 0, "height": 2,
+            "vertices": [[40, 40], [130, 40], [130, 130], [40, 130]] },
+          { "id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 4,
+            "vertices": [[70, 60], [80, 60], [80, 90], [70, 90]], "entries": [{ "edge": 0, "width": 5 }] },
+          { "id": "room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 4, "clearance": 8,
+            "vertices": [[66, 90], [84, 90], [84, 100], [66, 100]] }
+        ],
+        "groups": []
+      } }]
+    }
+    """;
+
+    private static MapIntent RoomAtTheHallsEnd(string? layer) => new()
+    {
+        Wools =
+        [
+            new WoolIntent
+            {
+                Id = "red", Layer = layer, Protection = [new PgmStudio.Geom.Rect(66, 90, 84, 100)],
+                Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
+            },
+        ],
+    };
+
+    [Test]
+    public async Task A_room_on_a_halls_floor_is_measured_against_the_floor_and_not_the_ground_over_the_roofs()
+    {
+        var enclosed = SketchSeamCheck.Check(HallEnd, RoomAtTheHallsEnd("enclosure lane"));
+        var unnamed = SketchSeamCheck.Check(HallEnd, RoomAtTheHallsEnd(null));
+
+        await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolEntryStep)
+            .Because("the room's floor and the lane's are both at 4");
+        await Assert.That(unnamed.Single(finding => finding.Rule == LayoutRules.WoolEntryStep).Message)
+            .Contains("steps 5 blocks").Because("a wool naming no layer is measured on the ground over the roofs");
+    }
 }

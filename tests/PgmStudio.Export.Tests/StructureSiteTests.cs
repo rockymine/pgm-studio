@@ -139,7 +139,7 @@ public sealed class StructureSiteTests
 
     /// <summary>A bedrock approach wall on the seam between two pieces at different heights.
     ///
-    /// <para>The wall lays no foundation — it is bedrock from <c>y 0</c> to its top by construction — so
+    /// <para>The wall lays no foundation — it is bedrock from the floor of its ground to its top by construction — so
     /// nothing levelled its footprint and the floor the rule would measure from belongs to one of its two
     /// rows only. Asked anyway, it answered the maximum of the footprint (the row on the higher piece)
     /// against a neighbour beside the *lower* row, which is a drop between two cells that never meet: the
@@ -214,5 +214,29 @@ public sealed class StructureSiteTests
         var provenance = new WorldProvenance();
         provenance.ClaimRect(0, 0, 5, 5, ProvenancePass.Ground);
         await Assert.That(MapExportComposer.CheckStructureSites(surface, provenance)).IsEmpty();
+    }
+    /// <summary>A wool room standing on a hall's floor at 10, the hall's floor beside it at 10, and the ground over
+    /// the room's own lower roof at 17 against the hall's floor beside it.</summary>
+    private static BuiltWorld InAHall(string? layer)
+    {
+        var hall = Plateau(-3, -3, 8, 8, top: 10);
+        var over = Plateau(0, 0, 5, 5, top: 17);
+        for (var x = -3; x <= 8; x++)
+        for (var z = -3; z <= 8; z++)
+            over.TryAdd((x, z), 10);
+        var intent = new PgmStudio.Pgm.Authoring.MapIntent
+        {
+            Wools = [new PgmStudio.Pgm.Authoring.WoolIntent { Id = "wool-1", Layer = layer, Stamp = new StampId("wool", "wool-1", 0) }],
+        };
+        return new BuiltWorld(new VoxelWorld(), 0, 11, 0, intent, Stamped(0, 0, 5, 5), RoomShells.BuiltIn,
+            Ground: over, SurfaceByLayer: new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["enclosure lane"] = hall });
+    }
+
+    [Test]
+    public async Task A_room_on_a_halls_floor_is_measured_on_the_floor_and_not_on_the_ground_over_its_roof()
+    {
+        await Assert.That(MapExportComposer.CheckStructureSites(InAHall("enclosure lane"))).IsEmpty();
+        await Assert.That(MapExportComposer.CheckStructureSites(InAHall(null)).Single().Message)
+            .Contains("stands 7 blocks above the ground beside it");
     }
 }

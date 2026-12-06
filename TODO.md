@@ -92,21 +92,6 @@ floor, or leaves an author to state by hand what a room at a hall's end always w
   (a room polygon with `clearance` 8, `no_void` over x -20..23, z 112..131), builds flush, with no `ST14`; left
   unstated, 3 void columns stand behind the room at z 120..122. `docs/tools/sketch.md`.
 
-- [ ] **TS248 — `WL11` measures a room under a lower roof against the ground over the hall.**
-  `SketchSeamCheck` reads the top course of every column, so a wool room on an enclosure's floor under a roof of
-  its own is measured from the roof over it to the roof over the lane. Measure the seam at the floor of the
-  layer the wool names. Evidence: the board above with the room's `clearance` 8 raises "the room of wool
-  'wool-red-red' steps 7 blocks to the ground of 'team' at its -z entry", where the room's floor and the lane's
-  are both at y 2 and the walk reaches the room with no step. `docs/tools/sketch.md`.
-
-- [ ] **WE229 — `WX11` measures a room under a roof against the ground over the roof.**
-  `MapExportComposer.CheckStructureSites` reads `BuiltWorld.Surface`, the terrain's top, so a wool room standing on
-  an enclosure's floor is measured against the hill over the roof and raised as on a plinth. Measure a room
-  against the surface of the layer its stamp names (`enclosure <id>` for a room in a hall) and leave a column the
-  enclosure roofs out of the drawn layer's surface for it. Evidence, on `map-hybrid-r5` as stored: the room's floor
-  at y 10 under the lower roof at y 17, `WX11` "stands 7 blocks above the ground beside it at (-18, 81)" where the
-  hill over the roof tops out at y 35 to 41. `docs/world-export/structures.md`.
-
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
   carves. What a carve cannot state is added to `CarveSpec`: floor waves of 13, 21 and 34 blocks at amplitude

@@ -36,5 +36,5 @@ internal static class SketchPreviews
             SketchLayoutCheck.Check(layout),
             WorldColumnPayload.Of(world.World, world.Columns),
             MapExportComposer.CheckGoalPlacement(world.Columns!, world.ResolvedIntent, world.Shells),
-            MapExportComposer.CheckStructureSites(world.Surface, world.Provenance)));
+            MapExportComposer.CheckStructureSites(world)));
 }

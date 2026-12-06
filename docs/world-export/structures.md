@@ -1059,7 +1059,9 @@ tier, since a room on a ledge is a real thing to draw and the world builds eithe
 its fill at the footprint's own highest column (`StructureStamper.FoundationLevel`, the one reading the stamp
 and the check both take), so a neighbour more than a step below the floor is met by a sheer face of that
 fill: a wall a player cannot climb, at a height nobody chose. A void neighbour is the board's edge and is
-not measured. It is read off the **provenance** rather than off the intent, by the identity each stamp
+not measured. A room whose wool or spawn names a layer is measured on that layer's ground
+(`BuiltWorld.SurfaceFor`), so a room on a hall's floor meets the hall's floor beside it rather than the ground
+over its roof. It is read off the **provenance** rather than off the intent, by the identity each stamp
 already recorded, and it asks only what lays a foundation — a wool room and a spawn room
 (`StructureStamper.FoundationKinds`). A placed building lays none: it seats on its lowest column and digs
 the rest out (`docs/world-export/decoration.md` § the seating rule), so the highest ground its footprint

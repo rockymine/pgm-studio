@@ -3257,6 +3257,9 @@ doorstep — a block either side of its centre, just outside the region — is n
 `WL21`. Where the easiest crossing
 from a region to one owner's ground steps two blocks or more, the step is `SP8` ahead of a spawn's first door —
 its own side, and the half of each flank side toward it — and `WL11` at a wool's entry, each with its number.
+A wool naming a layer is measured on that layer's tops, and a wool on a hall's floor (`enclosure <id>`) on the
+floor of the hall and its entries' passages: a room under a roof lower than the lane's meets the lane's floor,
+not the ground over the two roofs, and the surround beside it is no ground to step onto.
 A step anywhere else is a cliff the author drew, so `EL1` is not asked of a sketch. An approach wall under 10 blocks from the entrance it stands before — the nearest entry parallel to
 it that it overlaps along its line, joined to it by unbroken ground — is `ST11`. A wall farther out is not
 asked: a wool takes a wall per approach, and one standing out on an approach around a hole guards its own,

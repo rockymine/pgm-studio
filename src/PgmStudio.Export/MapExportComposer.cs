@@ -214,13 +214,27 @@ public static class MapExportComposer
     /// <para>Read off the provenance rather than the intent, so it covers every stamping of such a thing by
     /// the identity each already recorded. A complaint: a building on a ledge is a real thing to draw, and
     /// the world builds either way.</para>
-    /// <para><b>surface</b> — The <b>terrain's</b> tops, cell by cell — <see cref="BuiltWorld.Surface"/>. Not the
-    /// board's highest: what stands over a cell is not what a building beside it steps down to, and a balloon
-    /// flying over a field would read as a fifty-block plinth under the room beside it.</para></summary>
+    /// <para>A room is measured on the ground it stands on: the layer its wool or spawn names
+    /// (<see cref="BuiltWorld.SurfaceFor"/>), so a room on a hall's floor meets the hall's floor and not the ground
+    /// over the roof, and otherwise the <b>terrain's</b> tops — <see cref="BuiltWorld.Surface"/>. Not the board's
+    /// highest: what stands over a cell is not what a building beside it steps down to, and a balloon flying over a
+    /// field would read as a fifty-block plinth under the room beside it.</para>
     /// <para>Each finding states the edit that settles it: a Level modifier at the structure's own floor over
-    /// a ring two cells past its footprint on every side.</para>
+    /// a ring two cells past its footprint on every side.</para></summary>
+    public static Findings CheckStructureSites(BuiltWorld world)
+    {
+        var layers = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>(StringComparer.Ordinal);
+        foreach (var (stamp, layer) in (world.ResolvedIntent.Wools ?? []).Select(wool => (wool.Stamp, wool.Layer))
+                     .Concat(world.ResolvedIntent.Spawns.Select(spawn => (spawn.Stamp, spawn.Layer))))
+            if (layer is { Length: > 0 }) layers[$"{stamp.Kind}:{stamp.Unit}:{stamp.Image}"] = world.SurfaceFor(layer);
+        return CheckStructureSites(world.Surface, world.Provenance, layers);
+    }
+
+    /// <summary>The same, measuring each structure on <paramref name="surface"/> or, where
+    /// <paramref name="layers"/> names its stamp, on the ground of the layer it stands on.</summary>
     public static Findings CheckStructureSites(
-        IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
+        IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? layers = null)
     {
         var byOwner = new Dictionary<string, List<(int X, int Z)>>();
         foreach (var (cell, pass, owner) in provenance.Claims)
@@ -238,7 +252,8 @@ public static class MapExportComposer
         foreach (var (identity, cells) in byOwner.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
             var footprint = cells.ToHashSet();
-            var floor = StructureStamper.FoundationLevel(surface, cells);
+            var ground = layers?.GetValueOrDefault(identity) ?? surface;
+            var floor = StructureStamper.FoundationLevel(ground, cells);
             int worst = 0, atX = 0, atZ = 0;
             foreach (var (x, z) in cells)
                 foreach (var (nx, nz) in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
@@ -249,7 +264,7 @@ public static class MapExportComposer
                     // the building and nothing for a player to fail to climb. Comparing against it also has
                     // no drop to state — the fall would be the floor's own height above y=0, which is the
                     // structure's altitude wearing the name of a step.
-                    if (!surface.TryGetValue((nx, nz), out var beside)) continue;
+                    if (!ground.TryGetValue((nx, nz), out var beside)) continue;
                     var drop = floor - beside;
                     if (drop > worst) (worst, atX, atZ) = (drop, nx, nz);
                 }
