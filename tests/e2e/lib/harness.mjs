@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
  *
  * Through `fileURLToPath` rather than a URL's `pathname`, which is not a filesystem path: on Windows it
  * keeps the leading slash of `/C:/...` and leaves spaces percent-encoded, so the seed step built
- * `C:\C:\Users\Michael%20Ganske\...` and died on the mkdir. One constant rather than the same
+ * `C:\C:\Users\Jane%20Doe\...` and died on the mkdir. One constant rather than the same
  * expression in six specs, because six copies is how five of them stay wrong after one is fixed.
  */
 export const TMP_DIR = fileURLToPath(new URL("../../../.tmp/", import.meta.url));
