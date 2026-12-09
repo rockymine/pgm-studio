@@ -1329,9 +1329,10 @@ posted ground read is the same cut counted in modifiers.
 **The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves only ground nobody
 holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
 own columns no later stage moved. A held shape (a level place, a crest, a road's band), a rider, a play room, a
-drawn slab, the column a mesh states a point at and water are never moved, though each still counts as a
-neighbour. Each fix is a stage, so `record`,
-the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). There is one fix:
+drawn slab, the column a mesh states a point at, and water and the columns beside it are never moved, though each
+still counts as a neighbour: a bank lowered under its water would leave water standing over dry ground. Each fix is a stage, so `record`,
+the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). There are two, in
+this order:
 
 - **`fix single blocks`.** A column standing a block or more above three of its four neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
@@ -1339,6 +1340,15 @@ the stage views and the artefacts read's *laid by* name the columns it moved (`G
   (`Geom.Algorithms.SingleBlocks`). It takes the holes, lone blocks, spur tips and indents and the ends of a ridge
   or trench one block wide, and leaves every shape two blocks wide or wider. It leaves terrace edges a little
   straighter, since a spur cut off an edge leaves the edge one line.
+- **`fix contours`.** Every height line is cleared of the arms too narrow to stand on, all heights at once. Read
+  as a stack of slices, the ground at or above each height is shrunk by a block every way and grown back, which
+  takes any raised arm under 3 blocks wide off its slice; the ground at or below each height is then grown and
+  shrunk back, which fills any sunk arm as narrow. Every slice is smoothed by the same 3×3 square, so each still
+  sits inside the one under it and the result is a ground again: grayscale opening, then closing
+  (`Geom.Algorithms.ContourSmoothing`). The slices are smoothed whole, held ground among them, and only a column
+  the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
+  along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
+  gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 

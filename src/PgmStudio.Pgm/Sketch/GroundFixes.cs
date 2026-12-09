@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Sketch;
 /// The fixes run over a sketch ground once its stages have laid it, in order, each taking one family of artefact
 /// (<c>docs/tools/sketch.md</c>, <i>The ground's fixes</i>). A fix moves only ground nobody holds: the mesh, ground
 /// a modifier moved, a lofted side and a standing shape that does not hold; never a held shape, a rider, a play
-/// room, water or a drawn slab. Each is a stage of the ground's history named <c>fix &lt;name&gt;</c>, after the
+/// room, water or its bank, or a drawn slab. Each is a stage of the ground's history named <c>fix &lt;name&gt;</c>, after the
 /// rooms and before the enclosures.
 /// </summary>
 public static class GroundFixes
@@ -20,6 +20,7 @@ public static class GroundFixes
     private static readonly (string Name, Func<IReadOnlyDictionary<(int X, int Z), int>, Func<(int X, int Z), bool>, Dictionary<(int X, int Z), int>> Change)[] Chain =
     [
         ("single blocks", SingleBlocks.Even),
+        ("contours", ContourSmoothing.Smooth),
     ];
 
     /// <summary>How many fixes there are.</summary>
@@ -60,7 +61,7 @@ public static class GroundFixes
     /// <summary>The columns a fix may move: those the last stage to move them was a mesh, a modifier, a lofted side
     /// or a standing shape that does not hold, and a mesh's own columns no later stage moved; less every column a
     /// held shape, a rider or a play room claims, every column a mesh states a point at, and every column under
-    /// water.</summary>
+    /// water or beside it, so a bank is never lowered under the water it holds.</summary>
     private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundStage> history, IReadOnlySet<(int X, int Z)> wet)
     {
         var last = new Dictionary<(int X, int Z), GroundStage>();
@@ -69,7 +70,10 @@ public static class GroundFixes
                 last[cell] = stage;
         var (held, riders) = SketchRasterizer.StackRelations(state);
         held.UnionWith(riders.SelectMany(rider => rider.Cells));
-        held.UnionWith(wet);
+        foreach (var (x, z) in wet)
+            for (var dx = -1; dx <= 1; dx++)
+                for (var dz = -1; dz <= 1; dz++)
+                    held.Add((x + dx, z + dz));
         held.UnionWith(SketchRasterizer.MeshPointCells(state));
         var movable = new HashSet<(int X, int Z)>();
         foreach (var (cell, stage) in last)

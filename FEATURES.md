@@ -6474,6 +6474,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   the three lower ones and fills one below three of them to the lowest of the three higher, twice over: on the
   four walked boards spur tips fell from 70, 16, 62 and 214 to 12, 2, 26 and 14 and snow's 22 holes to none.
   A stage cut before a fix writes the layout's `fixes`. `docs/tools/sketch.md`.
+- **The ground's second fix smooths every height line (`TS253`)** — `fix contours`
+  (`Geom.Algorithms.ContourSmoothing`) runs after `fix single blocks`: each slice of the ground is shrunk by a
+  block and grown back, then the low side the same, so no raised or sunk arm under 3 blocks wide stays, and each
+  slice still sits inside the one under it (grayscale opening, then closing, over 3×3). The slices are smoothed
+  whole and only the columns the fixes may move take the result; water and its banks, and a mesh's stated
+  points, never move. On the walked boards fingers and gullies fell from 218, 72, 211 and 395 to 124, 54, 146 and
+  137. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

@@ -281,7 +281,7 @@ public sealed class SketchTerraformTests
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14,
               "height": 8, "relief_scope": "hold" }
             """;
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held));
+        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held, fixes: false));
         var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
@@ -446,7 +446,7 @@ public sealed class SketchTerraformTests
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14, "height": 8 }
             """;
         var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, leaves: ", \"leaves\": [\"pad\"]"),
-                               mode: "rot_180", roomShapes: pad));
+                               mode: "rot_180", roomShapes: pad, fixes: false));
         var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
@@ -585,7 +585,7 @@ public sealed class SketchTerraformTests
     {
         const string ridge = """{ "id": "r", "op": "ridge", "rise": 5, "wander": 0, "mask": { "areas": [ { "kind": "line", "points": [[0.5, 10.5], [39.5, 10.5]], "width": 6 } ], "mirror": false } }""";
         const string canyon = """{ "id": "c", "op": "canyon", "depth": 5, "mask": { "areas": [ { "kind": "line", "points": [[0.5, 30.5], [39.5, 30.5]], "width": 8 } ], "mirror": false } }""";
-        var layout = Layout(ridge + "," + canyon);
+        var layout = Layout(ridge + "," + canyon, fixes: false);
 
         await Assert.That(Top(layout, 20, 10)).IsEqualTo(13);
         await Assert.That(Top(layout, 20, 30)).IsEqualTo(3);
