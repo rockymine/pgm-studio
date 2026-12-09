@@ -1394,6 +1394,13 @@ edit does. They run in this order:
   face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
   are staggered (`Geom.Algorithms.StepEdges`).
 - **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
+- **`fix edge strips`.** Where the board's outermost column and the one inside it stand level and climb along the
+  edge together, each riser runs straight across both: a face two blocks wide, the edge's version of the even stairs.
+  At each the upper step gives way: on a step of 4 rows or more both columns drop a block over half of it, at most 5,
+  and the inner column of the row after, which moves the riser along the edge; on a shorter step the inner column of
+  its first row drops, which sets the riser back behind the outline. A riser of one block before a step of one row is
+  a slope and stays, and nothing is raised (`Geom.Algorithms.EdgeStrips`). The edge is a column beside one off the
+  surface.
 - **`fix single blocks on lines`.** The first fix's evening once more, reaching held lines as well: it takes the
   single blocks the passes before it left and those a crest's end, a road's band or a cliff's foot leaves, which an
   author would break by hand.

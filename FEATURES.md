@@ -6518,6 +6518,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   and a step of 4 or more cut, as the author smeared the pit's wall and the west flank's on snow. On snow it moves the
   two walls alone (148 columns over both halves), leaving no step over 3 on the west flank, where 12 stood at 4 or
   more; on r5 one face of 8 at x 10..12, z 71..80; on bowl and moor nothing. `docs/tools/sketch.md`.
+- **The ground's fixes break up the staircase along the board's edge (`TS261`)** — `fix edge strips`
+  (`Geom.Algorithms.EdgeStrips`), before the last single-block evening, finds every riser where the outline and its
+  inner column climb along the edge together and lets the upper step give way: both columns over half a step of 4 rows
+  or more, else the inner column of its first row, as the author broke the edge's two-wide steps on snow. On snow it
+  lowers 199 columns of the drawn half, 44 of the 60 the author cut where they worked. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.
