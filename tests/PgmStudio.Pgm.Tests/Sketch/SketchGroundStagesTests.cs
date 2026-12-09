@@ -87,7 +87,8 @@ public sealed class SketchGroundStagesTests
             await Assert.That(moved.Count).IsEqualTo(courses.Count).Because(stage);
             await Assert.That(moved.All(column => courses.TryGetValue(column.Key, out var span) && span == column.Value))
                 .IsTrue().Because(stage);
-            await Assert.That(moved.Count > 0).IsTrue().Because(stage);
+            // A fix finds nothing on a board without its artefact; every other stage moves ground.
+            if (!stage.StartsWith(GroundFixes.Prefix, StringComparison.Ordinal)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);
             stood = after;
         }
 

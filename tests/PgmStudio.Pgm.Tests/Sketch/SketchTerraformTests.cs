@@ -691,9 +691,10 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_river_along_a_slope_eases_its_banks_into_it()
     {
+        // The river's banks against the hill as the modifiers leave them; the fixes after are their own stages.
         var hill = Hill(x: 20.5, z: 2.5, radius: 22, rise: 12);
-        var alone = Tops(Layout(hill));
-        var layout = Layout(hill + "," + River());
+        var alone = Tops(Layout(hill, fixes: false));
+        var layout = Layout(hill + "," + River(), fixes: false);
         var tops = Tops(layout);
         var water = SketchRasterizer.WaterOf(layout);
 
@@ -713,9 +714,10 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_lake_on_a_slope_eases_its_shore_into_it()
     {
+        // The lake's shore against the hill as the modifiers leave it; the fixes after are their own stages.
         var hill = Hill(x: 20.5, z: 2.5, radius: 24, rise: 12);
-        var alone = Tops(Layout(hill));
-        var layout = Layout(hill + "," + Lake());
+        var alone = Tops(Layout(hill, fixes: false));
+        var layout = Layout(hill + "," + Lake(), fixes: false);
         var tops = Tops(layout);
         var water = SketchRasterizer.WaterOf(layout);
 

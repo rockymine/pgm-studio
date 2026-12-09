@@ -14,7 +14,7 @@ public sealed class SketchSidesTests
 
     // The drawn half of a half-turn board: a plate, a low pad standing level beside where the road runs, and a road
     // climbing from course 8 to course 11 that states both its sides.
-    private static string Board(bool grouped, bool sides = true) => $$"""
+    private static string Board(bool grouped, bool sides = true, bool fixes = true) => $$"""
     {
       "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
@@ -29,7 +29,7 @@ public sealed class SketchSidesTests
             {{(sides ? """, "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } }""" : "")}} }
         ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["plate", "pad", "road"] }""" : "")}} ]
-      } }]
+      } }]{{(fixes ? "" : """, "fixes": 0""")}}
     }
     """;
 
@@ -48,7 +48,8 @@ public sealed class SketchSidesTests
     [Arguments(false)]
     public async Task The_sides_raise_ground_beside_the_road_and_leave_the_road_and_laid_ground_alone(bool grouped)
     {
-        var (with, without) = (Tops(Board(grouped)), Tops(Board(grouped, sides: false)));
+        // What the sides raise, before the fixes, whose last evens a road's band.
+        var (with, without) = (Tops(Board(grouped, fixes: false)), Tops(Board(grouped, sides: false, fixes: false)));
 
         await Assert.That(with.Keys.ToHashSet().SetEquals(without.Keys)).IsTrue();
         var raised = with.Where(column => column.Value != without[column.Key]).ToList();
@@ -240,10 +241,12 @@ public sealed class SketchSidesTests
                 "sides": { "left": { "setback": [4, 6], "rise": [-3, 4] }, "right": { "setback": [4, 6], "rise": [-3, 4] } } }
             ],
             "groups": []
-          } }]
+          } }],
+          "fixes": 0
         }
         """;
 
+        // The side's own rise, before the fixes round its corners a block further.
         var moved = Tops(board).Where(column => column.Value != thick).ToList();
 
         await Assert.That(moved.Count(column => column.Value < thick)).IsGreaterThan(60);

@@ -67,13 +67,13 @@ public static class GroundFixes
             var fix = Chain[at];
             var pass = passes[fix] = passes.GetValueOrDefault(fix, -1) + 1;
             if (!movableBy.TryGetValue(fix.Reach, out var movable))
-                movableBy[fix.Reach] = movable = Movable(state, history, wet, fix.Reach);
+                movableBy[fix.Reach] = movable = Movable(state, history, wet, fix.Reach, Images);
             var topOf = SketchTerraform.TopsOf(state, segments);
             var tops = topOf.ToDictionary(entry => entry.Key, entry => segments[entry.Value].YTop);
             var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var (drawn, top) in fix.Change(tops, movable.Contains, pass))
             {
-                if (!StandsFor(drawn)) continue;
+                if (!StandsFor(drawn) || Steepens(tops, movable, drawn, top)) continue;
                 foreach (var cell in Images(drawn))
                 {
                     if (!topOf.TryGetValue(cell, out var index) || !movable.Contains(cell)) continue;
@@ -88,13 +88,32 @@ public static class GroundFixes
         return ran;
     }
 
+    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+    /// <summary>Whether giving <paramref name="cell"/> the top <paramref name="top"/> makes its step to a neighbour
+    /// the fix may not move taller than a block and taller than it was: a fix never steepens ground against what it
+    /// must leave, such as a bank, a held place or a room.</summary>
+    private static bool Steepens(IReadOnlyDictionary<(int X, int Z), int> tops, HashSet<(int X, int Z)> movable,
+                                 (int X, int Z) cell, int top)
+    {
+        foreach (var (dx, dz) in Around)
+        {
+            var next = (cell.X + dx, cell.Z + dz);
+            if (movable.Contains(next) || !tops.TryGetValue(next, out var fixedTop)) continue;
+            if (Math.Abs(top - fixedTop) > Math.Max(1, Math.Abs(tops[cell] - fixedTop))) return true;
+        }
+        return false;
+    }
+
     /// <summary>The columns a fix reaching <paramref name="reach"/> may move: those the last stage to move them was a
     /// mesh, a modifier, a lofted side or a standing shape whose hold the reach moves (<see cref="GroundStage.Moves"/>),
     /// and a mesh's own columns no later stage moved; less every column a held shape the reach does not move, a rider
     /// or a play room claims, every column a held place laid even where a line crosses it, and every column under
-    /// water or beside it, so a bank is never lowered under the water it holds.</summary>
+    /// water or beside it, so a bank is never lowered under the water it holds; each of these is kept on every image
+    /// of a mirrored board (<paramref name="images"/>).</summary>
     private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundStage> history,
-                                                   IReadOnlySet<(int X, int Z)> wet, GroundHold reach)
+                                                   IReadOnlySet<(int X, int Z)> wet, GroundHold reach,
+                                                   Func<(int X, int Z), IEnumerable<(int X, int Z)>> images)
     {
         var last = new Dictionary<(int X, int Z), GroundStage>();
         foreach (var stage in history)
@@ -119,7 +138,7 @@ public static class GroundFixes
         foreach (var cell in SketchRasterizer.MeshCells(state))
             if (!last.TryGetValue(cell, out var stage) || stage.Kind is GroundStageKind.Drawn or GroundStageKind.Mesh)
                 movable.Add(cell);
-        movable.ExceptWith(kept);
+        movable.ExceptWith(kept.SelectMany(images));
         return movable;
     }
 }

@@ -6485,7 +6485,8 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   as records, so a fix listed twice runs again as the same fix and its stage is counted, `fix single blocks #2`, by
   `StageNames`, the one rule the standing shapes' stage names and the ground check's subjects read. On a mirrored
   board a fix keeps the moves it makes on the member of each orbit standing for all of it and gives the other images
-  the same top. `docs/tools/sketch.md`.
+  the same top; what a fix may not move is kept on every image, and no fix steepens the step to a column it may not
+  move past a block. `docs/tools/sketch.md`.
 - **The ground's fixes round square corners (`TS255`)** — `fix corners` (`Geom.Algorithms.RightAngles`) cuts an
   outward corner of a height line a block and fills an inward one, at the corner and along the start of each edge,
   where its edges run straight for 3 and 4 blocks; `fix single blocks #2` follows it. Over both halves, square corners
