@@ -1,0 +1,83 @@
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Render;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Minecraft.Tests.Render;
+
+/// <summary>A built ground's artefacts, each named by the build step that last laid the ground under it.</summary>
+public sealed class GroundArtefactReadTests
+{
+    private static Dictionary<(int X, int Z), int> Level(int size, int top)
+    {
+        var surface = new Dictionary<(int X, int Z), int>();
+        for (var x = 0; x < size; x++) for (var z = 0; z < size; z++) surface[(x, z)] = top;
+        return surface;
+    }
+
+    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(IEnumerable<(int X, int Z)> cells)
+        => cells.ToDictionary(cell => cell, _ => (0, 10));
+
+    [Test]
+    public async Task An_artefact_is_laid_by_the_last_ground_step_that_wrote_its_cell()
+    {
+        var surface = Level(9, 11);
+        surface[(4, 4)] = 9;
+        var provenance = new WorldProvenance();
+        provenance.AddStep("shapes", Spans(surface.Keys));
+        provenance.AddStep("shape land", Spans(surface.Keys));
+        provenance.AddStep("shape main-road", Spans([(4, 4), (4, 5)]));
+        provenance.AddStep("ground", Spans(surface.Keys));
+        provenance.AddStep("paint", Spans(surface.Keys));
+
+        var read = GroundArtefactRead.Of(surface, provenance);
+
+        var hole = read.Found.Single();
+        await Assert.That(hole.Kind).IsEqualTo(ArtefactKinds.Hole);
+        await Assert.That(hole.LaidBy).IsEqualTo("shape main-road");
+        await Assert.That(hole.Y).IsEqualTo(8);
+    }
+
+    [Test]
+    public async Task A_column_a_structure_claims_is_not_ground_to_the_read()
+    {
+        var surface = Level(9, 11);
+        surface[(4, 4)] = 14;
+        var provenance = new WorldProvenance();
+        provenance.Claim(4, 4, ProvenancePass.Structure);
+
+        await Assert.That(GroundArtefactRead.Of(surface, provenance).Found).IsEmpty();
+
+        var bare = new WorldProvenance();
+        await Assert.That(GroundArtefactRead.Of(surface, bare).Found.Select(laid => laid.Kind))
+            .IsEquivalentTo([ArtefactKinds.LoneBlock]);
+    }
+
+    [Test]
+    public async Task Narrowing_keeps_the_kinds_asked_for_whose_middle_cell_lies_in_the_box()
+    {
+        var surface = Level(20, 11);
+        surface[(3, 3)] = 9;
+        surface[(15, 15)] = 9;
+        surface[(10, 10)] = 13;
+        var read = GroundArtefactRead.Of(surface, new WorldProvenance());
+
+        var holes = read.Where(null, new HashSet<string> { ArtefactKinds.Hole });
+        await Assert.That(holes.Found.Count).IsEqualTo(2);
+
+        var boxed = read.Where((0, 0, 5, 5), null);
+        await Assert.That(boxed.Found.Single().Artefact.At).IsEqualTo((3, 3));
+        await Assert.That(boxed.Columns).IsEqualTo(read.Columns);
+    }
+
+    [Test]
+    public async Task The_text_counts_every_kind_and_lists_no_more_than_it_is_asked_to()
+    {
+        var surface = Level(20, 11);
+        surface[(3, 3)] = 9;
+        surface[(15, 15)] = 9;
+        var text = GroundArtefactRead.Of(surface, new WorldProvenance()).Text("board", limit: 1);
+
+        foreach (var kind in ArtefactKinds.All) await Assert.That(text).Contains($"     {kind} ");
+        await Assert.That(text).Contains("=== artefacts: 1 of 2 ===");
+    }
+}

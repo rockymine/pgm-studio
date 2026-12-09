@@ -1,0 +1,134 @@
+using PgmStudio.Geom.Algorithms;
+
+namespace PgmStudio.Geom.Tests.Algorithms;
+
+/// <summary>The small-scale artefacts of a ground surface, read by local predicates over its columns' tops.</summary>
+public sealed class GroundArtefactsTests
+{
+    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    {
+        var surface = new Dictionary<(int X, int Z), int>();
+        for (var x = 0; x < width; x++)
+            for (var z = 0; z < depth; z++)
+                surface[(x, z)] = top(x, z);
+        return surface;
+    }
+
+    private static List<GroundArtefact> Of(List<GroundArtefact> found, GroundArtefactKind kind)
+        => [.. found.Where(artefact => artefact.Kind == kind)];
+
+    [Test]
+    public async Task Level_ground_has_no_artefact()
+    {
+        await Assert.That(GroundArtefacts.Find(Ground(20, 20, (_, _) => 10))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_column_under_all_four_neighbours_is_a_hole_as_deep_as_the_lowest_of_them()
+    {
+        var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
+        surface[(5, 4)] = 9;
+        var found = GroundArtefacts.Find(surface);
+        var hole = Of(found, GroundArtefactKind.Hole).Single();
+        await Assert.That(hole.At).IsEqualTo((4, 4));
+        await Assert.That(hole.Measure).IsEqualTo(2);
+        await Assert.That(hole.Top).IsEqualTo(7);
+    }
+
+    [Test]
+    public async Task A_column_over_all_eight_neighbours_is_a_lone_block_and_nothing_else()
+    {
+        var found = GroundArtefacts.Find(Ground(9, 9, (x, z) => x == 4 && z == 4 ? 12 : 10));
+        await Assert.That(found.Select(artefact => artefact.Kind)).IsEquivalentTo([GroundArtefactKind.LoneBlock]);
+        await Assert.That(found[0].Measure).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task A_raised_line_one_block_wide_is_a_ridge_ending_in_spur_tips()
+    {
+        var found = GroundArtefacts.Find(Ground(12, 9, (x, z) => z == 4 && x is >= 3 and <= 8 ? 11 : 10));
+        await Assert.That(Of(found, GroundArtefactKind.Ridge).Sum(artefact => artefact.Cells.Count)).IsEqualTo(4);
+        await Assert.That(Of(found, GroundArtefactKind.SpurTip).SelectMany(artefact => artefact.Cells))
+            .IsEquivalentTo([(3, 4), (8, 4)]);
+        await Assert.That(Of(found, GroundArtefactKind.LoneBlock)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_notch_cut_one_block_into_an_edge_is_an_indent()
+    {
+        var found = GroundArtefacts.Find(Ground(12, 12, (x, z) => z < 6 || x == 5 && z == 6 ? 10 : 11));
+        await Assert.That(Of(found, GroundArtefactKind.Indent).Single().At).IsEqualTo((5, 6));
+    }
+
+    [Test]
+    public async Task Nothing_is_found_on_the_outline_or_against_a_column_that_is_not_ground()
+    {
+        var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
+        surface[(0, 0)] = 3;
+        var found = GroundArtefacts.Find(surface, (x, z) => (x, z) != (5, 4));
+        await Assert.That(found).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_terrace_edge_is_straight_from_eight_blocks_along_an_axis()
+    {
+        var found = GroundArtefacts.Find(Ground(20, 10, (x, z) => z < 5 ? 10 : x is >= 2 and <= 11 ? 11 : 10));
+        var edge = Of(found, GroundArtefactKind.StraightEdge).Single();
+        await Assert.That(edge.Measure).IsEqualTo(10);
+        await Assert.That(edge.MinZ).IsEqualTo(5);
+        await Assert.That(edge.MaxZ).IsEqualTo(5);
+
+        var short7 = GroundArtefacts.Find(Ground(20, 10, (x, z) => z >= 5 && x is >= 2 and <= 8 ? 11 : 10));
+        await Assert.That(Of(short7, GroundArtefactKind.StraightEdge)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_terrace_edge_along_a_diagonal_is_straight_too()
+    {
+        var found = GroundArtefacts.Find(Ground(16, 16, (x, z) => x + z >= 15 ? 11 : 10));
+        await Assert.That(Of(found, GroundArtefactKind.StraightEdge).Max(edge => edge.Cells.Count))
+            .IsGreaterThanOrEqualTo(GroundArtefacts.DiagonalRun);
+    }
+
+    [Test]
+    public async Task Three_equal_treads_of_two_or_more_make_an_even_staircase_and_a_ramp_does_not()
+    {
+        static int Stairs(int x, int tread) => 10 + Math.Min(x, 30) / tread;
+        var even = GroundArtefacts.Find(Ground(30, 4, (x, _) => Stairs(x, 3)));
+        await Assert.That(Of(even, GroundArtefactKind.EvenStairs).Single().Measure).IsEqualTo(3);
+
+        var ramp = GroundArtefacts.Find(Ground(30, 4, (x, _) => Stairs(x, 1)));
+        await Assert.That(Of(ramp, GroundArtefactKind.EvenStairs)).IsEmpty();
+
+        int[] uneven = [2, 4, 3, 5, 2, 4, 3, 5];
+        var starts = uneven.Select((_, index) => uneven.Take(index).Sum()).ToArray();
+        var varied = GroundArtefacts.Find(Ground(28, 4, (x, _) => 10 + starts.Count(start => start <= x)));
+        await Assert.That(Of(varied, GroundArtefactKind.EvenStairs)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_level_plane_tilted_and_rounded_to_blocks_is_an_even_staircase_with_straight_edges()
+    {
+        var found = GroundArtefacts.Find(Ground(40, 30, (x, _) => 10 + (int)Math.Round(x * 0.5, MidpointRounding.AwayFromZero)));
+        await Assert.That(Of(found, GroundArtefactKind.EvenStairs)).IsNotEmpty();
+        await Assert.That(Of(found, GroundArtefactKind.StraightEdge)).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task An_arm_two_blocks_wide_is_a_finger_and_one_four_wide_is_not()
+    {
+        static Func<int, int, int> Arm(int width) => (x, z) => z < 8 || x >= 8 && x < 8 + width && z < 16 ? 11 : 10;
+        var narrow = GroundArtefacts.Find(Ground(24, 24, Arm(2)));
+        await Assert.That(Of(narrow, GroundArtefactKind.Finger).Sum(artefact => artefact.Cells.Count)).IsGreaterThan(4);
+
+        var wide = GroundArtefacts.Find(Ground(24, 24, Arm(4)));
+        await Assert.That(Of(wide, GroundArtefactKind.Finger)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Touching_cells_of_one_kind_are_one_artefact()
+    {
+        var found = GroundArtefacts.Find(Ground(12, 12, (x, z) => (x, z) is (4, 4) or (5, 5) ? 7 : 10));
+        await Assert.That(Of(found, GroundArtefactKind.Hole).Single().Cells.Count).IsEqualTo(2);
+    }
+}

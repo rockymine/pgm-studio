@@ -178,6 +178,34 @@ public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int Max
 public sealed record SlopesDto(Bounds2dDto Bounds, int Every, int Width, int Height, IReadOnlyList<string> Rows,
     int Walked, int Scrambled, int Barrier, IReadOnlyList<CellRunDto> Faces);
 
+/// <summary>GET /api/map/{slug}/artefacts — the small-scale artefacts of a built board's ground.</summary>
+/// <param name="Columns">How many ground columns were read.</param>
+/// <param name="Counts">How many artefacts of each kind were found, every kind named, in the order the read
+/// lists them.</param>
+/// <param name="Artefacts">The artefacts, kind by kind and largest first, at most <c>limit</c> of them.</param>
+public sealed record ArtefactsDto(int Columns, IReadOnlyList<ArtefactCountDto> Counts, IReadOnlyList<ArtefactDto> Artefacts);
+
+/// <summary>How many artefacts of one kind a board holds, and over how many cells.</summary>
+/// <param name="Kind">The kind.</param>
+/// <param name="Found">How many artefacts of it.</param>
+/// <param name="Cells">How many cells they cover.</param>
+public sealed record ArtefactCountDto([property: WordSet(typeof(ArtefactKinds))] string Kind, int Found, int Cells);
+
+/// <summary>One artefact of a built ground.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="X">The x of its middle cell.</param>
+/// <param name="Y">The y of the top block at its middle cell, as <c>column</c> names it.</param>
+/// <param name="Z">The z of its middle cell.</param>
+/// <param name="Cells">How many cells it covers; cells of one kind that touch, corners included, are one artefact.</param>
+/// <param name="Box">The cells' bounds.</param>
+/// <param name="Size">The one number that sizes it: a hole's depth, a lone block's height, a finger or gully's most
+/// blocks proud, a straight edge's length in cells, a staircase's tread, 1 for the rest.</param>
+/// <param name="LaidBy">The build step that last laid the ground at its middle cell, as the build record names
+/// it: <c>shape &lt;id&gt;</c>, <c>modifier &lt;id&gt;</c>, an <c>enclose</c> part, or <c>shapes</c>.</param>
+/// <param name="Covered">Every cell it covers.</param>
+public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] string Kind, int X, int Y, int Z,
+    int Cells, Bounds2dDto Box, int Size, string LaidBy, IReadOnlyList<CellDto> Covered);
+
 /// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: what they found wrong, as
 /// findings, the validate log, and the export verdict. <c>ExportReady</c> is what the export would answer: false
 /// where a gate of the Xml or Walk station refuses. Scoped to intent-authored maps (<c>IntentMap</c> false ⇒ a

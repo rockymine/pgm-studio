@@ -636,6 +636,92 @@ internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, 
     }
 }
 
+/// <summary>GET /api/map/{slug}/artefacts — the small-scale artefacts of the built ground, each with the build
+/// step that laid it. JSON by default, the same reading as a table on <c>?format=text</c>.</summary>
+[Queued]
+internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : EndpointWithoutRequest<ArtefactsDto>
+{
+    public override void Configure()
+    {
+        Get("/map/{slug}/artefacts");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("artefacts"));
+        Description(b => b.AlsoText().Refuses(400, 404, 422).Reads(
+            new QueryWord("kind", "Only these kinds, comma-separated: "
+                + string.Join(", ", PgmStudio.Vocabulary.ArtefactKinds.All) + ". Absent reads every kind."),
+            new QueryWord("box", "Only artefacts whose middle cell lies in `x0,z0,x1,z1`. Absent reads the whole board."),
+            new QueryWord("limit", "The most artefacts listed, 0 to 2000. Absent lists 200; the counts are always whole.",
+                Min: 0, Max: 2000)));
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+
+        var read = await WorldReads.LoadAsync(map, reader, artifacts, ct);
+        if (read is null)
+        {
+            await Refusals.WriteAsync(HttpContext, 404, "no world to read",
+                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                    "the map has no stored sketch layout")], ct);
+            return;
+        }
+        if (read.Built.Surface.Count == 0)
+        {
+            await Refusals.WriteAsync(HttpContext, 422, "nothing to read",
+                [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")], ct);
+            return;
+        }
+
+        HashSet<string>? kinds = null;
+        if (Query<string?>("kind", isRequired: false) is { Length: > 0 } askedKinds)
+        {
+            kinds = [.. askedKinds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+            if (kinds.FirstOrDefault(kind => !PgmStudio.Vocabulary.ArtefactKinds.All.Contains(kind)) is { } unknown)
+            {
+                await Refusals.WriteAsync(HttpContext, 400, "no such kind",
+                    [new Vocabulary.Finding(RequestRules.Unreadable,
+                        $"'{unknown}' is not a kind; the kinds are {string.Join(", ", PgmStudio.Vocabulary.ArtefactKinds.All)}",
+                        Field: "kind")], ct);
+                return;
+            }
+        }
+        (int, int, int, int)? box = null;
+        if (Query<string?>("box", isRequired: false) is { Length: > 0 } askedBox)
+        {
+            var parts = askedBox.Split(',');
+            if (parts.Length != 4 || !parts.All(part => int.TryParse(part, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out _)))
+            {
+                await Refusals.WriteAsync(HttpContext, 400, "box is not four numbers",
+                    [new Vocabulary.Finding(RequestRules.Unreadable, "`box` is `x0,z0,x1,z1`", Field: "box")], ct);
+                return;
+            }
+            var at = parts.Select(part => int.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            box = (Math.Min(at[0], at[2]), Math.Min(at[1], at[3]), Math.Max(at[0], at[2]), Math.Max(at[1], at[3]));
+        }
+        var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Clamp(asked, 0, 2000) : 200;
+
+        var whole = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance);
+        var narrowed = whole.Where(box, kinds);
+        if (TextAnswer.Wanted(HttpContext))
+        {
+            await TextAnswer.WriteAsync(HttpContext, narrowed.Text(map.Slug, limit), ct);
+            return;
+        }
+
+        await Send.OkAsync(new ArtefactsDto(narrowed.Columns,
+            [.. PgmStudio.Vocabulary.ArtefactKinds.All.Select(kind => new ArtefactCountDto(kind,
+                narrowed.Found.Count(laid => laid.Kind == kind),
+                narrowed.Found.Where(laid => laid.Kind == kind).Sum(laid => laid.Artefact.Cells.Count)))],
+            [.. narrowed.Found.Take(limit).Select(laid => new ArtefactDto(laid.Kind,
+                laid.Artefact.At.X, laid.Y, laid.Artefact.At.Z, laid.Artefact.Cells.Count,
+                new Bounds2dDto(laid.Artefact.MinX, laid.Artefact.MinZ, laid.Artefact.MaxX, laid.Artefact.MaxZ),
+                laid.Artefact.Measure, laid.LaidBy,
+                [.. laid.Artefact.Cells.Select(cell => new CellDto(cell.X, cell.Z))]))]), ct);
+    }
+}
+
 /// <summary>GET /api/map/{slug}/slopes — the worst step to a neighbour per sampled cell, classed by
 /// <see cref="Walk"/>'s own tiers: the grid a cliff reads as a line in, a ramp as a band crossing it, and an
 /// overdone ground as a page. JSON by default, the same reading as characters on <c>?format=text</c>.</summary>

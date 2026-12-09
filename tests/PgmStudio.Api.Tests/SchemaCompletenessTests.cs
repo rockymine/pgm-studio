@@ -504,6 +504,7 @@ public sealed class SchemaCompletenessTests
         ("GET /api/map/{slug}/render/heightmap", "image/png"),
         ("GET /api/map/{slug}/render/heightmap", "text/plain"),
         ("GET /api/map/{slug}/slopes", "text/plain"),
+        ("GET /api/map/{slug}/artefacts", "text/plain"),
         ("GET /api/map/{slug}/render/surface", "image/png"),
         ("GET /api/map/{slug}/render/traversability", "image/png"),
         ("GET /api/map/{slug}/render/structures", "image/png"),

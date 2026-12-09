@@ -10178,6 +10178,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   lining a void the ground roofs, less its ceiling, as pgmvox's `xray_shell` does but without a building's rooms
   or a crown's shade, and with the voids found over the whole board before the box frames the drawing. (`Export/BoardIsometric`, `Api/Endpoints/WorldReadEndpoints`,
   `docs/world-scan/read-backs.md`)
+- **The ground's small-scale artefacts, each named by the step that laid it (`WS95`).** `GET /map/{slug}/artefacts`
+  finds holes, lone blocks, spur tips, indents, one-wide ridges and trenches, fingers and gullies one or two
+  blocks wide, straight terrace edges of eight blocks or more and staircases of three equal treads or more, each
+  with its middle cell, box, size and the build step that last laid its ground; JSON, or a table on
+  `?format=text`, narrowed by `kind` and `box`. (`Geom/Algorithms/GroundArtefacts`, `Minecraft/Render/GroundArtefactRead`,
+  `Api/Endpoints/WorldReadEndpoints`, `docs/world-scan/read-backs.md`)
 - **A style written in its retired shape is refused by its path (`TS127`).** A part written as a material
   rather than as its courses — `{floor, ceiling, wall}`, the shape before `HouseStyle` — reads as a part with no
   stack, and every road that binds one answered `500 RQ2` at `RoomPart.At`. The reader's walk refuses it by its

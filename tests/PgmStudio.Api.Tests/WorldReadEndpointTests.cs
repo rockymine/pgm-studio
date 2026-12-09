@@ -201,6 +201,31 @@ public sealed class WorldReadEndpointTests
         await Assert.That(slopesTextBody).Contains("cells:");
     }
 
+    /// <summary>The artefacts read counts every kind whether or not the board holds one, answers the same
+    /// count in its text twin, and refuses a kind it has no word for and a box that is not four numbers.</summary>
+    [Test]
+    public async Task The_artefacts_read_names_every_kind_and_refuses_a_word_it_does_not_know()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var json = await client.GetAsync($"/api/map/{slug}/artefacts");
+        await Assert.That(json.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var read = await json.Content.ReadFromJsonAsync<JsonElement>();
+        string[] kinds = [.. read.GetProperty("counts").EnumerateArray().Select(count => count.GetProperty("kind").GetString()!)];
+        await Assert.That(kinds).IsEquivalentTo(PgmStudio.Vocabulary.ArtefactKinds.All);
+        var found = read.GetProperty("counts").EnumerateArray().Sum(count => count.GetProperty("found").GetInt32());
+
+        var text = await client.GetAsync($"/api/map/{slug}/artefacts?format=text");
+        await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        await Assert.That(await text.Content.ReadAsStringAsync()).Contains($": {found} over ");
+
+        var unknown = await client.GetAsync($"/api/map/{slug}/artefacts?kind=crater");
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var badBox = await client.GetAsync($"/api/map/{slug}/artefacts?box=1,2,3");
+        await Assert.That(badBox.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
     /// <summary>The x-ray's text twin is the void scan it is drawn from — an island with no roof over any of it
     /// holds no room, so there is no lining to draw — and a corner the camera cannot stand at, or a box that is
     /// not six numbers, is refused by name.</summary>

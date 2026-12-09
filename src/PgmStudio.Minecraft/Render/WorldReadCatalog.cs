@@ -70,6 +70,16 @@ public static class WorldReadCatalog
             + "`window` answers a different question from the one the paint was chosen by, and `every` above "
             + "1 samples one block a cell like every other grid read."),
 
+        new("artefacts", null,
+            "The small-scale artefacts of the built ground, each with the build step that laid it: a hole a player is "
+            + "stuck in, a lone block, a spur's tip, an indent, a ridge or trench one block wide, an arm one or two "
+            + "blocks wide raised (`finger`) or sunk (`gully`), and the two that read as made rather than grown, a "
+            + "terrace edge that keeps one line for eight blocks or more and a staircase of three or more equal "
+            + "treads. Counts by kind and by step, then one line per artefact with its middle cell, box and size. "
+            + "`kind` and `box` narrow it; `limit` caps the lines.",
+            "It names shapes, not faults: a straight edge on a level place or an enclosure is what was asked for, "
+            + "and the step column is how to tell. A symmetric board lists every artefact once per image."),
+
         new("reach", null,
             "Which standing ground no player can get to, and why — the patches, their sizes, their lowest "
             + "course and the box to stand in. It is the traversability picture's own partition read as "
