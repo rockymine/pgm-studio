@@ -1369,6 +1369,12 @@ in this order:
   the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
   twice over, so a half still 4 long splits again (`Geom.Algorithms.StaircaseCreases`). A crease between narrow
   staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
+- **`fix staircases`.** A staircase whose rows repeat the same steps for 6 rows or more side by side reads as a
+  block of stairs. Its steps slide a block downhill in blobs about 4 blocks across, wherever a smooth noise field over
+  the columns stands at or over one half, so the rows stop repeating each other: the column at the foot of a riser one
+  block high rises onto the step (`Geom.Algorithms.StaircaseSmear`). The field depends on the column alone, so the
+  same ground smears alike every build.
+- **`fix corners #2`.** The corners again, over the right angles a slid blob leaves at its sides.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 

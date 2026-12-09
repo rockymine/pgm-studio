@@ -6496,6 +6496,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   more, and where a staircase beside the line repeats its steps for 3 rows or more, raises the lower staircase's first
   row along the lower half, twice over. On snow's drawn half such creases fell from 21 to 6, on r5's from 3 to none.
   `docs/tools/sketch.md`.
+- **The ground's fixes smear a wide staircase (`TS257`)** — `fix staircases` (`Geom.Algorithms.StaircaseSmear`)
+  slides the steps of a staircase repeating its steps over 6 rows or more a block downhill in noise-placed blobs about
+  4 blocks across, and `fix corners #2` rounds the right angles their sides leave. Over both halves, the cells in such
+  staircases fell from 1,908, 700, 286 and 776 to 1,120, 484, 160 and 470 on snow, bowl, moor and r5.
+  `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.
