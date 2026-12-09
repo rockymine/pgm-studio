@@ -6491,6 +6491,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   where its edges run straight for 3 and 4 blocks; `fix single blocks #2` follows it. Over both halves, square corners
   fell from 128, 76, 10 and 188 after the contour fix to 4, 14, 2 and 40 on snow, bowl, moor and r5.
   `docs/tools/sketch.md`.
+- **The ground's fixes jog a staircase crease beside a wide staircase (`TS256`)** — `fix creases`
+  (`Geom.Algorithms.StaircaseCreases`) finds where two staircases side by side stand a block apart for 4 columns or
+  more, and where a staircase beside the line repeats its steps for 3 rows or more, raises the lower staircase's first
+  row along the lower half, twice over. On snow's drawn half such creases fell from 21 to 6, on r5's from 3 to none.
+  `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

@@ -1362,6 +1362,13 @@ in this order:
   runs straight for 3 blocks and its longer for 4 (`Geom.Algorithms.RightAngles`), the size an author marks a right
   angle from; the square the contour fix smooths by leaves such corners behind.
 - **`fix single blocks #2`.** The first fix again, over the single blocks a cut corner leaves.
+- **`fix creases`.** A crease is where two staircases running down a slope side by side stand a block apart: a
+  straight run of at least 4 columns down a staircase (risers of one, treads up to 2) beside which every column on one
+  side stands exactly a block lower. It reads worst where a staircase beside it is wide, its rows repeating the
+  crease's own steps; where one repeats for 3 rows or more, the lower half of the crease is jogged, the first row of
+  the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
+  twice over, so a half still 4 long splits again (`Geom.Algorithms.StaircaseCreases`). A crease between narrow
+  staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 
