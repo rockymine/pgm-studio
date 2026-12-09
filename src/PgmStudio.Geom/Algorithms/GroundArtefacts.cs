@@ -46,8 +46,9 @@ public sealed record GroundArtefact(
 
 /// <summary>
 /// The small-scale artefacts of a ground surface, found by local predicates over the columns' top courses. A
-/// column a caller does not count as ground is treated as missing, so nothing is found against a house, and a
-/// column needs its four neighbours to be judged at all, so the outline of a board is never a hole or a ridge.
+/// column a caller does not count as ground is treated as missing, so nothing is found against a house. A column
+/// on the board's outline, with three neighbours and the fourth off the surface, is a spur tip where it stands above
+/// all three and an indent where it stands below them; every other kind needs all four neighbours.
 /// Cells of one kind that touch, corners included, are one artefact.
 /// </summary>
 public static class GroundArtefacts
@@ -88,7 +89,17 @@ public static class GroundArtefacts
         for (var z = 0; z < grid.Depth; z++)
             for (var x = 0; x < grid.Width; x++)
             {
-                if (grid.At(x, z) is not { } here || Orthogonal(grid, x, z) is not { } around) continue;
+                if (grid.At(x, z) is not { } here) continue;
+                if (Orthogonal(grid, x, z) is not { } around)
+                {
+                    if (Outline(grid, x, z) is not { } edge) continue;
+                    var edgeKind = edge.All(next => here > next) ? GroundArtefactKind.SpurTip
+                        : edge.All(next => here < next) ? GroundArtefactKind.Indent : (GroundArtefactKind?)null;
+                    if (edgeKind is not { } onEdge) continue;
+                    Mark(onEdge, x, z, 1);
+                    single[z * grid.Width + x] = true;
+                    continue;
+                }
                 int higher = 0, lower = 0;
                 foreach (var next in around) { if (here > next) higher++; else if (here < next) lower++; }
                 var kind = (GroundArtefactKind?)null;
@@ -141,6 +152,16 @@ public static class GroundArtefacts
         => grid.At(x + 1, z) is { } east && grid.At(x - 1, z) is { } west
            && grid.At(x, z + 1) is { } south && grid.At(x, z - 1) is { } north
             ? [east, west, south, north] : null;
+
+    /// <summary>The tops of an outline column's three neighbours: those of a column whose fourth neighbour is off
+    /// the surface altogether, not a column the caller does not count as ground; null for any other column.</summary>
+    private static int[]? Outline(Grid grid, int x, int z)
+    {
+        (int X, int Z)[] around = [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)];
+        if (around.Count(cell => !grid.Holds(cell.X, cell.Z)) != 1) return null;
+        var tops = around.Where(cell => grid.Holds(cell.X, cell.Z)).Select(cell => grid.At(cell.X, cell.Z)).ToArray();
+        return tops.All(top => top is not null) ? [.. tops.Select(top => top!.Value)] : null;
+    }
 
     private static IEnumerable<int?> Diagonal(Grid grid, int x, int z)
     {
@@ -304,7 +325,12 @@ public static class GroundArtefacts
         public required int Depth { get; init; }
         public required int?[] Tops { get; init; }
 
+        /// <summary>Whether the surface holds a column at each cell, ground or not.</summary>
+        public required bool[] Held { get; init; }
+
         public int? At(int x, int z) => x < 0 || z < 0 || x >= Width || z >= Depth ? null : Tops[z * Width + x];
+
+        public bool Holds(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth && Held[z * Width + x];
 
         public static Grid Of(IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround)
         {
@@ -312,9 +338,13 @@ public static class GroundArtefacts
             int minZ = surface.Keys.Min(cell => cell.Z), maxZ = surface.Keys.Max(cell => cell.Z);
             int width = maxX - minX + 1, depth = maxZ - minZ + 1;
             var tops = new int?[width * depth];
+            var held = new bool[width * depth];
             foreach (var ((x, z), top) in surface)
+            {
+                held[(z - minZ) * width + (x - minX)] = true;
                 if (isGround is null || isGround(x, z)) tops[(z - minZ) * width + (x - minX)] = top;
-            return new Grid { MinX = minX, MinZ = minZ, Width = width, Depth = depth, Tops = tops };
+            }
+            return new Grid { MinX = minX, MinZ = minZ, Width = width, Depth = depth, Tops = tops, Held = held };
         }
     }
 }

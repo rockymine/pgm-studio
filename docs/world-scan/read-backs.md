@@ -391,8 +391,10 @@ level removes.
 blocks along an axis, or whose corner holds for 6 cells along a diagonal (`GroundArtefacts.StraightRun`,
 `DiagonalRun`). `even-stairs` are 3 treads or more of one length, each 2 or longer, rising a block at a time
 (`StairTreads`, `StairShortestTread`); a run of one-block treads is a 1:1 ramp, which an author asks for, so it is
-not counted. Cells of one kind that touch, corners included, are one artefact, and a column needs its four
-neighbours to be judged, so a board's outline is never a hole or a ridge.
+not counted. Cells of one kind that touch, corners included, are one artefact. A column on the board's outline,
+its fourth neighbour off the surface, is a `spur-tip` where it stands above its other three and an `indent` where it
+stands below them; every other kind needs all four neighbours, and a column beside one that is not ground is not
+judged, so nothing is found against a house.
 
 **Each artefact is attributed to the last ground step that wrote its middle cell.** That is a `shape <id>`, a
 `modifier <id>`, a `fix <name>`, an `enclose` part, or `shapes` for ground no single shape took, read off the build record

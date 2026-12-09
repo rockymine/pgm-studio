@@ -55,10 +55,14 @@ public sealed class SingleBlocksTests
     }
 
     [Test]
-    public async Task A_column_on_the_outline_is_never_judged()
+    public async Task A_knob_on_the_outline_is_cut_to_its_three_neighbours_and_a_corner_is_never_judged()
     {
-        var tops = Ground(9, 9, (x, z) => (x, z) == (0, 4) ? 15 : 10);
-        await Assert.That(SingleBlocks.Even(tops, _ => true)).IsEmpty();
+        var edge = Ground(9, 9, (x, z) => (x, z) == (0, 4) ? 15 : (x, z) == (8, 4) ? 6 : 10);
+        await Assert.That(SingleBlocks.Even(edge, _ => true))
+            .IsEquivalentTo(new Dictionary<(int X, int Z), int> { [(0, 4)] = 10, [(8, 4)] = 10 });
+
+        var corner = Ground(9, 9, (x, z) => (x, z) == (0, 0) ? 15 : 10);
+        await Assert.That(SingleBlocks.Even(corner, _ => true)).IsEmpty();
     }
 
     [Test]

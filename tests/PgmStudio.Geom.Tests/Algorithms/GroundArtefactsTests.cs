@@ -61,12 +61,22 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
-    public async Task Nothing_is_found_on_the_outline_or_against_a_column_that_is_not_ground()
+    public async Task Nothing_is_found_at_a_corner_or_against_a_column_that_is_not_ground()
     {
         var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
         surface[(0, 0)] = 3;
         var found = GroundArtefacts.Find(surface, (x, z) => (x, z) != (5, 4));
         await Assert.That(found).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_knob_on_the_outline_is_a_spur_tip_and_a_notch_in_it_an_indent()
+    {
+        var surface = Ground(9, 9, (x, z) => (x, z) switch { (0, 4) => 12, (8, 3) => 8, _ => 10 });
+        var found = GroundArtefacts.Find(surface);
+        await Assert.That(Of(found, GroundArtefactKind.SpurTip).Single().At).IsEqualTo((0, 4));
+        await Assert.That(Of(found, GroundArtefactKind.Indent).Single().At).IsEqualTo((8, 3));
+        await Assert.That(found.Count).IsEqualTo(2);
     }
 
     [Test]

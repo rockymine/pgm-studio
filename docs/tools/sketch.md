@@ -1329,15 +1329,18 @@ posted ground read is the same cut counted in modifiers.
 **The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves only ground nobody
 holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
 own columns no later stage moved. A held shape (a level place, a crest, a road's band), a rider, a play room, a
-drawn slab, the column a mesh states a point at, and water and the columns beside it are never moved, though each
-still counts as a neighbour: a bank lowered under its water would leave water standing over dry ground. Each fix is a stage, so `record`,
+drawn slab, and water and the columns beside it are never moved, though each still counts as a neighbour: a bank
+lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point
+says where the mesh passes, and one standing a block over every neighbour is the artefact the first fix takes.
+Each fix is a stage, so `record`,
 the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). There are two, in
 this order:
 
-- **`fix single blocks`.** A column standing a block or more above three of its four neighbours is cut to the
+- **`fix single blocks`.** A column standing a block or more above three of its neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
-  three higher ones, over the whole board at once and twice over, a column on the board's outline never judged
-  (`Geom.Algorithms.SingleBlocks`). It takes the holes, lone blocks, spur tips and indents and the ends of a ridge
+  three higher ones, over the whole board at once and twice over (`Geom.Algorithms.SingleBlocks`). A column on the
+  board's outline has three neighbours and is judged against those; a corner, with two, is not judged. It takes
+  the holes, lone blocks, spur tips and indents, the knobs along the outline, and the ends of a ridge
   or trench one block wide, and leaves every shape two blocks wide or wider. It leaves terrace edges a little
   straighter, since a spur cut off an edge leaves the edge one line.
 - **`fix contours`.** Every height line is cleared of the arms too narrow to stand on, all heights at once. Read
