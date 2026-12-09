@@ -6481,6 +6481,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   slice still sits inside the one under it (grayscale opening, then closing, over 3×3). The slices are smoothed
   whole and only the columns the fixes may move take the result; water and its banks never move. On the walked boards fingers and gullies fell from 178, 68, 182 and 314 after the first fix to 124, 54,
   146 and 137. `docs/tools/sketch.md`.
+- **A fix runs again as itself, and moves each image of a column alike (`TS254`)** — `GroundFixes` lists its fixes
+  as records, so a fix listed twice runs again as the same fix and its stage is counted, `fix single blocks #2`, by
+  `StageNames`, the one rule the standing shapes' stage names and the ground check's subjects read. On a mirrored
+  board a fix keeps the moves it makes on the member of each orbit standing for all of it and gives the other images
+  the same top. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

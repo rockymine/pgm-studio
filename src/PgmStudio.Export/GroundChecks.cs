@@ -23,7 +23,7 @@ public static class GroundChecks
             yield return new Finding(GroundRules.CutsUnread,
                 $"stage '{stage.Stage}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
                 + $"which it does not read, first at ({cells[0].X}, {cells[0].Z}) over courses {floor} to {topCourse}",
-                Severity.Complaint, Field: FieldOf(stage), Subjects: [IdOf(stage.Stage), IdOf(group.Key)],
+                Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Stage), StageNames.IdOf(group.Key)],
                 Measured: new Measurement(cells.Count, High: 0));
         }
     }
@@ -64,7 +64,7 @@ public static class GroundChecks
         yield return new Finding(GroundRules.OffTheLand,
             $"stage '{stage.Stage}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
             + $"({off[0].X}, {off[0].Z}) over courses {floor} to {topCourse}",
-            Severity.Complaint, Field: FieldOf(stage), Subjects: [IdOf(stage.Stage)],
+            Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Stage)],
             Measured: new Measurement(off.Count, High: 0));
     }
 
@@ -73,12 +73,4 @@ public static class GroundChecks
     /// <summary>The document field a stage is stated in.</summary>
     private static string FieldOf(GroundStage stage) => stage.Kind == GroundStageKind.Modifier ? "modifiers" : "shapes";
 
-    /// <summary>A stage's shape or modifier id: its name after the word for what it is, without the count a
-    /// repeated id takes.</summary>
-    private static string IdOf(string stage)
-    {
-        var id = stage[(stage.IndexOf(' ') + 1)..];
-        var counted = id.LastIndexOf(" #", StringComparison.Ordinal);
-        return counted > 0 ? id[..counted] : id;
-    }
 }

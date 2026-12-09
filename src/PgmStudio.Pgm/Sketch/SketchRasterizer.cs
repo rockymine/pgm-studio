@@ -170,9 +170,9 @@ public static class SketchRasterizer
             cuts.Add((stood.Count, modifiers, 0, 0));
         }
         var fixedCount = 0;
-        foreach (var (name, courses) in GroundFixes.Run(state, output, history, water.Keys.ToHashSet()))
+        foreach (var fixedStage in GroundFixes.Run(state, output, history, water.Keys.ToHashSet()))
         {
-            history.Add(new GroundStage(name, courses, GroundStageKind.Fix, Held: false, none));
+            history.Add(fixedStage);
             cuts.Add((stood.Count, modifiers, ++fixedCount, 0));
         }
         var segments = Hang(state, Seat(state, output), cx, cz, axes);
@@ -329,7 +329,7 @@ public static class SketchRasterizer
         return [.. (state?.Modifiers ?? []).Select((modifier, at) => (modifier.Id, changed[at]))];
     }
 
-    private static (double Cx, double Cz, IReadOnlyList<string> Axes) FrameOf(SketchLayout? state) =>
+    internal static (double Cx, double Cz, IReadOnlyList<string> Axes) FrameOf(SketchLayout? state) =>
         (state?.Setup?.Center?.Cx ?? 0, state?.Setup?.Center?.Cz ?? 0, Symmetry.OrbitAxes(SketchLayout.MirrorModeOf(state)));
 
     /// <summary>Every layer rasterized in its own Y and shifted by its <c>base_y</c>. A cell may repeat across
@@ -389,21 +389,11 @@ public static class SketchRasterizer
     }
 
     /// <summary>The stage each standing shape is laid as, in the order they settle: layer by layer, and within a
-    /// layer in <see cref="SettleOrder"/>. A stage is <c>shape &lt;id&gt;</c>, and where an id is stated more than once the
-    /// second and later take their count after it (<c>shape wall #2</c>), so every stage has a name of its
-    /// own.</summary>
-    internal static IReadOnlyList<string> StandingStages(SketchLayout? state)
-    {
-        var names = new List<string>();
-        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var layer in SketchLayout.Stack(state))
-            foreach (var shape in SettleOrder(layer.Layout?.Shapes ?? []).Select(order => layer.Layout!.Shapes![order]))
-            {
-                var count = seen[shape.Id] = seen.GetValueOrDefault(shape.Id) + 1;
-                names.Add(count == 1 ? $"shape {shape.Id}" : $"shape {shape.Id} #{count}");
-            }
-        return names;
-    }
+    /// layer in <see cref="SettleOrder"/>. A stage is <c>shape &lt;id&gt;</c>, counted where an id is stated more than once
+    /// (<see cref="StageNames"/>).</summary>
+    internal static IReadOnlyList<string> StandingStages(SketchLayout? state) =>
+        StageNames.Counted(SketchLayout.Stack(state).SelectMany(layer =>
+            SettleOrder(layer.Layout?.Shapes ?? []).Select(order => $"shape {layer.Layout!.Shapes![order].Id}")));
 
     /// <summary>How each play room meets the stack. A room stating a height — compiled from a plan, or corrected by
     /// an author — stands at it, and one stating <c>relief_scope: hold</c> keeps the ground it was drawn on; both are

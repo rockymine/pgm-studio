@@ -1332,9 +1332,13 @@ own columns no later stage moved. A held shape (a level place, a crest, a road's
 drawn slab, and water and the columns beside it are never moved, though each still counts as a neighbour: a bank
 lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point
 says where the mesh passes, and one standing a block over every neighbour is the artefact the first fix takes.
-Each fix is a stage, so `record`,
-the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). There are two, in
-this order:
+Each run of a fix is a stage, so `record`,
+the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). A fix the chain lists
+again runs again over the ground the fixes between left, as the same fix, and its stage is counted the way a repeated
+shape's is: `fix single blocks #2` (`StageNames`). On a mirrored board a fix moves every image of a column alike: of
+each orbit it keeps the move it made on the member standing for all of it (the least z, then the least x), and the
+other images take the same top, so a fix that places its moves by position still leaves the halves equal. There are
+two, in this order:
 
 - **`fix single blocks`.** A column standing a block or more above three of its neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the

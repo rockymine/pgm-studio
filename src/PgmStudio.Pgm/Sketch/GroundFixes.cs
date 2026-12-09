@@ -7,53 +7,75 @@ namespace PgmStudio.Pgm.Sketch;
 /// The fixes run over a sketch ground once its stages have laid it, in order, each taking one family of artefact
 /// (<c>docs/tools/sketch.md</c>, <i>The ground's fixes</i>). A fix moves only ground nobody holds: the mesh, ground
 /// a modifier moved, a lofted side and a standing shape that does not hold; never a held shape, a rider, a play
-/// room, water or its bank, or a drawn slab. Each is a stage of the ground's history named <c>fix &lt;name&gt;</c>, after the
-/// rooms and before the enclosures.
+/// room, water or its bank, or a drawn slab. Each run of a fix is a stage of the ground's history named
+/// <c>fix &lt;name&gt;</c>, counted where a fix runs again (<see cref="StageNames"/>), after the rooms and before the
+/// enclosures. A fix moves each image of a mirrored board alike: it keeps the moves it makes on the member of each
+/// orbit that stands for all of it, and every other image takes the same top.
 /// </summary>
 public static class GroundFixes
 {
     /// <summary>What every fix's stage name starts with.</summary>
     public const string Prefix = "fix ";
 
-    /// <summary>The fixes, in the order they run: each a name and the change it makes to the ground's tops,
-    /// answering the columns it moves and the top each is given.</summary>
-    private static readonly (string Name, Func<IReadOnlyDictionary<(int X, int Z), int>, Func<(int X, int Z), bool>, Dictionary<(int X, int Z), int>> Change)[] Chain =
-    [
-        ("single blocks", SingleBlocks.Even),
-        ("contours", ContourSmoothing.Smooth),
-    ];
+    /// <summary>The change a fix makes to a ground's tops: the columns it moves, each with the top it is given, of
+    /// <paramref name="tops"/>, moving only where <paramref name="movable"/> allows; <paramref name="pass"/> is how
+    /// many times the fix ran before over this ground.</summary>
+    public delegate Dictionary<(int X, int Z), int> Change(
+        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable, int pass);
 
-    /// <summary>How many fixes there are.</summary>
+    /// <summary>One fix: its name and its change.</summary>
+    public sealed record Fix(string Name, Change Change);
+
+    private static readonly Fix Single = new("single blocks", (tops, movable, _) => SingleBlocks.Even(tops, movable));
+    private static readonly Fix Contours = new("contours", (tops, movable, _) => ContourSmoothing.Smooth(tops, movable));
+
+    /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
+    /// left.</summary>
+    private static readonly Fix[] Chain = [Single, Contours];
+
+    /// <summary>How many fixes run.</summary>
     public static int Count => Chain.Length;
 
-    /// <summary>Every fix's stage name, in the order they run.</summary>
-    public static IReadOnlyList<string> Stages { get; } = [.. Chain.Select(fix => Prefix + fix.Name)];
+    /// <summary>Every run's stage name, in the order they run.</summary>
+    public static IReadOnlyList<string> Stages { get; } = StageNames.Counted(Chain.Select(fix => Prefix + fix.Name));
 
     /// <summary>Runs the fixes over <paramref name="segments"/> in place, as many as the layout's <c>fixes</c> keeps,
-    /// and answers each one's stage name and, per column it moved, the courses between the top it found and the top
-    /// it left (the lower of the two to one under the higher). <paramref name="history"/> is the ground's stages
-    /// so far, which say who laid each column, and <paramref name="wet"/> the columns under water.</summary>
-    internal static List<(string Stage, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> Run(
+    /// and answers each run as the <see cref="GroundStageKind.Fix"/> stage it is, with per column it moved the
+    /// courses between the top it found and the top it left (the lower of the two to one under the higher).
+    /// <paramref name="history"/> is the ground's stages so far, which say who laid each column, and
+    /// <paramref name="wet"/> the columns under water.</summary>
+    internal static List<GroundStage> Run(
         SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<GroundStage> history, IReadOnlySet<(int X, int Z)> wet)
     {
-        var ran = new List<(string, Dictionary<(int X, int Z), (int Floor, int TopCourse)>)>();
+        var ran = new List<GroundStage>();
         var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
         if (through == 0) return ran;
         var movable = Movable(state, history, wet);
-        foreach (var (name, change) in Chain.Take(through))
+        var (cx, cz, axes) = SketchRasterizer.FrameOf(state);
+        IEnumerable<(int X, int Z)> Images((int X, int Z) cell) =>
+            axes.Select(axis => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)).Prepend(cell).Distinct();
+        bool StandsFor((int X, int Z) cell) => Images(cell).All(image => (cell.Z, cell.X).CompareTo((image.Z, image.X)) <= 0);
+        var passes = new Dictionary<Fix, int>();
+        for (var at = 0; at < through; at++)
         {
+            var fix = Chain[at];
+            var pass = passes[fix] = passes.GetValueOrDefault(fix, -1) + 1;
             var topOf = SketchTerraform.TopsOf(state, segments);
             var tops = topOf.ToDictionary(entry => entry.Key, entry => segments[entry.Value].YTop);
             var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-            foreach (var (cell, top) in change(tops, movable.Contains))
+            foreach (var (drawn, top) in fix.Change(tops, movable.Contains, pass))
             {
-                var index = topOf[cell];
-                var found = segments[index].YTop;
-                segments[index] = segments[index] with { YTop = Math.Max(segments[index].YFloor, top) };
-                var left = segments[index].YTop;
-                if (found != left) courses[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
+                if (!StandsFor(drawn)) continue;
+                foreach (var cell in Images(drawn))
+                {
+                    if (!topOf.TryGetValue(cell, out var index) || !movable.Contains(cell)) continue;
+                    var found = segments[index].YTop;
+                    segments[index] = segments[index] with { YTop = Math.Max(segments[index].YFloor, top) };
+                    var left = segments[index].YTop;
+                    if (found != left) courses[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
+                }
             }
-            ran.Add((Prefix + name, courses));
+            ran.Add(new GroundStage(Stages[at], courses, GroundStageKind.Fix, Held: false, new HashSet<(int X, int Z)>()));
         }
         return ran;
     }

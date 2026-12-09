@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Pgm.Sketch;
 
@@ -9,9 +10,9 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class GroundFixesTests
 {
     // A level pad, a road with lofted sides, the land a mesh, and noise over the whole board.
-    private static string Board(string extra = "") => $$"""
+    private static string Board(string extra = "", string mirror = "none") => $$"""
     {
-      "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
+      "setup": { "mirror_mode": "{{mirror}}", "center": { "cx": 0, "cz": 0 } },
       "layers": [{ "id": "ground", "base_y": 0, "layout": { "shapes": [
         { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "level",
           "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "height": 6, "floor": 0 },
@@ -86,5 +87,16 @@ public sealed class GroundFixesTests
 
         var stopped = Tops(SketchSteps.Through(Board(), "modifier rough"));
         await Assert.That(stopped).IsEquivalentTo(Tops(Board(""", "fixes": 0""")));
+    }
+
+    [Test]
+    public async Task On_a_mirrored_board_every_column_the_fixes_leave_stands_as_its_image_does()
+    {
+        var tops = Tops(Board(mirror: "rot_180"));
+        var differing = tops.Count(entry => tops.TryGetValue(Symmetry.ApplyCell(entry.Key.X, entry.Key.Z, "rot_180", 0, 0), out var image)
+                                            && image != entry.Value);
+        await Assert.That(differing).IsEqualTo(0);
+        var moved = SketchRasterizer.GroundHistory(Board(mirror: "rot_180")).Single(made => made.Stage == GroundFixes.Stages[0]).Courses;
+        await Assert.That(moved.Count).IsGreaterThan(0);
     }
 }
