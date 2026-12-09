@@ -1375,6 +1375,12 @@ in this order:
   block high rises onto the step (`Geom.Algorithms.StaircaseSmear`). The field depends on the column alone, so the
   same ground smears alike every build.
 - **`fix corners #2`.** The corners again, over the right angles a slid blob leaves at its sides.
+- **`fix step edges`.** Where a step's edge runs straight along an axis for 8 blocks or more, pieces of it 3 to 5
+  blocks long move a block downhill, with gaps of 2 to 4 between them: over a riser one block high the ground below
+  rises onto the step, and over a taller riser the step is cut back a block, since rising there only makes a taller
+  face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
+  are staggered (`Geom.Algorithms.StepEdges`).
+- **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 

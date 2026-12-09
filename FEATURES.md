@@ -6501,6 +6501,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   4 blocks across, and `fix corners #2` rounds the right angles their sides leave. Over both halves, the cells in such
   staircases fell from 1,908, 700, 286 and 776 to 1,120, 484, 160 and 470 on snow, bowl, moor and r5.
   `docs/tools/sketch.md`.
+- **The ground's fixes break a long straight step edge (`TS258`)** — `fix step edges` (`Geom.Algorithms.StepEdges`)
+  moves staggered pieces of 3 to 5 blocks of any edge running straight for 8 blocks or more a block downhill, the
+  ground below rising over a one-block riser and the step cut back over a taller one, and `fix corners #3` follows.
+  Over both halves, such edges fell from 86, 66, 10 and 76 to 22, 14, 2 and 10 on snow, bowl, moor and r5.
+  `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

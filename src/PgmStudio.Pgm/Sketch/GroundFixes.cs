@@ -31,10 +31,11 @@ public static class GroundFixes
     private static readonly Fix Corners = new("corners", (tops, movable, _) => RightAngles.Round(tops, movable));
     private static readonly Fix Creases = new("creases", (tops, movable, _) => StaircaseCreases.Jog(tops, movable));
     private static readonly Fix Staircases = new("staircases", (tops, movable, _) => StaircaseSmear.Smear(tops, movable));
+    private static readonly Fix Edges = new("step edges", StepEdges.Break);
 
     /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
     /// left.</summary>
-    private static readonly Fix[] Chain = [Single, Contours, Corners, Single, Creases, Staircases, Corners];
+    private static readonly Fix[] Chain = [Single, Contours, Corners, Single, Creases, Staircases, Corners, Edges, Corners];
 
     /// <summary>How many fixes run.</summary>
     public static int Count => Chain.Length;
