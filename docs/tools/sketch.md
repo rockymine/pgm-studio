@@ -1363,6 +1363,12 @@ edit does. They run in this order:
   the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
   along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
   gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
+- **`fix walls`.** A wall is a step of 6 blocks or more between two columns the fixes may move: a face a hill
+  breaks into, which an author smears up and down by hand. Within 4 columns of one, every step taller than 2 settles a
+  block at a time, its foot rising and, where it is still 4 or more, its top cut, pass after pass until none there is
+  taller than 2 (`Geom.Algorithms.SteepWalls`). More is filled than cut, so the face becomes steps of one and two
+  leaning out over its foot. A wall a held shape stands for, a level place's or a cliff's, is left, and so is a lower
+  step on a slope.
 - **`fix corners`.** Where two straight edges of a height line meet square, the corner is cut a block if it points
   out of the ground at or above that height and filled a block if it points into it: the corner column and the first
   column along each edge drop to the height line under it, or rise onto it. A corner counts where its shorter edge

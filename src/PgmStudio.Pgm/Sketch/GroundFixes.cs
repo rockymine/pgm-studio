@@ -29,6 +29,7 @@ public static class GroundFixes
 
     private static readonly Fix Single = new("single blocks", (tops, movable, _) => SingleBlocks.Even(tops, movable));
     private static readonly Fix Contours = new("contours", (tops, movable, _) => ContourSmoothing.Smooth(tops, movable));
+    private static readonly Fix Walls = new("walls", (tops, movable, _) => SteepWalls.Grade(tops, movable));
     private static readonly Fix Corners = new("corners", (tops, movable, _) => RightAngles.Round(tops, movable));
     private static readonly Fix Creases = new("creases", (tops, movable, _) => StaircaseCreases.Jog(tops, movable));
     private static readonly Fix Staircases = new("staircases", (tops, movable, _) => StaircaseSmear.Smear(tops, movable));
@@ -37,7 +38,7 @@ public static class GroundFixes
 
     /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
     /// left.</summary>
-    private static readonly Fix[] Chain = [Single, Contours, Corners, Single, Creases, Staircases, Corners, Edges, Corners, OnLines];
+    private static readonly Fix[] Chain = [Single, Contours, Walls, Corners, Single, Creases, Staircases, Corners, Edges, Corners, OnLines];
 
     /// <summary>How many fixes run.</summary>
     public static int Count => Chain.Length;

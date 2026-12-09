@@ -6513,6 +6513,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   and what `GS1` lets a fix cut. `fix single blocks on lines` reaches lines, never a place under one. In the finished
   world single blocks fell from 20, 30, 14 and 60 with the first two fixes alone to 2, 10, 6 and 24 on snow, bowl,
   moor and r5. `docs/tools/sketch.md`.
+- **The ground's fixes grade a steep wall (`TS260`)** — `fix walls` (`Geom.Algorithms.SteepWalls`), after the
+  contours, settles every step over 2 within 4 columns of a step of 6 or more between movable columns, the foot raised
+  and a step of 4 or more cut, as the author smeared the pit's wall and the west flank's on snow. On snow it moves the
+  two walls alone (148 columns over both halves), leaving no step over 3 on the west flank, where 12 stood at 4 or
+  more; on r5 one face of 8 at x 10..12, z 71..80; on bowl and moor nothing. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.
