@@ -51,7 +51,7 @@ public sealed class StagedWorldTests
         var history = Pgm.Sketch.SketchRasterizer.GroundHistory(Stood).Select(made => made.Stage).ToList();
         var stages = StagedWorld.StagesOf(Stood);
 
-        await Assert.That(history.Count).IsEqualTo(4);
+        await Assert.That(history.Count).IsEqualTo(4 + Pgm.Sketch.GroundFixes.Count);
         await Assert.That(history[1]).IsEqualTo("shape mesa");
         await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.Stages).ToList());
     }

@@ -59,7 +59,8 @@ public static class GroundFixes
 
     /// <summary>The columns a fix may move: those the last stage to move them was a mesh, a modifier, a lofted side
     /// or a standing shape that does not hold, and a mesh's own columns no later stage moved; less every column a
-    /// held shape, a rider or a play room claims and every column under water.</summary>
+    /// held shape, a rider or a play room claims, every column a mesh states a point at, and every column under
+    /// water.</summary>
     private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundStage> history, IReadOnlySet<(int X, int Z)> wet)
     {
         var last = new Dictionary<(int X, int Z), GroundStage>();
@@ -69,6 +70,7 @@ public static class GroundFixes
         var (held, riders) = SketchRasterizer.StackRelations(state);
         held.UnionWith(riders.SelectMany(rider => rider.Cells));
         held.UnionWith(wet);
+        held.UnionWith(SketchRasterizer.MeshPointCells(state));
         var movable = new HashSet<(int X, int Z)>();
         foreach (var (cell, stage) in last)
             if (stage.Kind is GroundStageKind.Mesh or GroundStageKind.Modifier

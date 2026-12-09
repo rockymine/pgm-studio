@@ -195,7 +195,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
         var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
 
-        await Assert.That(stages.Take(3).ToList()).IsEquivalentTo(new[] { "shapes", "modifier hill", "ground" });
+        await Assert.That(stages.Take(3 + Pgm.Sketch.GroundFixes.Count).ToList())
+            .IsEquivalentTo([.. new[] { "shapes", "modifier hill" }, .. Pgm.Sketch.GroundFixes.Stages, "ground"]);
         var shapes = built.Provenance.Steps[0].Spans[(0, 0)];
         var raised = built.Provenance.Steps[1].Spans[(0, 0)];
         await Assert.That(raised.Floor).IsEqualTo(shapes.TopCourse + 1);

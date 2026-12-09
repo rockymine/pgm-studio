@@ -57,9 +57,10 @@ public sealed class SketchGroundStagesTests
 
         await Assert.That(stages[0]).IsEqualTo("shapes");
         await Assert.That(stages.Skip(1).Take(4).ToList()).IsEquivalentTo(StandingStages);
-        await Assert.That(stages.Skip(5).All(stage => stage.StartsWith("modifier ", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(stages.Count).IsEqualTo(7);
-        await Assert.That(stages.Distinct().Count()).IsEqualTo(7);
+        await Assert.That(stages.Skip(5).Take(2).All(stage => stage.StartsWith("modifier ", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(stages.Skip(7).ToList()).IsEquivalentTo(GroundFixes.Stages);
+        await Assert.That(stages.Count).IsEqualTo(7 + GroundFixes.Count);
+        await Assert.That(stages.Distinct().Count()).IsEqualTo(7 + GroundFixes.Count);
     }
 
     [Test]
@@ -125,7 +126,7 @@ public sealed class SketchGroundStagesTests
         """;
         var history = SketchRasterizer.GroundHistory(board);
 
-        await Assert.That(history.Select(made => made.Stage).ToList()).IsEquivalentTo(new[] { "shapes", "shape gone" });
+        await Assert.That(history.Select(made => made.Stage).ToList()).IsEquivalentTo([.. new[] { "shapes", "shape gone" }, .. GroundFixes.Stages]);
         await Assert.That(history[1].Courses.Count).IsEqualTo(0);
     }
 
@@ -148,7 +149,7 @@ public sealed class SketchGroundStagesTests
         var history = SketchRasterizer.GroundHistory(board);
 
         await Assert.That(history.Select(made => made.Stage).ToList())
-            .IsEquivalentTo(new[] { "shapes", "shape post", "shape post #2" });
+            .IsEquivalentTo([.. new[] { "shapes", "shape post", "shape post #2" }, .. GroundFixes.Stages]);
         await Assert.That(history[1].Courses.Keys.All(cell => cell.X < 5)).IsTrue();
         await Assert.That(history[2].Courses.Keys.All(cell => cell.X > 11)).IsTrue();
     }

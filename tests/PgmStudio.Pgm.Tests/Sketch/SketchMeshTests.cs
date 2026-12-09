@@ -35,7 +35,7 @@ public sealed class SketchMeshTests
           "setup": { "mirror_mode": "none", "center": { "cx": 0, "cz": 0 } },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [ {{(first ? $"{land},{Road}" : $"{Road},{land}")}} ], "groups": [] } }],
-          "modifiers": [ {{modifiers}} ]
+          "modifiers": [ {{modifiers}} ], "fixes": 0
         }
         """;
     }
@@ -69,7 +69,8 @@ public sealed class SketchMeshTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [ {{Road}}, {{Land(mesh, "[[0, -40], [80, -40], [80, 40], [0, 40]]", "[[60.5, -20.5, 14], [0.5, 10.5, 9]]")}} ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["pad", "road", "land"] }""" : "")}} ]
-      } }]
+      } }],
+      "fixes": 0
     }
     """;
 

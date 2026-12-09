@@ -508,6 +508,28 @@ public static class SketchRasterizer
         return ids.Count == 0 ? [] : [.. ShapeCells(state, ids).Values.SelectMany(cells => cells)];
     }
 
+    /// <summary>The columns a mesh states a point at, each image of one included where the mesh's group mirrors or
+    /// its layer has no groups.</summary>
+    internal static HashSet<(int X, int Z)> MeshPointCells(SketchLayout? state)
+    {
+        var cells = new HashSet<(int X, int Z)>();
+        var (cx, cz, axes) = FrameOf(state);
+        foreach (var layer in ResolveLayers(state))
+            foreach (var shape in layer.Shapes.Where(shape => IsErected(shape) && ShapeMesh.Is(shape)))
+            {
+                var mirrors = layer.Groups.Count == 0
+                              || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape.Id));
+                foreach (var point in shape.Points ?? [])
+                {
+                    if (point.Length < 2) continue;
+                    var (x, z) = ((int)Math.Floor(point[0]), (int)Math.Floor(point[1]));
+                    cells.Add((x, z));
+                    if (mirrors) foreach (var axis in axes) cells.Add(Symmetry.ApplyCell(x, z, axis, cx, cz));
+                }
+            }
+        return cells;
+    }
+
     /// <summary>The columns of each named shape, its symmetry images included as <see cref="StackRelations"/>
     /// counts them. A shape id the document does not hold has no entry.</summary>
     internal static Dictionary<string, HashSet<(int X, int Z)>> ShapeCells(SketchLayout? state, IReadOnlySet<string> ids)

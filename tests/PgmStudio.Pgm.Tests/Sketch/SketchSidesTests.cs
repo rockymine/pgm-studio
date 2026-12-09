@@ -295,7 +295,7 @@ public sealed class SketchSidesTests
         var raised = tops.Where(column => column.Value != Plate).ToList();
 
         await Assert.That(SketchRasterizer.GroundHistory(cliff).Select(made => made.Stage).ToList())
-            .IsEquivalentTo(new[] { "shapes", "shape cliff" });
+            .IsEquivalentTo([.. new[] { "shapes", "shape cliff" }, .. GroundFixes.Stages]);
         await Assert.That(raised.Count).IsGreaterThan(150);
         // Walked from north to south the right side is the west: nothing east of the line is raised, and the
         // face climbs to between 9 and 13 over the ground under the line.

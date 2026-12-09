@@ -30,15 +30,17 @@ public sealed class SketchTerraformTests
                     "mirror": {{(mirror ? "true" : "false")}}{{leaves}} } }
         """;
 
-    private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "") =>
+    private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
+                                     bool fixes = true) =>
         $$"""
         { "setup": { "mirror_mode": "{{mode}}", "center": { "cx": 20, "cz": 20 } },
           "layers": [ {{Ground.Replace("{0}", roomShapes.Length == 0 ? "" : "," + roomShapes)}} {{otherLayers}} ],
-          "modifiers": [ {{modifiers}} ] }
+          "modifiers": [ {{modifiers}} ]{{(fixes ? "" : ", \"fixes\": 0")}} }
         """;
 
-    private static SketchLayout Layout(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "") =>
-        SketchLayout.Parse(LayoutJson(modifiers, mode, roomShapes, otherLayers))!;
+    private static SketchLayout Layout(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
+                                       bool fixes = true) =>
+        SketchLayout.Parse(LayoutJson(modifiers, mode, roomShapes, otherLayers, fixes))!;
 
     private static int Top(SketchLayout layout, int x, int z, string layer = "ground") =>
         SketchRasterizer.RasterizeColumns(layout).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
@@ -106,7 +108,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_mirrored_hill_raises_both_images_equally()
     {
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180"));
+        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", fixes: false));
         var image = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(14);
@@ -118,7 +120,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task An_unmirrored_hill_works_only_where_it_is_drawn()
     {
-        var layout = Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: false), mode: "rot_180");
+        var layout = Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: false), mode: "rot_180", fixes: false);
         var (imageX, imageZ) = Symmetry.ApplyCell(8, 11, "rot_180", 20, 20);
 
         await Assert.That(Top(layout, 8, 11)).IsEqualTo(14);
