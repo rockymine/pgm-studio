@@ -825,11 +825,22 @@ A mesh's land is the ground a place is levelled into and is never named. The ans
 of the place, or to change the entry's `rise` until the last tread stands at the shape's top.
 
 **A cheek wall stands either side of a flight that climbs out.** Each is 3 wide (`Enclosure.CheekWidth`)
-beside the treads past the surround, where land lies. Its top is a straight line from one block over the roof's
-cover, at the surround's outer row, down to the last tread's top at the flight's outer end, so the ground the
-flight is cut into is held back and the wall ends level with the flat place. In the example the cheeks stand
-on x -5 to -3 and x 3 to 5, with their highest blocks at y 21, 19, 16, 14 and 11 from z 16 to z 12. A flight
-that descends, and one of `rise` 1, has none.
+beside the treads past the surround, where land lies, and holds back the ground the flight is cut into. The
+entry's `cheeks` states its form:
+
+- **`angled`**, the form where none is stated, falls a block a row, at forty-five degrees, so it reads as built
+  and takes a texture in courses. It starts from the top of the roof's cover in the row beside the surround, or
+  from the line up from the last tread a block a row, whichever stands higher, and falls until it is level with
+  the last tread. Where the cover stands higher, that is past the flight's outer end, and the wall runs on beside
+  the flat place. In the example the cheeks stand on x -5 to -3 and x 3 to 5, with their highest blocks at y 23
+  at z 16 and one lower each row to y 11 at z 4: beside the treads to z 12, then beside the place.
+- **`level`** stands level with the top of the roof's cover the flight's whole length and ends flush with its
+  outer end: y 23 from z 16 to z 12 in the example. `cheek_height` sets it that many blocks over the last tread
+  instead, for a lower wall.
+- **`none`** lays no wall, so the ground the flight is cut into is its side.
+
+A flight that descends, and one of `rise` 1, has none, and stating `cheeks` on such an entry, a form not one of
+the three, or a `cheek_height` without `level` or under 1, leaves the shape unread.
 
 **`SK26` walks every flight.** From the treads at a flight's outer end the walk steps out onto the ground as
 built and asks for a top within one block of the tread. Where land lies past the end the flat place is that
@@ -866,7 +877,7 @@ a flight stands on the far side of such a void, not on it.
 
 That lane adds void beside its passage and past it, x 3 to 7 from z 6 to 19: the rows z 17 to 19 are roofed and
 under the lip, which runs from x -2 to 7; z 6 to 16 are open to the sky, and the east cheek wall stands on x 8
-to 10. No void lies on x 5 to 7 from z 30 to 34, where the fill and the bedrock stand instead. Two openings run
+to 10 beside them and on x 5 to 7 past the void, at z 5 and 4. No void lies on x 5 to 7 from z 30 to 34, where the fill and the bedrock stand instead. Two openings run
 west from the void at x -7 to the outline's edge at x -13, lined on their sides, and the bedrock core at x -13
 to -10, z 34 closes the pillar between them.
 

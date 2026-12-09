@@ -342,6 +342,11 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "at least 10 long")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat place")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "sloped" }]""", "`cheeks: sloped`")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 1, "cheeks": "level" }]""", "no flight climbing more than a block")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": -4, "cheeks": "none" }]""", "no flight climbing more than a block")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheek_height": 2 }]""", "no `cheeks: level`")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "level", "cheek_height": 0 }]""", "at least a block over the last tread")]
     [Arguments(""", "vertices": [[70, 60], [79, 64], [79, 100], [70, 100]]""", "neither x nor z")]
     [Arguments(""", "added_void": [[[82, 70], [88, 70]]]""", "`added_void` (1) with fewer than 3 points")]
     [Arguments(""", "openings": [[[60, 70], [67], [67, 75]]]""", "`openings` (1) with a point that is not [x, z]")]
@@ -439,7 +444,7 @@ public sealed class EnclosureTests
     }
 
     [Test]
-    public async Task A_cheek_wall_stands_three_wide_beside_a_climbing_flight_and_falls_to_its_last_tread()
+    public async Task A_cheek_wall_stands_three_wide_beside_a_climbing_flight_and_falls_a_block_a_row_to_its_last_tread()
     {
         var board = Flighted(4);
         var enclosure = Drawn(board);
@@ -452,16 +457,18 @@ public sealed class EnclosureTests
         await Assert.That(entry.Cheeks.Keys.Any(enclosure.Roofed.Contains)).IsFalse();
         foreach (var row in entry.Cheeks.GroupBy(cheek => cheek.Key.X))
         {
-            // From the surround outward the top falls, from over the roof's cover to the last tread's top.
+            // From the surround outward the top falls a block a row, from a block over the roof's cover down to
+            // the last tread's height.
             var tops = row.OrderByDescending(cheek => cheek.Key.Z).Select(cheek => cheek.Value).ToList();
-            await Assert.That(tops[0]).IsLessThanOrEqualTo(enclosure.RoofY + 1 + enclosure.Cover + 1);
+            await Assert.That(tops[0]).IsEqualTo(enclosure.RoofY + 1 + enclosure.Cover);
             await Assert.That(tops[^1]).IsEqualTo(LaneTop + 4);
-            for (var at = 1; at < tops.Count; at++) await Assert.That(tops[at]).IsLessThan(tops[at - 1]);
+            for (var at = 1; at < tops.Count; at++) await Assert.That(tops[at]).IsEqualTo(tops[at - 1] - 1);
         }
         foreach (var (cell, top) in entry.Cheeks)
         {
             await Assert.That(columns[cell].Single().YTop).IsEqualTo(top);
-            await Assert.That(top).IsGreaterThanOrEqualTo(entry.Flight[(Math.Clamp(cell.X, west, east), cell.Z)]);
+            var beside = (Math.Clamp(cell.X, west, east), cell.Z);
+            await Assert.That(top).IsGreaterThanOrEqualTo(entry.Flight.TryGetValue(beside, out var tread) ? tread : entry.Place[beside]);
         }
 
         await Assert.That(Drawn(Flighted(-4)).Entries.Single().Cheeks.Count).IsEqualTo(0);
@@ -501,6 +508,44 @@ public sealed class EnclosureTests
         await Assert.That(cuts[0].Subjects).IsEquivalentTo(["lane", "wall"]);
         await Assert.That(cuts[0].Message).Contains($"removes {removed} blocks at (72, 44)");
         await Assert.That(cuts[0].Message).Contains($"cuts {place.Keys.Count(cell => cell.Z is >= 44 and <= 47)} columns");
+    }
+
+    [Test]
+    [Arguments(2)]
+    [Arguments(4)]
+    [Arguments(7)]
+    public async Task An_angled_cheek_starts_on_the_higher_of_the_cover_and_the_line_up_from_the_last_tread(int rise)
+    {
+        var enclosure = Drawn(Flighted(rise, lane: ", \"clearance\": 4"));
+        var entry = enclosure.Entries.Single();
+        var wall = Enclosure.FillWidth + Enclosure.BedrockWidth;
+        var head = LaneTop + rise - 1;
+        var over = enclosure.RoofYAt(entry.Face[0]) + 1 + enclosure.Cover;
+        var anchor = Math.Max(over + wall, head + 2 * rise);
+
+        foreach (var (cell, top) in entry.Cheeks)
+        {
+            var past = Math.Abs(cell.Z - entry.Face[0].Z);
+            await Assert.That(top).IsEqualTo(anchor - past + 1);
+        }
+        await Assert.That(entry.Cheeks.Values.Min()).IsEqualTo(head + 1);
+    }
+
+    [Test]
+    public async Task A_level_cheek_stands_over_the_cover_or_its_height_over_the_last_tread_to_the_flight_s_end_and_none_stands_no_wall()
+    {
+        var level = Drawn(Flighted(4).Replace("\"rise\": 4", "\"rise\": 4, \"cheeks\": \"level\""));
+        var entry = level.Entries.Single();
+        await Assert.That(entry.Cheeks.Values.Distinct()).IsEquivalentTo([level.RoofYAt(entry.Face[0]) + 1 + level.Cover]);
+        await Assert.That(entry.Cheeks.Keys.All(cell => Math.Abs(cell.Z - entry.Face[0].Z) <= 8)).IsTrue();
+        await Assert.That(entry.Cheeks.Keys.Any(cell => Math.Abs(cell.Z - entry.Face[0].Z) == 8)).IsTrue();
+
+        var lower = Drawn(Flighted(4).Replace("\"rise\": 4", "\"rise\": 4, \"cheeks\": \"level\", \"cheek_height\": 2")).Entries.Single();
+        await Assert.That(lower.Cheeks.Values.Distinct()).IsEquivalentTo([LaneTop + 4 - 1 + 2 + 1]);
+
+        var none = Drawn(Flighted(4).Replace("\"rise\": 4", "\"rise\": 4, \"cheeks\": \"none\""));
+        await Assert.That(none.Entries.Single().Cheeks.Count).IsEqualTo(0);
+        await Assert.That(none.Laid).DoesNotContain(Enclosure.CheeksPart);
     }
 
     [Test]
@@ -682,7 +727,9 @@ public sealed class EnclosureTests
         }
         await Assert.That(enclosure.Fill.Concat(enclosure.Bedrock).Any(cell => cell.Z < 57 && cell.X is >= 69 and <= 83)).IsFalse();
 
-        // The cheek on the void's side stands on its far edge, x 81..83; the other beside the treads.
-        await Assert.That(entry.Cheeks.Keys.Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 81, 82, 83]);
+        // The cheek on the void's side stands on its far edge, x 81..83, and beside the flat place past the void,
+        // x 77..79; the other beside the treads and the place.
+        await Assert.That(entry.Cheeks.Keys.Where(cell => cell.Z >= 46).Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 81, 82, 83]);
+        await Assert.That(entry.Cheeks.Keys.Where(cell => cell.Z < 46).Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 77, 78, 79]);
     }
 }

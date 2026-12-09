@@ -6422,6 +6422,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   studio's column for column on the drawn half, outside the wool room's end wall at z 81..83; the roof, the
   attackers' lip (x -27..-6, z 31..33) and both cheeks' cells (x -30..-28, x -5..-3, z 20..30) match.
   `docs/tools/sketch.md`. (`WE228`)
+- **An entry states its cheek walls, and they fall at forty-five degrees (`TS250`)** — an entry's `cheeks` is
+  `angled`, the default, `level` or `none`. An angled cheek falls a block a row from the top of the roof's cover
+  or from the line up from the last tread, whichever stands higher, down to the last tread, running on beside the
+  flat place where it has to; a level one stands at the top of the cover, or `cheek_height` over the last tread,
+  to the flight's outer end. On `map-hybrid-r5` 85 of the 88 columns the author raised in gold on the landing's
+  and the crossing's cheeks build at their height. `docs/tools/sketch.md`.
 - **A wool room stands under a lower roof of its own (`WE230`)** — a shape of an enclosure stating a `clearance`
   under 13 (3 or more) has its slab at its own floor's highest top plus that clearance, and the column over it is
   solid up to its cover or the land, so the roof steps down where the room meets the hall; `ST13` and `ST14` read

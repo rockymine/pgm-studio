@@ -309,18 +309,6 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Shapes
 
-- [ ] **TS250 — An entry states its cheek walls.** `Enclosure.Of` lays a cheek wall either side of every flight
-  that climbs more than one block, 3 wide, its top falling in a straight line from one over the roof's cover at the
-  surround's outer row to the last tread, and no entry can say otherwise. Give `SketchEntry` a `cheeks` word:
-  `slope` is that wall and the default, `level` continues the hall's wall at its own height, the top of the roof's
-  cover, for the flight's whole length and ends flush at the outer end, taking a `cheekHeight` in blocks over the
-  last tread for a lower one, and `none` lays no wall, so the ground the flight is cut into is its side (author).
-  Wanted where the ground beside an entry stands above its cheek: on `map-bowl-ctw` (`pgm-studio-mapgen`) the
-  cheeks at x -6..-4 and 9..11 stand 13, 16, 18, 21 and 23 over z 110 to 114, against ground at 22 to 23 beside
-  them and 22 in front of their foot. Evidence: the worked lane in `docs/tools/sketch.md` (`rise` 4) stands its
-  cheeks on x -5..-3 and 3..5, highest blocks at y 21, 19, 16, 14 and 11 from z 16 to 12, and no field changes
-  them. `docs/tools/sketch.md`.
-
 - [ ] **TS251 — An entry's place and cheeks are held to the ground beside them.** `SketchRasterizer.PlacesCuttingShapes`
   (`SK33`) names a drawn shape the flat place cuts and never the mesh, so a place levelled 9 blocks into a mesh
   raises nothing. Raise a complaint, under an `SK` rule of its own, wherever an entry's flat place, a tread past the

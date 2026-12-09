@@ -103,6 +103,17 @@ public sealed record Enclosure(
     public const int LeastPlaceLength = 10;
     /// <summary>How wide a cheek wall is, across the flight it stands beside.</summary>
     public const int CheekWidth = 3;
+    /// <summary>A cheek wall falling a block a row, from the top of the roof's cover beside the surround or from the
+    /// last tread's top plus the flight's length, whichever stands higher, down to the last tread's height;
+    /// past the flight's outer end it stands beside the flat place. The form an entry stating none has.</summary>
+    public const string AngledCheeks = "angled";
+    /// <summary>A cheek wall level with the top of the roof's cover, or <c>cheek_height</c> over the last tread, for
+    /// the flight's length, ending flush with its outer end.</summary>
+    public const string LevelCheeks = "level";
+    /// <summary>No cheek wall: the ground the flight is cut into is its side.</summary>
+    public const string NoCheeks = "none";
+    /// <summary>The cheek forms an entry may state.</summary>
+    public static readonly string[] CheekForms = [AngledCheeks, LevelCheeks, NoCheeks];
 
     /// <summary>The floor: the lane solid to its top, with the air over it to the roof.</summary>
     public const string FloorPart = "floor";
@@ -236,6 +247,14 @@ public sealed record Enclosure(
             return Not($"with a `place` of {place} and no `rise`, and only a flight has a flat place");
         if (entry.Place is { } length && length < LeastPlaceLength)
             return Not($"with a `place` of {length}, and a flat place is at least {LeastPlaceLength} long");
+        if (entry.Cheeks is { } form && !CheekForms.Contains(form))
+            return Not($"with `cheeks: {form}`, which is not one of {string.Join(", ", CheekForms)}");
+        if (entry.Cheeks is { } stated && entry.Rise is not > 1)
+            return Not($"with `cheeks: {stated}` and no flight climbing more than a block, and only such a flight has cheeks");
+        if (entry.CheekHeight is { } height && entry.Cheeks != LevelCheeks)
+            return Not($"with a `cheek_height` of {height} and no `cheeks: {LevelCheeks}`, and only a level cheek has a height");
+        if (entry.CheekHeight is < 1)
+            return Not($"with a `cheek_height` of {entry.CheekHeight}, and a cheek stands at least a block over the last tread");
         var (from, to) = (ring[entry.Edge], ring[(entry.Edge + 1) % ring.Length]);
         var alongX = Math.Abs(from[1] - to[1]) < 1e-9;
         if (!alongX && Math.Abs(from[0] - to[0]) >= 1e-9)
@@ -393,8 +412,7 @@ public sealed record Enclosure(
 
                 // The flight's treads run out from the face, each a block from the last; the flat place lies
                 // past the last at its height; a cheek wall stands either side of the treads past the surround,
-                // on the far side of any void beside them, its top a line from a block over the roof's cover to
-                // the last tread.
+                // on the far side of any void beside them, in the form the entry states.
                 var rise = entry.Rise ?? 0;
                 var length = TreadLength * Math.Abs(rise);
                 var (flight, place, cheeks) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
@@ -406,18 +424,22 @@ public sealed record Enclosure(
                         if (past > Math.Max(length, wall)) place[cell] = floor[from] + rise;
                         else flight[cell] = floor[from] + Math.Sign(rise) * tread;
                     }
-                if (rise > 0 && length > wall)
+                var form = entry.Cheeks ?? AngledCheeks;
+                if (rise > 0 && length > wall && form != NoCheeks)
                 {
                     var over = shapeRoof[shape.Id] + 1 + own.Max(member => member.Shape.Cover ?? CoverDepth);
                     foreach (var (edge, from, side) in new[] { (face[0], first, -1), (face[^1], last, 1) })
-                        for (var past = wall + 1; past <= length; past++)
+                    {
+                        var head = floor[edge] + rise - 1;
+                        var anchor = Math.Max(over + wall, head + length);
+                        for (var past = wall + 1; form == LevelCheeks ? past <= length : anchor - past >= head; past++)
                         {
-                            var head = floor[edge] + rise - 1;
-                            var course = (int)Math.Round(over + (double)(past - wall) / (length - wall) * (head - over));
+                            var course = form == LevelCheeks ? (entry.CheekHeight is { } height ? head + height : over - 1) : anchor - past;
                             var across = 1;
                             while (hollow.Contains(At(from + side * across, past))) across++;
                             for (var width = 0; width < CheekWidth; width++) cheeks[At(from + side * (across + width), past)] = course + 1;
                         }
+                    }
                 }
                 derived.Add(new EnclosureEntry(shape.Id, entry.Edge, face, step, passage, shapeRoof[shape.Id] - (entry.Lip ?? LipHeight),
                                                rise, flight, place, cheeks, lip));

@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
@@ -658,6 +658,16 @@ public sealed class SketchEntry
     /// none is stated. Only an entry stating a <c>rise</c> has a flat place.</summary>
     [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Place { get; set; }
+
+    /// <summary>The cheek walls beside a flight climbing more than a block: <c>angled</c>, falling a block a row and
+    /// the form where none is stated; <c>level</c>; or <c>none</c> (<see cref="Enclosure.CheekForms"/>).</summary>
+    [JsonPropertyName("cheeks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cheeks { get; set; }
+
+    /// <summary>How many blocks a <c>level</c> cheek stands over the last tread: 1 or more. Absent, a level cheek
+    /// stands level with the top of the roof's cover.</summary>
+    [JsonPropertyName("cheek_height"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CheekHeight { get; set; }
 }
 
 /// <summary>What a symmetry image holds of the drawn shape it is an image of: the drawn shape's cells, each at
