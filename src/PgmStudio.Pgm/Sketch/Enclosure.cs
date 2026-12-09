@@ -513,7 +513,7 @@ public sealed record Enclosure(
                             ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
                             : span;
                     }
-                stages.Add(new GroundStage(drawn.StageOf(part), courses, GroundStageKind.Enclosure, Held: true, none));
+                stages.Add(new GroundStage(drawn.StageOf(part), courses, GroundStageKind.Enclosure, GroundHold.Place, none));
             }
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));

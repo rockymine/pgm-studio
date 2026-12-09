@@ -6506,6 +6506,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   ground below rising over a one-block riser and the step cut back over a taller one, and `fix corners #3` follows.
   Over both halves, such edges fell from 86, 66, 10 and 76 to 22, 14, 2 and 10 on snow, bowl, moor and r5.
   `docs/tools/sketch.md`.
+- **The ground's last fix evens single blocks on held lines (`TS259`)** — a stage states what holds its ground,
+  nothing, a line (a standing polyline that holds: a crest, a road's band, a cliff's foot) or a place (any other held
+  ground), as `GroundHold`; a fix states its reach, and `GroundStage.Moves` answers both what `GroundFixes` may move
+  and what `GS1` lets a fix cut. `fix single blocks on lines` reaches lines, never a place under one. In the finished
+  world single blocks fell from 20, 30, 14 and 60 with the first two fixes alone to 2, 10, 6 and 24 on snow, bowl,
+  moor and r5. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

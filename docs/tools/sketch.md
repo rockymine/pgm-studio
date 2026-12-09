@@ -1326,11 +1326,15 @@ read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of th
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
 
-**The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves only ground nobody
+**The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves ground nothing
 holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
-own columns no later stage moved. A held shape (a level place, a crest, a road's band), a rider, a play room, a
-drawn slab, and water and the columns beside it are never moved, though each still counts as a neighbour: a bank
-lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point
+own columns no later stage moved. Held ground is held by a line or by a place (`GroundHold`): a line is a standing
+polyline that holds (a crest, a road's band, a cliff's foot), a place any other held shape (a level place, a held
+slab), the rooms and an enclosure. Each fix states its reach, the strongest hold whose ground it moves, and so does
+its stage, which is what the ground check's `GS1` asks (`GroundStage.Moves`): every fix but the last reaches no
+hold, and the last reaches a line, so it evens the single blocks a held line leaves, never where a held place lies
+under it. A held place, a rider, a play room, a drawn slab, and water and the columns beside it are never moved,
+though each still counts as a neighbour: a bank lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point
 says where the mesh passes, and one standing a block over every neighbour is the artefact the first fix takes.
 Each run of a fix is a stage, so `record`,
 the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). A fix the chain lists
@@ -1381,6 +1385,9 @@ in this order:
   face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
   are staggered (`Geom.Algorithms.StepEdges`).
 - **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
+- **`fix single blocks on lines`.** The first fix's evening once more, reaching held lines as well: it takes the
+  single blocks the passes before it left and those a crest's end, a road's band or a cliff's foot leaves, which an
+  author would break by hand.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 

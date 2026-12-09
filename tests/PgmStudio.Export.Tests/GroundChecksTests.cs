@@ -10,10 +10,10 @@ public sealed class GroundChecksTests
 {
     private static readonly HashSet<(int X, int Z)> NoSides = [];
 
-    private static GroundStage Stage(string name, GroundStageKind kind, bool held = false,
+    private static GroundStage Stage(string name, GroundStageKind kind, GroundHold hold = GroundHold.None,
                                      HashSet<(int X, int Z)>? sides = null,
                                      params (int X, int Z, int Floor, int TopCourse)[] spans) =>
-        new(name, spans.ToDictionary(span => (span.X, span.Z), span => (span.Floor, span.TopCourse)), kind, held, sides ?? NoSides);
+        new(name, spans.ToDictionary(span => (span.X, span.Z), span => (span.Floor, span.TopCourse)), kind, hold, sides ?? NoSides);
 
     private static GroundStage Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
         Stage("shapes", GroundStageKind.Drawn, spans: spans);
@@ -91,7 +91,7 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
-            Stage("shape flat", GroundStageKind.Standing, held: true, spans: [(0, 0, 1, 9)]),
+            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
             Stage("shape land", GroundStageKind.Mesh, spans: [(1, 0, 1, 9)]),
             Stage("modifier pit", GroundStageKind.Modifier, spans: [(0, 0, 6, 9), (1, 0, 6, 9)]),
         ]);
@@ -105,13 +105,33 @@ public sealed class GroundChecksTests
     }
 
     [Test]
+    public async Task A_fix_reaching_held_lines_may_cut_a_line_but_never_a_place()
+    {
+        var reaching = new GroundStage("fix single blocks on lines", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
+        {
+            [(0, 0)] = (8, 9), [(1, 0)] = (8, 9),
+        }, GroundStageKind.Fix, GroundHold.None, NoSides) { Reach = GroundHold.Line };
+        var raised = Asked(
+        [
+            Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
+            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
+            Stage("shape crest", GroundStageKind.Standing, hold: GroundHold.Line, spans: [(1, 0, 1, 9)]),
+            reaching,
+        ]);
+
+        var finding = raised.Single();
+        await Assert.That(finding.Rule).IsEqualTo(GroundRules.CutsUnread);
+        await Assert.That(finding.Message).Contains("of the ground stage 'shape flat' laid");
+    }
+
+    [Test]
     public async Task A_side_that_cuts_another_standing_shape_is_GS1_and_an_outline_that_does_is_not()
     {
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0), (2, 0, 0, 12)),
-            Stage("shape flat", GroundStageKind.Standing, held: true, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
-            Stage("shape road", GroundStageKind.Standing, held: true, sides: [(1, 0), (2, 0)],
+            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
+            Stage("shape road", GroundStageKind.Standing, hold: GroundHold.Line, sides: [(1, 0), (2, 0)],
                   spans: [(0, 0, 5, 9), (1, 0, 7, 9), (2, 0, 8, 12)]),
         ]);
 
@@ -140,7 +160,7 @@ public sealed class GroundChecksTests
         GroundStage[] history =
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
-            Stage("shape flat", GroundStageKind.Standing, held: true, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
+            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
         ];
         var raised = Asked(history, [new ColumnSegment(0, 0, 0, 10, "ground"), new ColumnSegment(1, 0, 0, 8, "ground")]);
 
@@ -158,7 +178,7 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0)),
-            Stage("shape road", GroundStageKind.Standing, held: true, spans: [(0, 0, 1, 9), (5, 7, 0, 9)]),
+            Stage("shape road", GroundStageKind.Standing, hold: GroundHold.Line, spans: [(0, 0, 1, 9), (5, 7, 0, 9)]),
         ]);
 
         var finding = raised.Single();

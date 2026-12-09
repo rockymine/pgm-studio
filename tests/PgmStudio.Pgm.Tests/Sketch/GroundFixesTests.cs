@@ -99,4 +99,38 @@ public sealed class GroundFixesTests
         var moved = SketchRasterizer.GroundHistory(Board(mirror: "rot_180")).Single(made => made.Stage == GroundFixes.Stages[0]).Courses;
         await Assert.That(moved.Count).IsGreaterThan(0);
     }
+
+    [Test]
+    public async Task A_standing_line_holds_as_a_line_and_a_level_pad_as_a_place()
+    {
+        var history = SketchRasterizer.GroundStages(Board());
+        await Assert.That(history.Single(stage => stage.Stage == "shape road").Hold).IsEqualTo(GroundHold.Line);
+        await Assert.That(history.Single(stage => stage.Stage == "shape pad").Hold).IsEqualTo(GroundHold.Place);
+    }
+
+    [Test]
+    public async Task No_fix_moves_a_held_place_and_only_the_last_reaches_a_held_line()
+    {
+        var history = SketchRasterizer.GroundStages(Board());
+        var pad = history.Single(stage => stage.Stage == "shape pad").Courses.Keys.ToHashSet();
+        var road = history.Single(stage => stage.Stage == "shape road");
+        var band = road.Courses.Keys.Where(cell => !road.Sides.Contains(cell)).ToHashSet();
+        var fixes = history.Where(stage => stage.Kind == GroundStageKind.Fix).ToList();
+        foreach (var fix in fixes)
+        {
+            await Assert.That(fix.Courses.Keys.Any(pad.Contains)).IsFalse();
+            if (fix.Reach == GroundHold.None) await Assert.That(fix.Courses.Keys.Any(band.Contains)).IsFalse();
+        }
+        await Assert.That(fixes[^1].Reach).IsEqualTo(GroundHold.Line);
+        await Assert.That(fixes.Take(fixes.Count - 1).All(fix => fix.Reach == GroundHold.None)).IsTrue();
+    }
+
+    [Test]
+    public async Task Every_stage_cuts_only_ground_it_may_cut()
+    {
+        foreach (var stage in SketchRasterizer.GroundStages(Board()))
+            foreach (var (cell, laidBy) in stage.Cut)
+                foreach (var laid in laidBy)
+                    await Assert.That(stage.Reads(laid, cell)).IsTrue();
+    }
 }

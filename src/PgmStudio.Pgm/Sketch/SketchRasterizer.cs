@@ -148,7 +148,7 @@ public static class SketchRasterizer
         var (cx, cz, axes) = FrameOf(state);
         var (output, drawn, stood, lofted) = LaidLayers(state, cx, cz, axes);
         var none = new HashSet<(int X, int Z)>();
-        var history = new List<GroundStage> { new("shapes", Courses(drawn), GroundStageKind.Drawn, Held: false, none) };
+        var history = new List<GroundStage> { new("shapes", Courses(drawn), GroundStageKind.Drawn, GroundHold.None, none) };
         var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var rooms = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves, rooms: rooms);
@@ -160,13 +160,13 @@ public static class SketchRasterizer
         }
         foreach (var move in moves)
         {
-            history.Add(new GroundStage($"modifier {move.Id}", move.Courses, GroundStageKind.Modifier, Held: false, none));
+            history.Add(new GroundStage($"modifier {move.Id}", move.Courses, GroundStageKind.Modifier, GroundHold.None, none));
             cuts.Add((stood.Count, move.At + 1, 0, 0));
         }
         var modifiers = state?.Modifiers?.Count ?? 0;
         if (rooms.Count > 0)
         {
-            history.Add(new GroundStage(GroundStage.Rooms, rooms, GroundStageKind.Rooms, Held: true, none));
+            history.Add(new GroundStage(GroundStage.Rooms, rooms, GroundStageKind.Rooms, GroundHold.Place, none));
             cuts.Add((stood.Count, modifiers, 0, 0));
         }
         var fixedCount = 0;
@@ -374,7 +374,7 @@ public static class SketchRasterizer
                 stood.Add(new GroundStage(
                     names[stood.Count],
                     courses.ToDictionary(course => course.Key, course => (course.Value.Floor + by, course.Value.TopCourse + by)),
-                    ShapeMesh.Is(shape) ? GroundStageKind.Mesh : GroundStageKind.Standing, Holds(shape), sides));
+                    ShapeMesh.Is(shape) ? GroundStageKind.Mesh : GroundStageKind.Standing, HoldOf(shape), sides));
             }
         }
         return (output, drawn, stood, lofted);
@@ -534,6 +534,13 @@ public static class SketchRasterizer
            && (shape.ReliefScope == ReliefScopes.Hold
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
                || IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) == HeightModes.Level);
+
+    /// <summary>What holds a standing shape's ground: a line where it is an erected polyline that holds, a place where
+    /// it is any other holding shape, and nothing where it does not hold.</summary>
+    private static GroundHold HoldOf(SketchShape shape)
+        => !Holds(shape) ? GroundHold.None
+           : IsErected(shape) && shape.Type == ShapeKinds.Polyline ? GroundHold.Line
+           : GroundHold.Place;
 
     private static string? RideMode(SketchShape shape)
     {

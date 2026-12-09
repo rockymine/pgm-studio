@@ -46,10 +46,25 @@ public enum GroundStageKind
     Enclosure,
 }
 
+/// <summary>What holds a stage's ground as it was laid, weakest first: nothing; a line, a standing polyline that
+/// holds (a crest, a road's band, a cliff's foot), which the last fix still evens; or a place, any other holding
+/// ground (a level place, a held slab, the rooms, an enclosure), which no fix moves.</summary>
+public enum GroundHold
+{
+    /// <summary>Nothing holds it: the modifiers and the fixes move it.</summary>
+    None,
+    /// <summary>A standing line holds it.</summary>
+    Line,
+    /// <summary>A place holds it.</summary>
+    Place,
+}
+
 /// <summary>One stage of a sketch ground's history as the <see cref="CheckStation.Ground"/> station reads it:
 /// its name and the courses it raised or cut per column, what laid it, and the ground's record as the stage
 /// left it.
-/// <para><b>Held</b> — the modifier stack leaves this stage's ground as it was laid.</para>
+/// <para><b>Hold</b> — what holds this stage's ground as it was laid; the modifier stack moves only ground nothing
+/// holds.</para>
+/// <para><b>Reach</b> — on a fix, the strongest hold whose ground it may move (<see cref="Moves"/>).</para>
 /// <para><b>Sides</b> — the columns a standing shape's lofted sides moved, outside its own outline.</para>
 /// <para><b>Cut</b> — per column this stage cut, the stages whose courses it took away.</para>
 /// <para><b>Land</b> — the columns the first stage laid.</para>
@@ -58,10 +73,16 @@ public enum GroundStageKind
 /// ground was built as.</para></summary>
 public sealed record GroundStage(
     string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses,
-    GroundStageKind Kind, bool Held, IReadOnlySet<(int X, int Z)> Sides)
+    GroundStageKind Kind, GroundHold Hold, IReadOnlySet<(int X, int Z)> Sides)
 {
     /// <summary>The name of the stage the play rooms stating a height are laid as.</summary>
     public const string Rooms = "rooms";
+
+    public GroundHold Reach { get; init; }
+
+    /// <summary>Whether a stage reaching <paramref name="reach"/> may move ground a stage holding
+    /// <paramref name="hold"/> laid: every hold up to its reach.</summary>
+    public static bool Moves(GroundHold reach, GroundHold hold) => hold <= reach;
 
     private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<GroundStage>> NoCut =
         new Dictionary<(int X, int Z), IReadOnlyList<GroundStage>>();
@@ -74,15 +95,15 @@ public sealed record GroundStage(
     /// <summary>Whether this stage may cut ground <paramref name="laidBy"/> laid at <paramref name="cell"/>. A
     /// mesh cuts none. Any other stage cuts its own ground and the drawn shapes'; a standing shape's outline
     /// cuts whatever it is stated over and its lofted sides no other standing shape's ground; a modifier cuts
-    /// every ground but a held shape's, a fix that and the lofted sides of a held one, and the rooms and an
-    /// enclosure whatever they stand on.</summary>
+    /// every ground nothing holds, a fix the ground its reach moves and the lofted sides of a held shape, and the
+    /// rooms and an enclosure whatever they stand on.</summary>
     public bool Reads(GroundStage laidBy, (int X, int Z) cell) => Kind switch
     {
         GroundStageKind.Mesh => false,
         _ when ReferenceEquals(laidBy, this) || laidBy.Kind == GroundStageKind.Drawn => true,
         GroundStageKind.Standing => !Sides.Contains(cell),
-        GroundStageKind.Modifier => !laidBy.Held,
-        GroundStageKind.Fix => !laidBy.Held || laidBy.Sides.Contains(cell),
+        GroundStageKind.Modifier => laidBy.Hold == GroundHold.None,
+        GroundStageKind.Fix => Moves(Reach, laidBy.Hold) || laidBy.Sides.Contains(cell),
         GroundStageKind.Rooms or GroundStageKind.Enclosure => true,
         _ => false,
     };
