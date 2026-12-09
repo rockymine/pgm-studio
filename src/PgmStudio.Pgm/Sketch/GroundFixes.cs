@@ -28,10 +28,11 @@ public static class GroundFixes
 
     private static readonly Fix Single = new("single blocks", (tops, movable, _) => SingleBlocks.Even(tops, movable));
     private static readonly Fix Contours = new("contours", (tops, movable, _) => ContourSmoothing.Smooth(tops, movable));
+    private static readonly Fix Corners = new("corners", (tops, movable, _) => RightAngles.Round(tops, movable));
 
     /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
     /// left.</summary>
-    private static readonly Fix[] Chain = [Single, Contours];
+    private static readonly Fix[] Chain = [Single, Contours, Corners, Single];
 
     /// <summary>How many fixes run.</summary>
     public static int Count => Chain.Length;

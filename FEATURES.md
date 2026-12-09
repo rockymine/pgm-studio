@@ -6486,6 +6486,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `StageNames`, the one rule the standing shapes' stage names and the ground check's subjects read. On a mirrored
   board a fix keeps the moves it makes on the member of each orbit standing for all of it and gives the other images
   the same top. `docs/tools/sketch.md`.
+- **The ground's fixes round square corners (`TS255`)** — `fix corners` (`Geom.Algorithms.RightAngles`) cuts an
+  outward corner of a height line a block and fills an inward one, at the corner and along the start of each edge,
+  where its edges run straight for 3 and 4 blocks; `fix single blocks #2` follows it. Over both halves, square corners
+  fell from 128, 76, 10 and 188 after the contour fix to 4, 14, 2 and 40 on snow, bowl, moor and r5.
+  `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

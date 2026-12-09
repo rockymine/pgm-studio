@@ -1337,8 +1337,8 @@ the stage views and the artefacts read's *laid by* name the columns it moved (`G
 again runs again over the ground the fixes between left, as the same fix, and its stage is counted the way a repeated
 shape's is: `fix single blocks #2` (`StageNames`). On a mirrored board a fix moves every image of a column alike: of
 each orbit it keeps the move it made on the member standing for all of it (the least z, then the least x), and the
-other images take the same top, so a fix that places its moves by position still leaves the halves equal. There are
-two, in this order:
+other images take the same top, so a fix that places its moves by position still leaves the halves equal. They run
+in this order:
 
 - **`fix single blocks`.** A column standing a block or more above three of its neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
@@ -1356,6 +1356,12 @@ two, in this order:
   the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
   along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
   gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
+- **`fix corners`.** Where two straight edges of a height line meet square, the corner is cut a block if it points
+  out of the ground at or above that height and filled a block if it points into it: the corner column and the first
+  column along each edge drop to the height line under it, or rise onto it. A corner counts where its shorter edge
+  runs straight for 3 blocks and its longer for 4 (`Geom.Algorithms.RightAngles`), the size an author marks a right
+  angle from; the square the contour fix smooths by leaves such corners behind.
+- **`fix single blocks #2`.** The first fix again, over the single blocks a cut corner leaves.
 
 A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 
