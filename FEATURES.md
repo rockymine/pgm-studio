@@ -6467,6 +6467,13 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (`Enclosure.LeastPlaceLength`), and `SK33` names each drawn shape whose ground the
   place levels down: the entry, the shape, the most blocks one column loses and where, and how many columns.
   `docs/tools/sketch.md`.
+- **The ground's fixes, the first evening single blocks (`TS252`)** — after the rooms, `GroundFixes` runs each fix
+  over the ground nobody holds (the mesh, a modifier's ground, a lofted side, a standing shape that does not
+  hold) as a stage of the ground's history, `fix <name>`. The first, `fix single blocks`
+  (`Geom.Algorithms.SingleBlocks`), cuts a column standing above three of its four neighbours to the highest of
+  the three lower ones and fills one below three of them to the lowest of the three higher, twice over: on the
+  four walked boards spur tips fell from 70, 16, 62 and 214 to 12, 2, 26 and 14 and snow's 22 holes to none.
+  A stage cut before a fix writes the layout's `fixes`. `docs/tools/sketch.md`.
 - **A mesh point stated past the outline states its edge (`TS244`)** — `ShapeMesh.Courses` derives no point on
   the columns beside no ground once a stated point lies past the mesh's outline, so the board's edge stands
   where the stated points put it. `docs/tools/sketch.md`.

@@ -95,7 +95,7 @@ public static class SketchRasterizer
     private sealed record BuiltColumns(
         List<ColumnSegment> Segments, Dictionary<(int X, int Z), WetColumn> Water,
         IReadOnlyList<GroundStage> Stages,
-        IReadOnlyList<(int Stood, int Modifiers, int Enclosed)> Cuts,
+        IReadOnlyList<(int Stood, int Modifiers, int Fixed, int Enclosed)> Cuts,
         IReadOnlyList<IReadOnlyList<Enclosure>> Enclosures)
     {
         public IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)> History { get; } =
@@ -107,8 +107,9 @@ public static class SketchRasterizer
     /// and the highest course — then one stage per standing shape in the order they settle
     /// (<see cref="StandingStages"/>), with the courses its settling raised or cut per column, and then one per
     /// modifier that ran, <c>modifier &lt;id&gt;</c>, with the courses its own run raised or cut per column, then
-    /// <c>rooms</c>, where a play room stating a height raised or cut the ground it stands on, and last one per
-    /// part of each enclosure, <c>enclose &lt;id&gt; &lt;part&gt;</c> (<see cref="Enclosure.Parts"/>).
+    /// <c>rooms</c>, where a play room stating a height raised or cut the ground it stands on, then one per fix,
+    /// <c>fix &lt;name&gt;</c> (<see cref="GroundFixes"/>), and last one per part of each enclosure,
+    /// <c>enclose &lt;id&gt; &lt;part&gt;</c> (<see cref="Enclosure.Parts"/>).
     /// Asked of the same build as the columns, so the two cannot disagree.</summary>
     public static IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>
         GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).History;
@@ -127,9 +128,9 @@ public static class SketchRasterizer
     }
 
     /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/> of its history: how
-    /// many standing shapes have settled, how many entries of the modifier list are kept and how many parts of
-    /// the enclosures are laid. Null for a name the history does not hold.</summary>
-    internal static (int Stood, int Modifiers, int Enclosed)? CutAfter(SketchLayout? state, string stage)
+    /// many standing shapes have settled, how many entries of the modifier list are kept, how many of the ground's
+    /// fixes run and how many parts of the enclosures are laid. Null for a name the history does not hold.</summary>
+    internal static (int Stood, int Modifiers, int Fixed, int Enclosed)? CutAfter(SketchLayout? state, string stage)
     {
         var built = Built(state);
         for (var at = 0; at < built.History.Count; at++)
@@ -151,29 +152,35 @@ public static class SketchRasterizer
         var moves = new List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>();
         var rooms = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         var water = SketchTerraform.Run(state, output, axes, cx, cz, lofted, moves: moves, rooms: rooms);
-        var cuts = new List<(int Stood, int Modifiers, int Enclosed)> { (0, 0, 0) };
+        var cuts = new List<(int Stood, int Modifiers, int Fixed, int Enclosed)> { (0, 0, 0, 0) };
         foreach (var stage in stood)
         {
             history.Add(stage);
-            cuts.Add((cuts.Count, 0, 0));
+            cuts.Add((cuts.Count, 0, 0, 0));
         }
         foreach (var move in moves)
         {
             history.Add(new GroundStage($"modifier {move.Id}", move.Courses, GroundStageKind.Modifier, Held: false, none));
-            cuts.Add((stood.Count, move.At + 1, 0));
+            cuts.Add((stood.Count, move.At + 1, 0, 0));
         }
         var modifiers = state?.Modifiers?.Count ?? 0;
         if (rooms.Count > 0)
         {
             history.Add(new GroundStage(GroundStage.Rooms, rooms, GroundStageKind.Rooms, Held: true, none));
-            cuts.Add((stood.Count, modifiers, 0));
+            cuts.Add((stood.Count, modifiers, 0, 0));
+        }
+        var fixedCount = 0;
+        foreach (var (name, courses) in GroundFixes.Run(state, output, history, water.Keys.ToHashSet()))
+        {
+            history.Add(new GroundStage(name, courses, GroundStageKind.Fix, Held: false, none));
+            cuts.Add((stood.Count, modifiers, ++fixedCount, 0));
         }
         var segments = Hang(state, Seat(state, output), cx, cz, axes);
         var enclosures = EnclosuresOf(state, cx, cz, axes);
         foreach (var stage in Enclosure.Lay(segments, enclosures))
         {
             history.Add(stage);
-            cuts.Add((stood.Count, modifiers, cuts[^1].Enclosed + 1));
+            cuts.Add((stood.Count, modifiers, fixedCount, cuts[^1].Enclosed + 1));
         }
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }

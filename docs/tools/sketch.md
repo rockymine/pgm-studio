@@ -1309,14 +1309,15 @@ every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
 settled after it: the banks raised to their water and the shapes that ride. Then comes `rooms`, where a play room
-stating a height raised or cut the ground it stands on, and last the parts of each enclosure,
-`enclose <id> <part>`. A name is the shape's or the modifier's own
+stating a height raised or cut the ground it stands on, then one stage per fix, `fix <name>` (below), and last the
+parts of each enclosure, `enclose <id> <part>`. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
 **The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
-through that modifier, `rooms` keeps the whole document, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
+through that modifier, `rooms` keeps the whole document, a stage before the last fix states how many fixes run as the
+layout's `fixes`, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
 `height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. A stage before an enclosure's first
 part turns its shapes into the `add` they are laid as until then, and a stage at one of its parts writes that
@@ -1324,6 +1325,21 @@ part as the `through` of its first shape, which lays the enclosure no further. T
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
+
+**The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves only ground nobody
+holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
+own columns no later stage moved. A held shape (a level place, a crest, a road's band), a rider, a play room, a
+drawn slab and water are never moved, though each still counts as a neighbour. Each fix is a stage, so `record`,
+the stage views and the artefacts read's *laid by* name the columns it moved (`GroundFixes`). There is one fix:
+
+- **`fix single blocks`.** A column standing a block or more above three of its four neighbours is cut to the
+  highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
+  three higher ones, over the whole board at once and twice over, a column on the board's outline never judged
+  (`Geom.Algorithms.SingleBlocks`). It takes the holes, lone blocks, spur tips and indents and the ends of a ridge
+  or trench one block wide, and leaves every shape two blocks wide or wider. It leaves terrace edges a little
+  straighter, since a spur cut off an edge leaves the edge one line.
+
+A fix is not switched off: the layout's `fixes` is the word a stage cut writes to stop the ground before one.
 
 The modifiers run inside that build (`SketchTerraform.Run`), so the contour overlay and every read of the
 columns answer the same ground (*Terraform*). A layer's underside lowers its floors after the modifiers and the

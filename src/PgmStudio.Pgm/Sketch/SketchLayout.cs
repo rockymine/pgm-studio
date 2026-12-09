@@ -78,6 +78,11 @@ public sealed class SketchLayout
     /// (<see cref="SketchModifierJson"/>).</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; set; }
 
+    /// <summary>How many of the ground's fixes run (<see cref="GroundFixes"/>): the word a stage cut writes to stop
+    /// the ground before a fix (<see cref="SketchSteps.Through(string, string)"/>). Absent runs every fix.</summary>
+    [JsonPropertyName("fixes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Fixes { get; set; }
+
     /// <summary>What the layout states about the ground under each play room, by the id of the shape the room
     /// is drawn as (<see cref="RoomGround"/>). The rooms themselves are the intent's, drawn in by
     /// <see cref="RoomShapes.Project"/>; absent, every room holds its own ground against the modifiers.</summary>

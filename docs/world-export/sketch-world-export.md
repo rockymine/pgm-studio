@@ -58,7 +58,8 @@ the lowest and the highest course it wrote. A sketch's ground arrives with its o
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
 modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
 its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
-or cut (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
+or cut, then `rooms` and `fix <name>` for each of the ground's fixes, with the columns it moved, and the parts of each
+enclosure (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
 stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`,
 `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
@@ -90,7 +91,7 @@ name, or after the first N modifiers as the layout reads' `?step=N`.
 
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier hill,rooms`
 builds the map once per stage named, each stopped there (`StagedWorld.BuildAt`; a stage of the ground's history — `shapes`,
-`shape <id>`, `modifier <id>`, `rooms` — cuts the layout with `SketchSteps.Through`, and `StagedWorld.StagesOf` reads those
+`shape <id>`, `modifier <id>`, `rooms`, `fix <name>` — cuts the layout with `SketchSteps.Through`, and `StagedWorld.StagesOf` reads those
 names from the history), and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
 name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,

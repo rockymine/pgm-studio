@@ -112,11 +112,11 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 37 | 4,791 | flat |
 | `Export` | 34 | 6,896 | flat |
-| `Geom` | 78 | 9,540 | `Algorithms/` 29 · `Relief/` 14 · `Render/` 7 · 28 at root |
+| `Geom` | 79 | 9,596 | `Algorithms/` 30 · `Relief/` 14 · `Render/` 7 · 28 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 105 | 7,855 | `Migrations/` 103 · 2 at root |
-| `Minecraft` | 125 | 26,181 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,461 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 28 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Minecraft` | 125 | 26,182 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
+| `Pgm` | 201 | 40,562 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 29 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 55 | 3,669 | flat |
 <!-- /census -->
 

@@ -72,7 +72,7 @@ internal static class SketchTerraform
     }
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
-    private static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
+    internal static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
     {
         var terrain = SketchLayout.Stack(state).Where(layer => !layer.IsMade && !layer.SeatsOnGround)
                                   .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);

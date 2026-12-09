@@ -18,13 +18,15 @@ public static class SketchSteps
     /// that settles later keeps only what it lays before it settles: its outline, one course thick at its floor,
     /// as an ordinary shape. Stopped before an enclosure's first part, the enclosure's shapes are the
     /// <c>add</c> they are laid as until then; stopped at one of its parts, its first shape states that part as
-    /// its <c>through</c>. A name the history does not hold throws.</summary>
+    /// its <c>through</c>. Stopped before the last of the ground's fixes, it states how many run as its <c>fixes</c>.
+    /// A name the history does not hold throws.</summary>
     public static string Through(string layoutJson, string stage)
     {
         var state = SketchLayout.Stated(layoutJson);
         if (SketchRasterizer.CutAfter(state, stage) is not { } cut)
             throw new ArgumentException($"the ground has no stage named '{stage}'", nameof(stage));
         if (JsonNode.Parse(layoutJson) is not JsonObject document) return layoutJson;
+        if (cut.Fixed < GroundFixes.Count) document["fixes"] = cut.Fixed;
 
         var layers = state?.Layers ?? [];
         JsonObject? Stated(string id)

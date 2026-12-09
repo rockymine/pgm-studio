@@ -15,8 +15,8 @@ public sealed record LaidArtefact(GroundArtefact Artefact, string Kind, string L
 
 /// <summary>
 /// The small-scale artefacts of a built board's ground (<see cref="GroundArtefacts"/>), each named by the build
-/// step that last laid the ground at its middle cell: a <c>shape</c>, a <c>modifier</c>, an <c>enclose</c> part, or
-/// <c>shapes</c> for ground no single shape took. A column a structure or a prop claims is not ground to it.
+/// step that last laid the ground at its middle cell: a <c>shape</c>, a <c>modifier</c>, a <c>fix</c>, an <c>enclose</c> part,
+/// or <c>shapes</c> for ground no single shape took. A column a structure or a prop claims is not ground to it.
 /// </summary>
 public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact> Found)
 {
@@ -58,6 +58,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         var laying = provenance.Steps
             .Where(step => step.Stage == "shapes" || step.Stage.StartsWith("shape ", StringComparison.Ordinal)
                 || step.Stage.StartsWith("modifier ", StringComparison.Ordinal)
+                || step.Stage.StartsWith("fix ", StringComparison.Ordinal)
                 || step.Stage.StartsWith("enclose ", StringComparison.Ordinal))
             .ToList();
         string LaidBy((int X, int Z) cell)
