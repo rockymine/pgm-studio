@@ -345,9 +345,9 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 }
 
 /// <summary>GET /api/map/{slug}/render/topdown — the board from above, one question per image.
-/// <c>subject</c> picks what is drawn: <c>ground</c> the terrain alone, <c>structure</c> what the build recorded itself
-/// placing (the provenance sidecar, so it draws the buildings that were authored rather than the blocks that
-/// look like buildings), <c>foliage</c> the planting, <c>objectives</c> the goals and spawns, <c>combined</c>
+/// <c>subject</c> picks what is drawn: <c>ground</c> the terrain alone, <c>structure</c>, <c>prop</c> and
+/// <c>schematic</c> each one kind of thing the build recorded itself placing (the provenance sidecar, so it draws
+/// what was authored rather than the blocks that look like it), <c>foliage</c> the planting, <c>objectives</c> the goals and spawns, <c>combined</c>
 /// all of it. <c>material</c> switches the colouring from category to the real palette. The one read for
 /// "what did I build and where"; it keeps no Y, so a riser, a ramp's steps and a room's floor are invisible
 /// in it — <c>section</c> and <c>column</c> are the two that do.</summary>
@@ -360,10 +360,11 @@ internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, 
         Get("/map/{slug}/render/topdown");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/topdown"));
         Description(b => b.Png().Refuses(404, 422).Reads(Stage, 
-            new QueryWord("subject", "What to draw. Absent draws them all together. `made` is the made "
-                + "things — a ship, a balloon, a crane — over the terrain they stand on or fly above, with "
-                + "nothing the dressing pass placed in the way.",
-                ["ground", "structure", "made", "foliage", "objectives", "combined"]),
+            new QueryWord("subject", "What to draw. Absent draws them all together. `structure`, `prop` and "
+                + "`schematic` are each one kind of thing: what the build stamped or derived, what the dressing "
+                + "grew from its variables, and the fixed bodies, a ship, a balloon, a statue, over the terrain "
+                + "they stand on or fly above.",
+                ["ground", "structure", "prop", "schematic", "foliage", "objectives", "combined"]),
             new QueryWord("material",
                 "Present colours by the real block palette instead of by category. The category reading is "
                 + "what answers \"what kind of thing is here\"; the material reading answers \"what is it "

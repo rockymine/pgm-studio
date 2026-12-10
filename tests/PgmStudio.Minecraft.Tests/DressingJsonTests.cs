@@ -305,6 +305,18 @@ public sealed class DressingJsonTests
     }
 
     [Test]
+    public async Task A_tree_turned_off_a_quarter_is_refused_and_a_quarter_turn_reads()
+    {
+        const string Styles = "\"styles\":{\"oak\":{\"kind\":\"tree\",\"species\":\"oak\",\"height\":8}}";
+        var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(
+            $$"""{"props":[{"kind":"tree","id":"t","x":0,"z":0,"style":"oak","turn":45}],{{Styles}}}"""));
+        await Assert.That(ex!.Field).IsEqualTo("turn");
+
+        var doc = DressingJson.Deserialize($$"""{"props":[{"kind":"tree","id":"t","x":0,"z":0,"style":"oak","turn":270}],{{Styles}}}""");
+        await Assert.That(((TreeProp)doc.Props[0]).Turn).IsEqualTo(270);
+    }
+
+    [Test]
     public async Task An_unknown_kind_names_the_prop_and_lists_the_kinds_it_could_have_been()
     {
         var ex = Assert.Throws<DressingParseException>(() =>

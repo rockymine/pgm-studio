@@ -327,6 +327,12 @@ public partial class SketchDressingInspector
         ("negZ", "North"), ("posZ", "South"), ("negX", "West"), ("posX", "East"),
     ];
 
+    /// <summary>The four turns a tree or a schematic may state, in degrees clockwise as the canvas draws them.</summary>
+    private static readonly int[] Turns = [0, 90, 180, 270];
+
+    /// <summary>Whether the prop's body turns: a tree or a schematic.</summary>
+    private bool Turnable => kind is PropKinds.Tree or PropKinds.Schematic;
+
     /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
     /// author actually chose rather than a stock one.</summary>
     private string? Spec(string field) => Material(field)?.ToJsonString();
@@ -611,6 +617,8 @@ public static class PropFields
     public const string Edge = "edge";
     public const string Shore = "shore";
     public const string ShoreWander = "shoreWander";
+    /// <summary>How far a tree's or a schematic's body is turned, in degrees clockwise.</summary>
+    public const string Turn = "turn";
     /// <summary>A chest's front, the course it stands at, and its stacks.</summary>
     public const string Facing = "facing";
     public const string Y = "y";

@@ -3195,6 +3195,24 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   **[85, 150]** (GO3: what the contest spans, between a rush and a stalemate), worst pair scored in each.
   A goal with no route keeps its pairs and loses only their distance, since the pair is a fact about the
   board and the walk is what is unknown. `POST /plan/inspect` serves them as `goalPairs`. (B175, B179)
+- **Every structure, prop and schematic is one thing with an id and a kind (TS262, WE240, WE241, WS94).** A
+  sketch states its `things`, each an id and a kind (`structure`, `prop`, `schematic`, `ThingKinds`), and a layer
+  names the one it draws with `thing`; `SK35`, `SK36` and `SK37` hold the list to its layers. An enclosure is a
+  derived structure thing whose parts lie on its parts layer (`Enclosure.Thing`), and `SketchRasterizer.Things`
+  answers every thing with its layers. The build claims a thing's columns for the pass of its kind under its id,
+  a placed schematic claims `ProvenancePass.Schematic` and any other prop `ProvenancePass.Prop`, every replayed
+  stage names its thing and part, and `render/topdown` draws one subject per kind with the combined legend naming
+  every colour. Migration `M0105` carries every stored `kind: made` and `part_of` to a schematic thing.
+- **A clipped tree or schematic names every block it did not land (WE217).** The build record keeps each block
+  a non-whole prop skipped with its prop, image, position, the block wanted and the block that stood there
+  (`WorldProvenance.Clips`, written to the sidecar), and `GET /map/{slug}/record` lists them; half or more of a
+  body inside something standing is a `DR-CUT` complaint.
+- **A tree and a schematic state a turn (WE242).** `turn` is 0, 90, 180 or 270 degrees clockwise, any other value
+  refused `DR-DOC`; the body and its directional blocks turn before an orbit image's turn, and the inspector
+  offers the four as chips.
+- **A cloud and a goal marker are read alike, and both float over the build ceiling (WE213).** Every goal marker
+  is held aloft in the build record as a cloud is, so the top-down picture and the walk read the column under
+  both; `DR-SKY` complains of a course either holds at or under the max build height.
 - **A made thing is a third kind, and three words on a layer say so (TS62, TS65).** A ship, a balloon, a
   statue is neither terrain nor a dressing prop: it is drawn out of layers because layers hold an arbitrary
   solid. `SketchLayer` carries `kind` (`ground` · `prop`, absent is ground), `prop` naming which made thing

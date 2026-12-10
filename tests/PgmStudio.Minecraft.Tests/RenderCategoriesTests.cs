@@ -139,10 +139,10 @@ public sealed class RenderCategoriesTests
         // A balloon's envelope is wool and its basket is planks, so material alone reads one as a stamp and
         // the other as a building — and the pass that laid both is the rasterizer, so a Ground claim reads
         // them as the field they fly over. Only the claim's own kind says what they are.
-        await Assert.That(RenderCategories.Of(Blocks.Wool, ProvenancePass.Made)).IsEqualTo(RenderCategory.Made);
-        await Assert.That(RenderCategories.Of(Blocks.Planks, ProvenancePass.Made)).IsEqualTo(RenderCategory.Made);
-        // And a leaf on a made thing is part of the thing, not a tree standing on it.
-        await Assert.That(RenderCategories.Of(Blocks.Leaves, ProvenancePass.Made)).IsEqualTo(RenderCategory.Made);
+        await Assert.That(RenderCategories.Of(Blocks.Wool, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
+        await Assert.That(RenderCategories.Of(Blocks.Planks, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
+        // And a leaf on a schematic is part of the thing, not a tree standing on it.
+        await Assert.That(RenderCategories.Of(Blocks.Leaves, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
     }
 
     [Test]

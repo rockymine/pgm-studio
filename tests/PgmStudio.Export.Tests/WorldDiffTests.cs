@@ -69,13 +69,17 @@ public sealed class WorldDiffTests
     }
 
     [Test]
-    public async Task A_made_thing_stood_on_the_ground_changes_structure_over_its_own_footprint()
+    public async Task A_thing_stood_on_the_ground_changes_structure_over_its_own_footprint()
     {
-        var statue = Edited(root => root["layers"]!.AsArray().Add(JsonNode.Parse("""
-            {"id":"statue","base_y":8,"kind":"made","layout":{
+        var statue = Edited(root =>
+        {
+            root["things"] = JsonNode.Parse("""[{"id":"statue","kind":"schematic"}]""");
+            root["layers"]!.AsArray().Add(JsonNode.Parse("""
+            {"id":"statue","base_y":8,"thing":"statue","layout":{
               "shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":4,"max_z":4,
                          "floor":0,"height":3}],"groups":[]}}
-            """)));
+            """));
+        });
 
         var diff = WorldDiff.Between(Build(Plate), Build(statue));
 

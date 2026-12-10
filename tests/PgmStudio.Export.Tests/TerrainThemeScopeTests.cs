@@ -136,7 +136,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(FillId(at("deck", 4, 4).Theme)).IsEqualTo(300);
     }
 
-    /// <summary>A shape id is unique within its layer and not across the stack: two made things compiled by one
+    /// <summary>A shape id is unique within its layer and not across the stack: two things compiled by one
     /// tool number their shapes alike, and each layer's cell has to paint its own shape's theme rather than
     /// whichever layer stated that id last.</summary>
     [Test]
@@ -423,7 +423,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(FillId(at("ground", -6, -6).Theme)).IsEqualTo(42);
     }
 
-    // ── a made thing fanned onto its images turns its blocks with it ─────────────────────────────
+    // ── a thing fanned onto its images turns its blocks with it ─────────────────────────────
 
     private const int Wall = 98, Course = 10;
     private const int LadderLookingNorth = 2, StairClimbingEast = 0, LogAlongX = 4;
@@ -437,16 +437,17 @@ public sealed class TerrainThemeScopeTests
         Material = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new SolidMaterial(blockId, data))),
     };
 
-    /// <summary>A made layer ten courses up holding the given shapes as one group, fanned by
+    /// <summary>A thing layer ten courses up holding the given shapes as one group, fanned by
     /// <paramref name="mode"/> about the origin where <paramref name="mirrors"/> says so.</summary>
     private static string Thing(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
         Setup = new SketchSetup { MirrorMode = mode, Center = new SketchCenter { Cx = 0, Cz = 0 } },
+        Things = [new SketchThing { Id = "thing", Kind = ThingKinds.Schematic }],
         Layers =
         [
             new SketchLayer
             {
-                Id = "thing", BaseY = Course, Kind = SketchLayer.MadeKind,
+                Id = "thing", BaseY = Course, Thing = "thing",
                 Layout = new SketchShapes
                 {
                     Shapes = [.. shapes],
@@ -467,13 +468,13 @@ public sealed class TerrainThemeScopeTests
     ];
 
     /// <summary>The world the export paints: the scope's resolver, the board's fold, each layer over its own
-    /// span and the made layer first.</summary>
+    /// span and the thing layer first.</summary>
     private static VoxelWorld Painted(string layoutJson)
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson),
                              foldAt: DressingScope.SymmetryOf(layoutJson).Canonical,
-                             floorByLayer: terrain.FloorByLayer, madeLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
         return terrain.World;
     }
 
@@ -510,7 +511,7 @@ public sealed class TerrainThemeScopeTests
     };
 
     /// <summary>
-    /// <b>Every image of a fanned made thing points at the image of what the authored one points at.</b> A
+    /// <b>Every image of a fanned thing points at the image of what the authored one points at.</b> A
     /// ladder keeps its back to the image of its wall, a stair keeps climbing into it and a log keeps lying
     /// along the line to it — under both reflections, the half-turn, and all four images of a quarter-turn.
     /// Each block is judged by where its data points in the painted world, not against a transcribed table,

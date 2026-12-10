@@ -11,8 +11,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
-/// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and which
-/// of the spans' layers are made things rather than ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
+/// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and the things
+/// whose layers are not ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
 /// reads the board through it, so a ground arriving from any source is built on the same way.
 /// <para><b>History</b> — how the ground was made, step by step, each with the courses it wrote per column, in
 /// the order it ran; the build record files these ahead of the laid ground. Null for a ground that states
@@ -22,23 +22,28 @@ namespace PgmStudio.Export;
 /// <para><b>Enclosures</b> — the underground sections the ground holds, drawn ones and images alike, each with
 /// the cells of its floor, its void, its surround and its roof. Null for a ground that states none.</para></summary>
 public sealed record BuildGround(
-    BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlySet<string> MadeLayers,
+    BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<BoardThing> Things,
     IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null,
     IReadOnlyList<Finding>? Raised = null,
     IReadOnlyList<Enclosure>? Enclosures = null)
 {
+    /// <summary>The layers of <see cref="Things"/>: every span one of them drew is a thing's, and every other span
+    /// is terrain.</summary>
+    public IReadOnlySet<string> ThingLayers { get; } = Things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>The ground a sketch layout draws: its layers rasterized and its modifier stack run
-    /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The made layers are
+    /// (<see cref="SketchRasterizer.RasterizeColumns(string)"/>), laid as bedrock and stone. The things are
     /// read before the terrain is laid, so the terrain answers where the <em>ground</em> is rather than what is
     /// highest. The <see cref="CheckStation.Ground"/> station is asked once per stage of the history.</summary>
     public static BuildGround OfSketch(string layoutJson)
     {
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
-        var madeLayers = SketchRasterizer.MadeLayers(SketchLayout.Stated(layoutJson));
+        var things = SketchRasterizer.Things(SketchLayout.Stated(layoutJson));
         var raised = new List<Finding>();
         foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
             raised.AddRange(Checks.Run(CheckStation.Ground, stage));
-        return new BuildGround(TerrainBuilder.Build(columns, madeLayers), columns, madeLayers,
+        var thingLayers = things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
+        return new BuildGround(TerrainBuilder.Build(columns, thingLayers), columns, things,
                                SketchRasterizer.GroundHistory(layoutJson), raised, SketchRasterizer.Enclosures(layoutJson));
     }
 }

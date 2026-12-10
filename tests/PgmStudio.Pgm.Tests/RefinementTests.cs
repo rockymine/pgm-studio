@@ -78,13 +78,15 @@ public sealed class RefinementTests
         var refined = Apply("""
             {"addLayers":[
               {"id":"deck","base_y":30,"shapes":[],"groups":[]},
-              {"id":"cellar","base_y":0,"below":true,"kind":"made","shapes":[],"groups":[]}]}
+              {"id":"cellar","base_y":0,"below":true,"thing":"vault","shapes":[],"groups":[]}],
+             "things":[{"id":"vault","kind":"schematic"}]}
             """);
         var twice = Apply("""{"addLayers":[{"id":"ground","base_y":10,"shapes":[],"groups":[]}]}""");
 
         await Assert.That(Layers(refined).Select(layer => layer!["id"]!.GetValue<string>()))
             .IsEquivalentTo(["cellar", "ground", "deck"]);
-        await Assert.That(Layers(refined)[0]!["kind"]!.GetValue<string>()).IsEqualTo("made");
+        await Assert.That(Layers(refined)[0]!["thing"]!.GetValue<string>()).IsEqualTo("vault");
+        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["things"]![0]!["id"]!.GetValue<string>()).IsEqualTo("vault");
         await Assert.That(twice.Findings.Single().Rule).IsEqualTo(SourceRules.LayerStatedTwice);
         await Assert.That(twice.Findings.Refuses).IsTrue();
         await Assert.That(twice.LayoutJson).IsEqualTo(Layout).Because("a refused source changes nothing");

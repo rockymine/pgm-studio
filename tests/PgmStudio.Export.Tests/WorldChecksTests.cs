@@ -67,7 +67,7 @@ public sealed class WorldChecksTests
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
         new(world, 0, 8, 0,
             new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null },
-            new WorldProvenance(), RoomShells.BuiltIn, Columns: columns, MadeLayers: made);
+            new WorldProvenance(), RoomShells.BuiltIn, Columns: columns, ThingLayers: made);
 
     [Test]
     public async Task Bedrock_with_nothing_over_it_is_one_complaint_per_patch()
@@ -237,6 +237,45 @@ public sealed class WorldChecksTests
         var platform = asked.Single(entry => entry.Gate == "a monument has its platform").Findings;
         await Assert.That(platform.Single().Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(platform.Refuses).IsFalse();
+    }
+
+    // A board whose build ceiling is y40, with a cloud floating at the given course and a marker over it.
+    private static BuiltWorld Floating(int cloudFloor, int markerFloor)
+    {
+        var provenance = new WorldProvenance();
+        var cloud = new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(3, 3)] = (cloudFloor, cloudFloor + 2), [(4, 3)] = (cloudFloor + 1, cloudFloor + 2) };
+        provenance.ClaimAloft(cloud);
+        provenance.ClaimAloft(GoalMarkerStamper.Spans(20, 20, markerFloor, GoalMarkerShape.Cross));
+        var dressing = new DressingPlacement(Claimed:
+            [new PlacementClaim(new StampId(PropKinds.Cloud, "puff", 0), ProvenancePass.Prop, [.. cloud.Keys], cloud)]);
+        var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
+    }
+
+    [Test]
+    public async Task A_cloud_and_a_marker_over_the_build_ceiling_raise_nothing()
+    {
+        await Assert.That(WorldChecks.AloftOverCeiling(Floating(cloudFloor: 41, markerFloor: 45)).ToList()).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_cloud_at_the_build_ceiling_is_named_at_its_lowest_block()
+    {
+        var findings = WorldChecks.AloftOverCeiling(Floating(cloudFloor: 40, markerFloor: 45)).ToList();
+
+        await Assert.That(findings.Count).IsEqualTo(1);
+        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.AloftUnderCeiling);
+        await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(findings[0].Message).Contains("cloud 'puff' holds (3, 40, 3)");
+    }
+
+    [Test]
+    public async Task A_marker_under_the_build_ceiling_is_named_by_where_it_floats()
+    {
+        var findings = WorldChecks.AloftOverCeiling(Floating(cloudFloor: 41, markerFloor: 38)).ToList();
+
+        await Assert.That(findings.Count).IsEqualTo(1);
+        await Assert.That(findings[0].Message).Contains("the lowest at (20, 38, 20)");
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.

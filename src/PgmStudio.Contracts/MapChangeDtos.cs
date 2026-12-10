@@ -54,7 +54,7 @@ public sealed record MapDiffDto(
 /// <param name="Ground">Columns whose ground rose, fell, came or went.</param>
 /// <param name="Surface">Columns whose ground held its height and whose top block is another.</param>
 /// <param name="Structure">Columns whose ground and top block held and where something else changed — a
-/// building, a prop, a room, a made thing, a course under the surface.</param>
+/// building, a prop, a room, a thing, a course under the surface.</param>
 public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto Surface, ColumnChangesDto Structure);
 
 /// <summary>The columns of one kind of change.</summary>

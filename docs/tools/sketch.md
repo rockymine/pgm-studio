@@ -96,8 +96,8 @@ was read at and states it as `If-Match` on every save, so where the stored board
 driving the API, a second tab — the save is refused `RQ13` at 409 rather than writing the older board back over
 the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The Problems button then says so, no further save is sent until the page is reloaded, and **Download**
 stops rather than build a board that is not the one on screen. A flush with no edit behind it — entering Review,
-leaving the tool — sends nothing at all. What a layer states and the canvas has no control for — `kind`,
-`part_of`, `seat` — is held as it was read and written back with the layer, so a made thing an API caller
+leaving the tool — sends nothing at all. What a layer states and the canvas has no control for, its `thing` and `seat`, is
+held as it was read and written back with the layer, and the sketch's `things` with it, so a thing an API caller
 seated stays seated through a save from the browser.
 
 **This document is the tool**: what each phase authors, what it writes, and what refuses. The rules the
@@ -227,11 +227,11 @@ middle — a two-block stilt, a one-block kerb, a stair tread, a rail — takes 
 its columns is an edge and a theme scoped to it can only ever paint its rim over its wall (`SK23`). A shape
 stating both is refused (`SK24`).
 
-**`material` is about paint and says nothing about walking.** The word that takes a thing out of the walks is
-`kind: "made"`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything
+**`material` is about paint and says nothing about walking.** The word that takes a thing out of the walks is a
+layer's `thing`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything
 rests on, out of the reachability walk and out of the stacking rules. That is right for a train, a statue or a
 balloon and wrong for a stair, which is the way onto a storey and has to stay ground a player is measured
-over. The two are independent — a stair tread states a material and no kind, a train's slice states both.
+over. The two are independent: a stair tread states a material and no thing, a train's slice states both.
 
 **A subtract is a hole, not a dip.** It takes the whole column out at every cell its outline covers, so its
 own height is not read — a one-block-tall subtract carves exactly as deep as a hundred-block one. That is the
@@ -842,10 +842,10 @@ passages and the lips; `flights` lays every entry's treads and flat entry plate,
 lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
 
 **A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
-is drawn on. The floor, the fill and the bedrock ring are runs of a made layer of the enclosure's own,
+is drawn on. The floor, the fill and the bedrock ring are runs of the enclosure's parts layer,
 `enclosure <id>`, under it; a void column has none. A play piece that stands in the hall names that layer.
 
-**The first of an enclosure's shapes that states its paint paints the made layer.** Its `theme` or `material`
+**The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
 reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring and the passages — on every image,
 and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
@@ -1069,7 +1069,7 @@ out of existence.
 
 **A placement names the layer it rests on.** An objective, a spawn, a room, a prop and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
-board's ground, the tops of everything that is not a made thing. A prop naming a layer the board has no ground on
+board's ground, the tops of everything that is not a thing. A prop naming a layer the board has no ground on
 is declined rather than seated on the top (`DR-LAYER`), and any other placement naming one takes the board's
 ground (`ST12`).
 
@@ -1077,7 +1077,7 @@ ground (`ST12`).
 against its own surface, so a cell standing on two layers is painted twice. Within a layer the paint follows
 the shape that forms the surface: among the shapes covering a column only those reaching its visible top may
 own it, and among those the smallest-area themed shape wins. Across layers there is no contest, because each
-surface shows its own. A shape id is unique within its layer and not across the stack — two made things compiled by one tool
+surface shows its own. A shape id is unique within its layer and not across the stack — two things compiled by one tool
 number their shapes alike — and the theme a cell paints with is its own layer's shape's.
 
 **A stacked board is walked layer by layer.** The walk's node is a place — a cell and the layer of it — so
@@ -1096,71 +1096,83 @@ isometric preview, and a new layer defaults to ten blocks above the highest exis
 the same rule in the Decoration phase: one resting on another layer is drawn dimmed, and a click reaches only the
 props of the layer being drawn on.
 
-### A made thing, and the three words that say a layer is one
+### A thing, and the word that says a layer draws one
 
 Everything above describes **ground**: slabs stacked into decks, galleries and terraces, each one terrain that
-a player stands on. A layer can hold something else. A ship, a balloon, a statue, a gatehouse — a **made
-thing** — is drawn out of layers because layers are what can hold an arbitrary solid, and it is neither
-terrain nor a dressing prop: a prop is a catalogue entry a stamper places, and a made thing is drawn, shape by
-shape, in the same editor and by the same set algebra as the ground.
+a player stands on. A layer can hold something else. A ship, a balloon, a statue or a gatehouse is a **thing**:
+one structure, prop or schematic with an id and a kind, drawn out of layers because layers are what can hold an
+arbitrary solid, shape by shape, in the same editor and by the same set algebra as the ground.
 
-Three optional fields on a layer say so, and nothing else changes about how it is drawn.
+**The sketch states its things once, in `things`, and a layer names the one it draws.** A thing spanning several
+layers is named by each of them, and they seat, stage and are recorded as one unit. A layer naming no thing is
+ground.
 
-| Field | Takes | Says |
-|---|---|---|
-| `kind` | `ground` · `made` | what the layer holds. Absent is `ground` |
-| `part_of` | any name | the made thing this layer is one slice of, where a thing spans several. Absent, the layer is a whole by itself and answers to its own `id` |
-| `seat` | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |
+| Field | On | Takes | Says |
+|---|---|---|---|
+| `id` | a thing | any name, unique in the sketch | what the layers, the provenance and the stages call it |
+| `kind` | a thing | `structure` · `prop` · `schematic` | which of the three the thing is: a game piece stamped or derived, a decorative piece with variables that brings its own paint, or a fixed block body placed by id and only rotated |
+| `name` | a thing | any text | what an author reads it as |
+| `thing` | a layer | a thing's id | that the layer is one slice of that thing |
+| `seat` | a layer | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |
 
-**`kind` is what keeps the stacking rules off it.** `SK10` reads two layers whose spans meet as a gap that is
-not in the world, and `SK11` reads a mass under open sky that nothing reaches as a way onto a deck somebody
-forgot to draw. Both are right about terrain and wrong about a sculpture: a solid form sinking into a hill has
-no gap to lose, and a raised arm, a dome on columns, an antenna is not standable ground. A `made` layer is
-therefore out of `SK10`'s pair walk and out of `SK11`'s detached-mass walk, and the rules stay exactly as
-strict about the ground they were written for. The painter reads `kind` too: it
-paints `made` layers before the ground, so a made thing is its own material in every course it spans and the
-ground under a ladder or a cactus keeps its surface. Otherwise a
-`made` layer rasterizes, themes and mirrors identically.
+The document refuses a thing with no id or an id stated twice (`SK36`) and a kind outside the three (`SK37`), and
+complains of a layer naming a thing `things` does not state (`SK35`); such a layer still draws a thing, read as a
+schematic.
 
-**A made thing fanned onto its images turns its blocks with it.** A block whose data is a direction — a ladder,
-a stair, a log's axis, a torch, a fence gate, a chest — is stated once, on the authored half, and on every
-other image of a mirroring group it is written turned by that image's transform. So a ladder with its back to a
-wall has its back to the image of that wall on a `mirror_x`, `mirror_z` or `rot_180` board and on all four
-images of a `rot_90` one, and a stair climbing into a wall keeps climbing into it. A reflection swaps the
-facings across its own axis and keeps the rest; a quarter-turn swaps the axes.
+**An enclosure is a derived structure.** It is never stated in `things`: each enclosure shape is a thing of kind
+`structure` under its own id, and its floor, fill and bedrock ring are drawn on its parts layer,
+`enclosure <id>`. `SketchRasterizer.Things` answers every thing of a sketch, stated or derived, with the layers
+that draw it.
 
-**The turn is read from the fan, never from the fold.** What decides it is which image of a shape's orbit
-claimed the cell, so a thing the author drew a second time on the far half of a group that does not mirror is
-image 0 there and is written exactly as drawn.
+**A thing is out of the stacking rules.** `SK10` reads two layers whose spans meet as a gap that is not in the
+world, and `SK11` reads a mass under open sky that nothing reaches as a way onto a deck somebody forgot to draw.
+Both are right about terrain and wrong about a sculpture: a solid form sinking into a hill has no gap to lose, and
+a raised arm, a dome on columns or an antenna is no standable ground. So a thing's layers are out of `SK10`'s pair
+walk and out of `SK11`'s detached mass walk, and the rules stay as strict about the ground they were written for.
+The painter paints a thing's layers before the ground, so a thing is its own material in every course it spans
+and the ground under a ladder or a cactus keeps its surface. Otherwise a thing's layer rasterizes, themes and
+mirrors identically.
+
+**A built world records which thing set each column.** Where a thing's layer tops a column and no stamp claimed
+it, the provenance claims the column for the pass of the thing's kind, owned by the thing's id
+(`WorldProvenance.ColumnsOf`). Each stage the build replays names the thing and the part it laid
+(`BuildStage.Thing`, `BuildStage.Part`), so an enclosure's floor, fill and ring each answer to their enclosure.
+
+**A thing fanned onto its images turns its blocks with it.** A block whose data is a direction (a ladder, a
+stair, a log's axis, a torch, a fence gate, a chest) is stated once, on the authored half, and on every other
+image of a mirroring group it is written turned by that image's transform. So a ladder with its back to a wall
+has its back to the image of that wall on a `mirror_x`, `mirror_z` or `rot_180` board and on all four images of
+a `rot_90` one. A reflection swaps the facings across its own axis and keeps the rest; a quarter turn swaps the
+axes.
+
+**The turn is read from the fan, never from the fold.** What decides it is which image of a shape's orbit claimed
+the cell, so a thing the author drew a second time on the far half of a group that does not mirror is image 0
+there and is written exactly as drawn.
 
 **`seat` is where the house model is borrowed from.** A house prop seats on the lowest column of its own
 footprint one course down, carves the terrain standing over that floor out of every footprint column, and
-declines rather than half-lands. A seated layer does the same thing
-with the same three moves, over the whole made thing rather than over one rectangle: the lowest solid column
-under the columns the thing **rests on** decides one drop, every layer of the thing is shifted by it together,
-and the ground standing above the settled floor is cut out of the whole footprint so a bank the thing digs
-into stops at its own hull. **The drop is one number for the whole thing, not one per layer** — a keel that
-settled independently of the deck above it would not be a ship — which is exactly what `part_of` is for:
-layers naming one `part_of` seat as a unit, and a layer naming none seats on its own.
+declines rather than half lands. A seated layer does the same with the same three moves, over the whole thing: the
+lowest solid column under the columns the thing **rests on** decides one drop, every layer of the thing is
+shifted by it together, and the ground standing above the settled floor is cut out of the whole footprint so a
+bank the thing digs into stops at its own hull. **The drop is one number for the whole thing**, so the layers
+naming one thing seat as a unit, and a ground layer stating a seat seats on its own.
 
-**What it rests on is the columns whose own span starts at its lowest course, not its whole shadow.** A crane
-standing on a quay with its jib reaching out over the harbour covers water it never touches, and reading the
-lowest ground anywhere under that shadow would find the seabed and take the crane down to it. The feet are
-what the ground has to carry, so the feet are what the seat is measured from; the cut still runs over the
-whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop already takes
-(`Decorator.Seats` reads a prop's resting course), and the two must not disagree about what resting means.
+**What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
+its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
+still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
+takes (`Decorator.Seats` reads a prop's resting course).
 
-**What the seat measures against is what the thing is not.** Terrain, and any made thing that states its own
-absolute height. So a balloon over a ship does not settle onto the ship's deck unless it says it should — it
-either states no `seat` and hangs where it was drawn, or seats and finds the water beneath.
+**The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
+ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was
+drawn, or seats and finds the water beneath.
 
 A thing whose footprint covers no ground at all has nothing to measure against and stays at the height it was
-drawn; `SK16` says so as a complaint, because a sculpture in open sky is a legitimate board and the word for
-it is simply to state no seat.
+drawn; `SK16` says so as a complaint, because a sculpture in open sky is a legitimate board and the word for it
+is to state no seat.
 
-**A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface,
-which is nonsense for a hull flying at y24 — its fill band would claim the whole column beneath it. A `made`
-layer's bands run over `[its own floor, its own top]` instead.
+**A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface. A
+thing's layer's bands run over `[its own floor, its own top]` instead, so a hull flying at y24 is not filled
+down to bedrock.
 
 ### A layer's underside
 
@@ -1200,7 +1212,7 @@ the layer is ignored.
 layer stands under the column, and the floor would sit fewer than `Underside.Clear` (4) blocks over that layer's
 top, the floor is that top instead and the two join, so an island hung low over a hill is one mass with it and
 no sliver of air is left to fall into. A column whose floor stays four blocks or more clear hangs free, so a rim
-can hang over a valley while the keel meets the ridge under it. Only terrain is rested on: a `made` layer below is
+can hang over a valley while the keel meets the ridge under it. Only terrain is rested on: a thing's layer below is
 not ground. Every reader sees the joined floor, because they all read `ColumnSegment` — the walk, the painter's
 bands (a column whose lowest stone is above course 1 is a floating one and takes a base), the export and
 `sketch/columns`.
@@ -1906,7 +1918,7 @@ and leaves that script out of its scan.
 
 **The stack runs inside the build every read takes.** `SketchTerraform.Run`, called from
 `SketchRasterizer.RasterizeColumns`, runs every modifier not switched off over the top of each column among the
-layers that are not made things, as a world y, so a Level's height and a Hollow's floor are heights a player would
+layers that are not things, as a world y, so a Level's height and a Hollow's floor are heights a player would
 read off `column`. The contours, the paint, the 3-D preview, the export and `column`, `transect`, `slopes` and
 `walk` all answer it. A column holds, and no modifier moves it, under a play room, under a shape whose
 `relief_scope` is `hold`, under a `level` shape and where a held line's lofted side raised or cut it. A mesh
@@ -2541,11 +2553,30 @@ placement already on the board is made of is never rewritten by a later pick. Th
 the key: a map holds a snapshot and never a foreign key into the library, and a number that looks resolvable
 and is not would read as one.
 
+**A tree and a schematic state a turn.** `turn` is 0, 90, 180 or 270 degrees clockwise as the canvas draws it,
+absent 0, and any other value refuses the document (`DR-DOC`). The body's cells swing about the placement's
+anchor and every block with a direction turns with them (`BlockGeometry.Turned`) before an orbit image's own turn
+is applied, so each image keeps the same turn against its own half of the board. The inspector offers the four
+turns as chips.
+
+**A clipped tree or schematic names every block it did not land.** A body is written wherever it meets air, so
+a block meeting terrain, a boulder or another prop is skipped. The build record keeps each skipped block with its
+prop, its image, its position, the block wanted and the block that stood there (`WorldProvenance.Clips`), and
+`GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
+or more inside something standing, is a `DR-CUT` complaint. A building and a boulder are placed whole and held
+to their stamps instead.
+
+**What floats holds its courses aloft.** A cloud floats at its stated `y`, and a goal marker hangs
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record keeps both as the courses they hold
+over their columns (`WorldProvenance.Aloft`), so every read takes them alike: the top-down picture reads the column
+under them, and the walk takes their blocks as a prop's and never as ground. A course at or under the map's max
+build height is a `DR-SKY` complaint, naming the cloud and its lowest block.
+
 **On a stacked board a prop says which storey it rests on.** Every entry takes an optional `layer` — the id of
 the layer whose surface it sits on, as the tree above states it. Naming none takes the board's **ground** —
-the tops of everything that is not a made thing — which is where a flat board's props all are and where
+the tops of everything that is not a thing, which is where a flat board's props all are and where
 everything authored before the stack landed stays. It is the ground and not the highest thing standing,
-because a made thing is not a storey to rest on: a cloud or a balloon over a cell would otherwise be that
+because a thing is not a storey to rest on: a cloud or a balloon over a cell would otherwise be that
 cell's answer, and the goal beneath one was stamped eighty-three blocks up on it.
 `DressingContext.GroundFor` answers that layer's own surfaces, and it is the same storey reading
 `BuiltTerrain.SurfaceFor` gives a stamped thing, so a prop and a monument on one floor cannot disagree about
@@ -2578,7 +2609,7 @@ the whole export rather than exporting with fewer props than it was asked for. T
 not while the sketch is merely saved.
 
 **A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
-what the ground laid, never over a course a stamp stage set (`StagedWorld.Stamps`) or a made layer's run
+what the ground laid, never over a course a stamp stage set (`StagedWorld.Stamps`) or a thing's layer's run
 (`DressingContext.Held`), and `DR-CUT` names the blocks it could not write. A rock bedded in the cover over an
 enclosure's roof therefore leaves the slab bedrock.
 

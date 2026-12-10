@@ -419,7 +419,7 @@ that. *66 points across 20 corpus maps leave it off, against 2,441 of 2,527 show
 `BlockRoles.ColorAffected`: wool, carpet, stained clay, stained glass and its pane, a banner. Hardened clay is
 the trap, being stained clay's plain sibling and outside the set, so a pad built from it parses, exports,
 loads and shows nothing. Asked **last**, over the finished world, because the pad is a course of ground like
-any other and the finish, a road or a made thing can write over it after the stamp; and asked of the pad and
+any other and the finish, a road or a thing can write over it after the stamp; and asked of the pad and
 the sky marker **separately**, since one is the progress pie and the other the flat owner colour. One block is
 enough for either — PGM filters the region rather than requiring all of it, so a pad a road has partly paved
 still draws its pie over the clay that is left.

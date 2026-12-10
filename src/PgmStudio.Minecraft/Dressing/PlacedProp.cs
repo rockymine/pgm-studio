@@ -260,6 +260,9 @@ public enum Fluid
 /// </summary>
 public sealed record TreeProp : PlacedProp
 {
+    /// <summary>The turns a body may state, in degrees clockwise.</summary>
+    public static readonly IReadOnlyList<int> Turns = [0, 90, 180, 270];
+
     /// <summary>a tree seats after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
     public override int PlacementOrder => 4;
 
@@ -272,6 +275,10 @@ public sealed record TreeProp : PlacedProp
     /// <summary>The recipe itself, resolved out of the registry when the document was read — never written,
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
+
+    /// <summary>How far the body is turned about its anchor, in degrees clockwise as the canvas draws it: 0, 90, 180
+    /// or 270. Every image of the orbit keeps the same turn against its own half of the board.</summary>
+    public int Turn { get; init; }
 
     /// <summary>A trunk stands off the road by three blocks (the author's ruling): nearer and the canopy closes
     /// over the route, which stops reading as a road through trees and starts reading as trees in the
@@ -296,12 +303,16 @@ public sealed record SchematicProp : PlacedProp
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public SchematicStyle Style { get; init; } = new();
 
+    /// <summary>How far the body is turned about its anchor, in degrees clockwise as the canvas draws it: 0, 90, 180
+    /// or 270. Every image of the orbit keeps the same turn against its own half of the board.</summary>
+    public int Turn { get; init; }
+
     /// <summary>Three blocks off a road, as a tree stands.</summary>
     public override int RouteStandoff => 3;
 }
 
 /// <summary>One chest and what is in it. It stands on the ground at <see cref="X"/>/<see cref="Z"/>, or at
-/// <see cref="Y"/> where one is stated — a deck, a tower's floor, a made thing's ledge, none of which is ground
+/// <see cref="Y"/> where one is stated — a deck, a tower's floor, a thing's ledge, none of which is ground
 /// a prop seats on — and it is fanned like every prop, each image fronting its own turn of
 /// <see cref="Facing"/> and holding the same items.</summary>
 public sealed record ChestProp : PlacedProp
@@ -315,7 +326,7 @@ public sealed record ChestProp : PlacedProp
 
     /// <summary>The course the chest stands in, where the author states one. Unstated, it stands on the ground
     /// under <see cref="X"/>/<see cref="Z"/> under every rule a placed prop keeps; stated, it stands exactly
-    /// there on whatever is under it, which is what puts one on a made thing.</summary>
+    /// there on whatever is under it, which is what puts one on a thing.</summary>
     public int? Y { get; init; }
 
     /// <summary>The side the chest's front — the latch, the side it opens toward — looks at, in the words a

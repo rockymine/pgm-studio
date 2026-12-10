@@ -95,6 +95,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // Which library row that field was copied from, or 0 for a board whose field came from none — one written
   // over HTTP, or none at all. The field itself is the snapshot; this only says which row to show as held.
   let biomeSource = 0;
+  let things = [];        // the things the layers draw (`things`), held as read and written back
   // The board's paint rules, in the order a column meets them: each a material laid
   // over the top courses where the ground is what it asks for. Empty paints every column its theme.
   let paint = [];
@@ -1849,13 +1850,15 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       paint = Array.isArray(s.paint) ? structuredClone(s.paint) : [];
       canvas.setDressing(s.dressing && typeof s.dressing === "object" ? s.dressing : null);
       modifiers = Array.isArray(s.modifiers) ? structuredClone(s.modifiers) : [];
+      // The things the layers draw are not drawn by the editor either, and go back as they came.
+      things = Array.isArray(s.things) ? structuredClone(s.things) : [];
       if (!modifiers.some(modifier => modifier.id === pickedModifier)) pickedModifier = null;
       clampStep();
       const raw = (s.layers && s.layers.length) ? s.layers : [];
       // A layer's shapes are partitioned on load: role-tagged shapes are the play rooms the studio drew in
       // from the intent — carried as a locked render-only overlay, kept out of the drawn-shape pipeline (groups, raster,
       // mirror, edit) so they can neither be reshaped nor double-cover the ground. Everything else is terrain.
-      // What the editor does not draw — a layer's `kind`, `part_of` and `seat`, and any other field the document
+      // What the editor does not draw — a layer's `thing` and `seat`, and any other field the document
       // carries on a layer or its layout — is held as it was read and written back with it, so saving a board
       // from the browser cannot strip what an API caller stated.
       layers = raw.map((L, i) => {
@@ -1924,6 +1927,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
         // The terraform stack, omitted when empty, so opening the phase and leaving it cannot add a key to the
         // layout.
         modifiers: modifiers.length ? modifiers : undefined,
+        things: things.length ? things : undefined,
         layers: layers.map(L => ({
           ...L.stated,
           id: L.id, name: L.name, base_y: L.baseY,

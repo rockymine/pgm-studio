@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
@@ -86,11 +87,22 @@ public sealed class EnclosureWorldTests
     };
 
     [Test]
+    public async Task Each_part_of_an_enclosure_is_a_stage_naming_its_thing_and_the_part()
+    {
+        var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
+        var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+
+        await Assert.That(lane.Thing.Kind).IsEqualTo(ThingKinds.Structure);
+        var parts = built.Provenance.Steps.Where(step => step.Thing == lane.Id).Select(step => step.Part!).ToList();
+        await Assert.That(parts).IsEquivalentTo(lane.Laid);
+    }
+
+    [Test]
     public async Task A_wall_and_a_chest_on_the_halls_layer_stand_on_its_floor_under_the_roof()
     {
         var probe = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
         var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
-        var built = WorldBuilder.Build(Board, Structures(lane.MadeLayer));
+        var built = WorldBuilder.Build(Board, Structures(lane.PartsLayer));
         var world = built.World;
         var floor = lane.Floor[(0, 30)];
 

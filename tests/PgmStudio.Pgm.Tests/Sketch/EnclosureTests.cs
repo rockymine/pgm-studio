@@ -150,7 +150,7 @@ public sealed class EnclosureTests
             await Assert.That(slabs[cell]).IsEqualTo(roof);
             await Assert.That(over.YFloor).IsEqualTo(roof);
             await Assert.That(over.YTop).IsEqualTo(Math.Max(Land, roof + 1 + Enclosure.CoverDepth));
-            await Assert.That(columns[cell].Single(run => run.Layer == drawn.MadeLayer).YTop).IsEqualTo(drawn.Floor[cell]);
+            await Assert.That(columns[cell].Single(run => run.Layer == drawn.PartsLayer).YTop).IsEqualTo(drawn.Floor[cell]);
         }
         foreach (var cell in drawn.Roofed.Where(cell => !drawn.Floor.ContainsKey(cell) && !passage.Contains(cell)))
             await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(drawn.RoofY);
@@ -215,17 +215,19 @@ public sealed class EnclosureTests
 
         foreach (var (cell, top) in enclosure.Floor)
         {
-            var floor = columns[cell].Single(run => run.Layer == enclosure.MadeLayer);
+            var floor = columns[cell].Single(run => run.Layer == enclosure.PartsLayer);
             await Assert.That((floor.YFloor, floor.YTop)).IsEqualTo((0, top));
         }
         foreach (var cell in enclosure.Void)
             await Assert.That(columns[cell].Select(run => run.Layer)).IsEquivalentTo(["ground"]);
         foreach (var cell in enclosure.Fill.Concat(enclosure.Bedrock))
         {
-            var wall = columns[cell].Single(run => run.Layer == enclosure.MadeLayer);
+            var wall = columns[cell].Single(run => run.Layer == enclosure.PartsLayer);
             await Assert.That((wall.YFloor, wall.YTop)).IsEqualTo((0, enclosure.RoofY));
         }
-        await Assert.That(SketchRasterizer.MadeLayers(SketchLayout.Stated(board))).Contains(enclosure.MadeLayer);
+        await Assert.That(SketchRasterizer.ThingLayers(SketchLayout.Stated(board))).Contains(enclosure.PartsLayer);
+        var thing = SketchRasterizer.Things(SketchLayout.Stated(board)).Single(thing => thing.Id == enclosure.Id);
+        await Assert.That((thing.Kind, thing.Layers.Single())).IsEqualTo((ThingKinds.Structure, enclosure.PartsLayer));
     }
 
     [Test]
@@ -697,7 +699,7 @@ public sealed class EnclosureTests
         {
             await Assert.That(enclosure.Bedrock.Contains(cell)).IsTrue();
             await Assert.That(enclosure.Fill.Contains(cell)).IsFalse();
-            var wall = columns[cell].Single(run => run.Layer == enclosure.MadeLayer);
+            var wall = columns[cell].Single(run => run.Layer == enclosure.PartsLayer);
             await Assert.That((wall.YFloor, wall.YTop)).IsEqualTo((0, enclosure.RoofY));
             await Assert.That(runs).Contains((cell, 0, enclosure.RoofY));
         }

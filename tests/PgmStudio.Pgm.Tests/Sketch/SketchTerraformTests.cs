@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 
 /// <summary>
 /// The modifier stack as the build sees it: run over the ground the layers built, in list order, before anything
-/// is seated on it, leaving made things and play rooms where they are. Every test reads the board through
+/// is seated on it, leaving things and play rooms where they are. Every test reads the board through
 /// <see cref="SketchRasterizer.RasterizeColumns(SketchLayout?)"/> — the one place every read of the ground comes from.
 /// </summary>
 public sealed class SketchTerraformTests
@@ -163,10 +163,10 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_made_thing_stays_where_it_was_drawn()
+    public async Task A_thing_stays_where_it_was_drawn()
     {
         const string sculpture = """
-            { "id": "tower", "kind": "made", "base_y": 30, "layout": { "shapes": [
+            { "id": "tower", "thing": "tower", "base_y": 30, "layout": { "shapes": [
               { "id": "block", "type": "rectangle", "operation": "add", "min_x": 16, "min_z": 16, "max_x": 24, "max_z": 24, "height": 4 }
             ], "groups": [] } }
             """;
@@ -180,7 +180,7 @@ public sealed class SketchTerraformTests
     public async Task A_thing_seated_on_the_ground_settles_on_the_ground_the_stack_left()
     {
         const string perched = """
-            { "id": "perch", "kind": "made", "seat": "ground", "base_y": 0, "layout": { "shapes": [
+            { "id": "perch", "thing": "perch", "seat": "ground", "base_y": 0, "layout": { "shapes": [
               { "id": "block", "type": "rectangle", "operation": "add", "min_x": 19, "min_z": 19, "max_x": 22, "max_z": 22,
                 "floor": 30, "height": 4 }
             ], "groups": [] } }

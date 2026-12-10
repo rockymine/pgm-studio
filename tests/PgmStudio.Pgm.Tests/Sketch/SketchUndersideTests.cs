@@ -66,9 +66,9 @@ public sealed class SketchUndersideTests
     }
 
     [Test]
-    public async Task A_made_thing_below_is_not_ground_to_rest_on()
+    public async Task A_thing_below_is_not_ground_to_rest_on()
     {
-        var made = Layer("statue", 0, Slab("g", 0, 0, 21, 21, 30)).Replace(@"""base_y"":0,", @"""base_y"":0,""kind"":""made"",");
+        var made = Layer("statue", 0, Slab("g", 0, 0, 21, 21, 30)).Replace(@"""base_y"":0,", @"""base_y"":0,""thing"":""statue"",");
         var columns = Build("none", made, Layer("island", 40, Slab("a", 0, 0, 21, 21, 1), @"{""taper"":1}"));
 
         await Assert.That(At(columns, "island", 10, 10).YFloor).IsEqualTo(27);

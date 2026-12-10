@@ -55,7 +55,7 @@ namespace PgmStudio.Minecraft.Dressing;
 /// block under it. It is filled the way a basin is — only the ground lower than the surface, writing into air —
 /// over the bed its modifier states, before any prop is placed, and a wet column beside a cell with no ground
 /// pours down past it. Absent, none.</param>
-/// <param name="Held">Whether the block at a course is one the ground did not lay — a structure's, a made thing's —
+/// <param name="Held">Whether the block at a course is one the ground did not lay — a structure's, a thing's —
 /// which no prop writes over. Absent, every block the ground holds may be written.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
@@ -152,8 +152,11 @@ public readonly record struct DressingPlacement(
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
     IReadOnlyList<ProvenanceRoute>? Routed = null, IReadOnlyList<string>? Makers = null,
-    IReadOnlyList<PropStamp>? Stamped = null)
+    IReadOnlyList<PropStamp>? Stamped = null, IReadOnlyList<ProvenanceClip>? Clipped = null)
 {
+    /// <summary>Every block a clipped tree, schematic or chest did not land, with what stood there. Never null.</summary>
+    public IReadOnlyList<ProvenanceClip> Clips => Clipped ?? [];
+
     /// <summary>Every building and boulder the pass placed, with every block its stamp sets, one per orbit image.
     /// Never null.</summary>
     public IReadOnlyList<PropStamp> WholeStamps => Stamped ?? [];
@@ -229,19 +232,26 @@ public static class Decorator
         var structures = new List<PlacementClaim>();
         var declined = new List<Finding>();
         var stamps = new List<PropStamp>();
+        var clips = new List<ProvenanceClip>();
 
         // Every pass reports what it covered, and every prop gets a claim of its own — a tree, a boulder, a
         // road and a bed of flora as much as a building. Material can say what a block is; only this can say
         // that a pass put it there and which prop it belonged to, which is what a read-back has to prove
         // Recorded in placement order, so a later prop over an earlier one reads as the later one.
         var propIndex = 0;
+        // A schematic is a thing of its own kind, a fixed body, and claims as one; every other dressing prop is grown
+        // from its variables and claims as a prop.
         void Cover(Placed result, string kind, string id)
         {
+            var pass = kind == PropKinds.Schematic ? ProvenancePass.Schematic : ProvenancePass.Prop;
             for (var image = 0; image < result.Images.Count; image++)
                 if (result.Images[image].Count > 0)
                     structures.Add(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
-                                                      ProvenancePass.Prop, result.Images[image],
+                                                      pass, result.Images[image],
                                                       result.Aloft?[image]));
+            foreach (var clip in result.Clipped ?? [])
+                clips.Add(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
+                                             clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -341,7 +351,7 @@ public static class Decorator
         var makers = new List<string>();
         foreach (var prop in context.Props.OfType<SchematicProp>())
         {
-            var result = Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), Stamped(prop.Style.BodyCells),
+            var result = Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), TurnedBy(Stamped(prop.Style.BodyCells), prop.Turn),
                 claims.On(prop.Layer), prop.RouteStandoff, prop.Id, PropKinds.Schematic, declined);
             Cover(result, PropKinds.Schematic, prop.Id);
             placed = placed with { Schematics = placed.Schematics + result.Count };
@@ -381,6 +391,7 @@ public static class Decorator
             Routed = routes.Count > 0 ? routes : null,
             Makers = makers.Count > 0 ? makers : null,
             Stamped = stamps.Count > 0 ? stamps : null,
+            Clipped = clips.Count > 0 ? clips : null,
         };
     }
 
@@ -422,7 +433,8 @@ public static class Decorator
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
                                           IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null,
                                           IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>? Aloft = null,
-                                          IReadOnlyList<List<LaidBlock>>? Stamps = null)
+                                          IReadOnlyList<List<LaidBlock>>? Stamps = null,
+                                          IReadOnlyList<Clip>? Clipped = null)
     {
         public static Placed None => new(0, []);
     }
@@ -1691,7 +1703,7 @@ public static class Decorator
     /// <summary>Set a chest at every image of its orbit, each fronting its own turn of the stated facing and
     /// holding the stated items. On the ground it is a prop like any other, seated through <see cref="Fan"/>
     /// under every rule a placed prop keeps; at a stated course it stands exactly there, on whatever is under
-    /// it — the way a chest is put on a made thing — and is declined whole where any image's cell is taken
+    /// it — the way a chest is put on a thing — and is declined whole where any image's cell is taken
     /// or has nothing under it.</summary>
     private static Placed PlaceChest(
         VoxelWorld world, DressingContext context, ChestProp chest, GroundClaims.LayerClaims claims, List<Finding> declined)
@@ -1837,7 +1849,7 @@ public static class Decorator
         List<Finding> declined)
     {
         var ground = context.GroundFor(tree);
-        var placed = Fan(world, context, ground, (tree.X, tree.Z), TreeCells(tree), claims, tree.RouteStandoff, tree.Id, "tree", declined,
+        var placed = Fan(world, context, ground, (tree.X, tree.Z), TurnedBy(TreeCells(tree), tree.Turn), claims, tree.RouteStandoff, tree.Id, "tree", declined,
                          apart: trees);
 
         // DR-ROOT — a trunk out of stone, gravel or clay, asked of a tree that landed: one the pass turned
@@ -1929,6 +1941,24 @@ public static class Decorator
     /// crown stands however the source world happened to save it; every other block is written with the data it
     /// was cut with, and the orbit turns a log's axis and a stair's facing with the body
     /// (<see cref="BlockGeometry.Turned"/>).</summary>
+    /// <summary>A body turned clockwise about its anchor by <paramref name="degrees"/>, as the canvas draws it, each
+    /// block with a direction turned with it. The prop's own turn, applied before an orbit image's.</summary>
+    private static List<PropCell> TurnedBy(List<PropCell> cells, int degrees)
+    {
+        var quarters = (degrees / 90 % 4 + 4) % 4;
+        if (quarters == 0) return cells;
+        (int X, int Z) Turn(int dx, int dz)
+        {
+            for (var quarter = 0; quarter < quarters; quarter++) (dx, dz) = (-dz, dx);
+            return (dx, dz);
+        }
+        return [.. cells.Select(cell =>
+        {
+            var (x, z) = Turn(cell.X, cell.Z);
+            return cell with { X = x, Z = z, Data = BlockGeometry.Turned(cell.Id, cell.Data, Turn) };
+        })];
+    }
+
     private static List<PropCell> Stamped(IEnumerable<(int X, int Y, int Z, int Id, int Data)> body)
     {
         var cells = new List<PropCell>();
@@ -1948,6 +1978,9 @@ public static class Decorator
     /// and whether it sits below the surface. <see cref="Buried"/> cells may replace ground — that is what
     /// makes a boulder emerge from the earth rather than rest on it — while the rest must find air.</summary>
     private readonly record struct PropCell(int X, int Y, int Z, int Id, int Data, bool Buried);
+
+    /// <summary>One block of one orbit image of a prop that did not land, and what stood there.</summary>
+    private readonly record struct Clip(int Image, int X, int Y, int Z, int Wanted, int Stood);
 
     private const int MossyCobblestone = 48;
 
@@ -1999,8 +2032,10 @@ public static class Decorator
         var stamped = new List<List<LaidBlock>>();
         var claimKind = apart is null ? ClaimKind.Scatter : ClaimKind.Tree;
         var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
-        foreach (var (anchor, turned, baseY) in images)
+        var clipped = new List<Clip>();
+        for (var image = 0; image < images.Count; image++)
         {
+            var (anchor, turned, baseY) = images[image];
             var cells = new HashSet<(int X, int Z)>();
             var wanted = new HashSet<(int X, int Y, int Z)>(turned.Count);
             var landed = new HashSet<(int X, int Y, int Z)>(turned.Count);
@@ -2018,6 +2053,7 @@ public static class Decorator
                     && (!cell.Buried || context.Held?.Invoke(wx, wy, wz) == true))
                 {
                     stoppedAt ??= (wx, wy, wz);
+                    if (!whole) clipped.Add(new Clip(image, wx, wy, wz, cell.Id, there));
                     continue;
                 }
                 world.SetBlock(wx, wy, wz, cell.Id, cell.Data);
@@ -2037,7 +2073,7 @@ public static class Decorator
                 worst = (severed, blocked, landed.Count, wanted.Count, stoppedAt);
         }
 
-        var buried = worst.Wanted > 0 && worst.Blocked > worst.Wanted * DressingRules.ClipBlockedShare;
+        var buried = worst.Wanted > 0 && worst.Blocked >= worst.Wanted * DressingRules.ClipBlockedShare;
         if (!whole && (worst.Severed >= DressingRules.ClipSevered || buried))
         {
             var broken = new List<string>();
@@ -2046,7 +2082,7 @@ public static class Decorator
                            + $"at least {DressingRules.ClipSevered}");
             if (buried)
                 broken.Add($"{worst.Blocked} of its {worst.Wanted} blocks inside something already standing, "
-                           + $"more than {(int)Math.Round(DressingRules.ClipBlockedShare * 100)} percent");
+                           + $"at least {(int)Math.Round(DressingRules.ClipBlockedShare * 100)} percent");
             declined.Add(new Finding(DressingRules.PropCut,
                 $"{kind} '{id}' has {string.Join(" and ", broken)}"
                 + (worst.At is { } at ? $", first stopped at ({at.X}, {at.Y}, {at.Z})" : "")
@@ -2054,7 +2090,8 @@ public static class Decorator
                 Severity.Complaint, Subjects: [id]));
         }
 
-        return new Placed(images.Count, covered, apart is null ? null : blocks, Stamps: whole ? stamped : null);
+        return new Placed(images.Count, covered, apart is null ? null : blocks, Stamps: whole ? stamped : null,
+                          Clipped: clipped.Count > 0 ? clipped : null);
     }
 
     /// <summary>Whether a tree seated at every image of its orbit would put a block on or beside, by a face, a

@@ -37,7 +37,7 @@ by the presence of the `sketch_layout_json` artifact (durable signal — `MapPro
 The writer is the mirror of the reader.
 
 **The build is two halves joined at the ground.** `WorldBuilder.Build(layout, intent)` lays the sketch's ground
-(`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and which layers are made things)
+(`BuildGround.OfSketch`: the rasterized columns, the terrain laid from them, and the things its layers draw)
 and hands it to `WorldBuilder.BuildOn(ground, intent, options)`, which runs every stage after the ground in
 this order: the **structures** (the houses the spawn and wool rooms are, their foundations, the walls and the
 iron cubes); the **gameplay** a match is played with, into the structures standing (each room's contents — the

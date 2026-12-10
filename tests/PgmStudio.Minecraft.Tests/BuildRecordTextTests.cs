@@ -28,6 +28,20 @@ public sealed class BuildRecordTextTests
     }
 
     [Test]
+    public async Task A_clip_reads_as_its_prop_image_block_and_both_materials()
+    {
+        var provenance = new WorldProvenance();
+        provenance.AddClip(new ProvenanceClip(new Domain.StampId("tree", "oak", 1), 4, 12, -3, 18, 1));
+
+        var text = BuildRecordText.Of("board", provenance);
+
+        await Assert.That(text).Contains("=== clips: 1 blocks of 1 prop images did not land ===");
+        var row = text.Split('\n').Single(line => line.Contains("oak"));
+        await Assert.That(row).Contains("(4, 12, -3)");
+        await Assert.That(row).Contains("Stone");
+    }
+
+    [Test]
     public async Task Paint_reads_as_one_row_per_decision_and_a_route_as_its_ends_line_and_paved_courses()
     {
         var provenance = new WorldProvenance();

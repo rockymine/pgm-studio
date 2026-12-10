@@ -37,7 +37,7 @@ half a cube's width, 1 to 8, default 3.
 
 | Route | Also | Answers |
 |---|---|---|
-| `render/topdown` | `--topdown --subject …` | the board from above, one question per image. `subject` = `ground` · `structure` · `made` · `foliage` · `objectives` · `combined`; `material` colours by the real palette rather than by category, a flooded column in water's own colour darkened by its depth rather than in its bed's; `ymax` looks under a roof or a canopy; `layer` draws one storey of a stacked board |
+| `render/topdown` | `--topdown --subject …` | the board from above, one question per image. `subject` = `ground` · `structure` · `prop` · `schematic` · `foliage` · `objectives` · `combined`; `material` colours by the real palette rather than by category, a flooded column in water's own colour darkened by its depth rather than in its bed's; `ymax` looks under a roof or a canopy; `layer` draws one storey of a stacked board |
 | `render/section` | `--section` | a vertical cut with a Y scale. `axis` = `x`\|`z`, `from`/`to` its extent, `at` the other coordinate, `ymin`/`ymax` the courses drawn, `depth` how far behind the plane to project; `?format=text` answers the same cut as characters, `every` blocks a char |
 | `render/heightmap` | `--heightmap` | elevation as tone, contour lines every `contour` blocks (default 4); `grey` drops the tone where a board's own palette fights the height reading; `layer` draws one storey. `?format=text` answers the same reading as a height-banded grid, `every` blocks a character, with the spawns, goals, houses and fluids overprinted |
 | `render/surface` | `--surface` | the paint, as the tone families `TerrainPalette.Families` names; `layer` draws one storey |
@@ -53,7 +53,7 @@ half a cube's width, 1 to 8, default 3.
 | `render/xray` | — | the underground: only what lines a void the ground roofs, ceilings lifted off; takes `corner` and `box` as the isometric does; `?format=text` answers the void scan — every roofed void, its size, its bounds and whether anything can walk into it |
 | `render/walk` | — | what reaching each cell costs from `from`, with the route to `to` over the top. `field` = `blocks` · `distance` · `drops`, `aim` = `travel`\|`reach`\|`comfort`, `team` whose walk it is |
 | `walk` | — | the same journey as numbers rather than as a picture, as JSON: `{reachable, distance, blocks, drops, worstDrop, aim, cells, places, steps, rises, falls, worstStep, beside}`. `?from=x,z&to=x,z`, `aim` and `team` as above; `?beside=N` (0–6) adds every distinct thing recorded within `N` cells of the route |
-| `record` | — | the build record as `text/plain`: every step of the build in order — `shapes`, each `shape <id>`, each `modifier <id>`, `rooms`, each `fix <name>`, each `enclose <id> <part>`, `ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`, `observer` — with the columns it wrote, the lowest and highest course it set and the x and z it reached; then what the paint stage decided, one row per layer, theme, band and rule with its columns and reach; then every route the props stage laid, with its ends, the length of its line and the courses it still paves. Each name is a `stage` the renders take; `GET …/stages` stands chosen stages side by side as a world to walk |
+| `record` | — | the build record as `text/plain`: every step of the build in order — `shapes`, each `shape <id>`, each `modifier <id>`, `rooms`, each `fix <name>`, each `enclose <id> <part>`, `ground`, `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`, `observer` — with the columns it wrote, the lowest and highest course it set and the x and z it reached; then what the paint stage decided, one row per layer, theme, band and rule with its columns and reach; then every route the props stage laid, with its ends, the length of its line and the courses it still paves; then every block a clipped tree, schematic or chest did not land, with its prop and image, its position, the block wanted and the block that stood there. Each name is a `stage` the renders take; `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, rises, falls, worstStep, barriers, scrambles, drops, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table |
 | `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the worst step, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
@@ -450,7 +450,7 @@ any course, any block — skipping whole the sections both hold identically. Eac
 once, under the first of three things that changed in it: **`ground`** where the ground's top rose, fell, came
 or went; **`surface`** where it held its height and the block on top of it is another, which is what a theme
 changed or a road repainted reads as; and **`structure`** where both held and something else in the column
-changed — a building, a prop, a room, a made thing, a course under the surface. So ground that rose under a
+changed — a building, a prop, a room, a thing, a course under the surface. So ground that rose under a
 house reads as `ground` however much of the house changed with it, and a tree moved along a meadow is two
 patches of `structure`, the one it left and the one it stands on, at every image of the orbit it is fanned to.
 
@@ -469,7 +469,7 @@ diff is usually already built, and a diff between two changes nobody has read pa
 `GET /map/{slug}/report` builds the board once and answers, in the order a reader meets them: the findings,
 the plan's grid and flow, what the build declined, pre-flight, coverage, the heightmap, the slopes,
 reach, a section along each axis through the middle of the board, a transect each way through every spawn,
-goal, house, fluid, boulder and made thing, a walk from every spawn to every goal, the theme census, the
+goal, house, fluid, boulder and thing, a walk from every spawn to every goal, the theme census, the
 dressing's claims, the seats for a tree, a boulder and a nine-by-seven house, and the void scan. On the
 deployed studio, where a build waits its turn one caller at a time, that is one turn rather than thirty.
 
@@ -525,13 +525,14 @@ list swallows stone, cobble, sandstone, stone brick, quartz and stained clay —
 them reads as ground. On a studio-built world take `render/topdown?subject=structure`, which reads the
 provenance sidecar and draws what the build recorded itself placing.
 
-**A made thing is neither ground nor structure, and `subject=made` is its picture.** A ship, a balloon, a
-crane and a car are laid on layers of their own, so a render keyed on the pass would draw a balloon flying
-thirty blocks over a field as that field's surface and a house beside it as a house standing on one.
-`ProvenancePass.Made` is claimed for the columns a made thing tops after the dressing pass — the passes between work on the
-terrain round a made thing rather than on the thing, and the harbour that fills round a hull claims every
-column it filled — so `subject=structure` carries buildings only and `subject=made` carries the made things
-over the terrain they stand on or fly above, with nothing the dressing placed in the way.
+**Each thing is pictured under its kind.** A ship, a balloon, a crane and a car are things laid on layers of
+their own, so a render keyed on the surface alone would draw a balloon flying thirty blocks over a field as that
+field's surface. The build claims the columns a thing tops after the dressing pass for the pass of the thing's
+kind, owned by its id, and the dressing claims a placed schematic for the schematic pass and any other prop for
+the prop pass. So `subject=structure` carries buildings, stamps and structure things, `subject=schematic` the
+fixed bodies and `subject=prop` the props, each over the terrain it stands on or flies above. A cloud and a goal
+marker are courses the record holds aloft (`WorldProvenance.Aloft`), and every picture reads the column under
+them.
 
 And one that is not a fault: **`surface`'s magenta is not a material.** It is the honest answer for a block no
 tone family claims, and the legend says how many there were.

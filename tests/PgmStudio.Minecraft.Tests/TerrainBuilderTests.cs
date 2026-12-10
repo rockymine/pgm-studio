@@ -86,7 +86,7 @@ public sealed class TerrainBuilderTests
         await Assert.That(world.GetBlock(9, 14, 9).Id).IsEqualTo(Blocks.Stone);    // and still stands
     }
 
-    /// <summary>A made thing flying over a field is the highest thing standing at those cells, and every
+    /// <summary>A thing flying over a field is the highest thing standing at those cells, and every
     /// pass that decorates terrain has to read past it: the shed under a balloon stands on the field, not on
     /// the envelope. <c>SurfaceExcept</c> is what says which layers are not ground.</summary>
     [Test]

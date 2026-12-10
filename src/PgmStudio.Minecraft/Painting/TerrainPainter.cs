@@ -48,9 +48,9 @@ public static class TerrainPainter
     /// gallery floor and a meadow on the deck roofing it. The stone-only invariant keeps the passes from
     /// treading on each other: a course a lower layer has already finished is no longer stone.
     ///
-    /// <para><b>Made layers paint first, then the rest from the bottom of the stack up</b>, each group ordered
+    /// <para><b>Thing layers paint first, then the rest from the bottom of the stack up</b>, each group ordered
     /// by the lowest surface each layer carries, and layers standing at the same height keep the order the
-    /// document draws them in. A made thing is what it is stated to be in every course it spans, the ground's
+    /// document draws them in. A thing is what it is stated to be in every course it spans, the ground's
     /// top course included, and the ground under it reads what it finished to. Each pass
     /// paints its column from the bedrock course upward, so a storey painted before the one it stands over
     /// finds that ground already finished and leaves it alone — and the storey under it never gets its own
@@ -64,10 +64,10 @@ public static class TerrainPainter
         Func<string, int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
-        IReadOnlySet<string>? madeLayers = null, WorldProvenance? record = null)
+        IReadOnlySet<string>? thingLayers = null, WorldProvenance? record = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
-                     .OrderBy(entry => madeLayers?.Contains(entry.Key) == true ? 0 : 1)
+                     .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, tops, (x, z) => paintAt(layer, x, z), teamDamageAt, foldAt,
                   floorByLayer?.GetValueOrDefault(layer),
@@ -226,7 +226,7 @@ public static class TerrainPainter
         var spans = new List<BucketSpan>();
 
         // Bedrock claims the bottom, and only ground has a bottom to claim: a column that starts at a
-        // made thing's own floor is the thing and nothing beneath it, so its bands run over its span alone.
+        // thing's own floor is the thing and nothing beneath it, so its bands run over its span alone.
         // Nothing left above ⇒ the whole column is bedrock, no rim/wall.
         var paintFloor = column.Base > 0 ? column.Base : theme.Bedrock.PaintFloor(top);
         if (column.Base == 0) spans.Add(new BucketSpan(0, paintFloor, TerrainBucket.Bedrock));

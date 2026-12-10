@@ -50,12 +50,6 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
   `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
   not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
-- [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
-  course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
-  over a hill is glass a player stands on, and no walk or objective
-  rule stands on one. The question for the author: the least clear height between a cloud's underside and the
-  ground beneath it, and whether it is measured from the ground or from the build ceiling. With the number, it
-  is one check at the `World` station over `WorldProvenance.AloftAt`.
 - [ ] **RP139 — What the retired port phases held that the one-system port list does not carry.** *Parked
   (author's decision wanted): each item is kept as its own entry, or dropped.* The programme of 15 October
   listed capabilities the settled port list (`docs/pgmvox-port.md`, *What is ported*) neither ports nor rules
@@ -82,39 +76,6 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   (note 48), a wall does not float (note 54). A reply could carry the claim as a measured check over the note's
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
-
-## Things: one id and one kind for every structure, prop and schematic
-
-- [ ] **TS262 — A layer belongs to a thing, in place of `kind: made` and `part_of`.** A sketch states its things,
-  each with an id and a kind from `ThingKind` (structure, prop, schematic) in `PgmStudio.Vocabulary`, and a
-  layer names the thing it is part of with `thing`. `SketchLayer.Kind`, `IsMade` and `PartOf` go, and every
-  caller of `SketchRasterizer.MadeLayers` asks which layers belong to a thing instead (`SketchRasterizer.cs`,
-  `SketchTerraform.cs`, `SketchLayoutCheck.cs`, `Handover.cs`, `Refinement.cs`, `sketch-bridge.js`). A
-  FluentMigrator migration carries every stored made layer to a schematic thing named by its `part_of`, or by
-  its own id where it states none. `docs/tools/sketch.md`.
-- [ ] **WE240 — An enclosure is a derived structure thing.** `Enclosure` keeps the id it derives from touching
-  floors and becomes a thing of kind structure that is never stated in the document. Its parts are written
-  under that thing in place of the `enclosure <id>` layer name (`Enclosure.LayerPrefix`, `MadeLayer`), so no
-  caller tests a layer name's prefix, and `TerrainThemeScope` and `SketchSeamCheck` read the enclosure by its
-  thing. `docs/world-export/sketch-world-export.md`.
-- [ ] **WE241 — The build record names the thing that laid a column.** `WorldProvenance` records a thing id
-  and kind beside each claim, and `BuildStage` names the thing and part that wrote it, so the columns of one
-  enclosure, one tree or one ship are one lookup over provenance and stage history alike.
-  `ProvenancePass.Made` goes: a hand-built body is a schematic thing, and `Decorator.Cover` records it as one.
-  `TopDownSubject.Made` and `?subject=made` become a subject per thing kind (`TopDownRender.cs`,
-  `RenderCategories.cs`, `SectionText.cs`, `MapReport.cs`). `docs/world-scan/read-backs.md`.
-- [ ] **WE217 — Every block a clipped prop did not land is named.** A tree and a schematic go through
-  `Decorator.Fan` with the clip's allowance, so blocks that meet terrain, a boulder or another prop are skipped
-  silently, and `DR-CUT` speaks only at 8 cut off or more than half inside something standing. `Fan` keeps
-  each image's wanted blocks against the ones it set, as it does for a whole stamp, and a read lists every
-  block that did not land with its coordinates and what stood there, so an agent decides whether the clip is
-  acceptable. A schematic of which half or more did not land stays a `DR-CUT` complaint; buildings and
-  boulders stay whole. `docs/world-scan/read-backs.md`.
-- [ ] **WE242 — A tree and a schematic state a turn.** `TreeProp` and `SchematicProp` take `turn`, one of 0, 90,
-  180 or 270 degrees clockwise as the canvas draws it, absent 0. `Decorator` turns the body's cells and their
-  block data by it (`BlockGeometry.Turned`) before `Images` applies the symmetry's turn, so every image of the
-  orbit keeps the same turn relative to its own board half. Any other value is refused at the document. `SketchDressingInspector`
-  offers the four turns. `docs/tools/sketch.md`.
 
 ## The configure wizard: a map built from what an author states it is
 
@@ -214,15 +175,16 @@ what is gathered here is the parked and dormant slices of the same surface.
   flow, a `BlockFromToEvent`, is untouched. A map option turns it off. Evidence: `map-snow-r8`, biome 30.
   `docs/tools/sketch.md`; `docs/pgm/`.
 
-### A made thing is a third kind, and it is drawn out of layers
+### A thing's team colour
 
-- [ ] **WE74 — Why a made thing on shared ground cannot wear a team's colour.** *Investigate before building;
-  no new field is expected.* A `teamTint` resolves through island ownership (`TeamTerritory.DamageAt`), which
-  is why an enclosure's walls under a team's island take its colour. A made thing whose images stand on one
-  neutral or shared island resolves no team, so the restated Millrace states its statue twice with the blues
-  swapped by hand (`specs/fable-millrace-revamp/build.py`). The sketch already gives every cell the team of
-  the spawn image nearest it (`SketchGround`, `docs/tools/sketch.md`): find whether the painter can read that
-  for a made layer, so one statue fans into a red one and a blue one. `docs/tools/sketch.md`.
+- [ ] **WE74 — A thing on shared ground wears the team of the image that drew it.** *Parked (author): on which
+  ground.* The painter tints by island (`TeamTerritory.DamageAt`, `WorldBuilder.cs:497`), keyed on a column alone,
+  so a thing or an enclosure lining whose images stand on one shared or neutral island takes one colour or none.
+  `SketchGround.Of` already gives every column a team: the image of the mirroring group that drew it, else the
+  nearest spawn's. `TerrainPainter.Paint` calls `teamDamageAt` per layer (`TerrainPainter.cs:72`), so the fix is a
+  layer-aware team where an island has no single owner, mapping that image to the spawn's team colour. The
+  question: only a thing's layers and an enclosure's parts layer, or all ground on a shared island (`PT5`).
+  `docs/tools/sketch.md`.
 
 ### Dressing: what the pass can place
 
@@ -246,19 +208,19 @@ what is gathered here is the parked and dormant slices of the same surface.
   drawn; the sides of such a gap are read from the build area itself. Evidence: the hand-over world of
   `map-hybrid-r7`, which is no stored map, at `build-area-2` x 18..26, z 59..63, no redstone within x 10..34,
   z 50..72; reproduce it on an enclosure with a build area under its roof before building. `docs/tools/sketch.md`.
-- [ ] **WE239 — An enclosure's treads and cheek walls are structure, laid on its made layer.** *Author's ruling:*
-  made marks a structure, not a roof. The cheek walls of every form, the treads past the surround and the column over
+- [ ] **WE239 — An enclosure's treads and cheek walls are structure, laid on its parts layer.** *Author's ruling:*
+  a thing's layer marks a structure, not a roof. The cheek walls of every form, the treads past the surround and the column over
   a lower-roof room from its slab up, whose face the hall sees, are the enclosure's; the flat entry plate stays
-  ground. `Enclosure.Columns` lays them in the drawn layer's slot (the `Above` run): each moves to `MadeLayer`, the
-  last needing a second made run per cell beside `under`. `TerrainThemeScope.PaintEnclosures` already paints the made
+  ground. `Enclosure.Columns` lays them in the drawn layer's slot (the `Above` run): each moves to `PartsLayer`, the
+  last needing a second parts run per cell beside `under`. `TerrainThemeScope.PaintEnclosures` already paints the parts
   layer with the enclosure's theme. Snow lies on a structure open to the sky, so the `SnowCover.Lay` predicate in
-  `WorldBuilder` takes a made column too. Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with
+  `WorldBuilder` takes a parts column too. Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with
   `clearance` 6 touching it at x 4|5: treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16)
   y 10..15 its sandstone wall, and (5, 44) y 15..20 its dirt over the hall's air at (4, 44). `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
-  whose run does not reach y 0 and that is not a made thing, and the rule in
+  whose run does not reach y 0 and that draws no thing, and the rule in
   `docs/world-export/sketch-world-export.md` that a slab over open void lays nothing beneath itself changes with
   it. Before it lands, read what the walk, `Editability` and the column readers make of block 36 there.
   Evidence: `opus5-weirbank`'s `span` layer, a bridge decked at y 28 over x −10..9, z −5..4 and its image,
@@ -539,13 +501,6 @@ server's backups.
   failure is only in the journal and `/var/lib/pgm-studio-deploy/failed`. `docs/deployment.md` *Limits*.
 
 ## The remainder: work no concept above has claimed
-
-- [ ] **WS94 — The combined top-down names every colour it draws.** `TopDownRender.LegendEntries` gives the
-  combined picture ground, structure, foliage, water and void, and `Paint` also draws a made thing in
-  `RenderCategories.MadeRgb` wherever a made layer tops its column, with nothing naming it. Add the made entry to
-  the combined legend. Evidence: `RenderCategories.cs:75` colours `RenderCategory.Made` yellow, which every
-  column claimed `ProvenancePass.Made` reads as (`:135`), and the combined branch of `LegendEntries`
-  (`TopDownRender.cs:185-193`) lists five entries. `docs/world-scan/read-backs.md`.
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and

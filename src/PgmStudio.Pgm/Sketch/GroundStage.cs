@@ -116,15 +116,15 @@ public sealed record GroundStage(
     /// last with the record and <paramref name="columns"/>: the history is replayed column by column, a span
     /// whose highest course stands being a cut and any other a raise. A column <paramref name="columns"/> holds
     /// more than one run in is not replayed, since the history keeps one span a column and cannot say which run
-    /// a stage moved, and nor is one holding a run of a layer in <paramref name="made"/>, which is seated after
+    /// a stage moved, and nor is one holding a run of a layer in <paramref name="held"/>, a thing's layer seated after
     /// the stages; neither is in a <see cref="Cut"/>, the <see cref="Record"/> or the <see cref="Columns"/>.</summary>
     public static IReadOnlyList<GroundStage> Replayed(IReadOnlyList<GroundStage> history, IReadOnlyList<ColumnSegment> columns,
-                                                      IReadOnlySet<string>? made = null)
+                                                      IReadOnlySet<string>? held = null)
     {
         var runs = new Dictionary<(int X, int Z), List<(int Floor, int TopCourse, GroundStage By)>>();
         var land = history.Count > 0 ? history[0].Courses.Keys.ToHashSet() : [];
         var stacked = columns.GroupBy(run => (run.X, run.Z))
-            .Where(runs => runs.Skip(1).Any() || made?.Contains(runs.First().Layer) == true)
+            .Where(runs => runs.Skip(1).Any() || held?.Contains(runs.First().Layer) == true)
             .Select(runs => runs.Key).ToHashSet();
         var replayed = new List<GroundStage>(history.Count);
         for (var at = 0; at < history.Count; at++)

@@ -17,7 +17,7 @@ public static class Handover
 
     /// <summary>The layout's members a refinement states entry by entry, and the ones it states whole.</summary>
     private static readonly string[] Registries = ["themes", "roomStyles"];
-    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers"];
+    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things"];
 
     /// <summary>The fields of a shape that draw its outline.</summary>
     private static readonly string[] OutlineFields = ["vertices", "controls"];
@@ -175,7 +175,7 @@ public static class Handover
             var layer = JsonNode.Parse(edit.Value.GetRawText())!.AsObject();
             var id = layer["id"]?.GetValue<string>();
             var added = new JsonObject { ["id"] = id, ["name"] = layer["name"]?.DeepClone(), ["base_y"] = layer["base_y"]?.DeepClone() };
-            foreach (var key in (string[])["kind", "part_of", "seat"])
+            foreach (var key in (string[])["thing", "seat"])
                 if (layer[key] is { } value) added[key] = value.DeepClone();
             added["shapes"] = layer["layout"]?["shapes"]?.DeepClone() ?? new JsonArray();
             added["groups"] = layer["layout"]?["groups"]?.DeepClone() ?? new JsonArray();

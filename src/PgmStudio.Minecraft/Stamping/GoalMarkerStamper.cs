@@ -54,6 +54,22 @@ public static class GoalMarkerStamper
             world.SetBlock(centerX + localX, floorY + localY, centerZ + localZ, Blocks.Wool, woolDamage);
     }
 
+    /// <summary>The courses the marker <see cref="Stamp"/> writes hold in each of its columns, lowest and highest
+    /// inclusive: what the build record keeps of it as a floating thing (<see cref="WorldProvenance.ClaimAloft"/>),
+    /// so every read takes a marker the way it takes a cloud. Empty where <see cref="Stamp"/> writes nothing.</summary>
+    public static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(
+        int centerX, int centerZ, int floorY, GoalMarkerShape shape = GoalMarkerShape.Cube)
+    {
+        var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        if (floorY < 0 || floorY + Size > VoxelWorld.MaxHeight) return spans;
+        foreach (var (localX, localY, localZ) in Cells(shape))
+        {
+            var (cell, y) = ((centerX + localX, centerZ + localZ), floorY + localY);
+            spans[cell] = spans.TryGetValue(cell, out var held) ? (Math.Min(held.Floor, y), Math.Max(held.TopCourse, y)) : (y, y);
+        }
+        return spans;
+    }
+
     private static IEnumerable<(int X, int Y, int Z)> Cells(GoalMarkerShape shape)
     {
         const int half = Size / 2;

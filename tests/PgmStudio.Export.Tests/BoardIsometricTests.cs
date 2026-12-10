@@ -20,7 +20,7 @@ public sealed class BoardIsometricTests
 {
     private const int Stone = 1, Gold = 41, Scale = 4;
 
-    private static BuiltWorld Chamber(bool lampIsMade = true, Action<VoxelWorld, List<ColumnSegment>, WorldProvenance>? also = null)
+    private static BuiltWorld Chamber(bool lampIsThing = true, Action<VoxelWorld, List<ColumnSegment>, WorldProvenance>? also = null)
     {
         var provenance = new WorldProvenance();
         var world = new VoxelWorld();
@@ -42,7 +42,7 @@ public sealed class BoardIsometricTests
         segments.Add(new ColumnSegment(4, 4, 5, 6, "lamp"));
         also?.Invoke(world, segments, provenance);
         return new BuiltWorld(world, 0, 11, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
-            Columns: segments, MadeLayers: lampIsMade ? new HashSet<string> { "lamp" } : new HashSet<string>());
+            Columns: segments, ThingLayers: lampIsThing ? new HashSet<string> { "lamp" } : new HashSet<string>());
     }
 
     /// <summary>How many pixels of the picture are the gold's own yellow, or near enough to it that a reader

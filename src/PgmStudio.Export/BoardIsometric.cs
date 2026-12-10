@@ -25,7 +25,7 @@ public static class BoardIsometric
     /// <param name="Max">Its greatest corner.</param>
     /// <param name="Sealed">Whether no air that reaches the open sky reaches it — a space nothing can walk
     /// into, which on a board that meant to build a room is a finding.</param>
-    /// <param name="Underground">Whether the ground roofs it: a block a sketch layer laid, not a made thing,
+    /// <param name="Underground">Whether the ground roofs it: a block a sketch layer laid, not a thing's,
     /// stands over some of its air. A building's rooms and the shade under a crown are not; on a world with no
     /// layer attribution every void is.</param>
     public sealed record Cavity(int Cells, (int X, int Y, int Z) Min, (int X, int Y, int Z) Max, bool Sealed,
@@ -141,11 +141,11 @@ public static class BoardIsometric
 
     /// <summary>Every block the world holds inside <paramref name="within"/>, or all of them, in its colour and
     /// at the world's own coordinates. Where <paramref name="ground"/> is given it collects every block of the
-    /// ground: a run a sketch layer laid that is not a made thing.</summary>
+    /// ground: a run a sketch layer laid that is not a thing's.</summary>
     private static Dictionary<(int X, int Y, int Z), int> Blocks(
         BuiltWorld built, BlockBox? within, HashSet<(int X, int Y, int Z)>? ground = null)
     {
-        var made = built.MadeLayers ?? new HashSet<string>();
+        var made = built.ThingLayers ?? new HashSet<string>();
         var blocks = new Dictionary<(int X, int Y, int Z), int>();
         foreach (var (x, z, runs) in WorldColumns.Attributed(built.World, ground is null ? null : built.Columns, within))
         {

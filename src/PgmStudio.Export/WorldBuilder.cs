@@ -41,8 +41,9 @@ namespace PgmStudio.Export;
 /// from a room reads it rather than assuming a building stands: a room on open ground takes a different
 /// rectangle, so a guess names a room the export did not stamp. Stated rather than defaulted, because the
 /// value a struct defaults to is <b>open ground on both kinds</b> — the answer a caller least means.</para>
-/// <para><b>MadeLayers</b> — Which of <see cref="Columns"/>' layers are made things (<c>kind: "made"</c>) rather
-/// than ground: a run one of them drew is a ship or a balloon, and every other run a layer drew is terrain.</para>
+/// <para><b>ThingLayers</b> — Which of <see cref="Columns"/>' layers belong to a thing rather than being ground: a
+/// run one of them drew is a ship, a balloon or an enclosure's floor, and every other run a layer drew is
+/// terrain.</para>
 /// <para><b>Enclosures</b> — The underground sections the ground holds, drawn ones and images alike
 /// (<see cref="BuildGround.Enclosures"/>): what a check of a section's surround, roof and void reads.</para>
 /// <para><b>WoolDoors</b> — The blocks every wool room's doorway was filled with: a pane, glass, a web or a leaf,
@@ -56,7 +57,7 @@ public sealed record BuiltWorld(
     IReadOnlyList<ColumnSegment>? Columns = null,
     DressingPlacement Dressing = default,
     IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
-    IReadOnlySet<string>? MadeLayers = null,
+    IReadOnlySet<string>? ThingLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null)
@@ -68,7 +69,7 @@ public sealed record BuiltWorld(
         layer is { Length: > 0 } named && SurfaceByLayer?.TryGetValue(named, out var tops) == true ? tops! : Surface;
 
     /// <summary>The <b>terrain's</b> surface, cell by cell — the tops of everything on the board that is not
-    /// a made thing. What a pass reading "where does the ground reach here" takes: deriving it from
+    /// a thing. What a pass reading "where does the ground reach here" takes: deriving it from
     /// <see cref="Columns"/> answers with whatever flies over a cell, so a field a balloon stands off reads
     /// as ground thirty blocks up.</summary>
     public IReadOnlyDictionary<(int X, int Z), int> Surface => Ground ?? Empty;
@@ -168,7 +169,7 @@ public static class WorldBuilder
     {
         intent = WithStampIds(intent);
         var columns = ground.Columns;
-        var madeLayers = ground.MadeLayers;
+        var thingLayers = ground.ThingLayers;
         var terrain = ground.Terrain;
         var world = terrain.World;
         int Surface(int x, int z) => PositionSnap.SurfaceY((x, z), terrain.Ground, 1);
@@ -187,8 +188,12 @@ public static class WorldBuilder
         // exclusive, so its highest course is one under it). Every later stage is recorded off the world as it
         // writes: StageBegins closes the stage running, files what it set, opens the next, and answers whether
         // the build was asked to stop after the stage it closed (BuildOptions.StopAfter).
+        var laidBy = (ground.Enclosures ?? []).DistinctBy(enclosure => enclosure.Id)
+            .SelectMany(enclosure => Enclosure.Parts.Select(part => (Stage: enclosure.StageOf(part), enclosure.Id, Part: part)))
+            .ToDictionary(entry => entry.Stage, entry => (entry.Id, entry.Part), StringComparer.Ordinal);
         foreach (var (step, courses) in ground.History ?? [])
-            provenance.AddStep(step, courses);
+            if (laidBy.TryGetValue(step, out var by)) provenance.AddStep(step, courses, by.Id, by.Part);
+            else provenance.AddStep(step, courses);
         provenance.AddStep("ground", SketchRasterizer.Courses(columns));
         string? stage = null;
         bool StageBegins(string? next)
@@ -242,7 +247,7 @@ public static class WorldBuilder
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : (0, 0);
             return new BuiltWorld(world, x, Surface(x, z) + 1, z, intent, provenance, shells,
-                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, madeLayers,
+                                  built.Count > 0 ? built : null, columns, default, terrain.Ground, thingLayers,
                                   ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
         }
 
@@ -460,9 +465,14 @@ public static class WorldBuilder
             boardSymmetry is null ? intent.Flags : SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], boardSymmetry),
             intent.Teams, provenance);
 
+        // A marker floats over its goal as a cloud does, so the record keeps it aloft and every read takes it the
+        // way it takes a cloud: no column's surface, never stood on.
         foreach (var (mx, mz, data, shape) in pendingMarkers)
+        {
             GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
-        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor);
+            provenance.ClaimAloft(GoalMarkerStamper.Spans(mx, mz, markerFloor, shape));
+        }
+        resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor, provenance);
         foreach (var (kind, name, owner, box) in pendingCeiling)
             OverCeiling(built, kind, name, owner, box, maxBuildHeight);
 
@@ -485,7 +495,7 @@ public static class WorldBuilder
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent), symmetry.Canonical,
-                             terrain.FloorByLayer, madeLayers, provenance);
+                             terrain.FloorByLayer, thingLayers, provenance);
 
         // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
@@ -513,7 +523,7 @@ public static class WorldBuilder
         // The goals handed to the pass are the RESOLVED ones: their boxes were computed above, so the ground
         // read against a goal is the ground its structure occupies rather than a second derivation of it
         // (OB8, and the reason this call sits after the two stamps).
-        // The surface the pass reads is the terrain's, not the board's highest: a made thing is not ground.
+        // The surface the pass reads is the terrain's, not the board's highest: a thing is not ground.
         // A balloon flying over a field is the top of every column under it, so reading the whole-board tops
         // seats a tree at its envelope and marks the field it flies over as built — and the ground beneath a
         // floating thing is exactly the ground an author decorates.
@@ -535,7 +545,7 @@ public static class WorldBuilder
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             // The water the modifier stack made, filled before any prop is placed.
             options.StackWater,
-            HeldBy(provenance, columns, madeLayers)));
+            HeldBy(provenance, columns, thingLayers)));
         // A dressing-placed building is a structure the author chose, not scenery the way a tree or a boulder
         // is — its footprint claims Structure last, over whatever ground
         // provenance the terrain under it carried, the same "later pass wins" rule every stamp above follows.
@@ -553,53 +563,52 @@ public static class WorldBuilder
             else provenance.Claim(claim.Cells, claim.Pass, claim.Owner);
         foreach (var route in dressed.Laid)
             provenance.AddRoute(route);
+        foreach (var clip in dressed.Clips)
+            provenance.AddClip(clip);
 
-        // ── A made thing's own columns, claimed last over what only ever touched the ground round them ──
-        // The rasterizer laid a made thing, so without a claim of its own it reads as the ground under it: a
-        // balloon flying over a field draws as that field's surface and a house beside one as a house
-        // standing on it. It is claimed after the dressing rather than before because the passes between
-        // work on the terrain, not on the thing — the harbour fills round a hull and claims every column it
-        // filled, which is a true statement about the water and a false one about the ship floating in it.
-        // A column a stamp built on is left alone: a room stamped on a deck is a room, and the deck is what
-        // it stands on.
-        // Only a column the made thing tops is claimed: a claim describes a column's topmost block, so the ground
-        // lying over a made thing — the cover over an enclosure's roof — stays ground and takes its snow.
+        // ── A thing's own columns, claimed last over what only ever touched the ground round them ──
+        // The rasterizer laid a thing drawn out of layers, so without a claim of its own it reads as the ground
+        // under it: a balloon flying over a field draws as that field's surface. It is claimed after the dressing
+        // because the passes between work on the terrain, not on the thing: the harbour fills round a hull and
+        // claims every column it filled. The claim's pass is the thing's kind and its owner the thing's id.
+        // A column a stamp built on is left alone: a room stamped on a deck is a room.
+        // Only a column the thing tops is claimed: a claim describes a column's topmost block, so the ground
+        // lying over a thing, the cover over an enclosure's roof, stays ground and takes its snow.
         // A column a stamp built on is where the two are in each other's way, and SK18 is raised off exactly
-        // this branch: it is the one place both halves have registered, the rasterizer having laid the thing
-        // and every stamper having claimed what it wrote. Grouped by the pair so one gantry through one shed
-        // is one sentence rather than a sentence per column.
-        // The complaint is raised on a shared COURSE and not a shared column. A column says the two are over
-        // one another, which a gantry over a shed and a frame forty courses above a monument both are; what
-        // says they are in each other's way is their blocks meeting. The made thing's span is the
-        // rasterizer's own (`ColumnSegment`), and what is standing at the column is the solid run rising off
-        // the terrain — at a column a stamp claimed, that run is the stamp, because nothing else claimed it
-        // and the terrain under it is where it seated.
-        var madeSpans = MadeSpans(columns, madeLayers);
-        var shared = new Dictionary<(string Layer, string Built, string Unit), (int Cells, int X, int Z)>();
-        foreach (var layer in madeLayers)
-            if (terrain.SurfaceByLayer.TryGetValue(layer, out var madeCells))
-                foreach (var (cell, madeTop) in madeCells)
-                    if (provenance.PassAt(cell.X, cell.Z) != ProvenancePass.Structure)
+        // this branch, on a shared course rather than a shared column, grouped by the pair so one gantry through
+        // one shed is one sentence. The thing's span is the rasterizer's own (`ColumnSegment`), and what stands
+        // at the column is the solid run rising off the terrain, which at a column a stamp claimed is the stamp.
+        var thingSpans = ThingSpans(columns, thingLayers);
+        var thingOf = ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
+                                   .GroupBy(entry => entry.layer, StringComparer.Ordinal)
+                                   .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
+        var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
+        foreach (var layer in thingLayers)
+            if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
+                foreach (var (cell, thingTop) in thingCells)
+                    if (!StampedAt(provenance, cell))
                     {
-                        if (madeTop >= terrain.SurfaceTop[cell]) provenance.Claim(cell.X, cell.Z, ProvenancePass.Made);
+                        if (thingTop >= terrain.SurfaceTop[cell])
+                            provenance.Claim(cell.X, cell.Z, ProvenancePasses.Of(thing.Kind),
+                                             new StampId(BoardThing.StampKind, thing.Id, 0));
                     }
-                    else if (SharesACourse(world, cell, layer, madeSpans, groundTop))
+                    else if (SharesACourse(world, cell, layer, thingSpans, groundTop))
                     {
                         var owner = provenance.OwnerAt(cell.X, cell.Z);
                         var standing = owner is { Kind.Length: > 0 } stamp
                             ? stamp.Unit is { Length: > 0 } unit ? $"{stamp.Kind} '{unit}'" : stamp.Kind
                             : "structure";
-                        var key = (layer, Built: standing, Unit: owner?.Unit ?? "");
+                        var key = (thing.Id, Built: standing, Unit: owner?.Unit ?? "");
                         shared[key] = shared.TryGetValue(key, out var seen)
                             ? (seen.Cells + 1, seen.X, seen.Z)
                             : (1, cell.X, cell.Z);
                     }
 
         foreach (var (key, seen) in shared.OrderByDescending(entry => entry.Value.Cells))
-            built.Add(new Finding(SketchRules.MadeThingInBuilt,
-                $"made thing '{key.Layer}' and {key.Built} share the courses of {seen.Cells} "
+            built.Add(new Finding(SketchRules.ThingInBuilt,
+                $"thing '{key.Thing}' and {key.Built} share the courses of {seen.Cells} "
                 + $"column{(seen.Cells == 1 ? "" : "s")}, first at ({seen.X}, {seen.Z})",
-                Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Layer, key.Unit] : [key.Layer]));
+                Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Thing, key.Unit] : [key.Thing]));
 
         // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
         //: only a column still claimed as ground takes it, at the terrain's own surface.
@@ -681,22 +690,22 @@ public static class WorldBuilder
         };
 
         // One list, in build order: what the build could not raise as authored — a goal over the ceiling, a
-        // made thing standing in something stamped — then what the dressing pass did not place. All of them
+        // thing standing in something stamped — then what the dressing pass did not place. All of them
         // are complaints on a world that exists, so a caller reads one channel.
         var colourless = CapturePointsShowColour(world, resolved.ControlPoints).ToList();
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, resolved, provenance, shells, complaints, columns,
-                              dressed, groundTop, madeLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
+                              dressed, groundTop, thingLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
     }
 
 
     /// <summary>Whether a course holds what the ground did not lay, which no prop writes over: the courses each stamp
-    /// stage set (<see cref="StagedWorld.Stamps"/>), read off the build record, and every made layer's runs. A
+    /// stage set (<see cref="StagedWorld.Stamps"/>), read off the build record, and every thing layer's runs. A
     /// stage's record is per column, from the lowest course it set to the highest.</summary>
     private static Func<int, int, int, bool> HeldBy(
-        WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> madeLayers)
+        WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
     {
         var held = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
         void Hold((int X, int Z) cell, int floor, int top)
@@ -706,22 +715,27 @@ public static class WorldBuilder
         }
         foreach (var step in provenance.Steps.Where(step => StagedWorld.Stamps.Contains(step.Stage)))
             foreach (var (cell, span) in step.Spans) Hold(cell, span.Floor, span.TopCourse + 1);
-        foreach (var ((_, x, z), spans) in MadeSpans(columns, madeLayers))
+        foreach (var ((_, x, z), spans) in ThingSpans(columns, thingLayers))
             foreach (var (floor, top) in spans) Hold((x, z), floor, top);
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 
-    /// <summary>Every made layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
-    /// laid each segment at. It is the made thing's own record rather than a read of the world, which matters
+    /// <summary>Whether a stamp claimed a column: a structure no thing drawn out of layers owns.</summary>
+    private static bool StampedAt(WorldProvenance provenance, (int X, int Z) cell) =>
+        provenance.PassAt(cell.X, cell.Z) == ProvenancePass.Structure
+        && provenance.OwnerAt(cell.X, cell.Z)?.Kind != BoardThing.StampKind;
+
+    /// <summary>Every thing layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
+    /// laid each segment at. It is the thing's own record rather than a read of the world, which matters
     /// where a stamp wrote over the courses they share: the blocks there are the stamp's and the span is still
     /// the thing's.</summary>
-    private static Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> MadeSpans(
-        IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> madeLayers)
+    private static Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> ThingSpans(
+        IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
     {
         var spans = new Dictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>>();
         foreach (var segment in columns)
         {
-            if (!madeLayers.Contains(segment.Layer)) continue;
+            if (!thingLayers.Contains(segment.Layer)) continue;
             var key = (segment.Layer, segment.Cell.X, segment.Cell.Z);
             if (!spans.TryGetValue(key, out var at)) spans[key] = at = [];
             at.Add((segment.YFloor, segment.YTop));
@@ -729,17 +743,17 @@ public static class WorldBuilder
         return spans;
     }
 
-    /// <summary>Whether the made thing on <paramref name="layer"/> and whatever is standing at
+    /// <summary>Whether the thing on <paramref name="layer"/> and whatever is standing at
     /// <paramref name="cell"/> hold a course together (<c>SK18</c>). What is standing is the solid run rising
     /// off the terrain: a stamp seats on the ground and writes upward, so the run's top is its top — and where
-    /// the made thing rests on the stamp the run carries straight on into it, which is the two touching.
+    /// the thing rests on the stamp the run carries straight on into it, which is the two touching.
     /// A thing drawn clear above what it passes over shares the column and no course, and says nothing.</summary>
     private static bool SharesACourse(
         VoxelWorld world, (int X, int Z) cell, string layer,
-        IReadOnlyDictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> madeSpans,
+        IReadOnlyDictionary<(string Layer, int X, int Z), List<(int Floor, int Top)>> thingSpans,
         IReadOnlyDictionary<(int X, int Z), int> groundTop)
     {
-        if (!madeSpans.TryGetValue((layer, cell.X, cell.Z), out var spans) || spans.Count == 0) return false;
+        if (!thingSpans.TryGetValue((layer, cell.X, cell.Z), out var spans) || spans.Count == 0) return false;
         if (!groundTop.TryGetValue(cell, out var ground)) return false;
 
         var standingTop = ground;
@@ -965,7 +979,7 @@ public static class WorldBuilder
     ///
     /// <para>Asked <b>last</b>, over the finished world, because the pad is a course of ground like any other
     /// and everything after the stamp can write over it — the terrain finish, a road the dressing pass paved,
-    /// a made thing laid across it. What PGM reads is the world, so that is what this reads.</para>
+    /// a thing laid across it. What PGM reads is the world, so that is what this reads.</para>
     ///
     /// <para><b>The two regions are asked separately</b>, because they are two signals rather than one. The
     /// pad is the progress pie — who is taking the point, and how far along — and the marker is the flat
@@ -1061,7 +1075,7 @@ public static class WorldBuilder
     /// be in it. Every other block in the box is air, so the region PGM enumerates is exactly the marker.</para>
     /// </summary>
     private static List<ControlPointIntent>? StampControlPointMarkers(
-        VoxelWorld world, List<ControlPointIntent>? points, int markerFloor)
+        VoxelWorld world, List<ControlPointIntent>? points, int markerFloor, WorldProvenance provenance)
     {
         if (points is null) return null;
         var neutral = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
@@ -1071,6 +1085,7 @@ public static class WorldBuilder
             if (!StampSwitches.On(point.StampsOff, StampSwitches.Marker)) { resolved.Add(point); continue; }
             var (ax, az) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
             GoalMarkerStamper.Stamp(world, ax, az, markerFloor, neutral, GoalMarkerShape.Cross);
+            provenance.ClaimAloft(GoalMarkerStamper.Spans(ax, az, markerFloor, GoalMarkerShape.Cross));
             resolved.Add(point with { MarkerBox = GoalMarkerStamper.Box(ax, az, markerFloor) });
         }
         return resolved;
