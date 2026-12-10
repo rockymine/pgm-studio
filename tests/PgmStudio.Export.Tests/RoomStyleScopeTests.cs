@@ -11,7 +11,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The room styles a map binds (G34c, docs/world-export/structures.md §9): read off the sketch layout and
+/// The room styles a map binds (G34c): read off the sketch layout and
 /// carried into the export. A map that never picked one exports the bedrock boxes, a map that did gets the
 /// shell it picked, and a room's house stating a style of its own wears that one instead.
 /// </summary>

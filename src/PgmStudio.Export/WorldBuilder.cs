@@ -202,7 +202,7 @@ public static class WorldBuilder
 
         var teams = intent.Teams ?? [];
         var wools = intent.Wools ?? [];
-        // The shells this map is finished with — one for every cage, one for every spawn (structures.md §9).
+        // The shells this map is finished with — one for every cage, one for every spawn.
         var shells = options.Shells;
         var (woolStyle, spawnStyle) = shells;
 
@@ -450,7 +450,7 @@ public static class WorldBuilder
         List<ControlPointIntent>? resolvedPoints =
             StampControlPoints(world, terrain, intent.ControlPoints, provenance);
         // The board's symmetry, read once: the flag posts and score boxes fan across it, the painter folds every
-        // cell into the primary image before a pattern samples it (TP21), and the dressing pass fans each prop.
+        // cell into the primary image before a pattern samples it, and the dressing pass fans each prop.
         var symmetry = options.Symmetry;
         // Flags are stated on the intent alone, never fanned by a refinement, so their posts are fanned here: a
         // post's image is a banner PGM looks for as much as the post is.
@@ -470,8 +470,8 @@ public static class WorldBuilder
         // Runs last so it reads the finished world; touches only stone, so bedrock and every stamp above stay
         // untouched. One pass per layer, each storey against its own surface, so a gallery floor takes its own
         // finish rather than whatever roofs it. The theme is resolved per layer and cell through
-        // TerrainThemeScope (a shape override, else the map default — docs/world-export/terrain-painting.md
-        // TP10); team ownership is read through TeamTerritory — the canonical islands_json decomposition plus
+        // TerrainThemeScope (a shape override, else the map default);
+        // team ownership is read through TeamTerritory — the canonical islands_json decomposition plus
         // the stored/pre-filled IslandTeams — so the tint agrees with configure.
         // EVERY layer is painted over its own span, made or not. A pass resolves its bands between a floor
         // and a top, and handing it the bedrock course for a storey standing at y20 gives that storey's fill
@@ -506,7 +506,7 @@ public static class WorldBuilder
         StampSpawnerPads(world, intent);
 
         // ── Dressing — the terrain's life on top of its finish: flora over the soil, boulders bedded into
-        // it, trees standing on it (docs/world-export/decoration.md). Runs after the painter because the one
+        // it, trees standing on it. Runs after the painter because the one
         // fact it needs is what the surface now *is* — soil takes flora, a plaza's quartz does not — and the
         // painter has just decided that per cell. Everything here was placed by hand and every prop is fanned
         // across the symmetry orbit, so two teams face the same rock from the same side.
@@ -537,7 +537,7 @@ public static class WorldBuilder
             options.StackWater,
             HeldBy(provenance, columns, madeLayers)));
         // A dressing-placed building is a structure the author chose, not scenery the way a tree or a boulder
-        // is (docs/world-export/decoration.md) — its footprint claims Structure last, over whatever ground
+        // is — its footprint claims Structure last, over whatever ground
         // provenance the terrain under it carried, the same "later pass wins" rule every stamp above follows.
         // One claim per house per orbit image, so each keeps the owner that names it rather than all of them
         // collapsing into one call with no identity of their own.
@@ -602,7 +602,7 @@ public static class WorldBuilder
                 Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Layer, key.Unit] : [key.Layer]));
 
         // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
-        // (TP30): only a column still claimed as ground takes it, at the terrain's own surface.
+        //: only a column still claimed as ground takes it, at the terrain's own surface.
         if (StageBegins("snow")) return Stopped();
         SnowCover.Lay(world, groundTop,
                       (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, groundTop, x, z), x, z).Theme.Snow,

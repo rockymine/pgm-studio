@@ -6,9 +6,9 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 
 | seed | sym | T | authored WxL | fanned WxL | base | surf-range | pcs | min-dim 5/10/15/20+ |  largest | zn | spn raise/facing/end | wools(raise) | iron | walls | appr | Δ≥4 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| base-2island | rot_180 | 2 | 12 | 30x60 | 30x130 | 9 | 9-13 | 4 | 0/4/0/0 | bar-w 10x45 | 1 | +0/front/back | +0 | - | 0 | 1 | 0 |
-| base-2wool | rot_180 | 2 | 12 | 60x60 | 90x130 | 9 | 9-13 | 6 | 0/6/0/0 | bar-w 10x45 | 2 | +0/front/back | +0,+4 | - | 0 | 1 | 0 |
-| base-4team | rot_90 | 4 | 12 | 30x60 | 130x130 | 9 | 9-13 | 4 | 0/4/0/0 | bar-w 10x45 | 1 | +0/front/back | +0 | - | 0 | 1 | 0 |
+| two-teams-one-wool | rot_180 | 2 | 12 | 30x60 | 30x130 | 9 | 9-13 | 4 | 0/4/0/0 | bar-w 10x45 | 1 | +0/front/back | +0 | - | 0 | 1 | 0 |
+| two-teams-two-wools | rot_180 | 2 | 12 | 60x60 | 90x130 | 9 | 9-13 | 6 | 0/6/0/0 | bar-w 10x45 | 2 | +0/front/back | +0,+4 | - | 0 | 1 | 0 |
+| four-teams-quarter-turn | rot_90 | 4 | 12 | 30x60 | 130x130 | 9 | 9-13 | 4 | 0/4/0/0 | bar-w 10x45 | 1 | +0/front/back | +0 | - | 0 | 1 | 0 |
 | four-team-towers-big | rot_90 | 4 | 12 | 80x85 | 180x180 | 9 | 9-17 | 15 | 4/5/6/0 | piece-6 30x15 | 5 | +4/front/back | +8,+0 | ahead(5,-5) | 2 | 3 | 0 |
 | four-team-wool-two-sided | rot_90 | 4 | 12 | 60x60 | 130x130 | 9 | 9-15 | 9 | 0/9/0/0 | piece-3 10x20 | 6 | +2/left/front | +6 | behind(-10,0) | 2 | 3 | 0 |
 | isolated-spawn-approaches | rot_180 | 2 | 12 | 75x65 | 90x120 | 9 | 9-15 | 9 | 3/6/0/0 | piece-5 35x10 | 6 | +4/right/back | +6 | - | 0 | 3 | 0 |
@@ -21,9 +21,9 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 
 | seed | ifaces | 0 | 2 | 4 | 6 | 8+ | Δ≥4 | 5-wide pcs |
 |---|---|---|---|---|---|---|---|---|
-| base-2island | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| base-2wool | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| base-4team | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| two-teams-one-wool | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| two-teams-two-wools | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| four-teams-quarter-turn | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | four-team-towers-big | 12 | 5 | 7 | 0 | 0 | 0 | 0 | 4 |
 | four-team-wool-two-sided | 7 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | isolated-spawn-approaches | 5 | 2 | 3 | 0 | 0 | 0 | 0 | 3 |
@@ -36,9 +36,9 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 
 | seed | zones | 5 | 10 | 15+ | largest area | approaches | frontmost pieces |
 |---|---|---|---|---|---|---|---|
-| base-2island | 1 | 0 | 0 | 1 | 1500 | 1 | stone |
-| base-2wool | 2 | 0 | 1 | 1 | 1500 | 1 | stone |
-| base-4team | 1 | 0 | 0 | 1 | 750 | 1 | stone |
+| two-teams-one-wool | 1 | 0 | 0 | 1 | 1500 | 1 | stone |
+| two-teams-two-wools | 2 | 0 | 1 | 1 | 1500 | 1 | stone |
+| four-teams-quarter-turn | 1 | 0 | 0 | 1 | 750 | 1 | stone |
 | four-team-towers-big | 5 | 1 | 2 | 2 | 375 | 3 | piece |
 | four-team-wool-two-sided | 6 | 2 | 4 | 0 | 100 | 3 | piece |
 | isolated-spawn-approaches | 6 | 2 | 4 | 0 | 150 | 3 | piece |
@@ -49,13 +49,13 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 
 ## Per-seed spawn / wool / iron detail
 
-### base-2island
+### two-teams-one-wool
 - spawn `bar-e` @(10,50) surf=9 raise=+0 facing=front dist-to-piece-centre=10.0 | end=back (mk→centre 51.0 vs piece-centre→centre 41.2; piece near/far 25.5/57.0)
 - wool `bar-w` @(-10,60) surf=9 raise=+0
 - wool-spawn dist: 22.4
 - ⚠️ FLAGS: G3 2T width=30 (∉40..60)
 
-### base-2wool
+### two-teams-two-wools
 - spawn `bar-e` @(10,50) surf=9 raise=+0 facing=front dist-to-piece-centre=10.0 | end=back (mk→centre 51.0 vs piece-centre→centre 41.2; piece near/far 25.5/57.0)
 - wool `bar-w` @(-10,60) surf=9 raise=+0
 - wool `wl2-b` @(40,30) surf=13 raise=+4
@@ -63,7 +63,7 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 - wool-spawn dist: 22.4, 36.1
 - ⚠️ FLAGS: G3 2T width=90 (∉40..60)
 
-### base-4team
+### four-teams-quarter-turn
 - spawn `bar-e` @(10,50) surf=9 raise=+0 facing=front dist-to-piece-centre=10.0 | end=back (mk→centre 51.0 vs piece-centre→centre 41.2; piece near/far 25.5/57.0)
 - wool `bar-w` @(-10,60) surf=9 raise=+0
 - wool-spawn dist: 22.4
@@ -154,9 +154,9 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 **Piece-width histogram** (min-dim): 5=54, 10=81, 15=15, 20+=0
 
 **Board dims** (fanned WxL, teams):
-- base-2island: 30x130  (2-team)
-- base-2wool: 90x130  (2-team)
-- base-4team: 130x130  (4-team)
+- two-teams-one-wool: 30x130  (2-team)
+- two-teams-two-wools: 90x130  (2-team)
+- four-teams-quarter-turn: 130x130  (4-team)
 - four-team-towers-big: 180x180  (4-team)
 - four-team-wool-two-sided: 130x130  (4-team)
 - isolated-spawn-approaches: 90x120  (2-team)
@@ -171,8 +171,8 @@ All coords in blocks (cell coords × 5). Board centre = symmetry centre (0,0). L
 
 ## Rule-number flag rollup
 
-- **base-2island**: G3 2T width=30 (∉40..60)
-- **base-2wool**: G3 2T width=90 (∉40..60)
+- **two-teams-one-wool**: G3 2T width=30 (∉40..60)
+- **two-teams-two-wools**: G3 2T width=90 (∉40..60)
 - **four-team-towers-big**: WL5 wool raise=8 (>+6) [wool]
 - **four-team-wool-two-sided**: SP7 iron BEHIND spawn [spawn]
 - **isolated-spawn-approaches**: G3 2T width=90 (∉40..60)
@@ -197,9 +197,9 @@ distribution; verdicts stable for thresholds 100–200). Distance bands = global
 
 | seed | sym | islands | ρ area↔dist | grow-outward (a) | stones mid/trans/team | falloff (b) |
 |---|---|---|---|---|---|---|
-| base-2island | rot_180 | 4 | +1.00 | ✓ | 2/0/0 | ✓ |
-| base-2wool | rot_180 | 6 | +0.50 | ✓ | 2/0/0 | ✓ |
-| base-4team | rot_90 | 8 | +1.00 | ✓ | 3/1/0 | ✓ |
+| two-teams-one-wool | rot_180 | 4 | +1.00 | ✓ | 2/0/0 | ✓ |
+| two-teams-two-wools | rot_180 | 6 | +0.50 | ✓ | 2/0/0 | ✓ |
+| four-teams-quarter-turn | rot_90 | 8 | +1.00 | ✓ | 3/1/0 | ✓ |
 | four-team-towers-big | rot_90 | 12 | +1.00 | ✓ | 0 | n/a |
 | four-team-wool-two-sided | rot_90 | 12 | +1.00 | ✓ | 0 | n/a |
 | isolated-spawn-approaches | rot_180 | 7 | +0.58 | ✓ | 0 | n/a |
@@ -232,9 +232,9 @@ mid stones (automated as: zone component reaches islands of <2 orbit images). Re
 
 | seed | mid stones [mid/trans/team] | team links | mid form (author) |
 |---|---|---|---|
-| base-2island | 2 [2/0/0] | 0 | clean, 2 mid islands |
-| base-2wool | 2 [2/0/0] | 0 | clean, 2 mid islands |
-| base-4team | 4 [4/0/0] | 0 | clean, 4 mid islands in a grid (no hole → not hash) |
+| two-teams-one-wool | 2 [2/0/0] | 0 | clean, 2 mid islands |
+| two-teams-two-wools | 2 [2/0/0] | 0 | clean, 2 mid islands |
+| four-teams-quarter-turn | 4 [4/0/0] | 0 | clean, 4 mid islands in a grid (no hole → not hash) |
 | four-team-towers-big | 0 | 0 | hash + grid: centre hole, four aligned islands |
 | four-team-wool-two-sided | 0 | 0 | hash |
 | isolated-spawn-approaches | 0 | 0 | hash + parallel: 3 interconnected mid islands, 8 zones |
@@ -277,9 +277,9 @@ terrain block area. b/p = land per player at the cap (teams × cap):
 
 | seed | author count | stored | land | b/p @cap | class |
 |---|---|---|---|---|---|
-| base-2island | 8–10 | 10 | 1900 | 95 | compact |
-| base-2wool | 10–12 | 12 | 2500 | 104 | compact |
-| base-4team | 8–10 | 10 | 3800 | 95 | compact |
+| two-teams-one-wool | 8–10 | 10 | 1900 | 95 | compact |
+| two-teams-two-wools | 10–12 | 12 | 2500 | 104 | compact |
+| four-teams-quarter-turn | 8–10 | 10 | 3800 | 95 | compact |
 | isolated-spawn-approaches | 10–12 (real-map model, XML 10) | 12 | 2500 | 104 | compact |
 | rotate-wide-frontline | 16–20 (real-map model, XML 16) | 20 | 7000 | 175 | elaborated |
 | big-board-…-parallel-mid | 30 (trace) | 30 | 10500 | 175 | elaborated |
@@ -308,9 +308,9 @@ board **25×70**, 9 pieces (several 1-cell), 2 zones, 650 land blocks (**65 b/p*
 | seed | count | land | b/p |
 |---|---|---|---|
 | mirror-tiny-map-cliff | 5 | 650 | 65 |
-| base-2island | 10 (8–10) | 1900 | 95 |
-| base-4team | 10 (8–10) | 3800 | 95 |
-| base-2wool | 12 (10–12) | 2500 | 104 |
+| two-teams-one-wool | 10 (8–10) | 1900 | 95 |
+| four-teams-quarter-turn | 10 (8–10) | 3800 | 95 |
+| two-teams-two-wools | 12 (10–12) | 2500 | 104 |
 | isolated-spawn-approaches | 12 (10–12, real-map XML 10) | 2500 | 104 |
 | four-team-wool-two-sided | 12 | 6000 | 125 |
 | isolated-spawn | 14 | 3100 | 111 |
@@ -335,9 +335,9 @@ bbox over those pieces, fills against that bbox, and whether the bbox's orbit im
 | seed | bbox WxH | aspect | land fill | land+zones fill | images overlap |
 |---|---|---|---|---|---|
 | mirror-tiny-map-cliff | 25x20 | 1.25 | 40% | 45% | 0% |
-| base-2island | 30x45 | 1.50 | 63% | 74% | 0% |
-| base-4team | 30x45 | 1.50 | 63% | 74% | 0% |
-| base-2wool | 60x45 | 1.33 | 43% | 52% | 0% |
+| two-teams-one-wool | 30x45 | 1.50 | 63% | 74% | 0% |
+| four-teams-quarter-turn | 30x45 | 1.50 | 63% | 74% | 0% |
+| two-teams-two-wools | 60x45 | 1.33 | 43% | 52% | 0% |
 | four-team-wool-two-sided | 60x40 | 1.50 | 58% | 67% | 0% |
 | rotate-wide-frontline | 60x100 | 1.67 | 44% | 61% | 0% |
 | odd-facing-three-wool | 65x95 | 1.46 | 32% | 39% | 0% |
@@ -364,9 +364,9 @@ components = holes. Two passes: terrain only, and terrain ∪ zones (the closure
 
 | seed | land holes | closure holes |
 |---|---|---|
-| base-2island | 0 | 2: [4,4] |
-| base-2wool | 0 | 2: [4,4] |
-| base-4team | 0 | 4: [4,4,4,4] |
+| two-teams-one-wool | 0 | 2: [4,4] |
+| two-teams-two-wools | 0 | 2: [4,4] |
+| four-teams-quarter-turn | 0 | 4: [4,4,4,4] |
 | big-board-…-parallel-mid | 2: [18,18] | 3: [72,18,18] |
 | four-team-towers-big | 0 | 5: [24,24,24,24,16] |
 | four-team-wool-two-sided | 4: [8,8,8,8] | 13: [8×4, 4×9] |
@@ -405,3 +405,26 @@ Only 27 of 164 maps fall under a 2.0 ratio. The shape observation that travelled
 six of the eight `minuyo` boards have one dimension under 90 — a destroy board is a **lane** — so
 a square generated board produces a flat ratio by geometry, and moving goals on one treats the
 symptom (the destroy-native composer's concern, not GO1's).
+
+## The corpus size ladder
+
+The composer's land, width and board budgets are read off the corpus's CTW maps, not off the seeds above:
+359 worlds scanned, land taken as the island block count, width as local thickness (the diameter of the largest
+inscribed disk containing a cell), team size as the largest `<team max>`. Island area matches a plan's piece
+area to a median ratio of 0.98, so the two budget alike.
+
+**Land per player is close to constant**, about 250 blocks² a player at every size: over 331 maps,
+`land/team = 176 × players^1.12` (r = 0.83 on log–log).
+
+| band | players/team | maps | land/team p25 / median / p75 | modal width | short × long side (median, two teams) | coverage |
+|---|---|---|---|---|---|---|
+| nano | 6–13 | 77 | 1590 / 2250 / 2780 | 10 | 78 × 166 | 35% |
+| micro | 14–21 | 90 | 3308 / 4026 / 5331 | 14 | 106 × 210 | 41% |
+| milli | 22–31 | 65 | 5206 / 7076 / 9165 | 16 | 138 × 288 | 36% |
+| centi | 32–47 | 84 | 6966 / 8732 / 11356 | 16 | 161 × 304 | 38% |
+
+**Eight blocks is the width floor at every size.** Ground narrower than 6 blocks is 0.5–1.4% of a map and
+narrower than 8 is 1.5–4%; what grows with size is where the mass sits, not the floor. Two-team boards run at
+an aspect of 2.0 and cover about a third of their bounding box; four-team boards are square and cover about
+29%. At a four-block cell the corpus's 8 and 16 are both reachable; at five they are not, which is why the
+composer draws on a four-block cell.

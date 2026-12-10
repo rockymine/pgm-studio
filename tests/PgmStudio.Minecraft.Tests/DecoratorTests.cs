@@ -11,7 +11,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The dressing pass (docs/world-export/decoration.md): the third walk over a realized world, adding the
+/// The dressing pass: the third walk over a realized world, adding the
 /// terrain's life on top of the paint. The cases that matter are the ones a preview cannot show — that a prop
 /// lands where it was placed and nowhere else, that a path repaints rather than builds, that the paint
 /// underneath really gates flora, that protected ground is really left alone, and above all that a prop lands

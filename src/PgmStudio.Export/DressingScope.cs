@@ -128,7 +128,7 @@ public static class DressingScope
             blocked[cell] = KeepOut.Structure;
 
         // A column whose top block is not terrain is a stamp — a room floor, an approach wall, a monument. The
-        // painter skips those for the same reason (TP6), and the dressing pass has even less business there.
+        // painter skips those for the same reason, and the dressing pass has even less business there.
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || DressingPalette.IsStamp(world.GetBlock(cell.X, top - 1, cell.Z).Id)) Keep(cell.X, cell.Z, KeepOut.Built);
 
@@ -323,8 +323,8 @@ public static class DressingScope
     };
 
     /// <summary>Every dressing-placed tree's anchor and measured canopy radius, fanned across the map's
-    /// symmetry orbit — the authored points the point-and-radius foliage render draws (§6,
-    /// <c>docs/world-export/decoration.md</c>) rather than the leaf mass a build writes. The radius is
+    /// symmetry orbit — the authored points the point-and-radius foliage render draws
+    /// rather than the leaf mass a build writes. The radius is
     /// <see cref="Decorator.CanopyRadius"/>: the same deterministic generation the stamp itself runs, read for
     /// its geometry, so a caller here never re-derives a shape a real build could still disagree with — and
     /// never needs a built world at all, since a tree's crown is a pure function of its own fields and seed.</summary>

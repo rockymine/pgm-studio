@@ -52,7 +52,7 @@ public sealed record ProvenanceRoute(
 /// <summary>
 /// Which pass claimed each column of a world the studio built, and — for a <see cref="ProvenancePass.Structure"/>
 /// claim — which stamped thing did the claiming, recorded beside the voxels because a block carries no
-/// provenance byte of its own (<c>docs/world-export/decoration.md</c>).
+/// provenance byte of its own.
 ///
 /// <para><b>Composited in placement order.</b> The rasterizer claims every column it lays as <see
 /// cref="ProvenancePass.Ground"/> first; every stamp that follows — a wool room, a spawn room,

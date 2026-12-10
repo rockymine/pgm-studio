@@ -5,7 +5,7 @@ using PgmStudio.Pgm.Authoring;
 namespace PgmStudio.Export;
 
 /// <summary>
-/// Shared terrain-ownership decomposition for the team tint (docs/world-export/terrain-painting.md §3). It
+/// Shared terrain-ownership decomposition for the team tint. It
 /// splits a terrain footprint into the <b>canonical</b> islands (<see cref="IslandDetector"/> — the same
 /// decomposition <c>islands_json</c> and the configure canvas use) and gives each island its owning team: a
 /// stored <see cref="MapIntent.IslandTeams"/> entry when present (the plan-compile pre-fill, or the configure

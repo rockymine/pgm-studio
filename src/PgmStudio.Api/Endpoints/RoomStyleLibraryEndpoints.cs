@@ -271,7 +271,7 @@ public sealed class RoomStyleJsonEndpoint(RoomStyleLibrary library) : EndpointWi
 
 /// <summary>POST /api/room-styles/preview-snapshot — body is a serialized <c>HouseStyle</c>; returns the shell
 /// it stamps. What a map's <b>bound</b> style is previewed through: the binding is a snapshot rather than a
-/// library id (structures.md §9), so the picture has to come from the snapshot too — reading the library row
+/// library id, so the picture has to come from the snapshot too — reading the library row
 /// would show what that row looks like now, which is exactly the drift the snapshot exists to prevent.</summary>
 [Operation(Area.Library, "Preview a house style snapshot")]
 public sealed class RoomStyleSnapshotPreviewEndpoint : EndpointWithoutRequest<RoomStylePreviewDto>

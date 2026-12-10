@@ -158,9 +158,9 @@ The visible label is deliberately decoupled from the concept the code is built o
 | **Configure** | **authoring** — `MapIntent`, the intent model, `../pgm/new-map-authoring.md` | `/maps/{slug}/configure` |
 | **Sketch** | sketch | `/maps/{slug}/sketch` |
 | **Pattern** | **style** — `StyleDto`, `LibraryKinds.Styles` | `/library/styles` |
-| **Palette** | **theme** — `TerrainTheme`, `../world-export/terrain-painting.md` | `/library/themes`, the sketch's `theme` phase |
+| **Palette** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Palette) | `/library/themes`, the sketch's `theme` phase |
 | **Terraform** | **modifiers** — `../tools/sketch.md` | the sketch's terraform phase |
-| **Decoration** | **dressing** — `../world-export/decoration.md` | the sketch's `dressing` phase |
+| **Decoration** | **dressing** — `../tools/sketch.md` (Decoration) | the sketch's `dressing` phase |
 
 The reason is that "authoring" names what the tool *does* to a map and "Configure" names what a person came to
 do, and the two audiences are different. Renaming the concept to match the label would have touched the intent

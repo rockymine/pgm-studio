@@ -3,7 +3,7 @@ using FluentMigrator;
 namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>
-/// The biome library (docs/tools/library.md, docs/world-export/terrain-painting.md §5b).
+/// The biome library (docs/tools/library.md).
 ///
 /// <para>A biome field is one byte per column that tints grass, leaves and water, and a map states one of
 /// them. Authoring a <c>cell</c> or a <c>noise</c> field is picking a kind, a scale and a palette — the same

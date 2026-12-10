@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>
 /// GET /api/map/{slug}/flag-suggestions — the banners the ingest scan found on this map, read straight out of
-/// <c>flag_candidate</c>, each a place a flag could start (<c>docs/world-scan/objective-suggestion.md</c> §6).
+/// <c>flag_candidate</c>, each a place a flag could start (<c>docs/world-scan/objective-suggestion.md</c> §7).
 /// The response also carries what a King of the Flag flag is when the author states nothing, so the one
 /// definition — <see cref="ObjectiveDefaults"/> — is served rather than copied into the client.
 /// </summary>

@@ -10,7 +10,7 @@ using PgmStudio.Minecraft.Stamping;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// Drives the committed base 2-island seed (<c>tools/seeds/base-2island.*.json</c>) through the export
+/// Drives the board fixtures (<c>tests/fixtures/boards/</c>) through the export
 /// pipeline — rasterize → <see cref="WorldBuilder"/> → world — and asserts the world invariants the
 /// live end-to-end run checks: islands are bedrock-floored, spawn/wool cubes rest on the terrain surface
 /// (their 2×2 markers sit at the authored anchor), and the observer stand floats at the authored Y.
@@ -23,10 +23,10 @@ public sealed class BaseSeedWorldTests
     private static (string Layout, MapIntent Intent) LoadSeed(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tools", "seeds", $"{name}.layout.json")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "boards", $"{name}.layout.json")))
             dir = dir.Parent;
         if (dir is null) throw new FileNotFoundException($"{name} seed files not found above " + AppContext.BaseDirectory);
-        var seeds = Path.Combine(dir.FullName, "tools", "seeds");
+        var seeds = Path.Combine(dir.FullName, "tests", "fixtures", "boards");
         var layout = File.ReadAllText(Path.Combine(seeds, $"{name}.layout.json"));
         var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(Path.Combine(seeds, $"{name}.intent.json")), Web)!;
         return (layout, intent);
@@ -35,9 +35,9 @@ public sealed class BaseSeedWorldTests
     private static int Snap(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
 
     [Test]
-    [Arguments("base-2island")]
-    [Arguments("base-4team")]
-    [Arguments("base-2wool")]
+    [Arguments("two-teams-one-wool")]
+    [Arguments("four-teams-quarter-turn")]
+    [Arguments("two-teams-two-wools")]
     public async Task Seed_builds_a_world_with_the_expected_structure_invariants(string seed)
     {
         var (layout, intent) = LoadSeed(seed);
@@ -94,9 +94,9 @@ public sealed class BaseSeedWorldTests
     }
 
     [Test]
-    [Arguments("base-2island")]
-    [Arguments("base-4team")]
-    [Arguments("base-2wool")]
+    [Arguments("two-teams-one-wool")]
+    [Arguments("four-teams-quarter-turn")]
+    [Arguments("two-teams-two-wools")]
     public async Task Seed_world_round_trips_through_anvil(string seed)
     {
         var (layout, intent) = LoadSeed(seed);

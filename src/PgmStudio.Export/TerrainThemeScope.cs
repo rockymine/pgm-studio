@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 /// <summary>
-/// Scoped terrain-paint theme resolution for the world export (docs/world-export/terrain-painting.md TP10). It
+/// Scoped terrain-paint theme resolution for the world export. It
 /// turns the paint data on the <see cref="SketchLayout"/> — the theme-JSON registry, the map-default id, and
 /// each shape's own <see cref="SketchShape.Theme"/> or <see cref="SketchShape.Material"/> — into a per-cell
 /// <c>themeAt(x, z)</c> the painter reads. A cell in a painted shape paints that shape's; every other cell
@@ -20,7 +20,7 @@ namespace PgmStudio.Export;
 /// are the same answer at two grains, and only this class knows which grain a cell was stated at. A theme
 /// stating <c>edgesFromGround</c> is a third: paint laid <em>over</em> a landmass rather than the landmass
 /// itself, so it keeps its surface and its fill and takes the rim and the wall from the map default
-/// (<see cref="TerrainTheme.OverGround"/>, TP23).</para>
+/// (<see cref="TerrainTheme.OverGround"/>).</para>
 /// <para>Theming lives on the sketch geometry, not the plan: the scope is the shape, rasterised fresh at export,
 /// so reshaping a shape moves its paint with it. The sibling of <see cref="TeamTerritory"/> for team ownership.</para>
 /// </summary>
@@ -53,7 +53,7 @@ public static class TerrainThemeScope
         //
         // A shape states its paint at one of two grains. A `theme` names the registry, which is ground: five
         // buckets chosen per column by whether the column is an edge. A `material` says what the shape is made
-        // of, which is one bucket over its whole span (TP22) — and it is read first, because it is the
+        // of, which is one bucket over its whole span — and it is read first, because it is the
         // narrower statement; a document holding both is refused before it is stored (SK24), so the order
         // settles a case that only reaches a build unstored.
         var shapeTheme = new Dictionary<(string Layer, string Shape), TerrainTheme>();
@@ -78,7 +78,7 @@ public static class TerrainThemeScope
         if (shapeTheme.Count == 0) return (_, _, _) => plain;
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
-        // own answer to what its landmass looks like where it stops (TP23). Composed here rather than stored
+        // own answer to what its landmass looks like where it stops. Composed here rather than stored
         // composed, because the same paint scoped onto a board with a different default takes that board's.
         var cellToShape = SketchRasterizer.ShapeThemeOwners(layoutJson);
         // A shape stating what it is made of is that material whole, so no rule lays over it.
@@ -197,7 +197,7 @@ public static class TerrainThemeScope
     /// pattern the theme was chosen for cannot appear at any size.
     ///
     /// <para>Only where the theme's <b>rim is enabled</b>: with it off the top course falls to the surface
-    /// (TP12) and the theme shows exactly as it was written, which is the honest way to paint thin ground.
+    /// and the theme shows exactly as it was written, which is the honest way to paint thin ground.
     /// And only for a shape stating a <c>theme</c> — one stating a <c>material</c> has a single bucket and
     /// nothing to hide.</para>
     ///

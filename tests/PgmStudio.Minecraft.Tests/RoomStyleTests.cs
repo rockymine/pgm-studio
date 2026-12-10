@@ -9,7 +9,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The room style — a course stack per part (docs/world-export/structures.md §6.4). Two things have to hold:
+/// The room style — a course stack per part. Two things have to hold:
 /// the shipped styles rebuild the shell that shipped, block for block, so no existing map moves; and an
 /// extent moves freely, because that is what a stack indexed from the part's own base buys over the fixed
 /// layer indices it replaces.

@@ -50,7 +50,7 @@ public readonly record struct BedCell(int X, int Z, int Depth);
 public static class FluidBed
 {
     // The channel constants the bed and beach are cut to, stated once here because the width and shore laws
-    // below all read them (`docs/world-export/decoration.md` §5).
+    // below all read them.
     private const double StreamBeat = 0.42;    // radians of the width sine per block of arc — a pinch every ~π/beat ≈ 7.5 blocks
     private const double StreamDepth = 0.6;    // a stream runs this much of a canal's depth throughout
     private const int WidthNoiseScale = 5;     // blocks per wander of the natural/stream edge wobble

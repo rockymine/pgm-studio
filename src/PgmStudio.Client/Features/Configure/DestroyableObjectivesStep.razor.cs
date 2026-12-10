@@ -13,7 +13,7 @@ using Ctx = AuthoringContext;
 using PgmStudio.Geom;
 
 // Destroyables · objectives. The ingest scan proposed this map's goals from what surrounds them rather than
-// from what they are (destroyable_candidate, docs/world-scan/objective-suggestion.md §3), so the step's job
+// from what they are (destroyable_candidate, docs/world-scan/objective-suggestion.md §4), so the step's job
 // is confirmation: the author accepts a proposal, names the team defending it, and the mass the detector
 // measured becomes the goal's own <region> (OB8).
 //

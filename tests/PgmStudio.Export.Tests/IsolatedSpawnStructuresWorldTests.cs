@@ -23,10 +23,10 @@ public sealed class IsolatedSpawnStructuresWorldTests
     private static string SeedPath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tools", "seeds", "isolated-spawn.plan.json")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "boards", "isolated-spawn.plan.json")))
             dir = dir.Parent;
         if (dir is null) throw new FileNotFoundException("isolated-spawn.plan.json not found above " + AppContext.BaseDirectory);
-        return Path.Combine(dir.FullName, "tools", "seeds", "isolated-spawn.plan.json");
+        return Path.Combine(dir.FullName, "tests", "fixtures", "boards", "isolated-spawn.plan.json");
     }
 
     /// <summary>The Y an iron cube rests at: the surface across its footprint, as the stamper resolves it —

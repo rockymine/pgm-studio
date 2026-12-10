@@ -8,7 +8,7 @@ using PgmStudio.Minecraft.Stamping;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Terrain-paint pattern materials (docs/world-export/terrain-painting.md TP13): the three pattern specs at the
+/// Terrain-paint pattern materials: the three pattern specs at the
 /// material seam — voronoi and noise (area), wall-runs (perimeter) — and the outer-perimeter arc the profile
 /// computes for them. Patterns are pure and deterministic, so the assertions pin exact selection where the
 /// input is known (wall-runs over an arc) and determinism / palette-membership where the field is noise.

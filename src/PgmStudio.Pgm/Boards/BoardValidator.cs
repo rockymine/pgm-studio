@@ -222,7 +222,7 @@ public static class BoardValidator
                     $"approach wall between pieces '{w.A}' and '{w.B}' touches the room piece of a wool",
                     w.A, w.B);
 
-        // WX2/WX3/WX6 + capacity — the stamped-room rules (docs/world-export/structures.md): a role piece
+        // WX2/WX3/WX6 + capacity — the stamped-room rules: a role piece
         // must be big enough for its shell, the marker's pad must be square, a wool room must have an entry
         // interface, and a spawn room must seat every monument it will host.
         findings.AddRange(RoomFrameErrors(plan, d));
@@ -285,7 +285,7 @@ public static class BoardValidator
             ? [.. plan.Placements.Iron.Where(ir => ir.Piece == pieceId)
                 .Select(ir => BoardMarkers.Block(rect, ir.At))]
             : [];
-        // No shell, deliberately: a plan carries no room-style binding (structures.md §9), so the frame this
+        // No shell, deliberately: a plan carries no room-style binding, so the frame this
         // checks doors and entries against is the widest one any binding could leave — an interior with no
         // walls inset into it. A footprint that holds a room but not a shell is not refused anywhere; the
         // building simply does not stand on it.

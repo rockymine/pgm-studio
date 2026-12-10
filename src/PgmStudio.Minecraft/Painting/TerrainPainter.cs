@@ -23,18 +23,18 @@ public readonly record struct ColumnDecision(ColumnProfile Column, (int X, int Z
                                              PaintRule? Rule, TerrainMaterial? Top);
 
 /// <summary>
-/// Terrain painting (docs/world-export/terrain-painting.md): dresses the raw stone a finished world exports —
+/// Terrain painting: dresses the raw stone a finished world exports —
 /// clay walls, quartz rims, grass surface — reading the <see cref="TerrainProfile"/> core and a
 /// <see cref="TerrainTheme"/>. Two remaining stages sit here: the pure band <see cref="Resolve"/> (which Y is
-/// bedrock / fill / wall / surface / rim, TP7/TP8/TP11/TP12) and the paint loop that resolves each band's
+/// bedrock / fill / wall / surface / rim) and the paint loop that resolves each band's
 /// material and writes it. It touches <b>only stone</b>, so bedrock and every stamped structure are left
-/// exactly as the terrain builder and stampers placed them (TP6) and a re-run is idempotent. That rule is
+/// exactly as the terrain builder and stampers placed them and a re-run is idempotent. That rule is
 /// taken block by block, which is what paints the ground under a room: a plate is one stated course and the
 /// stone beneath it is ground.
 /// </summary>
 public static class TerrainPainter
 {
-    /// <summary>Paint the whole footprint with one map-wide theme (TP1–TP13). Runs last in the world build,
+    /// <summary>Paint the whole footprint with one map-wide theme. Runs last in the world build,
     /// after every stamp, so the profile reads the finished world. <paramref name="teamDamageAt"/> gives a
     /// cell's owning team as a 0–15 wool/clay damage nibble (-1 = neutral) — what a team-tinted material reads,
     /// on any bucket; the default is neutral everywhere.</summary>
@@ -79,12 +79,12 @@ public static class TerrainPainter
     private static int Lowest(IReadOnlyDictionary<(int X, int Z), int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
-    /// <summary>Paint the footprint with a <b>per-cell</b> theme (TP10): <paramref name="paintAt"/> resolves the
+    /// <summary>Paint the footprint with a <b>per-cell</b> theme: <paramref name="paintAt"/> resolves the
     /// theme governing each cell — a piece override, its collection, or the map default — and the turn of the
     /// orbit image it lies on. Each column resolves its bands and materials against its own theme; the profile
     /// is theme-agnostic, so per-cell theming needs no new geometry. The single-theme overload is this with a
     /// constant resolver.
-    /// <para><paramref name="foldAt"/> is the board's symmetry fold (TP21): a cell to the representative of its
+    /// <para><paramref name="foldAt"/> is the board's symmetry fold: a cell to the representative of its
     /// orbit, which is what a pattern samples at (<see cref="BucketContext.Sample"/>) so the two halves of a
     /// mirrored board are painted alike. Once per column rather than once per block — the fold is of the plane.
     /// Unset, every cell samples itself, which is a board with no symmetry.</para>
@@ -154,10 +154,10 @@ public static class TerrainPainter
     /// <para>What the world already holds is not consulted here: the caller applies the stone-only invariant,
     /// because whether a cell may be overwritten is a fact about the world, not about the column.</para>
     /// <para><paramref name="ground"/> is the painted layer's <see cref="TerrainProfile.Ground"/>, which a height
-    /// stack that follows the ground measures from (TP26); left null, such a stack reads world Y.
+    /// stack that follows the ground measures from; left null, such a stack reads world Y.
     /// <paramref name="turn"/> is the cell's <see cref="CellPaint.Turn"/>. <paramref name="rule"/> is the paint
-    /// rule the column met (TP28), which lays its material over that many top courses of whatever band holds
-    /// them, bedrock aside. <paramref name="top"/> is the material a dropped patch takes (TP29): it stands in for
+    /// rule the column met, which lays its material over that many top courses of whatever band holds
+    /// them, bedrock aside. <paramref name="top"/> is the material a dropped patch takes: it stands in for
     /// the rule's material where a rule is met, and for the top band's material where none is.</para>
     /// </summary>
     public static IEnumerable<(int Y, int Id, int Data)> ColumnBlocks(
@@ -225,22 +225,22 @@ public static class TerrainPainter
         var top = column.SurfaceTop;
         var spans = new List<BucketSpan>();
 
-        // Bedrock claims the bottom (TP8), and only ground has a bottom to claim: a column that starts at a
+        // Bedrock claims the bottom, and only ground has a bottom to claim: a column that starts at a
         // made thing's own floor is the thing and nothing beneath it, so its bands run over its span alone.
         // Nothing left above ⇒ the whole column is bedrock, no rim/wall.
         var paintFloor = column.Base > 0 ? column.Base : theme.Bedrock.PaintFloor(top);
         if (column.Base == 0) spans.Add(new BucketSpan(0, paintFloor, TerrainBucket.Bedrock));
         if (paintFloor >= top) return spans;
 
-        // The top course: the rim on an edge (else it falls to the surface, TP12), the surface on an interior.
-        // Which edges count is the theme's (TP3) — the void alone, every drop, or every plateau boundary.
+        // The top course: the rim on an edge (else it falls to the surface), the surface on an interior.
+        // Which edges count is the theme's — the void alone, every drop, or every plateau boundary.
         var isRim = theme.RimEdges switch
         {
             RimEdges.Void => column.VoidEdge,
             RimEdges.Boundary => column.ClosedEdge,
             _ => column.OpenEdge,
         };
-        // A column something already rests on has no top course of its own (TP25): the wall takes it where its
+        // A column something already rests on has no top course of its own: the wall takes it where its
         // face is exposed and the fill where it is not, so ground under another layer's stone reads as rock in
         // the face it shows rather than as a buried stripe of turf.
         TerrainBucket topBucket;
@@ -252,7 +252,7 @@ public static class TerrainPainter
         else { topBucket = TerrainBucket.Fill; topDepth = 0; }
         var treatLo = topDepth > 0 ? Math.Max(paintFloor, top - topDepth) : top;
 
-        // The wall is the exposed riser below the top course, from the shallowest drop up (TP4/TP9). Off, or a
+        // The wall is the exposed riser below the top course, from the shallowest drop up. Off, or a
         // drop shallower than one course, leaves no wall — those blocks stay fill.
         var drop = -1;
         if (theme.WallEnabled)

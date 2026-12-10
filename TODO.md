@@ -31,11 +31,11 @@ fixes in `BACKLOG.md` wait behind it.
   check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
   `Blocked` counts a plant as solid where its sprite is not loaded), and raise `SP3` from it at the `World` station as a
   complaint naming the spawn and what was not seen; then drop it from `RulesEndpointTests.StatedBeforeTheirCheck`.
-  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/world-export/structures.md`.
+  Waits on the author's ruling on what a spawn must see (`TS191`'s note). `docs/tools/sketch.md`.
 - [~] **WE188 — The rest of the walked faults.** `SK32` cave mouths open with two exits waits for a
   record of what each carve opened, the carves stage filing one span set for all of them. `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
-  every house. `docs/world-export/decoration.md`.
+  every house. `docs/tools/sketch.md`.
 
 ## Step 5. The sketch states the lofted ground
 **A sketch map is the one way in, and the lofted ground is sketch shapes.** A road and a crest are polylines with
@@ -75,7 +75,7 @@ its height, its cover and its entries; the build derives the air, the surround a
 - [~] **WE225 — One material per ground stage, switched on and off.** A paint setting read from the build record:
   a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
   over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
-  that made it, as pgmvox's hand-over showed them. `docs/world-export/terrain-painting.md`.
+  that made it, as pgmvox's hand-over showed them. `docs/tools/sketch.md`.
 
 ## Step 5, the rest of the lofted ground
 - [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
@@ -85,7 +85,7 @@ its height, its cover and its entries; the build derives the air, the surround a
 - [ ] **WE209 — A path's end place is exempt from stand-offs.** `GroundClaims` exempts the cells of the place
   a path ends in (a cave mouth, a door, a monument platform, a spawn), so the route reaches it, and a path
   claims per span rather than per stroke. `DR-END` (`WE188`) complains of a path that stops short of its end
-  place. `docs/world-export/decoration.md`.
+  place. `docs/tools/sketch.md`.
   A road that ends on its own image across the board's symmetry ends validly (`map-hybrid-r6`, (0, 9) and (0, -10)).
 - [ ] **WE210 — An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.

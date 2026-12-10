@@ -147,7 +147,7 @@ the blocks it filled a doorway with — a pane, glass, a web, a leaf — and the
 built world (`BuiltWorld.WoolDoors`). The built walk takes them out of the runs it stands on wherever
 `Editability.Result.BreakableAt` allows breaking in the column, which the room's block rule does for the
 materials it whitelists (`WoolGenerator`), and keeps them shut where breaking is denied or no document is given.
-It is the rule a scanned map's door runs open by (`terrain-ground-truth.md`); the built world knows its door
+It is the rule a scanned map's door runs open by (`docs/tools/configure.md`); the built world knows its door
 blocks exactly rather than finding them by material. A room under a low roof with no space over its walls is
 reached through its door, where the walk would otherwise have priced a climb over the wall.
 
@@ -237,7 +237,7 @@ its room's edge — 128.5 against a rectangle ending at 128 — stands in the ba
 3-block snap every point takes. An `enter` rule bars only the heights its region covers
 (`RegionGeometry2d.Heights`): a cuboid wool room above a spawn bars the room's storey and not the spawn under
 it, while a rectangle bars every height. And a door a player may break — glass, a pane, a nether brick fence
-on solid ground — is open wherever the map allows breaking in its column (`terrain-ground-truth.md`). Both ends are snapped on the shared ground before the team's is walked, so a barred
+on solid ground — is open wherever the map allows breaking in its column (`docs/tools/configure.md`). Both ends are snapped on the shared ground before the team's is walked, so a barred
 objective answers unreachable rather than sliding sideways to the nearest cell the team may stand on.
 
 **A control point is a goal the reads count, and it is the one nobody owns.** `NavPoints` resolves the places
@@ -654,11 +654,37 @@ GET /api/map/{slug}/render/xray                            the underground, ceil
 GET /api/map/{slug}/render/xray?format=text                the void scan
 ```
 
+## Where a map is lived on, and where it is dead
+
+**`GET /api/map/{slug}/coverage` classes every ground cell by whether the match reaches it.** Players move
+between waypoints (spawns, wools, destroyables, cores), and a journey is taken between every pair of them. On a
+two-team board the middle is a waypoint too: the cells both spawns reach at the same cost within
+`MeetingSlack` (2 blocks), one seat per way across of at least `CrossingFloor` (8) cells, at its widest cell.
+
+**A journey claims a corridor, not a line.** Every cell on a walk at most `Walk.Detour` (10 blocks) longer than
+the shortest belongs to it, so a corridor carries both ways round a hole and excludes a long detour or a
+there-and-back down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring
+covers is **reached**, and `Traffic` counts how many journeys cover each cell. Ground within `PropRadius` (4)
+of a placed tree, boulder or building is **decorated**. Everything else is **dead**, clustered into
+4-connected patches by `Cells.Stretches`; a patch of at least `PatchFloor` (25) cells is named with its area,
+centroid and the walk to the nearest reached ground.
+
+**It is a measurement, not a rule.** Nothing refuses or scores on it. The classes come from
+`Analysis/Playability/GroundCoverage.Read` over `Traversability.Ground`'s navigable set, which includes the
+granted build zone, and the picture from `Export/CoverageRender`. The JSON carries the class grid, the traffic
+grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and `markers` for every
+waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on the map
+document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.
+
+**It finds ground nothing goes to; it does not rank lanes.** Against recorded matches a corridor read reaches
+a rank correlation of 0.44 to 0.64 with where players stood, because much of a long match happens on what
+players build and a rotational board loads one flank (`docs/gameplay/match-flow.md` §6.5, §6.12). Iron cubes
+are not waypoints, and an `enter` rule barring one team is not applied, so reached ground around a large
+protection region reads slightly high.
+
 ## What each read is for
 
-`answer-shapes.md`, beside this document, measures which of these reads a model can subtract from and
-which it can only gauge, against two runs where the difference cost a board, and names the read each fault
-the runs repeated is subtracted from.
+Which read answers which recurring authoring fault is mapgen's guidance, not this document's.
 
 `column` is the workhorse and the only honest answer: every picture beside it is a projection, and this is
 what is actually at a coordinate. It is the read to reach for when a picture and a document disagree.
@@ -687,7 +713,7 @@ it once, walking the apply rules first-answer-wins on the place scope — a brid
 breaking is permitted on stays void. A column is bridged where placing is conditional, where the map grants
 it, or where a void rule passes it over a floor mark — a block-36 marker, a glass sheet or water at y=0, not
 void to PGM and nothing to stand on, which is how a map marks its build area over empty space
-(`terrain-ground-truth.md`). Solid ground the rule passes is stood on, not bridged. A map grants the area a
+(`docs/tools/configure.md`). Solid ground the rule passes is stood on, not bridged. A map grants the area a
 rule states as its build zone by covering everything else: a void rule's region, or a `never` rule's over an
 unbounded region — the `negative` of the build area, the way most DTC/M maps write it, whose edge a cobweb or
 redstone line at y 0–1 traces one or two blocks off on the maps that draw one. A `<deny>` answers only
@@ -729,7 +755,7 @@ faces name the barrier runs worth walking to in-game, largest first.
 
 `incline` asks the other question about the same ground, and the two are not the same question. `slopes` is
 about a **step** — can a player cross it — and it is priced in the tiers a walk is priced in. `incline` is
-about an **angle**, and it is the one an angle mask paints by (`docs/world-export/terrain-painting.md` TP24):
+about an **angle**, and it is the one an angle mask paints by:
 a cell's glyph is the tens of its degrees, so the number needs no key and a mask cut at 30 and 45 has both
 boundaries visible on the page as the step from `2` to `3` and from `4` to `5`. Under the grid it says how
 much ground stands in each ten degrees, which is what a cut is actually chosen on — a distribution with a
@@ -747,8 +773,7 @@ already pair by shape, since a column standing where its image does not has no m
 stands right and is finished wrong draws amber, and the verdict line carries both counts. A block's **data is
 skipped where it carries a team's colour** (wool, stained clay, stained glass and pane, carpet), so a red wall
 facing a blue one is the same wall on both sides, which is what a team tint is for. Everything else is
-compared as id and data both, because a pattern samples the cell folded into the board's primary image
-(`docs/world-export/terrain-painting.md` TP21) and therefore answers alike wherever the orbit lands.
+compared as id and data both, because a pattern samples the cell folded into the board's primary image and therefore answers alike wherever the orbit lands.
 
 ## Limits
 

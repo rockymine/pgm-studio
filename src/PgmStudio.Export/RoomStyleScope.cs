@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 /// <summary>
-/// The room styles a map's shells are stamped with (docs/world-export/structures.md §9): the snapshots on the
+/// The room styles a map's shells are stamped with: the snapshots on the
 /// <see cref="SketchLayout"/> read back into the stamper's model. <see cref="TerrainThemeScope"/>'s sibling,
 /// with one difference that is the point — there is no scope to resolve.
 ///

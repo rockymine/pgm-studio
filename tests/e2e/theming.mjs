@@ -170,7 +170,7 @@ checks.add("the dock offers select + move only", tools.length === 2, tools.join(
 checks.add("select-only checks ran", restricted, page.faults.slice(0, 3).join(" | "));
 
 // ── 4. the board defaults bind a room shell ───────────────────────────────────────────────────────────
-// A shell is a fallback in the sense the map default is (structures.md §9): one for every wool room and one
+// A shell is a fallback in the sense the map default is: one for every wool room and one
 // for every spawn room, snapshotted into the layout rather than referenced, and bound from the inspector's
 // board defaults where the other fallbacks are. What has to survive is the snapshot itself — the export
 // reads the layout and nothing else, so a binding that did not come back from GET would silently stamp the

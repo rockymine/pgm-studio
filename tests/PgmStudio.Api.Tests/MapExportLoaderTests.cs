@@ -23,7 +23,7 @@ public sealed class MapExportLoaderTests
 
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = "No Game Stated" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
-        var layout = Seeds.Compiled("base-2wool").GetProperty("layout").GetRawText();
+        var layout = Fixtures.Compiled("two-teams-two-wools").GetProperty("layout").GetRawText();
         var stored = await client.PutAsync($"/api/map/{slug}/sketch",
             new StringContent(layout, Encoding.UTF8, "application/json"));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());

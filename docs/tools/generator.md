@@ -211,8 +211,8 @@ declared order so moving a piece up the file renames nothing.
 The id is an **address**: a theme, a relief scope, a bend and a `PATCH /sketch/shapes/{shapeId}` are all
 keyed on it. A positional id makes every one of them name a different shape the moment a piece is inserted
 anywhere earlier in the board, which is silent — the board stores, the export gate opens, and the paint is
-simply on something else. The ids also make the board legible: `ruediger.plan.json` compiles to `hub-t2-7`
-through `hub-t6-16`, which says two components at ten surfaces without opening the file.
+simply on something else. The ids also make the board legible: a compile that names `hub-t2-7` through
+`hub-t6-16` says two components at ten surfaces without opening the file.
 
 **Once the board is drawn, the sketch answers for it.** A finish is free to move what the board judged — a
 shape drawn across the strait bridges it, a quay narrows it — so a stored plan is asked nothing after the
@@ -250,23 +250,11 @@ owns its island, else a wool's owner, else neutral — so Configure opens pre-as
 
 The smallest board that survives the validator needs one generating piece, one spawn marker, and — for a CTW map —
 a wool that is reachable from every capturing team's spawn by a route that does not pass through a spawn piece.
-`tools/seeds/base-2wool.plan.json` is that board at its plainest.
+`tests/fixtures/boards/two-teams-two-wools.plan.json` is that board at its plainest.
 
-**`tools/seeds/ruediger.plan.json` is the one to read first.** It is the board behind a hand-authored CTW map
-that was carried the whole way to a finished world, and it sits beside the two files it produced —
-`ruediger.layout.json` and `ruediger.intent.json`. Thirty-one pieces at ten surfaces, seven build zones, one
-spawn-role piece with a spawn marker facing `left`, one wool-room piece with a wool marker, one approach wall
-between `wool-a-t1` and `wool-a-t3`, `rot_180` at 30 players. It compiles to 25 shapes on one group framed
-`−70..70 × −130..130`, two teams, two spawns, two wools, 14 build areas, the observer at y 24, and four
-structure directives — two entrance redstone rows, two walls. It states no build ceiling,
-because none of them do: that is measured off the terrain the world build produces.
-
-Reading the trio together shows exactly where a board stops. The compile emitted twenty-one polygons —
-`hub-t2-7` through `hub-t2-14` and `hub-t6-9` through `hub-t6-16`, two components across ten surfaces — and
-the four structural rectangles `spawn-red`, `spawn-blue`, `wool-red-red` and `wool-blue-blue`;
-everything else in `ruediger.layout.json` was added afterwards in the Sketch tool — one carved shape with a
-sketch-minted id, Bézier controls on five outlines, and a theme named on seventeen of the twenty-six shapes.
-The tiers are the board's. The curves, the carve and the paint are not, and no board can state them.
+**A board states the tiers and nothing finer.** A compile emits one polygon per distinct surface in each
+component and one rectangle per structural piece, named for its component and tier. The curves, a carved
+shape and the paint are added afterwards in the Sketch tool, and no board can state them.
 
 Two things bite an agent writing a document by hand. Rect arithmetic is in cells and pieces must genuinely
 abut to connect — a corner touch is not a connection, and a seam under 10 blocks is a narrow one. And a wool

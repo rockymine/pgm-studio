@@ -13,7 +13,7 @@ public static class UnitTuning
     // ── the size ladders: the widths and shares a band buys ───────────────────────────────────────────────
 
     /// <summary>The map-wide lane width in <b>blocks</b>, per size band — measured as where a CTW map's
-    /// ground actually sits (<c>docs/world-scan/map-size-ladder.md</c>): the modal local thickness runs
+    /// ground actually sits (<c>docs/generator/seed-stats.md</c>): the modal local thickness runs
     /// 8 · 10 · 14 · 16 from the smallest maps up to the top of the ladder, and the quartile a working lane
     /// sits at is 8 · 12 · 14 · 16. Every non-wool box builds to this width (LN1).</summary>
     internal static int CorridorBlocks(string band) => band switch

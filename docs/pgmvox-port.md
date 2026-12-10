@@ -191,7 +191,7 @@ ground and never under void; a defence wall stands on an open-air approach, abou
 an underground section is walled and roofed in bedrock with one or two blocks of other material over it, so nobody
 hides in the roof and digging shows at once. All three frame the build, so all three are `ST` and `EZ` rules and no
 underground family is opened. All three are asked of every build; the enclosure is read from the sections the sketch's
-ground names (`docs/world-export/structures.md` §10).
+ground names.
 
 ## How a step moves into the studio
 
@@ -239,11 +239,11 @@ does is not ported again.
 | The stepwise loft ground | the frame (`StepwiseGround.Run`, `GroundVolume`, the record) and the floor and road steps (`WE195`) | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE201`, `WE202` |
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
-| Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim (`decoration.md` §8b) | — |
-| Boulders | four lobe forms and the Arceon form (`Geom.ArceonBoulder`), all placed by `Decorator`; the Arceon rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder (`decoration.md` §5) | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
-| Snow | the `snow` stage (`SnowCover`, TP30) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
+| Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
+| Boulders | four lobe forms and the Arceon form (`Geom.ArceonBoulder`), all placed by `Decorator`; the Arceon rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
+| Snow | the `snow` stage (`SnowCover`) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
-| Small-patch removal | the patch floor (`SurfacePatches`, TP29) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
+| Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
 | Paint: slope bands, dipping beds, smoothed ground | `PaintRule`, `BedDip`, `SmoothedGround`, a slope read over a window | nothing | — |
 | Houses: the jettied storey and its posts, the chimney, a heading | corner posts per storey (`Storey.Post`); timber bays a period apart (`Storey.Bays`, `WE175`) | an upper storey wider than the one below, the small chimney standing out of the roof, and a heading on a placed house | `WE177`, `WE178`, `WE180` |
@@ -297,9 +297,57 @@ and `M0086` carried every stored relief into modifiers (D20). Because every modi
 addressing work of `B264`, `WE28` and `TS64` retired unbuilt with that migration.
 
 **The rest of D17–D23 settles a document the sketch does not have yet, and no step of this programme builds it.**
-A schematic stands on a board as a recipe in the dressing document's registry, which a placement names by key
-(`docs/world-export/decoration.md` §6). Placements of presets, schematics as documents of their own, a shape's
+A schematic stands on a board as a recipe in the dressing document's registry, which a placement names by key. Placements of presets, schematics as documents of their own, a shape's
 `on`, recipes (D22) and a mask's warp, rough, fray and lobes (D23) are not built.
+
+## Two boards measured against pgmvox
+
+**A lofted board is a stored sketch map, and the export builds it with nothing beside the layout.** pgmvox's
+`map-snow-r8`, 94 by 236 under a half turn, is stated as one mesh polygon over the land, level polylines for the
+road, two cliff feet and three crests, level polygons for five flats, a polyline with one frame for the middle and
+eleven modifiers, and stands in `pgm-studio-mapgen` as `maps/dtm/map-snow-r8` beside its
+`specs/map-snow-r8/build-spec.py`. Its build raises no `GS` finding. The mesh's stated points for the board's
+edges stand on the outline's own columns every 3 blocks: a point 4 blocks past the outline leaves the derived
+point of the edge in, and the land falls to its floor course there.
+
+**Its ground was measured once against pgmvox's, top course by top course.** Of 22,184 columns 7,911 are equal,
+6,509 one course apart, 3,323 two apart and 4,441 further, the studio 0.82 courses higher in the mean. The road
+and its sides, the hamlet, the monument's flat, the plateau and the shelf stand within 2 courses on every column
+but 2 of 2,132. The differences further than 2 lie where the two builds differ by rule: behind the spawn, where
+pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the studio's `lake` brings ground down
+to the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
+pgmvox lets fall along the line.
+
+**An underground section is stated as polygons that enclose, and the export builds it with the rest.** pgmvox's
+first hybrid board, `map-hybrid-r5`, 74 by 196 under a half turn, is stated as one mesh polygon over the land, a
+polygon with a height at each corner for the ramp, four flats, six crests and the road taken over from places, one
+`lake` modifier, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
+lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24 with the wool
+room under a lower roof of its own at y 17. The landing
+states the void the floor adds east of the forecourt, the void it holds back, the two west openings, the pillar's
+core and the theme that lines the hall. It stands in
+`pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build
+raises no `GS` finding.
+
+**Its ground is measured against pgmvox's, top course by top course.** Its crests are lines 1 block wide, as
+pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,120 of the drawn half's
+6,195 columns are equal, 1,753 one course apart, 268 two apart and 54 further. The flights, their cheek walls and
+their flat places stand where pgmvox's do. The largest patch of the 54 is x -2..1, z 22..28, 14 columns where the
+road's west side rises up to 2 along its whole length and pgmvox's band rises 0 there (`TS245`), 6 courses at
+(-2, 23); the land on the attackers' pit rim south of the crest along z 35 falls up to 4 lower than pgmvox's over
+12 columns of x -37..-28, z 30..32. Against the hand-over world, which stands
+pgmvox's houses, boulders and stone masses on that ground, every patch of 40 columns or more is one of those,
+read with trees, plants and water left out:
+
+| Column | Studio top course | Hand-over top course | Where |
+|---|---|---|---|
+| (1, 81) | 22 | 36 | a stone mass with boulders over the ramp, 205 columns |
+| (27, 27) | 12 | 19 | boulders by the pond, 101 columns |
+| (-14, 50) | 33 | 38 | boulders on the hill over the section, 75 columns |
+| (27, 64) | 22 | 36 | a house east of the main road, 72 columns |
+| (18, 89) | 24 | 34 | the spawn house, 64 columns |
+| (29, 73) | 23 | 37 | the second house east of the main road, 55 columns |
+| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 41 columns |
 
 ## The author's decisions
 

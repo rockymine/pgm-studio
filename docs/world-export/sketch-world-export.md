@@ -1,4 +1,4 @@
-# Sketch world-folder export (P9)
+# Sketch world-folder export
 
 Sketch-originated maps have no real voxel world (their "world" is a synthetic `layer.parquet`). To ship a
 playable PGM map, the studio synthesises a real Anvil world from the sketch column geometry
@@ -44,7 +44,7 @@ iron cubes); the **gameplay** a match is played with, into the structures standi
 wool pad, chests and entrance line, the team's spawn pad and its monuments — the defence chests and entrance
 lines, the build-region outline, the goals, the capture points, the flags and the sky markers); the **paint**;
 the **carves**; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
-paths, the houses the dressing places); the **snow** a theme states (`terrain-painting.md` §3.1c); the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
+paths, the houses the dressing places); the **snow** a theme states; the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
 sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own: `BuildGround.OfSteps` is the
@@ -119,53 +119,6 @@ and reach, then one row per layer, theme, band and rule the paint stage decided 
 one row per route with its ends, the length of its line and how many courses it still paves — so an agent sees
 which stage changed what without drawing a picture.
 
-**A lofted board is a stored sketch map, and the export builds it with nothing beside the layout.** pgmvox's
-`map-snow-r8`, 94 by 236 under a half turn, is stated as one mesh polygon over the land, level polylines for the
-road, two cliff feet and three crests, level polygons for five flats, a polyline with one frame for the middle and
-eleven modifiers, and stands in `pgm-studio-mapgen` as `maps/dtm/map-snow-r8` beside its
-`specs/map-snow-r8/build-spec.py`. Its build raises no `GS` finding. The mesh's stated points for the board's
-edges stand on the outline's own columns every 3 blocks: a point 4 blocks past the outline leaves the derived
-point of the edge in, and the land falls to its floor course there.
-
-**Its ground was measured once against pgmvox's, top course by top course.** Of 22,184 columns 7,911 are equal,
-6,509 one course apart, 3,323 two apart and 4,441 further, the studio 0.82 courses higher in the mean. The road
-and its sides, the hamlet, the monument's flat, the plateau and the shelf stand within 2 courses on every column
-but 2 of 2,132. The differences further than 2 lie where the two builds differ by rule: behind the spawn, where
-pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the studio's `lake` brings ground down
-to the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
-pgmvox lets fall along the line.
-
-**An underground section is stated as polygons that enclose, and the export builds it with the rest.** pgmvox's
-first hybrid board, `map-hybrid-r5`, 74 by 196 under a half turn, is stated as one mesh polygon over the land, a
-polygon with a height at each corner for the ramp, four flats, six crests and the road taken over from places, one
-`lake` modifier, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
-lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24 with the wool
-room under a lower roof of its own at y 17. The landing
-states the void the floor adds east of the forecourt, the void it holds back, the two west openings, the pillar's
-core and the theme that lines the hall (`docs/world-export/terrain-painting.md` §3.2b). It stands in
-`pgm-studio-mapgen` as `maps/mixed/map-hybrid-r5` beside its `specs/map-hybrid-r5/build-spec.py`, and its build
-raises no `GS` finding.
-
-**Its ground is measured against pgmvox's, top course by top course.** Its crests are lines 1 block wide, as
-pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,120 of the drawn half's
-6,195 columns are equal, 1,753 one course apart, 268 two apart and 54 further. The flights, their cheek walls and
-their flat places stand where pgmvox's do. The largest patch of the 54 is x -2..1, z 22..28, 14 columns where the
-road's west side rises up to 2 along its whole length and pgmvox's band rises 0 there (`TS245`), 6 courses at
-(-2, 23); the land on the attackers' pit rim south of the crest along z 35 falls up to 4 lower than pgmvox's over
-12 columns of x -37..-28, z 30..32. Against the hand-over world, which stands
-pgmvox's houses, boulders and stone masses on that ground, every patch of 40 columns or more is one of those,
-read with trees, plants and water left out:
-
-| Column | Studio top course | Hand-over top course | Where |
-|---|---|---|---|
-| (1, 81) | 22 | 36 | a stone mass with boulders over the ramp, 205 columns |
-| (27, 27) | 12 | 19 | boulders by the pond, 101 columns |
-| (-14, 50) | 33 | 38 | boulders on the hill over the section, 75 columns |
-| (27, 64) | 22 | 36 | a house east of the main road, 72 columns |
-| (18, 89) | 24 | 34 | the spawn house, 64 columns |
-| (29, 73) | 23 | 37 | the second house east of the main road, 55 columns |
-| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 41 columns |
-
 ---
 
 ## 1. Terrain
@@ -187,8 +140,7 @@ footprint, never embedded in or floating above it.
 ## 2. Room shell template (the shipped styles)
 
 Both the **wool cage** and the **spawn cube** are one shell whose footprint comes from the room's resolved
-frame — its plan piece inset one block, or the 8×8 marker-anchored default
-(`docs/world-export/structures.md`, WX1: the shipped 10×10 piece yields the original 8×8 shell) — finished by
+frame — its plan piece inset one block, or the 8×8 marker-anchored default (WX1: the shipped 10×10 piece yields the original 8×8 shell) — finished by
 a `RoomStyle` (that file's §7: a course stack per part, plus the pad and doorway stamped over them). Layers
 are numbered **from the floor** (floor = layer 0, roof = layer 8).
 
@@ -208,15 +160,14 @@ away from being something else.
 | 1 (doors begin) | bedrock + door opening | bedrock + door opening |
 | 0 (floor) | bedrock, **wool pad** (room colour) — wool spawn point | bedrock, **wool pad** (team colour) — player spawn |
 
-**Doors** (begin at layer 1; widths per `structures.md` WX7 — 4 on a roomy even wall, 3 on an odd wall, 2 at
+**Doors** (begin at layer 1; widths per `WX7` — 4 on a roomy even wall, 3 on an odd wall, 2 at
 the 4-across minimum, or the width the room's house states):
 - **Wool cage:** one door per **stated door** — the plan states one at each entry interface, a land seam or an
   abutting build zone (WX6) — **3 tall**
   (layers 1–3), made of **stained-glass panes (id 160) in the room's wool colour**. The marker-anchored
   default cage takes one door, on its face toward the middle. The material is one of the `Domain.DoorMaterials` choices — air,
   cobweb, stained glass, panes, or an oak, spruce or dark oak door — and no more: the wool room's block rule is
-  a whitelist, so a door it does not name cannot be broken, and a wooden door is opened by hand
-  (`structures.md` §7).
+  a whitelist, so a door it does not name cannot be broken, and a wooden door is opened by hand.
 - **Spawn cube:** a door **4 tall** (layers 1–4) on each wall the hall opens through — one, or two where its
   piece meets the board on two sides (WX6) — **open (air)** — pinned
   there whatever the style says, since a player spawning in has to be able to walk straight out.
@@ -228,7 +179,7 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 ### 2a. Wool-cage chests
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
-house states the cells they stand on (`docs/world-export/structures.md` §1). A "row" = 9 slots.
+house states the cells they stand on. A "row" = 9 slots.
 
 - **Chest A** — row of **planks ×16**; row of **Speed I potions (3:00)**; row of **golden apples ×16**.
 - **Chest B** — row of **diamond leggings**; row of **Power I + Infinity bows**; row of **planks ×16**.
@@ -366,8 +317,8 @@ spawn cube, not from a freely-authored `MonumentIntent.Location`.
 
 Gzipped NBT `Data` compound: world spawn (`SpawnX/Y/Z`) at the observer/default spawn, flat generator,
 `LevelName = {slug}`, and 1.8–1.12 version tags. **Gotcha: a correct creation timestamp** (`LastPlayed` / the
-world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` —
-`OvercastCommunity/CommunityMaps/ctw/…` (e.g. `outback_outback_edition/`).
+world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` in
+`OvercastCommunity/CommunityMaps/ctw/`.
 
 ---
 
@@ -382,7 +333,7 @@ and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
 tree on the same map is not theirs. A copied tree cut from a world whose builder was named carries the name as
-`builder` (`decoration.md` §6), and the dressing pass reports the builders of the trees that landed. A tree
+`builder`, and the dressing pass reports the builders of the trees that landed. A tree
 declined everywhere credits nobody, since it is not in the map. A schematic's builder is credited the same way
 as `Original builder of the schematics`, and a person who built both a tree and a schematic on one map is
 credited once, for the trees. A corpus map is left as its authors credited it.
@@ -410,7 +361,7 @@ block reads:
 export XML only — none of the structure synthesis or the constraints below touch them.
 
 - **The room's plan piece sizes the structure; the marker places the pad.** A wool or spawn marker on a
-  role piece takes the shell its piece resolves to (`docs/world-export/structures.md` — the frame rules,
+  role piece takes the shell its piece resolves to (the frame rules,
   WX1–WX7); a marker with no piece (hand-authored / sketch-origin intents) keeps the marker-anchored 8×8
   default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift (WX5).
 - **X / Z live on the half-block lattice.** A whole coordinate is a grid line (the 2×2 pad straddles it); a

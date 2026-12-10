@@ -5,9 +5,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>The terrain-paint rule ids <see cref="TerrainThemeValidation"/> cites — stable names for what a
-/// finding about a theme is about, the way <c>HS*</c> names a house-style fault. Distinct from the
-/// <c>TP1</c>–<c>TP16</c> of <c>docs/world-export/terrain-painting.md</c>, which are the model's own laws and
-/// not findings anything answers with.</summary>
+/// finding about a theme is about, the way <c>HS*</c> names a house-style fault.</summary>
 public static class TerrainThemeRules
 {
     /// <summary>A surfacing block in a palette part is more than 1 block thick, or lies below the first band of its

@@ -111,6 +111,32 @@ An import always originates a map, and a link imported twice is two maps, the se
 past the first. A map that already exists takes a new download of its world in the World phase's Scan step
 instead (below).
 
+**The scan decides what counts as ground before it counts islands.** Island detection reads each column from
+the bottom up for where the ground starts, and three kinds of solid block are left out of that answer. All three
+run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `SurfaceExtractors.CleanColumns` →
+`islands_json`), so a rule change reaches an imported map only through a fresh import.
+
+- **Noise is never ground.** `SurfaceExtractors.CleanBaseExclude` drops water and lava, foliage (leaves, logs,
+  saplings, tall grass, vines, lily pads), redstone, cobweb and block 36 wherever they stand, because on a
+  decorated world they form masses that merge islands which are not connected.
+- **Floor markers are ground only to PGM's void filter.** PGM reads `(x, 0, z)` alone to decide whether a
+  column is void, so authors lay stained glass or water at `y=0` to declare a build area over empty space.
+  `FloorMarkerIds` leaves those blocks out at `y ≤ 1` (`FloorMarkerMaxY`) and nowhere above, since glass higher
+  up is often a map's real walking surface. The scan keeps them as floor marks (`floor_marks.parquet`), and
+  `SegmentIndex.Y0Columns` is the segments' `y=0` columns and the floor marks together: the one answer to
+  whether a column is void.
+- **Erased blocks are what the map removes at load.** A hidden destroyable swapped to air by a mode at `0s` is
+  gone before the match starts, so `PhantomErasure.From(map)` subtracts exactly its region and materials. A mode
+  that fires later, a swap to anything but air, or a region that does not reduce to boxes leaves the blocks as
+  terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.
+
+**The walk's segments apply the same floor rule and add what a player passes through.** `FeatureExtractors.Segments`
+leaves out floor markers and `BlockRoles.WalkedThrough`: plants, torches, redstone, signs, plates, rails,
+carpet, banners, ladders, vines, cobwebs, doors and fence gates. Glass, panes and nether brick fence stay
+solid, and a run of them that closes a doorway (two tall or held under something solid, open on both sides in
+a line) is kept as a door run (`door_runs.parquet`). The walk opens a door run where the map lets players
+break blocks in its column (`Editability.Result.BreakableAt`).
+
 ### Identity
 
 One form: the map's display name and its authors and contributors. Beside them it shows what the generator
@@ -369,7 +395,7 @@ per-attacking-team mapping — one team defends it and the rest break it.
 
 **It is a confirm list, and the precision is why.** The ingest scan proposes destroyables from what surrounds
 them rather than from what they are, because a DTM goal has no local signature at all
-(`docs/world-scan/objective-suggestion.md` §3). About two proposals in three are real, against a core's
+(`docs/world-scan/objective-suggestion.md` §4). About two proposals in three are real, against a core's
 near-certainty, so the step never applies a proposal: it lists them, and each row states the two readings it
 was proposed on in words a person can check against the world — how many blocks of that material are within
 ten, and how far the mass stands over the ground around it. A goal is placed once and stands over its

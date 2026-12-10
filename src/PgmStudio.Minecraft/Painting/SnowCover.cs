@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Painting;
 
-/// <summary>The snow a theme lays on its ground (TP30, <c>docs/world-export/terrain-painting.md</c> §3.1d).</summary>
+/// <summary>The snow a theme lays on its ground.</summary>
 public sealed record SnowFall
 {
     /// <summary>The snow line: the lowest y the ground's top course stands at to take snow. Absent is every column
@@ -21,7 +21,7 @@ public sealed record SnowFall
 }
 
 /// <summary>
-/// The snow finish (TP30): snow laid on the ground columns whose theme states a <see cref="SnowFall"/>, after every
+/// The snow finish: snow laid on the ground columns whose theme states a <see cref="SnowFall"/>, after every
 /// prop stands. The snow surface is the ground averaged over the theme's <see cref="SnowFall.Reach"/> plus its
 /// <see cref="SnowFall.Depth"/>, so it drifts deeper at the foot of a step and thinner over its brow; the depth
 /// changes by at most one eighth from a column to its neighbour and falls to one eighth at the snow's edge, and a

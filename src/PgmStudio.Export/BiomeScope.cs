@@ -11,7 +11,7 @@ namespace PgmStudio.Export;
 /// <para>Like <see cref="DressingScope"/> and unlike <see cref="TerrainThemeScope"/> there is no scope to
 /// resolve: the field is map-wide, so reading it is reading one object. What the pass adds is the fold — a
 /// mirrored board must answer the same biome on both halves, for the reason the painter folds every cell
-/// before a pattern samples it (TP21). A field sampled unfolded would put a forest against a desert across
+/// before a pattern samples it. A field sampled unfolded would put a forest against a desert across
 /// the axis and make the two halves read as different ground.</para>
 /// </summary>
 public static class BiomeScope
@@ -31,7 +31,7 @@ public static class BiomeScope
     ///
     /// <para>Each column is folded through <paramref name="foldCell"/> before the field is asked, so a
     /// mirrored board answers the same biome at a cell and at its image — the reason the painter folds every
-    /// cell before a pattern samples it (TP21). Without it a rot_180 board puts a desert against a forest
+    /// cell before a pattern samples it. Without it a rot_180 board puts a desert against a forest
     /// across the axis and the two halves read as different ground.</para>
     ///
     /// <para>A board that states no field is left alone entirely, which is the plains every chunk is created

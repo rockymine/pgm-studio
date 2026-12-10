@@ -106,7 +106,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 25 | 4,948 | `Playability/` 14 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 174 | 24,314 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 174 | 24,313 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 32,933 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 3,900 | flat |
 | `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
@@ -115,8 +115,8 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Geom` | 86 | 10,179 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 28 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 105 | 7,855 | `Migrations/` 103 · 2 at root |
-| `Minecraft` | 125 | 26,187 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 202 | 40,709 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 30 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Minecraft` | 125 | 26,183 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 14 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
+| `Pgm` | 202 | 40,704 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 30 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Stepwise/` 6 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 56 | 3,968 | flat |
 <!-- /census -->
 
@@ -237,7 +237,7 @@ and the harness; its `FromJson` is the production codec.
 | `Api` | **Acceptable for a composition root**, though 41 endpoint files and 21 services is where feature folders start to pay. | optional grouping |
 | `Client` | **Well organized** — `Pages/` for routable pages, `Features/<Tool>/` for a tool's own bodies, `Components/` for the shared vocabulary, and 11 JS layers under `wwwroot/js/studio/`. | none |
 
-## 6. `tools/` — drivers, dev harnesses and fixtures
+## 6. `tools/` — drivers and dev harnesses
 
 70 files, 18,365 lines — never on this map before, despite being larger than every `src/` project but `Pgm`.
 It is not one thing: four are real `.csproj` projects the solution builds, most of the rest are single
@@ -258,13 +258,12 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are seven, and the count is the point** (`CLAUDE.md`, *Investigation
+tools/<folder>/<script>.cs`. **There are eight, and the count is the point** (`CLAUDE.md`, *Investigation
 stays local*): three gates over the composer in `compose/` (`reproduction-gate`, `fingerprints`,
-`unit-fingerprint`), two in `deriver/` (`figure-check` gates `model.md`'s figures, `envelope-stats` writes
-`seed-envelopes.md`), and two
+`unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and four
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
-starting the studio, and `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
-showcase's trees. `tools/build-scripts.sh` builds exactly these and its count is the check. A script
+starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
+showcase's trees, and two gates over the boards and the prose, `board-check` and `text-check`. `tools/build-scripts.sh` builds exactly these and its count is the check. A script
 that is not re-run does not live here; the reading it took belongs in `docs/` or in the code, and the script
 belongs in a scratchpad.
 
@@ -281,9 +280,9 @@ people with (`deploy.sh`, `autodeploy.sh`, `invite.sh`, `install.sh`), the timer
 unit, Caddyfile and environment the machine was set up from. Nothing builds it; `docs/deployment.md` is what
 it is for.
 
-**One folder holds fixtures, not code**: `seeds/` — the checked-in plan, intent and layout documents that
-22 test files across `Pgm`, `Export` and `Minecraft` read, including the traced real maps `envelope-stats`
-learns the evaluator's bands from. It references no project.
+**Fixtures are not here.** The board documents the tests read live in `tests/fixtures/boards/`, each named
+for what it fixes. A board small enough to state in a test is written inline in that test; only a board too
+large for that, or one several tests share, is a file.
 
 The bar is the same one the scripts face, asked the other way: a fixture stays if it is **read** and could not
 be produced again. A capture taken to look at once is investigation like any other, and a corpus nothing in

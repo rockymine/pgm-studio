@@ -10,7 +10,7 @@ public readonly record struct SurfaceChoice(TerrainBucket Bucket, PaintRule? Rul
 public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, (int X, int Z) Fold, bool Held);
 
 /// <summary>
-/// The patch floor (<c>docs/world-export/terrain-painting.md</c>, TP29): a connected patch of one surface smaller
+/// The patch floor: a connected patch of one surface smaller
 /// than its theme's <see cref="TerrainTheme.PatchFloor"/> takes the surface of the ground around it, so a cut placed
 /// on a common slope paints a few patches rather than a speckle.
 /// </summary>

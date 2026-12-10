@@ -100,13 +100,9 @@ leaving the tool — sends nothing at all. What a layer states and the canvas ha
 `part_of`, `seat` — is held as it was read and written back with the layer, so a made thing an API caller
 seated stays seated through a save from the browser.
 
-**What the later phases state, `docs/world-export/` executes**, and that folder is where the depth is. This
-document is the tool: what each phase authors, what it writes, and what refuses. Beside it sit four that each
-take one of those statements through to the blocks it becomes — `terrain-painting.md` (what the painter makes of a theme, cell by
-cell), `structures.md` (the shells the Palette phase binds and the house the Decoration phase stamps),
-`decoration.md` (the dressing pass itself) and `tree-corpus.md` (the hand-built ground truth any generated
-foliage is scored against). `docs/world-export/sketch-world-export.md` is the world folder the export writes. Each is cited
-below from the phase that feeds it.
+**This document is the tool**: what each phase authors, what it writes, and what refuses. The rules the
+finishing passes raise are served by `GET /api/rules` (`WX`, `DR`, `PT`, `HS`, `HJ`), and
+`docs/world-export/sketch-world-export.md` is the world folder the export writes.
 
 ## What it writes
 
@@ -149,7 +145,7 @@ script under the place's id.
 reads the layout and never the places. The stepwise ground reads a place's kind and height and builds ground from it
 (`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
 kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
-place by its id lays over the ground the place holds (`docs/world-export/terrain-painting.md` §3.1b), whatever
+place by its id lays over the ground the place holds, whatever
 its verdict.
 
 ```json PUT /api/map/{slug}/places
@@ -231,7 +227,7 @@ the shape is **made of**: painted over its whole span, no rim, no wall, no surfa
 follows from the shape rather than from taste. Ground with a middle to it takes a theme; a thing with no
 middle — a two-block stilt, a one-block kerb, a stair tread, a rail — takes a material, because every one of
 its columns is an edge and a theme scoped to it can only ever paint its rim over its wall (`SK23`). A shape
-stating both is refused (`SK24`). `docs/world-export/terrain-painting.md` §3.2 carries the mechanism.
+stating both is refused (`SK24`).
 
 **`material` is about paint and says nothing about walking.** The word that takes a thing out of the walks is
 `kind: "made"`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything
@@ -627,8 +623,7 @@ from a role shape — the island under it already holds that — but it does rea
 cells it covers, the way it reads a shape stating a `height_mode`: a candidate at whatever height it carries,
 never the surface another shape is measured against. That is how a room's own ground is stated, and without it
 there is no shape to state it on; a role shape naming no theme says nothing and the board's own ground stands.
-The plinth the build levels under a room's footprint is finished by whatever theme resolves there
-(`docs/world-export/terrain-painting.md` § the scope, § the runtime seam).
+The plinth the build levels under a room's footprint is finished by whatever theme resolves there.
 
 **A room is drawn from the intent, and the layout stores only what it says about the ground under it.** Every
 spawn and wool whose `protection` is one rectangle is drawn into the first layer as it is read
@@ -642,7 +637,7 @@ A room with no record stands on the ground the modifiers leave under it (*How a 
 **A room is drawn as its region and its house's wings.** `spawn` and `woolRoom` are the *region* — the
 ground the room stands on and the protection around it — drawn under the piece's id, with the `color` their
 labelled box is filled with, and the height the room's ground is held at. `building` is one *wing* of the
-house raised inside it (`docs/world-export/structures.md` §1), drawn in the **building ink** — the same one a
+house raised inside it, drawn in the **building ink** — the same one a
 house dressed onto the ground takes, because a room's building is that kind of house — as an outline over the
 box rather than a second filled one. It carries no height of its own: the region is what the room's ground is
 stated on and what an author corrects a height on. The room's wing takes the region's id plus `-building`,
@@ -694,7 +689,7 @@ The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round
 bottom to the roof, so they follow a void the shape adds and the sides of an opening. The widths are
 `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring, the cores and the roof's slab
 as bedrock under the paint, and three checks of the built world read the enclosure: `ST13`, `ST14` and
-`LN7` (`docs/world-export/structures.md` §10).
+`LN7`.
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
 floor under it plus the largest `clearance` of 13 or more any shape states, 13 where none does. Over the slab lies the
@@ -841,7 +836,7 @@ is drawn on. The floor, the fill and the bedrock ring are runs of a made layer o
 reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring and the passages — on every image,
 and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
-`height` axis (`docs/world-export/terrain-painting.md` §3.2b). The ground over the roof, the lips with it, is the
+`height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
 build's record, so it takes the snow its theme states.
 
@@ -1062,16 +1057,15 @@ out of existence.
 **A placement names the layer it rests on.** An objective, a spawn, a room, a prop and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
 board's ground, the tops of everything that is not a made thing. A prop naming a layer the board has no ground on
-is declined rather than seated on the top, and any other placement naming one takes the board's ground.
-`docs/world-export/decoration.md` §1 carries the prop half, and `docs/world-export/structures.md` (`ST12`) the
-structures'.
+is declined rather than seated on the top (`DR-LAYER`), and any other placement naming one takes the board's
+ground (`ST12`).
 
 **A column carries one theme per layer, not one theme.** The board is painted one pass per layer, each layer
 against its own surface, so a cell standing on two layers is painted twice. Within a layer the paint follows
 the shape that forms the surface: among the shapes covering a column only those reaching its visible top may
 own it, and among those the smallest-area themed shape wins. Across layers there is no contest, because each
 surface shows its own. A shape id is unique within its layer and not across the stack — two made things compiled by one tool
-number their shapes alike — and the theme a cell paints with is its own layer's shape's. `docs/world-export/terrain-painting.md` §3 carries the mechanism.
+number their shapes alike — and the theme a cell paints with is its own layer's shape's.
 
 **A stacked board is walked layer by layer.** The walk's node is a place — a cell and the layer of it — so
 a deck twenty blocks over a yard is two somewheres rather than one, and a step between them is a step only
@@ -1112,7 +1106,7 @@ no gap to lose, and a raised arm, a dome on columns, an antenna is not standable
 therefore out of `SK10`'s pair walk and out of `SK11`'s detached-mass walk, and the rules stay exactly as
 strict about the ground they were written for. The painter reads `kind` too: it
 paints `made` layers before the ground, so a made thing is its own material in every course it spans and the
-ground under a ladder or a cactus keeps its surface (`docs/world-export/terrain-painting.md` TP25). Otherwise a
+ground under a ladder or a cactus keeps its surface. Otherwise a
 `made` layer rasterizes, themes and mirrors identically.
 
 **A made thing fanned onto its images turns its blocks with it.** A block whose data is a direction — a ladder,
@@ -1124,11 +1118,11 @@ facings across its own axis and keeps the rest; a quarter-turn swaps the axes.
 
 **The turn is read from the fan, never from the fold.** What decides it is which image of a shape's orbit
 claimed the cell, so a thing the author drew a second time on the far half of a group that does not mirror is
-image 0 there and is written exactly as drawn. `docs/world-export/terrain-painting.md` §5 carries the mechanism.
+image 0 there and is written exactly as drawn.
 
 **`seat` is where the house model is borrowed from.** A house prop seats on the lowest column of its own
 footprint one course down, carves the terrain standing over that floor out of every footprint column, and
-declines rather than half-lands (`docs/world-export/structures.md` §6). A seated layer does the same thing
+declines rather than half-lands. A seated layer does the same thing
 with the same three moves, over the whole made thing rather than over one rectangle: the lowest solid column
 under the columns the thing **rests on** decides one drop, every layer of the thing is shifted by it together,
 and the ground standing above the settled floor is cut out of the whole footprint so a bank the thing digs
@@ -1153,8 +1147,7 @@ it is simply to state no seat.
 
 **A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface,
 which is nonsense for a hull flying at y24 — its fill band would claim the whole column beneath it. A `made`
-layer's bands run over `[its own floor, its own top]` instead. `docs/world-export/terrain-painting.md` §5
-carries that half.
+layer's bands run over `[its own floor, its own top]` instead.
 
 ### A layer's underside
 
@@ -1655,7 +1648,7 @@ stating none comes to state every cell it derives with the dragged one moved. Re
 stated cell on its block, pushed back onto the floor where a wall now stands over it.
 
 Every cell is an `[dx, dz]` offset from the lowest corner of the house's first wing, and every other image of the
-room takes the images of the cells (`docs/world-export/structures.md` §1). The route refuses a cell off the floor or
+room takes the images of the cells. The route refuses a cell off the floor or
 on the pad (`WX15`), two on one cell (`WX16`) and fewer seats than the team captures (`WX17`), and the drawing goes
 back. A spawn whose first seat stands in the north-west corner of a 12-block room:
 
@@ -2112,7 +2105,7 @@ laid — *Steeper than* and *At most* in degrees, *From* and *To* in world y, ea
 takes all the masked ground, and below it lays in patches a *Patch size* wide over that share of it (a noise
 `above` of one less the share). Delete is at the inspector's foot. Both write through `SketchPaintRuleSet`, so every edit replaces the list in one
 undo step and the Blocks overlay repaints. A rule naming a modifier is how a
-River's bank becomes sand: `docs/world-export/terrain-painting.md`, TP28, is the rule itself.
+river's bank becomes sand.
 
 **The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
@@ -2129,7 +2122,7 @@ board and records the row it came from (`biome`, `biomeSource`), so editing the 
 nothing. The select resolves what is held by that note first and by the field's own content after it, so a
 field written straight to `PUT …/sketch/biome` reads as the preset it is; one the library does not hold says
 so rather than reading as none. With no field the select reads *Plains*, which is what a board that never
-opened the question exports as; with no default palette it reads *Stone*, for the same reason. `docs/world-export/terrain-painting.md` §5b is the field itself.
+opened the question exports as; with no default palette it reads *Stone*, for the same reason.
 
 **Room shells** are two more of those bindings, and they are a fallback in the same sense the default theme
 is: one shell for every wool cage and one for every spawn cube. What separates them from the theme and the
@@ -2154,12 +2147,12 @@ as `(a shell the library does not hold)` rather than as the bedrock box.
 That map stamps its wool cages with the bound style and gives its spawns no building at all. Leaving `spawn`
 out entirely — rather than writing `null` — is the third state, and stamps the spawn bedrock box. The bedrock box is the placeholder a board is drawn with, so every build of a board whose rooms of a
 kind still stand in it answers `WX14` on `warnings`, once per kind, naming the rooms and the `roomStyles`
-field to bind (`docs/world-export/structures.md` §9).
+field to bind.
 
 **All three are one select per kind**: *Bedrock box*, *No building*, then every room style the
 library holds. The row's ✕ appears once a kind is off the bedrock box and returns it there, which is the state
 with no snapshot to store. A binding is a wish rather than a guarantee — a footprint too small to carry walls
-raises nothing whatever is bound (`WX2`, `docs/world-export/structures.md`), and the room's pad, chests and
+raises nothing whatever is bound (`WX2`), and the room's pad, chests and
 monuments are stamped either way.
 
 **The Blocks overlay is on when the phase opens**, so the phase shows the real paint: the live layout is
@@ -2168,20 +2161,19 @@ bitmap, so a Voronoi reads as its cells and a noise field as its patches rather 
 colour. The contour overlay is not offered here — the painted ground already carries the height, and contours
 over it draw the same fact twice.
 
-`tools/seeds/ruediger.layout.json` is the worked example. It carries three themes and names `ruediger` as the
-map default; four shapes take `ruediger-steps`, thirteen take `theme`, and the remaining nine inherit the
-default. That is the pattern the phase exists for — the stepped area reads as built and the ground around it
-reads as ground, which a single blanket theme cannot do. The same file is the reference for two Draw features:
-five of its outlines carry Bézier `controls`, and its one negative shape is a `subtract` rectangle standing a
-hundred blocks tall over a floor of zero, which cuts a channel clean through the board and demonstrates that a
+**A theme per shape, over a map default, is the pattern the phase exists for.** The stepped area takes a theme
+that reads as built and the ground around it inherits the default, which a single blanket theme cannot do. A
+`subtract` shape standing taller than the board over a floor of zero cuts a channel clean through it: a
 subtract's height is a statement of intent rather than a depth.
 
-What the painter does with a theme is `docs/world-export/terrain-painting.md`: how a column is classified into
-one of the buckets from its neighbours alone, what each bucket claims when two could claim the same cell, how
-a theme resolves per cell through the shape/map scope, and the `TP*` rules the whole pass is written to. The
-stamp a room shell produces is `docs/world-export/structures.md`, whose §7 is also where a room style's own
-anatomy is written out — the roof as a height field, the storey stack, the porch taken out of the footprint —
-which is what the Decoration phase's building prop stamps too.
+**The painter sorts every stone column into buckets and resolves them in a fixed order.** A column is an edge
+where a neighbour (of the eight) is void or lower, as the theme's `rimEdges` reads it; otherwise it is an
+interior. The bedrock floor is claimed first, then from the top down the rim on an edge or the surface stack on
+an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled bucket
+claimed. Each band takes only what the band above left, so a short column runs out of stone without overlap.
+The theme a cell paints with is its shape's own, else the map default, and a stamped structure is never
+painted. A room shell and the Decoration phase's building prop are both stamped from the room-style library
+(`docs/tools/library.md`).
 
 ### Decoration
 
@@ -2216,16 +2208,13 @@ nobody places nine hundred of them by hand — but the area itself was drawn.
 
 **One piece of ground answers back.** A destroyable and a core keep the ground they cover, grown by four
 blocks, clear of anything that hides them: ground cover grows across it and under a floating monument, and
-tall grass does not. `decoration.md` §3.1 is the rule and the reason. Every prop is then fanned across
+tall grass does not (`OB19`). Every prop is then fanned across
 the symmetry orbit, so one half of a map is dressed and both halves match. Each carries a `seed`, so two props
 of the same kind and knobs differ from each other while any one prop re-exports identically.
 
-`docs/world-export/decoration.md` is the pass this phase feeds, one section per tool and each carrying its
-`DR*` rules: how a flora field reads the paint under it, how a stroke's band is derived from its centreline, how
-a boulder is bedded into the ground it stands on, how a tree is built or copied, and how a channel is dug.
-Two of those reach further. A tree's foliage is scored against `tree-corpus.md`, the 75 hand-built trees that
-are the measured ground truth for what a tree looks like; and the building prop stamps `structures.md`'s
-house, which is why what it can be made of runs past what this phase can state.
+The dressing pass this phase feeds runs last over the built world, after the painter, and raises the `DR*`
+rules `GET /api/rules?family=DR` serves. The building prop stamps a house from the room-style library, which
+is why what it can be made of runs past what this phase can state.
 
 Seven things can be placed, in three placement geometries.
 
@@ -2237,7 +2226,7 @@ Seven things can be placed, in three placement geometries.
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a mossy erratic of size 4, until it is tuned |
-| Chest | `chest` | a click | on the ground, fronting `negZ`, holding nothing until its stacks are listed (`docs/world-export/decoration.md` §8a) |
+| Chest | `chest` | a click | on the ground, fronting `negZ`, holding nothing until its stacks are listed |
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
 wears a grip on each of its points, and a grip drags that point alone. Hovering an edge offers a point at its
@@ -2266,8 +2255,7 @@ terrain material**: a solid block, a layer stack, a Voronoi patchwork, a noise r
 offers. The two are independent, so a worn cobble and a solid cobble are both sayable. **`wander`** is the
 line's own question rather than the band's: it bends the path up to that many blocks either side of the curve
 through its points, swinging side to side every `wanderLength` blocks, with both ends left where they were drawn
-— the inspector's **Wander** and **Bend length** sliders, and the canvas draws the bent line
-(`docs/world-export/decoration.md` §4).
+— the inspector's **Wander** and **Bend length** sliders, and the canvas draws the bent line.
 
 **`claimsGround` is the third question, and neither of the first two answers it.** A style is a brush; it
 says nothing about whether the paving is a thing on the board or a finish on the ground, and the same brush at
@@ -2334,7 +2322,7 @@ its orbit instead of sampling whatever the world pattern says where each image h
 **Ground cover** is a drawn ring of which `coverage` is the share that grows, cell by cell, so a low
 coverage is tufts across the whole ring rather than one shrinking patch; `scale` and `octaves` shape the field
 that gathers it into thicker and thinner patches (**Patch size**), and the cover is split by `fernShare`,
-`flowerShare` (with its own `flowerScale`) and `tallShare` (`docs/world-export/decoration.md` §3).
+`flowerShare` (with its own `flowerScale`) and `tallShare`.
 
 **The inspector draws no picture of the prop.** Every kind is picked from cards that are pictures of the thing
 itself — a tree's, a boulder's form, a stroke's style in the author's paving, a channel's form, a building's shell —
@@ -2515,8 +2503,7 @@ changes every placement wearing it. A recipe names its kind the way a placement 
 four; the key is read off the recipe (`oak-10`, `copied-716`, `schematic-40`, `angular-6`), so it says what
 it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. A
 copied tree's key and a schematic's count their blocks, which is the one thing about a body that reads at a
-glance. A hand-built body is a schematic: a copied tree recipe stating no `cut` is read as one
-(`docs/world-export/decoration.md` §6).
+glance. A hand-built body is a schematic: a copied tree recipe stating no `cut` is read as one.
 
 A key naming no recipe is a **refusal**, not a fallback: a tree built as a stock oak because its recipe went
 missing is a map that differs from the one the author drew, and nothing downstream could tell. A document
@@ -2547,8 +2534,7 @@ cell's answer, and the goal beneath one was stamped eighty-three blocks up on it
 `DressingContext.GroundFor` answers that layer's own surfaces, and it is the same storey reading
 `BuiltTerrain.SurfaceFor` gives a stamped thing, so a prop and a monument on one floor cannot disagree about
 where that floor is. Naming a layer the board has no ground at is **declined** (`DR-LAYER`) rather than seated
-on the top, because the top is exactly the storey the author was saying they did not mean. `decoration.md`
-carries the pass itself.
+on the top, because the top is exactly the storey the author was saying they did not mean.
 
 **In the Decoration phase a prop takes the layer being drawn on, and the inspector moves it.** A placement
 records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a prop that already
@@ -2574,6 +2560,15 @@ silently misread — in a placement and in a recipe alike, down to a material in
 refusal names the recipe and the field (`shell.storeys[1].deck`). A document that fails to parse anywhere — one bad field, one unrecognized `kind` — refuses
 the whole export rather than exporting with fewer props than it was asked for. The refusal fires at export,
 not while the sketch is merely saved.
+
+**A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
+what the ground laid, never over a course a stamp stage set (`StagedWorld.Stamps`) or a made layer's run
+(`DressingContext.Held`), and `DR-CUT` names the blocks it could not write. A rock bedded in the cover over an
+enclosure's roof therefore leaves the slab bedrock.
+
+**A door's kept-clear lane starts at the first column outside the wall** and spans exactly the face's own
+columns, so the column directly in front of the door is in it. A room's frame holds its far edge out, so on a
+`+x` or `+z` face that first column is the frame's `MaxX` or `MaxZ` itself.
 
 Decoration does not repaint the Blocks overlay, which shows the painter's surface colours — a prop adds blocks
 *above* the surface. Its **Next** leads on to Review, where what was placed is seen standing.
@@ -3055,9 +3050,6 @@ catalogue, and `GET /map/{slug}/views` lists the eye's views the Review phase sh
 **`GET /map/{slug}/report` is every one of those reads at once**, off one build: the three numbers first, then
 each reading beside the route that answers it alone, then the pictures by route — drawn too on
 `?pictures=true`, and the whole as one document on `?format=text`. It is the read an agent takes after a store.
-
-`tools/seeds/ruediger.layout.json` is the readable example for the geometry, the carve and the theme
-assignment. It states no modifiers, no dressing and no room styles, so it is not a reference for those three.
 
 ## Where the rest is
 

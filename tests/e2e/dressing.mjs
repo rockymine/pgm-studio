@@ -1,5 +1,5 @@
 /**
- * The Dressing phase on the sketch tool (decoration.md) — the pass that places what stands on the terrain.
+ * The Dressing phase on the sketch tool — the pass that places what stands on the terrain.
  *
  *   1. API round-trip — a sketch layout carrying placed props (a path, an area, a tree, a boulder) survives
  *      PUT → GET through the real sketch endpoint, each read back as the kind it was written as.
@@ -13,7 +13,7 @@ import { openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE, TMP_DIR
 import { mkdir } from "node:fs/promises";
 
 const seed = await readSeed();
-const checks = new Checks("dressing (decoration.md)");
+const checks = new Checks("dressing");
 const OUT = TMP_DIR;
 await mkdir(OUT, { recursive: true });
 

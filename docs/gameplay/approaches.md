@@ -106,7 +106,7 @@ better one, and it should be a choice rather than what happens when nobody decid
 **[author]** Cover keeps its distance from a goal. A tree, a boulder or a building may not stand within
 **four blocks** of the ground a destroyable or a core covers, and ground cover may: grass, fern and flowers
 grow across that ground and under a floating monument, while the two-block grass that hides a footstep does
-not. The rule and its mechanism are `docs/world-export/decoration.md` §3.1.
+not. The rule is `OB19`, raised by the dressing pass.
 
 **[author]** A wool's monument may stand anywhere near the spawn, and a monument is a **standalone stamp**.
 It is tied to the capturing team's spawn structure for simplicity, not because it belongs inside one — an

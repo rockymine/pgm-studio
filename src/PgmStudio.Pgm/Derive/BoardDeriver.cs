@@ -135,7 +135,7 @@ public static class BoardDeriver
         // island has a frontline only if its border is VOID-DOMINANT (more void-border than build-border) — it is
         // exposed territory whose build-facing edges are the frontline. A build-dominant island is embedded in the
         // crossing (mostly surrounded by build, e.g. a mid stone sitting in the band) and a pure-void island is
-        // floating — both are STEPPING STONES with no frontline. This drops the base-2island 2x2 stones (6 build /
+        // floating — both are STEPPING STONES with no frontline. This drops the two-teams-one-wool 2x2 stones (6 build /
         // 2 void) while keeping the isolated-wool island (4 build / 22 void) and the team territory.
         var islBuild = new int[islands.Count];
         var islVoid = new int[islands.Count];
@@ -426,7 +426,7 @@ public static class BoardDeriver
         // frontline RUNS — group the segments into contiguous same-island faces (segments sharing an endpoint on
         // one island). Each run carries its owning team (orbit image), the face width (its longer extent in
         // cells), and the profile: STRAIGHT (one colinear face, e.g. isolated-spawn) or OFFSET (the face steps,
-        // e.g. base-2island). A team's number of runs, face widths, and profiles are the frontline measurables.
+        // e.g. two-teams-one-wool). A team's number of runs, face widths, and profiles are the frontline measurables.
         var frontlineRuns = GroupFrontlineRuns(frontEdges, frontEdgeIsland, islandTeam);
 
         // enclosed voids — a hole is TRUE void (empty terrain, non-buildable) that the border can't reach without

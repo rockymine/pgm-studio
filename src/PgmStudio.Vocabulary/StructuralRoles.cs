@@ -8,7 +8,7 @@ namespace PgmStudio.Vocabulary;
 /// <para>Three parties spell them: the plan compiler writes the word, the rasterizer reads it to know what
 /// not to carve, and the canvas reads it to know what to draw. A room is two of them — the
 /// <see cref="Spawn"/> or <see cref="WoolRoom"/> region it stands on, and the <see cref="Building"/> raised
-/// inside that region (docs/world-export/structures.md WX1).</para>
+/// inside that region (WX1).</para>
 /// </summary>
 public static class StructuralRoles
 {

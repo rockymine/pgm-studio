@@ -33,20 +33,18 @@ public readonly record struct Band(double Lo, double Hi)
     }
 }
 
-/// <summary>The soft terms' authored metric bands, keyed by metric id. Source of truth is generated and checked
-/// in (<c>Evaluate/seed-envelopes.json</c>, from <c>tools/deriver/envelope-stats.cs</c> over the teaching
-/// seeds) — never hand-edited. A term looks its band up by id and measures distance against it.</summary>
+/// <summary>The soft terms' metric bands, keyed by metric id, checked in as <c>Evaluate/seed-envelopes.json</c>.
+/// A term looks its band up by id and measures distance against it.</summary>
 public sealed record SeedEnvelopes(IReadOnlyDictionary<string, Band> Bands)
 {
     public static readonly SeedEnvelopes Empty = new(new Dictionary<string, Band>());
 
     /// <summary>The band for <paramref name="metricId"/>, or null when the envelope set does not carry it
-    /// (a soft term with no band contributes nothing — it stays dormant until the stats are generated).</summary>
+    /// (a soft term with no band contributes nothing).</summary>
     public Band? this[string metricId] => Bands.TryGetValue(metricId, out var b) ? b : null;
 
-    /// <summary>The generated, checked-in envelopes embedded in the assembly (from <c>seed-envelopes.json</c>) —
-    /// the default soft-scoring bands. <see cref="Empty"/> if the resource is absent (before the stats are
-    /// first generated), so a term simply stays dormant rather than the load throwing.</summary>
+    /// <summary>The envelopes embedded in the assembly from <c>seed-envelopes.json</c>, the default soft-scoring
+    /// bands. <see cref="Empty"/> if the resource is absent, so a term stays dormant rather than the load throwing.</summary>
     public static SeedEnvelopes Default { get; } = LoadEmbedded();
 
     /// <summary>Parse the <c>{ "metric-id": [lo, hi], ... }</c> envelope document.</summary>

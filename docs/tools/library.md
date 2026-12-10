@@ -191,7 +191,7 @@ and the four are read in that order:
 tunnel wall on the ground it rises from — or a stamp is set down on it, that column's top course is not open
 ground: the wall takes it where its face shows and the fill where it does not, so a cliff under a wall reads as
 rock rather than as a buried stripe of turf. Its open neighbours keep their surface, and a `boundary` rim lips
-them along it the way it lips a room (TP25).
+them along it the way it lips a room.
 
 They **fall through** in that order: an unpainted rim falls to the surface, an unpainted surface or wall to the
 fill, and the fill to nothing — which is why the fill alone cannot be switched off. Only the rim and the
@@ -199,7 +199,7 @@ surface carry a `depth`. Both, and the wall, may be disabled outright, and disab
 a theme that binds no rim keeps the built-in one, while a theme whose rim is *off* paints no rim at all. The
 surface may instead state `soil`, its depth by slope — `[{"below": 25, "depth": 3}, …]`, the first entry the
 column's slope is under giving the depth and none steeper than the last — which the editor's *On steep ground*
-row, set to *Thins out*, fills with three, two and one course under 25°, 38° and 55° (`docs/world-export/terrain-painting.md`, TP27).
+row, set to *Thins out*, fills with three, two and one course under 25°, 38° and 55°.
 It is stored on the surface's `theme_bucket` row and travels on `ThemeBucketDto.soil`.
 
 **The rim and the surface take a band, and the wall and the fill take a material.** A band is
@@ -280,7 +280,7 @@ A **storey** is one room: the `clear` a player stands in — never under three, 
 in — the floor's border width and inlay inset, its windows, and bands for the `wall` (which does stack) plus
 `post`, `head`, `deck`, `field`, `border` and `inlay`. The `head` is one course laid round the walls over the
 clear, such as a laid log marking where the storey ends; a storey naming one is drawn a course taller, since the
-topmost storey spends a course of its own on it (`docs/world-export/structures.md` §7.6). A house stacks storeys in
+topmost storey spends a course of its own on it. A house stacks storeys in
 order, so a shop under two flats is three bindings of two presets.
 
 A **porch** is the strip of footprint the walls give up and what stands on it: depth, inset, edge, roof and a
@@ -836,7 +836,7 @@ someone saves one out to the library, and the library never reaches back into a 
 a board's copy up to date is copying the library's in again over the same name.
 
 **A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
-knobs as columns, and none of them holds a `bays` (`docs/world-export/structures.md` §7.9), so a library house
+knobs as columns, and none of them holds a `bays`, so a library house
 cannot carry one, neither editor offers a control, and a house that wants them is a dressing prop's or a map's own
 style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
 columns, and the period and post controls in the storey editor beside its head.

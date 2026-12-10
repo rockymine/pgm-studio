@@ -187,7 +187,7 @@ public readonly record struct DressingPlacement(
 }
 
 /// <summary>
-/// The dressing pass: the third and last walk over a realized world (docs/world-export/decoration.md). The
+/// The dressing pass: the third and last walk over a realized world. The
 /// structure stampers seat rooms and objectives on raw stone; the painter rewrites that stone's surface into
 /// grass, quartz and clay; this adds the terrain's life on top — a route worn across it, rock bedded into
 /// it, trees standing on it, cover growing over it.
@@ -479,7 +479,7 @@ public static class Decorator
 
             // The pave is a full terrain material, resolved at the cell the way the painter resolves a surface,
             // so a cobbled road is a cell pattern at a small patch size rather than a mode of the stroke —
-            // sampled at the orbit's representative, so the images of one stroke are paved alike (TP21).
+            // sampled at the orbit's representative, so the images of one stroke are paved alike.
             var (id, data) = path.Pave.Resolve(new BucketContext(x, top - 1, z, TerrainBucket.Surface, 0)
                 { Sample = context.Symmetry.Canonical(x, z) });
             world.SetBlock(x, top - 1, z, id, data);
@@ -1002,7 +1002,7 @@ public static class Decorator
     /// flowers in <em>patches</em>, so an area gets fields of one colour rather than confetti.
     ///
     /// <para><b>Every field is read at the cell folded into the board's primary image</b>, exactly as a
-    /// terrain pattern is (<c>terrain-painting.md</c> TP21). A noise field is a function of position, so a
+    /// terrain pattern is. A noise field is a function of position, so a
     /// cell and its image sample two different places and grow two different things — one team's meadow thick
     /// where the other's is bare, a fern on one side of a board and nothing on the other. The fold asks the
     /// orbit's representative once, so a cell grows what its image grows. What the cell itself still decides
@@ -1865,7 +1865,7 @@ public static class Decorator
     /// <see cref="TemplateTree"/> or <see cref="CopiedTree"/> stands from the anchor, horizontally. This is the
     /// same deterministic build the stamp writes with (species, seed, form), read for its geometry rather
     /// than its blocks, so a caller wanting the crown's true reach without a world to measure it — the
-    /// point-and-radius foliage render (<c>docs/world-export/decoration.md</c> §6) — gets the honest figure
+    /// point-and-radius foliage render — gets the honest figure
     /// rather than a species-nominal guess, at the cost of nothing more than the same generation the stamp was
     /// always going to run.</summary>
     public static double CanopyRadius(TreeProp tree)

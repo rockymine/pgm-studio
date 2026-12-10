@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Painting;
 
-// Pattern materials (docs/world-export/terrain-painting.md TP13): a TerrainMaterial that varies the block across
+// Pattern materials: a TerrainMaterial that varies the block across
 // a bucket's cells instead of resolving one id. A pattern only changes WHICH block a cell takes, never WHICH
 // cells are in the bucket, so it plugs into the existing material seam and the geometry (profile → bands) is
 // untouched. Every choice is a deterministic hash of a seed plus the cell (and, for wall-runs, the perimeter arc
@@ -34,7 +34,7 @@ public readonly record struct WallStripe(TerrainMaterial Material, int Length);
 public readonly record struct VoronoiBand(TerrainMaterial Material, int Depth);
 
 /// <summary>
-/// A voronoi area pattern (TP13): the footprint is tiled by a jittered grid of period <paramref name="CellSize"/>,
+/// A voronoi area pattern: the footprint is tiled by a jittered grid of period <paramref name="CellSize"/>,
 /// one deterministic seed point per grid cell, and every block belongs to the region whose seed point is nearest —
 /// straight-edged convex cells roughly <paramref name="CellSize"/> across. Pure per cell (nearest two of the 3×3
 /// grid-cell neighbourhood), no global precompute.
@@ -86,7 +86,7 @@ public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<Voro
 }
 
 /// <summary>
-/// A cell area pattern (TP13): the same jittered-grid regions a <see cref="VoronoiMaterial"/> is built from, but
+/// A cell area pattern: the same jittered-grid regions a <see cref="VoronoiMaterial"/> is built from, but
 /// each whole region takes one material from <paramref name="Palette"/> and the sampled position is warped before
 /// the region is looked up. Where voronoi draws a diagram — a grid of lines with the cells reading off it — this
 /// draws a <b>fabric</b>: flat patches of colour, any two of which may meet.
@@ -153,7 +153,7 @@ public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
 }
 
 /// <summary>
-/// Cutting a fractal field into bands, which is the whole of the three <b>field</b> patterns (TP13): the field
+/// Cutting a fractal field into bands, which is the whole of the three <b>field</b> patterns: the field
 /// value in [0,1) selects a band, so <c>n</c> stops give <c>n</c> materials in order. Only neighbouring bands
 /// can share a boundary, which is what makes a stop list read as a ramp from one material to the next rather
 /// than as a set of patches; and the band areas fall off towards the ends, so the first and last stop are
@@ -239,7 +239,7 @@ public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOn
 }
 
 /// <summary>
-/// A wall-run pattern (TP13): stripes that travel <em>along</em> the wall face and wrap the whole void-facing
+/// A wall-run pattern: stripes that travel <em>along</em> the wall face and wrap the whole void-facing
 /// perimeter, reading the arc index the profile assigned each outer-wall column (<see cref="BucketContext.PerimeterArc"/>).
 /// The runs repeat in order around the loop, each <see cref="WallStripe.Length"/> arc cells long, so any number
 /// of materials with any lengths cycle continuously around every corner. A cell off the outer perimeter

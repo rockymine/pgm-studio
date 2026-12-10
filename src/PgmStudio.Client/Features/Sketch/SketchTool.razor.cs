@@ -90,7 +90,7 @@ public partial class SketchTool
         return SetThemeBrush(next == 0 ? "" : themes.Ids[next - 1]);
     }
 
-    // ── Dressing phase (decoration.md) ──
+    // ── Dressing phase ──
     // One step, not two. Dressing has nothing to define up front: every part of it is a thing put somewhere,
     // so the phase is the canvas with its own placing tools and an inspector for whatever is under the cursor.
     // The Theme phase keeps its create/apply split because a theme genuinely is a recipe authored once.

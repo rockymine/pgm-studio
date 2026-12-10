@@ -5,7 +5,7 @@ using PgmStudio.Pgm.Sketch;
 namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
-/// Layout-coverage invariant across the whole seed corpus: every piece a plan declares must be fully covered
+/// Layout-coverage invariant across every board fixture: every piece a plan declares must be fully covered
 /// by the compiled layout's shapes at that piece's surface. A piece resolves to a block rectangle at a single
 /// plateau height, so every block cell inside it has to fall within some shape polygon carrying the matching
 /// base height — a shape dropped by the union (a disjoint same-surface patch, say) leaves a terrain hole this
@@ -16,7 +16,7 @@ public sealed class BoardSeedCoverageTests
     [Test]
     public async Task Every_pieces_footprint_is_covered_by_a_shape_at_its_surface()
     {
-        var seeds = Directory.EnumerateFiles(BoardTestSupport.SeedDir(), "*.plan.json")
+        var seeds = Directory.EnumerateFiles(BoardTestSupport.FixtureDir(), "*.plan.json")
             .OrderBy(p => p, StringComparer.Ordinal).ToList();
         await Assert.That(seeds.Count).IsGreaterThan(0);
 

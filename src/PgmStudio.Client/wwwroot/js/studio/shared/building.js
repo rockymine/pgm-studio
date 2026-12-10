@@ -3,7 +3,7 @@
 // walls are free to grow one from, and the wing a click on such a wall adds. A room's house and a dressed house
 // are one kind of building, so Layout and Decoration are held to one rule rather than to a copy each.
 //
-// The twin of `PgmStudio.Domain.RoomFrames` (docs/world-export/structures.md WX2, HP2). Restated rather than
+// The twin of `PgmStudio.Domain.RoomFrames` (WX2, HP2). Restated rather than
 // served for the reason above; `RoomFramesTests` pins the C# side and `tests/js/` this one.
 
 /**

@@ -5,11 +5,11 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>
-/// Serialization for a terrain-paint theme (docs/world-export/terrain-painting.md §3). The theme JSON <b>is</b>
+/// Serialization for a terrain-paint theme. The theme JSON <b>is</b>
 /// the record graph round-tripped: the depth/toggle knobs plus one material per bucket, each material tagged
 /// with its <c>kind</c> discriminator so a pattern — or a team tint nested inside one — serializes without loss.
-/// This closes the material model: it is the data a TP10 scope will attach to a piece or collection, and the
-/// shape a future authoring surface reads and writes.
+/// This closes the material model: it is the data a shape's theme or the map default carries, and the
+/// shape the theme editor reads and writes.
 /// </summary>
 public static class TerrainThemeJson
 {

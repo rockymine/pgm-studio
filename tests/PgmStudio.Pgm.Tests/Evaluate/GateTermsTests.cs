@@ -119,7 +119,7 @@ public sealed class GateTermsTests
     [Test]
     public async Task Gap_hop_band_is_clean_on_a_seed_with_in_band_hops()
     {
-        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!);
+        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"))!);
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
     }
 

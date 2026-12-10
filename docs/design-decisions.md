@@ -268,7 +268,7 @@ Every refusal answers `{error, message, findings[]}` rather than RFC 9457 Proble
 The `CLAUDE.md` Tests rule ("Synthetic fixtures only; corpus/round-trip harnesses live under
 `tools/`, not `tests/`") draws the line at the **350-map real corpus**: sweeps over it belong in
 `tools/` (`PgmStudio.RoundTrip`). Small hand-authored committed fixtures (e.g.
-`tools/seeds/*.json`) driven by an integration test under `tests/` are the *synthetic* side of
+`tests/fixtures/boards/*.json`) driven by an integration test under `tests/` are the *synthetic* side of
 that line, and integration tests without a 1:1 source unit have precedent
 (`PgmStudio.Data.Tests/SchemaRoundTripTests`).
 

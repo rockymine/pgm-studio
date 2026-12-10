@@ -57,7 +57,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task The_h_bars_form_one_component_the_square_another()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-one-wool.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.Components.Count).IsEqualTo(2);              // the land-connected H + the detached square
         var big = d.Components.OrderByDescending(c => c.Count).First();
@@ -72,7 +72,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task A_build_zone_gap_links_the_pieces_it_touches()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"))!;
         var d = ContactGraph.Build(plan);
         // the mid-band zone links the square (piece-5) to the H's near bar (piece-3) across a 10-block void
         var links = d.GapLinks.Where(g => g.Zone == "mid-band").ToList();
@@ -155,7 +155,7 @@ public sealed class ContactGraphTests
         // the author's case: a spawn island abutting several lane fronts. Only the two zones that truly span the
         // void from the central island out to lane-4 / lane-5 (10 blocks each) survive; the abutting mid band's
         // out-of-zone spans (the two 15s) and the cross-map 40 are dropped.
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("isolated-spawn.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("isolated-spawn.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.GapLinks.Count).IsEqualTo(2);
         await Assert.That(d.GapLinks.All(g => g.Hop == 10)).IsTrue();
@@ -167,7 +167,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Frontline_is_the_pieces_abutting_a_zone()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-one-wool.plan.json"))!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.Frontline).Contains("piece");             // the west bar abuts the mid band
         await Assert.That(d.Frontline).Contains("piece-2");           // the east bar abuts the mid band
@@ -276,7 +276,7 @@ public sealed class ContactGraphTests
     [Test]
     public async Task Interface_segments_expose_land_and_narrow_contacts()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2island.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-one-wool.plan.json"))!;
         var d = ContactGraph.Build(plan);
         // the H-bars connect via land interfaces → at least one land segment carrying the border length
         var land = d.InterfaceSegments.Where(s => s.Kind == ContactKind.Land).ToList();

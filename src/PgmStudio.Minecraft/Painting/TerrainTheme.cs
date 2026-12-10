@@ -6,11 +6,11 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Painting;
 
-/// <summary>The five buckets every paintable terrain block sorts into (docs/world-export/terrain-painting.md
-/// §3). <see cref="Fill"/> is the required base — it claims whatever no other bucket took.</summary>
+/// <summary>The five buckets every paintable terrain block sorts into.
+/// <see cref="Fill"/> is the required base — it claims whatever no other bucket took.</summary>
 public enum TerrainBucket { Bedrock, Fill, Wall, Surface, Rim }
 
-/// <summary>Which edges the rim caps (TP3) — the three nested edge tests a <see cref="ColumnProfile"/> answers,
+/// <summary>Which edges the rim caps — the three nested edge tests a <see cref="ColumnProfile"/> answers,
 /// narrowest first. <see cref="Void"/> caps only the landmass's true outside, so a staircase of stacked
 /// plateaus reads as one body with a rim around it rather than a lip on every tread; <see cref="Drop"/> caps
 /// wherever the ground falls away, tread edges included; <see cref="Boundary"/> caps every plateau boundary,
@@ -27,7 +27,7 @@ public sealed class RimEdgesConverter() : JsonStringEnumConverter<RimEdges>(Json
 /// top of that bucket's band (0 = the band's top course) — the parameter a banded material (grass over dirt)
 /// reads — the <see cref="TeamData"/> of the team that owns the cell (a 0–15 wool/clay damage nibble, -1 =
 /// neutral), and <see cref="PerimeterArc"/>, the cell's arc index along the outer void-facing wall (-1 off it)
-/// that a wall-run pattern reads (TP13). <para><b>PerimeterRun</b> — Which axis the wall runs along where this
+/// that a wall-run pattern reads. <para><b>PerimeterRun</b> — Which axis the wall runs along where this
 /// cell sits (<see cref="PgmStudio.Geom.Algorithms.GridBoundary.RunAlongX"/> or <c>RunAlongZ</c>), or 0 off a
 /// wall. The arc says how far round the face a cell is and the turn how sharply the face bends; this says which
 /// way the face is <em>going</em>, which is what a block with a direction of its own needs. A log laid across a
@@ -50,7 +50,7 @@ public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket B
     public bool HasTeam => TeamData >= 0;
 
     /// <summary>
-    /// Where a pattern reads its field, in the plane (TP21). A pattern is a function of position, so on a
+    /// Where a pattern reads its field, in the plane. A pattern is a function of position, so on a
     /// mirrored board a cell and its image sample two different places and come out two different blocks —
     /// which is a floor that does not match across the map and a middle that is not symmetric with itself.
     /// The painter fills this with the cell folded into the board's <b>primary image</b>
@@ -71,7 +71,7 @@ public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket B
     }
 
     /// <summary>The ground the column stands on, averaged round it — what a height stack that follows the ground
-    /// measures from (TP26). The painter sets it to the layer being painted; a context built off no terrain — a
+    /// measures from. The painter sets it to the layer being painted; a context built off no terrain — a
     /// swatch, a house course, a boulder — leaves it null, and a following stack then reads world Y like any
     /// other.</summary>
     public SmoothedGround? Ground { get; init; }
@@ -121,9 +121,9 @@ public enum BandAxis
 public sealed class BandAxisConverter() : JsonStringEnumConverter<BandAxis>(JsonNamingPolicy.CamelCase);
 
 /// <summary>
-/// A bucket's material — the block(s) its cells resolve to (docs/world-export/terrain-painting.md §3). A single
-/// block, a vertical layer stack, a team tint, or an area/perimeter pattern (TP13). Polymorphic under one
-/// <c>kind</c> discriminator so a whole theme serializes to the theme JSON that TP10 will scope.
+/// A bucket's material — the block(s) its cells resolve to. A single
+/// block, a vertical layer stack, a team tint, or an area/perimeter pattern. Polymorphic under one
+/// <c>kind</c> discriminator so a whole theme serializes to the theme JSON a shape or the map default carries.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SolidMaterial), "solid")]
@@ -341,7 +341,7 @@ public static class Materials
         || TintsByTeam(theme.Fill);
 }
 
-/// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser (TP11),
+/// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser,
 /// or a cobble rim then two rings of stone brick then a field. <para><b>The axis is stated rather than
 /// implied</b> (<see cref="BandAxis"/>). Down from the top of the bucket is what this always meant and stays the
 /// default; in from the landmass's edge is the same stack read along <see cref="BucketContext.Inset"/> instead.
@@ -355,7 +355,7 @@ public static class Materials
 /// <para><b>From</b> — Where a <see cref="BandAxis.Height"/> stack's first band sits, in world Y. Read on no
 /// other axis, and zero everywhere else.</para>
 /// <para><b>Follow</b> and <b>Reach</b> — How far a height stack rises and falls with the ground, 0–100%, and
-/// over how many cells either side that ground is averaged (TP26). At 100 the datum is the smoothed ground plus
+/// over how many cells either side that ground is averaged. At 100 the datum is the smoothed ground plus
 /// <see cref="From"/>, so <c>from</c> becomes the offset from the ground; at 0, the default, the bands are level
 /// planes. A reach of a few cells lays the bands along every bump, so a slope only ever shows its top one; a wide
 /// reach keeps the broad shape of the land and lets a hill cut through the bands. Absent is
@@ -364,7 +364,7 @@ public static class Materials
 /// of lift per block east and south from the world origin, and <c>fold</c> is blocks of lift from fractal noise in
 /// cells of <see cref="FoldCell"/>, between −fold and +fold. Both add to the datum beside <c>follow</c>, whether or
 /// not the stack follows, so strata tilt and ripple across a cliff instead of lying level. Both are read at the
-/// folded cell (TP21): on a mirrored board the plane and the noise are the canonical half's, and the other
+/// folded cell: on a mirrored board the plane and the noise are the canonical half's, and the other
 /// images carry them mirrored.</para>
 /// <para><b>On the <see cref="BandAxis.Slope"/> axis a thickness is a span of degrees</b>, not of blocks: a
 /// stack of grass at 20 then coarse dirt at 15 is meadow up to 19° and coarse dirt from 20° to 34°, with
@@ -425,7 +425,7 @@ public sealed record BandedMaterial(
 
     /// <summary>How far this column raises the datum of a height stack: <see cref="Follow"/> percent of the ground
     /// averaged over <see cref="Reach"/> cells round it, plus the <see cref="Dip"/> plane and the <see cref="Fold"/>
-    /// noise, rounded once. Read at the folded cell, as a pattern is (TP21), so the two halves of a symmetric
+    /// noise, rounded once. Read at the folded cell, as a pattern is, so the two halves of a symmetric
     /// board band alike. The ground's share is nought where the stack does not follow or no ground was supplied;
     /// the dip and the fold do not depend on it.</summary>
     private int Lift(in BucketContext ctx)
@@ -457,7 +457,7 @@ internal static class MaterialHash
 }
 
 /// <summary>The bucket's block tinted by the team that owns the cell — the same 0–15 damage scale wool uses,
-/// so a clay / wool / stained-glass block takes the team's colour (docs/world-export/terrain-painting.md §3).
+/// so a clay / wool / stained-glass block takes the team's colour.
 /// A cell with no team (a neutral mid) falls back to <paramref name="Neutral"/>. Usable on <b>any</b> bucket,
 /// and composable inside a <see cref="BandedMaterial"/> or a pattern (the tint reads from the shared
 /// <see cref="BucketContext"/>, so it is not wall-specific).</summary>
@@ -470,7 +470,7 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
         => ctx.HasTeam ? (BlockId, ctx.TeamData) : Neutral?.Resolve(in ctx) ?? (Blocks.Stone, 0);
 }
 
-/// <summary>A top-claiming bucket's spec (TP7/TP11/TP12): the material its courses resolve through, how many
+/// <summary>A top-claiming bucket's spec: the material its courses resolve through, how many
 /// top courses it claims (its <b>depth</b>), and whether it is enabled. The rim and the surface share this
 /// shape — both finish the top of a column with a configurable depth (the rim on an edge, the surface on an
 /// interior), and the wall then fills the exposed riser below. Depth is a per-bucket knob living with its
@@ -516,7 +516,7 @@ public readonly record struct SoilDepth(int Below, int Depth)
     public static readonly IReadOnlyList<SoilDepth> Thinning = [new(25, 3), new(38, 2), new(55, 1)];
 }
 
-/// <summary>How thick the bedrock floor is (TP8): a fixed block count, or the remainder under a fixed painted
+/// <summary>How thick the bedrock floor is: a fixed block count, or the remainder under a fixed painted
 /// terrain depth (bedrock = column height − terrain depth, per column). Always ≥1, never taller than the
 /// column.</summary>
 /// <param name="Relative">Whether <paramref name="Value"/> counts the painted terrain over the floor rather
@@ -534,13 +534,13 @@ public sealed record BedrockSpec(bool Relative, int Value)
 
     /// <summary>The first Y that is <em>not</em> bedrock, given a column whose surface top is
     /// <paramref name="surfaceTop"/> — clamped to [1, surfaceTop]. Equal to surfaceTop means the whole column
-    /// is bedrock and nothing paints (TP8's stop).</summary>
+    /// is bedrock and nothing paints.</summary>
     public int PaintFloor(int surfaceTop)
         => Math.Clamp(Relative ? surfaceTop - Value : Value, 1, surfaceTop);
 }
 
 /// <summary>
-/// A terrain-paint theme (docs/world-export/terrain-painting.md §5): the geometry knobs plus a material — and,
+/// A terrain-paint theme: the geometry knobs plus a material — and,
 /// for the top-claiming buckets, a depth and toggle (<see cref="BucketSetting"/>) — per bucket. Every field has a base
 /// default, so <see cref="Default"/> is complete and any single knob can be overridden alone.
 /// <para><b>The material defaults are stone in every bucket</b>, which is what unpainted ground already is: the
@@ -552,29 +552,29 @@ public sealed record BedrockSpec(bool Relative, int Value)
 public sealed record TerrainTheme
 {
     // ── geometry ──
-    /// <summary>The bedrock floor thickness (TP8). Default one block.</summary>
+    /// <summary>The bedrock floor thickness. Default one block.</summary>
     public BedrockSpec Bedrock { get; init; } = BedrockSpec.Absolute(1);
-    /// <summary>Which edges the rim caps (TP3). Default <see cref="RimEdges.Drop"/> — wherever the ground
+    /// <summary>Which edges the rim caps. Default <see cref="RimEdges.Drop"/> — wherever the ground
     /// falls away.</summary>
     public RimEdges RimEdges { get; init; } = RimEdges.Drop;
-    /// <summary>Paint wall on terrain-to-terrain faces, not only void-facing ones (TP9). Default on.</summary>
+    /// <summary>Paint wall on terrain-to-terrain faces, not only void-facing ones. Default on.</summary>
     public bool WallOnTerrainFaces { get; init; } = true;
 
     // ── buckets ──
-    // The two top-claiming buckets carry their own depth (TP7/TP11) and toggle (TP12) via BucketSetting; the wall's
+    // The two top-claiming buckets carry their own depth and toggle via BucketSetting; the wall's
     // depth is the derived riser, so it stays a bare material + toggle; fill is required and always on.
-    /// <summary>The edge cap (TP7): stone, one block deep.</summary>
+    /// <summary>The edge cap: stone, one block deep.</summary>
     public BucketSetting Rim { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
-    /// <summary>The interior stack (TP11): stone, one block deep.</summary>
+    /// <summary>The interior stack: stone, one block deep.</summary>
     public BucketSetting Surface { get; init; } = new(new SolidMaterial(Blocks.Stone), Depth: 1);
-    /// <summary>The exposed riser (TP9/TP12): stone.</summary>
+    /// <summary>The exposed riser: stone.</summary>
     public TerrainMaterial Wall { get; init; } = new SolidMaterial(Blocks.Stone);
-    /// <summary>Whether the wall paints at all (TP12); off, its riser blocks fall to fill.</summary>
+    /// <summary>Whether the wall paints at all; off, its riser blocks fall to fill.</summary>
     public bool WallEnabled { get; init; } = true;
-    /// <summary>The required base (TP12): every block no enabled bucket claimed. Stone.</summary>
+    /// <summary>The required base: every block no enabled bucket claimed. Stone.</summary>
     public TerrainMaterial Fill { get; init; } = new SolidMaterial(Blocks.Stone);
 
-    /// <summary><b>Whether the rim and the wall are the ground's rather than this theme's</b> (TP23). A theme
+    /// <summary><b>Whether the rim and the wall are the ground's rather than this theme's</b>. A theme
     /// is a whole column, which is right for a theme that <em>is</em> the ground and wrong for one laid
     /// <em>over</em> it: a road marking, a paint stroke, a worn patch. Scoped to a shape lying on a landmass,
     /// such a theme takes the landmass's own top courses and its face with it — so a stroke reaching the
@@ -587,7 +587,7 @@ public sealed record TerrainTheme
     /// the top of the column and leaves the landmass's edge alone.</para></summary>
     public bool EdgesFromGround { get; init; }
 
-    /// <summary>The fewest columns a patch of one surface keeps (TP29): a connected patch of fewer columns, among
+    /// <summary>The fewest columns a patch of one surface keeps: a connected patch of fewer columns, among
     /// ground this theme paints, takes the surface of the ground around it. Absent is
     /// <see cref="DefaultPatchFloor"/>; 0 keeps every patch.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -596,7 +596,7 @@ public sealed record TerrainTheme
     /// <summary>The patch floor a theme stating none paints with, in columns.</summary>
     public const int DefaultPatchFloor = 12;
 
-    /// <summary>The snow this theme lays on its ground once the props stand (TP30); absent lays none.</summary>
+    /// <summary>The snow this theme lays on its ground once the props stand; absent lays none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SnowFall? Snow { get; init; }
 
@@ -604,7 +604,7 @@ public sealed record TerrainTheme
     /// bucket a theme leaves unbound resolves to.</summary>
     public static TerrainTheme Default { get; } = new();
 
-    /// <summary>The theme a shape stating one <b>material</b> paints with (TP22): that material in the fill
+    /// <summary>The theme a shape stating one <b>material</b> paints with: that material in the fill
     /// bucket with the rim, the wall and the surface all off, which is the whole of what "this is made of
     /// that" means. <see cref="TerrainPainter.Resolve"/> then leaves a single fill band over the shape's
     /// entire span, so a road, a rail, a stilt or a stair tread comes out one material top to bottom and a
@@ -622,7 +622,7 @@ public sealed record TerrainTheme
         Surface = new BucketSetting(material, Depth: 1, Enabled: false),
     };
 
-    /// <summary>A theme laid <b>over</b> ground rather than being it (TP23): <paramref name="paint"/>'s surface
+    /// <summary>A theme laid <b>over</b> ground rather than being it: <paramref name="paint"/>'s surface
     /// and fill on <paramref name="ground"/>'s edges. The rim, the wall, which edges count and whether the wall
     /// paints at all are the landmass's, because they are what the landmass looks like where it stops — and a
     /// stroke drawn across it is not what it is made of. Bedrock is the ground's for the reason

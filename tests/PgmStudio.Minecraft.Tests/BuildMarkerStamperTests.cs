@@ -8,9 +8,7 @@ namespace PgmStudio.Minecraft.Tests;
 /// <summary>
 /// The build-region outline marker (docs/generator/rules-history.md ST5): an unpowered redstone line at y=1, two
 /// blocks out from every void-facing edge of the build region, turning the corner where two such edges meet
-/// and pulling back to keep the same one-block clearance from terrain. The cases mirror the teaching seed
-/// <c>tools/seeds/teaching/build-region-examples.plan.json</c>, whose five zones are the authored
-/// expectations for this shape.
+/// and pulling back to keep the same one-block clearance from terrain.
 /// </summary>
 public sealed class BuildMarkerStamperTests
 {

@@ -85,24 +85,24 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   let groundStep = null;     // the ground read after this many modifiers that are on; null reads all of them
   let changes = {};            // columns each modifier moved, by id, as the server last counted them
   let dressingMode = false;    // the Dressing phase is up: props are, and a shape is not reachable under them
-  // Terrain-paint theming (docs/world-export/terrain-painting.md TP10): a map-global registry + default; a shape's own override
+  // Terrain-paint theming: a map-global registry + default; a shape's own override
   // rides on the shape (`shape.theme`), assigned via the Theme phase and resolved at export.
   let themes = {};
-  // The map-wide biome field (docs/world-export/terrain-painting.md 5b), or undefined for a board that states
+  // The map-wide biome field, or undefined for a board that states
   // none — which is plains everywhere. Carried on the layout like the themes, so the editor's own save keeps
   // a field written through the API instead of dropping it.
   let biome;
   // Which library row that field was copied from, or 0 for a board whose field came from none — one written
   // over HTTP, or none at all. The field itself is the snapshot; this only says which row to show as held.
   let biomeSource = 0;
-  // The board's paint rules (terrain-painting.md TP28), in the order a column meets them: each a material laid
+  // The board's paint rules, in the order a column meets them: each a material laid
   // over the top courses where the ground is what it asks for. Empty paints every column its theme.
   let paint = [];
   // Which library row each theme was copied from, theme id -> row id. A theme authored on the board
   // has no entry. It is what a copy-in matches by, so a rename on either side still finds the one theme.
   let themeSources = {};
   let mapTheme = "";
-  // The two room-style snapshots the map binds (structures.md §9): the shell every wool cage is stamped with
+  // The two room-style snapshots the map binds: the shell every wool cage is stamped with
   // and the one every spawn cube is. Snapshots rather than library ids, so a library edit never rebuilds a
   // shipped map's rooms — and map-wide rather than per room, because a cage that differed between teams would
   // be a sightline that differed between teams.
@@ -110,7 +110,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // bedrock box gets stamped), and `null` is no building at all — a pad on open ground. Keeping them apart
   // is what lets an open room survive being opened and saved here; collapsing them would rebuild it.
   let roomStyles = { wool: undefined, spawn: undefined };
-  // Dressing (decoration.md) does NOT ride beside theming. A theme is a recipe named once and applied to many
+  // Dressing does NOT ride beside theming. A theme is a recipe named once and applied to many
   // footprints; a prop was put somewhere, so the canvas owns the placements and this owns only the load/save.
   // Theme phase: the canvas is a selection surface only. Geometry is the Draw phase's to edit.
   let selectOnly = false;
@@ -1180,7 +1180,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     for (const record of layers[active].savedMetas ?? []) if (record.id === groupId) record[field] = value;
   }
 
-  // ── terrain-paint themes (docs/world-export/terrain-painting.md TP10) ────────────────────────────
+  // ── terrain-paint themes ────────────────────────────
   // The theme state the Theme phase reads: the registry, the map default, and the resolved per-shape override
   // (every shape carrying a `theme`). The group tree is the selection surface, so the phase derives an
   // group's theme from its member shapes (uniform → that theme, else mixed).
@@ -1208,7 +1208,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // the continuous geometry stream (drag, resize) is worth coalescing.
   function afterThemeChange() { syncActive(); markDirty(); announceThemes(); refreshPaint({ now: true }); }
 
-  // ── dressing (decoration.md) ────────────────────────────────────────────────
+  // ── dressing ────────────────────────────────────────────────
   // Placed props live on the canvas (it is where they are put, moved and picked); the bridge announces changes
   // and carries them in and out of the stored document. Unlike a theme edit this does not repaint the Blocks
   // overlay: that shows the painter's surface colours, and dressing adds blocks *above* the surface.
@@ -1616,7 +1616,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     setLayerBaseY(id, y)    { setLayerBaseY(id, y); },
     setLayerUnderside(id, json) { setLayerUnderside(id, json); },
 
-    // ── terrain-paint themes (docs/world-export/terrain-painting.md TP10) ──
+    // ── terrain-paint themes ──
     getThemes() { return themesState(); },
     // A snapshot as its JSON text, the text "null" for no building at all, or null/"" to fall back to that
     // kind's bedrock box.
@@ -1628,7 +1628,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       markDirty();
       announceThemes();
     },
-    // ── the biome (docs/world-export/terrain-painting.md 5b) ──
+    // ── the biome ──
     // Copy a field onto the board, recording the library row it came from, or take it off with an empty
     // string. Returns an error string on invalid JSON, else null.
     setBiome(text, source) {
@@ -1638,7 +1638,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       biomeSource = Number.isFinite(source) && source > 0 ? source : 0;
       markDirty(); announceThemes(); return null;
     },
-    // ── paint rules (terrain-painting.md TP28) ──
+    // ── paint rules ──
     // Replace the whole list with the JSON array text; returns an error string when it does not read.
     setPaint(text) {
       let parsed; try { parsed = JSON.parse(text || "[]"); } catch (e) { return e?.message || "This isn't valid JSON."; }
@@ -1710,7 +1710,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     // Assign (or clear) a theme to every shape of a group — the coarse scope, written per member shape.
     assignGroup(groupId, themeId) { setGroupTheme(groupId, themeId); afterThemeChange(); },
 
-    // ── dressing (decoration.md) ──
+    // ── dressing ──
     // Placing is the canvas's; the bridge exposes reading the document, editing the selection, and the
     // per-kind settings a newly placed prop starts from.
     setDressingMode(on) {
@@ -1900,7 +1900,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       syncActive();
       return {
         setup,
-        // Terrain-paint theming (docs/world-export/terrain-painting.md TP10): the registry + default ride the layout; each shape's
+        // Terrain-paint theming: the registry + default ride the layout; each shape's
         // own override rides on the shape below. Omitted when empty so an unthemed sketch serialises as before.
         themes: Object.keys(themes).length ? themes : undefined,
         // Which library row each copied theme came from. Omitted when nothing was copied in, so a board whose

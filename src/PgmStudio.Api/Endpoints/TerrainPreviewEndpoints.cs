@@ -13,8 +13,7 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/terrain/blocks — the blocks a terrain-paint material may be built from
 /// (<see cref="TerrainPalette"/>), each with its id/data pair, display name, picker group and swatch colour.
-/// The block picker reads it, so the colour a picker shows is the colour the export places
-/// (docs/world-export/terrain-painting.md §3).
+/// The block picker reads it, so the colour a picker shows is the colour the export places.
 ///
 /// <para><b>And what each one looks like</b>, per face (<see cref="BlockLook"/>): the sprite it wears, how
 /// much that sprite varies, how many colours it is drawn from and how it is constructed. The swatch is one
@@ -51,7 +50,7 @@ public sealed class TerrainLooksEndpoint : EndpointWithoutRequest<List<LookFlagD
 }
 
 /// <summary>GET /api/terrain/biomes — every biome 1.8 stores, each with the grass, foliage and water colours
-/// it tints with and the biomes it is the same colour as (docs/world-export/terrain-painting.md §5b). Served
+/// it tints with and the biomes it is the same colour as. Served
 /// rather than restated in the client for the reason the block palette is: the ids and their colours live in
 /// <see cref="Biome"/>, and a second copy on the far side of the wire is a picker free to offer what the
 /// export does not write.</summary>
@@ -190,7 +189,7 @@ public sealed class MaterialPreviewEndpoint(BlockTextureStore textures) : Endpoi
 
 /// <summary>POST /api/terrain/theme-preview — body is a serialized terrain-paint theme (a <c>TerrainTheme</c>
 /// JSON); returns the sample plateau painted with it and cut open, plus a top-down swatch per themeable bucket,
-/// so a theme editor previews the whole finish and each brush as it is edited (TP10).</summary>
+/// so a theme editor previews the whole finish and each brush as it is edited.</summary>
 [Operation(Area.Library, "Preview a terrain theme")]
 public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<ThemePreviewDto>
 {

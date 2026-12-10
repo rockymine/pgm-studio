@@ -1,9 +1,8 @@
-# Objective suggestion — proposing DTC cores from a world scan
+# Objective suggestion — proposing monuments, cores and destroyables from a world scan
 
-An imported world arrives with no `map.xml`; the configure tool's job is to help an author produce one. For
-wool monuments that help is `MonumentSuggester` (`monument-suggestion.md`). This document covers the same move
-applied to the other two objectives. Both are detectable; they are not detectable the same way. A core has a
-signature nothing else produces and is proposed outright. A destroyable has no signature *in itself* — it is
+An imported world arrives with no `map.xml`; the configure tool's job is to help an author produce one. This
+document covers the three objectives it proposes. A wool monument is found by the label that points at it. The
+other two are detectable, though not the same way. A core has a signature nothing else produces and is proposed outright. A destroyable has no signature *in itself* — it is
 ordinary blocks in ordinary shapes — and is identified by its **neighbourhood**: what surrounds it, and how
 far it sits above the ground around it.
 
@@ -31,9 +30,70 @@ detector for missing something that is not there — and pairing one against a r
 whose obsidian monuments stand **218 blocks apart**, can be made to look like a map with a 17-block pair. The
 rule: **skip `show="false"`, and take one structure per `<destroyable>`** rather than one per cuboid, since a
 region that is a union is one objective. The same floor markers are left out of the terrain the walk stands on
-(`terrain-ground-truth.md`, the segment scan).
+(`docs/tools/configure.md`, the segment scan).
 
-## 2. Cores — lava sealed inside obsidian, and almost nothing else is
+## 2. Wool monuments — the cell a label points at
+
+**A wool monument is an air cell, and a label points at it.** PGM marks a wool placed when an objective wool
+block appears in its placement region, so 98.7% of corpus monument cells (1,701 of 1,723) are air. About two
+thirds carry a wall sign, which sits beside the cell one course below it (on the pedestal) or one course above
+it (on the cap) and faces it. `MonumentSuggester` therefore inverts the sign's facing, `monument = sign +
+facing ± up`, instead of looking near signs: proximity alone emits about twenty thousand sites for 1,723 real
+ones. A sign in the monument's own column is tried too, and only where that column has a solid block within
+two courses, because a real in-column monument has a pedestal there.
+
+**A sign only anchors if its text reads as a label.** About half the signs on a map that mention wool, a colour
+or a monument are other signage: team barriers, wool-room directions, lobby boards. `IsMonumentLabel` accepts
+`<colour> wool`, `place <colour> … here` and a short `<colour> monument`, and rejects barrier, navigation and
+source phrasing after stripping arrows. Corpus labels contain a colour 93% of the time and "wool" 91%;
+"monument" appears in only 6%. Sign posts carry no reliable facing and are not used.
+
+**The other anchors are an armour stand and a framed wool.** A stand with wool on its head marks the cell above
+it; a stand with only a name marks the cell below. A wool item frame on the pedestal or the cap marks the cell
+between them, and is accepted only in a pocket (air over a solid pedestal that is capped or grounded three
+blocks deep), since most framed wool on a map is decoration.
+
+**The author boxes the monuments and declares a style.** The box (`BlockBox`, one call per group) keeps
+off-site signage out and bounds the work. The style has three dimensions — `PedestalKind` below the cell,
+`LabelKind` for how it is marked, `CapKind` above — each defaulting to `Any`. Declaring it raises corpus
+precision from 82% to 97% and cuts false positives from 214 to 35 at about the same recall (57%). `LabelKind.None`
+runs a geometry-only pass for unlabelled monuments: an air cell with an open side, on a distinctive pedestal
+(bedrock, clay, glass or wool) under a colour or marker cap (glass, clay, wool or barrier).
+
+**Colour comes from the stained block first.** `colour = ColorFromStain(below) ?? ColorFromStain(above) ??
+labelColour`. A stained pedestal or cap is unambiguous per cell, so it wins over sign text, and a conflict is
+noted in the suggestion's evidence.
+
+| `MonumentSuggestion` field | Holds |
+|---|---|
+| `X, Y, Z` | the predicted air cell |
+| `Color` | the wool colour slug (`silver` is light gray), or null |
+| `Confidence` | 0 to 1: a sign with a matching pedestal highest, geometry lowest |
+| `Source` | `sign` · `armorstand` · `itemframe` · `geometry` |
+| `PedestalId`, `PedestalData` | the block below |
+| `SignX`, `SignY`, `SignZ` | the anchor sign, if any |
+| `Evidence` | the sign text or stand name, and any colour conflict |
+
+**Gather runs at ingest and scoring runs per request.** At authoring time there is no world to read, so
+`MonumentSuggester` is split in two, and `Suggest(chunks, box, style)` equals `Score(Gather(chunks,
+box.Expand(2)), box, style)`. Gather reads the region files once in the ingest pass, style-agnostic, and keeps
+one row per cell with its strongest anchor in `monument_candidate` (`M0002_MonumentCandidate`,
+`MonumentCandidateStore`): the cell, the source, pedestal and cap ids, sign position, facing and text, the stand
+payload and a colour hint. It drops a sign or barrier pedestal, which no real monument has. Score applies the
+declared style, the colour, the confidence and the ranking, none of which can be stored before the style is
+known. Rows cascade with the map and are rewritten delete-then-insert, so a re-gather is idempotent.
+
+**The other teams' monuments are images, not candidates.** The author confirms the monuments of one team; a
+second request carries each confirmed cell through `Geom.Symmetry` on XZ, one image per other team, reading no
+candidate rows. The Wool monuments step in Configure (`docs/tools/configure.md`) is where both requests are
+made. `tools/PgmStudio.RoundTrip --suggest-monuments` and `--suggest-monuments-corpus` measure the combined
+behaviour against declared monuments.
+
+**Recall is bounded by labelling.** About a third of monuments carry no sign and surface only through the
+geometry pass. A sign at the monument's own level beside a packed cluster can attribute to a neighbour, and
+the author corrects it on confirm.
+
+## 3. Cores — lava sealed inside obsidian, and almost nothing else is
 
 `CoreSuggester.Gather` floods each connected lava volume and asks whether **every** non-lava face-neighbour is
 obsidian. Maps are full of lava and full of obsidian; a lava volume that is *sealed* in it is a deliberately
@@ -58,7 +118,7 @@ geometry rather than defaulted, which is what lets a suggestion arrive as a core
 `<region>` a confirmed core needs is the authoring side's exact structure box (OB8) — a human's slack is an
 artifact the studio does not reproduce.
 
-## 3. Destroyables — what the neighbourhood shows
+## 4. Destroyables — what the neighbourhood shows
 
 Two earlier passes got this wrong in opposite directions, and both errors came from measuring too little of
 the world. The first pooled all four materials into one flood fill, so a gold block touching obsidian terrain
@@ -183,7 +243,7 @@ about two times in three is something a person confirms rather than something th
 Configure's Monuments phase is where the list is read: each row states the two readings it was proposed
 on, in words that can be checked against the world (`docs/tools/configure.md`).
 
-## 4. Gather at ingest, or not at all
+## 5. Gather at ingest, or not at all
 
 `CoreSuggester` reads `.mca`, so it runs once, inside the single world pass, exactly as
 `MonumentSuggester.Gather` does. The world is discarded after import and there is no re-import path, so a
@@ -211,7 +271,7 @@ cores and destroyables it found without a second call. `GET /map/{slug}/destroya
 back, optionally filtered to a `box`, beside the generator's defaults and the two vocabularies a picker
 offers.
 
-## 5. Confirming a core — the Cores phase
+## 6. Confirming a core — the Cores phase
 
 The configure wizard reads the stored proposals through `GET /map/{slug}/core-suggestions`, which returns
 the rows as suggestions and takes an optional `box` to narrow them to the area an author drew. No scoring
@@ -255,7 +315,7 @@ casing, the pipeline builds the world, and the detector has to propose that core
 parameters. Both directions are gated in the suite, and the second is what makes a claim about *parameters*
 (shell, open-top, size) rather than merely about position.
 
-## 6. Flags — a banner is where one could start
+## 7. Flags — a banner is where one could start
 
 **A banner is not a proposal to be weighed: it is the suggestion.** PGM loads a flag only where a banner stands
 at its starting post (`docs/pgm/flags.md` §2), so on a world built for a flag mode every banner is a place a

@@ -31,7 +31,7 @@ public sealed class ExportWarningsTests
     /// teams, spawns and wools the export gates ask for.</summary>
     private static async Task<string> DressedMapAsync(HttpClient client, string name)
     {
-        var compiled = Seeds.Compiled("base-2wool");
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
 
         var layout = JsonNode.Parse(compiled.GetProperty("layout").GetRawText())!.AsObject();
         layout["dressing"] = JsonNode.Parse(OffTheBoard);
@@ -124,7 +124,7 @@ public sealed class ExportWarningsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = TexturedFactory.Shared.CreateClient();
 
-        var compiled = Seeds.Compiled("base-2wool");
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
 
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = "Clean Export" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
