@@ -7,6 +7,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <summary>GET /api/cards/{name} — one library card, drawn now if no file holds it yet. A card is named by what
 /// draws it, so it never changes under its name and is answered with a year's cache; a name no list has offered
 /// is a 404.</summary>
+[Operation(Area.Library, "Draw one library card")]
 public sealed class LibraryCardEndpoint(LibraryCardSource source) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -38,6 +39,7 @@ public sealed class LibraryCardEndpoint(LibraryCardSource source) : EndpointWith
 
 /// <summary>GET /api/library — every library's count and the cards of its newest three rows, which is what its
 /// front page shows; a library's rows are its own list's.</summary>
+[Operation(Area.Library, "Count every library and show its newest cards")]
 public sealed class LibraryCountsEndpoint(LibraryCardSource source) : EndpointWithoutRequest<List<LibraryCount>>
 {
     public override void Configure() { Get("/library"); }

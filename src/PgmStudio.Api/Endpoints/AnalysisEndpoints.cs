@@ -15,6 +15,7 @@ namespace PgmStudio.Api.Endpoints;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>GET /api/map/{slug}/regions — derived region facets + category counts.</summary>
+[Operation(Area.Configure, "List the map's regions and their category counts")]
 public sealed class RegionsEndpoint(MapRepository repo, MapReader reader) : EndpointWithoutRequest<RegionsDto>
 {
     public override void Configure() { Get("/map/{slug}/regions"); Description(b => b.Refuses(404)); }
@@ -34,6 +35,7 @@ public sealed class RegionsEndpoint(MapRepository repo, MapReader reader) : Endp
 /// <summary>GET /api/map/{slug}/editability — which columns a player may edit and what makes each one
 /// editable, plus what the pass has to say about the result (<c>EZ1</c> to <c>EZ4</c>).</summary>
 [Queued]
+[Operation(Area.Configure, "Say which columns a player may edit, and why")]
 public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<EditabilityDto>
 {
     public override void Configure() { Get("/map/{slug}/editability"); Description(b => b.Refuses(404)); }
@@ -62,6 +64,7 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
 
 /// <summary>GET /api/map/{slug}/traversability — spawn↔wool connectivity.</summary>
 [Queued]
+[Operation(Area.Configure, "Say whether each spawn can walk to each wool")]
 public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<TraversabilityDto>
 {
     public override void Configure() { Get("/map/{slug}/traversability"); Description(b => b.Refuses(404)); }
@@ -83,6 +86,7 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
 /// corridors between every pair of waypoints, each waypoint's own ring, the prop-decorated fringe, and the
 /// dead patches named with coordinates. <c>?format=png</c> answers the same grid as the coverage picture.</summary>
 [Queued]
+[Operation(Area.World, "Map where the ground is lived on and where it is dead")]
 public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<CoverageDto>
 {
     public override void Configure()
@@ -124,6 +128,7 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
 /// <summary>GET /api/map/{slug}/kit-reach — can a fresh spawn bridge to each wool with only the
 /// placeable blocks its spawn kit grants? (budget-aware traversability).</summary>
 [Queued]
+[Operation(Area.Configure, "Say whether a fresh spawn can bridge to each wool with its kit")]
 public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<KitReach.Result>
 {
     public override void Configure() { Get("/map/{slug}/kit-reach"); Description(b => b.Refuses(404)); }
@@ -138,6 +143,7 @@ public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, Featu
 }
 
 /// <summary>GET /api/map/{slug}/wool-availability — per declared wool, is it obtainable?</summary>
+[Operation(Area.Configure, "Say whether each declared wool can be obtained")]
 public sealed class WoolAvailabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<WoolAvailabilityResponseDto>
 {
     public override void Configure() { Get("/map/{slug}/wool-availability"); Description(b => b.Refuses(404)); }
@@ -156,6 +162,7 @@ public sealed class WoolAvailabilityEndpoint(MapRepository repo, MapReader reade
 
 /// <summary>POST /api/map/{slug}/wool-sources — wool colours found inside a drawn rectangle
 /// (body: <c>{ bounds: { min_x, min_z, max_x, max_z } }</c>).</summary>
+[Operation(Area.Configure, "Find the wool colours inside a drawn rectangle")]
 public sealed class WoolSourcesInRegionEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<WoolSourcesResponseDto>
 {
     public override void Configure()
@@ -192,6 +199,7 @@ public sealed class WoolSourcesInRegionEndpoint(MapRepository repo, MapReader re
 }
 
 /// <summary>GET /api/map/{slug}/wool-suggestions — wool colours in the world not yet declared as objectives.</summary>
+[Operation(Area.Configure, "List wool colours in the world that no objective declares")]
 public sealed class WoolSuggestionsEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<WoolSuggestionsResponseDto>
 {
     public override void Configure() { Get("/map/{slug}/wool-suggestions"); Description(b => b.Refuses(404)); }
@@ -210,6 +218,7 @@ public sealed class WoolSuggestionsEndpoint(MapRepository repo, MapReader reader
 
 /// <summary>POST /api/map/{slug}/resources — iron/gold/diamond blocks (optionally in a drawn rect,
 /// body <c>{ bounds?: { min_x, min_z, max_x, max_z } }</c>) + how many a &lt;renewable&gt; already covers.</summary>
+[Operation(Area.Configure, "Find the ore blocks, optionally inside a drawn rectangle")]
 public sealed class ResourcesInRegionEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<ResourceSourcesResponseDto>
 {
     public override void Configure()

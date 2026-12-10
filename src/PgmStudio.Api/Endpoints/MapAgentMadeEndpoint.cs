@@ -8,6 +8,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <summary>PATCH /api/map/{slug}/agent-made — mark a map as made by an agent, which keeps it to the admins and
 /// its owner, or take the mark off. Admin only, from a browser, since a token is never an admin
 /// (<c>docs/access.md</c>, <i>Agent-made maps</i>).</summary>
+[Operation(Area.Access, "Mark a map as made by an agent, or take the mark off")]
 public sealed class MapAgentMadeEndpoint(MapRepository repo) : Endpoint<MapAgentMadeRequest, AppliedDto>
 {
     public override void Configure()

@@ -9,6 +9,7 @@ namespace PgmStudio.Api.Endpoints;
 /// wool dyes (<see cref="WoolColors"/>), a control point's pads and capture modes, and what each optional field
 /// is worth unauthored (<see cref="ObjectiveDefaults"/>), served rather than copied onto the client because the client cannot reach <c>PgmStudio.Domain</c>. Shape and reasoning:
 /// <see cref="ObjectiveVocabularyDto"/>.</summary>
+[Operation(Area.Studio, "List the objective designs, dyes and options a map may state")]
 public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<ObjectiveVocabularyDto>
 {
     public override void Configure() { Get("/objectives/vocabulary"); }

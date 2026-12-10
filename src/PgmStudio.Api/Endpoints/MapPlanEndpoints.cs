@@ -9,6 +9,7 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/map/{slug}/plan — the plan a map was built from, as it was stored, or {} where it was built
 /// from none. History: nothing writes it and nothing reads it again.</summary>
+[Operation(Area.Generator, "Read the plan the map was built from")]
 public sealed class MapPlanGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest
 {
     public override void Configure()

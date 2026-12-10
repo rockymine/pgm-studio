@@ -34,6 +34,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>Anonymous and map-independent: a rule is a property of the studio, not of anything stored in it.</para>
 /// </summary>
+[Operation(Area.Rules, "List every rule the studio can cite")]
 public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
 {
     public override void Configure()
@@ -142,6 +143,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
 /// the work wherever a gate asks, <c>hint</c> lets it go ahead with the finding beside it. The setting is stored
 /// and wins over the configuration and the mode. Admin only; answers the rule as it now stands.
 /// </summary>
+[Operation(Area.Rules, "Set what a finding citing a rule does on this studio")]
 public sealed class RuleLevelPutEndpoint(RuleLevelStore levels, Callers callers) : Endpoint<RuleLevelRequest, RuleDto>
 {
     public override void Configure()
@@ -177,6 +179,7 @@ public sealed class RuleLevelPutEndpoint(RuleLevelStore levels, Callers callers)
 /// DELETE /api/rules/{rule}/level — take an admin's level off <c>{rule}</c>, so it does what the configuration, or
 /// its code, says. Admin only; answers the rule as it now stands, whether or not it had a level.
 /// </summary>
+[Operation(Area.Rules, "Take an admin's level off a rule")]
 public sealed class RuleLevelRemoveEndpoint(RuleLevelStore levels) : EndpointWithoutRequest<RuleDto>
 {
     public override void Configure()

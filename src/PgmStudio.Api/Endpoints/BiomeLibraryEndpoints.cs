@@ -48,6 +48,7 @@ internal static class BiomeLibraryMapping
 
 /// <summary>GET /api/biome-patterns[?kind=solid|cell|noise] — the biome library, newest first, each with the
 /// patch of ground it tints.</summary>
+[Operation(Area.Library, "List the biome patterns, newest first")]
 public sealed class BiomePatternListEndpoint(ThemeStore store, BlockTextureStore textures) : EndpointWithoutRequest<List<BiomePatternSummary>>
 {
     public override void Configure()
@@ -67,6 +68,7 @@ public sealed class BiomePatternListEndpoint(ThemeStore store, BlockTextureStore
 }
 
 /// <summary>GET /api/biome-patterns/{id} — one pattern.</summary>
+[Operation(Area.Library, "Read one biome pattern")]
 public sealed class BiomePatternGetEndpoint(ThemeStore store, BlockTextureStore textures) : EndpointWithoutRequest<BiomePatternSummary>
 {
     public override void Configure()
@@ -81,6 +83,7 @@ public sealed class BiomePatternGetEndpoint(ThemeStore store, BlockTextureStore 
 }
 
 /// <summary>POST /api/biome-patterns — save a new named field.</summary>
+[Operation(Area.Library, "Save a biome pattern")]
 public sealed class BiomePatternCreateEndpoint(ThemeStore store, BlockTextureStore textures)
     : Endpoint<BiomePatternSaveRequest, BiomePatternSummary>
 {
@@ -100,6 +103,7 @@ public sealed class BiomePatternCreateEndpoint(ThemeStore store, BlockTextureSto
 
 /// <summary>PUT /api/biome-patterns/{id} — update a pattern in place. A map holds a snapshot rather than a key
 /// into this library, so an edit here retints nothing already built.</summary>
+[Operation(Area.Library, "Update a biome pattern")]
 public sealed class BiomePatternUpdateEndpoint(ThemeStore store, BlockTextureStore textures)
     : Endpoint<BiomePatternSaveRequest, BiomePatternSummary>
 {
@@ -124,6 +128,7 @@ public sealed class BiomePatternUpdateEndpoint(ThemeStore store, BlockTextureSto
 /// <summary>DELETE /api/biome-patterns/{id} — forget a pattern. Nothing is asked first: a map took a copy, so
 /// no board changes when the row goes.</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a biome pattern")]
 public sealed class BiomePatternDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -141,6 +146,7 @@ public sealed class BiomePatternDeleteEndpoint(ThemeStore store) : EndpointWitho
 
 /// <summary>POST /api/biome-patterns/preview — what a draft field draws, saving nothing. Body is a bare
 /// <c>BiomeField</c>, unwrapped, the way the material preview takes a bare material.</summary>
+[Operation(Area.Library, "Preview a draft biome pattern without saving it")]
 public sealed class BiomePatternPreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<StyleCardDto>
 {
     public override void Configure()

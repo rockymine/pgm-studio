@@ -351,6 +351,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 /// all of it. <c>material</c> switches the colouring from category to the real palette. The one read for
 /// "what did I build and where"; it keeps no Y, so a riser, a ramp's steps and a room's floor are invisible
 /// in it — <c>section</c> and <c>column</c> are the two that do.</summary>
+[Operation(Area.World, "Draw the board from above")]
 internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -392,6 +393,7 @@ internal sealed class TopDownReadEndpoint(MapRepository repo, MapReader reader, 
 /// misses its walls reads as floor, air, roof, which is a correct reading of that plane rather than a broken
 /// building. With <c>depth</c> it projects that many blocks behind the cut, each column taking the nearest
 /// block there, drawn in its own material dimmed by how far back it stands.</summary>
+[Operation(Area.World, "Draw a vertical cut with a height scale")]
 internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -463,6 +465,7 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
 /// <summary>GET /api/map/{slug}/render/heightmap — elevation as tone, with contour lines every
 /// <c>contour</c> blocks (default 4). The read for whether the ground came out in the shape it was drawn as,
 /// and the one that shows a flat pad butted against a hill as the ruled edge it is.</summary>
+[Operation(Area.World, "Draw the elevation with contour lines")]
 internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -545,6 +548,7 @@ internal static class GridReads
 /// observer island, a shelf above the build ceiling — and the reading exists because a shape stranded by
 /// accident looks exactly the same, and only the author knows which they drew.</para></summary>
 [Queued]
+[Operation(Area.World, "Find standing ground no player can reach")]
 internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -588,6 +592,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
 /// <c>text/plain</c> always, because the picture that would answer the same question is
 /// <c>render/surface</c> — what a mask <em>did</em> — and this is the number it did it on.</summary>
 [Queued]
+[Operation(Area.World, "Read how steep the ground is, cell by cell")]
 internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -639,6 +644,7 @@ internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, 
 /// <summary>GET /api/map/{slug}/artefacts — the small-scale artefacts of the built ground, each with the build
 /// step that laid it. JSON by default, the same reading as a table on <c>?format=text</c>.</summary>
 [Queued]
+[Operation(Area.World, "List the small artefacts of the built ground")]
 internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<ArtefactsDto>
 {
@@ -726,6 +732,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
 /// <see cref="Walk"/>'s own tiers: the grid a cliff reads as a line in, a ramp as a band crossing it, and an
 /// overdone ground as a page. JSON by default, the same reading as characters on <c>?format=text</c>.</summary>
 [Queued]
+[Operation(Area.World, "Read the worst step to a neighbour per cell")]
 internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SlopesDto>
 {
@@ -778,6 +785,7 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
 /// <summary>GET /api/map/{slug}/render/surface — the paint, read as the tone families
 /// <c>TerrainPalette.Families</c> names, so a board can be checked against the palette it was authored from.
 /// Magenta is the honest answer for a block no family claims, and the legend says how many.</summary>
+[Operation(Area.World, "Draw the paint by tone family")]
 internal sealed class SurfaceReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -801,6 +809,7 @@ internal sealed class SurfaceReadEndpoint(MapRepository repo, MapReader reader, 
 /// drawn on them. Headroom is what a player's body passes through rather than air, so a flower, a torch, a
 /// carpet and a cobweb leave a column navigable while a fence, a wall and a chest
 /// stop it.</summary>
+[Operation(Area.World, "Draw the walkable components with spawns and goals")]
 internal sealed class TraversabilityReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -824,6 +833,7 @@ internal sealed class TraversabilityReadEndpoint(MapRepository repo, MapReader r
 /// studio did <b>not</b> build. On one it did, <c>render/topdown?subject=structure</c> is the read to take:
 /// this one finds roofs by material and cannot see a town in stone and quartz, while the structure
 /// layer draws what the build recorded itself placing.</summary>
+[Operation(Area.World, "Count the buildings of a scanned world by material")]
 internal sealed class StructuresReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -848,6 +858,7 @@ internal sealed class StructuresReadEndpoint(MapRepository repo, MapReader reade
 /// <summary>GET /api/map/{slug}/render/mirror — what the board looks like against its own symmetry: the
 /// columns that agree with their image, and the ones that do not. The read for whether a board a caller
 /// believes is symmetric actually is.</summary>
+[Operation(Area.World, "Draw where the board breaks its own symmetry")]
 internal sealed class MirrorReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
@@ -927,6 +938,7 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
 /// <summary>GET /api/map/{slug}/render/isometric — the board from above at 2:1, every block a cube in the colour
 /// the 3-D preview gives it, from one of its four corners, framed to a box where one is given. The read for
 /// whether a thing has the bulk it should, which every plan-shaped read answers as a patch.</summary>
+[Operation(Area.World, "Draw the board from above at an angle")]
 internal sealed class IsometricReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : BoardIsometricEndpoint(repo, reader, artifacts)
 {
@@ -944,6 +956,7 @@ internal sealed class IsometricReadEndpoint(MapRepository repo, MapReader reader
 /// <summary>GET /api/map/{slug}/render/xray — only what lines the board's roofed voids, ceilings lifted off, so
 /// every room is seen into from above. <c>?format=text</c> answers the void scan the picture is drawn from:
 /// every roofed void, its size, its bounds, and whether anything can walk into it.</summary>
+[Operation(Area.World, "Draw what lines the voids under the ground")]
 internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : BoardIsometricEndpoint(repo, reader, artifacts)
 {
@@ -985,6 +998,7 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
 /// the terrain surface does not cover.</para>
 /// </summary>
 [Queued]
+[Operation(Area.World, "Name every block in one or more columns")]
 internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -1110,6 +1124,7 @@ internal static class WalkReads
 /// place can be got to, how far it is, how many blocks a player must place to get there and what it falls
 /// down on the way; four answers in four units, none of them weighed against the others.</summary>
 [Queued]
+[Operation(Area.World, "Walk from one place to another and report the cost")]
 internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<WalkReadDto>
 {
@@ -1201,6 +1216,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 /// reaching it costs from `from`, with the route to `to` over the top. `field` picks which of the walk's
 /// answers is shaded, because a picture ramps one number at a time.</summary>
 [Queued]
+[Operation(Area.World, "Draw what reaching each cell costs from a start")]
 internal sealed class WalkRenderEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -1268,6 +1284,7 @@ internal sealed class WalkRenderEndpoint(MapRepository repo, MapReader reader, M
 /// <c>x,z;x,z[;x,z…]</c>, at least two; <c>every</c> thins the stations, and <c>beside</c> above zero also
 /// lists every distinct claim within that many cells of the line.</summary>
 [Queued]
+[Operation(Area.World, "Walk a line block by block")]
 internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<TransectDto>
 {
@@ -1365,6 +1382,7 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
 /// <c>walk</c> answers the way a player would choose between two points, which is not the way the author
 /// drew. <c>id</c> names the stroke, <c>image</c> which of the symmetry orbit's roads to walk.</summary>
 [Queued]
+[Operation(Area.World, "Walk a drawn stroke along its centreline")]
 internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<StrokeReadDto>
 {
@@ -1423,6 +1441,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
 /// them: how many cells each theme owns, what it is made of, and which theme borders which. The number for a
 /// board that mashes its themes, which `render/surface`'s tone-family legend has no count for.</summary>
 [Queued]
+[Operation(Area.World, "Count the ground cells by the theme that paints them")]
 internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<ThemeCensusResultDto>
 {
@@ -1462,6 +1481,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
 /// (<see cref="WorldProvenance.Steps"/>). Read off the same build every other read draws, so a step named here
 /// is a <c>stage</c> the renders and <c>GET …/stages</c> take.</summary>
 [Queued]
+[Operation(Area.World, "Read the build record step by step")]
 internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {

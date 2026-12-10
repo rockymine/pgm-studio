@@ -139,37 +139,6 @@ That sequence is the family's template, fixed per family and only resized, and i
 the panel for anyone reasoning about a shape: a part is a template position rather than a property of a
 rectangle, and it is what every composition rule is quantified over.
 
-## What it refuses
-
-A refusal is a first-class answer, carried in the same shape as a success and rendered in place of the shape.
-The detail is the emitter's or the gate's own words rather than a rewording, since a reworded guard is a
-second copy free to disagree with the one that fired.
-
-| Code | Means | Carries |
-|---|---|---|
-| `too-small` | Below the family's minimum box at this lane width | `minW`, `minH` — the panel offers a *Resize to w×h* button that takes them verbatim |
-| `not-on-menu` | The family is not on this box kind's fill menu | the menu it does offer |
-| `illegal-dock` | The docking gate refused this mouth for this family | the gate's reason |
-| `unsupported-knobs` | The emitter rejects this knob combination | the emitter's detail |
-
-In practice only the first two are reachable from the page, and that is worth knowing rather than guessing at:
-the emitter orients every shape to face the mouth asked for, so no family-and-edge combination the panel can
-express produces an illegal dock. The gate is wired through and runs on every emission; the panel simply
-cannot pose it a question it answers no to.
-
-## The API
-
-Both endpoints are reads open to anyone, rooted at `/api`, and take no map ([`docs/access.md`](../access.md)).
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /shapes/catalog[?kind=&tier=&family=]` | `{shapes, total, byTier, byFamily, byKind, key}` — every card as `{id, kind, family, tier, boxW, boxH, laneWidth, knobs, note, svg}`, and `key` the four inks the SVGs are drawn in. Filters are CSV and narrow the returned cards; the tallies always describe the whole catalog | — |
-| `GET /shapes/probe?family=&w=&h=&laneWidth=&mouth=&flip=&sideTuck=&woolAtEnd=&attachW=` | `{svg, rejection, landCells, parts}` — one emission through `BoxFiller`. A refusal is a 200 with `rejection` set and `svg` null | 400 unknown family |
-| `GET /shapes/probe/schema` | `{families, mouths, minLaneWidth, maxLaneWidth}` — per family its token, its minimum box in the dock frame, whether the production menu admits it, and which knobs it takes | — |
-
-The probe clamps rather than refuses out-of-range numbers: box width and height to 1–64, lane width to
-1–8, attachment width to 0–8, and an unrecognised mouth falls back to `Top`.
-
 ## Driving it without the UI
 
 The catalog is the cheaper of the two to read from a script, because one request is the whole vocabulary:
@@ -200,6 +169,11 @@ render to look at; the numbers — `landCells`, `parts`, and the rejection — a
 The question this page does *not* answer is whether the composer could have produced a particular box. That is
 the reproduction gate's (`tools/compose/reproduction-gate.cs`), which searches the declared menus by calling
 the real emitters and reports the nearest miss when nothing reproduces a box.
+
+## Where the rest is
+
+Every route, its query words and the codes it fails with are in the schema at `/api/openapi/v1.json` under the
+`Shapes` tag, and every refusal is in `GET /api/rules`.
 
 ## Limits
 

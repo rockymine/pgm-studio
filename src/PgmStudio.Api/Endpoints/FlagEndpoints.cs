@@ -14,6 +14,7 @@ namespace PgmStudio.Api.Endpoints;
 /// The response also carries what a King of the Flag flag is when the author states nothing, so the one
 /// definition — <see cref="ObjectiveDefaults"/> — is served rather than copied into the client.
 /// </summary>
+[Operation(Area.Configure, "List the banners the scan found as flag starts")]
 public sealed class FlagSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<FlagSuggestionsDto>
 {

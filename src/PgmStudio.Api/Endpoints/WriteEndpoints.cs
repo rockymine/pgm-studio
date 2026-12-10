@@ -45,6 +45,7 @@ internal static class WriteSupport
 
 /// <summary>PATCH /api/map/{slug}/metadata — what a map is called, what it states and who wrote it. The
 /// operation is <see cref="MapMetadata"/>; this is the door to it.</summary>
+[Operation(Area.Maps, "Set the map's name, statement and authors")]
 public sealed class MetadataEndpoint(MapRepository repo, PgmDb db, MapArtifactStore artifacts)
     : EndpointWithoutRequest<AppliedDto>
 {
@@ -64,6 +65,7 @@ public sealed class MetadataEndpoint(MapRepository repo, PgmDb db, MapArtifactSt
 }
 
 /// <summary>POST /api/map/{slug}/teams — add a team.</summary>
+[Operation(Area.Configure, "Add a team")]
 public sealed class TeamCreateEndpoint(MapRepository repo, MapReader reader, MapWriter writer)
     : Endpoint<TeamCreateRequest>
 {
@@ -82,6 +84,7 @@ public sealed class TeamCreateEndpoint(MapRepository repo, MapReader reader, Map
 }
 
 /// <summary>PATCH /api/map/{slug}/teams/{teamId} — update a team.</summary>
+[Operation(Area.Configure, "Update a team")]
 public sealed class TeamUpdateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -100,6 +103,7 @@ public sealed class TeamUpdateEndpoint(MapRepository repo, MapReader reader, Map
 }
 
 /// <summary>DELETE /api/map/{slug}/teams/{teamId} — remove a team and its spawns.</summary>
+[Operation(Area.Configure, "Delete a team and its spawns")]
 public sealed class TeamDeleteEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()

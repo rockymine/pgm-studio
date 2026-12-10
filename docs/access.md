@@ -325,8 +325,7 @@ to an open studio is its one local admin.
 caller's, and a request waits 60 s for its turn. A request that finds either count full is refused `RQ18`, and
 one that waits past the 60 s `RQ11`; both answer the refusal envelope with `Retry-After: 10`, before the
 handler runs. Access is decided first, so a request the rules refuse never takes
-a turn. Every queued route publishes the 429 in the schema, and like the 401 and 403 no endpoint table in
-`docs/tools/` repeats it.
+a turn. Every queued route publishes the 429 in the schema.
 
 The bounds are the operator's, under `Builds` in `appsettings.json`:
 
