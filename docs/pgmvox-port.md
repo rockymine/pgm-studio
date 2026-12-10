@@ -330,7 +330,7 @@ raises no `GS` finding.
 **Its ground is measured against pgmvox's, top course by top course.** Its crests are lines 1 block wide, as
 pgmvox draws them. Against pgmvox's bare ground, the last stage of its stepwise build, 4,120 of the drawn half's
 6,195 columns are equal, 1,753 one course apart, 268 two apart and 54 further. The flights, their cheek walls and
-their flat places stand where pgmvox's do. The largest patch of the 54 is x -2..1, z 22..28, 14 columns where the
+their flat entry plates stand where pgmvox's do. The largest patch of the 54 is x -2..1, z 22..28, 14 columns where the
 road's west side rises up to 2 along its whole length and pgmvox's band rises 0 there (`TS245`), 6 courses at
 (-2, 23); the land on the attackers' pit rim south of the crest along z 35 falls up to 4 lower than pgmvox's over
 12 columns of x -37..-28, z 30..32. Against the hand-over world, which stands
@@ -345,7 +345,7 @@ read with trees, plants and water left out:
 | (27, 64) | 22 | 36 | a house east of the main road, 72 columns |
 | (18, 89) | 24 | 34 | the spawn house, 64 columns |
 | (29, 73) | 23 | 37 | the second house east of the main road, 55 columns |
-| (7, 56) | 20 | 25 | a boulder south of the defenders' flat place, 41 columns |
+| (7, 56) | 20 | 25 | a boulder south of the defenders' flat entry plate, 41 columns |
 
 ## The author's decisions
 

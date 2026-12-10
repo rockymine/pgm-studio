@@ -6409,6 +6409,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   repaints each copy's ground in one wool per kind of stage (`StageWool`, `GroundLayings`): drawn shapes, mesh,
   loft, crest, road, cliff, place, override, modifier, fix, room and enclosure, the stage read off the build
   record. `docs/world-export/sketch-world-export.md`. (`WE225`)
+- **The held ground: an enclosure's plates, treads and cheeks hold before the mesh, and one step check (`TS251`)** —
+  `SketchRasterizer.HeldGround` answers every held room and every cell an enclosure lays over its roof, a flat entry
+  plate as a place and its treads and cheek walls as a structure (`GroundHold.Structure`), at the top it lays them.
+  Standing shapes, the mesh, the modifier stack and the fixes all read it, so a mesh meets a plate at its height.
+  `EdgeStep` is the one step across a block edge that `SP8`, `WL11`, `SK26` and the new `SK34` (ground beside a
+  plate) take. `docs/tools/sketch.md`. (`TS251`)
 - **The sketch is the one way a ground is made (`WE211`)** — `StepwiseHandover`, `StepwiseGround`, `StepwiseBoard`,
   `GroundRecord`, `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace` and the stepwise overloads of `StagedWorld`
   are deleted with `docs/world-export/stepwise-ground.md`; every board is a stored sketch map built by

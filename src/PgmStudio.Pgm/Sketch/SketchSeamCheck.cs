@@ -117,7 +117,7 @@ public static class SketchSeamCheck
                     foreach (var (owner, step) in Steps(side, spawn.Protection, ground, tops))
                         findings.Add(Complaint(LayoutRules.SpawnExitStep,
                             $"spawn '{spawn.Id}' steps {step} blocks to the ground of {Named(owner)} ahead of its {door.Word()} door, "
-                            + "more than 1 block", new Measurement(step, High: 1), Subjects(spawn.Id, owner)));
+                            + $"more than {EdgeStep.Walked} block", new Measurement(step, High: EdgeStep.Walked), Subjects(spawn.Id, owner)));
 
         foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp)))
         {
@@ -125,7 +125,7 @@ public static class SketchSeamCheck
                 foreach (var (owner, step) in Steps(side, wool.Protection, ground, TopsOf(wool.Layer)))
                     findings.Add(Complaint(LayoutRules.WoolEntryStep,
                         $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {side.Edge.Word()} "
-                        + "entry, more than 1 block", new Measurement(step, High: 1), Subjects(wool.Id, owner)));
+                        + $"entry, more than {EdgeStep.Walked} block", new Measurement(step, High: EdgeStep.Walked), Subjects(wool.Id, owner)));
             foreach (var door in StatedDoor.Asked(wool.Doors))
                 if (!Opens(wool.Protection, door, ground))
                     findings.Add(Complaint(LayoutRules.WoolDoorGround,
@@ -260,8 +260,8 @@ public static class SketchSeamCheck
             .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside)
                 && tops.ContainsKey(pair.Inside) && tops.ContainsKey(pair.Outside))
             .GroupBy(pair => ground.Filled[pair.Outside].Owner)
-            .Select(group => (group.Key, group.Min(pair => Math.Abs(tops[pair.Outside] - tops[pair.Inside]))))
-            .Where(owner => owner.Item2 >= 2);
+            .Select(group => (group.Key, group.Min(pair => EdgeStep.Of(tops[pair.Inside], [tops[pair.Outside]]))))
+            .Where(owner => !EdgeStep.IsWalked(owner.Item2));
 
     private static bool Within(IReadOnlyList<Rect> regions, (int X, int Z) cell) =>
         regions.Any(region => cell.X + 0.5 > region.MinX && cell.X + 0.5 < region.MaxX

@@ -47,14 +47,18 @@ public enum GroundStageKind
 }
 
 /// <summary>What holds a stage's ground as it was laid, weakest first: nothing; a line, a standing polyline that
-/// holds (a crest, a road's band, a cliff's foot), which the last fix still evens; or a place, any other holding
-/// ground (a level place, a held slab, the rooms, an enclosure), which no fix moves.</summary>
+/// holds (a crest, a road's band, a cliff's foot), which the last fix still evens; a structure, held ground nobody
+/// is headed for (a solid, an enclosure's treads, cheek walls and walls); or a place, held ground a player is
+/// headed for (a level shape, a held slab, a room, an enclosure's flat entry plate). No fix moves a structure or a
+/// place.</summary>
 public enum GroundHold
 {
     /// <summary>Nothing holds it: the modifiers and the fixes move it.</summary>
     None,
     /// <summary>A standing line holds it.</summary>
     Line,
+    /// <summary>A structure holds it.</summary>
+    Structure,
     /// <summary>A place holds it.</summary>
     Place,
 }

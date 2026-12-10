@@ -249,9 +249,9 @@ public static class SketchRasterizer
     public static IReadOnlyList<Enclosure> Enclosures(string layoutJson) =>
         [.. Built(SketchLayout.Parse(layoutJson)).Enclosures.SelectMany(copies => copies)];
 
-    /// <summary>Each shape a flight's flat place cuts on the drawn half: the enclosing shape and the edge of its
+    /// <summary>Each shape a flight's flat entry plate cuts on the drawn half: the enclosing shape and the edge of its
     /// entry, the shape the cut ground belonged to, how many of its columns are cut, and the most blocks one of them
-    /// loses with that column. A mesh's land is the ground a flat place is levelled into, and is not named.</summary>
+    /// loses with that column. A mesh's land is the ground a flat entry plate is levelled into, and is not named.</summary>
     public static IEnumerable<(string Shape, int Edge, string Cut, int Columns, int Removed, int X, int Z)> PlacesCuttingShapes(
         SketchLayout? state)
     {
@@ -363,8 +363,9 @@ public static class SketchRasterizer
         LaidLayers(SketchLayout? state, double cx, double cz, IReadOnlyList<string> axes)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
+        var held = HeldGround(state);
         foreach (var layer in ResolveLayers(state))
-            layers.Add((layer, RasterizeLayout(layer.Layout ?? new SketchShapes(), cx, cz, axes)));
+            layers.Add((layer, RasterizeLayout(layer.Layout ?? new SketchShapes(), cx, cz, axes, held.GetValueOrDefault(layer.Id!))));
         var output = new List<ColumnSegment>();
         var drawn = layers.Any(layer => layer.Ground.Drawn is not null) ? new List<ColumnSegment>() : output;
         var stood = new List<GroundStage>();
@@ -454,20 +455,48 @@ public static class SketchRasterizer
     /// <summary>Whether a room's region is held: it states a height, or <c>relief_scope: hold</c>.</summary>
     private static bool RoomHolds(SketchShape region) => region.Height is not null || region.ReliefScope == ReliefScopes.Hold;
 
-    /// <summary>The cells of one layer that are closed to its standing shapes: every cell a held room stands on,
-    /// and each image of one under the board's axes. No loft, lofted side, mesh or other standing shape moves
-    /// a closed cell, so a held room's footprint stays as the ordinary shapes laid it.</summary>
-    private static HashSet<(int, int)> ClosedToStanding(IReadOnlyList<SketchShape> shapes, IReadOnlyList<string> axes, double cx, double cz)
+    /// <summary>The ground a layout holds before any standing shape, mesh or modifier is laid, per layer id: every cell
+    /// a held room stands on, a place at the top the drawn shapes give it, and each image of one under the board's
+    /// axes; and every cell an enclosure lays over its roof, on every image, at the top course it lays it, its flat
+    /// entry plates a place and its treads past the surround and cheek walls a structure. A place wins a cell a
+    /// structure also holds. Tops are in the layer's own y. No standing shape or mesh moves a held cell, and no
+    /// modifier or fix (<see cref="StackRelations"/>); a mesh meets a held cell at its top.</summary>
+    public static IReadOnlyDictionary<string, Dictionary<(int X, int Z), HeldCell>> HeldGround(SketchLayout? state)
     {
-        var closed = new HashSet<(int, int)>();
-        foreach (var (shape, region) in Rooms(shapes))
-            if (RoomHolds(region))
-                foreach (var cell in CellsOf(shape))
-                {
-                    closed.Add(cell);
-                    foreach (var axis in axes) closed.Add(Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz));
-                }
-        return closed;
+        var (cx, cz, axes) = FrameOf(state);
+        var held = new Dictionary<string, Dictionary<(int X, int Z), HeldCell>>(StringComparer.Ordinal);
+        Dictionary<(int X, int Z), HeldCell> On(string layer) =>
+            held.TryGetValue(layer, out var cells) ? cells : held[layer] = [];
+        var baseOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var layer in ResolveLayers(state))
+        {
+            baseOf[layer.Id!] = (int)Math.Round(layer.BaseY);
+            foreach (var (shape, region) in Rooms(layer.Shapes))
+                if (RoomHolds(region))
+                    foreach (var cell in CellsOf(shape))
+                    {
+                        On(layer.Id!)[cell] = new HeldCell(GroundHold.Place, null);
+                        foreach (var axis in axes) On(layer.Id!)[Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)] = new HeldCell(GroundHold.Place, null);
+                    }
+        }
+        foreach (var enclosure in EnclosuresOf(state, cx, cz, axes).SelectMany(copies => copies))
+        {
+            var cells = On(enclosure.Layer);
+            var by = baseOf.GetValueOrDefault(enclosure.Layer);
+            void Hold(IReadOnlyDictionary<(int X, int Z), int> tops, GroundHold hold, IReadOnlyDictionary<(int X, int Z), int>? except = null)
+            {
+                foreach (var (cell, top) in tops)
+                    if (except?.ContainsKey(cell) != true && !(cells.TryGetValue(cell, out var was) && was.Hold == GroundHold.Place))
+                        cells[cell] = new HeldCell(hold, top - 1 - by);
+            }
+            foreach (var entry in enclosure.Entries)
+            {
+                Hold(entry.Flight, GroundHold.Structure, except: entry.Passage);
+                Hold(entry.Cheeks, GroundHold.Structure);
+            }
+            foreach (var entry in enclosure.Entries) Hold(entry.Place, GroundHold.Place);
+        }
+        return held;
     }
 
     /// <summary>The region a room's wing belongs to: its id with <c>-building</c> and any count after it taken
@@ -479,8 +508,8 @@ public static class SketchRasterizer
     }
 
     /// <summary>How the shapes that do not simply follow the modifier stack meet it. <c>Held</c> are the columns
-    /// it never moves: under a play room that holds (<see cref="RoomRelations"/>), a shape stating
-    /// <c>relief_scope: hold</c>, or a shape standing at a <c>level</c> height. <c>Riders</c> are the shapes that
+    /// it never moves: the held ground (<see cref="HeldGround"/>), a shape stating <c>relief_scope: hold</c>, or a
+    /// shape standing at a <c>level</c> height. <c>Riders</c> are the shapes that
     /// keep their form over the ground: those standing a stated amount over it (<c>raise</c>, <c>sink</c>,
     /// <c>drape</c>), those stating <c>relief_scope: ride</c> and every play room that rides, each with its columns.
     /// A <c>drape</c> moves each column by the change the stack made to the ground there; every other rider moves by
@@ -490,6 +519,7 @@ public static class SketchRasterizer
         StackRelations(SketchLayout? state)
     {
         var (held, riding, _) = RoomRelations(state);
+        foreach (var cells in HeldGround(state).Values) held.UnionWith(cells.Keys);
         var riders = riding.Select(cells => (ReliefScopes.Ride, cells)).ToList();
         var (cx, cz, axes) = FrameOf(state);
         foreach (var layer in ResolveLayers(state))
@@ -550,11 +580,12 @@ public static class SketchRasterizer
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
                || IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) == HeightModes.Level);
 
-    /// <summary>What holds a standing shape's ground: a line where it is an erected polyline that holds, a place where
-    /// it is any other holding shape, and nothing where it does not hold.</summary>
+    /// <summary>What holds a standing shape's ground: a line where it is an erected polyline that holds, a structure
+    /// where it is a solid, a place where it is any other holding shape, and nothing where it does not hold.</summary>
     private static GroundHold HoldOf(SketchShape shape)
         => !Holds(shape) ? GroundHold.None
            : IsErected(shape) && shape.Type == ShapeKinds.Polyline ? GroundHold.Line
+           : SketchSolids.Is(shape) ? GroundHold.Structure
            : GroundHold.Place;
 
     private static string? RideMode(SketchShape shape)
@@ -970,8 +1001,10 @@ public static class SketchRasterizer
 
     // One layer → its solid (x,z) cells with layer-local columns (primary + opted-in group mirror copies).
     private static LayerGround RasterizeLayout(
-        SketchShapes layout, double cx, double cz, IReadOnlyList<string> axes)
+        SketchShapes layout, double cx, double cz, IReadOnlyList<string> axes,
+        IReadOnlyDictionary<(int X, int Z), HeldCell>? held = null)
     {
+        held ??= new Dictionary<(int X, int Z), HeldCell>();
         var shapes = layout?.Shapes ?? [];
         if (shapes.Count == 0) return new LayerGround([], []);
 
@@ -986,7 +1019,7 @@ public static class SketchRasterizer
         // it, and it can only stand out of ground that already exists.
         var sides = new Dictionary<int, List<SideColumn>>();
         var images = new List<(int Order, int Half, string Axis)>();
-        var closed = ClosedToStanding(shapes, axes, cx, cz);
+        var closed = held.Keys.Select(cell => ((int, int))cell).ToHashSet();
         Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, closed, settled, half: 0, axes, cx, cz, sides);
 
         if (metas.Count == 0)
@@ -1045,7 +1078,7 @@ public static class SketchRasterizer
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
-        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, axes, cx, cz);
+        LayMeshes(shapes, halves, images, closed, held, settled, metas.Count == 0, axes, cx, cz);
 
         var cells = new Dictionary<(int, int), (int Top, int Floor)>();
         foreach (var half in halves)
@@ -1112,7 +1145,7 @@ public static class SketchRasterizer
     /// stands.</summary>
     private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
                                   List<(int Order, int Half, string Axis)> images, HashSet<(int, int)> closed,
-                                  List<Settling> settled, bool copied, IReadOnlyList<string> axes, double cx, double cz)
+                                  IReadOnlyDictionary<(int X, int Z), HeldCell> held, List<Settling> settled, bool copied, IReadOnlyList<string> axes, double cx, double cz)
     {
         var meshes = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order]) && ShapeMesh.Is(shapes[order])).ToList();
         if (meshes.Count == 0) return;
@@ -1143,8 +1176,10 @@ public static class SketchRasterizer
                 beyond.UnionWith(own.Keys.Select(cell => Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz)));
 
             int? Staying((int X, int Z) cell) =>
-                own.ContainsKey(cell) || beyond.Contains(cell) || !halves.Any(half => half.Cells.ContainsKey(cell))
-                    ? null : Met(halves, cell).Top - 1;
+                own.ContainsKey(cell) || beyond.Contains(cell) ? null
+                : held.TryGetValue(cell, out var holds) && holds.TopCourse is { } course ? course
+                : !halves.Any(half => half.Cells.ContainsKey(cell)) ? null
+                : Met(halves, cell).Top - 1;
             var courses = ShapeMesh.Courses(
                 own, Staying, beyond,
                 [.. shape.Points!.Select(point => (point[0], point[1], floor + point[2] - 1))],
@@ -1161,9 +1196,9 @@ public static class SketchRasterizer
                 {
                     var image = halves[half];
                     var copy = Symmetry.ApplyCell(cell.X, cell.Z, axis, cx, cz);
-                    if (!image.Cells.TryGetValue(copy, out var held) || held.Top >= course + 1) continue;
-                    settled.Add(new Settling(order, half, copy, held.Top, course + 1, Claims: false));
-                    image.Cells[copy] = (course + 1, held.Floor);
+                    if (!image.Cells.TryGetValue(copy, out var standing) || standing.Top >= course + 1) continue;
+                    settled.Add(new Settling(order, half, copy, standing.Top, course + 1, Claims: false));
+                    image.Cells[copy] = (course + 1, standing.Floor);
                 }
             }
             laid.UnionWith(settled.Select(found => found.Cell));
@@ -1666,6 +1701,40 @@ public static class SketchRasterizer
         return found;
     }
 
+    /// <summary>Each flat entry plate on the drawn half whose rim meets ground at a step no walk takes
+    /// (<see cref="EdgeStep"/>): the enclosing shape and the edge of its entry, how many block edges of the rim do,
+    /// and the largest step with the cell beyond it. The rim is every edge between a plate cell and a column holding
+    /// ground that no part of the enclosure writes; the step is taken from the plate's top to the ground as built.</summary>
+    public static IEnumerable<(string Shape, int Edge, int Edges, int Step, int X, int Z)> PlatesAtADrop(SketchLayout? state)
+    {
+        var built = Built(state);
+        if (state is null || built.Enclosures.Count == 0) yield break;
+        var stands = new Dictionary<(int X, int Z), List<int>>();
+        foreach (var run in built.Segments)
+        {
+            if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
+            stack.Add(run.YTop);
+        }
+        (int X, int Z)[] beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
+        {
+            var touched = enclosure.Touched.ToHashSet();
+            foreach (var entry in enclosure.Entries.Where(entry => entry.Place.Count > 0))
+            {
+                var drops = (from plate in entry.Place
+                             from step in beside
+                             let cell = (X: plate.Key.X + step.X, Z: plate.Key.Z + step.Z)
+                             where !touched.Contains(cell) && stands.ContainsKey(cell)
+                             let rise = EdgeStep.Of(plate.Value, stands[cell])
+                             where !EdgeStep.IsWalked(rise)
+                             select (Cell: cell, Step: rise)).ToList();
+                if (drops.Count == 0) continue;
+                var worst = drops.OrderByDescending(drop => drop.Step).ThenBy(drop => drop.Cell.X).ThenBy(drop => drop.Cell.Z).First();
+                yield return (entry.Shape, entry.Edge, drops.Count, worst.Step, worst.Cell.X, worst.Cell.Z);
+            }
+        }
+    }
+
     /// <summary>The lip tread whose walk found the deepest drop, or null where any of them arrives on ground
     /// within one course. One answer per end: a lip with a way off it somewhere is a flight that arrives, and
     /// only a lip with none at all is the finding — a flight is not obliged to be steppable off along its
@@ -1684,7 +1753,7 @@ public static class SketchRasterizer
                 var cell = (tread.X + step.X * k, tread.Z + step.Z * k);
                 if (own.ContainsKey(cell)) continue;                      // a cell of the flight itself
                 var here = tops.GetValueOrDefault(cell) ?? [0];
-                reached = here.Any(there => Math.Abs(there - tread.Top) <= 1);
+                reached = EdgeStep.IsWalked(EdgeStep.Of(tread.Top, here));
                 if (!reached) fall = tread.Top - here.Max();
                 break;                                                    // the first cell off is the answer
             }

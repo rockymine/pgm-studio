@@ -654,8 +654,8 @@ public sealed class SketchEntry
     [JsonPropertyName("rise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Rise { get; set; }
 
-    /// <summary>How long the flat place past the flight's outer end is, along the flight: 10 or more, and 10 where
-    /// none is stated. Only an entry stating a <c>rise</c> has a flat place.</summary>
+    /// <summary>How long the flat entry plate past the flight's outer end is, along the flight: 10 or more, and 10 where
+    /// none is stated. Only an entry stating a <c>rise</c> has a flat entry plate.</summary>
     [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Place { get; set; }
 

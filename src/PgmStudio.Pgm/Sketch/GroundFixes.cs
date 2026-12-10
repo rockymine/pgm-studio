@@ -110,7 +110,7 @@ public static class GroundFixes
     /// <summary>The columns a fix reaching <paramref name="reach"/> may move: those the last stage to move them was a
     /// mesh, a modifier, a lofted side or a standing shape whose hold the reach moves (<see cref="GroundStage.Moves"/>),
     /// and a mesh's own columns no later stage moved; less every column a held shape the reach does not move, a rider
-    /// or a play room claims, every column a held place laid even where a line crosses it, and every column under
+    /// or a play room claims, every column a held structure or place laid even where a line crosses it, and every column under
     /// water or beside it, so a bank is never lowered under the water it holds; each of these is kept on every image
     /// of a mirrored board (<paramref name="images"/>).</summary>
     private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundStage> history,
@@ -121,7 +121,7 @@ public static class GroundFixes
         foreach (var stage in history)
             foreach (var cell in stage.Courses.Keys)
                 last[cell] = stage;
-        var places = history.Where(stage => stage.Hold == GroundHold.Place).SelectMany(stage => stage.Courses.Keys).ToHashSet();
+        var places = history.Where(stage => stage.Hold is GroundHold.Structure or GroundHold.Place).SelectMany(stage => stage.Courses.Keys).ToHashSet();
         var (held, riders) = SketchRasterizer.StackRelations(state);
         var kept = new HashSet<(int X, int Z)>(riders.SelectMany(rider => rider.Cells));
         foreach (var cell in held)

@@ -40,14 +40,8 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
-- [ ] **WE217 — Whether a schematic stands whole.** *Parked on a decision.* A `SchematicProp` goes through
-  `Decorator.Fan` with the clip's allowance, as a tree does, so a hand-built body may lose up to 8 blocks or half
-  of itself to what stands there and still be placed. A house and a boulder are held whole (`DR-CUT`,
-  `WorldChecks.PropsStandWhole`). The question for the author: is a hand-built body held whole like a building.
-  With a yes, its loop in `src/PgmStudio.Minecraft/Dressing/Decorator.cs` passes `whole: true` and files a
-  `PropStamp`. `docs/tools/sketch.md`.
-- [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* The stepwise Python lays a single
-  snow layer on exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
+- [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
+  exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
   and `PT6` complains of any snow on a tree's block. The question for the author: is one layer on a crown wanted.
   With a yes, a step after the `snow` stage lays it over the snow line and `PT6`'s tree half allows exactly one
   layer on a leaf top. `docs/tools/sketch.md`.
@@ -56,23 +50,12 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
   `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
   not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
-- [ ] **WE214 — Which pass a schematic's columns are recorded under.** *Parked on a decision.* `Decorator`'s
-  `Cover` records a schematic's columns as `ProvenancePass.Prop`, so the `?subject=made` render leaves a
-  hand-built body out while it shows a made thing drawn out of layers (`WorldProvenance.cs`,
-  `RenderCategories.cs`). The question for the author: is a hand-built body a prop or a made thing in the
-  build record and its pictures. `docs/tools/sketch.md`.
 - [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
   course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
   over a hill is glass a player stands on, and no walk or objective
   rule stands on one. The question for the author: the least clear height between a cloud's underside and the
   ground beneath it, and whether it is measured from the ground or from the build ceiling. With the number, it
   is one check at the `World` station over `WorldProvenance.AloftAt`.
-- [ ] **WE212 — Where the studio holds a stepwise board's steps.** *Parked on a decision.* A stepwise map's
-  ground is stated by a board script in `pgm-studio-mapgen`, so `GET /map/{slug}/stages`, `?stage=` and
-  `GET /map/{slug}/record` cannot rebuild it: the studio holds no steps. Three ways: the map stores the ground's
-  runs and its record, and the views replay those; the map stores the step list as a document the studio runs;
-  or the per-step views stay the script's (`WE198`) and a stored stepwise map shows the build's nine stages
-  over a ground it takes as given. `docs/world-export/sketch-world-export.md`.
 - [ ] **RP139 — What the retired port phases held that the one-system port list does not carry.** *Parked
   (author's decision wanted): each item is kept as its own entry, or dropped.* The programme of 15 October
   listed capabilities the settled port list (`docs/pgmvox-port.md`, *What is ported*) neither ports nor rules
@@ -99,6 +82,39 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   (note 48), a wall does not float (note 54). A reply could carry the claim as a measured check over the note's
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
+
+## Things: one id and one kind for every structure, prop and schematic
+
+- [ ] **TS262 — A layer belongs to a thing, in place of `kind: made` and `part_of`.** A sketch states its things,
+  each with an id and a kind from `ThingKind` (structure, prop, schematic) in `PgmStudio.Vocabulary`, and a
+  layer names the thing it is part of with `thing`. `SketchLayer.Kind`, `IsMade` and `PartOf` go, and every
+  caller of `SketchRasterizer.MadeLayers` asks which layers belong to a thing instead (`SketchRasterizer.cs`,
+  `SketchTerraform.cs`, `SketchLayoutCheck.cs`, `Handover.cs`, `Refinement.cs`, `sketch-bridge.js`). A
+  FluentMigrator migration carries every stored made layer to a schematic thing named by its `part_of`, or by
+  its own id where it states none. `docs/tools/sketch.md`.
+- [ ] **WE240 — An enclosure is a derived structure thing.** `Enclosure` keeps the id it derives from touching
+  floors and becomes a thing of kind structure that is never stated in the document. Its parts are written
+  under that thing in place of the `enclosure <id>` layer name (`Enclosure.LayerPrefix`, `MadeLayer`), so no
+  caller tests a layer name's prefix, and `TerrainThemeScope` and `SketchSeamCheck` read the enclosure by its
+  thing. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE241 — The build record names the thing that laid a column.** `WorldProvenance` records a thing id
+  and kind beside each claim, and `BuildStage` names the thing and part that wrote it, so the columns of one
+  enclosure, one tree or one ship are one lookup over provenance and stage history alike.
+  `ProvenancePass.Made` goes: a hand-built body is a schematic thing, and `Decorator.Cover` records it as one.
+  `TopDownSubject.Made` and `?subject=made` become a subject per thing kind (`TopDownRender.cs`,
+  `RenderCategories.cs`, `SectionText.cs`, `MapReport.cs`). `docs/world-scan/read-backs.md`.
+- [ ] **WE217 — Every block a clipped prop did not land is named.** A tree and a schematic go through
+  `Decorator.Fan` with the clip's allowance, so blocks that meet terrain, a boulder or another prop are skipped
+  silently, and `DR-CUT` speaks only at 8 cut off or more than half inside something standing. `Fan` keeps
+  each image's wanted blocks against the ones it set, as it does for a whole stamp, and a read lists every
+  block that did not land with its coordinates and what stood there, so an agent decides whether the clip is
+  acceptable. A schematic of which half or more did not land stays a `DR-CUT` complaint; buildings and
+  boulders stay whole. `docs/world-scan/read-backs.md`.
+- [ ] **WE242 — A tree and a schematic state a turn.** `TreeProp` and `SchematicProp` take `turn`, one of 0, 90,
+  180 or 270 degrees clockwise as the canvas draws it, absent 0. `Decorator` turns the body's cells and their
+  block data by it (`BlockGeometry.Turned`) before `Images` applies the symmetry's turn, so every image of the
+  orbit keeps the same turn relative to its own board half. Any other value is refused at the document. `SketchDressingInspector`
+  offers the four turns. `docs/tools/sketch.md`.
 
 ## The configure wizard: a map built from what an author states it is
 
@@ -169,25 +185,21 @@ what is gathered here is the parked and dormant slices of the same surface.
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
 
-- [ ] **WS93 — The column read says what chose each block.** The build record keeps, per column and layer,
-  the theme, the band of the surface course and the paint rule that laid it (`ProvenancePaint`,
-  `GET …/record`). Nothing records what chose a block under the surface, so a wrong block in a wall or a fill
-  can be read and not traced. Record the paint's choice per course (theme, band and the pattern entry it
-  resolved to) in the build record beside the stage that laid the course, and print it beside each block in
-  `GET …/column?format=text`. `docs/world-scan/read-backs.md`.
+- [ ] **WS93 — The column read says what chose each block.** The build record files the stage that laid each course
+  (`WorldProvenance.Steps`) and one paint choice per column, the surface's (`ProvenancePaint`: theme, band, rule).
+  Widen `ProvenancePaint` to the courses the paint laid, each with its theme, band and pattern entry, and print beside
+  each block of `GET …/column?format=text` the stage from `Steps` and the paint from that record. The column read
+  prints neither today. `docs/world-scan/read-backs.md`.
 
 ### The finished sketch's scan
 
-- [ ] **WE235 — The build record names the drops each ground step makes.** `GET /map/{slug}/record` gives each
-  step of the ground's history its columns, courses and reach, and says nothing of where a step leaves its ground
-  3 or more blocks above or below the ground beside it, the threshold the pgmvox comparison was read at. Under
-  each step's row, list every drop of 3 or more along the border between the columns it wrote and a neighbour it
-  did not, with the surface as it stands after the step: one line a straight run of equal drop, naming the
-  neighbour's stage, the cells, both heights and the drop, as `drop 5 at x -3..8, z 99|100, 18 → 13, against shape
-  land`. It lands beside `BuildStage` in `WorldProvenance`, filled where `ground.History` is built, and
-  `RecordReadEndpoint` prints it. Evidence: on `map-bowl-ctw` (`pgm-studio-mapgen`) `enclose lane flights` lays
-  its flat place 5 under the hub at x -3..8, z 99|100 and 5 to 9 under it along both sides, and `enclose lane cheeks` stands its foot 9 under it at
-  x -6..-4 and 9..11, z 109|110; the record names neither. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE235 — The artefacts read names every seam between two stages.** `GET /map/{slug}/artefacts` finds local
+  shapes over the surface and names the stage that laid each (`GroundArtefacts.Find`, `GroundArtefactRead`), and
+  nothing finds where two stages meet at a step no walk takes. Add a `seam` kind to `GroundArtefactKind`: neighbouring
+  columns laid by two different stages whose tops differ by more than `EdgeStep.Walked`, one artefact a run of equal
+  step, named with both stages and read by `?kind=seam`. The step is `EdgeStep.Of`, the one `SK26`, `SK34`, `SP8` and
+  `WL11` take. Evidence: the bowl board's land mesh against its drawn hub, x -3..8, z 99|100.
+  `docs/world-scan/read-backs.md`.
 
 ### Water
 
@@ -231,18 +243,18 @@ what is gathered here is the parked and dormant slices of the same surface.
   map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
   `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
-  drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
-  x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/tools/sketch.md`.
-- [ ] **WE239 — An enclosure's cheek walls, both flights and the face over a lower roof are structure.**
-  *Author's ruling:* made marks a structure, not a roof. Cheek walls of every form, level or angled, and the
-  attackers' and defenders' ramps into the hall are the enclosure's, painted by its theme and never the ground's;
-  the flat place stays ground. `Enclosure.Columns` lays the treads past the surround and the cheeks in the drawn
-  layer's slot, and the column over a lower-roof room from its slab up, whose face the hall sees, likewise; each
-  moves to `MadeLayer`, the last needing a second made run per cell beside `under`. Snow lies on a structure open
-  to the sky, so the `SnowCover.Lay` predicate in `WorldBuilder` takes a made column too, not ground alone.
-  Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with `clearance` 6 touching it at x 4|5:
-  treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16) y 10..15 its sandstone wall, and
-  (5, 44) y 15..20 its dirt over the hall's air at (4, 44). `docs/tools/sketch.md`.
+  drawn; the sides of such a gap are read from the build area itself. Evidence: the hand-over world of
+  `map-hybrid-r7`, which is no stored map, at `build-area-2` x 18..26, z 59..63, no redstone within x 10..34,
+  z 50..72; reproduce it on an enclosure with a build area under its roof before building. `docs/tools/sketch.md`.
+- [ ] **WE239 — An enclosure's treads and cheek walls are structure, laid on its made layer.** *Author's ruling:*
+  made marks a structure, not a roof. The cheek walls of every form, the treads past the surround and the column over
+  a lower-roof room from its slab up, whose face the hall sees, are the enclosure's; the flat entry plate stays
+  ground. `Enclosure.Columns` lays them in the drawn layer's slot (the `Above` run): each moves to `MadeLayer`, the
+  last needing a second made run per cell beside `under`. `TerrainThemeScope.PaintEnclosures` already paints the made
+  layer with the enclosure's theme. Snow lies on a structure open to the sky, so the `SnowCover.Lay` predicate in
+  `WorldBuilder` takes a made column too. Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with
+  `clearance` 6 touching it at x 4|5: treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16)
+  y 10..15 its sandstone wall, and (5, 44) y 15..20 its dirt over the hall's air at (4, 44). `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
@@ -301,16 +313,6 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Shapes
 
-- [ ] **TS251 — An entry's place and cheeks are held to the ground beside them.** `SketchRasterizer.PlacesCuttingShapes`
-  (`SK33`) names a drawn shape the flat place cuts and never the mesh, so a place levelled 9 blocks into a mesh
-  raises nothing. Raise a complaint, under an `SK` rule of its own, wherever an entry's flat place, a tread past the
-  surround or a cheek ends against ground of another stage 3 or more blocks above or below it: the entry's shape
-  and edge, the part, the other stage, the run's cells, both heights and the step, read off the same border as
-  `WE235`'s drop list. `SK33` keeps naming the shape a place cuts. Evidence: on `map-bowl-ctw`
-  (`pgm-studio-mapgen`) the place stands at 13 on x -3..8, z 100..110 against the land mesh at 18 across z 99|100
-  and 18 to 22 along x -4|-3 and 8|9, the cheeks' foot at 13 on z 110 against 22 across z 109|110, and the
-  cheeks at 16 and 18 against 22 and 23 across x -7|-6 and 11|12; `GET …/findings` names none of it.
-  `docs/tools/sketch.md`.
 
 - [ ] **TS156 — An outline can be bent into a coast from the canvas.** `POST /map/{slug}/sketch/shapes/{id}/bend`
   resamples long edges, wanders the cut points and fits Béziers, optionally only on named shore edges; the canvas has
@@ -383,9 +385,10 @@ thing is drawn several ways, and the order the move to the studio's own glyphs t
 the client source.
 
 - [ ] **TS218 — A paint rule says how much ground it takes.** Palette's rule cards show no result: nothing tells one
-  rule's columns from the ground before it, or says an earlier rule shadows it. Answer a count per rule from the
-  paint read (`sketch/paint`) and show it in each card's header — *claims 1,240 columns*, or *claims none: an earlier
-  rule wins* in the warning colour — and tint that rule's columns while its card is hovered. `docs/tools/sketch.md`.
+  rule's columns from the ground before it, or says an earlier rule shadows it. Count the columns each rule wins in
+  the paint read (`sketch/paint`), off `TerrainPainter.Decide`'s rule per column through the one tally the record
+  read prints per rule, and show it in each card's header (*claims 1,240 columns*, or *claims none: an earlier
+  rule wins* in the warning colour); tint that rule's columns while its card is hovered. `docs/tools/sketch.md`.
 
 - [ ] **TS219 — A paint rule row says what it does.** Rules are one row each, empty conditions read *Any*, and
   Coverage % replaced Bare share. Left: each row's summary built from what the rule sets (material · slope · y range
