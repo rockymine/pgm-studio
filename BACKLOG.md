@@ -56,11 +56,6 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
   `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
   not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
-- [ ] **WE214 — Which pass a schematic's columns are recorded under.** *Parked on a decision.* `Decorator`'s
-  `Cover` records a schematic's columns as `ProvenancePass.Prop`, so the `?subject=made` render leaves a
-  hand-built body out while it shows a made thing drawn out of layers (`WorldProvenance.cs`,
-  `RenderCategories.cs`). The question for the author: is a hand-built body a prop or a made thing in the
-  build record and its pictures. `docs/tools/sketch.md`.
 - [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
   course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
   over a hill is glass a player stands on, and no walk or objective
@@ -93,6 +88,27 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   (note 48), a wall does not float (note 54). A reply could carry the claim as a measured check over the note's
   anchor, kept when the author resolves the note, and raised as a finding naming the note when a later pass
   breaks it. `docs/tools/sketch.md` § Review.
+
+## Things: one id and one kind for every structure, prop and schematic
+
+- [ ] **TS262 — A layer belongs to a thing, in place of `kind: made` and `part_of`.** A sketch states its things,
+  each with an id and a kind from `ThingKind` (structure, prop, schematic) in `PgmStudio.Vocabulary`, and a
+  layer names the thing it is part of with `thing`. `SketchLayer.Kind`, `IsMade` and `PartOf` go, and every
+  caller of `SketchRasterizer.MadeLayers` asks which layers belong to a thing instead (`SketchRasterizer.cs`,
+  `SketchTerraform.cs`, `SketchLayoutCheck.cs`, `Handover.cs`, `Refinement.cs`, `sketch-bridge.js`). A
+  FluentMigrator migration carries every stored made layer to a schematic thing named by its `part_of`, or by
+  its own id where it states none. `docs/tools/sketch.md`.
+- [ ] **WE240 — An enclosure is a derived structure thing.** `Enclosure` keeps the id it derives from touching
+  floors and becomes a thing of kind structure that is never stated in the document. Its parts are written
+  under that thing in place of the `enclosure <id>` layer name (`Enclosure.LayerPrefix`, `MadeLayer`), so no
+  caller tests a layer name's prefix, and `TerrainThemeScope` and `SketchSeamCheck` read the enclosure by its
+  thing. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE241 — The build record names the thing that laid a column.** `WorldProvenance` records a thing id
+  and kind beside each claim, and `BuildStage` names the thing and part that wrote it, so the columns of one
+  enclosure, one tree or one ship are one lookup over provenance and stage history alike.
+  `ProvenancePass.Made` goes: a hand-built body is a schematic thing, and `Decorator.Cover` records it as one.
+  `TopDownSubject.Made` and `?subject=made` become a subject per thing kind (`TopDownRender.cs`,
+  `RenderCategories.cs`, `SectionText.cs`, `MapReport.cs`). `docs/world-scan/read-backs.md`.
 
 ## The configure wizard: a map built from what an author states it is
 
