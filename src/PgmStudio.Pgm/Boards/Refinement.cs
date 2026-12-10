@@ -57,6 +57,10 @@ public sealed record Refinement
     /// the point edits, so an outlined shape can still be edited and bent.</summary>
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
+    /// <summary>The things the board's layers draw, as <c>SketchLayout.things</c> takes them; it replaces what the
+    /// layout held.</summary>
+    [JsonPropertyName("things")] public List<SketchThing>? Things { get; init; }
+
     /// <summary>The modifier stack, as <c>SketchLayout.modifiers</c> takes it; it replaces what the layout held.</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; init; }
 
@@ -294,7 +298,7 @@ public sealed record Refinement
                 ["name"] = entry["name"]?.DeepClone() ?? id,
                 ["base_y"] = entry["base_y"]?.DeepClone() ?? 0,
             };
-            foreach (var key in (string[])["kind", "part_of", "seat"])
+            foreach (var key in (string[])["thing", "seat"])
                 if (entry[key] is { } value) layer[key] = value.DeepClone();
             layer["layout"] = new JsonObject
             {
@@ -330,12 +334,13 @@ public sealed record Refinement
         return layoutJson;
     }
 
-    // What the layout carries beside its drawing: the modifier stack, the theme registry and its default, the
+    // What the layout carries beside its drawing: the things, the modifier stack, the theme registry and its default, the
     // biome, the room styles and the dressing — each replacing what the layout held, as the route that writes it
     // does.
     private static void Finish(JsonObject refinement, JsonObject layout)
     {
         if (refinement["modifiers"] is JsonArray modifiers) layout["modifiers"] = modifiers.DeepClone();
+        if (refinement["things"] is JsonArray things) layout["things"] = things.DeepClone();
         if (refinement["themes"] is JsonObject themes)
         {
             layout["themes"] = themes.DeepClone();
@@ -634,14 +639,13 @@ public sealed record Refinement
             : null;
 }
 
-/// <summary>A storey a refinement adds: its id and name, the height its ground starts at, what it holds and how it
-/// meets the ground, whether it goes under the compiled ground, and its shapes and groups.</summary>
+/// <summary>A storey a refinement adds: its id and name, the height its ground starts at, the thing it is a slice of
+/// and how it meets the ground, whether it goes under the compiled ground, and its shapes and groups.</summary>
 /// <param name="Id">What the rest of the document names it by.</param>
 /// <param name="Name">What it is called on screen. Absent is its id.</param>
 /// <param name="BaseY">The height its ground starts at, in blocks.</param>
 /// <param name="Below">Whether it goes under the compiled ground rather than over it.</param>
-/// <param name="Kind"><c>made</c> for a made thing rather than terrain.</param>
-/// <param name="PartOf">The made thing it is a slice of.</param>
+/// <param name="Thing">The thing it is a slice of, by its id in <c>things</c>. Absent, it is ground.</param>
 /// <param name="Seat"><c>ground</c> to settle it onto the terrain under it.</param>
 /// <param name="Shapes">Its shapes.</param>
 /// <param name="Groups">The groups they group into.</param>
@@ -650,8 +654,7 @@ public sealed record AddedLayer(
     [property: JsonPropertyName("name")] string? Name = null,
     [property: JsonPropertyName("base_y")] double BaseY = 0,
     [property: JsonPropertyName("below")] bool? Below = null,
-    [property: JsonPropertyName("kind")] string? Kind = null,
-    [property: JsonPropertyName("part_of")] string? PartOf = null,
+    [property: JsonPropertyName("thing")] string? Thing = null,
     [property: JsonPropertyName("seat")] string? Seat = null,
     [property: JsonPropertyName("shapes")] List<SketchShape>? Shapes = null,
     [property: JsonPropertyName("groups")] List<SketchGroup>? Groups = null);

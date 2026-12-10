@@ -107,9 +107,9 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string DrawnOverSubtraction = "SK13";
 
-    /// <summary>A made thing that seats on the ground has no ground under any of its columns.</summary>
-    /// <remarks>Either add a shape to <c>shapes</c> that holds ground under the made thing, or set the <c>seat</c>
-    /// of its layer to <c>null</c>.</remarks>
+    /// <summary>A thing whose layers seat on the ground has no ground under any of its columns.</summary>
+    /// <remarks>Either add a shape to <c>shapes</c> that holds ground under the thing, or set the <c>seat</c> of
+    /// its layers to <c>null</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain)]
     public const string SeatedOnNothing = "SK16";
 
@@ -119,12 +119,12 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string ShapeInNoGroup = "SK17";
 
-    /// <summary>A made thing overlaps a structure or a building in at least 1 shared course.</summary>
-    /// <remarks>Either change the <c>base_y</c> of the layer of the made thing until it is at least the top of the
+    /// <summary>A thing drawn out of layers overlaps a structure or a building in at least 1 shared course.</summary>
+    /// <remarks>Either change the <c>base_y</c> of the layers of the thing until it is at least the top of the
     /// structure, or move the marker in <c>placements</c> or the prop in <c>dressing.props</c> it stands
     /// on.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature)]
-    public const string MadeThingInBuilt = "SK18";
+    public const string ThingInBuilt = "SK18";
 
     /// <summary>A prop names a recipe that the sketch does not have.</summary>
     /// <remarks>Either add the recipe to <c>dressing.styles</c> under the name the prop gives, or change the
@@ -190,6 +190,23 @@ public static class SketchRules
     /// the plate, or change the entry's <c>rise</c> until the plate stands at the ground's top.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain)]
     public const string PlateAtADrop = "SK34";
+
+    /// <summary>A layer names a thing that <c>things</c> does not have.</summary>
+    /// <remarks>Either add the thing to <c>things</c> with the id the layer names, or set the <c>thing</c> of the
+    /// layer to <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
+    public const string ThingNotStated = "SK35";
+
+    /// <summary>A layout states more than 1 thing with the same id, or a thing with no id.</summary>
+    /// <remarks>Change the <c>id</c> of each duplicate thing in <c>things</c> to one that no other thing
+    /// has.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure)]
+    public const string ThingIdTwice = "SK36";
+
+    /// <summary>A thing states a kind that is not structure, prop or schematic.</summary>
+    /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or schematic.</remarks>
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
+    public const string ThingKindUnknown = "SK37";
 
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from

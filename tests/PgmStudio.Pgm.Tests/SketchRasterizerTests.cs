@@ -358,24 +358,25 @@ public sealed class SketchRasterizerTests
         await Assert.That(kept).IsEmpty();
     }
 
-    // ── a made thing: a layer that is not a storey ──────────────────────────────────────────────────────
+    // ── a thing: a layer that is not a storey ──────────────────────────────────────────────────────
 
-    /// <summary>A hillside under a made thing that seats on it: ground rising a course every two blocks, and
+    /// <summary>A hillside under a thing that seats on it: ground rising a course every two blocks, and
     /// a 6x6 slab drawn at an absolute floor well above it.</summary>
     private const string SeatOnGround = ",\"seat\":\"ground\"";
 
-    private static string Hillside(string seat, string kind = "made") =>
+    private static string Hillside(string seat) =>
         """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+         "things":[{"id":"thing","kind":"schematic"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9},
               {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":13}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0","g1"]}]}},
-           {"id":"thing","kind":"KIND","part_of":"thing"SEAT,"base_y":0,"layout":{"shapes":[
+           {"id":"thing","thing":"thing"SEAT,"base_y":0,"layout":{"shapes":[
               {"id":"t0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":40,"height":4}],
             "groups":[{"id":"body","mirrors":false,"shapeIds":["t0"]}]}}]}
-        """.Replace("KIND", kind).Replace("SEAT", seat);
+        """.Replace("SEAT", seat);
 
     [Test]
     public async Task A_layer_that_states_no_seat_stands_at_the_height_it_was_drawn()
@@ -386,13 +387,13 @@ public sealed class SketchRasterizerTests
     }
 
     /// <summary>
-    /// <b>A made thing seats on the lowest column of its own footprint, one course down.</b> The slab covers
+    /// <b>A thing seats on the lowest column of its own footprint, one course down.</b> The slab covers
     /// ground at 9 and ground at 13; seating on the higher of the two would leave its low side on stilts, so
     /// the low one is what it takes — and the bank standing over that seat is cleared from the footprint
     /// while the ground outside keeps its height.
     /// </summary>
     [Test]
-    public async Task A_seated_made_thing_settles_on_the_low_side_and_the_bank_is_cut_out_of_its_footprint()
+    public async Task A_seated_thing_settles_on_the_low_side_and_the_bank_is_cut_out_of_its_footprint()
     {
         var spans = SketchRasterizer.RasterizeColumns(Hillside(seat: SeatOnGround));
         var thing = spans.Where(span => span.Layer == "thing").ToList();
@@ -406,22 +407,23 @@ public sealed class SketchRasterizerTests
         await Assert.That(outside.YTop).IsEqualTo(13);
     }
 
-    /// <summary>Every layer of one made thing moves together. Two layers naming the same <c>prop</c> seat over
+    /// <summary>Every layer of one thing moves together. Two layers naming the same <c>thing</c> seat over
     /// the union of what they cover, so a sculpture whose runs are split across layers stays one shape — the
     /// failure a per-layer seat would produce is the thing coming apart in the air.</summary>
     [Test]
-    public async Task Layers_of_one_made_thing_seat_together()
+    public async Task Layers_of_one_thing_seat_together()
     {
         const string json = """
         {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+         "things":[{"id":"thing","kind":"schematic"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
-           {"id":"a","kind":"made","part_of":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"a","thing":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
               {"id":"a0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":40,"height":2}],
             "groups":[{"id":"ab","mirrors":false,"shapeIds":["a0"]}]}},
-           {"id":"b","kind":"made","part_of":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"b","thing":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
               {"id":"b0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":50,"height":2}],
             "groups":[{"id":"bb","mirrors":false,"shapeIds":["b0"]}]}}]}
         """;
@@ -432,31 +434,32 @@ public sealed class SketchRasterizerTests
         await Assert.That(upper).IsEquivalentTo(new[] { 18 });        // and the ten blocks between them held
     }
 
-    /// <summary>The same two slabs driven into one another, once as storeys and once as a made thing. A
+    /// <summary>The same two slabs driven into one another, once as storeys and once as a thing. A
     /// storey losing the gap under it is what <c>SK10</c> is for; a sculpture sinking into the hill it stands
     /// on has no gap to lose, and <c>SK11</c>'s reading of its overhangs — standable ground nothing reaches —
     /// is true of every dome on columns and a fault in none of them.</summary>
     [Test]
-    public async Task The_storey_rules_read_a_ground_layer_and_skip_a_made_thing()
+    public async Task The_storey_rules_read_a_ground_layer_and_skip_a_thing()
     {
         // A slab drawn INSIDE the ground's own span, and a second one hanging over it with nothing beneath.
-        string Board(string kind) =>
+        string Board(string thing) =>
             """
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+             "things":[{"id":"thing","kind":"schematic"}],
              "layers":[
                {"id":"ground","base_y":0,"layout":{"shapes":[
                   {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":9}],
                 "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
-               {"id":"foot","kind":"KIND","part_of":"thing","base_y":0,"layout":{"shapes":[
+               {"id":"foot",THING"base_y":0,"layout":{"shapes":[
                   {"id":"t0","type":"rectangle","operation":"add","min_x":4,"max_x":10,"min_z":4,"max_z":10,"floor":4,"height":4}],
                 "groups":[{"id":"a","mirrors":false,"shapeIds":["t0"]}]}},
-               {"id":"canopy","kind":"KIND","part_of":"thing","base_y":0,"layout":{"shapes":[
+               {"id":"canopy",THING"base_y":0,"layout":{"shapes":[
                   {"id":"t1","type":"rectangle","operation":"add","min_x":2,"max_x":12,"min_z":2,"max_z":12,"floor":30,"height":2}],
                 "groups":[{"id":"b","mirrors":false,"shapeIds":["t1"]}]}}]}
-            """.Replace("KIND", kind);
+            """.Replace("THING", thing);
 
-        var storeys = SketchLayout.Parse(Board("ground"));
-        var made = SketchLayout.Parse(Board("made"));
+        var storeys = SketchLayout.Parse(Board(""));
+        var made = SketchLayout.Parse(Board("\"thing\":\"thing\","));
 
         await Assert.That(SketchRasterizer.OverlappingLayerSpans(storeys).Count).IsGreaterThan(0);
         await Assert.That(SketchRasterizer.OverlappingLayerSpans(made)).IsEmpty();

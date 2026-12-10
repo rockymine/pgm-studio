@@ -48,7 +48,7 @@ public static class TerrainThemeScope
 
         // (layer, shapeId) → its resolved theme, over every shape in every layer that states what paints it.
         // Keyed with the layer because a shape id is unique within its layer and not across the stack: two
-        // made things compiled by one tool carry the same shape ids on different layers, and a cell is owned
+        // things compiled by one tool carry the same shape ids on different layers, and a cell is owned
         // by a shape of its own layer.
         //
         // A shape states its paint at one of two grains. A `theme` names the registry, which is ground: five
@@ -100,8 +100,8 @@ public static class TerrainThemeScope
                                                                             .Select(shape => (layer.Id!, shape.Id)))];
     }
 
-    /// <summary>Scopes the made layer of every enclosure to the first of its shapes that states its paint: each
-    /// cell of its floor, its fill, its bedrock ring and its passages, on <see cref="Enclosure.MadeLayer"/>, with
+    /// <summary>Scopes the parts of every enclosure's thing to the first of its shapes that states its paint: each
+    /// cell of its floor, its fill, its bedrock ring and its passages, on <see cref="Enclosure.PartsLayer"/>, with
     /// the image of the enclosure that laid it. That paint is what lines the hall, through its wall bucket.</summary>
     private static void PaintEnclosures(
         string layoutJson, SketchLayout? layout,
@@ -110,17 +110,17 @@ public static class TerrainThemeScope
         Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> cellToShape)
     {
         if (!SketchLayout.Stack(layout).Any(layer => layer.Shapes.Any(Enclosure.Is))) return;
-        foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.MadeLayer))
+        foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
         {
             var drawn = copies.First();
             if (drawn.Shapes.FirstOrDefault(id => shapeTheme.ContainsKey((drawn.Layer, id))) is not { } owner) continue;
-            shapeTheme[(drawn.MadeLayer, owner)] = shapeTheme[(drawn.Layer, owner)];
-            shapeName[(drawn.MadeLayer, owner)] = shapeName[(drawn.Layer, owner)];
-            if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((drawn.MadeLayer, owner));
+            shapeTheme[(drawn.PartsLayer, owner)] = shapeTheme[(drawn.Layer, owner)];
+            shapeName[(drawn.PartsLayer, owner)] = shapeName[(drawn.Layer, owner)];
+            if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((drawn.PartsLayer, owner));
             foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
                 foreach (var (x, z) in copy.Floor.Keys.Concat(copy.Fill).Concat(copy.Bedrock)
                              .Concat(copy.Entries.SelectMany(entry => entry.Passage.Keys)))
-                    cellToShape.TryAdd((drawn.MadeLayer, x, z), (owner, image));
+                    cellToShape.TryAdd((drawn.PartsLayer, x, z), (owner, image));
         }
     }
 

@@ -8,7 +8,7 @@ namespace PgmStudio.Export;
 /// The columns two builds of a board disagree on, each sorted by what changed in it: <see cref="Ground"/> where
 /// the ground rose, fell, came or went; <see cref="Surface"/> where it stands at the same height and the block
 /// on top of it is another; <see cref="Structure"/> where both hold and something else in the column changed —
-/// a building, a prop, a room, a made thing, a course under the surface.
+/// a building, a prop, a room, a thing, a course under the surface.
 /// </summary>
 public sealed record WorldDiff(
     IReadOnlyList<(int X, int Z)> Ground, IReadOnlyList<(int X, int Z)> Surface, IReadOnlyList<(int X, int Z)> Structure)

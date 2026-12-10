@@ -116,7 +116,7 @@ public sealed class WorldBuilderTests
         for (var x = -40; x <= 40; x++)
             for (var z = -40; z <= 40; z++)
                 columns.Add(new ColumnSegment(x, z, 0, 1, "ground"));
-        var ground = new BuildGround(TerrainBuilder.Build(columns), columns, new HashSet<string>());
+        var ground = new BuildGround(TerrainBuilder.Build(columns), columns, []);
 
         var built = WorldBuilder.BuildOn(ground, SampleIntent(), BuildOptions.OfSketch(Layout));
 

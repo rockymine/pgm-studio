@@ -32,7 +32,7 @@ public sealed class PropLayerTests
         new(terrain.SurfaceTop, props, (_, _) => null, DressingSymmetry.None, null, null,
             terrain.SurfaceByLayer);
 
-    /// <summary><b>A made thing is not the ground under it, and <c>SurfaceFor</c> is where that is answered.</b>
+    /// <summary><b>A thing is not the ground under it, and <c>SurfaceFor</c> is where that is answered.</b>
     /// Everything that RESTS on a board asks for the surface at a cell and names no layer — a room's floor, a
     /// goal's box and the buried plate beneath it, a wall, a build-region marker, the world spawn — and the
     /// fallback was the whole-board top. A cloud drawn at y78 over a car park is the top of every column
@@ -53,7 +53,7 @@ public sealed class PropLayerTests
         await Assert.That(terrain.SurfaceFor(null)[(8, 8)]).IsEqualTo(6);
         // Naming the layer still reaches it: a monument authored onto a deck sits on the deck.
         await Assert.That(terrain.SurfaceFor("cloud")[(8, 8)]).IsEqualTo(86);
-        // A board that names no made thing reads exactly as it did.
+        // A board that names no thing reads exactly as it did.
         await Assert.That(Stacked().SurfaceFor(null)[(8, 8)]).IsEqualTo(26);
     }
 

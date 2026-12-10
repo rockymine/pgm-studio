@@ -168,7 +168,7 @@ public static class ObjectiveRules
 
     /// <summary>A capture point's capture pad or objective marker has no block that takes the colour of the team
     /// holding the point.</summary>
-    /// <remarks>Delete the road or made thing that covers the capture pad from <c>dressing.props</c> or
+    /// <remarks>Delete the road or thing that covers the capture pad from <c>dressing.props</c> or
     /// <c>layers</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Material)]
     public const string PointNeverChangesColour = "OB29";

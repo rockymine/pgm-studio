@@ -34,7 +34,7 @@ namespace PgmStudio.Minecraft.Painting;
 /// read as level with the cell itself, so a coastline and the ground beside a building are not steep by
 /// arithmetic.</para>
 /// <para><b>Base</b> — The lowest course the column's bands run from. Zero for terrain, whose bands start at the
-/// bedrock floor; a made thing's own floor where the column belongs to one, because a sculpture flying at y24 has
+/// bedrock floor; a thing's own floor where the column belongs to one, because a sculpture flying at y24 has
 /// no bedrock course and no fill reaching down to one — its span is what it is made of and the column under it is
 /// somebody else's.</para>
 /// <para><b>Structure</b> — Whether the column's <em>top</em> course is a stamp rather than stone. It says
@@ -94,7 +94,7 @@ public sealed class TerrainProfile
     /// author would set and the face is still unmistakably a face.</para></summary>
     public const int SlopeWindow = SurfaceGradient.Window;
 
-    /// <summary><b>floorAt</b> is where each column's bands start, for a pass over a made thing rather than over
+    /// <summary><b>floorAt</b> is where each column's bands start, for a pass over a thing rather than over
     /// terrain. Absent, every column starts at the bedrock course, which is what ground is.
     /// <b>slopeWindow</b> is how far either side the gradient is read (<see cref="SlopeWindow"/>).</summary>
     public TerrainProfile(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
@@ -113,8 +113,8 @@ public sealed class TerrainProfile
         var plateaus = LabelPlateaus(surfaceTop);
 
         // A column is covered when the course over its top holds a whole block or a liquid. The painter runs
-        // after every stamp and before the dressing, and paints made layers first and then the stack from the
-        // bottom up, so what rests there is a stamp, a higher layer's ground or a made thing's finished block —
+        // after every stamp and before the dressing, and paints thing layers first and then the stack from the
+        // bottom up, so what rests there is a stamp, a higher layer's ground or a thing's finished block —
         // never a tree or a house, which are placed after it. A ladder, a cactus or a dust line stands on the
         // ground without hiding it, so the ground under one keeps its own top.
         _facts = new Dictionary<(int, int), CellFacts>(surfaceTop.Count);

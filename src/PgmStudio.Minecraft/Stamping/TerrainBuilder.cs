@@ -12,22 +12,22 @@ namespace PgmStudio.Minecraft.Stamping;
 /// stacked board has a surface per storey and the whole-board answer only ever names the highest, so this is what
 /// a pass addressing a particular storey — painting it, seating something on it — reads instead.</param>
 /// <param name="FloorByLayer">Where each layer's own span starts, cell by cell — the other end of the pair above.
-/// Every layer's bands are resolved over it, made or not: a layer's limit is its own shapes, and a storey handed
+/// Every layer's bands are resolved over it, a thing's or not: a layer's limit is its own shapes, and a storey handed
 /// the bedrock course instead gives its fill band every course beneath it. The bottom of a board states floor
 /// nought wherever it holds ground, so the bedrock band and a fill reaching down to it are what that layer
 /// reads here.</param>
-/// <param name="MadeLayers">Which of those layers are made things rather than ground, so <see cref="Ground"/> can
-/// leave them out. A board that names none reads the same as one that has none.</param>
+/// <param name="ThingLayers">Which of those layers belong to a thing rather than being ground, so
+/// <see cref="Ground"/> can leave them out. A board that names none reads the same as one that has none.</param>
 public sealed record BuiltTerrain(
     VoxelWorld World,
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> SurfaceByLayer,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> FloorByLayer,
-    IReadOnlySet<string>? MadeLayers = null)
+    IReadOnlySet<string>? ThingLayers = null)
 {
     private IReadOnlyDictionary<(int X, int Z), int>? ground;
 
-    /// <summary><b>Where the ground is</b> — <see cref="SurfaceTop"/> with the made things taken out, and the
+    /// <summary><b>Where the ground is</b> — <see cref="SurfaceTop"/> with the things taken out, and the
     /// one answer everything that RESTS on the board reads: a room's floor, a goal's box and the plate under
     /// it, a wall, a build-region marker, the world spawn.
     ///
@@ -35,7 +35,7 @@ public sealed record BuiltTerrain(
     /// and that is not a place to stand: a cloud drawn at y78 over a car park is the top of every column under it,
     /// so a goal reading it would stand on the cloud, eighty-three blocks up. Read it for the cells it covers; read this for a height.</para></summary>
     public IReadOnlyDictionary<(int X, int Z), int> Ground =>
-        ground ??= MadeLayers is { Count: > 0 } made ? SurfaceExcept(made) : SurfaceTop;
+        ground ??= ThingLayers is { Count: > 0 } things ? SurfaceExcept(things) : SurfaceTop;
 
     /// <summary>The ground a thing placed on <paramref name="layer"/> stands on: that layer's own surfaces,
     /// or — for a placement naming no layer, and for one naming a layer this board does not have —
@@ -62,7 +62,7 @@ public sealed record BuiltTerrain(
         var floor = new Dictionary<(int X, int Z), int>(Ground.Count);
         foreach (var (layer, tops) in SurfaceByLayer)
         {
-            if (MadeLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
+            if (ThingLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
             foreach (var (cell, top) in tops)
                 if (Ground.TryGetValue(cell, out var ground) && top == ground && floors.TryGetValue(cell, out var from)
                     && (!floor.TryGetValue(cell, out var known) || from < known))
@@ -72,7 +72,7 @@ public sealed record BuiltTerrain(
     }
 
     /// <summary>The board's surface with <paramref name="layers"/> taken out of the read — the tops of
-    /// everything else, cell by cell. A made thing is not ground: a balloon flying thirty blocks over a field
+    /// everything else, cell by cell. A thing is not ground: a balloon flying thirty blocks over a field
     /// is the highest thing standing at those cells and therefore <see cref="SurfaceTop"/>'s answer for them,
     /// which puts the ground under it out of reach of every pass that decorates terrain. Naming the prop
     /// layers here is what leaves that ground readable.</summary>

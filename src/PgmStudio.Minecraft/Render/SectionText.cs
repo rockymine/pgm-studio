@@ -14,7 +14,7 @@ namespace PgmStudio.Minecraft.Render;
 /// <para>Every block classes first by what it is — liquid, a log, a leaf or a plant, bedrock — then by where
 /// it stands: below the recorded terrain surface it is ground, above it and inside a stacked layer's own
 /// span it is that layer's storey, and failing both it classes by which pass claimed the column, so a wall, a
-/// wool room, a spawn platform and a made thing each read as themselves.</para>
+/// wool room, a spawn platform and a thing each read as themselves.</para>
 /// </summary>
 public static class SectionText
 {
@@ -27,7 +27,7 @@ public static class SectionText
     public const char Ground = '#';
     public const char Storey = 'L';
     public const char House = 'H';
-    public const char Made = 'M';
+    public const char Schematic = 'M';
     public const char Spawn = 'S';
     public const char GoalMarker = '!';
     public const char Wool = 'W';
@@ -38,7 +38,7 @@ public static class SectionText
     private static readonly (char Glyph, string Name)[] Legend =
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
-        (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Made, "made"),
+        (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Schematic, "schematic"),
         (Spawn, "spawn"), (GoalMarker, "destroyable/core"), (Wool, "wool"), (Prop, "prop"),
     ];
 
@@ -95,7 +95,7 @@ public static class SectionText
             if (owner?.Kind == "spawn") return Spawn;
             if (owner?.Kind is "destroyable" or "core") return GoalMarker;
             if (owner?.Kind == "wool") return Wool;
-            if (pass == ProvenancePass.Made) return Made;
+            if (pass == ProvenancePass.Schematic) return Schematic;
             if (pass == ProvenancePass.Structure || owner?.Kind == "house") return House;
             return Prop;
         }

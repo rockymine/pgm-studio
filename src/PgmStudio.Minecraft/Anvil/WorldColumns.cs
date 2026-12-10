@@ -61,7 +61,7 @@ public static class WorldColumns
     /// a stone core and the bands over it — and every one of them begins inside the segment that made the
     /// ground. A segment is half-open in Y, so a run starting exactly at one's top starts above it: a
     /// sculpture's lowest course sits at the top of the ground it was seated on, and an inclusive bound hands
-    /// every made thing's feet to the terrain under them.</para></summary>
+    /// every thing's feet to the terrain under them.</para></summary>
     public static IEnumerable<(int X, int Z, IReadOnlyList<(ColumnRun Run, string? Layer)> Runs)> Attributed(
         VoxelWorld world, IReadOnlyList<ColumnSegment>? segments, BlockBox? within = null)
     {

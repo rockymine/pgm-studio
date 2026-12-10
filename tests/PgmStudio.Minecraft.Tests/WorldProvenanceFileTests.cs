@@ -213,14 +213,37 @@ public sealed class WorldProvenanceFileTests
                 [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
             });
             written.AddStep("rooms", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) });
+            written.AddStep("enclose lane roof", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (20, 20) },
+                            "lane", "roof");
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Steps.Select(step => step.Stage).ToList()).IsEquivalentTo(new[] { "ground", "rooms" });
+            await Assert.That(read.Steps.Select(step => step.Stage).ToList())
+                .IsEquivalentTo(new[] { "ground", "rooms", "enclose lane roof" });
+            await Assert.That((read.Steps[2].Thing, read.Steps[2].Part)).IsEqualTo(("lane", "roof"));
+            await Assert.That(read.Steps[0].Thing).IsNull();
             await Assert.That(read.Steps[0].Spans[(1, 0)]).IsEqualTo((0, 4));
             await Assert.That(read.Steps[0].Spans[(2, 0)]).IsEqualTo((0, 6));
             await Assert.That(read.Steps[1].Spans[(1, 0)]).IsEqualTo((5, 9));
             await Assert.That(read.Steps[1].Spans.ContainsKey((0, 0))).IsFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Every_clip_reads_back_with_its_owner_block_and_what_stood_there()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var tree = new StampId("tree", "oak", 1);
+            written.AddClip(new ProvenanceClip(tree, 4, 12, -3, 18, 1));
+            written.AddClip(new ProvenanceClip(tree, 5, 12, -3, 17, 42));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Clips.ToList()).IsEquivalentTo(written.Clips.ToList());
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

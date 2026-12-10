@@ -128,11 +128,16 @@ public static class DressingRules
     public const string NoSuchLayer = "DR-LAYER";
 
     /// <summary>A building or a boulder lacks a block of its stamp, another prop has 8 or more blocks
-    /// cut off or more than half inside something standing, or a cloud has a block inside one.</summary>
+    /// cut off or half or more inside something standing, or a cloud has a block inside one.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string PropCut = "DR-CUT";
+
+    /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
+    /// <remarks>Set the <c>y</c> of the cloud in <c>dressing.props</c> to more than the build ceiling.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
+    public const string AloftUnderCeiling = "DR-SKY";
 
     /// <summary>How many of a prop's blocks the clip has to cut off from its own footing before
     /// <see cref="PropCut"/> is raised. Under it what came away is a leaf or two and reads as foliage; at it
@@ -196,7 +201,7 @@ public static class DressingRules
 
     /// <summary>How much of a prop the clip has to block before <see cref="PropCut"/> is raised on the share
     /// alone. A rock tucked against a wall is flattened along it and measures about a third, which is a rock;
-    /// over half of the body inside something already standing is not the prop the author placed, whether or
+    /// half of the body or more inside something already standing is not the prop the author placed, whether or
     /// not anything came away from its feet.</summary>
     public const double ClipBlockedShare = 0.5;
 }

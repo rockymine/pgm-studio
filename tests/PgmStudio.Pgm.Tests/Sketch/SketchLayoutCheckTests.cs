@@ -95,7 +95,8 @@ public sealed class SketchLayoutCheckTests
     // group, so where it stands decides whether declining the fan can be right.
     private static string Unmirrored(string shape, bool mirrors = false, string mode = "rot_180") =>
         "{\"setup\":{\"mirror_mode\":\"" + mode + "\",\"center\":{\"cx\":0,\"cz\":0}},"
-        + "\"layers\":[{\"base_y\":0,\"kind\":\"made\",\"layout\":{\"shapes\":[" + shape + "],"
+        + "\"things\":[{\"id\":\"wall\",\"kind\":\"structure\"}],"
+        + "\"layers\":[{\"base_y\":0,\"thing\":\"wall\",\"layout\":{\"shapes\":[" + shape + "],"
         + "\"groups\":[{\"id\":\"wall\",\"name\":\"Wall\",\"mirrors\":"
         + (mirrors ? "true" : "false") + ",\"shapeIds\":[\"w1\"]}]}}]}";
 
@@ -611,13 +612,39 @@ public sealed class SketchLayoutCheckTests
     // ── SK20: the list order and base_y disagree about which layer is on top ──────────
 
     /// <summary>A stack whose layers are listed in the order their ground stands in.</summary>
-    private static string Stack(params (string Id, double BaseY, string? Kind)[] layers) =>
-        """{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers":["""
+    private static string Stack(params (string Id, double BaseY, string? Thing)[] layers) =>
+        """{"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"things":["""
+        + string.Join(",", layers.Select(layer => layer.Thing).OfType<string>().Distinct()
+                                 .Select(thing => $$"""{"id":"{{thing}}","kind":"schematic"}"""))
+        + """],"layers":["""
         + string.Join(",", layers.Select(layer =>
             $$"""{"id":"{{layer.Id}}","base_y":{{layer.BaseY}}"""
-            + (layer.Kind is null ? "" : $$""","kind":"{{layer.Kind}}" """.TrimEnd())
+            + (layer.Thing is null ? "" : $$""","thing":"{{layer.Thing}}" """.TrimEnd())
             + ""","layout":{"shapes":[],"groups":[]}}"""))
         + "]}";
+
+    [Test]
+    public async Task A_layer_naming_a_thing_the_sketch_does_not_state_is_refused()
+    {
+        var unstated = Stack(("ground", 0, null), ("top", 40, "balloon")).Replace("\"things\":[{\"id\":\"balloon\",\"kind\":\"schematic\"}]", "\"things\":[]");
+        var finding = SketchLayoutCheck.Check(unstated).Single(finding => finding.Rule == SketchRules.ThingNotStated);
+        await Assert.That(finding.Refuses).IsTrue();
+        await Assert.That(finding.Subjects).IsEquivalentTo(new[] { "top" });
+        await Assert.That(SketchLayoutCheck.Check(Stack(("ground", 0, null), ("top", 40, "balloon")))
+            .Where(found => found.Rule is SketchRules.ThingNotStated or SketchRules.ThingIdTwice or SketchRules.ThingKindUnknown))
+            .IsEmpty();
+    }
+
+    [Test]
+    public async Task A_thing_stated_twice_or_of_no_kind_is_refused()
+    {
+        var twice = Stack(("ground", 0, null), ("top", 40, "balloon"))
+            .Replace("\"things\":[", "\"things\":[{\"id\":\"balloon\",\"kind\":\"vehicle\"},");
+        var findings = SketchLayoutCheck.Check(twice);
+        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.ThingIdTwice).Subjects)
+            .IsEquivalentTo(new[] { "balloon" });
+        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.ThingKindUnknown).Message).Contains("vehicle");
+    }
 
     [Test]
     public async Task A_stack_listed_in_the_order_its_ground_stands_in_says_nothing()
@@ -636,10 +663,10 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    public async Task A_made_things_slices_are_outside_the_order_and_do_not_break_the_plain_run()
+    public async Task A_things_slices_are_outside_the_order_and_do_not_break_the_plain_run()
     {
         var findings = SketchLayoutCheck.Check(Stack(
-            ("ground", 0, null), ("balloon-top", 40, "made"), ("balloon-basket", 24, "made"), ("lid", 17, null)));
+            ("ground", 0, null), ("balloon-top", 40, "balloon"), ("balloon-basket", 24, "balloon"), ("lid", 17, null)));
         await Assert.That(findings.Where(finding => finding.Rule == SketchRules.StackOutOfOrder)).IsEmpty();
     }
 }

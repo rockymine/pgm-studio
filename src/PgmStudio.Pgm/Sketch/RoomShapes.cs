@@ -73,11 +73,19 @@ public static class RoomShapes
             || layers[0]?["layout"]?["shapes"] is not JsonArray shapes) return folded;
 
         var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(SketchLayout.Json);
-        var drawn = Of(intent, rooms, shellClearance).ToList();
+        var halls = layers.OfType<JsonObject>()
+            .SelectMany(layer => layer["layout"]?["shapes"] as JsonArray ?? [])
+            .Where(shape => Word(shape?["operation"]) == ShapeOperations.Enclose)
+            .Select(shape => Word(shape?["id"])).OfType<string>()
+            .Select(Enclosure.PartsLayerOf).ToHashSet(StringComparer.Ordinal);
+        var drawn = Of(intent, rooms, shellClearance, halls).ToList();
         if (drawn.Count == 0) return folded;
         foreach (var shape in drawn) shapes.Add(JsonSerializer.SerializeToNode(shape, Sparse));
         return root.ToJsonString(SketchLayout.Json);
     }
+
+    private static string? Word(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var word) ? word : null;
 
     /// <summary>The layout as it is stored: every room shape taken out of every layer, and what each stated
     /// about its ground written into <see cref="SketchLayout.Rooms"/> under its id. A layout carrying no room
@@ -114,9 +122,11 @@ public static class RoomShapes
         return root.ToJsonString(SketchLayout.Json);
     }
 
-    /// <summary>The room shapes an intent draws, each carrying the record stated for its id.</summary>
+    /// <summary>The room shapes an intent draws, each carrying the record stated for its id. A wool room standing
+    /// on one of <paramref name="halls"/>, the layers enclosures write their parts under, takes a clearance.</summary>
     public static IEnumerable<SketchShape> Of(
-        MapIntent intent, IReadOnlyDictionary<string, RoomGround>? rooms, Func<WoolIntent, int>? shellClearance = null)
+        MapIntent intent, IReadOnlyDictionary<string, RoomGround>? rooms, Func<WoolIntent, int>? shellClearance = null,
+        IReadOnlySet<string>? halls = null)
     {
         var expanded = PlayIds.Assign(SymmetryExpander.Expand(intent));
         string TeamColor(string team) => expanded.Teams?.FirstOrDefault(t => t.Id == team)?.Color ?? team;
@@ -131,7 +141,7 @@ public static class RoomShapes
                                        wool.Color.Length > 0 ? wool.Color : TeamColor(wool.Owner),
                                        wool.Protection, wool.Raised(), rooms))
             {
-                if (shape.Role == StructuralRoles.WoolRoom && wool.Layer?.StartsWith(Enclosure.LayerPrefix, StringComparison.Ordinal) == true)
+                if (shape.Role == StructuralRoles.WoolRoom && wool.Layer is { } layer && halls?.Contains(layer) == true)
                     shape.Clearance = shellClearance?.Invoke(wool) ?? Enclosure.ShellClearance;
                 yield return shape;
             }

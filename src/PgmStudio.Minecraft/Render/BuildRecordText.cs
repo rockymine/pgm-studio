@@ -1,11 +1,13 @@
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Render;
 
 /// <summary>The build record as a table of characters: one row per step, in build order, with how many columns it
 /// wrote, the lowest and the highest course it set, and the x and z it reached; then what the paint stage decided,
 /// one row per layer, theme, band and rule with the columns it holds; then every route the props stage laid, with
-/// its ends and how many of its courses still carry its paving.</summary>
+/// its ends and how many of its courses still carry its paving; then every block a clipped prop did not land, with
+/// the block it wanted and the block that stood there.</summary>
 public static class BuildRecordText
 {
     public static string Of(string name, WorldProvenance provenance)
@@ -49,6 +51,13 @@ public static class BuildRecordText
             written.AppendLine($"     {route.Owner.Unit,-16} {route.Owner.Image,5}  {(route.ClaimsGround ? "yes" : "no"),-4}  "
                 + $"{$"({route.From.X}, {route.From.Z})",-12}  {$"({route.To.X}, {route.To.Z})",-12}  "
                 + $"{route.Line.Count,5}  {route.Paved.Count,6}");
+
+        var clipped = provenance.Clips.Select(clip => clip.Owner).Distinct().Count();
+        written.AppendLine($"=== clips: {provenance.Clips.Count} blocks of {clipped} prop images did not land ===");
+        written.AppendLine($"     {"prop",-16} {"image",5}  {"block",-16}  {"wanted",-20}  {"stood",-20}");
+        foreach (var clip in provenance.Clips)
+            written.AppendLine($"     {clip.Owner.Unit,-16} {clip.Owner.Image,5}  {$"({clip.X}, {clip.Y}, {clip.Z})",-16}  "
+                + $"{BlockPalette.Name(clip.Wanted, 0),-20}  {BlockPalette.Name(clip.Stood, 0),-20}");
         return written.ToString();
     }
 }

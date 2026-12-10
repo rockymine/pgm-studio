@@ -26,6 +26,12 @@ public sealed class SketchLayout
     /// ground is a layer like any other, which is what <see cref="Stack"/> reads.</summary>
     [JsonPropertyName("layers")] public List<SketchLayer>? Layers { get; set; }
 
+    /// <summary>The things the drawing holds that are not ground: each a structure, a prop or a schematic with an
+    /// id, which every layer drawing a slice of it names (<see cref="SketchLayer.Thing"/>). A thing the build
+    /// derives, an enclosure, is never stated here.</summary>
+    [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SketchThing>? Things { get; set; }
+
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on
     /// a sketch that never picked one, which paints unthemed stone.</summary>
@@ -198,25 +204,16 @@ public sealed class SketchLayer
     /// <summary>The height this layer's ground starts at, in blocks.</summary>
     [JsonPropertyName("base_y")] public double BaseY { get; set; }
 
-    /// <summary>What this layer holds: <c>ground</c> — terrain, the stacking model every rule below is written
-    /// for — or <c>made</c>, a made thing standing on the ground rather than being it. Absent is ground.
-    ///
-    /// <para>A made thing is neither terrain nor a dressing prop. It is drawn out of layers because that is
-    /// what can hold it, and the word is what keeps the stacking rules off it: a solid sculpture sinking into a
-    /// hill has no gap to lose, and a raised arm is not standable ground somebody forgot a stair to.</para></summary>
-    [JsonPropertyName("kind")]   public string? Kind { get; set; }
-
-    /// <summary>The made thing this layer is one slice of, where it is a slice of one. A sculpture is a
-    /// single thing to an author and many layers to the rasterizer — a column's runs are split across them —
-    /// so this is what lets a strip draw one row for it, a filter address it, and a drag move every layer of
-    /// it together. Absent, the layer is a whole by itself and answers to its own <see cref="Id"/>: the name
-    /// states the relation rather than the thing, because the reason the field exists is that one balloon is
-    /// eight layers.</summary>
-    [JsonPropertyName("part_of")] public string? PartOf { get; set; }
+    /// <summary>The thing this layer draws a slice of, by its id in <see cref="SketchLayout.Things"/>. Absent, the
+    /// layer is ground, the stacking model every rule below is written for. A layer naming a thing stands on the
+    /// ground rather than being it: it is out of the walks and the stacking rules, and every layer naming one
+    /// thing is seated, addressed and moved together, because one balloon is eight layers.</summary>
+    [JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Thing { get; set; }
 
     /// <summary>How the layer's floors meet the ground: absent, every shape's <c>floor</c> is the absolute
     /// height it states; <c>ground</c> takes the whole layer down onto the lowest solid column under its own
-    /// footprint, so a made thing settles into a slope instead of floating over it or being buried by
+    /// footprint, so a thing settles into a slope instead of floating over it or being buried by
     /// it.</summary>
     [JsonPropertyName("seat")]   public string? Seat { get; set; }
 
@@ -227,15 +224,16 @@ public sealed class SketchLayer
     /// is the layer's and not a shape's: two shapes of a layer that touch hang as one island.</summary>
     [JsonPropertyName("underside")] public UndersideSpec? Underside { get; set; }
 
-    /// <summary>Whether this layer is a made thing rather than terrain.</summary>
-    [JsonIgnore] public bool IsMade => string.Equals(Kind, MadeKind, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether this layer draws a slice of a thing rather than terrain.</summary>
+    [JsonIgnore] public bool OfThing => Thing is { Length: > 0 };
+
+    /// <summary>What this layer is seated and addressed as: its thing, or itself where it names none.</summary>
+    [JsonIgnore] public string Whole => OfThing ? Thing! : Id!;
 
     /// <summary>Whether this layer's floors are taken from the ground under it.</summary>
     [JsonIgnore] public bool SeatsOnGround => string.Equals(Seat, GroundSeat, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The two words <see cref="Kind"/> takes, and the one <see cref="Seat"/> does.</summary>
-    public const string GroundKind = "ground";
-    public const string MadeKind = "made";
+    /// <summary>The word <see cref="Seat"/> takes.</summary>
     public const string GroundSeat = "ground";
 
     /// <summary>The shapes drawn on it, and the groups they group into.</summary>
@@ -247,6 +245,22 @@ public sealed class SketchLayer
 
     /// <summary>The groups this layer's shapes group into, empty where it states none.</summary>
     [JsonIgnore] public List<SketchGroup> Groups => Layout?.Groups ?? [];
+}
+
+/// <summary>One thing a sketch draws out of layers: its id, which each of its layers names, and what kind of thing
+/// it is (<see cref="ThingKinds"/>).</summary>
+public sealed class SketchThing
+{
+    /// <summary>What its layers, its provenance and its stages name it by.</summary>
+    [JsonPropertyName("id")]   public string? Id { get; set; }
+
+    /// <summary>A structure, a prop or a schematic.</summary>
+    [JsonPropertyName("kind"), WordSet(typeof(ThingKinds))]
+    public string? Kind { get; set; }
+
+    /// <summary>What the thing is called on screen. Absent is its id.</summary>
+    [JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
 }
 
 /// <summary>The mirror mode + centre that fan a mirroring group's shapes onto their orbit images, plus the
@@ -591,10 +605,9 @@ public sealed class SketchShape
     /// <c>TerrainMaterial</c> — the same shape a theme's buckets take, so a solid, a pattern or a band stack
     /// all fit — and painted over the shape's whole span with no rim, no wall and no surface depth.
     ///
-    /// <para><b>It is not <c>kind: "made"</c>, and the two are independent.</b> A made layer is out of the
-    /// walks, out of the stacking rules and out of the ground everything rests on — right for a train or a
-    /// statue, wrong for a stair, which is the way onto a storey and has to stay walkable. This says only
-    /// what the shape is made of.</para>
+    /// <para>A layer naming a thing is out of the walks, out of the stacking rules and out of the ground
+    /// everything rests on, which is right for a train or a statue and wrong for a stair, the way onto a storey.
+    /// This says only what the shape is made of, and the two are independent.</para>
     ///
     /// <para>A shape stating both this and a <see cref="Theme"/> is refused (<c>SK24</c>): the two answer the
     /// same question and a document that states both says nothing about which was meant.</para></summary>

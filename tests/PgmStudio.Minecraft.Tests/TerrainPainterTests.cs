@@ -666,8 +666,8 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>A made thing that does not fill its block leaves the ground's top to the ground</b>. A 7×7
-    /// ground to y4 in grass over dirt with a made layer standing on its middle cell from y5: a ladder there
+    /// <b>A thing that does not fill its block leaves the ground's top to the ground</b>. A 7×7
+    /// ground to y4 in grass over dirt with a thing layer standing on its middle cell from y5: a ladder there
     /// hides nothing, so the course under it is grass like its neighbours', where a whole block there takes
     /// the fill.
     /// </summary>
@@ -689,7 +689,7 @@ public sealed class TerrainPainterTests
         };
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? meadow : TerrainTheme.OfMaterial(new SolidMaterial(made), meadow)),
-                             floorByLayer: terrain.FloorByLayer, madeLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
 
         await Assert.That(terrain.World.GetBlock(3, 5, 3).Id).IsEqualTo(made);
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(under);
@@ -697,9 +697,9 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>A made thing is what it is stated to be in every course it spans, the ground's included.</b> A made
+    /// <b>A thing is what it is stated to be in every course it spans, the ground's included.</b> A made
     /// layer of sand one course deep laid into a sandstone ground's top course comes out sand there — which is
-    /// what a cactus needs under it — because made layers are painted before the ground.
+    /// what a cactus needs under it — because thing layers are painted before the ground.
     /// </summary>
     [Test]
     public async Task A_made_block_laid_into_the_grounds_top_course_is_the_made_block()
@@ -717,7 +717,7 @@ public sealed class TerrainPainterTests
         };
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? desert : TerrainTheme.OfMaterial(new SolidMaterial(Blocks.Sand), desert)),
-                             floorByLayer: terrain.FloorByLayer, madeLayers: new HashSet<string> { "bed" });
+                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "bed" });
 
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(Blocks.Sand);
         await Assert.That(terrain.World.GetBlock(3, 3, 3).Id).IsEqualTo(Blocks.Sandstone);
@@ -850,7 +850,7 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>A made thing is painted over its own span.</b> A column that starts at a prop layer's own floor is
+    /// <b>A thing is painted over its own span.</b> A column that starts at a prop layer's own floor is
     /// the thing and nothing beneath it, so its bands run from that floor: no bedrock course, and no fill
     /// reaching down through whatever it stands over.
     /// </summary>

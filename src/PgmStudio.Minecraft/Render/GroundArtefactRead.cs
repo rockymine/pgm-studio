@@ -54,7 +54,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
     {
         var found = GroundArtefacts.Find(surface,
-            (x, z) => provenance.PassAt(x, z) is not (ProvenancePass.Structure or ProvenancePass.Prop));
+            (x, z) => provenance.PassAt(x, z) is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic));
         var laying = provenance.Steps
             .Where(step => step.Stage == "shapes" || step.Stage.StartsWith("shape ", StringComparison.Ordinal)
                 || step.Stage.StartsWith("modifier ", StringComparison.Ordinal)

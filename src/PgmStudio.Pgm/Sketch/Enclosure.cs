@@ -85,8 +85,6 @@ public sealed record Enclosure(
     /// <summary>The clearance a wool room on a hall's floor stands under where the build does not say how tall its
     /// shell is: the shipped wool shell's top course over its floor, so the slab lies on the shell.</summary>
     public const int ShellClearance = 8;
-    /// <summary>What the name of an enclosure's own layer starts with, the enclosure's id after it.</summary>
-    public const string LayerPrefix = "enclosure ";
     /// <summary>The cover a shape stating none takes, and the most one may state.</summary>
     public const int CoverDepth = 2;
     /// <summary>The height of a lip where an entry states none, and the most one may state.</summary>
@@ -133,9 +131,16 @@ public sealed record Enclosure(
     /// <summary>The parts an enclosure is laid in, in order, each a stage of the ground.</summary>
     public static readonly string[] Parts = [FloorPart, VoidPart, SurroundPart, RoofPart, FlightsPart, CheeksPart];
 
-    /// <summary>The layer the floor, the fill and the bedrock ring are laid on: a made layer of the enclosure's
-    /// own, under the layer its shapes are drawn on.</summary>
-    public string MadeLayer => LayerPrefix + Id;
+    /// <summary>The structure this enclosure is: a thing the build derives from its touching floors and the document
+    /// never states, with its id.</summary>
+    public BoardThing Thing => new(Id, ThingKinds.Structure, [PartsLayer]);
+
+    /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
+    /// its shapes are drawn on. A play piece standing in the hall names it as its layer.</summary>
+    public string PartsLayer => PartsLayerOf(Id);
+
+    /// <summary>The layer an enclosure whose id is <paramref name="id"/> writes its parts under.</summary>
+    public static string PartsLayerOf(string id) => $"enclosure {id}";
 
     /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
     public string StageOf(string part) => $"enclose {Id} {part}";
@@ -169,7 +174,7 @@ public sealed record Enclosure(
     public IEnumerable<ColumnSegment> BedrockRuns(IEnumerable<ColumnSegment> columns)
     {
         if (Laid.Contains(SurroundPart))
-            foreach (var run in columns.Where(run => run.Layer == MadeLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
+            foreach (var run in columns.Where(run => run.Layer == PartsLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
                 yield return run;
         if (Laid.Contains(RoofPart))
             foreach (var cell in Roofed)
@@ -502,8 +507,8 @@ public sealed record Enclosure(
     /// <summary>Lays <paramref name="enclosures"/> into <paramref name="segments"/>, part by part, and answers one
     /// stage per part laid with the courses it changed per column. Each entry is a drawn enclosure with its
     /// images, laid together. A column's run on the enclosure's layer is cut at the roof: what stands over the
-    /// roof's floor stays that layer's, and the floor, the fill and the bedrock ring under it are runs of
-    /// <see cref="MadeLayer"/>.</summary>
+    /// roof's floor stays that layer's, and the floor, the fill and the bedrock ring under it are written under
+    /// the enclosure's <see cref="Thing"/>.</summary>
     internal static List<GroundStage> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
     {
         var stages = new List<GroundStage>();
@@ -539,7 +544,7 @@ public sealed record Enclosure(
             }
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));
-            foreach (var (cell, run) in under) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.MadeLayer));
+            foreach (var (cell, run) in under) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.PartsLayer));
         }
         return stages;
 
@@ -555,7 +560,7 @@ public sealed record Enclosure(
         Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
     /// <summary>The columns <paramref name="part"/> lays: per cell, the run of the enclosure's layer over the
-    /// roof's floor and the run of <see cref="MadeLayer"/> under it, either null where none stands.
+    /// roof's floor and the run of its <see cref="Thing"/> under it, either null where none stands.
     /// <paramref name="above"/> and <paramref name="under"/> are the two as they stand, and
     /// <paramref name="bottoms"/> the y each column's ground stood from before any part was laid.</summary>
     private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under) Runs)> Columns(

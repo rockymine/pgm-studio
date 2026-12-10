@@ -370,6 +370,22 @@ public sealed class DecoratorTests
         }
     }
 
+    /// <summary>A schematic's own turn swings its body clockwise about its anchor, the stair inside it facing the
+    /// turned way, before any image's turn is applied.</summary>
+    [Test]
+    public async Task A_schematic_turned_a_quarter_stands_turned_clockwise_with_its_blocks()
+    {
+        var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
+        var cart = new SchematicStyle { Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast]] };
+        var placed = Decorator.Decorate(world, Context(top,
+            [new SchematicProp { Id = "cart", X = 20, Z = 20, StyleKey = "cart", Style = cart, Turn = 90 }]));
+
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(world.GetBlock(20, 8, 21)).IsEqualTo((5, 0));
+        await Assert.That(world.GetBlock(21, 8, 20).Id).IsNotEqualTo(5);
+        await Assert.That(world.GetBlock(20, 9, 21)).IsEqualTo((164, Blocks.StairSouth));
+    }
+
     /// <summary>A schematic is stamped block for block, turned with its image, on any ground — stone asks no
     /// rooting of it — and its builder is reported for the schematics, never for the trees.</summary>
     [Test]
@@ -394,6 +410,8 @@ public sealed class DecoratorTests
         await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
         await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == PropKinds.Schematic)).IsEqualTo(4);
+        await Assert.That(placed.Placements.Where(claim => claim.Owner.Kind == PropKinds.Schematic)
+            .All(claim => claim.Pass == ProvenancePass.Schematic)).IsTrue();
     }
 
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
@@ -561,6 +579,28 @@ public sealed class DecoratorTests
         await Assert.That(cut!.Severity).IsEqualTo(Severity.Complaint);   // the tree is in the world, as it fell
         await Assert.That(cut.Message).Contains("acacia");
         await Assert.That(report.Trees).IsEqualTo(1);                     // and it is not declined
+    }
+
+    /// <summary>Every block a clipped tree did not land is named with where it would have stood and what stood
+    /// there, and the clips are exactly the blocks the wall kept.</summary>
+    [Test]
+    public async Task Every_block_a_clipped_tree_did_not_land_is_named_with_what_stood_there()
+    {
+        var (world, top) = Wall(gap: 8);
+        var report = Decorator.Decorate(world, Context(top,
+            [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 20 } }]));
+
+        await Assert.That(report.Clips.Count).IsGreaterThan(0);
+        foreach (var clip in report.Clips)
+        {
+            await Assert.That(clip.Owner).IsEqualTo(new StampId("tree", "acacia", 0));
+            await Assert.That(clip.Stood).IsEqualTo(Blocks.IronBlock);
+            await Assert.That(world.GetBlock(clip.X, clip.Y, clip.Z).Id).IsEqualTo(Blocks.IronBlock);
+        }
+        var (open, openTop) = Wall(gap: 40);
+        await Assert.That(Decorator.Decorate(open, Context(openTop,
+            [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 20 } }])).Clips)
+            .IsEmpty();
     }
 
     /// <summary><b>A boulder is placed whole.</b> Its stamp states every block it covers, so a rock flattened

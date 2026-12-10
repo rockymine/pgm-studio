@@ -209,10 +209,10 @@ public static class SketchLayoutCheck
                     + $"{Wording.Count(courses, "course")} at ({x}, {z}), more than 1 course",
                     Severity.Complaint, Subjects: [lower, upper]));
 
-            // SK16 — a made thing that asked for the ground and found none. The board builds where it was drawn.
+            // SK16 — a thing that asked for the ground and found none. The board builds where it was drawn.
             foreach (var (thing, cells) in SketchRasterizer.SeatedOnNothing(layout))
                 findings.Add(new Finding(SketchRules.SeatedOnNothing,
-                    $"made thing '{thing}' seats on the ground and has no ground under any of its "
+                    $"thing '{thing}' seats on the ground and has no ground under any of its "
                     + Wording.Count(cells, "column"),
                     Severity.Complaint, Subjects: [thing]));
 
@@ -248,7 +248,7 @@ public static class SketchLayoutCheck
         }
 
         // SK20 — the list order and base_y disagree about which layer is on top. Read over the plain layers
-        // only: a made thing's slices are a way of holding one sculpture, not a stack, and SK18's exemption
+        // only: a thing's slices are a way of holding one sculpture, not a stack, and SK18's exemption
         // is the same one.
         foreach (var (lower, upper) in OutOfOrder(layout))
             findings.Add(new Finding(SketchRules.StackOutOfOrder,
@@ -403,6 +403,8 @@ public static class SketchLayoutCheck
                 + $"{Wording.Ids(layers)}, more than 1",
                 Severity.Complaint, Subjects: [group.Key]));
         }
+
+        foreach (var finding in Things(layout)) findings.Add(finding);
 
         // A theme scope resolves shape → map default, and a shape naming a registry entry that is not there
         // falls all the way through to whatever the map default happens to be — which paints a board and says
@@ -721,12 +723,40 @@ public static class SketchLayoutCheck
 
     private static IReadOnlyList<string>? Ids(SketchShape shape) => shape.Id.Length > 0 ? [shape.Id] : null;
 
+    /// <summary>The things the layout states against the layers naming them: a thing with no id or one stated twice
+    /// (<c>SK36</c>), a kind outside <see cref="ThingKinds"/> (<c>SK37</c>) and a layer naming a thing that is not
+    /// stated (<c>SK35</c>).</summary>
+    private static IEnumerable<Finding> Things(SketchLayout layout)
+    {
+        var things = layout.Things ?? [];
+        foreach (var (thing, index) in things.Select((thing, index) => (thing, index)))
+        {
+            if (thing.Id is not { Length: > 0 })
+                yield return new Finding(SketchRules.ThingIdTwice, $"`things[{index}]` has no `id`",
+                    Field: $"things[{index}].id");
+            if (!ThingKinds.All.Contains(thing.Kind))
+                yield return new Finding(SketchRules.ThingKindUnknown,
+                    $"thing '{thing.Id}' has the kind '{thing.Kind}', not one of {string.Join(", ", ThingKinds.All)}",
+                    Field: $"things[{index}].kind", Subjects: thing.Id is { Length: > 0 } id ? [id] : null);
+        }
+        foreach (var twice in things.Where(thing => thing.Id is { Length: > 0 }).GroupBy(thing => thing.Id!, StringComparer.Ordinal)
+                                    .Where(group => group.Count() > 1))
+            yield return new Finding(SketchRules.ThingIdTwice,
+                $"{twice.Count()} things have the id '{twice.Key}', more than 1", Subjects: [twice.Key]);
+
+        var stated = things.Select(thing => thing.Id).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var layer in SketchLayout.Stack(layout).Where(layer => layer.OfThing && !stated.Contains(layer.Thing!)))
+            yield return new Finding(SketchRules.ThingNotStated,
+                $"layer '{layer.Id}' names thing '{layer.Thing}', which `things` does not have",
+                Subjects: layer.Id is { Length: > 0 } id ? [id] : null);
+    }
+
     /// <summary>Consecutive pairs of plain layers whose base_y falls rather than rises, each named by the one
-    /// that is out of place. Made layers are skipped rather than compared: a sculpture's slices share one
-    /// footprint and have no stacking order between them.</summary>
+    /// that is out of place. A layer naming a thing is skipped rather than compared: a sculpture's slices share
+    /// one footprint and have no stacking order between them.</summary>
     private static IEnumerable<(string Lower, string Upper)> OutOfOrder(SketchLayout layout)
     {
-        var plain = SketchLayout.Stack(layout).Where(layer => !layer.IsMade).ToList();
+        var plain = SketchLayout.Stack(layout).Where(layer => !layer.OfThing).ToList();
         for (var i = 1; i < plain.Count; i++)
             if (plain[i].BaseY < plain[i - 1].BaseY)
                 yield return (plain[i - 1].Id ?? "", plain[i].Id ?? "");

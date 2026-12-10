@@ -187,7 +187,7 @@ public static class WorldChecks
     [Check(CheckStation.World, Gate = "ground over the void is marked", Order = 7)]
     public static IEnumerable<Finding> GroundOverTheVoidIsMarked(BuiltWorld built)
     {
-        var made = built.MadeLayers ?? new HashSet<string>();
+        var made = built.ThingLayers ?? new HashSet<string>();
         var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).ToHashSet();
         var floating = (built.Columns ?? [])
             .Where(run => !made.Contains(run.Layer) && !enclosed.Contains(run.Cell))
@@ -207,15 +207,15 @@ public static class WorldChecks
     }
 
     /// <summary><b><c>ST12</c> — an approach wall stands on an open-air approach</b>: no column of a wall holds a
-    /// run of ground or of a made thing lying over air over the ground the wall stands on — the roof of an encased
+    /// run of ground or of a thing lying over air over the ground the wall stands on — the roof of an encased
     /// lane or a deck over the approach. The wall stands on the top run of the layer it names, or with none named
-    /// on the highest run that is not a made thing, as it is stamped.</summary>
+    /// on the highest run that is not a thing's, as it is stamped.</summary>
     [Check(CheckStation.World, Gate = "an approach wall stands in the open", Order = 8)]
     public static IEnumerable<Finding> ApproachWallsStandInTheOpen(BuiltWorld built)
     {
         if (built.Columns is not { Count: > 0 } columns) yield break;
         var runs = columns.ToLookup(run => run.Cell);
-        var made = built.MadeLayers ?? new HashSet<string>();
+        var made = built.ThingLayers ?? new HashSet<string>();
         foreach (var wall in built.ResolvedIntent.Structures?.Walls ?? [])
         {
             var cells = wall.Cells().ToList();
@@ -386,5 +386,38 @@ public static class WorldChecks
                         $"road '{road.Owner.Unit}' ends at ({end.X}, {end.Z}), on no objective, spawn, building, "
                         + "cave mouth, other road or void",
                         Severity.Complaint, Field: "dressing.props", Subjects: [road.Owner.Unit]);
+    }
+
+    /// <summary><b><c>DR-SKY</c> — what floats stands above the build ceiling</b>: every course a floating thing holds
+    /// (<see cref="WorldProvenance.Aloft"/>: a cloud, a goal marker) lies over the map's max build height, so no
+    /// player builds up to it or stands on it. One finding per cloud naming its lowest block, and one for whatever
+    /// else floats under the ceiling.</summary>
+    [Check(CheckStation.World, Gate = "what floats stands above the build ceiling", Order = 14)]
+    public static IEnumerable<Finding> AloftOverCeiling(BuiltWorld built)
+    {
+        if (built.ResolvedIntent.Build?.MaxHeight is not { } ceiling) yield break;
+        var under = built.Provenance.Aloft.Where(entry => entry.Value.Floor <= ceiling)
+            .ToDictionary(entry => entry.Key, entry => entry.Value.Floor);
+        if (under.Count == 0) yield break;
+
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var claim in built.Dressing.Placements)
+        {
+            if (claim.Aloft is not { } aloft) continue;
+            var low = aloft.Where(entry => entry.Value.Floor <= ceiling)
+                .OrderBy(entry => entry.Value.Floor).ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).ToList();
+            foreach (var cell in aloft.Keys) under.Remove(cell);
+            if (low.Count == 0 || !named.Add(claim.Owner.Unit)) continue;
+            var ((x, z), (floor, _)) = (low[0].Key, low[0].Value);
+            yield return new Finding(DressingRules.AloftUnderCeiling,
+                $"{claim.Owner.Kind} '{claim.Owner.Unit}' holds ({x}, {floor}, {z}), at or under the build ceiling at y{ceiling}",
+                Severity.Complaint, Field: "dressing.props", Subjects: [claim.Owner.Unit]);
+        }
+        if (under.Count == 0) yield break;
+        var lowest = under.OrderBy(entry => entry.Value).ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).First();
+        yield return new Finding(DressingRules.AloftUnderCeiling,
+            $"something floating holds {Wording.Count(under.Count, "column", "columns")} at or under the build ceiling at "
+            + $"y{ceiling}, the lowest at ({lowest.Key.X}, {lowest.Value}, {lowest.Key.Z})",
+            Severity.Complaint);
     }
 }

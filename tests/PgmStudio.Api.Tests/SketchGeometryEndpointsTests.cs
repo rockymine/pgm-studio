@@ -64,8 +64,8 @@ public sealed class SketchGeometryEndpointsTests
         await Assert.That(ground.GetProperty("base_y").GetDouble()).IsEqualTo(4);
         await Assert.That(ground.GetProperty("layout").GetProperty("shapes").GetArrayLength()).IsEqualTo(1);
 
-        var made = await client.PutAsync($"{Sketch}/layers/lid", Body("""{"base_y":20,"kind":"made"}"""));
-        await Assert.That(made.IsSuccessStatusCode).IsTrue();
+        var added = await client.PutAsync($"{Sketch}/layers/lid", Body("""{"base_y":20}"""));
+        await Assert.That(added.IsSuccessStatusCode).IsTrue();
         await Assert.That((await client.GetFromJsonAsync<JsonElement>($"{Sketch}/layers")).GetArrayLength())
             .IsEqualTo(2);
 

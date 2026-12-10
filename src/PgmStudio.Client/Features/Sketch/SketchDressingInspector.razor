@@ -317,6 +317,19 @@
         </div>
       }
 
+      @if (Turnable)
+      {
+        <Field Label="Turn" Note="Clockwise about where it stands. Symmetry copies turn to match.">
+          <ChildContent><div class="chip-row">
+            @foreach (var turn in Turns)
+            {
+              <Chip Active="(int)Num(PropFields.Turn) == turn" @key="turn"
+                    OnClick="() => Set(PropFields.Turn, turn == 0 ? null : JsonValue.Create(turn))">@($"{turn}°")</Chip>
+            }
+          </div></ChildContent>
+        </Field>
+      }
+
       @* ── storey, seed, delete ──────────────────────────────────────────────────────────────────── *@
       @if ((editingSelection && Layers.Count > 1) || SeedMatters)
       {

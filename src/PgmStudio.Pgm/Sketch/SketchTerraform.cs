@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Sketch;
 /// <summary>
 /// Runs a layout's modifier stack (<see cref="SketchModifierJson"/>) over the ground its layers built.
 ///
-/// <para>The ground of a column is its highest segment among the layers that are terrain: a made thing stands on
+/// <para>The ground of a column is its highest segment among the layers that are terrain: a thing stands on
 /// the ground and a layer seated on it follows it, so neither is moved. The stack carries the heights as doubles
 /// from one modifier to the next and rounds once at the end; a top lowered below its segment's floor stops at
 /// the floor.</para>
@@ -74,7 +74,7 @@ internal static class SketchTerraform
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
     internal static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
     {
-        var terrain = SketchLayout.Stack(state).Where(layer => !layer.IsMade && !layer.SeatsOnGround)
+        var terrain = SketchLayout.Stack(state).Where(layer => !layer.OfThing && !layer.SeatsOnGround)
                                   .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
         var topOf = new Dictionary<(int X, int Z), int>();
         for (var index = 0; index < segments.Count; index++)

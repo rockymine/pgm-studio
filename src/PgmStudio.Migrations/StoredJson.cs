@@ -71,6 +71,13 @@ internal sealed class JsonEdits
         edits.Add((start, end - start, []));
     }
 
+    /// <summary>Take out the bytes from <paramref name="start"/> up to <paramref name="end"/>.</summary>
+    public void Cut(int start, int end) => edits.Add((start, end - start, []));
+
+    /// <summary>Take out everything past the value <paramref name="after"/> through the value
+    /// <paramref name="through"/>.</summary>
+    public void Cut(JsonSpan after, JsonSpan through) => Cut(Past(after), Past(through));
+
     private static int Past(JsonSpan value) => value.IsObject || value.IsArray ? value.End : value.Start + value.Length;
 
     public byte[] Apply(byte[] document)

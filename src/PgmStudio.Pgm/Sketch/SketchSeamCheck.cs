@@ -243,7 +243,7 @@ public static class SketchSeamCheck
     private static Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> HallFloors(string layoutJson)
     {
         var halls = new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>>();
-        foreach (var hall in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.MadeLayer))
+        foreach (var hall in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
         {
             var floor = new Dictionary<(int X, int Z), int>();
             foreach (var enclosure in hall)

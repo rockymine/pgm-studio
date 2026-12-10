@@ -180,6 +180,8 @@ public static class DressingJson
     private static PlacedProp Resolved(
         PlacedProp prop, Dictionary<string, PropStyle> styles, string subject) => prop switch
     {
+        TreeProp { Turn: var turn } when !TreeProp.Turns.Contains(turn) => throw Unturnable(subject, turn),
+        SchematicProp { Turn: var turn } when !TreeProp.Turns.Contains(turn) => throw Unturnable(subject, turn),
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
@@ -190,6 +192,9 @@ public static class DressingJson
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         _ => prop,
     };
+
+    private static DressingParseException Unturnable(string subject, int turn) =>
+        new(subject, "turn", $"is {turn}, not one of {string.Join(", ", TreeProp.Turns)}");
 
     /// <summary>A chest's contents, refused where the game could not hold them: more stacks than a chest has
     /// slots, a slot outside it or taken twice, an empty item, a count outside a stack, and an enchantment

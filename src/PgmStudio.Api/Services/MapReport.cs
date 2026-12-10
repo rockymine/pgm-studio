@@ -290,7 +290,7 @@ internal sealed class MapReport(
 
     /// <summary>Every thing on the board a transect is worth taking through, by the box it stands in: the
     /// spawns and the goals as the build placed them, every house, fluid and boulder the dressing placed — its
-    /// authored image, the others being the same thing turned — and every made thing.</summary>
+    /// authored image, the others being the same thing turned — and every thing.</summary>
     private static IEnumerable<(string Name, (int MinX, int MinZ, int MaxX, int MaxZ) Box)> Things(
         BuiltWorld built, SketchLayout? layout)
     {
@@ -314,12 +314,11 @@ internal sealed class MapReport(
                 (claim.Cells.Min(cell => cell.X), claim.Cells.Min(cell => cell.Z),
                  claim.Cells.Max(cell => cell.X), claim.Cells.Max(cell => cell.Z)));
 
-        var made = built.MadeLayers ?? new HashSet<string>();
-        var partOf = (layout?.Layers ?? []).Where(layer => layer.Id is { } id && made.Contains(id))
-                                           .ToDictionary(layer => layer.Id!, layer => layer.PartOf ?? layer.Id!);
-        foreach (var thing in (built.Columns ?? []).Where(segment => partOf.ContainsKey(segment.Layer))
-                                                   .GroupBy(segment => partOf[segment.Layer]))
-            yield return ($"made {thing.Key}",
+        var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })
+                                                .ToDictionary(layer => layer.Id!, layer => layer.Thing!, StringComparer.Ordinal);
+        foreach (var thing in (built.Columns ?? []).Where(segment => thingOf.ContainsKey(segment.Layer))
+                                                   .GroupBy(segment => thingOf[segment.Layer]))
+            yield return ($"thing {thing.Key}",
                 (thing.Min(segment => segment.X), thing.Min(segment => segment.Z),
                  thing.Max(segment => segment.X), thing.Max(segment => segment.Z)));
     }
@@ -428,7 +427,8 @@ internal sealed class MapReport(
                      ("topdown", "", TopDownColorMode.Category, TopDownSubject.Combined),
                      ("material", "?material=1", TopDownColorMode.Material, TopDownSubject.Combined),
                      ("structure", "?subject=structure", TopDownColorMode.Category, TopDownSubject.Structure),
-                     ("made", "?subject=made", TopDownColorMode.Category, TopDownSubject.Made),
+                     ("prop", "?subject=prop", TopDownColorMode.Category, TopDownSubject.Prop),
+                     ("schematic", "?subject=schematic", TopDownColorMode.Category, TopDownSubject.Schematic),
                      ("foliage", "?subject=foliage", TopDownColorMode.Category, TopDownSubject.Foliage),
                      ("objectives", "?subject=objectives", TopDownColorMode.Category, TopDownSubject.Objectives),
                  })

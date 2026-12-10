@@ -22,7 +22,7 @@ public enum TopDownColorMode { Category, Material }
 /// terrain is uniformly the context tone, and only the <c>map.xml</c> overlay (goals, spawns, apply-rule
 /// boxes) is drawn on top, because the question it answers is purely "where do the declared goals sit",
 /// which the finished map's own colours only get in the way of.</summary>
-public enum TopDownSubject { Combined, Ground, Structure, Made, Foliage, Objectives }
+public enum TopDownSubject { Combined, Ground, Structure, Prop, Schematic, Foliage, Objectives }
 
 /// <summary>
 /// A world's surface as a top-down PNG: one pixel block per column. The default reading is a diagram, not a
@@ -76,12 +76,17 @@ public static class TopDownRender
     /// where two crowns overlap. White reads against every category hue here, foliage's violet included.</summary>
     private const int TreeTrunkRgb = 0xF5F5F0;
 
+    /// <summary>A column a prop claimed last, on the prop subject: the accent foliage reads in, since most props
+    /// are grown.</summary>
+    private const int PropRgb = RenderCategories.FoliageRgb;
+
     /// <summary>How strongly one crown circle tints the backdrop — soft enough that overlapping crowns build up
     /// visibly denser rather than flattening into one solid mass, which is the reading this mode exists to
     /// replace.</summary>
     private const double TreeCrownWeight = 0.55;
 
-    private sealed record Column(int SurfaceY, RenderCategory Category, int BlockId, int BlockData, int WaterDepth);
+    private sealed record Column(int SurfaceY, RenderCategory Category, int BlockId, int BlockData, int WaterDepth,
+                                 ProvenancePass? Pass = null);
 
     /// <summary><paramref name="ClaimedColumns"/> is how many columns took their category from a recorded
     /// claim rather than from the material estimate — what tells a picture drawn over a record from one drawn
@@ -187,6 +192,7 @@ public static class TopDownRender
             [
                 new Legend.Entry("GROUND", RenderCategories.GroundRgb),
                 new Legend.Entry("STRUCTURE", RenderCategories.StructureRgb),
+                new Legend.Entry("SCHEMATIC", RenderCategories.SchematicRgb),
                 new Legend.Entry("FOLIAGE", RenderCategories.FoliageRgb),
                 new Legend.Entry("WATER", RenderCategories.WaterRgb),
                 new Legend.Entry("VOID", RenderCategories.VoidRgb),
@@ -212,11 +218,19 @@ public static class TopDownRender
                 new Legend.Entry("VOID", RenderCategories.VoidRgb),
             ];
 
+        if (subject == TopDownSubject.Prop)
+            return
+            [
+                new Legend.Entry("PROP", PropRgb),
+                new Legend.Entry("OTHER (CONTEXT)", ContextRgb),
+                new Legend.Entry("VOID", RenderCategories.VoidRgb),
+            ];
+
         var wanted = subject switch
         {
             TopDownSubject.Ground => RenderCategory.Ground,
             TopDownSubject.Structure => RenderCategory.Structure,
-            TopDownSubject.Made => RenderCategory.Made,
+            TopDownSubject.Schematic => RenderCategory.Schematic,
             TopDownSubject.Foliage => RenderCategory.Foliage,
             _ => RenderCategory.Ground,
         };
@@ -336,7 +350,7 @@ public static class TopDownRender
             var pass = provenance?.PassAt(block.WorldX, block.WorldZ);
             if (pass is not null) claimed++;
             byCell[(block.WorldX, block.WorldZ)] = new Column(block.WorldY,
-                RenderCategories.Of(block.BlockId, pass), block.BlockId, block.BlockData, 0);
+                RenderCategories.Of(block.BlockId, pass), block.BlockId, block.BlockData, 0, pass);
         }
 
         // Only the water columns need the second, deeper read, so the bed lookup is built for those alone.
@@ -436,7 +450,8 @@ public static class TopDownRender
             TopDownSubject.Objectives => ContextRgb,
             TopDownSubject.Ground => column.Category == RenderCategory.Ground ? RenderCategories.HighlightOf(RenderCategory.Ground) : ContextRgb,
             TopDownSubject.Structure => column.Category == RenderCategory.Structure ? RenderCategories.HighlightOf(RenderCategory.Structure) : ContextRgb,
-            TopDownSubject.Made => column.Category == RenderCategory.Made ? RenderCategories.HighlightOf(RenderCategory.Made) : ContextRgb,
+            TopDownSubject.Prop => column.Pass == ProvenancePass.Prop ? PropRgb : ContextRgb,
+            TopDownSubject.Schematic => column.Category == RenderCategory.Schematic ? RenderCategories.HighlightOf(RenderCategory.Schematic) : ContextRgb,
             TopDownSubject.Foliage => column.Category == RenderCategory.Foliage ? RenderCategories.HighlightOf(RenderCategory.Foliage) : ContextRgb,
             _ => categoryRgb,
         };

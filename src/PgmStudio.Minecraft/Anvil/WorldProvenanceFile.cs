@@ -54,10 +54,13 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("floor")] int Floor,
         [property: JsonPropertyName("top")] int Top);
 
-    /// <summary>One stage of the build record and the courses it wrote, as runs.</summary>
+    /// <summary>One stage of the build record and the courses it wrote, as runs, with the thing and the part that
+    /// laid it where one did.</summary>
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
-        [property: JsonPropertyName("spans")] List<SpanRun> Spans);
+        [property: JsonPropertyName("spans")] List<SpanRun> Spans,
+        [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
+        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
 
     /// <summary>One entry of the paint table: a theme, the band its column's top course fell in and the rule that
     /// laid the surface, written once however many columns share them.</summary>
@@ -94,7 +97,9 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("paint")] List<PaintLayer>? Paint = null,
         [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null,
         [property: JsonPropertyName("aloft"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        List<SpanRun>? Aloft = null);
+        List<SpanRun>? Aloft = null,
+        [property: JsonPropertyName("clips"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        List<int>? Clips = null);
 
     /// <summary>Write the sidecar into <paramref name="regionDir"/>, creating it if needed.</summary>
     public static void Write(WorldProvenance provenance, string regionDir)
@@ -131,7 +136,7 @@ public static class WorldProvenanceFile
         foreach (var run in sidecar.Runs)
             provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
         foreach (var step in sidecar.Steps ?? [])
-            provenance.AddStep(step.Stage, Spans(step.Spans));
+            provenance.AddStep(step.Stage, Spans(step.Spans), step.Thing, step.Part);
         provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
         foreach (var layer in sidecar.Paint ?? [])
@@ -146,6 +151,9 @@ public static class WorldProvenanceFile
                 provenance.AddRoute(new ProvenanceRoute(owner, route.ClaimsGround,
                     [.. route.Line.Chunk(2).Where(pair => pair.Length == 2).Select(pair => (pair[0], pair[1]))],
                     [.. route.Paved.Chunk(3).Where(triple => triple.Length == 3).Select(triple => (triple[0], triple[1], triple[2]))]));
+        foreach (var clip in (sidecar.Clips ?? []).Chunk(6).Where(row => row.Length == 6))
+            if (OwnerOf(clip[0]) is { } owner)
+                provenance.AddClip(new ProvenanceClip(owner, clip[1], clip[2], clip[3], clip[4], clip[5]));
         return provenance;
     }
 
@@ -261,15 +269,18 @@ public static class WorldProvenanceFile
             runs.Add(new Run(row.Key, runStartX, previousX, (int)runPass, OwnerId(runOwner)));
         }
 
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans))).ToList();
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans), step.Thing, step.Part)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();
         var (paints, paint) = EncodePaint(provenance);
+        var clips = provenance.Clips
+            .SelectMany(clip => new[] { OwnerId(clip.Owner), clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood }).ToList();
 
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
         return new Sidecar([.. owners], runs, steps, paints, paint, routes,
-                           provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null);
+                           provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null,
+                           clips.Count > 0 ? clips : null);
     }
 }

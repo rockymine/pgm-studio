@@ -1,35 +1,49 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Painting;
 
 namespace PgmStudio.Minecraft.Anvil;
 
 /// <summary>
-/// Which build pass claimed a column, last. <see cref="Ground"/> is the rasterizer's own terrain — whatever
-/// the painter later finishes it with, a plaza included. <see cref="Structure"/> is anything raised over it
-/// as a built thing: a wool room, a spawn room, a wall, an objective, a dressing-placed building.
-/// <see cref="Made"/> is a made thing's own layer — a ship, a balloon, a crane, a car — which is drawn
-/// rather than built and stands wherever it was drawn, over water or thirty blocks up.
-/// <see cref="Prop"/> is everything else the dressing pass put down — a tree, a boulder, flora, a path, a
-/// fluid's bed — which is placed rather than built and must not read as a building.
+/// Which build pass claimed a column, last: the ground, or the kind of the thing that claimed it
+/// (<see cref="ThingKinds"/>), whose id the claim's owner carries. <see cref="Ground"/> is the rasterizer's own
+/// terrain, whatever the painter later finishes it with. <see cref="Structure"/> is a game piece the build stamps
+/// or derives: a wool room, a spawn room, a wall, an objective, a dressing-placed building, an enclosure.
+/// <see cref="Prop"/> is a thing the dressing pass grows from its variables, a tree, a boulder, flora, a path, a
+/// fluid's bed, which is placed rather than built and must not read as a building. <see cref="Schematic"/> is a
+/// fixed block body: a hand-built schematic the dressing pass places, or a thing drawn out of layers that states
+/// that kind.
 ///
-/// <para><b><see cref="Made"/> is what stops a balloon reading as the ground under it.</b> A made thing's
-/// columns are the rasterizer's, so without a claim of their own they are <see cref="Ground"/>, and a render
-/// keyed on the pass then draws an envelope flying over a field as that field's surface — a house beside one
-/// reads as a house standing on it. The claim is what separates the two, and it is also what lets a picture
-/// isolate the made things over the terrain they fly above.</para>
+/// <para>A thing drawn out of layers stands wherever it was drawn, over water or thirty blocks up, and its columns
+/// are the rasterizer's, so without a claim of its own a balloon would read as the field under it. The claim
+/// is what separates the two and what lets a picture isolate one kind of thing over the terrain.</para>
 ///
-/// <para><b><see cref="Prop"/> exists because a material test answers a different question.</b> A tree does
-/// separate from built ground by material, which is the argument for recording only the first two. What
-/// material cannot say is that a <em>pass</em> put it there, or which prop it belonged to.
-/// Those are the two things a read-back has to prove — a flora prop that landed nothing looks exactly like a
-/// flora prop that was never authored, and two trees of one orbit cannot be told from two trees that happen
-/// to stand alike.</para>
+/// <para>The numbers are what the build record's file stores, so each pass keeps its own.</para>
 /// </summary>
-public enum ProvenancePass { Ground, Structure, Made, Prop }
+public enum ProvenancePass { Ground = 0, Structure = 1, Schematic = 2, Prop = 3 }
+
+/// <summary>The pass a thing of each kind claims its columns as.</summary>
+public static class ProvenancePasses
+{
+    /// <summary>The pass a thing of <paramref name="kind"/> claims, a schematic for a word no kind is.</summary>
+    public static ProvenancePass Of(string? kind) => kind switch
+    {
+        ThingKinds.Structure => ProvenancePass.Structure,
+        ThingKinds.Prop => ProvenancePass.Prop,
+        _ => ProvenancePass.Schematic,
+    };
+}
 
 /// <summary>One stage of a build and the courses it wrote: per column, the lowest and the highest course it set
-/// a block at. The ground stage's spans are the ground's own solid runs.</summary>
-public sealed record BuildStage(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans);
+/// a block at. The ground stage's spans are the ground's own solid runs. A stage one thing laid names it and the
+/// part it laid, so the columns of one enclosure are one lookup over the stages as over the claims.</summary>
+/// <param name="Stage">What the build record names the stage.</param>
+/// <param name="Spans">Per column, the lowest and the highest course the stage set.</param>
+/// <param name="Thing">The id of the thing that laid the stage, or null for a stage of the ground or of every
+/// stamp at once.</param>
+/// <param name="Part">The part of <paramref name="Thing"/> the stage laid, or null where it laid the whole.</param>
+public sealed record BuildStage(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans,
+                                string? Thing = null, string? Part = null);
 
 /// <summary>What the paint stage decided for one column of one layer: the theme whose band stack painted it, the
 /// band its top course fell in, and the paint rule that laid its surface, or null where no rule met it.</summary>
@@ -48,6 +62,16 @@ public sealed record ProvenanceRoute(
     /// <summary>Where the stroke ends: the last cell of its line.</summary>
     public (int X, int Z) To => Line[^1];
 }
+
+/// <summary>One block of a prop that did not land: where it would have stood, the block the prop wanted there, and
+/// the block that stood there instead.</summary>
+/// <param name="Owner">The prop image that wanted the block.</param>
+/// <param name="X">The block's x.</param>
+/// <param name="Y">The block's course.</param>
+/// <param name="Z">The block's z.</param>
+/// <param name="Wanted">The block id the prop states there.</param>
+/// <param name="Stood">The block id that stood there when the prop was placed.</param>
+public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Wanted, int Stood);
 
 /// <summary>
 /// Which pass claimed each column of a world the studio built, and — for a <see cref="ProvenancePass.Structure"/>
@@ -91,6 +115,7 @@ public sealed class WorldProvenance
     private readonly List<BuildStage> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
     private readonly List<ProvenanceRoute> _routes = [];
+    private readonly List<ProvenanceClip> _clips = [];
 
     /// <summary>Record what the paint stage decided for a column of a layer. A layer painted twice at one column
     /// keeps the later answer.</summary>
@@ -112,12 +137,23 @@ public sealed class WorldProvenance
 
     /// <summary>Every stroke image the props stage laid, in the order it laid them.</summary>
     public IReadOnlyList<ProvenanceRoute> Routes => _routes;
+
+    /// <summary>Record a block a prop did not land.</summary>
+    public void AddClip(ProvenanceClip clip) => _clips.Add(clip);
+
+    /// <summary>Every block a clipped prop did not land, in the order the props stage met them.</summary>
+    public IReadOnlyList<ProvenanceClip> Clips => _clips;
     private readonly Dictionary<(int X, int Z), (int Floor, int TopCourse)> _aloft = [];
 
     /// <summary>Record what one stage of the build wrote: per column, the lowest and the highest course it set a
     /// block at. Steps are kept in the order they are added, which is the order the build ran them.</summary>
-    public void AddStep(string stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans)
-        => _steps.Add(new BuildStage(stage, spans));
+    public void AddStep(string stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans,
+                        string? thing = null, string? part = null)
+        => _steps.Add(new BuildStage(stage, spans, thing, part));
+
+    /// <summary>Every column one thing claimed last, every image of it, by its owner's family and unit.</summary>
+    public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>
+        _claims.Where(entry => entry.Value.Owner?.Identity == thing).Select(entry => entry.Key);
 
     /// <summary>Every stage the build recorded, in build order — what a later stage, a check or a render reads
     /// to know which stage laid which courses of a column, where the column claims answer only who claimed it
