@@ -256,6 +256,15 @@ what is gathered here is the parked and dormant slices of the same surface.
   `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
   drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
   x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/world-export/decoration.md` §5.
+- [ ] **WE239 — An enclosure's own paint reaches its outdoor flight, its cheek walls and the face over a lower
+  roof.** *Author's ruling:* the hall's inside walls, its lane and its ramps take the enclosure's theme, never the
+  ground's. The lining, the floor and the treads under the roof already do. `Enclosure.Columns` lays the treads
+  past the surround and the cheek walls in the drawn layer's slot, and the column over a lower-roof room from its
+  slab up, whose face the hall sees, likewise; each moves to `MadeLayer`. Snow then stops at them, since
+  `SnowCover.Lay` lays it only on ground. Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with
+  `clearance` 6 touching it at x 4|5: treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16)
+  y 10..15 its sandstone wall, and (5, 44) y 15..20 its dirt over the hall's air at (4, 44).
+  `docs/world-export/terrain-painting.md` §3.2b; `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
