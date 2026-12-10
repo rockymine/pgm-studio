@@ -35,9 +35,9 @@ public static class BoardCompiler
         return (layout, intent);
     }
 
-    /// <summary>What the layout states about the ground under the authored image of a room the plan placed:
-    /// the plan's surface, level with the ground through its doors. The modifiers leave a room's ground
-    /// alone, and every other orbit image needs no record.</summary>
+    /// <summary>What the layout states about the ground under one orbit image of a room the plan placed: the
+    /// plan's surface, level with the ground through its doors as they stand on that image. Every image states
+    /// it, so the modifiers leave each image's ground alone the way they leave the authored room's.</summary>
     private static RoomGround AuthoredRoom(int surface, IEnumerable<RoomEdge> doors) => new()
     {
         Height = surface,
@@ -229,8 +229,8 @@ public static class BoardCompiler
                     // the doors as they stand, so this is where the turn has to happen.
                     Doors = [.. FanDoors(d, doors, bx, bz, k).Select(StatedDoor.Centred)],
                 });
-                if (piece.Value.Role == PieceRoles.Spawn && k == 0)
-                    spawnRooms[spawns.Count - 1] = AuthoredRoom(piece.Value.Surface, doors);
+                if (piece.Value.Role == PieceRoles.Spawn)
+                    spawnRooms[spawns.Count - 1] = AuthoredRoom(piece.Value.Surface, FanDoors(d, doors, bx, bz, k));
             }
 
         // wools: team-outer, placement-inner (matches the intent's grouping); auto colour with a global dye cursor
@@ -267,9 +267,9 @@ public static class BoardCompiler
                     // course its cage puts it on, over the ground WorldBuilder measured.
                     Spawn = new Pt(px, piece.Value.Surface, pz),
                 });
-                if (isRoomPiece && k == 0)
-                    woolRooms[wools.Count - 1] = AuthoredRoom(
-                        piece.Value.Surface, PieceDoors.ForWoolRoom(d, w.Piece, piece.Value.Rect));
+                if (isRoomPiece)
+                    woolRooms[wools.Count - 1] = AuthoredRoom(piece.Value.Surface,
+                        FanDoors(d, PieceDoors.ForWoolRoom(d, w.Piece, piece.Value.Rect), bx, bz, k));
             }
 
         // destroyables: team-outer like wools — a destroyable is a goal one team defends, so an orbit image

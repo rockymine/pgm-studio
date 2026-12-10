@@ -9,17 +9,6 @@ exactly **one** of the three files; pull one up into `TODO.md` when it becomes n
 change). Parked and deferred items stay here, flagged inline. Board rules live in `CLAUDE.md`
 (§ "Status & task board").
 
-**The sections below are concepts, not categories.** Each heading names one foundation — the house, the walk
-every distance is taken with, what a gate fails to say — and gathers whatever entries spend it, whatever
-their ids say. That is also how they are emptied: read the shared ground for duplication first, fix that, and
-the entries above it come apart into work that fits in a paragraph. Pull a whole group up into `TODO.md`, not
-a task at a time.
-
-Task ids are a prefix + number, **globally unique and stable** across all three files; never renumber or
-reuse. The prefix names the document the task must leave correct, catalogued in `CLAUDE.md`, and says nothing
-about which section the entry sits in — the retired prefixes still on entries here (`B`, `S`) keep theirs
-untouched.
-
 ## Parked from the programme
 
 - [ ] **TC23 — A world uploaded with its `map.xml`.** *Parked (author): a studio map starts from an unconfigured world, so a world arriving with its `map.xml` waits.* `POST /map/upload` takes a zip of a world's `region/` and
@@ -574,12 +563,13 @@ server's backups.
   `roomStyles.wool` whose `doorway.door` is the slug `stained-glass-pane` (the JSON word is `stainedGlassPane`)
   was stored, and the export raised `WX14` for the wool rooms. `docs/tools/sketch.md`.
 
-- [ ] **TS245 — A side's setback and rise vary along the line.** `SketchSide` states one `setback` and one
-  `rise` range for the whole line, where pgmvox's band states them by distance along it (r5's west side rises 0
-  over its first 15 blocks and up to 2 past 45). Let a side state stops along the line, each a station and its
-  two ranges, read by `SideLoft.Frames` at every station between the two stops it lies between, and the
-  single-range form stays a side of one stop. Evidence: on r5 the studio's west side stands at 19 where pgmvox's
-  stands at 13, x -2..1 and z 22..29, 16 columns off by 4.4 on average. `docs/tools/sketch.md`.
+- [ ] **TS245: A side's setback and rise drift along the line.** `SideLoft.Frames` draws each station's
+  setback, whole-block rise and shelf on its own, so a side stating rise 0 to 2 stands 0, 2, 0 on neighbouring
+  frames and lays a sawtooth of steps, juts and spurs. A side states stops along the line, each a station and its
+  two ranges, and between two stops each station is drawn within a fifth of its range from the last; a cliff's
+  shelf (`ShelfChance`, `ShelfLeast`, `ShelfMost`) drifts the same way. Evidence, from the author's walk of 8 and 9
+  December (`pgm-studio-mapgen`, `studies/dtm-plot/walk-2026-12-08-feedback.md`): on `map-bowl-ctw` drifting sides
+  move 31% of the hand-edited columns toward the author's heights and 5% away; on `map-snow-r8`, more away. `docs/tools/sketch.md`.
 
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and

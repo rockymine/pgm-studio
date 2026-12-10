@@ -6401,6 +6401,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   of one. The erected pass leaves them as the ordinary shapes laid them: `Erect` settles no standing shape on
   one, a lofted side moves none and grades toward it as toward claimed ground, and `LayMeshes` raises none,
   reading it as ground that stays. A room that rides is not closed. `docs/tools/sketch.md`. (`WE204`)
+- **Every orbit image of a composed room states its ground (`WE204`)** — `BoardCompiler` writes a `rooms`
+  record for each image of a spawn or wool-room piece, at the plan's surface, with its doors turned onto the
+  image (`FanDoors`). An image holds against the modifiers the way its authored room does: under a mound laid
+  over the image half alone, the image spawn's floor stays at the plan's surface. `docs/tools/sketch.md`. (`WE204`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to

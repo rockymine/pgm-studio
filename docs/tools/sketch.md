@@ -634,6 +634,9 @@ drawn under: `floor`, `height`, `anchor_heights`, `relief_scope`, `height_author
 (`RoomShapes.Fold`): the rectangles go, and what each room shape stated about its ground lands in its record.
 A room with no record stands on the ground the modifiers leave under it (*How a room meets the stack*, below).
 
+**A composed board states a record for every orbit image of a room.** Each image's record holds the plan's
+surface and its doors turned onto the image, so each image holds where its authored room holds.
+
 **A room is drawn as its region and its house's wings.** `spawn` and `woolRoom` are the *region* — the
 ground the room stands on and the protection around it — drawn under the piece's id, with the `color` their
 labelled box is filled with, and the height the room's ground is held at. `building` is one *wing* of the
@@ -3120,8 +3123,9 @@ wrote is `WE225`.
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
 were read, so points moved on the canvas leave the frames and the mesh's points where they were stated.
 
-**A cliff's form awaits the author's look (`WE227`).** The share of stations that carry a shelf, where a shelf
-lies on its frame and how far the top line may wander are first numbers. A cliff with no laid ground behind its
+**A cliff's shelf is drawn station by station.** The share of stations that carry a shelf, where a shelf lies on
+its frame and how far the top line may wander are drawn afresh at every station, so neighbouring stations can
+disagree by the whole range (`TS245`). A cliff with no laid ground behind its
 top drops sheer on its far side to the ground that was there.
 
 **A mask is a traced outline.** The canvas draws a mask by tracing it and edits it by its points; an ellipse area
