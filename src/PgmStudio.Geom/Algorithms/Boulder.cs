@@ -1,17 +1,23 @@
 namespace PgmStudio.Geom.Algorithms;
 
+/// <summary>One body of a <see cref="Boulder"/>: <see cref="Size"/> blocks across, stretched per axis by
+/// <see cref="Stretch"/> (width, height, length; one on every axis where null), as lumpy as <see cref="Lumps"/>
+/// says, and set <see cref="Offset"/> blocks from the rock's anchor. Lumps 0 is a clean ball, or an egg or a disc
+/// where the stretch differs by axis; 1 is the brush's own lumpy rock.</summary>
+public readonly record struct BoulderPart(double Size, double Lumps = 1, Vec3? Stretch = null, Vec3 Offset = default);
+
 /// <summary>
-/// The boulder brush of the Arceon WorldEdit plugin, as pure geometry: a lumpy icosphere, scaled to a size, laid
-/// at the ground's angle, and filled from its surface to its centre. Deterministic from a seed.
+/// The boulder brush as pure geometry: an icosphere, scaled to a size and a stretch, roughened by a lump amount,
+/// laid at the ground's angle, and filled from its surface to its centre. Deterministic from a seed.
 ///
-/// <para>The body is twelve icosahedron points, each non-zero coordinate scaled by its own random factor in
-/// 0.75 to 1.25 and the whole turned by one random angle about the vertical, then every triangle split in four
-/// <see cref="Smoothness"/> times with each new midpoint pushed out to its two ends' mean distance and a little
-/// past it. Each triangle is swept from one edge to its third corner at two steps a block and five points a
-/// block, and every surface point is joined to the centre by a line of five points a block; every point rounds
+/// <para>The body is twelve icosahedron points, each non-zero coordinate scaled by its own random factor within a
+/// quarter of the lump amount either side of one, and the whole turned by one random angle about the vertical,
+/// then every triangle split in four <see cref="Smoothness"/> times with each new midpoint pushed out to its two
+/// ends' mean distance and, by the lump amount, a little past it. Each triangle is swept from one edge to its third
+/// corner at two steps a block and five points a block, and every surface point is joined to the centre by a line of five points a block; every point rounds
 /// to the block it falls in.</para>
 /// </summary>
-public static class ArceonBoulder
+public static class Boulder
 {
     /// <summary>How many times each triangle of the icosahedron is split. Two is a rounded body that keeps a
     /// few lumps.</summary>
@@ -34,13 +40,22 @@ public static class ArceonBoulder
     /// laid on ground rising <paramref name="rise"/> blocks per block along x and z: tilted so its up axis
     /// stands square to that ground, at most <see cref="SteepestLie"/> degrees. Only the largest piece joined
     /// face to face is answered (<see cref="BlockPieces.Largest"/>).</summary>
-    public static HashSet<(int X, int Y, int Z)> Body(double size, uint seed, (double X, double Z) rise)
+    public static HashSet<(int X, int Y, int Z)> Body(double size, uint seed, (double X, double Z) rise) =>
+        Body(new BoulderPart(size), seed, rise);
+
+    /// <summary>The blocks of one <paramref name="part"/>, laid on ground rising <paramref name="rise"/> the way
+    /// <see cref="Body(double, uint, ValueTuple{double, double})"/> lays a rock, its centre at the part's offset.</summary>
+    public static HashSet<(int X, int Y, int Z)> Body(BoulderPart part, uint seed, (double X, double Z) rise)
     {
         var rng = new Rng(seed);
-        var (points, faces) = IcoSphere(Smoothness, rng);
-        var half = Math.Max(0.5, size / 2);
+        var (points, faces) = IcoSphere(Smoothness, rng, part.Lumps);
+        var half = Math.Max(0.5, part.Size / 2);
+        var stretch = part.Stretch ?? new Vec3(1, 1, 1);
         var tilt = Tilt(rise);
-        var vertices = points.Select(point => tilt(point * half)).ToArray();
+        var vertices = points
+            .Select(point => tilt(new Vec3(point.X * stretch.X, point.Y * stretch.Y, point.Z * stretch.Z) * half) + part.Offset)
+            .ToArray();
+        var centre = part.Offset;
 
         var cells = new HashSet<(int X, int Y, int Z)>();
         foreach (var (a, b, c) in faces)
@@ -51,22 +66,33 @@ public static class ArceonBoulder
             {
                 var from = cornerB + (cornerA - cornerB) * ((double)step / steps);
                 foreach (var surface in Line(from, cornerC))
-                foreach (var point in Line(surface, default))
+                foreach (var point in Line(surface, centre))
                     cells.Add(Round(point));
             }
         }
         return BlockPieces.Largest(cells);
     }
 
-    /// <summary>A boulder of <see cref="Body"/> laid on ground rising <paramref name="rise"/> blocks per block,
+    /// <summary>A boulder of <see cref="Body(double, uint, ValueTuple{double, double})"/> laid on ground rising <paramref name="rise"/> blocks per block,
     /// its centre on the ground course at the origin column. Each block's <c>Y</c> counts from the first course
     /// over the ground there, and the ground is the plane through that course at the given rise. Every column of
     /// the body reaches down to the <see cref="Bed"/> course under the plane and no deeper, so a rim standing
     /// over the slope is carried down to it; a block under the plane is <c>Buried</c>.</summary>
-    public static List<(int X, int Y, int Z, bool Buried)> Laid(double size, uint seed, (double X, double Z) rise)
+    public static List<(int X, int Y, int Z, bool Buried)> Laid(double size, uint seed, (double X, double Z) rise) =>
+        Laid([new BoulderPart(size)], seed, rise);
+
+    /// <summary>A rock of several <paramref name="parts"/> joined, laid the way
+    /// <see cref="Laid(double, uint, ValueTuple{double, double})"/> lays one body. The first part is drawn from
+    /// <paramref name="seed"/> and each later one from its own seed after it, so a one-part rock is the rock of
+    /// that size.</summary>
+    public static List<(int X, int Y, int Z, bool Buried)> Laid(IReadOnlyList<BoulderPart> parts, uint seed,
+                                                              (double X, double Z) rise)
     {
+        var body = new HashSet<(int X, int Y, int Z)>();
+        for (var index = 0; index < parts.Count; index++)
+            body.UnionWith(Body(parts[index], unchecked(seed + (uint)index * 7919u), rise));
         var laid = new List<(int X, int Y, int Z, bool Buried)>();
-        foreach (var column in Body(size, seed, rise).GroupBy(block => (block.X, block.Z)))
+        foreach (var column in body.GroupBy(block => (block.X, block.Z)))
         {
             var (x, z) = column.Key;
             var ground = (int)Math.Round(rise.X * x + rise.Z * z);
@@ -101,9 +127,9 @@ public static class ArceonBoulder
         };
     }
 
-    /// <summary>Arceon's icosphere of the given iterations, at a radius of about one: its points and its
-    /// triangles.</summary>
-    public static (Vec3[] Points, (int A, int B, int C)[] Faces) IcoSphere(int iterations, Rng rng)
+    /// <summary>The brush's icosphere of the given iterations, at a radius of about one, roughened by
+    /// <paramref name="lumps"/>: its points and its triangles. Lumps 0 puts every point on the unit sphere.</summary>
+    public static (Vec3[] Points, (int A, int B, int C)[] Faces) IcoSphere(int iterations, Rng rng, double lumps = 1)
     {
         var minor = 2.0 / (1 + Math.Sqrt(5));
         (double X, double Y, double Z)[] corners =
@@ -113,7 +139,7 @@ public static class ArceonBoulder
         ];
         var turn = rng.NextDouble() * 2 * Math.PI;
         var (cosTurn, sinTurn) = (Math.Cos(turn), Math.Sin(turn));
-        double Lump(double coordinate) => coordinate == 0 ? 0 : coordinate * (0.75 + rng.NextDouble() / 2);
+        double Lump(double coordinate) => coordinate == 0 ? 0 : coordinate * (1 + lumps * (rng.NextDouble() - 0.5) / 2);
         var points = new List<Vec3>();
         foreach (var (cornerX, cornerY, cornerZ) in corners)
         {
@@ -134,8 +160,9 @@ public static class ArceonBoulder
                 var middle = (start + end) * 0.5;
                 var reach = (start.Length + end.Length) / 2 / Math.Max(1e-12, middle.Length);
                 middle *= reach;
-                middle = new Vec3(middle.X * (1 + rng.NextDouble() / push), middle.Y * (1 + rng.NextDouble() / push),
-                                  middle.Z * (1 + rng.NextDouble() / push));
+                middle = new Vec3(middle.X * (1 + lumps * rng.NextDouble() / push),
+                                  middle.Y * (1 + lumps * rng.NextDouble() / push),
+                                  middle.Z * (1 + lumps * rng.NextDouble() / push));
                 points.Add(middle);
                 return midpoints[key] = points.Count - 1;
             }

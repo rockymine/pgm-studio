@@ -87,27 +87,11 @@ public sealed class DressingAlgorithmTests
     [Test]
     public async Task A_blob_holds_its_centre_and_stops_at_its_radii()
     {
-        var lobe = new BlobLobe(new Vec3(0, 0, 0), new Vec3(5, 3, 5), Erosion: 0);
-        await Assert.That(Blob.Contains(lobe, new Vec3(0, 0, 0), 1)).IsTrue();
-        await Assert.That(Blob.Contains(lobe, new Vec3(4.5, 0, 0), 1)).IsTrue();
-        await Assert.That(Blob.Contains(lobe, new Vec3(6, 0, 0), 1)).IsFalse();
-        await Assert.That(Blob.Contains(lobe, new Vec3(0, 4, 0), 1)).IsFalse();   // flatter than it is wide
-    }
-
-    [Test]
-    public async Task Erosion_breaks_a_blobs_outline_without_moving_its_middle()
-    {
-        var clean = new BlobLobe(new Vec3(0, 0, 0), new Vec3(6, 6, 6), Erosion: 0);
-        var eroded = clean with { Erosion = 0.6 };
-
-        // The surface differs somewhere — that is the whole point of eroding it …
-        var shell = Cells(-8, 8).Where(p => { var q = Quadric(p, 6); return q is > 0.8 and < 1.2; }).ToList();
-        await Assert.That(shell.Any(p => Blob.Contains(clean, p, 5) != Blob.Contains(eroded, p, 5))).IsTrue();
-
-        // … while the interior is untouched, so a rock never erodes into a shell or a hole.
-        foreach (var point in Cells(-3, 3))
-            if (Quadric(point, 6) < 0.4)
-                await Assert.That(Blob.Contains(eroded, point, 5)).IsTrue();
+        var lobe = new BlobLobe(new Vec3(0, 0, 0), new Vec3(5, 3, 5));
+        await Assert.That(Blob.Contains(lobe, new Vec3(0, 0, 0))).IsTrue();
+        await Assert.That(Blob.Contains(lobe, new Vec3(4.5, 0, 0))).IsTrue();
+        await Assert.That(Blob.Contains(lobe, new Vec3(6, 0, 0))).IsFalse();
+        await Assert.That(Blob.Contains(lobe, new Vec3(0, 4, 0))).IsFalse();   // flatter than it is wide
     }
 
     [Test]
@@ -115,13 +99,13 @@ public sealed class DressingAlgorithmTests
     {
         List<BlobLobe> cairn =
         [
-            new(new Vec3(0, 0, 0), new Vec3(5, 3.5, 5), 0.2),
-            new(new Vec3(-1, 4, 0), new Vec3(3.5, 2.5, 3.5), 0.2),
+            new(new Vec3(0, 0, 0), new Vec3(5, 3.5, 5)),
+            new(new Vec3(-1, 4, 0), new Vec3(3.5, 2.5, 3.5)),
         ];
         var (min, max) = Blob.Bounds(cairn);
         foreach (var point in Cells(-15, 15))
         {
-            if (!Blob.Contains(cairn, point, 3)) continue;
+            if (!Blob.Contains(cairn, point)) continue;
             await Assert.That(point.X >= min.X && point.X <= max.X).IsTrue();
             await Assert.That(point.Y >= min.Y && point.Y <= max.Y).IsTrue();
             await Assert.That(point.Z >= min.Z && point.Z <= max.Z).IsTrue();
@@ -136,7 +120,6 @@ public sealed class DressingAlgorithmTests
             yield return new Vec3(x, y, z);
     }
 
-    private static double Quadric(Vec3 p, double r) => (p.X * p.X + p.Y * p.Y + p.Z * p.Z) / (r * r);
 
     // ── polylines ──────────────────────────────────────────────────────────────────────────────────
     [Test]

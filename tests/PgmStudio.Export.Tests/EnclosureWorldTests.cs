@@ -287,7 +287,7 @@ public sealed class EnclosureWorldTests
             await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell] - 1, cell.Z)).IsEqualTo((Blocks.Grass, 0));
     }
 
-    // Boulders of four forms bedded in the cover over the hall, which is one block deep over the slab.
+    // Boulders of four forms bedded in the cover over the hall, which is one block deep over the slab: each beds one course.
     private static readonly string Bedded = Board
         .Replace("\"height\": 12,", "\"height\": 8,")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
@@ -296,7 +296,7 @@ public sealed class EnclosureWorldTests
           { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
           { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
           { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
-          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "arceon", "size": 6, "seed": 6 }] },
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "angular", "size": 6, "seed": 6 }] },
         "setup"
         """);
 
@@ -307,7 +307,9 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.PropsStandWhole(built).Any(finding => finding.Message.StartsWith("boulder 'b1'"))).IsTrue();
+        await Assert.That(WorldChecks.PropsStandWhole(built).Where(finding => finding.Message.StartsWith("boulder"))
+                .Select(finding => finding.Message)).IsEmpty()
+            .Because("every form beds one course, which the cover holds");
     }
 
     [Test]

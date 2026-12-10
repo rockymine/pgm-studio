@@ -214,17 +214,6 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Dressing: what the pass can place
 
-- [ ] **TL49 — The library seeds an `arceon` boulder.** `src/PgmStudio.Minecraft/Library/boulders.json` holds
-  recipes of the four lobe forms and none of the fifth, so a fresh library offers no Arceon rock to place. Add
-  one seeded recipe (`form: "arceon"`, size 4, the stone palette its neighbours use) and its line in
-  `docs/tools/library.md`.
-- [ ] **WE219 — The Arceon boulder takes the brush's height and width.** `Geom.ArceonBoulder.Body` scales its
-  icosphere by `size` alone, so the port draws only the brush's round rocks. The brush also states `height` and
-  `width`, which is what makes a flat slab (size 13, height 3, width 11) and a standing stone (size 3, height 8
-  to 9). `BoulderStyle` and the library's `boulder_style` row gain both as optional numbers, read by the
-  `arceon` form, with the migration that carries every stored row. Evidence:
-  `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/boards/design16.json`, `rocks.items`: 10 of 17 brushes state
-  a height.
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
   (`Decorator.cs:2014`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The

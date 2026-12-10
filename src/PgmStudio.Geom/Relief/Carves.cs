@@ -21,9 +21,10 @@ public enum CarveBrush
     /// <summary>A smooth tube round an axis over the floor.</summary>
     Tube,
 
-    /// <summary>Arceon boulders of air, one every block along the run, each the passage's width with its bottom on
-    /// the floor (<see cref="ArceonBoulder"/>), so the walls and the roof are lumpy.</summary>
-    Arceon,
+    /// <summary>Boulders of air, one every block along the run, each the passage's width with its bottom on the
+    /// floor (<see cref="Algorithms.Boulder"/>), so the walls and the roof are lumpy. The brush a Tunnel takes
+    /// unless it states another.</summary>
+    Boulder,
 }
 
 /// <summary>
@@ -74,7 +75,7 @@ public sealed record CarveSpec
     public double? MaxClimb { get; init; }
 
     /// <summary>What a Tunnel's passage is cut with.</summary>
-    public CarveBrush Brush { get; init; } = CarveBrush.Tube;
+    public CarveBrush Brush { get; init; } = CarveBrush.Boulder;
 
     /// <summary>Whether a Tunnel's floor lies level over the <see cref="Mouth"/> blocks at each end, at that end's
     /// floor, so a mouth opens onto a flat.</summary>
@@ -193,9 +194,9 @@ public static class Carves
         double cover = spec.Cover ?? CarveDefaults.Cover, wander = spec.Wander ?? CarveDefaults.TunnelWander;
         var (run, floorOf) = Profile(spec, arc, floorAt, length, mouth);
         var path = Woven(spec, drawn.Smoothed(1), run, length);
-        if (spec.Brush == CarveBrush.Arceon)
+        if (spec.Brush == CarveBrush.Boulder)
         {
-            Boulders(spec, path, run, floorOf, length, radius, groundTop, air);
+            Boulders(spec, drawn, path, run, floorOf, length, radius, groundTop, air);
             return;
         }
         var widest = radius * (1 + Math.Abs(wander));
@@ -223,10 +224,12 @@ public static class Carves
             }
     }
 
-    /// <summary>A Tunnel cut with <see cref="CarveBrush.Arceon"/>: an air boulder every block along the line, its
+    /// <summary>A Tunnel cut with <see cref="CarveBrush.Boulder"/>: an air boulder every block along the line, its
     /// size the passage's width breathing by its wander, its bottom on the floor. Where the roof over a boulder would
-    /// be thinner than the cover, or within the mouth of an end, the columns it covers are cut open to the sky.</summary>
-    private static void Boulders(CarveSpec spec, MaskArea path, double[] run, double[] floorOf, double length,
+    /// be thinner than the cover, or within the mouth of an end, the columns it covers are cut open to the sky. Each
+    /// boulder is drawn in the frame of the outline <paramref name="area"/> is an image of and carried here, so every
+    /// image of a fanned tunnel is the same passage.</summary>
+    private static void Boulders(CarveSpec spec, MaskArea area, MaskArea path, double[] run, double[] floorOf, double length,
                                  double radius, Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
     {
         double mouth = spec.Mouth ?? CarveDefaults.Mouth, cover = spec.Cover ?? CarveDefaults.Cover;
@@ -239,15 +242,18 @@ public static class Carves
             var floor = Math.Round(Ground.Interpolate(run, floorOf, along));
             var half = size / 2;
             int originX = (int)Math.Floor(centreX), originZ = (int)Math.Floor(centreZ);
+            var (drawnX, drawnZ, axis) = area.ToDrawn(centreX, centreZ);
+            int drawnOriginX = (int)Math.Floor(drawnX), drawnOriginZ = (int)Math.Floor(drawnZ);
             var originY = (int)Math.Round(floor + half - 0.5);
-            var body = ArceonBoulder.Body(size, (uint)(spec.Seed * 7919 + sample), (0, 0));
+            var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + sample), (0, 0));
             var crown = originY + body.Max(cell => cell.Y);
             var open = along < mouth || along > length - mouth
                        || groundTop(originX, originZ) is { } middle && crown >= middle - cover;
             var lowest = new Dictionary<(int X, int Z), int>();
             foreach (var (x, y, z) in body)
             {
-                var (atX, atY, atZ) = (originX + x, originY + y, originZ + z);
+                var (imageX, imageZ) = area.FromDrawn(drawnOriginX + x + 0.5, drawnOriginZ + z + 0.5, axis);
+                var (atX, atY, atZ) = ((int)Math.Floor(imageX), originY + y, (int)Math.Floor(imageZ));
                 if (atY < floor || groundTop(atX, atZ) is not { } top || atY >= top) continue;
                 air.Add((atX, atY, atZ));
                 lowest[(atX, atZ)] = lowest.TryGetValue((atX, atZ), out var low) ? Math.Min(low, atY) : atY;

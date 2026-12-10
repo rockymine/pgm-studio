@@ -293,7 +293,7 @@ public sealed class DecoratorTests
         var rocks = Decorator.Decorate(rocky, Context(rockyTop,
         [
             Road(),
-            new BoulderProp { Id = "b-edge", X = 10, Z = 22, Seed = 3, Style = new BoulderStyle { Size = 1, Mossy = false } },
+            new BoulderProp { Id = "b-edge", X = 10, Z = 23, Seed = 3, Style = new BoulderStyle { Size = 1, Mossy = false } },
             new BoulderProp { Id = "b-middle", X = 28, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Mossy = false } },
         ]));
         await Assert.That(rocks.Boulders).IsEqualTo(1);

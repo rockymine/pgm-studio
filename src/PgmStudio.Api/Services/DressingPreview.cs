@@ -184,7 +184,7 @@ public static class DressingPreview
     private static readonly IReadOnlyDictionary<BoulderForm, string> BoulderFormLabels = new Dictionary<BoulderForm, string>
     {
         [BoulderForm.Round] = "Erratic", [BoulderForm.Angular] = "Shattered",
-        [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn", [BoulderForm.Arceon] = "Arceon",
+        [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
     };
 
     private static readonly IReadOnlyDictionary<StrokeStyle, string> StrokeStyleLabels = new Dictionary<StrokeStyle, string>

@@ -12,7 +12,7 @@ public sealed class CarvesTests
     /// <summary>Ground at 10 with a hill to 30 over x 12–28.</summary>
     private static int? Hill(int x, int z) => x is >= 0 and < 41 && z is >= 0 and < 41 ? (x is >= 12 and <= 28 ? 30 : 10) : null;
 
-    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = areas, Wander = 0 };
+    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = areas, Wander = 0, Brush = CarveBrush.Tube };
 
     private static MaskArea Through => MaskArea.Line([(0.5, 20.5), (40.5, 20.5)], 5);
 
@@ -154,9 +154,15 @@ public sealed class CarvesTests
     }
 
     [Test]
-    public async Task An_arceon_tunnel_runs_through_a_hill_with_headroom_and_keeps_its_cover()
+    public async Task A_tunnel_stating_no_brush_is_cut_with_boulders()
     {
-        var spec = Tunnel(Through) with { Brush = CarveBrush.Arceon };
+        await Assert.That(new CarveSpec { Op = CarveOp.Tunnel }.Brush).IsEqualTo(CarveBrush.Boulder);
+    }
+
+    [Test]
+    public async Task A_boulder_tunnel_runs_through_a_hill_with_headroom_and_keeps_its_cover()
+    {
+        var spec = Tunnel(Through) with { Brush = CarveBrush.Boulder };
         var air = Carves.Cut(spec, Hill).Air.ToHashSet();
 
         for (var x = 12; x <= 28; x++)
@@ -167,14 +173,14 @@ public sealed class CarvesTests
     }
 
     [Test]
-    public async Task An_arceon_tunnel_is_lumpier_than_a_tube()
+    public async Task A_boulder_tunnel_is_lumpier_than_a_tube()
     {
         var tube = Carves.Cut(Tunnel(Through), Hill).Air.ToHashSet();
-        var arceon = Carves.Cut(Tunnel(Through) with { Brush = CarveBrush.Arceon }, Hill).Air.ToHashSet();
+        var boulder = Carves.Cut(Tunnel(Through) with { Brush = CarveBrush.Boulder }, Hill).Air.ToHashSet();
         int Roof(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x && cell.Z == 20).Max(cell => cell.Y);
 
-        await Assert.That(arceon.SetEquals(tube)).IsFalse();
-        await Assert.That(Enumerable.Range(14, 13).Select(x => Roof(arceon, x)).Distinct().Count()).IsGreaterThan(1)
+        await Assert.That(boulder.SetEquals(tube)).IsFalse();
+        await Assert.That(Enumerable.Range(14, 13).Select(x => Roof(boulder, x)).Distinct().Count()).IsGreaterThan(1)
             .Because("the boulders' roofs are not one line");
     }
 }

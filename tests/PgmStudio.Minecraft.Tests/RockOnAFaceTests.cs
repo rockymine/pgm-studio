@@ -137,7 +137,7 @@ public sealed class RockOnAFaceTests
     [Test]
     public async Task A_rock_on_ground_steeper_than_45_degrees_is_declined()
     {
-        foreach (var form in new[] { BoulderForm.Arceon, BoulderForm.Round })
+        foreach (var form in Enum.GetValues<BoulderForm>())
         {
             var (world, top) = Slope(50);
             var placed = Decorator.Decorate(world, Context(top,
@@ -157,23 +157,24 @@ public sealed class RockOnAFaceTests
     {
         var (world, top) = Slope(45);
         var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Arceon } }],
+            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Round } }],
             cliff: null));
 
         await Assert.That(Steep(placed)).IsNull();
         await Assert.That(placed.Boulders).IsEqualTo(1);
     }
 
-    /// <summary>An Arceon rock laid on a 30 degree slope rests on it: every column it stands in reaches down to
-    /// the ground's top block, none floats over it and none is sunk under it.</summary>
+    /// <summary>A rock of every form laid on a 30 degree slope rests on it: every column it stands in reaches down
+    /// to the ground's top block, none floats over it and none is sunk under it.</summary>
     [Test]
-    public async Task An_arceon_rock_on_a_30_degree_slope_rests_on_the_ground_in_every_column()
+    public async Task A_rock_on_a_30_degree_slope_rests_on_the_ground_in_every_column()
     {
+        foreach (var form in Enum.GetValues<BoulderForm>())
         foreach (var seed in new uint[] { 3, 4, 5 })
         {
             var (world, top) = Slope(30);
             var placed = Decorator.Decorate(world, Context(top,
-                [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = BoulderForm.Arceon, Size = 4 } }],
+                [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = form, Size = 4 } }],
                 cliff: null));
             await Assert.That(placed.Boulders).IsEqualTo(1);
 

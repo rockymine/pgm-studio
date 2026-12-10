@@ -54,20 +54,18 @@ public sealed record FloraSpec(
     IReadOnlyList<string>? Crops = null,
     double Ripeness = 1.0);
 
-/// <summary>The shape family a boulder takes. Four are lists of lobes and one is the Arceon brush — see
-/// <see cref="BoulderShapes"/>.</summary>
+/// <summary>The shape family a boulder takes, each a list of parts of the one boulder brush (see
+/// <see cref="BoulderShapes"/>).</summary>
 public enum BoulderForm
 {
     /// <summary>An erratic: one rounded mass standing on the ground, weathered into broad facets.</summary>
     Round,
-    /// <summary>The same mass broken up — angular and heavily weathered.</summary>
+    /// <summary>The same mass broken up: angular and heavily weathered.</summary>
     Angular,
-    /// <summary>Wide, flat lobes with their middle at the surface: a low outcrop rather than a rock.</summary>
+    /// <summary>Wide, flat parts with their middle at the surface: a low outcrop.</summary>
     Outcrop,
-    /// <summary>Three shrinking lobes stacked up — a cairn.</summary>
+    /// <summary>Three shrinking stones stacked up: a cairn.</summary>
     Cairn,
-    /// <summary>The Arceon brush's lumpy icosphere, laid at the ground's angle.</summary>
-    Arceon,
 }
 
 /// <summary>
@@ -119,92 +117,74 @@ public sealed record TreeSpecies(
     }
 }
 
-/// <summary>The blocks behind <see cref="BoulderForm"/>: four forms as lobe lists — style-as-data, the same seam
-/// the structure presets use — and <see cref="BoulderForm.Arceon"/> as <see cref="ArceonBoulder"/>.</summary>
+/// <summary>The blocks behind <see cref="BoulderForm"/>: every form is parts of the one boulder brush
+/// (<see cref="Boulder"/>), so a form is a list of parts and not a code path.</summary>
 public static class BoulderShapes
 {
     /// <summary>The blocks of a boulder of the given form at <paramref name="size"/> blocks of reach, as offsets
-    /// from its anchor with the first course over the ground at <c>y = 0</c>, on ground rising
-    /// <paramref name="rise"/> blocks per block. A lobe form stands upright and is buried below <c>y = 0</c>; an
-    /// Arceon boulder is laid on the rise (<see cref="ArceonBoulder.Laid"/>). Either way only the largest piece
-    /// joined face to face is answered.</summary>
+    /// from its anchor with the first course over the ground at <c>y = 0</c>, laid on ground rising
+    /// <paramref name="rise"/> blocks per block (<see cref="Boulder.Laid(IReadOnlyList{BoulderPart}, uint, ValueTuple{double, double})"/>).
+    /// Only the largest piece joined face to face is answered.</summary>
     public static List<(int X, int Y, int Z, bool Buried)> Body(BoulderForm form, double size, uint seed,
-                                                                (double X, double Z) rise)
-    {
-        if (form == BoulderForm.Arceon) return ArceonBoulder.Laid(size * 2, seed, rise);
-        var lobes = Of(form, size, seed);
-        var (min, max) = Blob.Bounds(lobes);
-        var cells = new List<(int X, int Y, int Z)>();
-        for (var y = (int)Math.Floor(min.Y); y <= (int)Math.Ceiling(max.Y); y++)
-        for (var z = (int)Math.Floor(min.Z); z <= (int)Math.Ceiling(max.Z); z++)
-        for (var x = (int)Math.Floor(min.X); x <= (int)Math.Ceiling(max.X); x++)
-            if (Blob.Contains(lobes, new Geom.Vec3(x, y, z), seed)) cells.Add((x, y, z));
-        return [.. BlockPieces.Largest(cells).Select(cell => (cell.X, cell.Y, cell.Z, cell.Y < 0))];
-    }
+                                                                (double X, double Z) rise) =>
+        Boulder.Laid(Of(form, size, seed), seed, rise);
 
-    /// <summary>The lobes of a boulder of the given form at <paramref name="size"/> blocks of reach, in the
-    /// rock's own frame with the ground at <c>y = 0</c>.
+    /// <summary>The parts of a boulder of the given form at <paramref name="size"/> blocks of reach, each set from
+    /// the anchor on the ground course.
     ///
     /// <para><b>A boulder is an erratic: it stands on the ground and is bedded into it rather than emerging
-    /// from it.</b> A rock a glacier left is a mass dropped on a surface, so its bulk is over the ground and
-    /// only its foot is under — <see cref="Bed"/> of its height, enough that no course shows daylight beneath
-    /// it and enough to seat it on a slope. The one form that genuinely emerges is
+    /// from it.</b> A rock a glacier left is a mass dropped on a surface, so its middle is lifted until only
+    /// <see cref="Bed"/> of its height is under the ground. The one form that genuinely emerges is
     /// <see cref="BoulderForm.Outcrop"/>, and it is the one whose middle stays at the surface.</para>
     ///
-    /// <para>The silhouette is <paramref name="seed"/>ed rather than fixed, because two rocks of one form
-    /// standing near each other are one rock stamped twice while their lobes are identical. An erratic is a
-    /// main mass with a haunch at its foot and a shoulder over it, both thrown out on hashed bearings, so the
-    /// plan outline is a rounded irregular blob and the elevation leans. An Arceon boulder is built of no lobes
-    /// and answers none.</para></summary>
-    public static IReadOnlyList<Geom.Algorithms.BlobLobe> Of(BoulderForm form, double size, uint seed) => form switch
+    /// <para>The silhouette is <paramref name="seed"/>ed: the brush draws each part's lumps by seed, and a
+    /// form of several parts throws its smaller parts out on hashed bearings.</para></summary>
+    public static IReadOnlyList<BoulderPart> Of(BoulderForm form, double size, uint seed) => form switch
     {
-        BoulderForm.Angular => Erratic(size, seed, erosion: 0.45),
+        BoulderForm.Angular => Erratic(size, AngularLumps),
         BoulderForm.Outcrop =>
         [
-            Lobe(0, 0, 0, size * 1.45, size * 0.55, size * 1.2, 0.35),
-            Lobe(Cos(seed, 3) * size * 0.7, size * 0.16, Sin(seed, 3) * size * 0.7,
-                 size * 0.8, size * 0.42, size * 0.7, 0.3),
+            Part(size, 1.2, 1.45, 0.55, 1.2, 0, 0, 0),
+            Part(size, 1.2, 0.8, 0.42, 0.7, Cos(seed, 3) * size * 0.7, size * 0.16, Sin(seed, 3) * size * 0.7),
         ],
         BoulderForm.Cairn =>
         [
-            Lobe(0, size * 0.35, 0, size * 0.9, size * 0.62, size * 0.9, 0.2),
-            Lobe(-size * 0.15, size * 1.1, size * 0.1, size * 0.6, size * 0.45, size * 0.6, 0.2),
-            Lobe(-size * 0.3, size * 1.7, size * 0.2, size * 0.36, size * 0.3, size * 0.36, 0.15),
+            Part(size, CairnLumps, 0.9, 0.62, 0.9, 0, size * 0.35, 0),
+            Part(size, CairnLumps, 0.6, 0.45, 0.6, -size * 0.15, size * 1.1, size * 0.1),
+            Part(size, CairnLumps, 0.36, 0.3, 0.36, -size * 0.3, size * 1.7, size * 0.2),
         ],
-        BoulderForm.Arceon => [],
-        _ => Erratic(size, seed, erosion: 0.16),
+        _ => Erratic(size, 1),
     };
 
     /// <summary>The share of an erratic's height that stands below the ground: enough to bed it, not enough
     /// to bury it. It is a share rather than a course count, so a rock of any size stands in one
     /// proportion.</summary>
-    public const double Bed = 0.30;
+    public const double Bed = 0.25;
 
-    /// <summary>A rock a glacier moved: one mass standing on the ground with a haunch at its foot and a
-    /// shoulder over it, each on its own hashed bearing. <paramref name="erosion"/> is what separates the two
-    /// round forms — a low one weathers the surface into broad facets, a high one breaks it.</summary>
-    private static IReadOnlyList<Geom.Algorithms.BlobLobe> Erratic(double size, uint seed, double erosion)
+    /// <summary>How lumpy an angular rock is against the brush's own lumps: broken rather than weathered.</summary>
+    public const double AngularLumps = 2;
+
+    /// <summary>How lumpy a cairn's stones are: stacked stones are rounder than a fallen rock.</summary>
+    public const double CairnLumps = 0.6;
+
+    /// <summary>A rock a glacier moved: one mass a little narrower than it is long, lifted so only
+    /// <see cref="Bed"/> of its height is buried.</summary>
+    private static IReadOnlyList<BoulderPart> Erratic(double size, double lumps)
     {
-        var reach = size * 0.95;                     // the main mass's vertical half-reach
-        var stand = reach * (1 - 2 * Bed);           // its middle, lifted so only Bed of the height is buried
-        return
-        [
-            Lobe(0, stand, 0, size, reach, size * 0.92, erosion),
-            Lobe(Cos(seed, 1) * size * 0.45, stand * 0.35, Sin(seed, 1) * size * 0.45,
-                 size * 0.66, reach * 0.72, size * 0.66, erosion),
-            Lobe(Cos(seed, 2) * size * 0.38, stand + reach * 0.42, Sin(seed, 2) * size * 0.38,
-                 size * 0.55, reach * 0.5, size * 0.55, erosion),
-        ];
+        const double tall = 0.95;
+        return [Part(size, lumps, 1, tall, 0.92, 0, size * tall * (1 - 2 * Bed), 0)];
     }
 
-    // A bearing per lobe, hashed off the rock's own seed so every image of its orbit turns together.
-    private static double Cos(uint seed, int lobe) => Math.Cos(Bearing(seed, lobe));
-    private static double Sin(uint seed, int lobe) => Math.Sin(Bearing(seed, lobe));
-    private static double Bearing(uint seed, int lobe)
-        => Geom.Algorithms.PatternNoise.Unit(lobe, 61, seed) * Math.PI * 2;
+    // A bearing per part, hashed off the rock's own seed so every image of its orbit turns together.
+    private static double Cos(uint seed, int part) => Math.Cos(Bearing(seed, part));
+    private static double Sin(uint seed, int part) => Math.Sin(Bearing(seed, part));
+    private static double Bearing(uint seed, int part) => PatternNoise.Unit(part, 61, seed) * Math.PI * 2;
 
-    private static Geom.Algorithms.BlobLobe Lobe(double x, double y, double z, double rx, double ry, double rz, double erosion)
-        => new(new Geom.Vec3(x, y, z), new Geom.Vec3(rx, ry, rz), erosion);
+    /// <summary>One part of a rock of <paramref name="size"/> blocks of reach, its half-reach on each axis that
+    /// share of the size, its centre at the offset.</summary>
+    private static BoulderPart Part(double size, double lumps, double across, double up, double along,
+                                    double x, double y, double z) =>
+        new(2 * size, lumps, new Geom.Vec3(across, up, along), new Geom.Vec3(x, y, z));
 }
 
 /// <summary>The four cumulus puffs a <see cref="CloudProp"/> takes. Each is a list of lobes, not a code path —
@@ -255,7 +235,7 @@ public static class CloudShapes
             for (var quarter = 0; quarter < turn; quarter++) (x, z) = (-z, x);
             var (alongX, alongZ) = turn % 2 == 0 ? (span, span * Depth) : (span * Depth, span);
             lobes.Add(new BlobLobe(new Geom.Vec3(x * scale, 0, z * scale),
-                                   new Geom.Vec3(alongX * scale, rise * scale, alongZ * scale), 0));
+                                   new Geom.Vec3(alongX * scale, rise * scale, alongZ * scale)));
         }
         return lobes;
     }

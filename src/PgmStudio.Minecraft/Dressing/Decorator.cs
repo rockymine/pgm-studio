@@ -1615,11 +1615,11 @@ public static class Decorator
         var ground = context.GroundFor(boulder);
         var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
         var degrees = SurfaceGradient.Degrees(ground, boulder.X, boulder.Z);
-        if (degrees > ArceonBoulder.SteepestLie)
+        if (degrees > Boulder.SteepestLie)
         {
             if (TurnsAway(Declined(DressingRules.BoulderOnAFace, named, "boulder",
                     $"stands at ({boulder.X}, {boulder.Z}) on ground inclined {degrees} degrees, more than the "
-                    + $"{ArceonBoulder.SteepestLie} degrees a boulder lies on"), declined, out var decline))
+                    + $"{Boulder.SteepestLie} degrees a boulder lies on"), declined, out var decline))
             {
                 declined.Add(decline!);
                 return Placed.None;
@@ -1637,8 +1637,7 @@ public static class Decorator
         // while the fluid keeps its cells against everything else.
         var body = BoulderShapes.Body(boulder.Style.Form, boulder.Style.Reach, boulder.Seed,
             SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
-        var cells = BoulderCells(body, boulder);
-        if (boulder.Style.Form == BoulderForm.Arceon) cells = Laid(world, ground, boulder, cells);
+        var cells = Laid(world, ground, boulder, BoulderCells(body, boulder));
         return Fan(world, context, ground, (boulder.X, boulder.Z), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
             edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);
     }

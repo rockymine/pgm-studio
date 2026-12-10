@@ -6415,7 +6415,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `BuildGround.OfSketch`. `docs/pgmvox-port.md`. (`WE211`)
 - **A tunnel shaped like a pgmvox cave (`WE208`)** — the tunnel modifier states `weave` and `weave_waves` (the line
   weaving to either side), `undulation` (the floor rising and falling on a wave 17 long), `max_climb`, `level_mouths`
-  and `brush: arceon`, which cuts the passage as an Arceon boulder of air every block (`CarveSpec`, `Carves`).
+  and `brush`, whose default `boulder` cuts the passage as a boulder of air every block and `tube` a smooth tube (`CarveSpec`, `Carves`).
   pgmvox's caves are a weave of 3.5 on waves of 13, 21 and 34, an undulation of 0.8 and a climb of 0.45.
   `docs/tools/sketch.md`. (`WE208`)
 - **A road may end at the void (`WE209`)** — `DR-END` passes an end on a column beside one with no ground, the edge
@@ -13312,3 +13312,8 @@ these are the ones that shipped a map that could not be played as intended, and 
   Measured over the same suite: **Data 25.6 s → 6.8 s**, **Api 72.9 s → 16.0 s**, the whole suite
   **117 s → 42 s**, with the same 1744 tests passing. The saving grows on a slower disk, since what was
   removed is fsync-bound DDL and what replaced it barely touches the disk at all. (B73)
+- **One boulder brush** — `Geom.Boulder` is the brush every boulder form is built from: an icosphere drawn by
+  seed, scaled by a size and a stretch per axis, roughened by a lump amount where 0 is a clean ball, egg or disc,
+  and laid at the ground's angle. `round`, `angular`, `outcrop` and `cairn` are lists of its parts
+  (`BoulderShapes.Of`), the `arceon` form is `round` and a Tunnel's `brush` defaults to `boulder` (`M0104`).
+  `Blob` is the clouds' plain ellipsoids.
