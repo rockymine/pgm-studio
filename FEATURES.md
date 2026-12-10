@@ -6662,6 +6662,18 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   (`EnclosedLanesHaveVoidBeside`). On `map-hybrid-r5` stated as five enclosing polygons the three raise nothing,
   and 2,304 bedrock blocks over y 0 of the drawn half are the hand-over's own.
   `docs/world-export/structures.md` §10. (`WE207`, `WE186`)
+- **The ground over an enclosure is ground: it takes its own paint and its snow (`WE236`, `WE237`)** — a made
+  layer claims a column (`ProvenancePass.Made`) only where it tops it, so the cover over an enclosure's roof stays
+  claimed as ground and the `snow` stage lays on it, and an `enclose` shape is no paint scope on the layer it is
+  drawn on (`SketchRasterizer.ShapeScopeOwners`), so land as high as the hall's floor keeps its own theme over the
+  roof instead of the lining's. `docs/world-export/terrain-painting.md` §3.1d, §3.2b. (`WE236`, `WE237`)
+- **A buried cell writes over nothing built (`WE222`)** — a prop's cells under the surface write over the ground's
+  own blocks and never over a course a stamp stage set (`StagedWorld.Stamps`, read off the build record) or a made
+  layer's run (`DressingContext.Held`), so a rock bedded in the cover over an enclosure's roof leaves the slab
+  bedrock and `DR-CUT` names the blocks it could not write. `docs/world-export/decoration.md` §2.1. (`WE222`)
+- **A door's lane starts in front of the door and spans the face (`WE221`)** — `DressingScope.ApproachAt` reads
+  a room frame's far edge as out, so the column directly in front of a `+x` or `+z` door is kept clear and no
+  face's lane runs a column past the building. `docs/world-export/decoration.md`. (`WE221`)
 - **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
   `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
   (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of

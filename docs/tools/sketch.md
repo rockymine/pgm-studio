@@ -898,7 +898,8 @@ reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring
 and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis (`docs/world-export/terrain-painting.md` §3.2b). The ground over the roof, the lips with it, is the
-drawn layer's and is painted as that layer is.
+drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
+build's record, so it takes the snow its theme states.
 
 **An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
 each image of a mirroring group or of a layer without groups is every cell of them carried through

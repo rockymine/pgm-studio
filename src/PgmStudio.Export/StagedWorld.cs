@@ -120,6 +120,10 @@ public static class StagedWorld
     /// <summary>The stage that cuts a board's caves into the painted ground.</summary>
     public const string Carves = "carves";
 
+    /// <summary>The stages that stamp what is built rather than lay ground: no prop writes over a course one of
+    /// them set (<see cref="WorldBuilder"/>'s dressing pass).</summary>
+    public static readonly IReadOnlyList<string> Stamps = ["structures", "gameplay", "spawner pads"];
+
     /// <summary>The characters a sign line holds.</summary>
     public const int SignLineLength = 15;
 

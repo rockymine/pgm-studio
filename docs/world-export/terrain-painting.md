@@ -554,7 +554,9 @@ strata, the fill and the wall under a settled column are the theme's as they wer
 after `props` (`StagedWorld.Stages`), so a tree, a boulder or a house is standing when the snow falls, and it lays
 only on a column still claimed as ground (`ProvenancePass.Ground`), at the terrain's own surface, into air. A
 column a prop or a stamp claimed takes none, and a block standing in the course over the ground — a trunk, a
-flower — keeps its course and stops the snow there. Snow therefore never rests on a leaf or a log.
+flower — keeps its course and stops the snow there. Snow therefore never rests on a leaf or a log. A made thing
+claims a column only where it is the column's top, so the cover over an enclosure's roof is ground and takes its
+snow like the land round it.
 
 **The snow surface is the ground averaged plus a depth, in eighths of a block.** `snow` is `{above, depth, reach}`:
 `above` is the snow line, the lowest y the ground's top course stands at to take snow (absent, every column the
@@ -643,7 +645,9 @@ ring and the passages of an `enclose` stand on a made layer of their own, `enclo
 (`docs/tools/sketch.md`, *An underground section*), and `TerrainThemeScope` scopes every cell of that layer, on
 every image of the enclosure, to the `theme` or `material` of the first of its shapes stating one. With none
 stated the map default paints it. The ground over the roof — the cover, the hill and the lips that hang from it
-— is the drawn layer's and takes that layer's paint.
+— is the drawn layer's and takes that layer's paint, however the enclosing shape's stated height compares with
+the land's: an `enclose` shape is no scope on the layer it is drawn on (`SketchRasterizer.ShapeScopeOwners`), so
+land 8 high over a hall floored at 8 keeps its own grass over every floor column.
 
 **The hall's lining is that theme's `wall` bucket, and the profile gives it without a rule of its own.** The
 void beside the floor holds no column of the made layer, so to the made layer it is off the footprint: the

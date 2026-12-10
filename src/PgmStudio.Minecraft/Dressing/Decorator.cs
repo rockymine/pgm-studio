@@ -55,6 +55,8 @@ namespace PgmStudio.Minecraft.Dressing;
 /// block under it. It is filled the way a basin is — only the ground lower than the surface, writing into air —
 /// over the bed its modifier states, before any prop is placed, and a wet column beside a cell with no ground
 /// pours down past it. Absent, none.</param>
+/// <param name="Held">Whether the block at a course is one the ground did not lay — a structure's, a made thing's —
+/// which no prop writes over. Absent, every block the ground holds may be written.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
@@ -65,7 +67,8 @@ public sealed record DressingContext(
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
     IReadOnlyList<(int X, int Z)>? Waypoints = null,
     Func<string?, int, int, int>? CliffAngleAt = null,
-    StackedWater? StackWater = null)
+    StackedWater? StackWater = null,
+    Func<int, int, int, bool>? Held = null)
 {
     public DressingContext(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, (_, _) => null, DressingSymmetry.None) { }
@@ -2011,7 +2014,9 @@ public static class Decorator
                 wanted.Add((wx, wy, wz));
                 if (whole) stamp.Add(new LaidBlock(wx, wy, wz, cell.Id, cell.Data));
                 var there = world.GetBlock(wx, wy, wz).Id;
-                if (!cell.Buried && there != Blocks.Air && !(wades && IsWater(there)))
+                // A buried cell takes the ground's own blocks and never a block something built set.
+                if (there != Blocks.Air && !(wades && IsWater(there))
+                    && (!cell.Buried || context.Held?.Invoke(wx, wy, wz) == true))
                 {
                     stoppedAt ??= (wx, wy, wz);
                     continue;

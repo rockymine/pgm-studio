@@ -681,7 +681,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
             {
                 await Refusals.WriteAsync(HttpContext, 400, "no such kind",
                     [new Vocabulary.Finding(RequestRules.Unreadable,
-                        $"'{unknown}' is not a kind; the kinds are {string.Join(", ", PgmStudio.Vocabulary.ArtefactKinds.All)}",
+                        $"the request's `kind` '{unknown}' is not one of {string.Join(", ", PgmStudio.Vocabulary.ArtefactKinds.All)}",
                         Field: "kind")], ct);
                 return;
             }

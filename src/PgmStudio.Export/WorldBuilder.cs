@@ -534,7 +534,8 @@ public static class WorldBuilder
             (layer, x, z) => Materials.CliffAngle(
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             // The water the modifier stack made, filled before any prop is placed.
-            options.StackWater));
+            options.StackWater,
+            HeldBy(provenance, columns, madeLayers)));
         // A dressing-placed building is a structure the author chose, not scenery the way a tree or a boulder
         // is (docs/world-export/decoration.md) — its footprint claims Structure last, over whatever ground
         // provenance the terrain under it carried, the same "later pass wins" rule every stamp above follows.
@@ -561,6 +562,8 @@ public static class WorldBuilder
         // filled, which is a true statement about the water and a false one about the ship floating in it.
         // A column a stamp built on is left alone: a room stamped on a deck is a room, and the deck is what
         // it stands on.
+        // Only a column the made thing tops is claimed: a claim describes a column's topmost block, so the ground
+        // lying over a made thing — the cover over an enclosure's roof — stays ground and takes its snow.
         // A column a stamp built on is where the two are in each other's way, and SK18 is raised off exactly
         // this branch: it is the one place both halves have registered, the rasterizer having laid the thing
         // and every stamper having claimed what it wrote. Grouped by the pair so one gantry through one shed
@@ -575,9 +578,11 @@ public static class WorldBuilder
         var shared = new Dictionary<(string Layer, string Built, string Unit), (int Cells, int X, int Z)>();
         foreach (var layer in madeLayers)
             if (terrain.SurfaceByLayer.TryGetValue(layer, out var madeCells))
-                foreach (var cell in madeCells.Keys)
+                foreach (var (cell, madeTop) in madeCells)
                     if (provenance.PassAt(cell.X, cell.Z) != ProvenancePass.Structure)
-                        provenance.Claim(cell.X, cell.Z, ProvenancePass.Made);
+                    {
+                        if (madeTop >= terrain.SurfaceTop[cell]) provenance.Claim(cell.X, cell.Z, ProvenancePass.Made);
+                    }
                     else if (SharesACourse(world, cell, layer, madeSpans, groundTop))
                     {
                         var owner = provenance.OwnerAt(cell.X, cell.Z);
@@ -686,6 +691,25 @@ public static class WorldBuilder
                               dressed, groundTop, madeLayers, ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
     }
 
+
+    /// <summary>Whether a course holds what the ground did not lay, which no prop writes over: the courses each stamp
+    /// stage set (<see cref="StagedWorld.Stamps"/>), read off the build record, and every made layer's runs. A
+    /// stage's record is per column, from the lowest course it set to the highest.</summary>
+    private static Func<int, int, int, bool> HeldBy(
+        WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> madeLayers)
+    {
+        var held = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
+        void Hold((int X, int Z) cell, int floor, int top)
+        {
+            if (!held.TryGetValue(cell, out var spans)) held[cell] = spans = [];
+            spans.Add((floor, top));
+        }
+        foreach (var step in provenance.Steps.Where(step => StagedWorld.Stamps.Contains(step.Stage)))
+            foreach (var (cell, span) in step.Spans) Hold(cell, span.Floor, span.TopCourse + 1);
+        foreach (var ((_, x, z), spans) in MadeSpans(columns, madeLayers))
+            foreach (var (floor, top) in spans) Hold((x, z), floor, top);
+        return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
+    }
 
     /// <summary>Every made layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
     /// laid each segment at. It is the made thing's own record rather than a read of the world, which matters

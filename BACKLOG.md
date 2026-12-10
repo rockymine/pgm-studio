@@ -202,6 +202,17 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Water
 
+- [ ] **WE238 — Ice does not form and grass does not spread; water still flows in a match.** The server is
+  1.8. Grass is a random tick, so `randomTickSpeed` 0 stops it, and PGM keeps a world's own rule: it overrides
+  only `doDaylightCycle` and the rules `<gamerules>` lists (`core/…/gamerules/GameRulesMatchModule.java`). The
+  build server sets it there, and `LevelDatWriter.cs:23` writes the same rule for a world that skips that server.
+  Ice forming in 1.8 is believed to tick apart from `randomTickSpeed` — confirm in game before building. If it
+  does, the export writes a regionless `<apply block-place>` that denies ice the world makes:
+  `<deny><all><cause>world</cause><material>ice</material></all></deny>`, the chain `SpawnOreProtection.cs:90`
+  already writes for ores. PGM fires it from `BlockFormEvent` (`listeners/BlockTransformListener.java:279`), and
+  flow, a `BlockFromToEvent`, is untouched. A map option turns it off. Evidence: `map-snow-r8`, biome 30.
+  `docs/world-export/terrain-painting.md`; `docs/pgm/`.
+
 ### A made thing is a third kind, and it is drawn out of layers
 
 - [ ] **WE74 — Why a made thing on shared ground cannot wear a team's colour.** *Investigate before building;
@@ -232,25 +243,30 @@ what is gathered here is the parked and dormant slices of the same surface.
   this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
-- [ ] **WE221 — A door's kept-clear lane misses the door's own column.** `DressingScope.AddFrontages`
-  (`src/PgmStudio.Export/DressingScope.cs:261`) reads `RoomFrame`'s `MaxX` and `MaxZ` as inclusive, and they
-  are exclusive. On a `+x` or `+z` face the lane starts one column out, so the column in front of the door is
-  not kept clear, and on every face it runs one column past the building's far side. `RoomStyleScopeTests` pins
-  the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the spawn's frame x 19..26 and
-  its lane x 19..27.
-- [ ] **WE222 — A prop writes only over what the ground stage laid.** `Decorator` writes a boulder's buried
-  cells over any block (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2019`), so a rock bedded on a hall's
-  roof opens its bedrock shell. A material test would miss a shell or a floor of another block that `map.xml`
-  makes unbreakable, so the rule is the build record's: a cell a prop writes into holds air or a block the
-  ground stage laid, never one a structure, a made thing or an earlier prop set (`WorldProvenance`'s stages).
-  The same rule keeps a rock out of a road a stroke paved. Evidence: `map-hybrid-r6` on `claude/hybrid-map`,
-  124 roof bedrock blocks around x −21..−19, y 23..24, z 13..16 turned to stone and cobblestone.
+- [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
+  on routes seats its outer ring on paving (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2211`), and its buried
+  cells there write over the paved course, as they write over a block an earlier prop of the same pass set
+  (`:2017`): the build record holds neither until the props stage closes. The pass keeps the blocks it has laid,
+  and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving
+  rests on the road and leaves its stamp short of those cells, or is declined. `docs/world-export/decoration.md`
+  §2.1.
 - [ ] **WE223 — A build area under a roof gets its marker lines.** The lines stand where they stand on any
   map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
   `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
   drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
   x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/world-export/decoration.md` §5.
+- [ ] **WE239 — An enclosure's cheek walls, both flights and the face over a lower roof are structure.**
+  *Author's ruling:* made marks a structure, not a roof. Cheek walls of every form, level or angled, and the
+  attackers' and defenders' ramps into the hall are the enclosure's, painted by its theme and never the ground's;
+  the flat place stays ground. `Enclosure.Columns` lays the treads past the surround and the cheeks in the drawn
+  layer's slot, and the column over a lower-roof room from its slab up, whose face the hall sees, likewise; each
+  moves to `MadeLayer`, the last needing a second made run per cell beside `under`. Snow lies on a structure open
+  to the sky, so the `SnowCover.Lay` predicate in `WorldBuilder` takes a made column too, not ground alone.
+  Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with `clearance` 6 touching it at x 4|5:
+  treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16) y 10..15 its sandstone wall, and
+  (5, 44) y 15..20 its dirt over the hall's air at (4, 44). `docs/world-export/terrain-painting.md` §3.2b;
+  `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
@@ -534,10 +550,10 @@ server's backups.
 
 - [ ] **WS94 — The combined top-down names every colour it draws.** `TopDownRender.LegendEntries` gives the
   combined picture ground, structure, foliage, water and void, and `Paint` also draws a made thing in
-  `RenderCategories.MadeRgb`, which is how an enclosure's floor, fill and ring come out, with nothing naming it.
-  Add the made entry to the combined legend. Evidence: the composed I (seed 19, players 20, rot_180) with
-  `wool-a-9` enclosed, `GET …/render/topdown?ymax=18`: x -54..-22, z 58..90 is drawn yellow under a legend of
-  five entries. `docs/world-scan/read-backs.md`.
+  `RenderCategories.MadeRgb` wherever a made layer tops its column, with nothing naming it. Add the made entry to
+  the combined legend. Evidence: `RenderCategories.cs:75` colours `RenderCategory.Made` yellow, which every
+  column claimed `ProvenancePass.Made` reads as (`:135`), and the combined branch of `LegendEntries`
+  (`TopDownRender.cs:185-193`) lists five entries. `docs/world-scan/read-backs.md`.
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
