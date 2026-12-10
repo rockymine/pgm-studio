@@ -154,8 +154,7 @@ public static class BoulderShapes
     /// <para>The silhouette is <paramref name="seed"/>ed rather than fixed, because two rocks of one form
     /// standing near each other are one rock stamped twice while their lobes are identical. An erratic is a
     /// main mass with a haunch at its foot and a shoulder over it, both thrown out on hashed bearings, so the
-    /// plan outline is a rounded irregular blob and the elevation leans. The proportions and what they were
-    /// chosen against are <c>docs/world-export/decoration.md</c> §5. An Arceon boulder is built of no lobes
+    /// plan outline is a rounded irregular blob and the elevation leans. An Arceon boulder is built of no lobes
     /// and answers none.</para></summary>
     public static IReadOnlyList<Geom.Algorithms.BlobLobe> Of(BoulderForm form, double size, uint seed) => form switch
     {

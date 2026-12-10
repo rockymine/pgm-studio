@@ -90,7 +90,7 @@ nothing at all.
 `reflected` on every spawn and wool they produce, from `Symmetry.Reflects(mode, image)`: true on the far image
 of a `mirror_*` board, false under a rotation and on the authored unit. A room's stamp takes each choice its
 walls cannot centre from a hand, and a reflection swaps the hands, so the export reads the flag onto the room's
-frame and lays the image out as the mirror of the original (`docs/world-export/structures.md` WX1). Configure's
+frame and lays the image out as the mirror of the original (WX1). Configure's
 coverage assignment stores separately placed spawns rather than images of one, so those carry `false`.
 
 **The canvases only draw.** The JS ghosts — the sketch mirror layer — and the

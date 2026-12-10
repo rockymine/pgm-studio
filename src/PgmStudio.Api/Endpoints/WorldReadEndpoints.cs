@@ -584,7 +584,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
 }
 
 /// <summary>GET /api/map/{slug}/incline — how steeply the ground is inclined, cell by cell, as characters:
-/// the angle a slope band is picked by (TP24), in the grid the heightmap already reads elevation in.
+/// the angle a slope band is picked by, in the grid the heightmap already reads elevation in.
 /// <c>text/plain</c> always, because the picture that would answer the same question is
 /// <c>render/surface</c> — what a mask <em>did</em> — and this is the number it did it on.</summary>
 [Queued]
@@ -980,7 +980,7 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
 /// account answer as characters.</para>
 ///
 /// <para>The header carries the terrain's <b>inclination</b> at the cell, in degrees from level — the same
-/// <see cref="ColumnProfile.Slope"/> an angle mask is read against (TP24), so what a theme's slope bands
+/// <see cref="ColumnProfile.Slope"/> an angle mask is read against, so what a theme's slope bands
 /// claim can be checked at a coordinate instead of inferred from the block that came out. Absent on a column
 /// the terrain surface does not cover.</para>
 /// </summary>
@@ -1039,7 +1039,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         {
             var stack = stacks[cell];
             // TerrainProfile.SlopeAt is the painter's own formula, so the angle here is the one a slope band
-            // was picked by (TP24) rather than a second reading of the same ground.
+            // was picked by rather than a second reading of the same ground.
             var incline = surface.ContainsKey(cell)
                 ? $", ground {TerrainProfile.SlopeAt(surface, cell.X, cell.Z)}° from level"
                 : "";

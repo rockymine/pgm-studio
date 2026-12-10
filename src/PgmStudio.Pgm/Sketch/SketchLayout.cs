@@ -573,14 +573,14 @@ public sealed class SketchShape
     /// player crosses on the way in or out.</summary>
     [JsonPropertyName("doors")] public string[]? Doors { get; set; }
 
-    // Terrain-paint theme override (docs/world-export/terrain-painting.md TP10): the id (into SketchLayout.Themes) of the theme this
+    // Terrain-paint theme override: the id (into SketchLayout.Themes) of the theme this
     // shape paints; null falls to the map default. The scope is the shape, so a reshape moves the paint. Group
     // and full-map assignment are UI conveniences that write this per member shape / the map default.
     /// <summary>The theme this shape paints with, by id into the layout's registry. Absent falls to the map
     /// default. The scope is the shape, so a reshape moves the paint.</summary>
     [JsonPropertyName("theme")]      public string? Theme { get; set; }
 
-    // What the shape is MADE OF, as against what paints the ground it is part of (TP22). A theme is a
+    // What the shape is MADE OF, as against what paints the ground it is part of. A theme is a
     // five-bucket recipe for terrain and its buckets are chosen per column by whether that column is an edge,
     // which is the right question for ground and the wrong one for an object: on a shape with no interior
     // column only the rim and the wall ever paint, so a two-block stilt themed like its platform comes out a

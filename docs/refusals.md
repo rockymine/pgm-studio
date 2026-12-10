@@ -163,7 +163,7 @@ and a rule that changed its name between the two would be two rules.
 | `G` | G2, G5, G8 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GO` | GO1, GO2, GO3, GO4 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `GS` | GS1, GS2, GS3 | `GroundRules` — The rules of a sketch ground's making, asked of every stage of its history at the Ground station. |
-| `HJ` | HJ1, HJ2, HJ3, HJ4, HJ5 | `WingJointRules` — The wing-joint rule ids a refusal cites, catalogued in docs/world-export/structures.md. |
+| `HJ` | HJ1, HJ2, HJ3, HJ4, HJ5 | `WingJointRules` — The wing-joint rule ids a refusal cites. |
 | `HP` | HP1, HP2, HP3 | `HousePropRules` — The rule ids a placed building is refused by for its own shape, before the joint model (WingJointRules) is asked anything. |
 | `HS` | HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS8, HS9, HS10, HS11, HS12, HS13, HS14, HS15, HS16, HS17, HS18, HS19, HS20, HS21, HS22, HS23, HS24 | `HouseStyleRules` — The house-style rule ids HouseStyleValidation cites — stable names for what a finding is about, the way WX* names a stamping rule and PC-* names a board lint. |
 | `IM` | IM1, IM2, IM3, IM4, IM5, IM6, IM7 | `ImportRules` — What the import refuses that is neither the request's shape nor the studio's own fault: the world it was pointed at is one the studio will not or cannot take. |
@@ -181,7 +181,7 @@ and a rule that changed its name between the two would be two rules.
 | `SR` | SR1, SR2, SR3, SR4, SR5, SR6, SR7, SR8 | `SourceRules` — The rules a map's source fires as it is applied. |
 | `ST` | ST1, ST2, ST4, ST6, ST8, ST9, ST10, ST11, ST12, ST13, ST14 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
 | `WL` | WL2, WL7, WL9, WL10, WL11, WL12, WL13, WL14, WL15, WL16, WL17, WL18, WL19, WL20, WL21 | `LayoutRules` — The layout rules: claims about how a map plays, raised by the board checks, the evaluator terms and the producibility read. |
-| `WX` | WX1, WX2, WX3, WX4, WX5, WX6, WX7, WX8, WX9, WX10, WX11, WX12, WX13, WX14, WX15, WX16, WX17 | `RoomFrameRules` — The room-frame rule ids a refusal cites, from the WX checklist in docs/world-export/structures.md. |
+| `WX` | WX1, WX2, WX3, WX4, WX5, WX6, WX7, WX8, WX9, WX10, WX11, WX12, WX13, WX14, WX15, WX16, WX17 | `RoomFrameRules` — The room-frame rule ids a refusal cites. |
 <!-- /families -->
 
 ## One question, asked at every grain
@@ -799,13 +799,13 @@ restating what another already fixed, with nothing checking they agree.
 **Four rules carry no category** — `WX1`, `WX5`, `WX7` and `WX9` — which state how a room frame is derived
 and refuse nothing: no finding cites one, so there is no caller to branch and nothing to do. They are
 constants because a rule may not live only in a markdown file, and what they answer is a reader who met the
-id in `structures.md`.
+id in a code comment.
 
 **The numbers have their own endpoint.** `GET /api/rules/terms` answers every evaluator term with the band it
 is scoring against right now — `{term, rule, kind, band, bandSource, learnsFromTraced}` — read through the
 same resolution the scorer uses, so the number served is the number enforced. `bandSource` says where a band
 came from: `authored` (a ruling stated on the term itself, e.g. `goal-spawn-ratio`'s `[3.0, 4.0]`),
-`envelope` (learned from the teaching seeds by `envelope-stats`), or `none` (a dormant soft term, or a hard
+`envelope` (checked in as `Evaluate/seed-envelopes.json`), or `none` (a dormant soft term, or a hard
 term, which refuses rather than scores). The one authored number that is not a term — the road standoff — is
 `DR-ROAD`'s, whose catalogue sentence carries the per-kind values from `PlacedProp.RouteStandoff` and is
 drift-pinned to them by `DressingRulesTests`, as `GO1`'s prose is pinned to its term's band by

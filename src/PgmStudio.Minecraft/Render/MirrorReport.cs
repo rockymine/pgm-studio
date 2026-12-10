@@ -28,7 +28,7 @@ namespace PgmStudio.Minecraft.Render;
 /// material to compare. A block's <b>data is skipped where it carries a team's colour</b>
 /// (<see cref="BlockRoles.IsTeamColoured"/>): a red wool and a blue wool are the same block on the two sides
 /// of a board, which is what a team tint is for. Everything else is compared as id and data both, because a
-/// pattern resolves at the cell folded into the primary image (<c>terrain-painting.md</c> TP21) and therefore
+/// pattern resolves at the cell folded into the primary image and therefore
 /// answers alike on both sides.</para>
 /// </summary>
 public static class MirrorReport

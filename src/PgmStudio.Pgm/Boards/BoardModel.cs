@@ -50,7 +50,7 @@ public sealed class BoardModel
     /// not depend on whether its boxes were drawn.</summary>
     [JsonPropertyName("boxes")]      public List<BoardBox> Boxes { get; set; } = [];
 
-    // Terrain-paint theming lives on the sketch model, not here (docs/world-export/terrain-painting.md TP10):
+    // Terrain-paint theming lives on the sketch model, not here:
     // the plan is the structural layer a generator emits, and paint is authored on the sketch where the
     // geometry is final. Any `themes`/`mapTheme`/`themeScopes` on a plan blob are simply ignored on parse.
 

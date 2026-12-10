@@ -114,9 +114,9 @@ public sealed class BoardModelTests
     [Test]
     public async Task Each_seed_plan_parses()
     {
-        foreach (var name in new[] { "base-2island", "base-2wool", "base-4team" })
+        foreach (var name in new[] { "two-teams-one-wool", "two-teams-two-wools", "four-teams-quarter-turn" })
         {
-            var plan = BoardModel.Parse(BoardTestSupport.ReadSeed($"{name}.plan.json"))!;
+            var plan = BoardModel.Parse(BoardTestSupport.ReadFixture($"{name}.plan.json"))!;
             await Assert.That(plan.Pieces.Count).IsGreaterThan(0);
             await Assert.That(plan.Placements.Spawns.Count).IsGreaterThan(0);
         }
@@ -132,7 +132,7 @@ public sealed class BoardModelTests
     [Test]
     public async Task A_plan_writes_the_same_line_ending_everywhere()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"))!;
         var json = plan.ToJson();
 
         await Assert.That(json).Contains("\n")

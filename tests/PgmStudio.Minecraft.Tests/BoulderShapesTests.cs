@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Dressing;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The blocks a boulder is filled from (docs/world-export/decoration.md §5). A boulder is a glacial erratic —
+/// The blocks a boulder is filled from. A boulder is a glacial erratic —
 /// a mass carried here and left standing on the ground — so what these assert is the proportion that reads as
 /// weight: the bulk over the surface, a broad foot at it, a rock taller than a step, and a silhouette that is
 /// this rock's rather than the form's.

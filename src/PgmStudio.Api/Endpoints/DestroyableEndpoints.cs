@@ -17,7 +17,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <para>Each proposal carries the two readings that produced it rather than a score, because a destroyable
 /// is not self-evident the way a core is: a sealed lava container is a core, while a mass of ender stone is a
 /// goal only relative to what surrounds it. About one proposal in two is real
-/// (docs/world-scan/objective-suggestion.md §3), so this is a list to confirm from and the readings are what
+/// (docs/world-scan/objective-suggestion.md §4), so this is a list to confirm from and the readings are what
 /// a person confirms against — how alone the mass is, and how far it stands above the ground around it.</para>
 ///
 /// <para>The response also carries the generator's <b>defaults</b> and the two vocabularies a picker offers.

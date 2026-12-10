@@ -7,7 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Minecraft.Tests;
 
-/// <summary>A cloud placed by the dressing pass (docs/world-export/decoration.md §8b): glass by one recipe,
+/// <summary>A cloud placed by the dressing pass: glass by one recipe,
 /// the same at every image of its orbit, owning the courses it fills and no ground, and turned away whole where
 /// it would meet something already standing.</summary>
 public sealed class CloudPropTests

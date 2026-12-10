@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Dressing;
 
 namespace PgmStudio.Minecraft.Tests;
 
-/// <summary>The lobes a cloud is filled from (docs/world-export/decoration.md §8b): domes on one flat base, four
+/// <summary>The lobes a cloud is filled from: domes on one flat base, four
 /// puffs, each lying one of eight ways by its seed.</summary>
 public sealed class CloudShapesTests
 {

@@ -124,7 +124,7 @@ public static class StylePreview
         => SectionRaster(material, bucket, columns, courses, cell).Svg();
 
     /// <summary>The cut-open view as its raster, the <see cref="PlanRaster"/> sibling. The cut stands under
-    /// level ground at its top course, so a height stack that follows the ground (TP26) shows the courses just
+    /// level ground at its top course, so a height stack that follows the ground shows the courses just
     /// under it rather than whatever world Y the picture happens to span.</summary>
     public static CellRaster SectionRaster(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
         int columns = 32, int courses = 10, int cell = 4)

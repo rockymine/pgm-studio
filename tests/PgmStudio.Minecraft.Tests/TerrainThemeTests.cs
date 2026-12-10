@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The built-in theme (docs/world-export/terrain-painting.md §5): unthemed ground states no finish, so every
+/// The built-in theme: unthemed ground states no finish, so every
 /// themeable bucket resolves to stone, the same block the fill already claims whatever no bucket paints.
 /// </summary>
 public sealed class TerrainThemeTests

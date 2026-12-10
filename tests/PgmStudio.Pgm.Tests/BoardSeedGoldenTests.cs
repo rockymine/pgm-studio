@@ -7,21 +7,21 @@ namespace PgmStudio.Pgm.Tests;
 /// <summary>
 /// Regression anchor: compiling each seed <c>*.plan.json</c> reproduces the checked-in <c>*.layout.json</c> +
 /// <c>*.intent.json</c>. Layout shapes compare as normalised rings (winding/start-independent); islands and
-/// setup compare structurally; intent fields compare as sets where the original is a set. base-2island and
-/// base-4team match exactly; base-2wool matches on structure, with the two documented deviations (the
+/// setup compare structurally; intent fields compare as sets where the original is a set. two-teams-one-wool and
+/// four-teams-quarter-turn match exactly; two-teams-two-wools matches on structure, with the two documented deviations (the
 /// hand-authored wool y and second-dye strings) checked leniently.
 /// </summary>
 public sealed class BoardSeedGoldenTests
 {
     private static (SketchLayout Layout, MapIntent Intent) Compile(string name) =>
-        BoardCompiler.Compile(BoardModel.Parse(BoardTestSupport.ReadSeed($"{name}.plan.json"))!);
+        BoardCompiler.Compile(BoardModel.Parse(BoardTestSupport.ReadFixture($"{name}.plan.json"))!);
 
     // ── layout (all three: shapes + islands + setup are exact modulo ring winding/start) ────────────────
 
     [Test]
-    [Arguments("base-2island")]
-    [Arguments("base-2wool")]
-    [Arguments("base-4team")]
+    [Arguments("two-teams-one-wool")]
+    [Arguments("two-teams-two-wools")]
+    [Arguments("four-teams-quarter-turn")]
     public async Task Compiled_layout_reproduces_the_seed(string name)
     {
         var (layout, _) = Compile(name);
@@ -55,8 +55,8 @@ public sealed class BoardSeedGoldenTests
     // ── intent: teams/spawns/build/observer exact on the two exact seeds ─────────────────────────────────
 
     [Test]
-    [Arguments("base-2island")]
-    [Arguments("base-4team")]
+    [Arguments("two-teams-one-wool")]
+    [Arguments("four-teams-quarter-turn")]
     public async Task Compiled_intent_matches_the_seed_exactly(string name)
     {
         var (_, intent) = Compile(name);
@@ -72,8 +72,8 @@ public sealed class BoardSeedGoldenTests
     [Test]
     public async Task Compiled_2wool_intent_matches_structurally()
     {
-        var (_, intent) = Compile("base-2wool");
-        var seed = BoardTestSupport.LoadIntent("base-2wool.intent.json");
+        var (_, intent) = Compile("two-teams-two-wools");
+        var seed = BoardTestSupport.LoadIntent("two-teams-two-wools.intent.json");
         await AssertTeamsSpawnsBuildObserver(intent, seed);
 
         // wools: owner + XZ position match as a set (the y and non-team dye strings are documented deviations)

@@ -22,8 +22,7 @@ namespace PgmStudio.Minecraft.Palette;
 /// rendering a whole world's surface allocates nothing per cell.</para>
 ///
 /// <para>Where the colours come from — texture means, the temperate tint applied to biome-coloured blocks,
-/// and the accent weighting that keeps ores apart — is documented on <see cref="BlockPaletteData"/> and in
-/// <c>docs/world-scan/block-palette.md</c>.</para>
+/// and the accent weighting that keeps ores apart — is documented on <see cref="BlockPaletteData"/>.</para>
 /// </summary>
 public static class BlockPalette
 {

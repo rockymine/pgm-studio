@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Painting;
 
 namespace PgmStudio.Minecraft.Tests;
 
-/// <summary>The patch floor (TP29): a connected patch of one surface smaller than its theme's floor takes the
+/// <summary>The patch floor: a connected patch of one surface smaller than its theme's floor takes the
 /// surface of the ground round it, a patch at the floor or over it keeps its own, a held rule's columns are never
 /// settled, and a mirrored board settles alike on both halves.</summary>
 public sealed class SurfacePatchesTests

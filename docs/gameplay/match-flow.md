@@ -650,7 +650,7 @@ funnel-width median cannot, and neither is derived today.
 ### 6.11 The traced plans, read against the traffic
 
 Four maps — `kanto`, `townside`, `outback` and `sanctum_wasser` — have been traced by hand into the plan
-model and live in `tools/seeds/traced/`. They are deliberately not generator output: they favour fidelity to
+model. They are deliberately not generator output: they favour fidelity to
 the real map over what the composer can emit, they carry no height, and their piece counts are kept near the
 map's own. Fitting them to the world takes an identity transform for `kanto` and `outback`, which trace at
 1:1 in blocks and land within a few blocks on every spawn and wool anchor, and a translation of

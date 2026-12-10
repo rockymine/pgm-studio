@@ -9,7 +9,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Room-shell geometry over a resolved frame (docs/world-export/structures.md): floor bedrock + the wool
+/// Room-shell geometry over a resolved frame: floor bedrock + the wool
 /// pad, roof bedrock + the capped centre hole, layer-6 slit, the layer-4 coloured strip (wool vs stained
 /// clay), and doors cut on the frame's entries (glass panes vs the single open-air door). The baseline
 /// frame is the shipped one — a 10×10 piece centred on (0,0) → shell x/z ∈ [-4, 3].

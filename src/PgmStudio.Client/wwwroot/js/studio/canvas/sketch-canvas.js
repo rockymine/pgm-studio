@@ -116,7 +116,7 @@ export class SketchCanvas extends CanvasBase {
   #mirrorPolys = [];
   #ghostPolys  = [];          // other layers' group outlines
 
-  // Placed dressing (decoration.md). The document lives here rather than in the bridge because the canvas is
+  // Placed dressing. The document lives here rather than in the bridge because the canvas is
   // where a prop is put, moved and picked; the bridge asks for it when it saves.
   #dressingDoc = new DressingDoc();
   #hiddenLayers = new Set();
@@ -139,7 +139,7 @@ export class SketchCanvas extends CanvasBase {
   #chunkVisible  = true;
   #blocksVisible = false;
   #stone         = null;   // the footprint as a stone bitmap; rebuilt on a shape, group or symmetry change while blocks are shown
-  #paintData     = null;   // the server's block-pixel payload for the terrain paint (terrain-painting.md TP10)
+  #paintData     = null;   // the server's block-pixel payload for the terrain paint
   #paintImage    = null;   // that payload decoded — a canvas blits a bitmap, not a data URL
   #relief        = null;   // the server's traced contours for the relief the layout carries
   #selectOnly    = false;  // pick groups/shapes and pan/zoom, edit nothing (Theme and Relief)

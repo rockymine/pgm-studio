@@ -18,7 +18,7 @@ public readonly record struct PaintFamily(string Name, int Rgb, IReadOnlyList<Pa
 }
 
 /// <summary>
-/// The blocks a terrain-paint theme may be built from (docs/world-export/terrain-painting.md §3) — the
+/// The blocks a terrain-paint theme may be built from — the
 /// vocabulary an authoring surface offers. A material can name any block id, so this is a curated shortlist
 /// rather than a restriction: a block it does not carry is typed as a pair instead of being unreachable.
 /// Names and swatch colours come from <see cref="BlockPalette"/>, the same table the preview and the surface

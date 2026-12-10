@@ -5,9 +5,7 @@ namespace PgmStudio.Pgm.Evaluate;
 /// Base for a soft "feel" term: it exposes a pure <see cref="Value"/> (the metric, in whatever unit) and,
 /// separately, draws its <see cref="Evidence"/>. <see cref="Measure"/> ties them together — look the authored
 /// band up by the term id, take the <see cref="Band"/> distance, and (when outside) return a scored violation.
-/// The split is what keeps the envelope generator and the term honest: <c>envelope-stats</c> learns each band
-/// by calling this same <see cref="Value"/> over the seeds, so the number the term scores and the number that
-/// defined the band are computed by one method. A term with no band yet (envelope not generated) stays dormant.
+/// A term with no band stays dormant.
 /// </summary>
 public abstract class SoftTerm : ILayoutTerm
 {

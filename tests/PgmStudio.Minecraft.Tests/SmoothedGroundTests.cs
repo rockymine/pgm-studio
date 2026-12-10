@@ -1,7 +1,7 @@
 using PgmStudio.Minecraft.Painting;
 namespace PgmStudio.Minecraft.Tests;
 
-/// <summary>The ground a following height stack measures from (TP26): each column's surface averaged over the
+/// <summary>The ground a following height stack measures from: each column's surface averaged over the
 /// footprint cells round it.</summary>
 public sealed class SmoothedGroundTests
 {

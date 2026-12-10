@@ -13,7 +13,7 @@ namespace PgmStudio.Minecraft.Render;
 /// <b>navigable</b> when it has ground and two clear blocks of headroom over it, <b>or</b> when it has
 /// neither but the map opens it to bridging — a void gap a build carries no ground
 /// over is still a route the moment PGM lets players bridge it, and a capture board routinely joins its
-/// islands exactly that way (<c>docs/pgm/water-lanes.md</c> §1, <c>ruediger</c>'s build regions). The
+/// islands exactly that way (<c>docs/pgm/water-lanes.md</c> §1). The
 /// navigable columns are split into 4-connected components, and every spawn/wool/monument/core region is
 /// coloured by the component its centre falls in. One dominant colour reading through every marker is a
 /// connected board; a marker in a second colour is cut off from the rest, however good the terrain looks

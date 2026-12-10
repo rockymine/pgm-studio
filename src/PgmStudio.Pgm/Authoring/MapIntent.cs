@@ -185,8 +185,7 @@ public sealed record MapIntent
     public StructureIntent? Structures { get; init; }
 
     // Terrain-paint theming is not carried on the intent: it lives on the sketch model (a theme registry
-    // + per-shape override on SketchLayout), resolved at export by TerrainThemeScope from the sketch geometry
-    // (docs/world-export/terrain-painting.md TP10).
+    // + per-shape override on SketchLayout), resolved at export by TerrainThemeScope from the sketch geometry.
 }
 
 /// <summary>The plan-compiled layout structures, in absolute world block coordinates already fanned across the
@@ -503,7 +502,7 @@ public sealed record SpawnIntent
 
     /// <summary>The region the spawn owns, as a union of rectangles (empty = unprotected). It is both the
     /// anti-grief zone the generator emits and <b>the ground the room stands on</b> — the bounds every marker
-    /// on it is held to, and what a footprint must lie inside (docs/world-export/structures.md WX1/WX12). A
+    /// on it is held to, and what a footprint must lie inside (WX1/WX12). A
     /// plan-compiled spawn states the one rectangle of its piece; an author drawing a complex zone states
     /// several, and the room is framed on what they enclose. Tolerates a legacy single-object blob on read
     /// (see the converter).</summary>
@@ -515,8 +514,8 @@ public sealed record SpawnIntent
     public double Yaw { get; init; }
 
     /// <summary>The doors the hall opens through, in the order they are cut — the door the team walks out of
-    /// first. Where a piece meets the board on two sides it earns two (docs/world-export/structures.md
-    /// <c>WX6</c>). Empty leaves the room a door on the wall its yaw leans into.</summary>
+    /// first. Where a piece meets the board on two sides it earns two
+    /// (<c>WX6</c>). Empty leaves the room a door on the wall its yaw leans into.</summary>
     public List<StatedDoor> Doors { get; init; } = new();
 
     /// <summary>The house raised on the region, which the plan states and the author reshapes. Null leaves

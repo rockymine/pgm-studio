@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Houses;
 
 /// <summary>
-/// Serialization for a room style (docs/world-export/structures.md §7). The JSON <b>is</b> the record graph
+/// Serialization for a room style. The JSON <b>is</b> the record graph
 /// round-tripped: each part's course stack and extent, plus the knobs that are not materials — the eave, the
 /// roof hole and the door.
 ///

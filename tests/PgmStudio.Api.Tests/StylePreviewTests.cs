@@ -41,7 +41,7 @@ public sealed class StylePreviewTests
         await Assert.That(section).Contains(BlockPalette.Hex(Blocks.Dirt, 0));
     }
 
-    /// <summary>A height stack that follows the ground (TP26) states its bands from the ground, so the section
+    /// <summary>A height stack that follows the ground states its bands from the ground, so the section
     /// shows them under level ground at its top course. Read at world Y instead, a belt starting three courses
     /// under the ground would sit below anything the ten-course cut spans and the card would show only the body
     /// around it.</summary>

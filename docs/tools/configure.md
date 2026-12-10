@@ -221,6 +221,32 @@ An import always originates a map, and a link imported twice is two maps, the se
 past the first. A map that already exists takes a new download of its world in the World phase's Scan step
 instead (below).
 
+**The scan decides what counts as ground before it counts islands.** Island detection reads each column from
+the bottom up for where the ground starts, and three kinds of solid block are left out of that answer. All three
+run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `SurfaceExtractors.CleanColumns` →
+`islands_json`), so a rule change reaches an imported map only through a fresh import.
+
+- **Noise is never ground.** `SurfaceExtractors.CleanBaseExclude` drops water and lava, foliage (leaves, logs,
+  saplings, tall grass, vines, lily pads), redstone, cobweb and block 36 wherever they stand, because on a
+  decorated world they form masses that merge islands which are not connected.
+- **Floor markers are ground only to PGM's void filter.** PGM reads `(x, 0, z)` alone to decide whether a
+  column is void, so authors lay stained glass or water at `y=0` to declare a build area over empty space.
+  `FloorMarkerIds` leaves those blocks out at `y ≤ 1` (`FloorMarkerMaxY`) and nowhere above, since glass higher
+  up is often a map's real walking surface. The scan keeps them as floor marks (`floor_marks.parquet`), and
+  `SegmentIndex.Y0Columns` is the segments' `y=0` columns and the floor marks together: the one answer to
+  whether a column is void.
+- **Erased blocks are what the map removes at load.** A hidden destroyable swapped to air by a mode at `0s` is
+  gone before the match starts, so `PhantomErasure.From(map)` subtracts exactly its region and materials. A mode
+  that fires later, a swap to anything but air, or a region that does not reduce to boxes leaves the blocks as
+  terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.
+
+**The walk's segments apply the same floor rule and add what a player passes through.** `FeatureExtractors.Segments`
+leaves out floor markers and `BlockRoles.WalkedThrough`: plants, torches, redstone, signs, plates, rails,
+carpet, banners, ladders, vines, cobwebs, doors and fence gates. Glass, panes and nether brick fence stay
+solid, and a run of them that closes a doorway (two tall or held under something solid, open on both sides in
+a line) is kept as a door run (`door_runs.parquet`). The walk opens a door run where the map lets players
+break blocks in its column (`Editability.Result.BreakableAt`).
+
 ### Identity
 
 One form: the map's display name and its authors and contributors. Beside them it shows what the generator
@@ -479,7 +505,7 @@ per-attacking-team mapping — one team defends it and the rest break it.
 
 **It is a confirm list, and the precision is why.** The ingest scan proposes destroyables from what surrounds
 them rather than from what they are, because a DTM goal has no local signature at all
-(`docs/world-scan/objective-suggestion.md` §3). About two proposals in three are real, against a core's
+(`docs/world-scan/objective-suggestion.md` §4). About two proposals in three are real, against a core's
 near-certainty, so the step never applies a proposal: it lists them, and each row states the two readings it
 was proposed on in words a person can check against the world — how many blocks of that material are within
 ten, and how far the mass stands over the ground around it. A goal is placed once and stands over its
@@ -758,9 +784,9 @@ writes: apart from the import and one island toggle, **Configure has exactly one
 | `GET /map/{slug}/intent/pieces` | — | `[{id, kind, color, minX, minZ, maxX, maxZ, carried}]` — every play piece where the Sketch tool draws it, the symmetry's images included, at the rectangle the move below reads it as standing on | 404 unknown map |
 | `POST /map/{slug}/intent/pieces` | `{kind, minX, minZ, maxX, maxZ, team?}` | `{id}` — adds one play piece and every orbit image of it, as the Sketch tool's Layout step places it (`docs/tools/sketch.md`) | 400 `RQ1` · 404 · 409 · 422 |
 | `PATCH /map/{slug}/intent/pieces/{id}/settings` | `{key, text?, number?, flag?, alone?}` | `{}` — sets one of a piece's settings: a goal's name and structure, a wool's colour, a spawn's facing, a control point's pad and capture, which of a piece's stamps run (`docs/tools/sketch.md`) | 400 `RQ1` · 404 `RQ4` · 409 · 422 |
-| `PUT /map/{slug}/intent/pieces/{id}/house` | `{house: {wings, style?, chests?, monuments?}, alone?}` | `{}` — sets a spawn's or a wool room's house whole, the room's wing first, and carries it to every image of the room's unit through the symmetry step, a wing's ridge turning with a quarter turn and every stated cell taken to its image; `style` absent wears the map's room style and `null` stands no building; `chests` (a wool room) and `monuments` (a spawn room, in the order its captured wools take them) are `[dx, dz]` cells from the first wing's lowest corner, absent where the room derives them (`docs/world-export/structures.md` §1) | 400 `RQ1` no wing, a wing that is not two corners, the room's point outside its wing, a cell that is not `[dx, dz]`, or chests on a spawn or seats on a wool · `WX2` a wing under 4 blocks across · `WX12` a wing outside the room's region · `WX15` a cell off the floor inside the walls or on the pad · `WX16` two cells on one · `WX17` fewer seats than the wools the team captures · 404 `RQ4` · 409 · 422 |
+| `PUT /map/{slug}/intent/pieces/{id}/house` | `{house: {wings, style?, chests?, monuments?}, alone?}` | `{}` — sets a spawn's or a wool room's house whole, the room's wing first, and carries it to every image of the room's unit through the symmetry step, a wing's ridge turning with a quarter turn and every stated cell taken to its image; `style` absent wears the map's room style and `null` stands no building; `chests` (a wool room) and `monuments` (a spawn room, in the order its captured wools take them) are `[dx, dz]` cells from the first wing's lowest corner, absent where the room derives them | 400 `RQ1` no wing, a wing that is not two corners, the room's point outside its wing, a cell that is not `[dx, dz]`, or chests on a spawn or seats on a wool · `WX2` a wing under 4 blocks across · `WX12` a wing outside the room's region · `WX15` a cell off the floor inside the walls or on the pad · `WX16` two cells on one · `WX17` fewer seats than the wools the team captures · 404 `RQ4` · 409 · 422 |
 | `GET /map/{slug}/intent/pieces/{id}/interior` | — | `{corner, floor, pad, chests, monuments, seated, stated}` — the chests and monument seats a room is built with, each `[dx, dz]` from `corner`, the first wing's lowest corner `[x, z]`; `floor` and `pad` are `[minDx, minDz, maxDx, maxDz]` from it, max-exclusive; a wool room answers its `chests` and a spawn room its `monuments`, `seated` is how many wools the room seats, and `stated` false where its house states none, the cells then being the ones it derives | 404 `RQ4` |
-| `GET /map/{slug}/intent/pieces/{id}/doors` | — | `{doors: [{edge, x?, z?}], stated}` — the doors a spawn's or a wool room's house is cut with, in order; `stated` false where the room states none, a spawn then opening on the wall its yaw leans into and a wool on the side of its region its ground gives it (`docs/world-export/structures.md` §1) | 404 `RQ4` |
+| `GET /map/{slug}/intent/pieces/{id}/doors` | — | `{doors: [{edge, x?, z?}], stated}` — the doors a spawn's or a wool room's house is cut with, in order; `stated` false where the room states none, a spawn then opening on the wall its yaw leans into and a wool on the side of its region its ground gives it | 404 `RQ4` |
 | `PUT /map/{slug}/intent/pieces/{id}/doors` | `{doors: [{edge, x?, z?}], alone?}` | `{}` — sets a room's doors whole, each the way its wall faces and the point on that wall it is centred on, or no point for a door centred on its wall, and carries them to every image of the room's unit through the symmetry step | 400 `RQ1` no door, an edge that is not `-z`, `+z`, `-x` or `+x`, half a point, or a point outside the room's region · 404 `RQ4` · 409 · 422 |
 | `PUT /map/{slug}/intent/pieces/{id}/line` | `{points, alone?}` | `{}` — runs an approach wall through its corners, `[[x, z], …]` on block corners, and every image of its unit through them carried by the symmetry step (`docs/tools/sketch.md`) | 400 `RQ1` · 404 `RQ4` · 409 · 422 |
 | `DELETE /map/{slug}/intent/pieces/{id}` | `?alone=true` | `{}` — takes one play piece and every orbit image of it out | 404 `RQ4` · 409 · 422 |
@@ -802,7 +828,7 @@ short of a side says so as well.
 | `GET /map/{slug}/monument-suggestions?box=&style=` | scored monument candidates in a box, each with its colour, confidence and evidence. `box` is required — the author marks the area |
 | `GET /map/{slug}/core-suggestions[?box=]` | the detected casings, plus the generator's casing defaults. The box is optional and narrows the list; one that is stated and cannot be read is refused (`RQ1`, `field: box`) rather than skipped, because skipping it answers every casing the map has and reads as the volume holding them all |
 | `GET /map/{slug}/destroyable-suggestions[?box=]` | the destroyables the scan proposed, each carrying the two readings it was proposed on — `sameNearby` and `elevation` — beside the generator's defaults and the style and material vocabularies. About two in three are real, which is why the step confirms rather than applies |
-| `GET /map/{slug}/flag-suggestions` | every banner the scan found — position, wall or standing, the yaw a post there takes, base dye and patterns — beside the King of the Flag defaults (points rate, carrier, carrier hearts, score limit). A banner is where a flag may start, since PGM loads none without one (`docs/world-scan/objective-suggestion.md` §6) |
+| `GET /map/{slug}/flag-suggestions` | every banner the scan found — position, wall or standing, the yaw a post there takes, base dye and patterns — beside the King of the Flag defaults (points rate, carrier, carrier hearts, score limit). A banner is where a flag may start, since PGM loads none without one (`docs/world-scan/objective-suggestion.md` §7) |
 | `GET /map/{slug}/origin` | whether the map came from a sketch — which drops the Wool monuments step |
 
 ### Asking whether the map can be played

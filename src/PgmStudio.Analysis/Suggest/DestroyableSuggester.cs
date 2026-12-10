@@ -31,7 +31,7 @@ public sealed record DestroyableSuggestion(
 /// generator's default rather than a property to detect on.</para>
 ///
 /// <para><b>Two neighbourhood readings separate a goal from decoration</b>, measured over 614 declared
-/// structures across 223 maps (<c>docs/world-scan/objective-suggestion.md</c> §3).
+/// structures across 223 maps (<c>docs/world-scan/objective-suggestion.md</c> §4).
 /// <see cref="DestroyableSuggestion.SameNearby"/> is isolation: a declared destroyable has a median of 6
 /// same-material blocks within <see cref="NeighbourhoodRadius"/>, against 65+ for a false cluster, because a
 /// material chosen for a wall or a floor appears again immediately while a goal is placed once. This is what
@@ -77,7 +77,7 @@ public static class DestroyableSuggester
     /// <para>This is not a test of whether either is a goal — a display pair obeys a map's symmetry and sits
     /// as far from the centreline as the real thing, and both a minimum-separation rule and a mirror-partner
     /// rule were measured against the corpus and cost multiples of the recall they bought
-    /// (<c>docs/world-scan/objective-suggestion.md</c> §3). What it removes is <b>duplication</b>: a
+    /// (<c>docs/world-scan/objective-suggestion.md</c> §4). What it removes is <b>duplication</b>: a
     /// structure that clusters into several masses is proposed several times, and a list that offers the same
     /// goal four ways is a worse list to confirm from. Collapsing at 16 leaves coverage untouched, drops the
     /// proposals from 125 to 101 over the sample, and lands at exactly one proposal per declared

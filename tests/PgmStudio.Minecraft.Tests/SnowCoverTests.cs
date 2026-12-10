@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Painting;
 
 namespace PgmStudio.Minecraft.Tests;
 
-/// <summary>The snow finish (TP30): snow lies on ground columns only, its surface stands at most one eighth over a
+/// <summary>The snow finish: snow lies on ground columns only, its surface stands at most one eighth over a
 /// neighbour's unless its own ground stands higher, it falls to one eighth at its edge, no column holds more than two blocks of it, and it is
 /// laid only above the snow line.</summary>
 public sealed class SnowCoverTests

@@ -562,7 +562,7 @@ public static class SketchRasterizer
     /// rather than perching on its high corner. Reading the whole shadow instead would seat a thing on
     /// whatever its overhang happens to pass over: a crane's jib reaching out across a harbour would find the
     /// seabed and take the crane down to it. This is the seat the dressing pass already takes for a placed
-    /// prop (<c>docs/world-export/decoration.md</c> §8), which reads a prop's resting course for the same
+    /// prop, which reads a prop's resting course for the same
     /// reason. Every footprint column is then cleared from the seated course up, which is what lets a made
     /// thing dig into a bank instead of having the bank stand through it, and the ground outside its
     /// footprint keeps its height.</para>

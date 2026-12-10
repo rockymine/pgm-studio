@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// The theme JSON (docs/world-export/terrain-painting.md §3): a theme — including patterns and a nested team
+/// The theme JSON: a theme — including patterns and a nested team
 /// tint — round-trips through the tagged-union serialization verbatim. Records with list fields don't compare
 /// by value, so the round-trip oracle is canonical re-serialization (serialize ∘ deserialize ∘ serialize is a
 /// fixed point) plus a spot check that the rebuilt graph resolves like the original.
@@ -143,7 +143,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(TerrainThemeJson.Deserialize("{}")).IsEqualTo(TerrainTheme.Default);
     }
 
-    /// <summary>A height stack that follows the ground (TP26) carries <c>follow</c> and <c>reach</c> on the wire
+    /// <summary>A height stack that follows the ground carries <c>follow</c> and <c>reach</c> on the wire
     /// and reads them back with nothing left over; a level stack writes neither, so every stack already stored
     /// reads and writes exactly as it did.</summary>
     [Test]
@@ -188,7 +188,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(level).DoesNotContain("fold");
     }
 
-    /// <summary>The worked example in <c>terrain-painting.md</c> parses and reads back its dip and fold.</summary>
+    /// <summary>A height stack stating a dip and a fold parses and reads both back.</summary>
     [Test]
     public async Task The_documented_leaning_stack_parses()
     {

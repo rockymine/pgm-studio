@@ -195,7 +195,7 @@ whole space it `hold`s the last band and a band deeper than declared never falls
 ending `handOver` claims nothing past the last band and leaves whatever is under the stack showing — which is
 what a band *inside* a larger space wants, and is why the ending is stated rather than assumed; `beyond` says
 what shows there. The ending `cycle` reads the bands again from the first, so a short run of beds covers any
-distance (`terrain-painting.md`, §3.1).
+distance.
 
 The axis is what the thickness is measured in. `depth` (the default) is courses down from the top of the
 bucket; `inward` is steps in from the landmass's void-facing edge, so the bands are concentric rings; `height`
@@ -373,7 +373,7 @@ surface carry a `depth`. Both, and the wall, may be disabled outright, and disab
 a theme that binds no rim keeps the built-in one, while a theme whose rim is *off* paints no rim at all. The
 surface may instead state `soil`, its depth by slope — `[{"below": 25, "depth": 3}, …]`, the first entry the
 column's slope is under giving the depth and none steeper than the last — which the editor's *On steep ground*
-row, set to *Thins out*, fills with three, two and one course under 25°, 38° and 55° (`docs/world-export/terrain-painting.md`, TP27).
+row, set to *Thins out*, fills with three, two and one course under 25°, 38° and 55°.
 It is stored on the surface's `theme_bucket` row and travels on `ThemeBucketDto.soil`.
 
 **The rim and the surface take a band, and the wall and the fill take a material.** A band is
@@ -454,7 +454,7 @@ A **storey** is one room: the `clear` a player stands in — never under three, 
 in — the floor's border width and inlay inset, its windows, and bands for the `wall` (which does stack) plus
 `post`, `head`, `deck`, `field`, `border` and `inlay`. The `head` is one course laid round the walls over the
 clear, such as a laid log marking where the storey ends; a storey naming one is drawn a course taller, since the
-topmost storey spends a course of its own on it (`docs/world-export/structures.md` §7.6). A house stacks storeys in
+topmost storey spends a course of its own on it. A house stacks storeys in
 order, so a shop under two flats is three bindings of two presets.
 
 A **porch** is the strip of footprint the walls give up and what stands on it: depth, inset, edge, roof and a
@@ -815,7 +815,7 @@ there — and the two `/porch-styles` verbs ask the porch's roof form of `CheckR
 wherever else a `HouseStyle` snapshot enters the studio: a stored sketch's bound `roomStyles.wool` and
 `roomStyles.spawn` and the shell of every building in its `dressing` (`docs/tools/sketch.md`'s Refusals) — the
 wool cage, the spawn and a placed house checked identically, since none of the three asks for a different
-rule, and there against the build ceiling as well (`WX10`, `docs/world-export/structures.md`). Both roads
+rule, and there against the build ceiling as well (`WX10`). Both roads
 to a stored layout ask it: the plain `PUT …/sketch` and `PUT …/source`. Every style
 finding names a stable rule id (`PgmStudio.Minecraft.HouseStyleRules`), so a caller can act on `rule` rather than
 parsing `message`. `HS1`–`HS6` and `HS20`–`HS22` refuse. `HS7`–`HS19` are complaints — the author's verdicts on how a house looks,
@@ -873,8 +873,7 @@ header:
   a gable in the verge's block (`HS12`), a laid log at the foot (`HS13`), a shed roof on
   the house, a wing or a porch (`HS14`), a wall checkered in its posts' own log (`HS15`), a wall or gable of
   grass, podzol, mycelium or farmland (`HS16`), snow or ice in a wall, gable or roof (`HS17`), and a storey above
-  the ground standing on air (`HS18`). Each is written out where the piece it is about is,
-  `docs/world-export/structures.md` §7.
+  the ground standing on air (`HS18`). Each is written out where the piece it is about is.
 - **`HS19` — a name that says where a style was used rather than what it is.** A room style's name is
   lowercase words joined by hyphens: describing words, then one kind of building, every word from the lists
   `GET /room-styles/name-words` answers. A board's name, a map role, an occupation or a place is in neither
@@ -926,7 +925,7 @@ and *Save* for anyone off the whitelist, and *Delete* for anyone but an admin.
 | `GET /tree-styles/{id}/json` · `GET /boulder-styles/{id}/json` | the recipe as a dressing document states it, as `{styleJson: "…"}` — what a pull copies into a map's `styles` registry under a key. A copied tree whose cut names a builder carries it as `builder` |
 | `GET /terrain/blocks` · `GET /terrain/patterns` | the block palette — each block's id/data, name, tone family, swatch, and what it **looks like** per face (below) — and every material kind with its fields, defaults and the cell facts it varies with |
 | `GET /terrain/looks` | the construction words a face's `construction` is drawn from, each with what it means |
-| `GET /terrain/biomes` | every biome 1.8 stores — `{id, name, hex, foliage, water, sharesTintWith[]}` per row: the grass tint choosing it produces, the leaf and water tints, and the biomes that are the same colour on all three (`docs/world-export/terrain-painting.md` §5b) |
+| `GET /terrain/biomes` | every biome 1.8 stores — `{id, name, hex, foliage, water, sharesTintWith[]}` per row: the grass tint choosing it produces, the leaf and water tints, and the biomes that are the same colour on all three |
 | `GET`·`POST`·`PUT`·`DELETE /biome-patterns[/{id}]` | the biome library; each row `{id, name, kind, params, preview}`, the preview being a patch of grass under the field. `POST`/`PUT` answer 400 `malformed biome` when `params` does not read as a field. A delete asks nothing: a map holds a snapshot |
 | `POST /biome-patterns/preview` | what a draft field draws, saving nothing — body is a **bare** `BiomeField`, unwrapped, answering `{card}` |
 | `POST /terrain/material-preview` | one material drawn in plan and section — body is a **bare material**, `{kind, …}`, unwrapped. One column, not an area: a pattern cannot be judged from it |
@@ -1120,7 +1119,7 @@ someone saves one out to the library, and the library never reaches back into a 
 a board's copy up to date is copying the library's in again over the same name.
 
 **A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
-knobs as columns, and none of them holds a `bays` (`docs/world-export/structures.md` §7.9), so a library house
+knobs as columns, and none of them holds a `bays`, so a library house
 cannot carry one, neither editor offers a control, and a house that wants them is a dressing prop's or a map's own
 style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
 columns, and the period and post controls in the storey editor beside its head.

@@ -113,7 +113,7 @@ public sealed class BoardBoxesTests
     public async Task Boxes_are_authoring_only_the_compiled_output_ignores_them()
     {
         var withBoxes = BoardModel.Parse(
-            BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+            BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         await Assert.That(withBoxes.Boxes).IsNotEmpty();
 
         var without = BoardModel.Parse(withBoxes.ToJson())!;

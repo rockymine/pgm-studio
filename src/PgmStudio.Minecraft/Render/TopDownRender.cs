@@ -95,7 +95,7 @@ public static class TopDownRender
     /// material estimate, which is <see cref="TopDownColorMode.Material"/>'s reading regardless.
     ///
     /// <para><paramref name="treePoints"/> is the isolated foliage layer's point-and-radius reading
-    /// (<c>DressingScope.TreeFootprints</c>, docs/world-export/decoration.md §6) — every authored tree's anchor
+    /// (<c>DressingScope.TreeFootprints</c>) — every authored tree's anchor
     /// and measured crown radius. A caller reading a bare region directory has no dressing document to read it
     /// from, so this is null by construction here and the layer falls back to painting the leaf/log mass, the
     /// reading every layer already had. A caller that <em>does</em> hold the document (a studio export in
@@ -233,7 +233,7 @@ public static class TopDownRender
     /// HTTP endpoint composing its own page) pays for. <see cref="Emit"/> is what appends the key.
     ///
     /// <para><paramref name="treePoints"/> switches the isolated foliage layer from painting the leaf/log mass
-    /// to plotting each tree's own anchor and measured crown radius (docs/world-export/decoration.md §6) — a
+    /// to plotting each tree's own anchor and measured crown radius — a
     /// mode, not a second renderer: every other layer, and the combined view, are unaffected by it, because the
     /// mass is still the honest reading of what cover a player actually has. Ignored on every layer but
     /// <see cref="TopDownSubject.Foliage"/>.</para></summary>

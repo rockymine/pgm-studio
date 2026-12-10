@@ -67,7 +67,7 @@ public sealed class ShopIntentTests
         await ApiTestFactory.ResetSchemaAsync();
         var client = ApiTestFactory.Shared.CreateClient();
 
-        var compiled = Seeds.Compiled("base-2wool");
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
 
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = "Shop Board" });
         var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;

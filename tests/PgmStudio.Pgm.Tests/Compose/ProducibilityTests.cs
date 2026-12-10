@@ -69,7 +69,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_sub_minimum_corridor_is_measured_and_cited()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-g-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-g-hub.plan.json"))!;
         var reads = Producibility.Read(plan);
         await Assert.That(reads).IsNotEmpty();
         await Assert.That(reads.All(r => !r.IsProducible)).IsTrue();
@@ -101,7 +101,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_ring_whose_hole_a_player_jumps_does_not_reproduce()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var hub = Producibility.Read(plan).First(r => r.Kind == BoardBoxKinds.Hub);
 
         await Assert.That(hub.Identity).Contains("Donut").Because("topologically it is a donut");
@@ -194,7 +194,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task Identity_and_producibility_are_separate_answers()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-g-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-g-hub.plan.json"))!;
         var hub = Producibility.Read(plan).First(r => r.Kind == BoardBoxKinds.Hub);
         await Assert.That(hub.Identity).Contains("G").Because("an enclosed hole plus a bay reads as a G");
         await Assert.That(hub.IsProducible).IsFalse().Because("no G is emittable at a 1-cell wall width");
@@ -205,7 +205,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_box_too_small_for_every_form_reports_the_smallest_that_fits_once()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-g-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-g-hub.plan.json"))!;
         var spawn = Producibility.Read(plan).First(r => r.Kind == BoardBoxKinds.Spawn);
         var tooSmall = spawn.Findings.Where(f => f.Rule == BoxRules.BoxTooSmall).ToList();
         await Assert.That(tooSmall.Count).IsEqualTo(1);
@@ -226,7 +226,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task Reading_a_plan_without_boxes_is_empty_not_an_error()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("base-2wool.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"))!;
         await Assert.That(Producibility.Read(plan)).IsEmpty();
         await Assert.That(Producibility.ReadPlan(plan).Unit).IsEmpty();
     }
@@ -238,7 +238,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task The_shifted_frontline_no_longer_reports_a_front_blocker()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var unit = Producibility.ReadPlan(plan).Unit;
 
         await Assert.That(unit.Any(f => f.Rule == BoxRules.FrontlinePatchNarrow)).IsFalse()
@@ -257,7 +257,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task The_spanning_dock_exemplar_reads_producible_end_to_end()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-frontline-spanning-dock.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-frontline-spanning-dock.plan.json"))!;
         var read = Producibility.ReadPlan(plan);
 
         foreach (var b in read.Boxes)
@@ -279,7 +279,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task An_arrangement_finding_refuses_inside_the_read()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
 
         var read = Producibility.ReadPlan(plan);
 
@@ -293,7 +293,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_face_cantilevered_over_a_bay_reports_its_thin_shoulder()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-frontline-spanning-dock.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-frontline-spanning-dock.plan.json"))!;
         await Assert.That(Producibility.ReadPlan(plan).Unit).IsEmpty();
 
         // The face sits on two 2-cell shoulders with the hub's bay between them. Slide it one cell and the near
@@ -313,7 +313,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_front_far_off_the_axis_still_reports_the_band_slack()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         // slide the whole frontline sideways, well past the cap
         foreach (var p in plan.Pieces.Where(p => p.Id.StartsWith("frontline")))
             p.Rect = new(p.Rect.X + 8, p.Rect.Z, p.Rect.Width, p.Rect.Height);
@@ -328,7 +328,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task Box_level_and_unit_level_failures_are_both_reported()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var read = Producibility.ReadPlan(plan);
         await Assert.That(read.IsProducible).IsFalse();
         await Assert.That(read.Boxes.Any(b => !b.IsProducible)).IsTrue().Because("the ring and the donut fail");
@@ -348,14 +348,14 @@ public sealed class ProducibilityTests
         await Assert.That(hubGap).IsNotNull().Because("a Ring whose nearest miss is a Ring is a width gap");
         await Assert.That(hubGap!.Cites).IsEqualTo("G105");
 
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var wool = Producibility.Read(plan).First(r => r.BoxId == "wool-a");
         var woolGap = wool.Findings.FirstOrDefault(f => f.Rule == BoxRules.ProportionsOutOfReach);
         await Assert.That(woolGap).IsNotNull();
         await Assert.That(woolGap!.Cites).IsEqualTo("G82").Because("an approach's width gap is the entry knob");
 
         // the g-hub hub reads G but its nearest is a solid Rectangle — a different shape, so no width claim
-        var other = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-g-hub.plan.json"))!;
+        var other = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-g-hub.plan.json"))!;
         var gHub = Producibility.Read(other).First(r => r.Kind == BoardBoxKinds.Hub);
         await Assert.That(gHub.Nearest!.Label).DoesNotContain("G(");
         await Assert.That(gHub.Findings.Any(f => f.Rule == BoxRules.ProportionsOutOfReach)).IsFalse();
@@ -371,7 +371,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task Unit_findings_do_not_depend_on_which_side_of_the_axis_the_unit_is_drawn()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var mirrored = BoardModel.Parse(plan.ToJson())!;
         foreach (var p in mirrored.Pieces) p.Rect = new(p.Rect.X, -(p.Rect.Z + p.Rect.Height), p.Rect.Width, p.Rect.Height);
         foreach (var b in mirrored.Boxes) b.Rect = new(b.Rect.X, -(b.Rect.Z + b.Rect.Height), b.Rect.Width, b.Rect.Height);
@@ -387,7 +387,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task A_far_edge_piece_does_not_drive_the_front_findings()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         // the unit is drawn wholly on the -z side, so a fixed +u frame would pick the spawn (the far edge) as
         // "the front" and measure its lateral interval instead of the frontline's
         await Assert.That(plan.Pieces.All(p => p.Rect.Z + p.Rect.Height <= 0)).IsTrue();
@@ -407,7 +407,7 @@ public sealed class ProducibilityTests
     [Test]
     public async Task Seat_separation_names_its_measurand_and_the_open_question()
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed("shifted-u-frontline-attach-hole-hub.plan.json"))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("shifted-u-frontline-attach-hole-hub.plan.json"))!;
         var gap = Producibility.ReadPlan(plan).Unit.FirstOrDefault(f => f.Rule == BoxRules.SeatsTooClose);
         await Assert.That(gap).IsNotNull();
         await Assert.That(gap!.Cites).IsEqualTo("G124").Because("what the law measures is the open question");

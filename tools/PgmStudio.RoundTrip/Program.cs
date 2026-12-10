@@ -146,7 +146,7 @@ if (cbrIdx >= 0 && cbrIdx + 2 < args.Length)
 // (or the map.xml overlay alone, for "objectives") instead of drawing the combined view. --map overlays what
 // the XML declares (objectives, spawns, apply-rule boxes) so the geometry can be read against the terrain.
 // --dressing switches --subject foliage from the leaf/log mass to each tree's own point and measured crown
-// radius (docs/world-export/decoration.md §6) — it names the SketchLayout document the region was built from,
+// radius — it names the SketchLayout document the region was built from,
 // which a bare region directory carries no other way to reach; a scanned or undocumented world has none, so
 // the layer falls back to the mass reading it always had.
 var topIdx = Array.IndexOf(args, "--topdown");

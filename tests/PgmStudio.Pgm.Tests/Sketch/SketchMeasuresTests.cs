@@ -15,18 +15,18 @@ public sealed class SketchMeasuresTests
 {
     private static (BoardModel Plan, string Layout, PgmStudio.Pgm.Authoring.MapIntent Intent) Compiled(string seed)
     {
-        var plan = BoardModel.Parse(BoardTestSupport.ReadSeed(seed))!;
+        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture(seed))!;
         var (layout, intent) = BoardCompiler.Compile(plan);
         return (plan, JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
     }
 
     [Test]
-    [Arguments("base-2island.plan.json")]
-    [Arguments("base-4team.plan.json")]
+    [Arguments("two-teams-one-wool.plan.json")]
+    [Arguments("four-teams-quarter-turn.plan.json")]
     [Arguments("big-board-wool-two-sided-plaza-parallel-mid.plan.json")]
     [Arguments("four-team-wool-two-sided.plan.json")]
-    [Arguments("traced/agrorythe.plan.json")]
-    [Arguments("traced/kanto.plan.json")]
+    [Arguments("irregular-board-1.plan.json")]
+    [Arguments("irregular-board-2.plan.json")]
     public async Task A_compiled_seed_measures_on_its_sketch_what_its_plan_measures(string seed)
     {
         var (plan, layout, intent) = Compiled(seed);
@@ -38,8 +38,8 @@ public sealed class SketchMeasuresTests
     }
 
     [Test]
-    [Arguments("base-2island.plan.json")]
-    [Arguments("base-2wool.plan.json")]
+    [Arguments("two-teams-one-wool.plan.json")]
+    [Arguments("two-teams-two-wools.plan.json")]
     public async Task The_band_between_the_fronts_measures_as_the_plans_mid_band_does(string seed)
     {
         var (plan, layout, intent) = Compiled(seed);
@@ -53,7 +53,7 @@ public sealed class SketchMeasuresTests
     [Test]
     public async Task A_board_read_off_no_plan_refuses_a_term_that_asks_for_one()
     {
-        var (_, layout, intent) = Compiled("base-2island.plan.json");
+        var (_, layout, intent) = Compiled("two-teams-one-wool.plan.json");
         var context = SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)!;
 
         await Assert.That(() => context.Plan).Throws<InvalidOperationException>();

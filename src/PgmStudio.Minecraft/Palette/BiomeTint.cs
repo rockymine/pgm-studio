@@ -30,7 +30,7 @@ public enum TintChannel
 /// whose texture is nearly white — the grass block — therefore comes out as the biome's colour itself, and one
 /// with a colour of its own keeps it and shifts.</para>
 ///
-/// <para><b>Swampland is the one biome that paints itself</b> (docs/world-export/terrain-painting.md §5b).
+/// <para><b>Swampland is the one biome that paints itself</b>.
 /// Vanilla chooses between a brown and a dark green over a noise field of its own, so its ground reads
 /// splotchy whatever a field says about it. The two colours and the scale of the mottling are vanilla's; the
 /// field that places them is the studio's own <see cref="PatternNoise"/>, so the picture shows that swamp is

@@ -12,7 +12,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// Scoped theme resolution for the export (docs/world-export/terrain-painting.md TP10): <see cref="TerrainThemeScope"/>
+/// Scoped theme resolution for the export: <see cref="TerrainThemeScope"/>
 /// turns the theme data on the sketch layout into a per-cell theme — a themed shape paints its theme, everything
 /// else the map default, and the smaller (most specific) shape wins an overlap. Because the scope is the shape,
 /// rasterised fresh, reshaping a shape moves its paint. Pure (no DB): themes are built from real theme JSON and
@@ -170,7 +170,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(terrain.World.GetBlock(4, lowerTop - 1, 4).Id).IsEqualTo(200);
         await Assert.That(terrain.World.GetBlock(4, upperTop - 1, 4).Id).IsEqualTo(300);
     }
-    // ── a shape's own material (TP22) ──────────────────────────────────────────────────────────────
+    // ── a shape's own material ──────────────────────────────────────────────────────────────
 
     private static JsonElement Material(int id) =>
         JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new SolidMaterial(id)));
@@ -291,7 +291,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(findings.Count).IsEqualTo(0);
     }
 
-    /// <summary>With the rim off the top course falls to the surface (TP12), so the theme shows exactly as it
+    /// <summary>With the rim off the top course falls to the surface, so the theme shows exactly as it
     /// was written — which is the honest way to paint thin ground and not a fault.</summary>
     [Test]
     public async Task A_theme_that_paints_no_rim_is_not_SK23_however_thin_the_shape()
@@ -313,7 +313,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(findings.Count).IsEqualTo(0);
     }
 
-    // ── paint laid over ground rather than being it (TP23) ────────────────────────────────────────
+    // ── paint laid over ground rather than being it ────────────────────────────────────────
 
     /// <summary>A theme with a distinctive block in every bucket, so which bucket answered is readable.</summary>
     private static JsonElement Everywhere(int rim, int wall, int surface, int fill, bool edgesFromGround = false) =>
@@ -577,7 +577,7 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(findings.Count).IsEqualTo(0);
     }
 
-    /// <summary>The example of terrain-painting.md §3.1b, as it is written there.</summary>
+    /// <summary>Three paint rules: gravel on high steep ground, sand on a river's bank, moss by noise.</summary>
     private const string DocumentedPaint = """
         "paint": [
           { "id": "scree", "material": { "kind": "solid", "id": 13 }, "slope": [40, null], "y": [70, null] },

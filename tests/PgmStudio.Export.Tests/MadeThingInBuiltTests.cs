@@ -27,10 +27,10 @@ public sealed class MadeThingInBuiltTests
     private static (string Layout, MapIntent Intent) Seed(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tools", "seeds", $"{name}.layout.json")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "boards", $"{name}.layout.json")))
             dir = dir.Parent;
         if (dir is null) throw new FileNotFoundException($"{name} seed not found above " + AppContext.BaseDirectory);
-        var seeds = Path.Combine(dir.FullName, "tools", "seeds");
+        var seeds = Path.Combine(dir.FullName, "tests", "fixtures", "boards");
         return (File.ReadAllText(Path.Combine(seeds, $"{name}.layout.json")),
                 JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(Path.Combine(seeds, $"{name}.intent.json")), Web)!);
     }
@@ -68,7 +68,7 @@ public sealed class MadeThingInBuiltTests
     [Test]
     public async Task A_made_thing_standing_in_a_stamped_structure_is_named()
     {
-        var (layout, intent) = Seed("base-2island");
+        var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 10, 50, floor: 10), intent);
 
         var shared = built.Declines.Where(finding => finding.Rule == SketchRules.MadeThingInBuilt).ToList();
@@ -85,7 +85,7 @@ public sealed class MadeThingInBuiltTests
     [Test]
     public async Task A_made_thing_drawn_clear_above_what_it_passes_over_is_not()
     {
-        var (layout, intent) = Seed("base-2island");
+        var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 10, 50, floor: 40), intent);
 
         var shared = built.Declines.Where(finding => finding.Rule == SketchRules.MadeThingInBuilt).ToList();
@@ -96,7 +96,7 @@ public sealed class MadeThingInBuiltTests
     public async Task A_made_thing_clear_of_everything_built_is_not()
     {
         // The same envelope, out past the island the spawn stands on.
-        var (layout, intent) = Seed("base-2island");
+        var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 120, 120, floor: 30), intent);
 
         await Assert.That(built.Declines.Any(finding => finding.Rule == SketchRules.MadeThingInBuilt)).IsFalse();
@@ -105,9 +105,9 @@ public sealed class MadeThingInBuiltTests
     /// <summary>And the seed as committed carries none, which is what makes the two above a signal rather than
     /// a property of the fixture.</summary>
     [Test]
-    [Arguments("base-2island")]
-    [Arguments("base-4team")]
-    [Arguments("base-2wool")]
+    [Arguments("two-teams-one-wool")]
+    [Arguments("four-teams-quarter-turn")]
+    [Arguments("two-teams-two-wools")]
     public async Task A_seed_with_no_made_thing_on_it_says_nothing(string name)
     {
         var (layout, intent) = Seed(name);

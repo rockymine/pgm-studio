@@ -34,7 +34,7 @@ public enum JointFault
     WingOvertops,
 }
 
-/// <summary>The wing-joint rule ids a refusal cites, catalogued in <c>docs/world-export/structures.md</c>.
+/// <summary>The wing-joint rule ids a refusal cites.
 /// Stable names for what a refusal is about, the way <c>HS*</c> names a house-style rule and <c>WX*</c> a
 /// room-frame one, and kept apart from any task-tracking id.</summary>
 public static class WingJointRules

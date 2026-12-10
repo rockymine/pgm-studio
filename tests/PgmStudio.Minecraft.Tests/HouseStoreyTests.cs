@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Storeys stacked inside a building (docs/world-export/structures.md §7.6). A storey is measured by the air a
+/// Storeys stacked inside a building. A storey is measured by the air a
 /// player stands in, so the assertions are about that air and about what closes it: every storey has its three
 /// blocks of clear, every slab but the top one is there, and every slab has a ladder standing through it. A
 /// stack of sealed volumes is the failure this guards — a building with rooms nobody can reach.

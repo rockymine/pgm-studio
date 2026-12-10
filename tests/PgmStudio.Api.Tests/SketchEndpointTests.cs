@@ -378,7 +378,7 @@ public sealed class SketchEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         // Compile a seed plan into the pair the pipeline consumes (the editor's Compile step).
-        var compiled = Seeds.Compiled("base-2wool");
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
         var layoutJson = compiled.GetProperty("layout").GetRawText();
         var intentJson = compiled.GetProperty("intent").GetRawText();
 

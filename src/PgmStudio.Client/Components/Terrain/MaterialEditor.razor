@@ -1,6 +1,6 @@
 @namespace PgmStudio.Client.Components
 
-@* One terrain-paint material, edited as a form (docs/world-export/terrain-painting.md §3). A material is
+@* One terrain-paint material, edited as a form. A material is
    recursive — a pattern's palette entry, a tint's neutral fallback, a stack's layer are themselves materials —
    so this component nests inside itself. It edits the theme JSON node in place, which IS the wire format the
    painter deserializes, so there is no second model of a material to drift from it. *@

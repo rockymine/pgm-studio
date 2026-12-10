@@ -28,8 +28,8 @@ public readonly record struct ChestStack(int X, int Z, RoomEdge Facing);
 /// answer.</summary>
 public sealed record RoomInterior(IReadOnlyList<ChestStack> Chests, IReadOnlyList<MonumentSlot> Monuments);
 
-/// <summary>The room-frame rule ids a refusal cites, from the WX checklist in
-/// <c>docs/world-export/structures.md</c>. Stable names for what a refusal is about, the way <c>HS*</c> names
+/// <summary>The room-frame rule ids a refusal cites.
+/// Stable names for what a refusal is about, the way <c>HS*</c> names
 /// a house-style rule and <c>PL*</c> a plan one — and kept apart from any task-tracking id, since a rule an
 /// author or another tool reads back off a refusal has to keep meaning the same thing long after the task
 /// that added it has left the board.</summary>
@@ -197,7 +197,7 @@ public sealed record RoomFrame(
 }
 
 /// <summary>
-/// The room-frame rules (docs/world-export/structures.md, WX1–WX7): how a wool-room or spawn piece, its
+/// The room-frame rules (WX1–WX7): how a wool-room or spawn piece, its
 /// marker, and its entry interfaces resolve into the shell the export stamps. Pure block geometry with no
 /// world access, so the plan validator refuses with the same rules the stampers build by.
 /// </summary>

@@ -68,7 +68,7 @@ public static class Envelope
     public const int AxisMarginCells = 2;
 
     // G8: the land a team's half of a board holds, per size band, measured over 331 CTW corpus maps
-    // (docs/world-scan/map-size-ladder.md). A band rather than a per-count curve because a map is built for a
+    // (docs/generator/seed-stats.md). A band rather than a per-count curve because a map is built for a
     // range of counts, not one; the medians sit at about 250 blocks² a player at every size, which is the
     // reading `land/team = 176 × players^1.12` states continuously.
     private static readonly Dictionary<string, double> LandPerTeamByBand = new()

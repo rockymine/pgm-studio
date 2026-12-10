@@ -56,12 +56,12 @@ untouched.
   of itself to what stands there and still be placed. A house and a boulder are held whole (`DR-CUT`,
   `WorldChecks.PropsStandWhole`). The question for the author: is a hand-built body held whole like a building.
   With a yes, its loop in `src/PgmStudio.Minecraft/Dressing/Decorator.cs` passes `whole: true` and files a
-  `PropStamp`. `docs/world-export/decoration.md`.
+  `PropStamp`. `docs/tools/sketch.md`.
 - [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* The stepwise Python lays a single
   snow layer on exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
   and `PT6` complains of any snow on a tree's block. The question for the author: is one layer on a crown wanted.
   With a yes, a step after the `snow` stage lays it over the snow line and `PT6`'s tree half allows exactly one
-  layer on a leaf top. `docs/world-export/terrain-painting.md` §3.1d.
+  layer on a leaf top. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
   makes.* `BoardVoids.Declare` mints marker ids as a side effect of `BoardModel.Parse`, so a composed board with an
   enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
@@ -71,10 +71,10 @@ untouched.
   `Cover` records a schematic's columns as `ProvenancePass.Prop`, so the `?subject=made` render leaves a
   hand-built body out while it shows a made thing drawn out of layers (`WorldProvenance.cs`,
   `RenderCategories.cs`). The question for the author: is a hand-built body a prop or a made thing in the
-  build record and its pictures. `docs/world-export/decoration.md`.
+  build record and its pictures. `docs/tools/sketch.md`.
 - [ ] **WE213 — Nothing keeps a cloud out of reach.** *Parked on a decision.* A `cloud` prop states its own
   course `y`, and `DR-CUT` only turns it away where it would meet something standing. A cloud stated four blocks
-  over a hill is glass a player stands on, and `docs/world-export/decoration.md` §8 says no walk or objective
+  over a hill is glass a player stands on, and no walk or objective
   rule stands on one. The question for the author: the least clear height between a cloud's underside and the
   ground beneath it, and whether it is measured from the ground or from the build ceiling. With the number, it
   is one check at the `World` station over `WorldProvenance.AloftAt`.
@@ -175,7 +175,7 @@ what is gathered here is the parked and dormant slices of the same surface.
 - [ ] **WE46 — A building is told when it is walled in its ground's colour.** Ore walls are refused (`HS5`). Left:
   a complaint for a house whose wall material and the ground ringing its footprint resolve to one `TerrainPalette`
   family — the house analogue of `DR-TONE` (`RockTone.cs`), raised where `SketchMaterialGate` reads the ground.
-  `docs/world-export/decoration.md`.
+  `docs/tools/sketch.md`.
 
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
@@ -210,7 +210,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   neutral or shared island resolves no team, so the restated Millrace states its statue twice with the blues
   swapped by hand (`specs/fable-millrace-revamp/build.py`). The sketch already gives every cell the team of
   the spawn image nearest it (`SketchGround`, `docs/tools/sketch.md`): find whether the painter can read that
-  for a made layer, so one statue fans into a red one and a blue one. `docs/world-export/terrain-painting.md` § 5.
+  for a made layer, so one statue fans into a red one and a blue one. `docs/tools/sketch.md`.
 
 ### Dressing: what the pass can place
 
@@ -250,7 +250,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
   `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
   drawn; the sides of such a gap are read from the build area itself. Evidence: `map-hybrid-r7`, `build-area-2`
-  x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/world-export/decoration.md` §5.
+  x 18..26, z 59..63, no redstone within x 10..34, z 50..72. `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer
@@ -277,7 +277,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   an interval or a trigger — carried through the codec as a `<lootables>` section beside `<kits>` (model,
   `MapParser`, both serializers, `XmlWriter.WriteItemSpec` for the items) with a cuboid region per image as
   the fill's filter. Item names differ by path: the world takes 1.8 ids (`minecraft:planks`) and a 1.8 PGM
-  parses Bukkit's (`WOOD`), so the prop needs one table between them. `docs/world-export/decoration.md` §8a;
+  parses Bukkit's (`WOOD`), so the prop needs one table between them. `docs/tools/sketch.md`;
   `docs/pgm/`.
 
 - [ ] **WE177 — A jetty, a setback and an eave per storey.** `Storey.Jetty` (reach 1, joists as a laid log
@@ -292,7 +292,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   and how far it stands over the crown, seated clear of the ridge cap and of a roof cut. Evidence: the snowy DTM
   map's hamlet of five round the green at (24, 30), y 13 (`SNOW.md`), the hybrid maps' byre, inn, cottage,
   lodge and store (`HYBRID.md`, both in `pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps/`), and the author's own Millrace houses, cobble walls
-  under a slab and cobwebs (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`). `docs/world-export/structures.md` §7.
+  under a slab and cobwebs (`pgm-studio-mapgen/review/rockymine-ruediger-millrace.md`). `docs/tools/sketch.md`.
 
 - [ ] **WE234 — A door is stated, not given to every narrow opening.** `HouseStamper.StampDoors` hangs a wooden
   leaf in every one-wide opening, and `RoomFrames.DoorWidth` shifts a stated width by one to centre it on its
@@ -300,7 +300,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   an opening at least two tall; an opening need not be centred and may sit off to one side of its wall. `HS2`
   (`HouseStyleValidation.CheckDoorClearance`) keeps one job: every opening stays passable, at least one wide and
   two tall, so a three-wide, three-tall opening hung with cobwebs is as valid as a door.
-  `docs/world-export/structures.md` §4 (`WX7`) and §7.
+  `docs/tools/sketch.md`.
 
 - [ ] **WE180 — A heading on a placed house.** `HouseProp.Heading` in degrees, so a hamlet stops standing in a
   row (the author's review of Slatefold). A second stamper path over a turned frame, as pgmvox's `Frame` and
@@ -460,6 +460,19 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
+- [ ] **G303 — The composer gates on the sketch, and the plan stage goes.** The board is already stated by the
+  sketch it compiles to, and the evaluator reads it twice: `Composer.cs:102` gates a `BoardModel` through
+  `EvalContext.Build(plan)`, and `SketchMeasures` asks the same terms of the sketch through `EvalContext.OfBoard`.
+  Gate the candidate on its compiled sketch, then retire `BoardModel` as a stored shape: the `/api/plans` routes,
+  `/plans/{id}/svg|ascii|png`, the map's `PlanJson` artifact, with a migration that carries every stored plan
+  row's map forward. The plan fixtures in `tests/fixtures/boards/` become sketch fixtures or inline boards, and
+  `two-teams-one-wool` folds into `two-teams-two-wools`. Every composed board must come out byte-identical.
+  `docs/generator/model.md`, `docs/tools/generator.md`.
+- [ ] **G304 — A soft term states its own band.** The bands live in `Evaluate/seed-envelopes.json`, loaded by
+  `SeedEnvelopes.Default`, and nothing regenerates them. Move each band next to its term as an authored value,
+  the way `goal-spawn-ratio` already states `[3.0, 4.0]`, delete the JSON and its embedded resource, and drop
+  `TermDto.LearnsFromTraced` and the `envelope` band source from `GET /api/rules/terms`. `docs/refusals.md`,
+  `docs/generator/evaluator.md`.
 - [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
   destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
   kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename
@@ -545,7 +558,7 @@ server's backups.
   build stands the bedrock box with `WX14` saying the rooms "have no house of their own". Refuse it at those two
   writes with the same refusal, naming the path that failed (`roomStyles.wool.doorway.door`). Evidence: a
   `roomStyles.wool` whose `doorway.door` is the slug `stained-glass-pane` (the JSON word is `stainedGlassPane`)
-  was stored, and the export raised `WX14` for the wool rooms. `docs/world-export/structures.md`.
+  was stored, and the export raised `WX14` for the wool rooms. `docs/tools/sketch.md`.
 
 - [ ] **TS245 — A side's setback and rise vary along the line.** `SketchSide` states one `setback` and one
   `rise` range for the whole line, where pgmvox's band states them by distance along it (r5's west side rises 0

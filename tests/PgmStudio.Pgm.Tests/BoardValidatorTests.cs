@@ -244,9 +244,9 @@ public sealed class BoardValidatorTests
     [Test]
     public async Task The_seed_plans_have_no_errors()
     {
-        foreach (var name in new[] { "base-2island", "base-2wool", "base-4team" })
+        foreach (var name in new[] { "two-teams-one-wool", "two-teams-two-wools", "four-teams-quarter-turn" })
         {
-            var plan = Plan(BoardTestSupport.ReadSeed($"{name}.plan.json"));
+            var plan = Plan(BoardTestSupport.ReadFixture($"{name}.plan.json"));
             var errors = BoardValidator.Check(plan).Where(f => f.Severity == Severity.Refusal).ToList();
             await Assert.That(errors).IsEmpty();
         }
@@ -259,7 +259,7 @@ public sealed class BoardValidatorTests
         // makes its deliberate thin contacts walkable land interfaces — so its thin/corner
         // contacts fold into components: no errors, no PC-S (retired), and no PC-C (the corners now sit inside
         // one land component and are suppressed).
-        var plan = Plan(BoardTestSupport.ReadSeed("four-team-towers-big.plan.json"));
+        var plan = Plan(BoardTestSupport.ReadFixture("four-team-towers-big.plan.json"));
         var findings = BoardValidator.Check(plan);
         await Assert.That(findings.Any(f => f.Severity == Severity.Refusal)).IsFalse();
         await Assert.That(findings.Any(f => f.Rule == "PC-S")).IsFalse();

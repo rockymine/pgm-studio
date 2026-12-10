@@ -178,7 +178,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
 
 /// <summary>POST /api/map/{slug}/sketch/paint — the sketch's terrain paint as a palette-indexed block-pixel
 /// payload (<c>xs</c>/<c>zs</c>/<c>palette</c>/<c>color_idx</c> + bounds), which the client expands into the
-/// <c>colors</c> array the block-overlay bitmap path already decodes (docs/world-export/terrain-painting.md TP10). The body is the <em>live</em> layout — the
+/// <c>colors</c> array the block-overlay bitmap path already decodes. The body is the <em>live</em> layout — the
 /// bridge's <c>getState()</c>, not the stored blob — so the overlay tracks unsaved edits; the stored intent
 /// supplies team ownership, which is what a team-tinted material reads. Empty payload when nothing is
 /// drawn; 400 on unparseable JSON.</summary>

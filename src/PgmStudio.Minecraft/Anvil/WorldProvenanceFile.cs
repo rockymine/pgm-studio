@@ -7,7 +7,7 @@ namespace PgmStudio.Minecraft.Anvil;
 
 /// <summary>
 /// Persists a <see cref="WorldProvenance"/> beside a built world's region files — the "survives the build"
-/// half of the record (docs/world-export/decoration.md). A block carries no provenance byte of its own, so the
+/// half of the record. A block carries no provenance byte of its own, so the
 /// record has to live somewhere the voxels do not; this writes it into the same folder the <c>.mca</c> files
 /// land in, one JSON file per region directory, so the two travel together and a render reading a region back
 /// off disk — the corpus harness, a second look at a map already built — finds the same answer a freshly built

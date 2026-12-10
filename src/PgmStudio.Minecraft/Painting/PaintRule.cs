@@ -3,7 +3,7 @@ using PgmStudio.Geom.Relief;
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>
-/// One of a board's paint rules (<c>docs/world-export/terrain-painting.md</c>, TP28): a material laid over a
+/// One of a board's paint rules: a material laid over a
 /// column's top courses where the ground is what the rule asks for. A column takes the first rule it meets, read
 /// in order, and every condition a rule states must hold; a rule stating none paints everywhere. A column no rule
 /// meets keeps its theme.

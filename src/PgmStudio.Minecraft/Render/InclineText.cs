@@ -8,7 +8,7 @@ namespace PgmStudio.Minecraft.Render;
 
 /// <summary>
 /// How steeply the ground is inclined, cell by cell, as characters — <b>the angle a slope band is picked
-/// by</b> (TP24), in the grid a reader with no eye on a picture can act on.
+/// by</b>, in the grid a reader with no eye on a picture can act on.
 ///
 /// <para>A cell's character is the <em>tens</em> of its angle: <c>0</c> is ground under ten degrees from
 /// level, <c>4</c> is ground between forty and fifty, <c>8</c> is a face. So the glyph is the number and

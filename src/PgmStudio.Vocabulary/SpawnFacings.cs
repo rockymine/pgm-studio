@@ -6,7 +6,7 @@ namespace PgmStudio.Vocabulary;
 /// turned rather than repeated.
 ///
 /// <para>A facing is a <b>direction</b>, not a door. A room's doors are cut where its piece abuts more board
-/// (docs/world-export/structures.md <c>WX6</c>), which is what lets a corner spawn open on two sides and a
+/// (<c>WX6</c>), which is what lets a corner spawn open on two sides and a
 /// player look diagonally between them; the yaw is <see cref="Direction"/> fanned through the orbit and
 /// carries whatever angle that gives, 45° included.</para>
 ///

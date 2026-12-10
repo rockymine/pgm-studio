@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
 
-/// <summary>Shared helpers for the plan tests: locating the <c>tools/seeds</c> corpus, loading the
+/// <summary>Shared helpers for the plan tests: locating the <c>tests/fixtures/boards</c> corpus, loading the
 /// checked-in seed pairs, and normalising a polygon ring so it compares winding- and start-independent.</summary>
 internal static class BoardTestSupport
 {
@@ -24,15 +24,15 @@ internal static class BoardTestSupport
         throw new DirectoryNotFoundException($"{Path.Combine(parts)} not found above the test binary");
     }
 
-    /// <summary>The repo's <c>tools/seeds</c> directory — the checked-in plan/intent/layout fixtures.</summary>
-    public static string SeedDir() => RepoPath("tools", "seeds");
+    /// <summary>The repo's <c>tests/fixtures/boards</c> directory — the checked-in plan/intent/layout fixtures.</summary>
+    public static string FixtureDir() => RepoPath("tests", "fixtures", "boards");
 
-    public static string ReadSeed(string file) => File.ReadAllText(Path.Combine(SeedDir(), file));
+    public static string ReadFixture(string file) => File.ReadAllText(Path.Combine(FixtureDir(), file));
 
     public static MapIntent LoadIntent(string file) =>
-        JsonSerializer.Deserialize<MapIntent>(ReadSeed(file), Web)!;
+        JsonSerializer.Deserialize<MapIntent>(ReadFixture(file), Web)!;
 
-    public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadSeed(file))!;
+    public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
 
     /// <summary>Canonicalise a ring (list of <c>[x,z]</c>) to a CCW cycle starting at its smallest vertex, so
     /// two rings describing the same polygon compare equal regardless of start index or winding.</summary>

@@ -224,7 +224,7 @@ changing several at once made the boards worse.
 - **G268 — A frontline spine docked flush on a hub wall makes one slab twice the corridor deep.** The frontline's
   spine is one corridor deep and the hub's wall behind it is another, and the spine docks edge to edge across its
   whole width, so the two read as a single solid run of `2 × corridor`. Measured over 48 composed boards a band
-  (`docs/world-scan/map-size-ladder.md`): the fault appears on **22–32 of them at every band**, and its widest run
+  (`docs/generator/seed-stats.md`): the fault appears on **22–32 of them at every band**, and its widest run
   grows with the corridor — 48×24 blocks at nano, 52×32 at micro, 100×32 at milli and 116×32 at centi — against
   a corpus whose own modal ground width is 10 · 14 · 16 · 16. The grid does not reach it: a board's modal width is
   30 at micro on cell 5 and 29 on cell 4. `TeamUnitFiller` already prefers a strand frontline over the solid bar
@@ -368,7 +368,7 @@ the same numbers first — is the refactor these build on, and stays on `BACKLOG
 - **G43 — The composer↔teaching-set conformance sweep**: the aggregate soft distance per term between what the
   composer makes and the seed plans.
 
-- **G262 — The seed corpus states iron the placement rules no longer seat.** Measured across `tools/seeds`: 12 of
+- **G262 — The seed corpus states iron the placement rules no longer seat.** Measured across the plan fixtures in `tests/fixtures/boards`: 12 of
   14 spawn-room cubes resolve unplaceable, on five seeds, because a cube and a walled room need `6 + 2 + 3` = 11
   blocks on one axis and those spawn pieces are 10×10, 15×15 and 20×10. Nothing is broken by it — an unplaceable
   marker stamps nothing and is flagged `WX9` — so this is a data refresh, not a defect: re-author each spawn piece

@@ -14,7 +14,7 @@ Read alongside:
 - `filter-region-wiring.md` — the wiring templates. Neither objective needs any of them (§4).
 
 Rule ids here are `OB*` (both objectives), `DT*` (destroyable structures) and `DC*` (core structures), local
-to this file the way `structures.md` owns `WX*`.
+to this file.
 
 > **Scope:** the base objective only. Sparks, repairability, progress display, scoreboard filters, proximity
 > metrics and `required` are deliberately out (§7).
@@ -676,7 +676,7 @@ better one — but it is a generation choice now, not a legality check, and the 
 kit an author hand-edits away from it.
 
 `OB19` — a tree, a boulder or a building standing inside a goal's clearance — is a dressing rule rather than
-an objective one, and its home is `world-export/decoration.md` §3.1. It is not a refusal: the prop is
+an objective one, raised by the dressing pass. It is not a refusal: the prop is
 declined and the map exports, because a prop is removable where a misplaced goal is not. A second
 export-time refusal, `OB20` — a declared `<gamemode>` outside PGM's own closed enum, checked by
 `MapExportComposer` before `OB17` — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once

@@ -543,7 +543,7 @@ public sealed record HouseStyle
     /// 0 for a stack that writes no wall at all. <see cref="WallCourses"/> is what the geometry
     /// <em>reserves</em> — every storey's headroom, whatever each course resolves to — and the two differ
     /// wherever a stack ends in air: a roof terrace is a storey whose wall is one course of parapet over two
-    /// of air (docs/world-export/structures.md §7.6), so it reserves two courses nothing is laid in.
+    /// of air, so it reserves two courses nothing is laid in.
     ///
     /// <para>Walked from the top down, storey by storey, and a storey's <see cref="Storey.Post"/> answers
     /// beside its wall — four columns standing on the deck at the corners are blocks laid at that course even

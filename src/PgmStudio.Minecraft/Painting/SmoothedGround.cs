@@ -1,7 +1,7 @@
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>A layer's ground averaged round each column — the datum a following height stack measures its bands
-/// from (TP26, docs/world-export/terrain-painting.md §3.1).
+/// from.
 ///
 /// <para>The mean is taken over the footprint cells of a square window <c>reach</c> cells either side, so a
 /// coast averages only the land it has: the void beside it is not ground at y 0. One summed-area table over the

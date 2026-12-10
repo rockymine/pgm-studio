@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Client.Components;
 
 /// <summary>
-/// The form behind one terrain-paint material (docs/world-export/terrain-painting.md §3). It reads and writes
+/// The form behind one terrain-paint material. It reads and writes
 /// the material's own JSON node — the wire format, not a copy — so switching a bucket from a solid to a
 /// voronoi rewrites that node in place and the theme is whatever the nodes say. Recursive: a pattern's entries,
 /// a stack's layers and a tint's neutral fallback each render another of these.

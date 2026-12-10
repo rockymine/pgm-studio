@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Houses;
@@ -8,7 +7,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// What a storey adds to its walls beyond their courses (docs/world-export/structures.md §7.6): timber bays
+/// What a storey adds to its walls beyond their courses: timber bays
 /// standing between the corners. Asserted on the stamped blocks, against synthetic styles.
 /// </summary>
 public sealed class HouseFinishTests
@@ -109,23 +108,21 @@ public sealed class HouseFinishTests
             await Assert.That(panes.Any(x => Math.Abs(x - post) <= 1)).IsFalse();
     }
 
-    // ── the worked example ─────────────────────────────────────────────────────────────────────────
-    /// <summary>The style written out in structures.md §7.9, read off the document itself.</summary>
-    private static HouseStyle Documented()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "docs", "world-export", "structures.md")))
-            directory = directory.Parent;
-        var markdown = File.ReadAllText(Path.Combine(directory!.FullName, "docs", "world-export", "structures.md"));
-        var section = markdown[markdown.IndexOf("### 7.9", StringComparison.Ordinal)..];
-        var block = Regex.Match(section, "```json\\n(.*?)```", RegexOptions.Singleline).Groups[1].Value;
-        return HouseStyleJson.Deserialize(block);
-    }
+    // ── a two-storey style ─────────────────────────────────────────────────────────────────────────
+    /// <summary>A two-storey style whose upper storey carries timber bays every four blocks.</summary>
+    private static HouseStyle BayedUpperStorey() => HouseStyleJson.Deserialize("""
+        {
+          "storeys": [
+            { "clear": 3 },
+            { "clear": 3, "bays": { "period": 4 } }
+          ]
+        }
+        """);
 
     [Test]
-    public async Task The_documented_style_reads_and_stamps_what_it_states()
+    public async Task A_bayed_upper_storey_reads_and_stamps_what_it_states()
     {
-        var style = Documented();
+        var style = BayedUpperStorey();
         await Assert.That(style.Storeys[1].Bays).IsNotNull();
 
         var world = House(13, 9, style);

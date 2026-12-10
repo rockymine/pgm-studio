@@ -4,7 +4,7 @@ using PgmStudio.Pgm.Authoring;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The shared terrain-ownership decomposition (docs/world-export/terrain-painting.md §3): canonical
+/// The shared terrain-ownership decomposition: canonical
 /// IslandDetector islands, owned by a spawn's team (else a wool's owner, else neutral), with a stored
 /// IslandTeams value winning. Ids are the 1-based islands_json ids (largest island first).
 /// </summary>

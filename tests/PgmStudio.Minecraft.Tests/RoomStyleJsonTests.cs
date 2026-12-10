@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// A room style as the JSON a map snapshots (docs/world-export/structures.md §9). The case that matters is the
+/// A room style as the JSON a map snapshots. The case that matters is the
 /// round trip through the whole graph: a course's material is polymorphic, and a stack that lost its tint or
 /// its air course on the way out would stamp a different building than the one that was picked.
 /// </summary>

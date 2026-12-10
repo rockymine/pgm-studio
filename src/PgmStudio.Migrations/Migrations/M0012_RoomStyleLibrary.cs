@@ -3,7 +3,7 @@ using FluentMigrator;
 namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>
-/// The room-style library (G34b, docs/world-export/structures.md §7). A shell's finish became data in G34a —
+/// The room-style library (G34b). A shell's finish became data in G34a —
 /// floor, walls and roof are each a stack of material courses — but the only two styles were written in C#.
 /// These tables make a room style the same first-class, browsable thing a <c>theme</c> already is.
 /// <para>A <c>room_style</c> carries the per-part extents (how deep the floor, how tall the walls, how thick

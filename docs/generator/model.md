@@ -14,7 +14,7 @@ matching it. **What it defers:**
 | Companion | Owns |
 |---|---|
 | `rules-history.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
-| `seed-stats.md` · `seed-envelopes.md` | The measured envelopes the soft evaluator terms score against. |
+| `seed-stats.md` | The measured corpus data. The soft terms' bands are `Evaluate/seed-envelopes.json`, served by `GET /api/rules/terms`. |
 | `evaluator.md` | The detailed deriver-measurables and evaluator-metric catalogue. |
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
 | `audit.md` | The standing measured record of where the implementation and this model **disagree** — the evidence behind the open G-tasks. |
@@ -159,7 +159,7 @@ for fields at most 32 a side, so a count above it composes the biggest board the
 larger band nobody plays.
 
 **Land per team** is the band's, measured over 331 CTW corpus maps
-(`docs/world-scan/map-size-ladder.md`): 2250 blocks² at nano, 4025 at micro, 7075 at milli and 8730 at
+(`docs/generator/seed-stats.md`): 2250 blocks² at nano, 4025 at micro, 7075 at milli and 8730 at
 centi. Read per player it is about 250 blocks² at every size — the corpus fits
 `land/team = 176 × players^1.12`, and an exponent of one is exactly "constant land per player", so the
 ladder is nearly linear and the band is what quantizes it. This is the **land** currency, and it counts
@@ -1682,7 +1682,7 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 This document does not restate the rules or the numbers. The **rule law** — every CT / SP / WL / LN /
 HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules-history.md`,
 and it grows only through its correction protocol. The **measured envelopes** the soft evaluator
-terms score against are `seed-stats.md` / `seed-envelopes.md`. The **detailed deriver-measurable and
+terms score against are served by `GET /api/rules/terms`; the corpus measurements behind them are `seed-stats.md`. The **detailed deriver-measurable and
 evaluator-metric catalogue** is `evaluator.md`. Where the implementation is known to **disagree**
 with this model, the measured record is `audit.md`. The **plan schema and editor** are
 `../tools/generator.md` (*The board it composes*).

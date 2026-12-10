@@ -118,9 +118,9 @@ document rather than what a reader is looking for.
 | Folder | Holds |
 |---|---|
 | `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input, which is why each carries its endpoints. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
-| `generator/` | the layout-generation track — eight files, no others (below). |
-| `world-export/` | what the export **writes** into a world: `terrain-painting`, `structures`, `decoration`, `tree-corpus`, `sketch-world-export`, `stepwise-ground`, `ideas`. |
-| `world-scan/` | what the studio **reads** out of a world — `read-backs.md` is every read of a built world, the pictures, their text twins and the numbers, over HTTP and at the CLI, and `answer-shapes.md` which of them a model can subtract from; beside it, what it reads out of a world it did *not* build: monument and objective suggestion, terrain ground truth and steepness, the block palette, the corpus studies behind them. |
+| `generator/` | the layout-generation track — seven files, no others (below). |
+| `world-export/` | what the export **writes** into a world: `sketch-world-export`, `stepwise-ground`, `ideas`. The finishing passes (paint, rooms, dressing) are the Sketch tool's phases and their rules are served by `GET /api/rules`. |
+| `world-scan/` | what the studio **reads** out of a world — `read-backs.md` is every read of a built world, the pictures, their text twins and the numbers, over HTTP and at the CLI; beside it, `objective-suggestion.md`, what it proposes from a world it did *not* build. |
 | `pgm/` | the map contract — destroyables/cores, control points, flags, portals, damage, zones, shops and shopkeepers, water lanes, regions and filters, include resolution, what the studio refuses to read, the intent model, `template.xml`. |
 | `client/` | the browser half: the canvas JS layer, the component vocabulary, routing and how the client is served. |
 | `gameplay/` | what a map is played for — `approaches.md` (what the ground around an objective does, and the one document whose claims are the author's), the match-flow account, the traffic ground truth. |
@@ -138,7 +138,7 @@ when the design around them has landed, because nothing else can re-derive them.
 | `rules-history.md` | the argument the layout rules were derived from, as it stood — history; the rules themselves are the constants, served by `GET /api/rules` | frozen: never amended; a rule changes in its constant |
 | `evaluator.md` | the deriver-measurable and evaluator-term catalogue | — |
 | `audit.md` | where the code and `model.md` measurably disagree | an entry leaves when its fix lands |
-| `seed-stats.md` · `seed-envelopes.md` | measured corpus data | envelopes is generated — never hand-edited |
+| `seed-stats.md` | measured corpus data | kept even when the design around it has landed |
 | `ideas.md` | the G-track idea pool | ids preserved; pull one onto the board when it becomes the focus |
 
 **`model.md` has no live twin, and does not want one.** A script rendering the model to a checked-in HTML page
@@ -261,9 +261,8 @@ nothing, since every finding they held was already written down.
 So a script earns a place in `tools/` only by being **re-run**, which is one of three things:
 
 - a **gate** that fails — `reproduction-gate`, `figure-check`, the fingerprints;
-- a **generator of a committed artifact** — `envelope-stats` writes `seed-envelopes.md`, `fingerprints` writes
-  `composer-fingerprints.json`, `census.sh` writes `project-structure.md`'s size table, `seed-trees` the library
-  seed folder's `trees.json`;
+- a **generator of a committed artifact** — `fingerprints` writes `composer-fingerprints.json`, `census.sh`
+  writes `project-structure.md`'s size table, `seed-trees` the library seed folder's `trees.json`;
 - an **operational tool** the product needs — `seed-library` seeds a database from the library's seed folder.
 
 Nothing else. **"It might be useful again" is not one of them** — it is the sentence that produced all 44, and

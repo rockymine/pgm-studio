@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Library;
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Terrain painting (docs/world-export/terrain-painting.md TP1–TP12): the pure band resolver over synthetic
+/// Terrain painting: the pure band resolver over synthetic
 /// column profiles, and the whole pass over built worlds. The canonical oracle is the nine-tall void edge —
 /// 1 bedrock / 7 wall / 1 rim, bottom to top.
 /// </summary>
@@ -240,7 +240,7 @@ public sealed class TerrainPainterTests
         await Assert.That(tread.VoidEdge).IsFalse();
     }
 
-    // ── bucket toggles (TP12): fill is the required fallback down the chain ──────────────────────────────
+    // ── bucket toggles: fill is the required fallback down the chain ──────────────────────────────
 
     [Test]
     public async Task Rim_off_lets_the_surface_stack_read_right_up_to_the_edge_lip()
@@ -624,7 +624,7 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>Ground something rests on is not open ground</b> (TP25). A 7×7 ground to y4 with a wall layer standing
+    /// <b>Ground something rests on is not open ground</b>. A 7×7 ground to y4 with a wall layer standing
     /// on its middle row from y5: the ground's courses under the wall take no surface, so where the row meets
     /// the void its face is wall material all the way up and where it is buried it is fill — never a stripe of
     /// turf between two rocks. Its open neighbours keep their surface, and a <c>boundary</c> rim lips them
@@ -666,7 +666,7 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>A made thing that does not fill its block leaves the ground's top to the ground</b> (TP25). A 7×7
+    /// <b>A made thing that does not fill its block leaves the ground's top to the ground</b>. A 7×7
     /// ground to y4 in grass over dirt with a made layer standing on its middle cell from y5: a ladder there
     /// hides nothing, so the course under it is grass like its neighbours', where a whole block there takes
     /// the fill.
@@ -725,7 +725,7 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>Under a wall the whole surface stack is skipped, not its top course alone</b> (TP25). Grass over two
+    /// <b>Under a wall the whole surface stack is skipped, not its top course alone</b>. Grass over two
     /// dirt is a surface three deep; where the wall layer stands on it none of the three is laid, so the
     /// column goes straight to the stone fill beneath, while the open ground beside it keeps grass over dirt.
     /// </summary>
@@ -795,7 +795,7 @@ public sealed class TerrainPainterTests
         TerrainPainter.Paint(terrain.World, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "plinth" ? diorite : wool));
 
-        // The plinth keeps its own courses; the block rests on its top one, so that course is fill (TP25).
+        // The plinth keeps its own courses; the block rests on its top one, so that course is fill.
         await Assert.That(terrain.World.GetBlock(2, 3, 2)).IsEqualTo((Blocks.Stone, 3));
         await Assert.That(terrain.World.GetBlock(2, 5, 2)).IsEqualTo((Blocks.Stone, 3));
         // And what stands on it is still wool.
@@ -895,7 +895,7 @@ public sealed class TerrainPainterTests
                     .IsEqualTo((Blocks.QuartzBlock, 0));
     }
 
-    // ── a height stack that follows the ground (TP26) ──────────────────────────────────────────────────
+    // ── a height stack that follows the ground ──────────────────────────────────────────────────
 
     /// <summary>A ramp climbing one block a cell along x, 40 long and 15 deep, and a fill of twelve one-course
     /// bands each its own colour. What a following stack is for: on ground that tilts, a level stack cuts across
@@ -975,7 +975,7 @@ public sealed class TerrainPainterTests
         }
     }
 
-    // ── the angle mask (TP24) ──────────────────────────────────────────────────────────────────────────
+    // ── the angle mask ──────────────────────────────────────────────────────────────────────────
 
     /// <summary>A board 27 wide: a level field at x 0..8, a ramp climbing one block a cell at x 9..17, and a
     /// level shelf at x 18..26. The two cases the mask exists to tell apart, neither of which any other column

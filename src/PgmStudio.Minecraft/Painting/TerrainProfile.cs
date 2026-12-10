@@ -4,17 +4,17 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Painting;
 
-/// <summary>The theme-agnostic geometric facts of one paintable terrain column
-/// (docs/world-export/terrain-painting.md §5, stage 1). Three nested edge tests, widest last: <see
+/// <summary>The theme-agnostic geometric facts of one paintable terrain column.
+/// Three nested edge tests, widest last: <see
 /// cref="VoidEdge"/> fires only where the column borders the void — the landmass's true outside; <see
 /// cref="OpenEdge"/> adds a lower neighbour, so any drop counts (the base rim); <see cref="ClosedEdge"/> adds
-/// every other plateau boundary (a structure, or a different plateau at the same height — TP3). A staircase of
+/// every other plateau boundary (a structure, or a different plateau at the same height). A staircase of
 /// stacked plateaus is open-edged and closed-edged all the way up its treads, and void-edged only at its outer
 /// face, which is the distinction a rim mode picks between. <see cref="VoidDrop"/>/<see cref="TerrainDrop"/> are
 /// the shallowest exposed drop's floor Y toward the void / toward lower terrain, or -1 when there is none — the
-/// wall's lower bound, split so the TP9 toggle can take the void one alone. <see cref="PerimeterArc"/> is the
+/// wall's lower bound, split so the terrain-face toggle can take the void one alone. <see cref="PerimeterArc"/> is the
 /// column's arc index along its landmass's outer void-facing perimeter (0-based around the loop), or -1 when the
-/// column is not on an outer boundary — what a wall-run pattern reads to wrap the perimeter (TP13). <para><see
+/// column is not on an outer boundary — what a wall-run pattern reads to wrap the perimeter. <para><see
 /// cref="Inset"/> is the axis running the other way, measured in the same pass: how far <em>in</em> from the
 /// void-facing edge the column stands, 0 on the edge itself and -1 off the footprint. The arc says how far
 /// <em>round</em> the edge a cell sits and the inset how far in from it, which is the pair a band can be read
@@ -42,20 +42,20 @@ namespace PgmStudio.Minecraft.Painting;
 /// question about the surface, for a caller reading what a board shows from above.</para>
 /// <para><b>Covered</b> — Whether something already rests directly on the column's top course: another layer's
 /// stone standing on this ground, or a stamp set down on it. A covered course is not open ground, so it takes
-/// no surface or rim (TP25), and it bounds its neighbours the way a structure does.</para></summary>
+/// no surface or rim, and it bounds its neighbours the way a structure does.</para></summary>
 public readonly record struct ColumnProfile(
     int SurfaceTop, bool VoidEdge, bool OpenEdge, bool ClosedEdge, int VoidDrop, int TerrainDrop,
     int PerimeterArc = -1, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int Base = 0,
     int Slope = 0, bool Structure = false, bool Covered = false);
 
 /// <summary>
-/// The shared core of terrain painting (docs/world-export/terrain-painting.md §5, stage 1): classifies every
+/// The shared core of terrain painting: classifies every
 /// stone column of a finished world into <see cref="ColumnProfile"/> facts, reading nothing but the world and
 /// the per-cell surface top. Because it runs on the <em>finished</em> world, consulting the stamps is free —
 /// a column whose top block is not stone carries a structure (a room plateau, a bedrock approach wall, an
-/// objective) and is read as a height-bearing, face-sealing neighbour (TP6). That is a fact about its
+/// objective) and is read as a height-bearing, face-sealing neighbour. That is a fact about its
 /// <em>top</em> course: the stone under a stamp is ground and is classified like ground, and what keeps the
-/// stamp itself unpainted is the stone-only rule at the block (TP6). Pure and theme-agnostic, so the same
+/// stamp itself unpainted is the stone-only rule at the block. Pure and theme-agnostic, so the same
 /// profile serves every theme, scope and pattern.
 /// </summary>
 public sealed class TerrainProfile
@@ -76,11 +76,11 @@ public sealed class TerrainProfile
     private readonly IReadOnlyDictionary<(int X, int Z), int>? _base;
 
     /// <summary>This surface averaged round each column — the datum a height stack that follows the ground
-    /// reads (TP26). Built on the first question, so a board nothing follows pays nothing for it.</summary>
+    /// reads. Built on the first question, so a board nothing follows pays nothing for it.</summary>
     public SmoothedGround Ground { get; }
     private readonly int _slopeWindow;
 
-    /// <summary>How far either side of a column the gradient is measured, in cells (TP24). <b>Two, because a
+    /// <summary>How far either side of a column the gradient is measured, in cells. <b>Two, because a
     /// gentle slope in a voxel world is a staircase.</b> A surface falling one block every four cells is four
     /// flat treads and a one-block riser, and a window one cell wide reads each riser on its own — 27 degrees
     /// on the riser, nothing on the treads — so a uniform gentle grade comes out speckled with whatever the
@@ -145,7 +145,7 @@ public sealed class TerrainProfile
 
     /// <summary>Every column of the footprint with its facts — what the band resolver consumes. A column
     /// carrying a stamp is among them: its bands are resolved like any other and the stone-only rule decides,
-    /// course by course, that the stamp stays and the ground under it is painted (TP6).</summary>
+    /// course by course, that the stamp stays and the ground under it is painted.</summary>
     public IEnumerable<((int X, int Z) Cell, ColumnProfile Profile)> Columns()
         => _columns.Select(kv => (kv.Key, kv.Value));
 
@@ -167,7 +167,7 @@ public sealed class TerrainProfile
         }
 
         // Wall lower bound: the shallowest orthogonal drop's floor. Void drops to the bedrock course (Y=1);
-        // a terrain drop stops at the lower neighbour's surface. Structures are never a drop (TP6).
+        // a terrain drop stops at the lower neighbour's surface. Structures are never a drop.
         int voidDrop = -1, terrainDrop = -1;
         foreach (var (dx, dz) in GridComponents.N4)
         {
@@ -237,7 +237,7 @@ public sealed class TerrainProfile
         return plateaus;
     }
 
-    // The outer void-facing perimeter (TP13): split the footprint into connected landmasses (4-connected, all
+    // The outer void-facing perimeter: split the footprint into connected landmasses (4-connected, all
     // elevations — a structure is solid ground here so the outline stays whole) and Moore-trace each one's outer
     // boundary, numbering its boundary cells 0..n-1 around the loop. A wall-run reads this arc so its stripes
     // wrap the whole perimeter continuously, corners included. Interior cells and internal elevation steps (which

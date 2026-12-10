@@ -306,7 +306,7 @@ public sealed class MapSourceTests
         using var client = await FreshAsync();
         var refused = await client.PutAsJsonAsync("/api/map/nodoc/source", new
         {
-            plan = JsonDocument.Parse(Seeds.Read("base-2wool.plan.json")).RootElement,
+            plan = JsonDocument.Parse(Fixtures.Read("two-teams-two-wools.plan.json")).RootElement,
             name = "nodoc",
         });
 
@@ -494,7 +494,7 @@ public sealed class MapSourceTests
     {
         using var client = await FreshAsync();
 
-        var compiled = Seeds.Compiled("base-2wool");
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
         var resp = await client.PutAsJsonAsync("/api/map/twowool/source", new
         {
             layout = compiled.GetProperty("layout"),

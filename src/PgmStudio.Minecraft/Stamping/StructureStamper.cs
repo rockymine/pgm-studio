@@ -24,7 +24,7 @@ public static class StructureStamper
     /// under it. Levelling costs nothing where the ground is flat, which is the common case, and is the
     /// difference between a floor and a lid everywhere else.</para>
     ///
-    /// <para>It fills in <b>stone</b>, which is what the terrain painter finishes (TP6 — the painter rewrites
+    /// <para>It fills in <b>stone</b>, which is what the terrain painter finishes (the painter rewrites
     /// only stone), so the ground a room stands on is painted like the ground around it rather than reading as
     /// a made thing. That only holds while the painter is told the plinth is there: it reads a surface map,
     /// and a fill laid above the top that map states is a course the painter never addresses. The caller

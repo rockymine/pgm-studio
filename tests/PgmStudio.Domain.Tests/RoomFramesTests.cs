@@ -4,7 +4,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Domain.Tests;
 
 /// <summary>
-/// The WX rules (docs/world-export/structures.md) over the design's test set: footprints from the piece
+/// The WX rules over the design's test set: footprints from the piece
 /// (WX1/WX2), the parity-driven square pad with clearance shift (WX3–WX5), and doors on the entry
 /// interfaces at wall-parity widths (WX6/WX7).
 /// </summary>

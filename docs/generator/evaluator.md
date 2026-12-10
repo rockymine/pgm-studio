@@ -190,10 +190,10 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
    20/team, **80** total). If the forward stack immediately **dead-ends into void** (≤ a bar's thickness), the
    room is docked against the **side** of a lane (an L, not an I) — stack that lane along its **own axis**
    (perpendicular) instead, so the whole I the room docks against is the lane (`isolated-spawn`: the wool docks
-   the side of an 18-tile I, ×4 = 72; `base-2wool`'s L-shape room stacks its bar to 8). A stack stops at **any**
+   the side of an 18-tile I, ×4 = 72; `two-teams-two-wools`'s L-shape room stacks its bar to 8). A stack stops at **any**
    build (frontline or intra alike) — a wool lane *may* run to a frontline (`isolated-spawn`), so there is **no
    "never-frontline" rule**. **Only wools stack a lane — never spawns.** Validated to the tile on both grounding
-   seeds (`base-2wool` **44** = long-I stack 14 + L-shape 8, ×2; `four-team-wool-two-sided` **80**); the
+   seeds (`two-teams-two-wools` **44** = long-I stack 14 + L-shape 8, ×2; `four-team-wool-two-sided` **80**); the
    crossbar stop also drops the T-bar overflow on `odd-facing-three-wool` (100→40) and
    `isolated-spawn-approaches` (24→16, keeping the 2×4 stem, dropping the crossing bar). The redstone interface
    line and the lane wash are both rendered; the tile count is reported per plan.
@@ -234,7 +234,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
    family. **Zone width (BZ3)** is the corridor's narrowest cross-section: per cell the shorter of its
    horizontal/vertical run within the region, then the MIN over the region (a choke necks the whole zone). In
    cells, ×5 = blocks, so BZ3's **10-wide dominant = a 2-cell bridge**; the corpus buckets **choke** ≤1 (5,
-   `base-4team`'s plus-arms, `mirror-tiny`), **bridge** 2 (10, the mode — nearly every intra/front↔neutral
+   `four-teams-quarter-turn`'s plus-arms, `mirror-tiny`), **bridge** 2 (10, the mode — nearly every intra/front↔neutral
    zone), **band** ≥3 (15+, `big-board`'s parallel lanes, `four-team-towers`'s neutral↔neutral links).
    **Interface / edge width (BZ8)** is the contact run where the zone docks each island — a nearly-free read of
    the shared border we already compute. Together they are **BZ9 fit**: a corridor much wider than its
@@ -288,7 +288,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
   overlaps the terrain on both sides (a zone overlap must not manufacture a frontline). **Scope [decided]: an
   island has a frontline only if its border is VOID-DOMINANT** — more void-border than build-border. Such an
   island is exposed territory whose build-facing edges are its frontline. A **build-dominant** island (mostly
-  surrounded by build — a mid stone embedded in the band, e.g. `base-2island`'s 2×2 stones at 6 build / 2 void)
+  surrounded by build — a mid stone embedded in the band, e.g. `two-teams-one-wool`'s 2×2 stones at 6 build / 2 void)
   and a **pure-void** island (floating) are **stepping stones** with no frontline. Touching *some* void is not
   enough (the embedded stones do) — the border must be *predominantly* void. Not gated to spawn-bearing islands:
   an objective (isolated-wool) island is void-dominant (`isolated-spawn`, 4 build / 22 void) and keeps its
@@ -300,7 +300,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
   stone is itself build-dominant — its *own* edges to that region are collected too even though the stepping
   stone would otherwise carry no frontline. The two-piece bridges are drawn **pink dashed** (intra-team); the
   single-island notch is drawn **cyan dotted** (self-bridge) and counted separately. Validated to the block:
-  `base-2wool` 18→10 front (−8, +8 intra), `four-team-towers-big` 52→28 front (−6×4, +24 intra), `base-4team`
+  `two-teams-two-wools` 18→10 front (−8, +8 intra), `four-team-towers-big` 52→28 front (−6×4, +24 intra), `four-teams-quarter-turn`
   unaffected (no separate wool island → no bridge), the chain case `rotate-wide-frontline` 44→28 front (−16,
   +32 intra: 16 re-tagged former frontlines + 16 formerly-unannotated stepping-stone edges), and the
   self-bridge case `mirror-big-board` 24→12 front (−12, +12 **self**: the spawn island's own wrap-around notch,
@@ -330,7 +330,7 @@ refuses to pin the rest, so the model leans on what is measurable and treats the
   to the count across the corpus:
   `mirror-tiny-map-cliff` 3n/0t, `odd-facing-three-wool` 4n/0t, `rotate-wide-frontline` **7n/4t** (the four
   spawn↔stone↔wool stones), `isolated-spawn-approaches` 3n/0t, `mirror-big-board` 4n/0t, `four-team-towers-big`
-  4n/0t, `four-team-wool-two-sided` 4n/0t, `base-2island` 2n/0t, `base-2wool` 2n/0t, `base-4team` 4n/0t. Every
+  4n/0t, `four-team-wool-two-sided` 4n/0t, `two-teams-one-wool` 2n/0t, `two-teams-two-wools` 2n/0t, `four-teams-quarter-turn` 4n/0t. Every
   team stone requires a **separate wool island** to route to, so a seed whose spawn and wool share one island
   (or that has no wool island) yields 0 team stones.
 

@@ -158,7 +158,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task A_schematic_stated_inline_previews_as_a_png()
     {
-        // The worked example decoration.md gives for a schematic, posted as it is written there.
+        // A schematic prop, posted whole.
         using var client = ApiTestFactory.Shared.CreateClient();
         var example = """
             {"kind":"schematic","id":"cart-1","x":4,"z":-6,"seed":1,"style":"schematic-3",
@@ -176,7 +176,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task An_arceon_boulder_stated_inline_previews_as_a_png()
     {
-        // The worked example decoration.md gives for an Arceon boulder, posted as it is written there.
+        // An Arceon boulder prop, posted whole.
         using var client = ApiTestFactory.Shared.CreateClient();
         var example = """
             {"kind":"boulder","id":"slab-1","x":0,"z":0,"seed":7,"style":"arceon-4",
