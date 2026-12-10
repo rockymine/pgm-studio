@@ -561,6 +561,8 @@ public static class WorldBuilder
         // filled, which is a true statement about the water and a false one about the ship floating in it.
         // A column a stamp built on is left alone: a room stamped on a deck is a room, and the deck is what
         // it stands on.
+        // Only a column the made thing tops is claimed: a claim describes a column's topmost block, so the ground
+        // lying over a made thing — the cover over an enclosure's roof — stays ground and takes its snow.
         // A column a stamp built on is where the two are in each other's way, and SK18 is raised off exactly
         // this branch: it is the one place both halves have registered, the rasterizer having laid the thing
         // and every stamper having claimed what it wrote. Grouped by the pair so one gantry through one shed
@@ -575,9 +577,11 @@ public static class WorldBuilder
         var shared = new Dictionary<(string Layer, string Built, string Unit), (int Cells, int X, int Z)>();
         foreach (var layer in madeLayers)
             if (terrain.SurfaceByLayer.TryGetValue(layer, out var madeCells))
-                foreach (var cell in madeCells.Keys)
+                foreach (var (cell, madeTop) in madeCells)
                     if (provenance.PassAt(cell.X, cell.Z) != ProvenancePass.Structure)
-                        provenance.Claim(cell.X, cell.Z, ProvenancePass.Made);
+                    {
+                        if (madeTop >= terrain.SurfaceTop[cell]) provenance.Claim(cell.X, cell.Z, ProvenancePass.Made);
+                    }
                     else if (SharesACourse(world, cell, layer, madeSpans, groundTop))
                     {
                         var owner = provenance.OwnerAt(cell.X, cell.Z);

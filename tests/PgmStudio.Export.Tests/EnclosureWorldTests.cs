@@ -1,5 +1,6 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
@@ -246,6 +247,44 @@ public sealed class EnclosureWorldTests
             foreach (var cell in behind)
                 await Assert.That(world.GetBlock(cell.X, 4, cell.Z)).IsEqualTo((Blocks.Stone, 0));
         }
+    }
+
+    // The land in grass under snow and the lane lined in polished andesite, with the land at a height of its own.
+    private static string Finished(int landHeight) => Board
+        .Replace("\"setup\"", """
+        "themes": {
+          "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
+                    "snow": { "depth": 3, "reach": 0 } },
+          "lining": { "surface": { "material": { "kind": "solid", "id": 1, "data": 6 }, "depth": 1 } } },
+        "setup"
+        """)
+        .Replace("\"height\": 12,", $"\"height\": {landHeight}, \"theme\": \"turf\",")
+        .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
+
+    // Every column the enclosure's floor, fill and bedrock ring stand in, which the roof covers.
+    private static IEnumerable<(int X, int Z)> Covered(Enclosure enclosure) =>
+        enclosure.Floor.Keys.Concat(enclosure.Fill).Concat(enclosure.Bedrock);
+
+    [Test]
+    public async Task The_ground_over_the_roof_is_claimed_as_ground_and_takes_its_snow()
+    {
+        var built = WorldBuilder.Build(Finished(12), new MapIntent());
+
+        foreach (var cell in built.Enclosures!.SelectMany(Covered))
+        {
+            await Assert.That(built.Provenance.PassAt(cell.X, cell.Z)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell], cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock)
+                .IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Land_level_with_the_halls_floor_keeps_its_own_paint_over_the_roof()
+    {
+        var built = WorldBuilder.Build(Finished(8), new MapIntent());
+
+        foreach (var cell in built.Enclosures!.SelectMany(enclosure => enclosure.Floor.Keys))
+            await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell] - 1, cell.Z)).IsEqualTo((Blocks.Grass, 0));
     }
 
     [Test]

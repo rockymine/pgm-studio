@@ -202,6 +202,14 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Water
 
+- [ ] **WE238 — A map's water and grass stay as built.** The author's ruling: water does not update or freeze, and
+  grass does not spread. `LevelDatWriter` sets only `doDaylightCycle`, `doMobSpawning` and `doWeatherCycle`
+  (`src/PgmStudio.Minecraft/Anvil/LevelDatWriter.cs:23`), and no exported `map.xml` states a `block-physics` rule,
+  which the corpus states 76 times; a cold biome then freezes still water. Read PGM's source for what
+  `block-physics` stops (flow, ice forming, grass spreading) before choosing between a default rule in the
+  exported `map.xml` and a game rule. Evidence: `map-snow-r8` (`pgm-studio-mapgen`), biome 30, its lake freezing
+  in the author's walk of 8 December. `docs/world-export/terrain-painting.md`; `docs/pgm/`.
+
 ### A made thing is a third kind, and it is drawn out of layers
 
 - [ ] **WE74 — Why a made thing on shared ground cannot wear a team's colour.** *Investigate before building;
@@ -534,10 +542,10 @@ server's backups.
 
 - [ ] **WS94 — The combined top-down names every colour it draws.** `TopDownRender.LegendEntries` gives the
   combined picture ground, structure, foliage, water and void, and `Paint` also draws a made thing in
-  `RenderCategories.MadeRgb`, which is how an enclosure's floor, fill and ring come out, with nothing naming it.
-  Add the made entry to the combined legend. Evidence: the composed I (seed 19, players 20, rot_180) with
-  `wool-a-9` enclosed, `GET …/render/topdown?ymax=18`: x -54..-22, z 58..90 is drawn yellow under a legend of
-  five entries. `docs/world-scan/read-backs.md`.
+  `RenderCategories.MadeRgb` wherever a made layer tops its column, with nothing naming it. Add the made entry to
+  the combined legend. Evidence: `RenderCategories.cs:75` colours `RenderCategory.Made` yellow, which every
+  column claimed `ProvenancePass.Made` reads as (`:135`), and the combined branch of `LegendEntries`
+  (`TopDownRender.cs:185-193`) lists five entries. `docs/world-scan/read-backs.md`.
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
