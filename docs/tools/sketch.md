@@ -3120,8 +3120,9 @@ wrote is `WE225`.
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
 were read, so points moved on the canvas leave the frames and the mesh's points where they were stated.
 
-**A cliff's form awaits the author's look (`WE227`).** The share of stations that carry a shelf, where a shelf
-lies on its frame and how far the top line may wander are first numbers. A cliff with no laid ground behind its
+**A cliff's shelf is drawn station by station.** The share of stations that carry a shelf, where a shelf lies on
+its frame and how far the top line may wander are drawn afresh at every station, so neighbouring stations can
+disagree by the whole range (`TS245`). A cliff with no laid ground behind its
 top drops sheer on its far side to the ground that was there.
 
 **A mask is a traced outline.** The canvas draws a mask by tracing it and edits it by its points; an ellipse area

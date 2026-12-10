@@ -8,24 +8,6 @@ column). The three move left → right: **`BACKLOG.md` → `TODO.md` → `FEATUR
 lands (its message references the id), the task **leaves this file**, and a line is added to `FEATURES.md`.
 Board rules live in `CLAUDE.md` (§ "Status & task board").
 
-**Three numbers are the author's and are not to be re-derived.** A protection region is at most **20×30**
-blocks (`ST10`), a building footprint at most **20×20** (`ST9`), and the smallest room with no building over
-it is **4×4** (`WX2`). A dressed prop's 192-cell ceiling (`HP3`) and a room building's 20×20 measure the same
-concept since `WE71`, and holding them apart is a deliberate not-yet.
-
-**The author has paused new capabilities** (November 2026): the backlog's fixes are worked first, then
-optimisation and the user experience. The generator's behaviour is frozen — a fix or a speed-up that changes
-nothing it makes is welcome, a change to what it makes is not — and its layout entries move to
-`docs/generator/ideas.md`.
-
-**The author lifted the pause for one programme** (3 December 2026): one system for building a map. Every rule
-and every game piece lives once, in this repository's C#; `pgm-studio-mapgen`'s Python library pgmvox gives up its
-copies of them; the stepwise lofted ground is stated in the sketch document and built by the sketch's own ground
-stage (`D38` to `D44`, 4 December); the faults the author walked on seven pgmvox maps become rules, raised as
-complaints first. The design and the author's decisions are `docs/pgmvox-port.md`. The programme's order is the
-point, so the board exceeds its cap on the author's call and takes nothing new until a step drains. The bugs and
-fixes in `BACKLOG.md` wait behind it.
-
 ## Step 4. The walked faults as rules, raised as complaints
 - [~] **WE187 — A spawn sees its objectives' approach.** `LayoutRules.SpawnSeesApproach` (`SP3`) is stated and no
   check raises it. Build a sight read of the built world, independent of the block textures (`EyeScene`'s private
@@ -37,62 +19,38 @@ fixes in `BACKLOG.md` wait behind it.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
-## Step 5. The sketch states the lofted ground
-**A sketch map is the one way in, and the lofted ground is sketch shapes.** A road and a crest are polylines with
-`anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further `frames`, and the
-mesh is a polygon with `points`. No shape type is new. The entries are in build order, each accepted once against the pgmvox board it names. Three hybrid
-maps stand on branch `claude/hybrid-map` of `pgm-studio-mapgen`, built over a hand-over by a script; that route
-goes with `WE211`.
-
-- [~] **WE227 — A cliff's form, on the author's look.** One built cliff waits to be looked at: a foot line
-  at x 30 to 33, z 2 to 62, its right side stating `setback` 3 to 6, `rise` 9 to 13, `dramatic` and `shelf`,
-  meeting a flat at course 16 down to z 37 and standing alone south of it. What the look settles is in
-  `SideLoft`: `ShelfChance` 0.5, `ShelfLeast` and `ShelfMost` 0.3 and 0.7, and whether one draw a station is
-  uneven enough along the line. `docs/tools/sketch.md`.
-- [~] **WE201 — A stated point past the outline does not hold the mesh's edge up.** `ShapeMesh` leaves a
-  derived point out within `OverrideReach` 4 of a stated one, so pgmvox's `edges`, stated 4 blocks past the
-  outline every 6, leave every derived point of the board's edge in at the floor course. Evidence, on
-  `map-snow-r8` so stated: top course 0 at (-46, 111) where the edge states 53. Stated on the outline's own
-  columns every 3 the top course at (-47, 113) is 52. To decide: whether an edge's derived point gives way to a stated
-  point past the outline, and by what reach. `feat-roads.json` step 7 is not yet compared. `docs/tools/sketch.md`.
-- [~] **WE202 — Whether ground that is not a mesh's fades too.** `SketchTerraform.FadeFrom` 3 and `FadeTo` 10
-  are pgmvox's own fade, and on `map-snow-r8` the six ridges stand within 2 courses of pgmvox's on 2,576 of
-  3,476 columns. A pit stated as a `crater` is a bowl where pgmvox lays rings of ledges: 474 of 770 columns
-  within 2 courses, the furthest 5. Open is the author's call on a modifier meeting held ground that no mesh
-  lies beside, which keeps its hard edge. `docs/tools/sketch.md`.
-
-## Step 5, the underground section: a polygon that encloses
-**An underground section is a polygon with the operation `enclose`.** The author states the floor's outline,
-its height, its cover and its entries; the build derives the air, the surround and the roof. pgmvox's
-`stepwise/section.py` is the derivation, and the section's numbers are in
-`pgm-studio-mapgen/freeform/lib/studies/dtm-plot/maps-feedback.md`.
-
-- [~] **WE204 — A held room's footprint, accepted against the CTW board.** `boards/map-ctw-r5.json` has no
-  sketch statement and no hand-over, so its step 7 has not been compared. State the board's ground as a sketch
-  with its two wool rooms held (A centred (-57, 116.5), 11 by 10, floor 50; B centred (55.5, 90.5), 10 by 12,
-  floor 38), build it, and list every column of the two footprints that differs from pgmvox's step 7.
-  `docs/tools/sketch.md`.
-- [~] **WE225 — One material per ground stage, switched on and off.** A paint setting read from the build record:
-  a material stated per stage of the ground's history (`shape <id>`, `modifier <id>`, `enclose <id> <part>`), laid
-  over the courses that stage wrote and switched on or off, so a board can be read in the colours of the steps
-  that made it, as pgmvox's hand-over showed them. `docs/tools/sketch.md`.
-
-## Step 5, the rest of the lofted ground
-- [ ] **WE208 — A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
+## Step 5. The stepwise ground, stated in the sketch
+- [ ] **WE204: A room's image stands at its authored room's height.** A spawn or wool room stating a height is
+  held, so its footprint is a place, which is what the stepwise ground needs of it. The layout's `rooms` record
+  states a room's ground for the authored team only (`BoardCompiler.AuthoredRoom`, team 0), and
+  `RoomShapes.Of` draws every team's rooms from the expanded intent, so an image's room shape carries no height
+  and rides. `ClosedToStanding` still closes the image's cells as a held room's, so over a fused outline and a
+  mesh nothing lays ground under it while pre-flight reads it as standing on solid ground. Over the composer's
+  boxes the box under it lays the ground and it stands right. Give each image the authored room's record,
+  carried through the symmetry. Evidence: `pgm-studio-mapgen`, `specs/placed-moor/composed.layout.json`, where
+  `spawn-red`, `wool-red-red` and `wool-red-orange` state `height` 9 and the three blue rooms none (blue wool at
+  x -2, z -120 to -113). `docs/tools/sketch.md`.
+- [ ] **WE225: A debug world painted by the stage that laid each column.** `GET /map/{slug}/stages` builds a map
+  at the stages asked for, side by side. Add a switch that paints every column's ground in one wool per kind of
+  stage (mesh, loft, crest, road, cliff, place, override, modifier, fix), the stage read from the build record,
+  which the artefacts read already names as `LaidBy`. `pgm-studio-mapgen` does this by rewriting a layout's
+  materials (`specs/terrain-lab/lab.py`, `wool()`), and its four `*-stages` boards are rebuilt through the switch
+  and their specs deleted. `docs/tools/sketch.md`.
+- [ ] **WE208: A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
   carves. What a carve cannot state is added to `CarveSpec`: floor waves of 13, 21 and 34 blocks at amplitude
   3.5, a rise of at most 0.8 a block, a slope of at most 0.45, a mouth laid with the flats. `GS5`: a cave's
   roof keeps its cover of 3. Its mouth dressing is `WE191`'s boulder. `docs/tools/sketch.md`.
-- [ ] **WE209 — A path's end place is exempt from stand-offs.** `GroundClaims` exempts the cells of the place
+- [ ] **WE209: A path's end place is exempt from stand-offs.** `GroundClaims` exempts the cells of the place
   a path ends in (a cave mouth, a door, a monument platform, a spawn), so the route reaches it, and a path
-  claims per span rather than per stroke. `DR-END` (`WE188`) complains of a path that stops short of its end
-  place. `docs/tools/sketch.md`.
-  A road that ends on its own image across the board's symmetry ends validly (`map-hybrid-r6`, (0, 9) and (0, -10)).
-- [ ] **WE210 — An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
+  claims per span rather than per stroke. A road that ends on its own image across the board's symmetry ends
+  validly (`map-hybrid-r6`, (0, 9) and (0, -10)). `DR-END` (`WE188`) complains of a path that stops short of its
+  end place. `docs/tools/sketch.md`.
+- [ ] **WE210: An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.
-- [ ] **WE211 — One way in: the hand-over, the script route and the stepwise Python are gone.** Rocks go to
-  the layout's props as `WE191`'s boulders. Deleted: `StepwiseHandover`,
-  `StepwiseGround` and `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace`, the stepwise overloads of
-  `StagedWorld`; in `pgm-studio-mapgen`, `specs/map-hybrid-r5/build.cs`, each `finish.json`, the hand-over
-  directories, `pgmvox/ground/stepwise/`, `arceon.py`, `sym.py`, their tests and `studies/dtm-plot/scripts/`.
-  `docs/pgmvox-port.md`.
+- [ ] **WE211: One way in: the hand-over, the script route and the stepwise Python are deleted.** Rocks go to
+  the layout's props as `WE191`'s boulders. Deleted: `StepwiseHandover`, `StepwiseGround` and `Pgm/Stepwise/`,
+  `BuildGround.OfSteps`, `GroundSpace`, the stepwise overloads of `StagedWorld`; in `pgm-studio-mapgen`,
+  `specs/map-hybrid-r5/build.cs`, each `finish.json`, the hand-over directories, `pgmvox/ground/stepwise/`,
+  `arceon.py`, `sym.py`, their tests and `studies/dtm-plot/scripts/`. The hybrid maps r6 and r7 on branch
+  `claude/hybrid-map` are built over the hand-over and go with it; r5 is a stored sketch map. `docs/pgmvox-port.md`.
