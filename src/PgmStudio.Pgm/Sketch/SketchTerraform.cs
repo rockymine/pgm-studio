@@ -385,6 +385,9 @@ internal static class SketchTerraform
         {
             Op = op.Value, Areas = areas, PointFloors = floors, Floor = modifier.Floor, Height = modifier.Height,
             Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag, Wander = modifier.Wander, Jag = modifier.Jag,
+            Weave = modifier.Weave, WeaveWaves = modifier.WeaveWaves, Undulation = modifier.Undulation,
+            MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,
+            Brush = modifier.Brush == CarveBrushes.Tube ? CarveBrush.Tube : CarveBrush.Boulder,
             Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed,
         };
     }

@@ -70,6 +70,27 @@ public sealed class StagedWorldTests
     }
 
     [Test]
+    public async Task With_wool_each_column_is_painted_by_the_stage_that_laid_it()
+    {
+        var built = StagedWorld.BuildAt(Stood, Intent(), "ground", wool: true);
+
+        // The mesa is a standing place, the hill a modifier and the plate round them the drawn shapes.
+        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Place]));
+        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Modifier]));
+        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Shapes]));
+        await Assert.That(built.World.GetBlock(35, 0, -35).Id).IsNotEqualTo(Blocks.Wool)
+            .Because("bedrock under the ground is kept");
+    }
+
+    [Test]
+    public async Task Without_wool_the_ground_keeps_its_paint()
+    {
+        var built = StagedWorld.BuildAt(Stood, Intent(), "ground");
+
+        await Assert.That(built.World.GetBlock(25, 17, 25).Id).IsNotEqualTo(Blocks.Wool);
+    }
+
+    [Test]
     public async Task Each_stage_stands_beside_the_last_as_the_build_stood_then()
     {
         var staged = StagedWorld.SideBySide(Hill, Intent(), ["shapes", "modifier hill", "gameplay"]);
@@ -98,37 +119,6 @@ public sealed class StagedWorldTests
     }
 
     [Test]
-    public async Task A_stepwise_ground_stands_its_steps_then_the_build_in_one_row()
-    {
-        var steps = StepwiseFixture.Boxed();
-        var stages = StagedWorld.StagesOf(steps);
-        await Assert.That(stages.Take(3).ToList()).IsEquivalentTo(new[] { "1 the plate", "2 a mark", "3 the box" });
-        await Assert.That(stages.Skip(3).ToList()).IsEquivalentTo(StagedWorld.Stages);
-
-        var staged = StagedWorld.SideBySide(["1 the plate", "3 the box", "structures"],
-            stage => StagedWorld.BuildAt(steps, [StepwiseFixture.Hall], Intent(), BuildGroundTests.Options(), stage));
-
-        // The copies stand apart: each starts past the last one's 40 blocks and the gap.
-        for (var i = 1; i < staged.Copies.Count; i++)
-            await Assert.That(staged.Copies[i].OffsetX).IsGreaterThanOrEqualTo(staged.Copies[i - 1].OffsetX + 40 + StagedWorld.Gap);
-        // The plate has no box yet; the box step and the build over it do.
-        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(staged.World.GetBlock(staged.Copies[1].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(staged.World.GetBlock(staged.Copies[2].OffsetX, 15, 0).Id).IsEqualTo(Blocks.Bedrock);
-        // Each copy is signed on a bedrock block past its south edge (the plate's chunks end at z 31).
-        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 33).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(staged.World.GetBlock(staged.Copies[0].OffsetX, 1, 34).Id).IsEqualTo(Blocks.WallSign);
-        await Assert.That(staged.World.GetBlock(staged.Copies[1].OffsetX, 1, 34).Id).IsEqualTo(Blocks.WallSign);
-    }
-
-    [Test]
-    public async Task A_name_that_is_neither_a_step_nor_a_stage_is_refused()
-    {
-        await Assert.That(() => StagedWorld.BuildAt(StepwiseFixture.Boxed(), [], Intent(), BuildGroundTests.Options(), "4 the lake"))
-            .Throws<ArgumentException>();
-    }
-
-    [Test]
     public async Task A_long_stage_name_runs_on_over_signs_side_by_side_and_is_kept_whole()
     {
         const string Stage = "7e the wool section carved: its inside, its two gates, the void gap and the voids beside the lane";
@@ -141,10 +131,10 @@ public sealed class StagedWorldTests
         await Assert.That(lines.All(line => line.Text.Length <= StagedWorld.SignLineLength)).IsTrue();
         await Assert.That(string.Join(" ", lines.Skip(1).Select(line => line.Text))).IsEqualTo(Stage);
 
-        var steps = StepwiseFixture.Boxed();
-        var staged = StagedWorld.SideBySide([Stage], _ => StagedWorld.Stood.Of(
-            WorldBuilder.BuildOn(BuildGround.OfSteps(steps), Intent(), BuildGroundTests.Options() with { StopAfter = "ground" })));
-        var row = Enumerable.Range(-8, 17).Where(x => staged.World.GetBlock(x, 1, 34).Id == Blocks.WallSign).ToList();
+        var built = StagedWorld.BuildAt(Hill, Intent(), "ground");
+        var signZ = built.World.ChunkBounds!.Value.MaxZ + 3;
+        var staged = StagedWorld.SideBySide([Stage], _ => StagedWorld.Stood.Of(built));
+        var row = Enumerable.Range(-8, 17).Where(x => staged.World.GetBlock(x, 1, signZ).Id == Blocks.WallSign).ToList();
         await Assert.That(row.Count).IsEqualTo(signs.Count);
         await Assert.That(row.Max() - row.Min()).IsEqualTo(signs.Count - 1);
     }

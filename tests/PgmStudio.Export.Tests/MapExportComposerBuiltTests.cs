@@ -1,14 +1,17 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Minecraft.Painting;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>The export over a world built from a ground that is not a sketch layout: the same gates and the
-/// same composition, with no layout to read.</summary>
+/// <summary>The export over a world already built: the same gates and the same composition, with no layout to
+/// read.</summary>
 public sealed class MapExportComposerBuiltTests
 {
     private static MapIntent Intent() => new()
@@ -21,18 +24,30 @@ public sealed class MapExportComposerBuiltTests
         ],
         Wools = [new WoolIntent
         {
-            Owner = "blue", Color = "blue", Spawn = new Pt(0.5, 5, 0.5), Layer = "hall",
+            Owner = "blue", Color = "blue", Spawn = new Pt(0.5, 5, 0.5),
             Protection = [new Rect(-3, -3, 4, 4)], Doors = [StatedDoor.Centred(RoomEdge.PosX)],
         }],
         Observer = new ObserverIntent { Point = new Pt(0, 30, 0) },
     };
 
+    // A plate four high, 40 blocks a side.
+    private const string Plate =
+        """
+        {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":4}],
+         "groups":[]} }]}
+        """;
+
+    private static BuildOptions Options() => new(
+        RoomStyleScope.StylesOf((SketchLayout?)null), DressingSymmetry.None,
+        (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null);
+
     [Test]
-    public async Task A_world_built_on_a_stepwise_ground_composes_into_a_map_the_parser_reads()
+    public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()
     {
         var intent = Intent();
         var built = WorldBuilder.BuildOn(
-            BuildGround.OfSteps(StepwiseFixture.Boxed(), [StepwiseFixture.Hall]), intent, BuildGroundTests.Options());
+            BuildGround.OfSketch(Plate), intent, Options());
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0" };
 
         var composed = MapExportComposer.ComposeBuilt(doc, built, intent);
@@ -48,7 +63,7 @@ public sealed class MapExportComposerBuiltTests
     {
         var intent = Intent();
         var built = WorldBuilder.BuildOn(
-            BuildGround.OfSteps(StepwiseFixture.Boxed(), [StepwiseFixture.Hall]), intent, BuildGroundTests.Options());
+            BuildGround.OfSketch(Plate), intent, Options());
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0", ["gamemode"] = new List<object?> { "not-a-mode" } };
 
         await Assert.That(MapExportComposer.ComposeBuilt(doc, built, intent).Refusal).IsNotNull();

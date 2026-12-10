@@ -358,7 +358,9 @@ public static class WorldChecks
     /// <summary><b><c>DR-END</c> — every road ends at a place</b>: each end of the line of every route that claims
     /// its ground lies on a column the record has claimed for an objective, a spawn, a wool room or a building
     /// (<see cref="WorldProvenance.HeldAt"/>, since the road's own paving claims the column over it), on a cave
-    /// mouth the carves cut open to the sky, or on the line of another road.</summary>
+    /// mouth the carves cut open to the sky, on the line of another road, or at the void: a column beside it with no
+    /// ground, the edge a player crosses to the board's other side. A road meeting its own image across a board
+    /// joined in the middle ends on that image's line.</summary>
     [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]
     public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
     {
@@ -371,14 +373,18 @@ public static class WorldChecks
             provenance.HeldAt(cell.X, cell.Z).Any(claim => claim.Pass == ProvenancePass.Structure
                                                            && Destinations.Contains(claim.Owner.Kind))
             || Mouth(cell)
+            || Void(cell)
             || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
+        bool Void((int X, int Z) cell) =>
+            built.Surface.ContainsKey(cell)
+            && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => !built.Surface.ContainsKey((cell.X + step.Item1, cell.Z + step.Item2)));
 
         foreach (var road in roads)
             foreach (var end in new[] { road.From, road.To }.Distinct())
                 if (!Place(end, road))
                     yield return new Finding(DressingRules.RoadEnd,
                         $"road '{road.Owner.Unit}' ends at ({end.X}, {end.Z}), on no objective, spawn, building, "
-                        + "cave mouth or other road",
+                        + "cave mouth, other road or void",
                         Severity.Complaint, Field: "dressing.props", Subjects: [road.Owner.Unit]);
     }
 }

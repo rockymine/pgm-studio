@@ -238,19 +238,16 @@ public static class BoulderForms
     /// <summary>One rounded mass standing on the ground, weathered into broad facets.</summary>
     public const string Round = "round";
 
-    /// <summary>The same mass broken up — angular and heavily weathered.</summary>
+    /// <summary>The same mass broken up: angular and heavily weathered.</summary>
     public const string Angular = "angular";
 
-    /// <summary>Wide, flat lobes with their middle at the surface: a low outcrop rather than a rock.</summary>
+    /// <summary>Wide, flat parts with their middle at the surface: a low outcrop.</summary>
     public const string Outcrop = "outcrop";
 
-    /// <summary>Three shrinking lobes stacked up.</summary>
+    /// <summary>Three shrinking stones stacked up.</summary>
     public const string Cairn = "cairn";
 
-    /// <summary>The Arceon brush's lumpy icosphere, laid at the ground's angle.</summary>
-    public const string Arceon = "arceon";
-
-    public static readonly string[] All = [Round, Angular, Outcrop, Cairn, Arceon];
+    public static readonly string[] All = [Round, Angular, Outcrop, Cairn];
 
     /// <summary>The name a picker offers each form under.</summary>
     public static string Name(string? form) => Canonical(form) switch
@@ -258,7 +255,6 @@ public static class BoulderForms
         Angular => "Angular",
         Outcrop => "Outcrop",
         Cairn => "Cairn",
-        Arceon => "Arceon",
         _ => "Round",
     };
 
@@ -266,10 +262,9 @@ public static class BoulderForms
     public static string Describe(string? form) => Canonical(form) switch
     {
         Angular => "Broken up and heavily weathered.",
-        Outcrop => "Wide flat lobes, half in the ground.",
-        Cairn => "Three shrinking lobes stacked up.",
-        Arceon => "A lumpy round body laid along the slope.",
-        _ => "One rounded mass, broadly facetted.",
+        Outcrop => "Wide flat parts, half in the ground.",
+        Cairn => "Three shrinking stones stacked up.",
+        _ => "One lumpy rounded mass.",
     };
 
     public static string Canonical(string? form) => All.Contains(form) ? form! : Round;

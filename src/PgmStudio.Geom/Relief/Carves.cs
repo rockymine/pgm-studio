@@ -1,3 +1,5 @@
+using PgmStudio.Geom.Algorithms;
+
 namespace PgmStudio.Geom.Relief;
 
 /// <summary>Which carve a <see cref="CarveSpec"/> cuts.</summary>
@@ -11,6 +13,18 @@ public enum CarveOp
 
     /// <summary>A well from a floor up to the sky, with a ladder.</summary>
     Shaft,
+}
+
+/// <summary>What a Tunnel's passage is cut with.</summary>
+public enum CarveBrush
+{
+    /// <summary>A smooth tube round an axis over the floor.</summary>
+    Tube,
+
+    /// <summary>Boulders of air, one every block along the run, each the passage's width with its bottom on the
+    /// floor (<see cref="Algorithms.Boulder"/>), so the walls and the roof are lumpy. The brush a Tunnel takes
+    /// unless it states another.</summary>
+    Boulder,
 }
 
 /// <summary>
@@ -45,6 +59,28 @@ public sealed record CarveSpec
     /// <summary>How far a Tunnel's floor dips under the straight run between its ends, at the middle.</summary>
     public double? Sag { get; init; }
 
+    /// <summary>How far a Tunnel's line weaves to either side of the drawn one, in blocks: a sum of sine waves of
+    /// <see cref="WeaveWaves"/>, fading in over the first and last blocks of the run so each end stays where it
+    /// was drawn. Null or 0 weaves none.</summary>
+    public double? Weave { get; init; }
+
+    /// <summary>The wavelengths along the run, in blocks, a Tunnel's weave is summed from.</summary>
+    public IReadOnlyList<double>? WeaveWaves { get; init; }
+
+    /// <summary>How far a Tunnel's floor rises and falls about its straight run, in blocks, on one wave
+    /// <see cref="CarveDefaults.UndulationWave"/> blocks long, fading in from each end as the weave does.</summary>
+    public double? Undulation { get; init; }
+
+    /// <summary>The most a Tunnel's floor climbs or falls over one block of its run.</summary>
+    public double? MaxClimb { get; init; }
+
+    /// <summary>What a Tunnel's passage is cut with.</summary>
+    public CarveBrush Brush { get; init; } = CarveBrush.Boulder;
+
+    /// <summary>Whether a Tunnel's floor lies level over the <see cref="Mouth"/> blocks at each end, at that end's
+    /// floor, so a mouth opens onto a flat.</summary>
+    public bool LevelMouths { get; init; }
+
     /// <summary>How much a Tunnel's width breathes along its run, as a share of it.</summary>
     public double? Wander { get; init; }
 
@@ -71,6 +107,16 @@ public static class CarveDefaults
     public const double TunnelLift = 0.45;
     public const double ChamberHeight = 6;
     public const double ChamberJag = 0.15;
+
+    /// <summary>The length of a Tunnel's floor undulation, in blocks.</summary>
+    public const double UndulationWave = 17;
+
+    /// <summary>Where a Tunnel's weave and undulation start to fade in from an end, and where they are whole, in
+    /// blocks of run.</summary>
+    public const double FadeFrom = 3, FadeTo = 11;
+
+    /// <summary>The step along a Tunnel's run its weave and floor are sampled at, in blocks.</summary>
+    public const double RunStep = 0.5;
 
     /// <summary>How far under the lowest ground of its area a Shaft with no floor stated reaches.</summary>
     public const double ShaftDepth = 16;
@@ -146,7 +192,13 @@ public static class Carves
 
         double radius = drawn.Scale, sag = spec.Sag ?? 0, mouth = spec.Mouth ?? CarveDefaults.Mouth;
         double cover = spec.Cover ?? CarveDefaults.Cover, wander = spec.Wander ?? CarveDefaults.TunnelWander;
-        var path = drawn.Smoothed(1);
+        var (run, floorOf) = Profile(spec, arc, floorAt, length, mouth);
+        var path = Woven(spec, drawn.Smoothed(1), run, length);
+        if (spec.Brush == CarveBrush.Boulder)
+        {
+            Boulders(spec, drawn, path, run, floorOf, length, radius, groundTop, air);
+            return;
+        }
         var widest = radius * (1 + Math.Abs(wander));
         var (minX, minZ, maxX, maxZ) = path.Bounds!.Value;
         for (var x = (int)Math.Floor(minX - widest); x <= (int)Math.Ceiling(maxX + widest); x++)
@@ -155,14 +207,14 @@ public static class Carves
                 if (groundTop(x, z) is not { } top) continue;
                 var fix = path.Fix(x + 0.5, z + 0.5);
                 if (fix.Distance > widest) continue;
-                var run = fix.Along / Math.Max(path.Length, 1e-9) * length;
-                var breathing = radius * (1 + wander * ValueNoise.Fractal(run, 0.5, 9, 2, spec.Seed));
+                var along = fix.Along / Math.Max(path.Length, 1e-9) * length;
+                var breathing = radius * (1 + wander * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
                 if (fix.Distance > breathing) continue;
-                var floor = Math.Round(Ground.Interpolate(arc, floorAt, run) - sag * Math.Sin(Math.PI * run / length));
+                var floor = Math.Round(Ground.Interpolate(run, floorOf, along) - sag * Math.Sin(Math.PI * along / length));
                 var axis = floor + CarveDefaults.TunnelLift * breathing;
                 var reach = Math.Sqrt(breathing * breathing - fix.Distance * fix.Distance);
                 var crown = (int)Math.Ceiling(axis + reach) - 1;
-                var cutting = run < mouth || run > length - mouth || crown >= top - cover;
+                var cutting = along < mouth || along > length - mouth || crown >= top - cover;
                 for (var y = (int)floor; y < top; y++)
                 {
                     var rise = y + 0.5 - axis;
@@ -170,6 +222,124 @@ public static class Carves
                     air.Add((x, y, z));
                 }
             }
+    }
+
+    /// <summary>A Tunnel cut with <see cref="CarveBrush.Boulder"/>: an air boulder every block along the line, its
+    /// size the passage's width breathing by its wander, its bottom on the floor. Where the roof over a boulder would
+    /// be thinner than the cover, or within the mouth of an end, the columns it covers are cut open to the sky. Each
+    /// boulder is drawn in the frame of the outline <paramref name="area"/> is an image of and carried here, so every
+    /// image of a fanned tunnel is the same passage.</summary>
+    private static void Boulders(CarveSpec spec, MaskArea area, MaskArea path, double[] run, double[] floorOf, double length,
+                                 double radius, Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+    {
+        double mouth = spec.Mouth ?? CarveDefaults.Mouth, cover = spec.Cover ?? CarveDefaults.Cover;
+        var wander = spec.Wander ?? CarveDefaults.TunnelWander;
+        var sample = 0;
+        for (var along = 0.0; along <= length; along += 1, sample++)
+        {
+            var (centreX, centreZ) = path.PointAt(along / Math.Max(length, 1e-9) * path.Length);
+            var size = 2 * radius * (1 + wander * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
+            var floor = Math.Round(Ground.Interpolate(run, floorOf, along));
+            var half = size / 2;
+            int originX = (int)Math.Floor(centreX), originZ = (int)Math.Floor(centreZ);
+            var (drawnX, drawnZ, axis) = area.ToDrawn(centreX, centreZ);
+            int drawnOriginX = (int)Math.Floor(drawnX), drawnOriginZ = (int)Math.Floor(drawnZ);
+            var originY = (int)Math.Round(floor + half - 0.5);
+            var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + sample), (0, 0));
+            var crown = originY + body.Max(cell => cell.Y);
+            var open = along < mouth || along > length - mouth
+                       || groundTop(originX, originZ) is { } middle && crown >= middle - cover;
+            var lowest = new Dictionary<(int X, int Z), int>();
+            foreach (var (x, y, z) in body)
+            {
+                var (imageX, imageZ) = area.FromDrawn(drawnOriginX + x + 0.5, drawnOriginZ + z + 0.5, axis);
+                var (atX, atY, atZ) = ((int)Math.Floor(imageX), originY + y, (int)Math.Floor(imageZ));
+                if (atY < floor || groundTop(atX, atZ) is not { } top || atY >= top) continue;
+                air.Add((atX, atY, atZ));
+                lowest[(atX, atZ)] = lowest.TryGetValue((atX, atZ), out var low) ? Math.Min(low, atY) : atY;
+            }
+            if (!open) continue;
+            foreach (var ((x, z), low) in lowest)
+                for (var y = low; y < groundTop(x, z); y++) air.Add((x, y, z));
+        }
+    }
+
+    /// <summary>A Tunnel's floor sampled along its run every <see cref="CarveDefaults.RunStep"/> blocks: the
+    /// floor through its points, level at each end's floor over its mouth where <see cref="CarveSpec.LevelMouths"/>
+    /// asks and the straight run squeezed between the two, undulated,
+    /// and held to <see cref="CarveSpec.MaxClimb"/> by passes forward and back.</summary>
+    private static (double[] Run, double[] Floor) Profile(CarveSpec spec, double[] arc, double[] floorAt, double length,
+                                                          double mouth)
+    {
+        var count = (int)Math.Floor(length / CarveDefaults.RunStep) + 1;
+        var run = new double[count + 1];
+        var floor = new double[count + 1];
+        var phase = Phase(spec.Seed, 0);
+        for (var i = 0; i <= count; i++)
+        {
+            var along = Math.Min(i * CarveDefaults.RunStep, length);
+            var held = along;
+            if (spec.LevelMouths)
+            {
+                var level = Math.Min(mouth, length / 2);
+                held = length - 2 * level > 0 ? Math.Clamp((along - level) / (length - 2 * level), 0, 1) * length : along;
+            }
+            run[i] = along;
+            floor[i] = Ground.Interpolate(arc, floorAt, held)
+                       + (spec.Undulation ?? 0) * Math.Sin(2 * Math.PI * along / CarveDefaults.UndulationWave + phase) * Fade(along, length);
+        }
+        if (spec.MaxClimb is { } climb and > 0)
+            for (var pass = 0; pass < 3; pass++)
+            {
+                for (var i = 1; i <= count; i++)
+                    floor[i] = Math.Clamp(floor[i], floor[i - 1] - climb * (run[i] - run[i - 1]), floor[i - 1] + climb * (run[i] - run[i - 1]));
+                for (var i = count - 1; i >= 0; i--)
+                    floor[i] = Math.Clamp(floor[i], floor[i + 1] - climb * (run[i + 1] - run[i]), floor[i + 1] + climb * (run[i + 1] - run[i]));
+            }
+        return (run, floor);
+    }
+
+    /// <summary>The Tunnel's line woven to either side by <see cref="CarveSpec.Weave"/>: each point moved along the
+    /// line's normal by the sum of its waves, whole between the fades.</summary>
+    private static MaskArea Woven(CarveSpec spec, MaskArea path, double[] run, double length)
+    {
+        if (spec.Weave is not { } weave || weave == 0 || spec.WeaveWaves is not { Count: > 0 } waves || path.Length <= 0) return path;
+        var points = new List<(double X, double Z)>(run.Length);
+        foreach (var along in run)
+        {
+            var share = along / Math.Max(length, 1e-9) * path.Length;
+            var (x, z) = path.PointAt(share);
+            var ahead = path.PointAt(Math.Min(share + CarveDefaults.RunStep, path.Length));
+            var behind = path.PointAt(Math.Max(share - CarveDefaults.RunStep, 0));
+            double tangentX = ahead.X - behind.X, tangentZ = ahead.Z - behind.Z;
+            var norm = Math.Max(double.Hypot(tangentX, tangentZ), 1e-9);
+            var offset = 0.0;
+            for (var wave = 0; wave < waves.Count; wave++)
+                offset += Math.Sin(2 * Math.PI * along / waves[wave] + Phase(spec.Seed, wave + 1));
+            offset = weave * offset / waves.Count * Fade(along, length);
+            points.Add((x - tangentZ / norm * offset, z + tangentX / norm * offset));
+        }
+        return MaskArea.Line(points, 2 * path.Scale);
+    }
+
+    /// <summary>How whole a Tunnel's weave and undulation are at a point of its run: nothing within
+    /// <see cref="CarveDefaults.FadeFrom"/> of an end, all of it past <see cref="CarveDefaults.FadeTo"/>, smoothly
+    /// between.</summary>
+    private static double Fade(double along, double length)
+    {
+        static double Ramp(double distance)
+        {
+            var share = Math.Clamp((distance - CarveDefaults.FadeFrom) / (CarveDefaults.FadeTo - CarveDefaults.FadeFrom), 0, 1);
+            return share * share * (3 - 2 * share);
+        }
+        return Math.Min(Ramp(along), Ramp(length - along));
+    }
+
+    /// <summary>A wave's phase, fixed by the carve's seed so every image of it is cut alike.</summary>
+    private static double Phase(int seed, int wave)
+    {
+        var hashed = Math.Sin(seed * 12.9898 + wave * 78.233) * 43758.5453;
+        return 2 * Math.PI * (hashed - Math.Floor(hashed));
     }
 
     private static void Chamber(CarveSpec spec, MaskArea area, Func<int, int, int?> groundTop,

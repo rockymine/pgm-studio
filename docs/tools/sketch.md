@@ -129,8 +129,7 @@ has to say about a place is the thread of a note on it. `area` is the ground the
 what is drawn. `verdict` is where the places stand with the author — `proposed`, `changes` or `approved`, absent
 being `proposed` — and an agent builds on places the author approved; nothing the studio stores is refused for it.
 
-**A place may state what it is for, as a `kind`.** The kinds are the inputs of a stepwise board's ground, and each
-is drawn as the shape the step reading it takes: `road`, `crest` and `path` (a painted path, laid onto the
+**A place may state what it is for, as a `kind`.** Each kind is drawn as the shape the ground it marks takes: `road`, `crest` and `path` (a painted path, laid onto the
 surface and never cut) are lines; `room` is a box; `flat`, `hall`, `lane` and `stair` are a box or a ring. A point
 takes no kind: what a point marks is the play piece it holds. A place stating no kind is a mark and nothing more.
 
@@ -142,9 +141,8 @@ frames, a space's headroom and cover, its openings and the tuning are a step's p
 script under the place's id.
 
 **On a sketch board places make no terrain of themselves**, whatever kind and height they state: the rasterizer
-reads the layout and never the places. The stepwise ground reads a place's kind and height and builds ground from it
-(`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
-kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
+reads the layout and never the places. A place becomes ground when it is taken over as a shape. What a place
+does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds, whatever
 its verdict.
 
@@ -307,12 +305,8 @@ each at the point an image cell came from.
 
 That is the main road of pgmvox's `feat-roads` board, whose knots stand at 10 to 18 at the centres of their
 blocks, and its two branches are stated the same way. Laid on a half-turn board over a floor at course 4 the three
-roads cover 693 columns, every one of them a column `Stepwise/Road` lays, which lays 958. The other 265 are
-`Road`'s outer columns: it lays every block a point of its 3-wide ribbon falls in, 4 columns across most of its
-length, where the band holds the cells whose centres lie within its `radius`, 3 across. Of the 693 shared
-columns 573 stand at the same course, 108 one higher in the sketch and 12 one lower: `Road` runs a natural spline
-through the heights, which dips under a run of level knots and swells between climbing ones, and the band grades
-straight along its arc. The band is not made to match either.
+roads cover 693 columns. The band holds the cells whose centres lie within its `radius`, 3 across, and grades
+straight along its arc between the knots' heights.
 
 **A flat is a polygon standing level, and a tilted one states a height at every corner.** A plain flat states
 `height_mode: level` with its `floor` and `height`, so its top is cut at one course whatever ground stands
@@ -1930,7 +1924,7 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35, `bed_material` (absent: the default bank) |
 | `lumps` | Lumps | in an area: strews up to `count` lumps whose middles fall inside it, each a hill on an ellipse `across` blocks long, its short axis `stretch` of that, turned at random or within 25° of `angle`, its foot roughened by `jag`, `heights` blocks high and falling as `1 − e^power`; overlapping lumps add; only lifts | `count` 12, `across` [6, 16], `heights` [2, 5], `stretch` [0.5, 1], `jag` 0.25, `power` 1.8 |
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
-| `tunnel` | Tunnel | on a `line`: **carves** a passage, a tube the line's `width` across whose axis runs 0.45 of its radius over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. Where its roof would be thinner than `cover` blocks it is cut open to the sky, so it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof | `cover` 3, `mouth` 4, `sag` 0, `wander` 0.2, `dress` true |
+| `tunnel` | Tunnel | on a `line`: **carves** a passage the line's `width` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. `weave` moves the line up to that many blocks to either side, summed from sine waves of the `weave_waves` lengths; `undulation` raises and lowers the floor that many blocks on a wave 17 long; both fade in between 3 and 11 blocks from each end. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each mouth level at its end's floor. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where its roof would be thinner than `cover` blocks it is cut open to the sky, so it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof | `cover` 3, `mouth` 4, `sag` 0, `wander` 0.2, `weave` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
 | `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall roughened by `jag`, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3, `jag` 0.15, `dress` true |
 | `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the wall at the south of its middle | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
 
@@ -2314,10 +2308,13 @@ others are inert rather than wrong. The sidebar lists the library's trees in two
 card per species) and **Hand-built**, the hand-built folded after the first nine. A hand-built tree has no
 knobs: its card names who built it, and it shows no Height and no Seed.
 
-**A boulder** is a glacial erratic: a mass standing on the ground, bedded a third of its height into it. It
-takes a `form` — `round` (a weathered erratic), `angular` (the same rock, its surface broken), `outcrop` (wide
-flat lobes with their middle at the surface, a low shelf rather than a rock) or `cairn` (three shrinking lobes
-stacked) — a `size` from 2 to 10 blocks of reach, default 4, a `mossy` flag for whether moss specks a tenth of
+**A boulder** is a glacial erratic: a mass standing on the ground, bedded a quarter of its height into it and
+laid at the ground's angle up to 45 degrees. Every form is parts of the one boulder brush, an icosphere with a
+size, a stretch per axis and a lump amount, where no lumps is a clean ball, egg or disc.
+
+A boulder takes a `form`:
+`round` (one lumpy erratic), `angular` (the same rock twice as lumpy), `outcrop` (two wide flat parts with their
+middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, a `mossy` flag for whether moss specks a tenth of
 the sky-lit faces, and `rock`, a full terrain material like a stroke's paving. All four are the recipe's. A rock's material resolves in the
 **boulder's own frame** rather than the map's, so a mottled stone carries the same mottling to every image of
 its orbit instead of sampling whatever the world pattern says where each image happened to land.
@@ -3116,12 +3113,16 @@ has no control for `clearance`, `cover`, `entries`, `added_void`, `no_void`, `op
 and carve switch would turn the shape into a `subtract`.
 
 **An enclosure has one roof and the lower roofs of its rooms.** A roof higher than the enclosure's over part
-of the floor is not stated, and the lining is one theme's wall: a material laid over the courses one ground stage
-wrote is `WE225`.
+of the floor is not stated, and the lining is one theme's wall. Only the debug world of `GET …/stages?wool=true`
+paints by the ground stage that wrote a course.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they
 were read, so points moved on the canvas leave the frames and the mesh's points where they were stated.
+
+**A Tunnel's weave, undulation, climb, level mouths and brush are stated over the API.** The Carve inspector has
+no control for `weave`, `weave_waves`, `undulation`, `max_climb`, `level_mouths` or `brush`, and edits the modifier as the JSON
+it was read as, so a save from the browser keeps them.
 
 **A cliff's shelf is drawn station by station.** The share of stations that carry a shelf, where a shelf lies on
 its frame and how far the top line may wander are drawn afresh at every station, so neighbouring stations can

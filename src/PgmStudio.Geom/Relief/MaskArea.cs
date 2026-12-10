@@ -153,7 +153,7 @@ public sealed class MaskArea
     }
 
     /// <summary>The point on a line at an arc length from its first point, clamped to its ends.</summary>
-    private (double X, double Z) PointAt(double arc)
+    public (double X, double Z) PointAt(double arc)
     {
         var segment = 1;
         while (segment < _points.Length - 1 && _arc[segment] < arc) segment++;

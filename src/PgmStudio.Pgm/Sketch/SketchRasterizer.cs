@@ -127,6 +127,21 @@ public static class SketchRasterizer
         return GroundStage.Replayed(built.Stages, built.Segments, made);
     }
 
+    /// <summary>Each stage of <see cref="GroundHistory"/> by name, with the kind of thing that laid it
+    /// (<see cref="GroundLaying"/>): a standing stage names the shape it settled.</summary>
+    public static IReadOnlyDictionary<string, string> Layings(string layoutJson)
+    {
+        var state = SketchLayout.Parse(layoutJson);
+        var settled = SketchLayout.Stack(state)
+            .SelectMany(layer => SettleOrder(layer.Layout?.Shapes ?? []).Select(order => layer.Layout!.Shapes![order]))
+            .ToList();
+        var standing = StandingStages(state).Zip(settled).ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+        var layings = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var stage in Built(state).Stages)
+            layings[stage.Stage] = GroundLaying.Of(stage.Kind, standing.GetValueOrDefault(stage.Stage));
+        return layings;
+    }
+
     /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/> of its history: how
     /// many standing shapes have settled, how many entries of the modifier list are kept, how many of the ground's
     /// fixes run and how many parts of the enclosures are laid. Null for a name the history does not hold.</summary>

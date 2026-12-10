@@ -1,9 +1,9 @@
 namespace PgmStudio.Vocabulary;
 
 /// <summary>
-/// What a place is for: the step of a stepwise board's ground that reads it. The places document states one, the
-/// places check judges it against the shape it is drawn as, and the ground stage switches on it. A place stating
-/// none is a mark and nothing more.
+/// What a place is for: how it is taken over as a shape of the sketch, and whether that shape is enclosed. The places
+/// document states one and the places check judges it against the shape it is drawn as. A place stating none is a
+/// mark and nothing more.
 /// </summary>
 public static class PlaceKinds
 {

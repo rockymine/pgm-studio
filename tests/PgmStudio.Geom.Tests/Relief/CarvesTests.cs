@@ -12,7 +12,7 @@ public sealed class CarvesTests
     /// <summary>Ground at 10 with a hill to 30 over x 12–28.</summary>
     private static int? Hill(int x, int z) => x is >= 0 and < 41 && z is >= 0 and < 41 ? (x is >= 12 and <= 28 ? 30 : 10) : null;
 
-    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = areas, Wander = 0 };
+    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = areas, Wander = 0, Brush = CarveBrush.Tube };
 
     private static MaskArea Through => MaskArea.Line([(0.5, 20.5), (40.5, 20.5)], 5);
 
@@ -95,5 +95,92 @@ public sealed class CarvesTests
 
         await Assert.That(air.Count).IsGreaterThan(100);
         await Assert.That(air.All(cell => air.Contains((39 - cell.X, cell.Y, 39 - cell.Z)))).IsTrue();
+    }
+
+    private static int FloorAt(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);
+
+    [Test]
+    public async Task A_tunnel_floor_climbs_no_more_than_its_max_climb()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[4.0, 34.0]], Mouth = 0, MaxClimb = 0.45 };
+        var air = Carves.Cut(spec, (x, z) => 80).Air.ToHashSet();
+
+        for (var x = 0; x + 10 <= 40; x += 10)
+            await Assert.That(Math.Abs(FloorAt(air, x + 10) - FloorAt(air, x))).IsLessThanOrEqualTo(5)
+                .Because("ten blocks of run climb at most 4.5, and the rounding one more");
+    }
+
+    [Test]
+    public async Task Level_mouths_hold_each_end_at_its_own_floor()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[4.0, 16.0]], Mouth = 6, LevelMouths = true };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+
+        for (var x = 0; x < 6; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 4));
+        for (var x = 35; x <= 40; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 16));
+        await Assert.That(FloorAt(air, 20)).IsGreaterThan(4).And.IsLessThan(16);
+    }
+
+    [Test]
+    public async Task A_woven_tunnel_leaves_the_drawn_line_in_its_middle_and_keeps_its_ends()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Weave = 3.5, WeaveWaves = [13, 21, 34], Mouth = 0 };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+        double Middle(int x) => air.Where(cell => cell.X == x).Average(cell => cell.Z + 0.5);
+
+        await Assert.That(Math.Abs(Middle(0) - 20.5)).IsLessThan(0.6).Because("the weave fades out at each end");
+        await Assert.That(Enumerable.Range(12, 17).Max(x => Math.Abs(Middle(x) - 20.5))).IsGreaterThan(1)
+            .Because("between the fades the line weaves off the drawn one");
+    }
+
+    [Test]
+    public async Task An_undulating_floor_rises_and_falls_between_level_ends()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Mouth = 0, Undulation = 1.5 };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+        var floors = Enumerable.Range(12, 17).Select(x => FloorAt(air, x)).ToList();
+
+        await Assert.That(FloorAt(air, 0)).IsEqualTo(10);
+        await Assert.That(floors.Max() - floors.Min()).IsGreaterThanOrEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_tunnel_stating_none_of_the_new_fields_cuts_as_it_did()
+    {
+        var plain = Carves.Cut(Tunnel(Through), Hill).Air;
+        var stated = Carves.Cut(Tunnel(Through) with { Weave = 0, Undulation = 0, LevelMouths = false }, Hill).Air;
+
+        await Assert.That(stated.SequenceEqual(plain)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_tunnel_stating_no_brush_is_cut_with_boulders()
+    {
+        await Assert.That(new CarveSpec { Op = CarveOp.Tunnel }.Brush).IsEqualTo(CarveBrush.Boulder);
+    }
+
+    [Test]
+    public async Task A_boulder_tunnel_runs_through_a_hill_with_headroom_and_keeps_its_cover()
+    {
+        var spec = Tunnel(Through) with { Brush = CarveBrush.Boulder };
+        var air = Carves.Cut(spec, Hill).Air.ToHashSet();
+
+        for (var x = 12; x <= 28; x++)
+            await Assert.That((x, air.Contains((x, 10, 20)) && air.Contains((x, 11, 20)))).IsEqualTo((x, true))
+                .Because("two blocks of headroom run over the floor through the whole hill");
+        await Assert.That(air.Where(cell => cell.X == 20).Max(cell => cell.Y)).IsLessThan(27).Because("three of cover stay over it");
+        await Assert.That(air.Any(cell => cell.Y < 10)).IsFalse().Because("nothing is cut under the floor");
+    }
+
+    [Test]
+    public async Task A_boulder_tunnel_is_lumpier_than_a_tube()
+    {
+        var tube = Carves.Cut(Tunnel(Through), Hill).Air.ToHashSet();
+        var boulder = Carves.Cut(Tunnel(Through) with { Brush = CarveBrush.Boulder }, Hill).Air.ToHashSet();
+        int Roof(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x && cell.Z == 20).Max(cell => cell.Y);
+
+        await Assert.That(boulder.SetEquals(tube)).IsFalse();
+        await Assert.That(Enumerable.Range(14, 13).Select(x => Roof(boulder, x)).Distinct().Count()).IsGreaterThan(1)
+            .Because("the boulders' roofs are not one line");
     }
 }

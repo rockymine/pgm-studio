@@ -6405,6 +6405,22 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   record for each image of a spawn or wool-room piece, at the plan's surface, with its doors turned onto the
   image (`FanDoors`). An image holds against the modifiers the way its authored room does: under a mound laid
   over the image half alone, the image spawn's floor stays at the plan's surface. `docs/tools/sketch.md`. (`WE204`)
+- **A stages world painted by the stage that laid each column (`WE225`)** — `GET /map/{slug}/stages?wool=true`
+  repaints each copy's ground in one wool per kind of stage (`StageWool`, `GroundLayings`): drawn shapes, mesh,
+  loft, crest, road, cliff, place, override, modifier, fix, room and enclosure, the stage read off the build
+  record. `docs/world-export/sketch-world-export.md`. (`WE225`)
+- **The sketch is the one way a ground is made (`WE211`)** — `StepwiseHandover`, `StepwiseGround`, `StepwiseBoard`,
+  `GroundRecord`, `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace` and the stepwise overloads of `StagedWorld`
+  are deleted with `docs/world-export/stepwise-ground.md`; every board is a stored sketch map built by
+  `BuildGround.OfSketch`. `docs/pgmvox-port.md`. (`WE211`)
+- **A tunnel shaped like a pgmvox cave (`WE208`)** — the tunnel modifier states `weave` and `weave_waves` (the line
+  weaving to either side), `undulation` (the floor rising and falling on a wave 17 long), `max_climb`, `level_mouths`
+  and `brush`, whose default `boulder` cuts the passage as a boulder of air every block and `tube` a smooth tube (`CarveSpec`, `Carves`).
+  pgmvox's caves are a weave of 3.5 on waves of 13, 21 and 34, an undulation of 0.8 and a climb of 0.45.
+  `docs/tools/sketch.md`. (`WE208`)
+- **A road may end at the void (`WE209`)** — `DR-END` passes an end on a column beside one with no ground, the edge
+  a player crosses to the board's other side; on a board joined in the middle a road meets its own image on that
+  image's line; the rule text is served by `GET /api/rules`. (`WE209`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to
@@ -13296,3 +13312,8 @@ these are the ones that shipped a map that could not be played as intended, and 
   Measured over the same suite: **Data 25.6 s → 6.8 s**, **Api 72.9 s → 16.0 s**, the whole suite
   **117 s → 42 s**, with the same 1744 tests passing. The saving grows on a slower disk, since what was
   removed is fsync-bound DDL and what replaced it barely touches the disk at all. (B73)
+- **One boulder brush** — `Geom.Boulder` is the brush every boulder form is built from: an icosphere drawn by
+  seed, scaled by a size and a stretch per axis, roughened by a lump amount where 0 is a clean ball, egg or disc,
+  and laid at the ground's angle. `round`, `angular`, `outcrop` and `cairn` are lists of its parts
+  (`BoulderShapes.Of`), the `arceon` form is `round` and a Tunnel's `brush` defaults to `boulder` (`M0104`).
+  `Blob` is the clouds' plain ellipsoids.
