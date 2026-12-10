@@ -40,12 +40,6 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
-- [ ] **WE217 — Whether a schematic stands whole.** *Parked on a decision.* A `SchematicProp` goes through
-  `Decorator.Fan` with the clip's allowance, as a tree does, so a hand-built body may lose up to 8 blocks or half
-  of itself to what stands there and still be placed. A house and a boulder are held whole (`DR-CUT`,
-  `WorldChecks.PropsStandWhole`). The question for the author: is a hand-built body held whole like a building.
-  With a yes, its loop in `src/PgmStudio.Minecraft/Dressing/Decorator.cs` passes `whole: true` and files a
-  `PropStamp`. `docs/tools/sketch.md`.
 - [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
   exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
   and `PT6` complains of any snow on a tree's block. The question for the author: is one layer on a crown wanted.
@@ -109,6 +103,13 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   `ProvenancePass.Made` goes: a hand-built body is a schematic thing, and `Decorator.Cover` records it as one.
   `TopDownSubject.Made` and `?subject=made` become a subject per thing kind (`TopDownRender.cs`,
   `RenderCategories.cs`, `SectionText.cs`, `MapReport.cs`). `docs/world-scan/read-backs.md`.
+- [ ] **WE217 — Every block a clipped prop did not land is named.** A tree and a schematic go through
+  `Decorator.Fan` with the clip's allowance, so blocks that meet terrain, a boulder or another prop are skipped
+  silently, and `DR-CUT` speaks only at 8 cut off or more than half inside something standing. `Fan` keeps
+  each image's wanted blocks against the ones it set, as it does for a whole stamp, and a read lists every
+  block that did not land with its coordinates and what stood there, so an agent decides whether the clip is
+  acceptable. A schematic of which half or more did not land stays a `DR-CUT` complaint; buildings and
+  boulders stay whole. `docs/world-scan/read-backs.md`.
 
 ## The configure wizard: a map built from what an author states it is
 
