@@ -18,6 +18,13 @@ public sealed class BoardCompilerTests
     /// compiled intent.</summary>
     private static List<SketchShape> Drawn(SketchLayout layout, PgmStudio.Pgm.Authoring.MapIntent intent) =>
         SketchLayout.Stack(SketchLayout.Parse(RoomShapes.Project(layout.ToJson(), intent)))[0].Shapes;
+    /// <summary>A wall word turned through a half turn, which is what <c>rot_180</c> does to every wall.</summary>
+    private static string Turned(string edge) => edge switch
+    {
+        EdgeWords.NegZ => EdgeWords.PosZ, EdgeWords.PosZ => EdgeWords.NegZ,
+        EdgeWords.NegX => EdgeWords.PosX, _ => EdgeWords.NegX,
+    };
+
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     private static string Ser(object o) => JsonSerializer.Serialize(o, Web);
 
@@ -262,10 +269,16 @@ public sealed class BoardCompilerTests
         await Assert.That(spawns.Single(s => s.Id == "spawn-red").Color).IsEqualTo("red");
         await Assert.That(wools.Select(w => w.Id)).IsEquivalentTo(new[] { "wool-red-red", "wool-blue-blue" });
 
-        // The stored layout holds none of them: only what it states about the authored room's ground.
+        // The stored layout holds none of them: only what it states about each room's ground, every orbit image
+        // at the authored room's height and with its doors turned onto the image.
         await Assert.That(SketchLayout.Stack(layout)[0].Shapes.Any(s => s.Role is not null)).IsFalse();
-        await Assert.That(layout.Rooms!.Keys).IsEquivalentTo(new[] { "spawn-red", "wool-red-red" });
+        await Assert.That(layout.Rooms!.Keys)
+            .IsEquivalentTo(new[] { "spawn-red", "spawn-blue", "wool-red-red", "wool-blue-blue" });
         await Assert.That(layout.Rooms["spawn-red"].ReliefScope).IsNull();
+        await Assert.That(layout.Rooms["spawn-blue"].Height).IsEqualTo(layout.Rooms["spawn-red"].Height);
+        await Assert.That(layout.Rooms["wool-blue-blue"].Height).IsEqualTo(layout.Rooms["wool-red-red"].Height);
+        await Assert.That(layout.Rooms["spawn-blue"].Doors!.Select(Turned))
+            .IsEquivalentTo(layout.Rooms["spawn-red"].Doors!);
 
         // The terrain the pieces sit on has fused to fewer polygons than there are structural pieces — the very
         // case the annotation exists to survive.

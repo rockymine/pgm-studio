@@ -4,8 +4,8 @@ using PgmStudio.Pgm.Sketch;
 namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
-/// A spawn or wool-room piece stands out of its island's modifier stack: the room the compiler projects for the
-/// authored orbit image keeps the plan's surface however the stack reshapes the ground round it, though the
+/// A spawn or wool-room piece stands out of its island's modifier stack: the room the compiler projects for
+/// every orbit image keeps the plan's surface however the stack reshapes the ground round it, though the
 /// annotation carries no ShapeIds membership of its own (it is kept out of the terrain-ring lists that assume
 /// one).
 /// </summary>
@@ -36,7 +36,14 @@ public sealed class BoardCompilerReliefTests
 
     // A Hill over the whole board, twelve blocks at its deepest, crossing straight through the spawn piece
     // (x 80..100, z 20..40) were nothing holding it back.
-    private static string WithHill(SketchLayout layout)
+    private static string WithHill(SketchLayout layout) => WithMound(layout, [[-60, -60], [160, -60], [160, 120], [-60, 120]]);
+
+    // The same hill laid over the image half alone, crossing the image spawn (x -100..-80, z -40..-20) and
+    // leaving the authored half flat.
+    private static string WithImageHill(SketchLayout layout) =>
+        WithMound(layout, [[-160, -120], [60, -120], [60, 60], [-160, 60]]);
+
+    private static string WithMound(SketchLayout layout, double[][] points)
     {
         layout.Modifiers =
         [
@@ -48,7 +55,7 @@ public sealed class BoardCompilerReliefTests
                     Mirror = false,
                     Areas = [new MaskAreaJson
                     {
-                        Kind = "polygon", Points = [[-60, -60], [160, -60], [160, 120], [-60, 120]],
+                        Kind = "polygon", Points = points,
                     }],
                 },
             },
@@ -77,6 +84,22 @@ public sealed class BoardCompilerReliefTests
         await Assert.That(inRoom).IsNotEmpty();
         await Assert.That(inRoom.Distinct().Single()).IsEqualTo(8)
             .Because("a room is a room: one height across the whole floor, the plan's, whatever the hill does round it");
+    }
+
+    [Test]
+    public async Task The_image_rooms_floor_keeps_the_plan_surface_under_a_modifier_of_its_own()
+    {
+        var tops = Tops(WithImageHill(Compile()));
+
+        var inImage = new List<int>();
+        for (var x = -99; x < -80; x++)
+            for (var z = -39; z < -20; z++)
+                if (tops.TryGetValue((x, z), out var top)) inImage.Add(top);
+
+        await Assert.That(inImage).IsNotEmpty();
+        await Assert.That(inImage.Distinct().Single()).IsEqualTo(8)
+            .Because("an orbit image is the room its authored room is, so a modifier under it alone moves it no more");
+        await Assert.That(tops[(-40, -30)]).IsGreaterThan(8);
     }
 
     [Test]

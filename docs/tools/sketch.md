@@ -634,6 +634,9 @@ drawn under: `floor`, `height`, `anchor_heights`, `relief_scope`, `height_author
 (`RoomShapes.Fold`): the rectangles go, and what each room shape stated about its ground lands in its record.
 A room with no record stands on the ground the modifiers leave under it (*How a room meets the stack*, below).
 
+**A composed board states a record for every orbit image of a room.** Each image's record holds the plan's
+surface and its doors turned onto the image, so each image holds where its authored room holds.
+
 **A room is drawn as its region and its house's wings.** `spawn` and `woolRoom` are the *region* — the
 ground the room stands on and the protection around it — drawn under the piece's id, with the `color` their
 labelled box is filled with, and the height the room's ground is held at. `building` is one *wing* of the
