@@ -7,9 +7,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// Every rule's two texts, as <c>GET /api/rules</c> serves them, held to <c>docs/refusals.md</c>'s "How a rule's
-/// two texts are written": one spelling per meaning, so a reader comparing two rules, or an agent turning a fix
-/// into an edit, never reads one edit as two.
+/// Every rule's two texts, as <c>GET /api/rules</c> serves them, held to the rule-text surface and to the fix
+/// grammar below: one spelling per meaning, so a reader comparing two rules, or an agent turning a fix into an
+/// edit, never reads one edit as two.
 /// </summary>
 [NotInParallel("api-db")]
 public sealed class RuleTextTests
@@ -35,7 +35,7 @@ public sealed class RuleTextTests
         rules.SelectMany(rule => Regex.Split(rule.Fix ?? "", @"(?<=\.)\s+")
             .Where(sentence => sentence.Length > 0).Select(sentence => (rule.Rule, sentence)));
 
-    private static string Prose(string text) => Regex.Replace(text, "`[^`]*`", "");
+    private static string Prose(string text) => Writing.Prose(text);
 
     /// <summary>The verbs a fix acts with, one per edit: twelve for a document and four for a request.</summary>
     private static readonly HashSet<string> Verbs = new(StringComparer.OrdinalIgnoreCase)
@@ -55,11 +55,6 @@ public sealed class RuleTextTests
     /// <summary>Phrases the fixes state one way: a target is "until … is", a size acts on "the `rect`".</summary>
     private static readonly string[] FixNeverPhrases = ["so that", "so its", "to reach", "a `rect`"];
 
-    /// <summary>The words a text may not use: every name the glossary retired, and the hedges that stand where
-    /// a number belongs.</summary>
-    private static readonly string[] Retired =
-        [.. Glossary.Terms.SelectMany(term => term.AlsoCalled), "usual", "usually", "typical", "typically", "too", "enough"];
-
     /// <summary>The shapes a meaning takes: a limit, a count, an absence or a presence, a contact, a step, a
     /// name that resolves to nothing, two values at once, a duplicate, a right the caller lacks, a service that
     /// did not answer and a fault. A two-sided disagreement is the clause shape <c>X, and Y</c>.</summary>
@@ -70,46 +65,18 @@ public sealed class RuleTextTests
         "does not exist", "does not have", "may not", "did not answer", "failed to", ", and ",
     ];
 
+    /// <summary>Both texts hold to the rule-text surface: its word budget, its marks, the glossary's words, no
+    /// hedge where a number belongs, and no code, rule id, endpoint or file.</summary>
     [Test]
-    public async Task Every_text_is_at_most_35_words()
+    public async Task Every_text_holds_to_its_surface()
     {
         var rules = await RulesAsync();
-        var wordy = Texts(rules).Where(text => text.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 35)
-            .Select(text => $"{text.Rule} {text.Field}");
+        var found = Texts(rules).Where(text => !Flagged.Contains(text.Rule))
+            .SelectMany(text => Writing.Check(text.Text, TextSurfaces.RuleText).Select(fault => $"{text.Rule} {text.Field}: {fault}"))
+            .ToList();
 
         await Assert.That(rules).IsNotEmpty();
-        await Assert.That(wordy).IsEmpty();
-    }
-
-    [Test]
-    public async Task No_text_uses_a_retired_word()
-    {
-        var found = new List<string>();
-        foreach (var (rule, field, text) in Texts(await RulesAsync()))
-            foreach (var word in Retired)
-                if (!Flagged.Contains(rule)
-                    && Regex.IsMatch(Prose(text), $@"(?<![\w-]){Regex.Escape(word)}(?![\w-])", RegexOptions.IgnoreCase))
-                    found.Add($"{rule} {field}: {word}");
-
-        await Assert.That(found).IsEmpty();
-    }
-
-    /// <summary>Neither text names code, a rule id, an endpoint or a file, and neither uses a dash, an arrow, a
-    /// comparison sign, parentheses or a semicolon.</summary>
-    [Test]
-    public async Task No_text_names_code_or_uses_a_symbol()
-    {
-        var found = new List<string>();
-        foreach (var (rule, field, text) in Texts(await RulesAsync()))
-        {
-            if (text.IndexOfAny(['—', '–', '≥', '≤', '→', '(', ')', ';', '=']) >= 0) found.Add($"{rule} {field}: a symbol");
-            if (Regex.IsMatch(text, @"\b[A-Z]{1,3}\d+\b")) found.Add($"{rule} {field}: a rule id");
-            if (Regex.IsMatch(Prose(text), @"\b[A-Z][a-z]+[A-Z]\w*")) found.Add($"{rule} {field}: a code name");
-            if (text.Contains("/api", StringComparison.Ordinal) || text.Contains(".cs", StringComparison.Ordinal))
-                found.Add($"{rule} {field}: an endpoint or a file");
-        }
-
-        await Assert.That(found).IsEmpty();
+        await Assert.That(found).IsEmpty().Because(string.Join(Environment.NewLine, found));
     }
 
     /// <summary>An alternative between actions is one sentence, <c>Either X, or Y.</c>: each side opens with its

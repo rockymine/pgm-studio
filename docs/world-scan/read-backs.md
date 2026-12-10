@@ -528,7 +528,7 @@ provenance sidecar and draws what the build recorded itself placing.
 **A made thing is neither ground nor structure, and `subject=made` is its picture.** A ship, a balloon, a
 crane and a car are laid on layers of their own, so a render keyed on the pass would draw a balloon flying
 thirty blocks over a field as that field's surface and a house beside it as a house standing on one.
-`ProvenancePass.Made` is claimed for those columns after the dressing pass — the passes between work on the
+`ProvenancePass.Made` is claimed for the columns a made thing tops after the dressing pass — the passes between work on the
 terrain round a made thing rather than on the thing, and the harbour that fills round a hull claims every
 column it filled — so `subject=structure` carries buildings only and `subject=made` carries the made things
 over the terrain they stand on or fly above, with nothing the dressing placed in the way.

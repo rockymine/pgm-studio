@@ -260,8 +260,7 @@ Every refusal answers `{error, message, findings[]}` rather than RFC 9457 Proble
   dereference already has it from the `rule` each finding carries, without the envelope changing
   shape to say so.
 - *Enforced:* one envelope, written in one place — `Refusals.WriteAsync` and the
-  `ErrorOptions.ResponseBuilder` behind `UseRefusalEnvelope`; `docs/refusals.md` § *How every gate
-  says no* is the description, and `DocumentedFailureTests` holds the routes to it.
+  `ErrorOptions.ResponseBuilder` behind `UseRefusalEnvelope`; `docs/refusals.md` § *A refusal* is the description, and `DocumentedFailureTests` holds the routes to it.
 
 ## Tests & fixtures
 

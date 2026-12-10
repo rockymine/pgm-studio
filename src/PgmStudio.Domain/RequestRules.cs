@@ -5,7 +5,7 @@ namespace PgmStudio.Domain;
 /// <summary>
 /// The rules a request itself fires, as opposed to a gate reading a document it understood.
 ///
-/// <para>Every other family in <c>docs/refusals.md</c> is owned by the gate that asks it. These are owned by
+/// <para>Every other family <c>GET /api/rules</c> lists is owned by the gate that asks it. These are owned by
 /// the request, not by the map: a document that could not be read at all, a subject the route names and the
 /// studio does not have, a request that conflicts with what is stored, a stored document the studio cannot
 /// read back, and a fault that is the studio's own.</para>

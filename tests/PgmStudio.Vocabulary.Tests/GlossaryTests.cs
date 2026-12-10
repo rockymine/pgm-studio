@@ -41,16 +41,15 @@ public class GlossaryTests
         await Assert.That(dangling).IsEmpty();
     }
 
-    /// <summary>A definition is read in a tooltip and by an agent before a run: at most 30 words, and none of
-    /// the markup or punctuation the rule texts have dropped.</summary>
+    /// <summary>A definition holds to the glossary-definition surface: short, plain, and in the glossary's own
+    /// words.</summary>
     [Test]
-    public async Task Every_definition_is_short_and_plain()
+    public async Task Every_definition_holds_to_its_surface()
     {
-        var wordy = Glossary.Terms.Where(term => term.Definition.Split(' ').Length > 30).Select(term => term.Term);
-        var marked = Glossary.Terms.Where(term => term.Definition.IndexOfAny(['`', '—', '≥', '→']) >= 0).Select(term => term.Term);
+        var found = Glossary.Terms.SelectMany(term => Writing.Check(term.Definition, TextSurfaces.GlossaryDefinition)
+            .Select(fault => $"{term.Term}: {fault}")).ToList();
 
-        await Assert.That(wordy).IsEmpty();
-        await Assert.That(marked).IsEmpty();
+        await Assert.That(found).IsEmpty().Because(string.Join(Environment.NewLine, found));
     }
 
     [Test]

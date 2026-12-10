@@ -76,7 +76,7 @@ every column under it would read as built and take nothing at all. The ground be
 exactly the ground an author decorates, so the surface the pass reads leaves the prop layers out. The same
 elevation goes to `DressingScope.KeptClearAt` and to `MapExportComposer.CheckStructureSites` (`WX11`), which
 would otherwise report a wool room under a balloon as standing on a fifty-block plinth. The same fact is recorded
-for the renders as `ProvenancePass.Made`, claimed after this pass rather than before it — what runs between
+for the renders as `ProvenancePass.Made` on every column the made thing tops, claimed after this pass rather than before it — what runs between
 works on the terrain round a made thing, and a harbour that fills round a hull claims every column it filled,
 which is true of the water and false of the ship.
 
@@ -177,7 +177,14 @@ The pass files them (`DressingPlacement.WholeStamps`, `PropStamp`), and the `Wor
 `WorldChecks.PropsStandWhole` raises a `DR-CUT` complaint for every image whose stamp the finished world does not
 hold block for block — whatever took the block, a rock's cell that met the ground, a tree or a boulder written
 into a wall, a score box cleared through a roof. The finding names the prop, how many blocks of its stamp are
-missing and the first. For a building or a boulder the allowance is nought; what follows is the allowance every
+missing and the first.
+
+**A buried cell takes the ground's own blocks and nothing built.** A cell of a prop under the surface writes over
+what the ground laid, never over a course a stamp stage set — `structures`, `gameplay`, `spawner pads`
+(`StagedWorld.Stamps`), read off the build record — nor over a made layer's run (`DressingContext.Held`). A rock
+bedded in the cover over an enclosure's roof therefore leaves the slab bedrock and is named by `DR-CUT` for the
+blocks it could not write: a round boulder of size 7 over a cover of 1 at (0, 26) misses 82 of its 1,320, first at
+(-5, 21, 28). For a building or a boulder the allowance is nought; what follows is the allowance every
 other prop is held to.
 
 A prop written into whatever air is left comes out in one of two states, and only one of them is a fault.
@@ -369,8 +376,10 @@ low-cover carve-out for a boulder does not survive the size a boulder actually r
 a prop's kind before deciding whether a lane is a lane is a rule nobody driving the studio can predict. The
 lane is measured from the room resolution the stamper actually builds
 (`WorldBuilder.SpawnRoom`/`WoolFrame`), deliberately not from the protection region projected around
-it: the ruling is about the building and the way players walk out of it. A legacy wool cage with a door per
-wall keeps the lane on all four faces.
+it: the ruling is about the building and the way players walk out of it. The lane begins at the first column
+outside the wall, so the column directly in front of the door is in it, and it spans exactly the face's own
+columns; a room's frame holds its far edge out, so on a `+x` or `+z` face that first column is the frame's
+`MaxX` or `MaxZ` itself. A legacy wool cage with a door per wall keeps the lane on all four faces.
 
 **A building obeys the approach and nothing else in the mask.** The rest of what is kept clear — a spawn's
 own margin, a wool room, a stated structure, a stamped column — never turns a building away, because someone

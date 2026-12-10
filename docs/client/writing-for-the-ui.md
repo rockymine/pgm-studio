@@ -7,6 +7,10 @@ copy is held to: **where** each kind of text goes, and **how** it is written. `C
 out of the client's source and holds it to the rules below, the way `RuleTextTests` holds every rule's two
 texts to `docs/refusals.md`; a form a new screen needs is added here and there before the screen uses it.
 
+**Each channel's budget and forbidden marks are code.** `TextSurfaces` in `PgmStudio.Vocabulary` states them, the
+same structure the rule texts, the glossary and the documents read theirs from, and `dotnet run
+tools/text-check.cs --rules` prints them, so no limit is restated here.
+
 The documents under `docs/` are written in a different voice on purpose. They argue for a design and are read
 start to finish, so they can afford long sentences, defined terms and the codebase's own vocabulary. The
 interface is scanned in a second, by someone in the middle of a task. Copy that reads like the docs is the
@@ -33,24 +37,24 @@ a reader can predict where it is.
 
 | channel | mechanism | holds | form |
 |---|---|---|---|
-| label | `Field Label`, `DetailHeader Label` | the name of the thing a control sets | noun phrase, at most 4 words |
+| label | `Field Label`, `DetailHeader Label` | the name of the thing a control sets | noun phrase |
 | unit | `Field Unit` | the unit or qualifier of the value | one word of `FieldUnits` |
-| help | `Field Help`, `Section Help` | a definition or a behaviour the label cannot carry | 1–3 sentences, at most 40 words |
+| help | `Field Help`, `Section Help` | a definition or a behaviour the label cannot carry | a few sentences |
 | term | `Field Term`, `Section Term` | a glossary term the label names | the glossary's own definition |
-| note | `Field Note` | what an empty value stands for, or the consequence of a value | one sentence, at most 20 words |
+| note | `Field Note` | what an empty value stands for, or the consequence of a value | one sentence |
 | readout | `Readout` | what the values work out to, computed | one sentence carrying a value |
-| placeholder | `placeholder`, `Placeholder`, `Unbound` | the name of the unset value | at most 3 words |
-| tooltip | `Title` on an icon-only `Button`, `data-tip` | the name of an action that has no visible word | verb phrase, at most 6 words |
-| reason | the reason a shell closes a control with | why a control is closed | one sentence, at most 20 words |
-| section title | `Section Title` | what the section's controls set | noun phrase, at most 3 words |
-| description | `Section Description` | what every reader of the section needs and no control says | sentences, at most 25 words |
-| empty state | `EmptyState` | that a list is empty, and how to fill it | opens *No*, at most 20 words |
+| placeholder | `placeholder`, `Placeholder`, `Unbound` | the name of the unset value | a short name |
+| tooltip | `Title` on an icon-only `Button`, `data-tip` | the name of an action that has no visible word | verb phrase |
+| reason | the reason a shell closes a control with | why a control is closed | one sentence |
+| section title | `Section Title` | what the section's controls set | noun phrase |
+| description | `Section Description` | what every reader of the section needs and no control says | sentences |
+| empty state | `EmptyState` | that a list is empty, and how to fill it | opens *No* |
 | status | `StatusLine`, a save state | that something is loading, or has happened | short, past tense |
-| option | `SelectOption` label and `Note` | a choice's name, and what it does | a name of at most 3 words; a sentence of at most 12 |
-| button | `Button` content | an action | verb phrase, at most 4 words |
+| option | `SelectOption` label and `Note` | a choice's name, and what it does | a name, and one sentence |
+| button | `Button` content | an action | verb phrase |
 | failure | `Toast`, `Field Error`, `StatusLine` | what failed and what to do | *Couldn't* … *.* and the next step |
 
-**A label names; it never explains.** It is a noun phrase in sentence case, at most four words, with no colon,
+**A label names; it never explains.** It is a noun phrase in sentence case, with no colon,
 no final stop and no parentheses — a unit is the unit's channel, so `Base y (blocks)` is two mistakes: a unit
 in the label, and the wrong one. It never opens with a question word (*Where*, *Which*, *How*, *What*, *Why*):
 a label that asks a question is a sentence the options are made to finish (Polaris). People read labels first
@@ -65,8 +69,7 @@ after a label (Microsoft UI text): `(owns it)`, `(the others break it)` and `(bl
 notes or help that found the one place no rule watched.
 
 **Help defines; it is never the only place a person learns how to use the control.** It is behind a `?` after
-the label (`Field Help`) or the heading (`Section Help`), one to three sentences, each ending with a stop, at
-most forty words. It says what the thing *is* or what it *does* that the label cannot. It never restates the
+the label (`Field Help`) or the heading (`Section Help`), a few sentences, each ending with a stop. It says what the thing *is* or what it *does* that the label cannot. It never restates the
 label or the unit, never opens with the label's own word, and is never put on a field that explains itself —
 `ClientTextTests` lists the labels that never take one (*Name*, *Seed*, *Mode*, *Height*, *Width*, *Depth*,
 *Material*, *Count*). Help is a disclosure for what some readers need; what most readers need is on the screen
@@ -78,7 +81,7 @@ definition with a link to its entry, so the same word is never defined two ways 
 field whose label is a glossary term is refused: write the definition in `Glossary.cs`, once, where every
 rule, screen and document already reads it (WCAG 3.1.3).
 
-**A note says what the value does, under the control.** One sentence with a stop, at most twenty words, in
+**A note says what the value does, under the control.** One sentence with a stop, in
 `Field Note`: what an empty value stands for (*Auto: the median ground plus 12.*), or what a value commits the
 author to. It is not a definition (that is help) and not a computed fact (that is a readout). A field whose
 label and unit say everything has no note; Microsoft's rule is that a supplemental explanation is never added
@@ -98,7 +101,7 @@ nothing works until one is chosen, *Choose a material*. Never an instruction, ne
 (GOV.UK, NN/g).
 
 **A tooltip names an action that has no visible word.** It belongs on an icon-only button and nowhere else, as
-a verb phrase in sentence case, at most six words, no final stop, no colon — *Delete this rule*, *Move up*,
+a verb phrase in sentence case, no final stop, no colon — *Delete this rule*, *Move up*,
 *Switch off*, *Close* — with a keyboard shortcut allowed after it in parentheses: *Pan (H)*, *Close (Esc)*. A
 button with visible text has no tooltip, because a tooltip that repeats what is visible is noise (Microsoft,
 Apple). A toggle's tooltip names what pressing it will do, not the state it is in. The same icon names the same
@@ -112,29 +115,29 @@ this map.*, *Ask an admin for access to do this.*, or, where nothing the reader 
 authors or an admin can change this map.* A reason is the one sentence a hover shows, and a disabled control's
 question is how to enable it, not only why it is off.
 
-**A section title is a noun phrase of at most three words.** Sentence case, no punctuation, no commas, never a
+**A section title is a noun phrase.** Sentence case, no punctuation, no commas, never a
 question and never a sentence: *Mask*, *Area*, *Excluded shapes*, *Paint rules*. NN/g measured that people see
 about the first two words of a heading, so the meaning goes first.
 
 **A description is what every reader of a section needs and no control says.** Complete sentences with stops,
-at most twenty-five words, in `Section Description`. It never paraphrases the title, never defines a term (that
+in `Section Description`. It never paraphrases the title, never defines a term (that
 is the glossary) and never holds a readout. A section headed *Spawns* needs no description saying it holds the
 spawns; most sections have none.
 
 **An empty state says the list is empty and how to fill it.** `EmptyState` opens with *No* and ends with a
 stop; a second sentence names the action: *No modifier yet. Pick one in the dock and drag its outline on the
-canvas.* At most twenty words (NN/g, *Designing empty states*).
+canvas.* (NN/g, *Designing empty states*).
 
 **A status is short and past tense.** *Saved.* *Loading…* A status line does not explain consequences unless
 the reader must act on them: *Saved. Palettes that use this pattern are updated.* `StatusLine` is where a list
 will be while it is loading, or the failure that stopped it.
 
 **An option is a name, and its sentence is its note.** A select's options are read at the control's width and
-compared against each other, so the label is a name of at most three words with no punctuation, and what the
-option does is its `Note`, one sentence with a stop of at most twelve words. A label that is a sentence turns the
+compared against each other, so the label is a name with no punctuation, and what the
+option does is its `Note`, one sentence with a stop. A label that is a sentence turns the
 list into a paragraph with a dropdown around it.
 
-**A button is a verb.** At most four words in sentence case, opening with the verb: *Add a rule*, *New plan*,
+**A button is a verb.** In sentence case, opening with the verb: *Add a rule*, *New plan*,
 *Make a map*, *Reroll*. Never a sentence. A busy button names what it is doing: *Saving…*. Removing an entry is
 *Delete* everywhere; *Remove* is refused, because two verbs for one action read as two actions.
 
