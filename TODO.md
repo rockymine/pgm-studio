@@ -20,16 +20,13 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   every house. `docs/tools/sketch.md`.
 
 ## Step 5. The stepwise ground, stated in the sketch
-- [ ] **WE204: A room's image stands at its authored room's height.** A spawn or wool room stating a height is
-  held, so its footprint is a place, which is what the stepwise ground needs of it. The layout's `rooms` record
-  states a room's ground for the authored team only (`BoardCompiler.AuthoredRoom`, team 0), and
-  `RoomShapes.Of` draws every team's rooms from the expanded intent, so an image's room shape carries no height
-  and rides. `ClosedToStanding` still closes the image's cells as a held room's, so over a fused outline and a
-  mesh nothing lays ground under it while pre-flight reads it as standing on solid ground. Over the composer's
-  boxes the box under it lays the ground and it stands right. Give each image the authored room's record,
-  carried through the symmetry. Evidence: `pgm-studio-mapgen`, `specs/placed-moor/composed.layout.json`, where
-  `spawn-red`, `wool-red-red` and `wool-red-orange` state `height` 9 and the three blue rooms none (blue wool at
-  x -2, z -120 to -113). `docs/tools/sketch.md`.
+- [ ] **WE204: A room's image stands at its authored room's height.** The layout's `rooms` record states a
+  room's ground for team 0 only (`BoardCompiler.AuthoredRoom`), so every other team's room carries no height and
+  rides while its authored room holds. Over the composer's boxes both stand at the box's height, but a modifier
+  under the rooms moves the image alone, and over a merged outline and a mesh nothing lays ground under the image
+  (`ClosedToStanding` closes its cells). Carry the authored record to every image, and change
+  `BoardCompilerTests.cs:267`, which asserts the record names only the red rooms (evidence:
+  `pgm-studio-mapgen/specs/placed-moor/composed.layout.json`). `docs/tools/sketch.md`.
 - [ ] **WE225: A debug world painted by the stage that laid each column.** `GET /map/{slug}/stages` builds a map
   at the stages asked for, side by side. Add a switch that paints every column's ground in one wool per kind of
   stage (mesh, loft, crest, road, cliff, place, override, modifier, fix), the stage read from the build record,
@@ -37,14 +34,13 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   materials (`specs/terrain-lab/lab.py`, `wool()`), and its four `*-stages` boards are rebuilt through the switch
   and their specs deleted. `docs/tools/sketch.md`.
 - [ ] **WE208: A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
-  carves. What a carve cannot state is added to `CarveSpec`: floor waves of 13, 21 and 34 blocks at amplitude
-  3.5, a rise of at most 0.8 a block, a slope of at most 0.45, a mouth laid with the flats. `GS5`: a cave's
-  roof keeps its cover of 3. Its mouth dressing is `WE191`'s boulder. `docs/tools/sketch.md`.
-- [ ] **WE209: A path's end place is exempt from stand-offs.** `GroundClaims` exempts the cells of the place
-  a path ends in (a cave mouth, a door, a monument platform, a spawn), so the route reaches it, and a path
-  claims per span rather than per stroke. A road that ends on its own image across the board's symmetry ends
-  validly (`map-hybrid-r6`, (0, 9) and (0, -10)). `DR-END` (`WE188`) complains of a path that stops short of its
-  end place. `docs/tools/sketch.md`.
+  carves. `CarveSpec` gains what a carve cannot state yet: floor waves of 13, 21 and 34 blocks at amplitude 3.5,
+  a rise of at most 0.8 a block, a slope of at most 0.45, and a mouth laid with the flats. A cave's roof keeps its
+  cover of 3 (`GS5`), and its mouth is dressed with `WE191`'s boulder. `docs/tools/sketch.md`.
+- [ ] **WE209: A path's end place is exempt from stand-offs.** `GroundClaims` exempts the cells of the place a
+  path ends in (a cave mouth, a door, a monument platform, a spawn), so the route reaches it, and a path claims
+  per span; a road that ends on its own image across the board's symmetry ends validly (`map-hybrid-r6`, (0, 9)
+  and (0, -10)). `DR-END` (`WE188`) complains of a path that stops short of its end place. `docs/tools/sketch.md`.
 - [ ] **WE210: An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.

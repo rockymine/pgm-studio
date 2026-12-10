@@ -565,13 +565,11 @@ server's backups.
 
 - [ ] **TS245: A side's setback and rise drift along the line.** `SideLoft.Frames` draws each station's
   setback, whole-block rise and shelf on its own, so a side stating rise 0 to 2 stands 0, 2, 0 on neighbouring
-  frames and lays a sawtooth of steps, juts and spurs. Let a side state stops along the line, each a station and
-  its two ranges, and between two stops draw each station within a fifth of its range from the last. A cliff's
-  shelf (`ShelfChance` 0.5, `ShelfLeast` and `ShelfMost` 0.3 and 0.7) drifts the same way. Evidence, from the
-  author's walk of 8 and 9 December (`pgm-studio-mapgen`, `studies/dtm-plot/walk-2026-12-08-feedback.md`): on
-  `map-bowl-ctw` drifting sides move 31% of the author's hand-edited columns toward the author's heights and 5% away,
-  where today's draws make 63 one-block features on the walked half. On `map-snow-r8`, whose cliffs are sides,
-  drift moved more away than toward. `docs/tools/sketch.md`.
+  frames and lays a sawtooth of steps, juts and spurs. A side states stops along the line, each a station and its
+  two ranges, and between two stops each station is drawn within a fifth of its range from the last; a cliff's
+  shelf (`ShelfChance`, `ShelfLeast`, `ShelfMost`) drifts the same way. Evidence, from the author's walk of 8 and 9
+  December (`pgm-studio-mapgen`, `studies/dtm-plot/walk-2026-12-08-feedback.md`): on `map-bowl-ctw` drifting sides
+  move 31% of the hand-edited columns toward the author's heights and 5% away; on `map-snow-r8`, more away. `docs/tools/sketch.md`.
 
 - [ ] **TE2 — Write `docs/tools/edit.md`.** The `TE` prefix obliges a document that does not exist. The region,
   filter and apply-rule editors (`RegionEditor`, `FilterEditor`, `ApplyRuleEditor` under `Pgm/Editing/`) and
