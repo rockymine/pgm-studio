@@ -202,17 +202,15 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Water
 
-- [ ] **WE238 — A map's water and grass stay as built.** *Decision wanted:* which server the maps run on, and
-  whether water should stop flowing during a match too. `block-physics` cannot do this: PGM applies it only to
-  `BlockPhysicsEvent` (`core/…/regions/RegionMatchModule.java:240`). Ice forming and grass spreading arrive as
-  `BlockFormEvent` and `BlockSpreadEvent`, become a `BlockTransformEvent` (`listeners/BlockTransformListener.java:279`),
-  and are judged by `block-place` rules. Flow is cancelled before the match starts and after it ends, and runs
-  during it (`listeners/BlockPhysicsListener.java:16`, `<terrain pre-match-physics>`). PGM writes any `<gamerules>`
-  child onto the world at load (`gamerules/GameRulesMatchModule.java`), `randomTickSpeed` included. So the
-  candidate is `<gamerules><randomTickSpeed>0</randomTickSpeed></gamerules>`, or the same rule in
-  `LevelDatWriter.cs:23`, which stops grass spreading on any server. Whether it also stops ice forming depends on
-  the server version, and vanilla's source is not in PGM. The fallback is `block-place` with
-  `<deny><cause>world</cause></deny>`, which stops flow too. Evidence: `map-snow-r8`, biome 30.
+- [ ] **WE238 — Ice does not form and grass does not spread; water still flows in a match.** The server is
+  1.8. Grass is a random tick, so `randomTickSpeed` 0 stops it, and PGM keeps a world's own rule: it overrides
+  only `doDaylightCycle` and the rules `<gamerules>` lists (`core/…/gamerules/GameRulesMatchModule.java`). The
+  build server sets it there, and `LevelDatWriter.cs:23` writes the same rule for a world that skips that server.
+  Ice forming in 1.8 is believed to tick apart from `randomTickSpeed` — confirm in game before building. If it
+  does, the export writes a regionless `<apply block-place>` that denies ice the world makes:
+  `<deny><all><cause>world</cause><material>ice</material></all></deny>`, the chain `SpawnOreProtection.cs:90`
+  already writes for ores. PGM fires it from `BlockFormEvent` (`listeners/BlockTransformListener.java:279`), and
+  flow, a `BlockFromToEvent`, is untouched. A map option turns it off. Evidence: `map-snow-r8`, biome 30.
   `docs/world-export/terrain-painting.md`; `docs/pgm/`.
 
 ### A made thing is a third kind, and it is drawn out of layers
