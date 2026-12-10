@@ -48,37 +48,6 @@ public static class RuleCatalog
         return [.. rules.OrderBy(rule => rule.Family, StringComparer.Ordinal).ThenBy(Ordinal).ThenBy(rule => rule.Rule, StringComparer.Ordinal)];
     }
 
-    /// <summary>The rule families as a Markdown table, read from the same constants as <see cref="Read"/>: one row a
-    /// family, with its ids in order and every class that declares one, each class with the first sentence of its
-    /// own <c>&lt;summary&gt;</c> as what it owns. What <c>docs/refusals.md</c> carries as its families table, so the
-    /// table is the code and cannot be a second, older copy of it.</summary>
-    public static string FamiliesTable(IEnumerable<Assembly> assemblies)
-    {
-        var held = assemblies.ToList();
-        var rules = Read(held);
-        var docs = held.SelectMany(assembly => Documentation(assembly)).GroupBy(entry => entry.Key)
-                       .ToDictionary(group => group.Key, group => group.First().Value);
-        var table = new System.Text.StringBuilder();
-        table.AppendLine("| Family | Rules | Declared in |");
-        table.AppendLine("|---|---|---|");
-        foreach (var family in rules.GroupBy(rule => rule.Family))
-        {
-            var classes = family.Select(rule => rule.Owner[..rule.Owner.LastIndexOf('.')]).Distinct()
-                .Select(owner => docs.GetValueOrDefault($"T:{owner}").Summary is { Length: > 0 } summary
-                    ? $"`{owner[(owner.LastIndexOf('.') + 1)..]}` — {FirstSentence(summary)}"
-                    : $"`{owner[(owner.LastIndexOf('.') + 1)..]}`");
-            table.AppendLine($"| `{family.Key}` | {string.Join(", ", family.Select(rule => rule.Rule))} | "
-                             + $"{string.Join("<br>", classes)} |");
-        }
-        return table.ToString();
-    }
-
-    private static string FirstSentence(string prose)
-    {
-        var end = prose.IndexOf(". ", StringComparison.Ordinal);
-        return (end < 0 ? prose : prose[..(end + 1)]).Replace("|", @"\|", StringComparison.Ordinal);
-    }
-
     /// <summary>The number inside an id, for ordering. A suffixed id (<c>PC-C</c>) has none and sorts first.</summary>
     private static int Ordinal(RuleDoc rule) =>
         int.TryParse(new string([.. rule.Rule.Where(char.IsDigit)]), out var number) ? number : 0;

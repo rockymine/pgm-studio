@@ -149,8 +149,8 @@ Claims held per span, as the record is, keep an opening from being closed by the
 `Checks.Run` the way the rule catalogue finds rule ids (`RP134`). Five stations are five input types, not one
 interface. Every check answers `Findings` (`RP135`).
 
-**The rules come from the code alone.** `GET /api/rules` is the live list, the families table in `docs/refusals.md`
-is generated from the catalogue, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
+**The rules come from the code alone.** `GET /api/rules` is the live list and the only one, families
+included, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
@@ -337,7 +337,7 @@ A schematic stands on a board as a recipe in the dressing document's registry, w
 | D28 | What pgmvox is called | **pgmvox** |
 | D29 | Whether a pgmvox ground is handed to the engine meanwhile | **no.** No maps are made until the stepwise ground is in C# |
 | D30 | Where boards live | **board scripts in `pgm-studio-mapgen/specs/<slug>/`, found by a relative `#:project` path to the sibling checkout; worlds in `maps/<mode>/<name>/`;** the studio's `tools/` gets nothing new |
-| D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, `rules.md` is history, tags are dropped, and the families table in `docs/refusals.md` is generated from the catalogue |
+| D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, families included, `rules.md` is history, and tags are dropped |
 | D32 | Whether a built world is turned | **no whole-world turn.** The stepwise ground fans its halves through `Symmetry`, and pgmvox's two half-turns go with the Python |
 | D33 | Where bedrock's rules sit | **three kinds — floor, defence wall, enclosure of an underground section — and the enclosure stays in `ST` as `ST13` and `ST14`,** with no new family |
 | D34 | What happens to duplicate rules | **removed:** `EX2` and `WX17` stay, `PL2` and `PL8` go, their ids never reused |

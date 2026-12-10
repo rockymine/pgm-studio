@@ -7,9 +7,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// Every rule's two texts, as <c>GET /api/rules</c> serves them, held to <c>docs/refusals.md</c>'s "How a rule's
-/// two texts are written": one spelling per meaning, so a reader comparing two rules, or an agent turning a fix
-/// into an edit, never reads one edit as two.
+/// Every rule's two texts, as <c>GET /api/rules</c> serves them, held to the rule-text surface and to the fix
+/// grammar below: one spelling per meaning, so a reader comparing two rules, or an agent turning a fix into an
+/// edit, never reads one edit as two.
 /// </summary>
 [NotInParallel("api-db")]
 public sealed class RuleTextTests

@@ -26,7 +26,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <c>?category=unplayable</c> for every rule a caller would answer the same way, or <c>?concerns=objective</c>
 /// for every rule that touches one. <c>concerns</c> may be repeated and <b>narrows</b>:
 /// <c>?concerns=objective&amp;concerns=plan</c> answers the rules that are about both, which is how the
-/// escalation <c>refusals.md</c> § <i>One question, asked at every grain</i> states in prose becomes a query.
+/// question <c>refusals.md</c> § <i>One question, asked at every grain</i> describes becomes a query.
 /// All four are matched case-insensitively and none is an error when it matches nothing — an empty list is the
 /// honest answer to "is there a rule called that", and answering 404 would make a caller tell an absent rule
 /// from a typo by the status code. A word that is not in the closed set is <c>RQ1</c>, because a caller that
