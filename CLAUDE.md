@@ -18,7 +18,7 @@ moves between them. One document per tool sits beside it.
 ## Stack (decided, do not relitigate)
 ASP.NET Core · FastEndpoints (`/api`) · Blazor WebAssembly hosted by the backend ·
 MariaDB · FluentMigrator · linq2db (MySqlConnector) · TUnit · Parquet.Net.
-Target framework **net10.0** (SDK 10.0.109; pinned in `global.json`).
+Target framework **net10.0** (SDK 10.0.115; pinned in `global.json`).
 
 **No backward compatibility.** One deployment, no published API, no third party reading anything this
 writes: when a shape changes, **change the callers**. Never keep a legacy path, a compatibility shim or a
@@ -124,7 +124,7 @@ document rather than what a reader is looking for.
 | `pgm/` | the map contract — destroyables/cores, control points, flags, portals, damage, zones, shops and shopkeepers, water lanes, regions and filters, include resolution, what the studio refuses to read, the intent model, `template.xml`. |
 | `client/` | the browser half: the canvas JS layer, the component vocabulary, routing and how the client is served. |
 | `gameplay/` | what a map is played for — `approaches.md` (what the ground around an objective does, and the one document whose claims are the author's), the match-flow account, the traffic ground truth. |
-| root | whole-repo notes: `project-structure` (the package map — where a piece of code belongs), `architecture` (the boundary — how a request becomes work, and what the studio can say about itself), `design-decisions`, `refusals` (how every gate says no, and the rule-id catalogue), `access` (who may write, and how a request is signed in), `deployment` (pgmstudio.de: the machine, how a commit reaches it, how people get in), `cloud-setup`, `backlog-strategy` (the board's own reading — which entries are defects, which are questions, which share a cause, and the order that drains them), `pgmvox-port` (the one-system programme: every rule, game piece and ground step in this repository's C#, the build's ground seam, how a step moves from pgmvox and what is ported, the migration's seven steps, and the author's decisions). |
+| root | whole-repo notes: `project-structure` (the package map — where a piece of code belongs), `architecture` (the boundary — how a request becomes work, and what the studio can say about itself), `design-decisions`, `refusals` (how every gate says no, and the rule-id catalogue), `access` (who may write, and how a request is signed in), `deployment` (pgmstudio.de: the machine, how a commit reaches it, how people get in), `cloud-setup`, `pgmvox-port` (the one-system programme: every rule, game piece and ground step in this repository's C#, the build's ground seam, how a step moves from pgmvox and what is ported, the migration's seven steps, and the author's decisions). |
 
 A document is deleted when a subject folder's document owns its subject; corpus **measurements** are kept even
 when the design around them has landed, because nothing else can re-derive them.
@@ -383,7 +383,9 @@ emptied when its ground is settled, not when its entries have each been done in 
 2. **Done = a line in `FEATURES.md`, and no doc still calling it open.** When a task ships a commit lands
    (its message references the id), the task **leaves `TODO.md`**, one line is added to `FEATURES.md` if it's
    a shipped capability, and **every document naming that id as a gap is fixed in the same commit** — grep it
-   across `docs/` before calling the task done (see *Documents rot silently*).
+   across `docs/` and the board before calling the task done (see *Documents rot silently*). A task withdrawn
+   because the work is not wanted owes the same sweep, and its commit message names the id, because that
+   message is the only record the id was issued: `board-check --next` reads it so the id is never issued again.
 3. **`TODO.md` is the current focus, kept small.** Only the active group's now/next tasks (soft cap ~6–12).
    Pull the next **group** up from `BACKLOG.md` when it drains — a whole concept, not a task at a time; if
    `TODO.md` bloats, push items back down. New tasks land in `BACKLOG.md` (or `TODO.md` if they ARE the

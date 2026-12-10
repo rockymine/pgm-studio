@@ -5,7 +5,7 @@
 //
 // Run:  dotnet run tools/board-check.cs [--gate]     counts, entry lengths, and id faults
 //       dotnet run tools/board-check.cs --has <id>   every place on the board and in FEATURES.md naming the id
-//       dotnet run tools/board-check.cs --next <prefix>   the next unused number for a prefix
+//       dotnet run tools/board-check.cs --next <prefix>   the next number no board, document or commit message has used
 //       dotnet run tools/board-check.cs --dangling   ids docs/ cites in backticks that resolve to nothing
 // --gate exits 1 when an id is open twice or a board file holds a [x]. Every read is of the branch checked out, so an
 // id filed on an unmerged branch is not seen.
@@ -58,6 +58,7 @@ if (args.Contains("--next"))
     var prefix = args[Array.IndexOf(args, "--next") + 1];
     var everywhere = string.Join('\n', boards.Concat(pools).Select(Read)) + features
                      + string.Join('\n', Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.AllDirectories).Select(File.ReadAllText));
+    everywhere += CommitMessages();
     var highest = Regex.Matches(everywhere, $@"\b{Regex.Escape(prefix)}(\d+)\b").Select(match => int.Parse(match.Groups[1].Value)).DefaultIfEmpty(0).Max();
     Console.WriteLine($"{prefix}{highest + 1}");
     return 0;
@@ -100,6 +101,17 @@ foreach (var entry in open.Where(entry => entry.State == "x")) faults.Add($"{ent
 foreach (var fault in faults) Console.WriteLine($"  fault  {fault}");
 Console.WriteLine(faults.Count == 0 ? "ids: every open id is in one place" : $"ids: {faults.Count} fault(s)");
 return args.Contains("--gate") && faults.Count > 0 ? 1 : 0;
+
+// Every commit message on the branch, which is the one record of an id withdrawn from the board.
+string CommitMessages()
+{
+    var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", "log --format=%B")
+        { WorkingDirectory = root, RedirectStandardOutput = true });
+    if (git is null) return "";
+    var messages = git.StandardOutput.ReadToEnd();
+    git.WaitForExit();
+    return messages;
+}
 
 // An entry heading a range of ids, G107–G111, stands for each of them.
 static IEnumerable<string> Expand(string first, string last)
