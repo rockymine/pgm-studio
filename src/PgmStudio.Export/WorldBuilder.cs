@@ -482,7 +482,8 @@ public static class WorldBuilder
         // finish rather than whatever roofs it. The theme is resolved per layer and cell through
         // TerrainThemeScope (a shape override, else the map default);
         // team ownership is read through TeamTerritory — the canonical islands_json decomposition plus
-        // the stored/pre-filled IslandTeams — so the tint agrees with configure.
+        // the stored/pre-filled IslandTeams — so the tint agrees with configure. A thing's layer on an island of
+        // no single team takes the team of the image that drew it.
         // EVERY layer is painted over its own span, made or not. A pass resolves its bands between a floor
         // and a top, and handing it the bedrock course for a storey standing at y20 gives that storey's fill
         // band the twenty courses beneath it — a lower layer's finished ground included. Nothing but the
@@ -494,7 +495,8 @@ public static class WorldBuilder
         if (StageBegins("paint")) return Stopped();
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
-                             TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent), symmetry.Canonical,
+                             TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent, thingLayers, ground.ThingImages),
+                             symmetry.Canonical,
                              terrain.FloorByLayer, thingLayers, provenance);
 
         // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are

@@ -20,12 +20,17 @@ namespace PgmStudio.Export;
 /// <para><b>Raised</b> — what the <see cref="CheckStation.Ground"/> station found, asked after each stage of
 /// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para>
 /// <para><b>Enclosures</b> — the underground sections the ground holds, drawn ones and images alike, each with
-/// the cells of its floor, its void, its surround and its roof. Null for a ground that states none.</para></summary>
+/// the cells of its floor, its void, its surround and its roof. Null for a ground that states none.</para>
+/// <para><b>ThingImages</b> — per cell of a thing's layer, the orbit image that drew it, where a mirroring group or
+/// an enclosure's copy drew it: whose colour a thing on ground of no single team wears
+/// (<see cref="TeamTerritory"/>).
+/// Null for a ground that states none.</para></summary>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<BoardThing> Things,
     IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null,
     IReadOnlyList<Finding>? Raised = null,
-    IReadOnlyList<Enclosure>? Enclosures = null)
+    IReadOnlyList<Enclosure>? Enclosures = null,
+    IReadOnlyDictionary<(string Layer, int X, int Z), int>? ThingImages = null)
 {
     /// <summary>The layers of <see cref="Things"/>: every span one of them drew is a thing's, and every other span
     /// is terrain.</summary>
@@ -43,8 +48,26 @@ public sealed record BuildGround(
         foreach (var stage in SketchRasterizer.GroundStages(layoutJson))
             raised.AddRange(Checks.Run(CheckStation.Ground, stage));
         var thingLayers = things.SelectMany(thing => thing.Layers).ToHashSet(StringComparer.Ordinal);
+        var enclosures = SketchRasterizer.Enclosures(layoutJson);
         return new BuildGround(TerrainBuilder.Build(columns, thingLayers), columns, things,
-                               SketchRasterizer.GroundHistory(layoutJson), raised, SketchRasterizer.Enclosures(layoutJson));
+                               SketchRasterizer.GroundHistory(layoutJson), raised, enclosures,
+                               ImagesOf(layoutJson, thingLayers, enclosures));
+    }
+
+    /// <summary>The image that drew each cell of a thing's layer: a mirroring group's copy on a stated layer, and
+    /// an enclosure's copy on its parts layer, counted in the order the copies are fanned.</summary>
+    private static Dictionary<(string Layer, int X, int Z), int> ImagesOf(
+        string layoutJson, IReadOnlySet<string> thingLayers, IReadOnlyList<Enclosure> enclosures)
+    {
+        var images = SketchGround.MirroredImages(layoutJson)
+            .Where(entry => thingLayers.Contains(entry.Key.Layer))
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
+        foreach (var copies in enclosures.GroupBy(enclosure => enclosure.PartsLayer))
+            foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
+                foreach (var (x, z) in copy.Floor.Keys.Concat(copy.Fill).Concat(copy.Bedrock)
+                             .Concat(copy.Entries.SelectMany(entry => entry.Passage.Keys)))
+                    images.TryAdd((copies.Key, x, z), image);
+        return images;
     }
 }
 

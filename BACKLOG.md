@@ -175,17 +175,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   flow, a `BlockFromToEvent`, is untouched. A map option turns it off. Evidence: `map-snow-r8`, biome 30.
   `docs/tools/sketch.md`; `docs/pgm/`.
 
-### A thing's team colour
-
-- [ ] **WE74 — A thing on shared ground wears the team of the image that drew it.** *Parked (author): on which
-  ground.* The painter tints by island (`TeamTerritory.DamageAt`, `WorldBuilder.cs:497`), keyed on a column alone,
-  so a thing or an enclosure lining whose images stand on one shared or neutral island takes one colour or none.
-  `SketchGround.Of` already gives every column a team: the image of the mirroring group that drew it, else the
-  nearest spawn's. `TerrainPainter.Paint` calls `teamDamageAt` per layer (`TerrainPainter.cs:72`), so the fix is a
-  layer-aware team where an island has no single owner, mapping that image to the spawn's team colour. The
-  question: only a thing's layers and an enclosure's parts layer, or all ground on a shared island (`PT5`).
-  `docs/tools/sketch.md`.
-
 ### Dressing: what the pass can place
 
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,

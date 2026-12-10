@@ -3213,6 +3213,9 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
 - **A cloud and a goal marker are read alike, and both float over the build ceiling (WE213).** Every goal marker
   is held aloft in the build record as a cloud is, so the top-down picture and the walk read the column under
   both; `DR-SKY` complains of a course either holds at or under the max build height.
+- **A thing on ground of no single team wears its image's team colour (WE74).** On an island both teams enter,
+  or one no team owns, a thing's layer and an enclosure's lining take the team whose spawn the image that drew
+  them places; the ground keeps the island's colour (`TeamTerritory.DamageAt`).
 - **A made thing is a third kind, and three words on a layer say so (TS62, TS65).** A ship, a balloon, a
   statue is neither terrain nor a dressing prop: it is drawn out of layers because layers hold an arbitrary
   solid. `SketchLayer` carries `kind` (`ground` · `prop`, absent is ground), `prop` naming which made thing

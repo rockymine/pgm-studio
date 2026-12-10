@@ -57,11 +57,13 @@ public static class TerrainPainter
     /// bands. Where a compile emits the ground first, that ground is not the bottom of every board: an
     /// undercroft appended after it is drawn later and stands lower, which is an authoring accident rather
     /// than a statement about the stack.</para>
+    /// <para><paramref name="teamDamageAt"/> gives a cell's team colour on a layer, so a thing standing on shared
+    /// ground can wear another colour than the ground under it.</para>
     /// <para><paramref name="record"/>, where given, takes what was decided for every column of every layer
     /// (<see cref="WorldProvenance.Paint"/>).</para></summary>
     public static void Paint(VoxelWorld world,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
-        Func<string, int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
+        Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
         IReadOnlySet<string>? thingLayers = null, WorldProvenance? record = null)
@@ -69,7 +71,8 @@ public static class TerrainPainter
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
-            Paint(world, tops, (x, z) => paintAt(layer, x, z), teamDamageAt, foldAt,
+            Paint(world, tops, (x, z) => paintAt(layer, x, z),
+                  teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
                   floorByLayer?.GetValueOrDefault(layer),
                   record is null ? null : (x, z, paint) => record.Paint(layer, x, z, paint));
     }

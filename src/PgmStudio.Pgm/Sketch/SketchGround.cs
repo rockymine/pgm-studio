@@ -54,13 +54,8 @@ public static class SketchGround
 
         // A mirrored group's copies carry the image that drew them, which is the team the fan gives them; ground
         // drawn by hand on each side, unmirrored, belongs to the team whose spawn is nearest.
-        var state = SketchLayout.Parse(layoutJson);
-        var mirrored = SketchLayout.Stack(state)
-            .SelectMany(layer => layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds.Select(id => (layer.Id, id))))
-            .ToHashSet();
         var images = new Dictionary<(int, int), int>();
-        foreach (var ((layer, x, z), (shape, image)) in SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null))
-            if (mirrored.Contains((layer, shape))) images[(x, z)] = image;
+        foreach (var ((_, x, z), image) in MirroredImages(layoutJson)) images[(x, z)] = image;
 
         var filled = new Dictionary<(int, int), (string Owner, int K)>();
         foreach (var (x, z) in footprint)
@@ -86,6 +81,20 @@ public static class SketchGround
         return new BoardGround(1, filled, build, [],
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms,
             [.. filled.Where(entry => entry.Value.K == 0).Select(entry => entry.Key)]);
+    }
+
+    /// <summary>Every cell a mirroring group's shape covers, keyed by the layer it covers it on, to the orbit image
+    /// that drew it. A cell no mirroring group draws is absent, which is ground drawn by hand on each side.</summary>
+    public static Dictionary<(string Layer, int X, int Z), int> MirroredImages(string layoutJson)
+    {
+        var state = SketchLayout.Parse(layoutJson);
+        var mirrored = SketchLayout.Stack(state)
+            .SelectMany(layer => layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds.Select(id => (layer.Id, id))))
+            .ToHashSet();
+        var images = new Dictionary<(string Layer, int X, int Z), int>();
+        foreach (var (cell, (shape, image)) in SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null))
+            if (mirrored.Contains((cell.Layer, shape))) images[cell] = image;
+        return images;
     }
 
     /// <summary>The build areas the author placed rather than the symmetry carried, in the intent's order: an area

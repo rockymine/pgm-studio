@@ -1133,6 +1133,15 @@ The painter paints a thing's layers before the ground, so a thing is its own mat
 and the ground under a ladder or a cactus keeps its surface. Otherwise a thing's layer rasterizes, themes and
 mirrors identically.
 
+**A thing wears the team colour of the image that drew it where its island has no single team.** A team tinted
+material reads the island's owner, and an island both teams' spawns stand on, or one no team owns, has none to
+give.
+
+So on such an island each cell of a thing's layer, an enclosure's parts layer included, takes the team whose
+spawn the same image places: the image of the mirroring group or enclosure copy that drew the cell, else the image
+of the spawn nearest it (`TeamTerritory.DamageAt`). The ground under it keeps the island's colour, and an island
+one team owns tints every thing on it in that team's colour.
+
 **A built world records which thing set each column.** Where a thing's layer tops a column and no stamp claimed
 it, the provenance claims the column for the pass of the thing's kind, owned by the thing's id
 (`WorldProvenance.ColumnsOf`). Each stage the build replays names the thing and the part it laid

@@ -36,6 +36,37 @@ public static class TeamTerritory
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
     }
 
+    /// <summary>A <c>layer, cell → team-colour damage</c> function for a layered paint: <see cref="DamageAt(IEnumerable{ValueTuple{int, int}}, MapIntent)"/>
+    /// for the ground, and for a cell of one of <paramref name="thingLayers"/> standing on an island more than one
+    /// team's spawns stand on, or one no team owns, the team of the image that drew it. That image is read from
+    /// <paramref name="images"/>, else it is the image of the spawn nearest the cell; the team is the one whose
+    /// spawn that image places. So a thing mirrored across shared ground wears each side's colour, and an island a
+    /// single team owns tints whatever stands on it in that team's.</summary>
+    public static Func<string, int, int, int> DamageAt(IEnumerable<(int X, int Z)> footprint, MapIntent intent,
+        IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
+    {
+        var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
+        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => BlockColors.BlockDamage(t.Color));
+        var teamOfImage = new Dictionary<int, string>();
+        foreach (var spawn in intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)))
+            teamOfImage.TryAdd(spawn.Stamp.Image, spawn.Team);
+        var spawns = intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)).ToList();
+
+        int Damage(string? team) => team is not null && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
+        int NearestImage(int x, int z) => spawns
+            .MinBy(spawn => Math.Pow(spawn.Point.X - (x + 0.5), 2) + Math.Pow(spawn.Point.Z - (z + 0.5), 2))!.Stamp.Image;
+
+        return (layer, x, z) =>
+        {
+            if (!cellToId.TryGetValue((x, z), out var id)) return -1;
+            var owner = islandTeams.GetValueOrDefault(id.ToString(), Neutral);
+            var single = owner != Neutral && spawnTeams.GetValueOrDefault(id) is not { Count: > 1 };
+            if (single || !thingLayers.Contains(layer) || spawns.Count == 0) return Damage(owner);
+            var image = images is not null && images.TryGetValue((layer, x, z), out var drawn) ? drawn : NearestImage(x, z);
+            return Damage(teamOfImage.GetValueOrDefault(image));
+        };
+    }
+
     /// <summary>The islands more than one team's spawns stand on. A tint is one colour per island, so such an
     /// island is ground the paint cannot tell apart — every cell of it wears one team's colour whoever walks
     /// there (<c>PT5</c>), and a board whose land is one island is the whole map.</summary>
