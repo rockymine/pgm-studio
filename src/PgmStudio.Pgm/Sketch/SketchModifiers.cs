@@ -248,6 +248,12 @@ public sealed class SketchModifierJson
     [JsonPropertyName("level_mouths"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? LevelMouths { get; set; }
 
+    /// <summary>What a Tunnel is cut with: <c>tube</c>, a smooth tube, or <c>arceon</c>, Arceon boulders of air along
+    /// its run; absent, a tube.</summary>
+    [WordSet(typeof(CarveBrushes))]
+    [JsonPropertyName("brush"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Brush { get; set; }
+
     /// <summary>Whether a Shaft hangs a ladder up one wall; absent, it does.</summary>
     [JsonPropertyName("ladder"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Ladder { get; set; }

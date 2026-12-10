@@ -387,6 +387,7 @@ internal static class SketchTerraform
             Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag, Wander = modifier.Wander, Jag = modifier.Jag,
             Weave = modifier.Weave, WeaveWaves = modifier.WeaveWaves, Undulation = modifier.Undulation,
             MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,
+            Brush = modifier.Brush == CarveBrushes.Arceon ? CarveBrush.Arceon : CarveBrush.Tube,
             Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed,
         };
     }

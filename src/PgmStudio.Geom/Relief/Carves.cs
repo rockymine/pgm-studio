@@ -1,3 +1,5 @@
+using PgmStudio.Geom.Algorithms;
+
 namespace PgmStudio.Geom.Relief;
 
 /// <summary>Which carve a <see cref="CarveSpec"/> cuts.</summary>
@@ -11,6 +13,17 @@ public enum CarveOp
 
     /// <summary>A well from a floor up to the sky, with a ladder.</summary>
     Shaft,
+}
+
+/// <summary>What a Tunnel's passage is cut with.</summary>
+public enum CarveBrush
+{
+    /// <summary>A smooth tube round an axis over the floor.</summary>
+    Tube,
+
+    /// <summary>Arceon boulders of air, one every block along the run, each the passage's width with its bottom on
+    /// the floor (<see cref="ArceonBoulder"/>), so the walls and the roof are lumpy.</summary>
+    Arceon,
 }
 
 /// <summary>
@@ -59,6 +72,9 @@ public sealed record CarveSpec
 
     /// <summary>The most a Tunnel's floor climbs or falls over one block of its run.</summary>
     public double? MaxClimb { get; init; }
+
+    /// <summary>What a Tunnel's passage is cut with.</summary>
+    public CarveBrush Brush { get; init; } = CarveBrush.Tube;
 
     /// <summary>Whether a Tunnel's floor lies level over the <see cref="Mouth"/> blocks at each end, at that end's
     /// floor, so a mouth opens onto a flat.</summary>
@@ -177,6 +193,11 @@ public static class Carves
         double cover = spec.Cover ?? CarveDefaults.Cover, wander = spec.Wander ?? CarveDefaults.TunnelWander;
         var (run, floorOf) = Profile(spec, arc, floorAt, length, mouth);
         var path = Woven(spec, drawn.Smoothed(1), run, length);
+        if (spec.Brush == CarveBrush.Arceon)
+        {
+            Boulders(spec, path, run, floorOf, length, radius, groundTop, air);
+            return;
+        }
         var widest = radius * (1 + Math.Abs(wander));
         var (minX, minZ, maxX, maxZ) = path.Bounds!.Value;
         for (var x = (int)Math.Floor(minX - widest); x <= (int)Math.Ceiling(maxX + widest); x++)
@@ -200,6 +221,41 @@ public static class Carves
                     air.Add((x, y, z));
                 }
             }
+    }
+
+    /// <summary>A Tunnel cut with <see cref="CarveBrush.Arceon"/>: an air boulder every block along the line, its
+    /// size the passage's width breathing by its wander, its bottom on the floor. Where the roof over a boulder would
+    /// be thinner than the cover, or within the mouth of an end, the columns it covers are cut open to the sky.</summary>
+    private static void Boulders(CarveSpec spec, MaskArea path, double[] run, double[] floorOf, double length,
+                                 double radius, Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+    {
+        double mouth = spec.Mouth ?? CarveDefaults.Mouth, cover = spec.Cover ?? CarveDefaults.Cover;
+        var wander = spec.Wander ?? CarveDefaults.TunnelWander;
+        var sample = 0;
+        for (var along = 0.0; along <= length; along += 1, sample++)
+        {
+            var (centreX, centreZ) = path.PointAt(along / Math.Max(length, 1e-9) * path.Length);
+            var size = 2 * radius * (1 + wander * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
+            var floor = Math.Round(Ground.Interpolate(run, floorOf, along));
+            var half = size / 2;
+            int originX = (int)Math.Floor(centreX), originZ = (int)Math.Floor(centreZ);
+            var originY = (int)Math.Round(floor + half - 0.5);
+            var body = ArceonBoulder.Body(size, (uint)(spec.Seed * 7919 + sample), (0, 0));
+            var crown = originY + body.Max(cell => cell.Y);
+            var open = along < mouth || along > length - mouth
+                       || groundTop(originX, originZ) is { } middle && crown >= middle - cover;
+            var lowest = new Dictionary<(int X, int Z), int>();
+            foreach (var (x, y, z) in body)
+            {
+                var (atX, atY, atZ) = (originX + x, originY + y, originZ + z);
+                if (atY < floor || groundTop(atX, atZ) is not { } top || atY >= top) continue;
+                air.Add((atX, atY, atZ));
+                lowest[(atX, atZ)] = lowest.TryGetValue((atX, atZ), out var low) ? Math.Min(low, atY) : atY;
+            }
+            if (!open) continue;
+            foreach (var ((x, z), low) in lowest)
+                for (var y = low; y < groundTop(x, z); y++) air.Add((x, y, z));
+        }
     }
 
     /// <summary>A Tunnel's floor sampled along its run every <see cref="CarveDefaults.RunStep"/> blocks: the

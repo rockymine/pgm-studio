@@ -311,6 +311,14 @@ public sealed class WorldChecksTests
     }
 
     [Test]
+    public async Task A_road_ending_at_the_edge_of_the_ground_beside_the_void_ends_at_a_place()
+    {
+        var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (30, 5)])).ToList();
+
+        await Assert.That(findings).IsEmpty();
+    }
+
+    [Test]
     public async Task A_road_ending_on_open_ground_a_covered_tunnel_or_a_wall_is_a_complaint_at_its_end()
     {
         var findings = WorldChecks.RoadsEndAtPlaces(Roads([(2, 2), (12, 12)], [(10, 20), (-20, 0)])).ToList();
@@ -319,9 +327,9 @@ public sealed class WorldChecksTests
                                                   && finding.Severity == Severity.Complaint)).IsTrue();
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "road 'road0' ends at (12, 12), on no objective, spawn, building, cave mouth or other road",
-            "road 'road1' ends at (10, 20), on no objective, spawn, building, cave mouth or other road",
-            "road 'road1' ends at (-20, 0), on no objective, spawn, building, cave mouth or other road",
+            "road 'road0' ends at (12, 12), on no objective, spawn, building, cave mouth, other road or void",
+            "road 'road1' ends at (10, 20), on no objective, spawn, building, cave mouth, other road or void",
+            "road 'road1' ends at (-20, 0), on no objective, spawn, building, cave mouth, other road or void",
         });
         await Assert.That(Checks.Run(CheckStation.World, Roads([(12, 12), (13, 12)]))
             .Count(finding => finding.Rule == DressingRules.RoadEnd)).IsEqualTo(2);

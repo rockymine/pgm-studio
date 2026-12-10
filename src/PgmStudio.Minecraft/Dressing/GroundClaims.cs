@@ -44,9 +44,9 @@ public static class DressingRules
     public const string StrokeInBuilding = "DR-INSIDE";
 
     /// <summary>An end of a road's line is not on an objective, a spawn, a building, a cave mouth or another
-    /// road.</summary>
+    /// road, and not at the edge of the ground beside the void.</summary>
     /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is on an objective, a
-    /// spawn, a building, a cave mouth or another road.</remarks>
+    /// spawn, a building, a cave mouth or another road, or at the edge of the ground beside the void.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoadEnd = "DR-END";
 

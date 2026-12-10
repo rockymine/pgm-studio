@@ -6413,6 +6413,14 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `GroundRecord`, `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace` and the stepwise overloads of `StagedWorld`
   are deleted with `docs/world-export/stepwise-ground.md`; every board is a stored sketch map built by
   `BuildGround.OfSketch`. `docs/pgmvox-port.md`. (`WE211`)
+- **A tunnel shaped like a pgmvox cave (`WE208`)** — the tunnel modifier states `weave` and `weave_waves` (the line
+  weaving to either side), `undulation` (the floor rising and falling on a wave 17 long), `max_climb`, `level_mouths`
+  and `brush: arceon`, which cuts the passage as an Arceon boulder of air every block (`CarveSpec`, `Carves`).
+  pgmvox's caves are a weave of 3.5 on waves of 13, 21 and 34, an undulation of 0.8 and a climb of 0.45.
+  `docs/tools/sketch.md`. (`WE208`)
+- **A road may end at the void (`WE209`)** — `DR-END` passes an end on a column beside one with no ground, the edge
+  a player crosses to the board's other side; on a board joined in the middle a road meets its own image on that
+  image's line; the rule text is served by `GET /api/rules`. (`WE209`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to
