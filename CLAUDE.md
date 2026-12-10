@@ -136,7 +136,7 @@ when the design around them has landed, because nothing else can re-derive them.
 | `model.md` | the canonical model — glossary, pipeline, how a layout is constructed | governs on any disagreement |
 | `vocabulary.md` | the living type catalog, one row per generation type | a type added, renamed or retired changes its row **in the same commit** |
 | `rules-history.md` | the argument the layout rules were derived from, as it stood — history; the rules themselves are the constants, served by `GET /api/rules` | frozen: never amended; a rule changes in its constant |
-| `evaluator.md` | the deriver-measurable and evaluator-term catalogue | — |
+| `evaluator.md` | the deriver measurables; the terms are served by `GET /api/rules/terms` | — |
 | `audit.md` | where the code and `model.md` measurably disagree | an entry leaves when its fix lands |
 | `seed-stats.md` · `seed-envelopes.md` | measured corpus data | envelopes is generated — never hand-edited |
 | `ideas.md` | the G-track idea pool | ids preserved; pull one onto the board when it becomes the focus |
