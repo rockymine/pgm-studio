@@ -117,7 +117,7 @@ document rather than what a reader is looking for.
 
 | Folder | Holds |
 |---|---|
-| `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input, which is why each carries its endpoints. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
+| `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input; each names the schema tag its routes are filed under. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
 | `generator/` | the layout-generation track — eight files, no others (below). |
 | `world-export/` | what the export **writes** into a world: `terrain-painting`, `structures`, `decoration`, `tree-corpus`, `sketch-world-export`, `stepwise-ground`, `ideas`. |
 | `world-scan/` | what the studio **reads** out of a world — `read-backs.md` is every read of a built world, the pictures, their text twins and the numbers, over HTTP and at the CLI, and `answer-shapes.md` which of them a model can subtract from; beside it, what it reads out of a world it did *not* build: monument and objective suggestion, terrain ground truth and steepness, the block palette, the corpus studies behind them. |
@@ -168,16 +168,16 @@ is right and prose would be padding.
 
 **A document that describes a surface describes it end to end, in one shape.** The seven in `docs/tools/` are
 the worked examples, and a new one follows them: **what it is** (what the tool does and what it is for) ·
-**what it writes** (the artifact, named) · **the document model, field by field** · **what it compiles to** ·
-**the phases and their steps**, in the order the work is done · **what it refuses**, and with which status ·
-**the API as an endpoint table** carrying the failure codes · **driving it without the UI** · **limits**. Two
-of those are conditional — a tool with no gate needs no refusals section, one with no document of its own
-needs no model section — and the rest are the spine.
+**what it writes** (the artifact, named) · **what it compiles to** ·
+**the phases and their steps**, in the order the work is done · **driving it without the UI** · **limits**.
+What the API already serves is not restated: a document's fields, its routes, their bodies and failure codes
+are in `/api/openapi/v1.json`, and its refusals in `GET /api/rules`. Each route states its own summary and area
+tag in an `[Operation]` attribute, and `OperationSummaryTests` holds every summary to the route-summary surface.
 
 Three properties make such a document usable rather than merely accurate. It is **written from the code**, not
 from an older document: read what the thing does now, and if prose and code disagree, the code is what
-happened. It is **written for an agent as much as a person**, which is why the endpoints are in it — a
-description that cannot be acted on is a description of nothing. And **every JSON shape gets a worked example
+happened. It is **written for an agent as much as a person**, which is why it names the area tag its routes are
+filed under. And **every JSON shape gets a worked example
 that runs**: extracted from the document and posted to the live API, because an example that does not run is
 the fastest thing in any document to go quietly wrong.
 

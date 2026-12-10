@@ -10,6 +10,7 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/users/me/tokens — the tokens that sign in as the caller, newest first. Empty for a
 /// caller with no account: a visitor, or the local admin of an open studio.</summary>
+[Operation(Area.Access, "List the caller's tokens")]
 public sealed class MyTokensEndpoint(Callers callers, StudioTokenStore tokens) : EndpointWithoutRequest<List<StudioTokenDto>>
 {
     public override void Configure() => Get("/users/me/tokens");
@@ -28,6 +29,7 @@ public sealed class MyTokensEndpoint(Callers callers, StudioTokenStore tokens) :
 /// one that carries the token. 403 to a request signed in by a token, so a token cannot outlive its own
 /// revocation by issuing another, and to one asking for the notes permission on a member's token; 404 for the
 /// local admin of an open studio, who has no account to act as.</summary>
+[Operation(Area.Access, "Issue a token for the caller")]
 public sealed class MyTokenIssueEndpoint(Callers callers, StudioTokenStore tokens, StudioUserStore users)
     : Endpoint<StudioTokenRequest, StudioTokenIssuedDto>
 {
@@ -71,6 +73,7 @@ public sealed class MyTokenIssueEndpoint(Callers callers, StudioTokenStore token
 /// <summary>DELETE /api/users/me/tokens/{id} — revoke one of the caller's tokens; a request carrying it is
 /// signed in as nobody from then on. Anyone on the whitelist revokes their own. 404 for a token that is not
 /// theirs.</summary>
+[Operation(Area.Access, "Revoke one of the caller's tokens")]
 public sealed class MyTokenRevokeEndpoint(Callers callers, StudioTokenStore tokens) : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()
@@ -97,6 +100,7 @@ public sealed class MyTokenRevokeEndpoint(Callers callers, StudioTokenStore toke
 /// agent acting as them. Admin only, which a token never is, and within <see cref="WhitelistKeeping"/>: an
 /// admin issues one acting as a member, and an owner as anyone but another owner. 404 for a uuid the whitelist
 /// does not hold; 403 for the notes permission on a token whose person is not an admin.</summary>
+[Operation(Area.Access, "Issue a token for someone on the whitelist")]
 public sealed class UserTokenIssueEndpoint(StudioTokenStore tokens, StudioUserStore users, AccessOptions access,
                                            Callers callers)
     : Endpoint<StudioTokenRequest, StudioTokenIssuedDto>

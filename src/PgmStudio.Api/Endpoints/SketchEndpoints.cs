@@ -32,6 +32,7 @@ namespace PgmStudio.Api.Endpoints;
 /// optional working frame {width, depth, mode, centerX, centerZ}. When a frame is given the layout is seeded
 /// with a <c>setup</c> (origin-centred bbox + symmetry centre + mode) so the editor frames the canvas on
 /// open; without one the layout is empty {} and the editor falls back to its landscape default on load.</summary>
+[Operation(Area.Sketch, "Start a new sketch map")]
 public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<OriginatedDto>
 {
     public override void Configure()
@@ -104,6 +105,7 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
 
 /// <summary>GET /api/map/{slug}/sketch — the stored sketch layout (the JS-origin blob) with the map's play
 /// rooms drawn in from its intent (<see cref="RoomShapes.Project"/>), or {} if none.</summary>
+[Operation(Area.Sketch, "Read the sketch layout")]
 public sealed class SketchGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -142,6 +144,7 @@ public sealed class SketchGetEndpoint(MapRepository repo, MapArtifactStore artif
 /// <para>400 `{error, findings}` when a bound <c>roomStyles.wool</c> or <c>roomStyles.spawn</c> fails
 /// <see cref="HouseStyleValidation"/>. That one still refuses: a style snapshot enters the studio here and
 /// nowhere else, so a wrong block or a see-through roof caught anywhere later is caught at export.</para></summary>
+[Operation(Area.Sketch, "Replace the sketch layout")]
 public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()
@@ -183,6 +186,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
 /// supplies team ownership, which is what a team-tinted material reads. Empty payload when nothing is
 /// drawn; 400 on unparseable JSON.</summary>
 [CostlyRead]
+[Operation(Area.Sketch, "Paint the posted layout as block pixels")]
 public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<BlockPixelsDto>
 {
     public override void Configure()
@@ -241,6 +245,7 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
 /// be told the tree was declined, not left to notice.</para></summary>
 [CostlyRead]
 [Queued]
+[Operation(Area.Sketch, "Build the posted layout as column runs for the preview")]
 public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<WorldColumnsDto>
 {
     public override void Configure()
@@ -301,6 +306,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
 /// the export refuses them under.</para></summary>
 [CostlyRead]
 [Queued]
+[Operation(Area.Sketch, "Say what the dressing pass would place")]
 public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DressingRunDto>
 {
@@ -413,6 +419,7 @@ internal static class DressedBoard
 /// <para>Body: the layout, as <c>sketch/dressing</c> takes it. The cost is the same build.</para></summary>
 [CostlyRead]
 [Queued]
+[Operation(Area.Sketch, "Find where a prop of a given footprint may stand")]
 public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SeatsDto>
 {
@@ -518,6 +525,7 @@ internal static class SurfaceSoil
 /// <para>Body: <c>{ "layout": {…}, "ring": [[x, z], …] }</c>, three points or more. 422 on a ring with fewer,
 /// on a layout that will not read, and on a board too large.</para></summary>
 [CostlyRead]
+[Operation(Area.Sketch, "Say whether a ring stands on ground")]
 public sealed class SketchProbeFootprintEndpoint(MapRepository repo) : EndpointWithoutRequest<FootprintProbeDto>
 {
     public override void Configure()
@@ -591,6 +599,7 @@ public sealed class SketchProbeFootprintEndpoint(MapRepository repo) : EndpointW
 /// list rather than a 404, so the client can draw nothing through the same path. <c>?step=N</c> reads the ground
 /// after the first N modifiers that are not switched off (0 is the shapes alone).</para></summary>
 [CostlyRead]
+[Operation(Area.Sketch, "Trace the contour lines of the posted layout")]
 public sealed class SketchReliefEndpoint(MapRepository repo)
     : EndpointWithoutRequest<ReliefContoursDto>
 {
@@ -661,6 +670,7 @@ public sealed class SketchReliefEndpoint(MapRepository repo)
 /// before it left; one switched off answers 0. The stack is run once for the whole list. The body is the
 /// <em>live</em> layout, the same as the contour and columns reads take.</summary>
 [CostlyRead]
+[Operation(Area.Sketch, "Count the columns each modifier moved")]
 public sealed class SketchModifierChangesEndpoint(MapRepository repo) : EndpointWithoutRequest<ModifierChangesDto>
 {
     public override void Configure()
@@ -695,6 +705,7 @@ public sealed class SketchModifierChangesEndpoint(MapRepository repo) : Endpoint
 /// one, so the commonest shape in that category — one continent both teams stand on — is exactly what a
 /// two-group floor rejected. Symmetry decides whether a board has two sides, and it is stated in the setup
 /// rather than counted in the ground.</para></summary>
+[Operation(Area.Sketch, "Turn the stored sketch into world geometry")]
 public sealed class SketchFinishEndpoint(MapRepository repo, MapArtifactStore artifacts, WorldFeatureWriter writer)
     : EndpointWithoutRequest<SketchFinishedDto>
 {

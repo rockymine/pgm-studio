@@ -9,6 +9,7 @@ namespace PgmStudio.Api.Endpoints;
 // ── spawns ──────────────────────────────────────────────────────────────────────────
 
 /// <summary>POST /api/map/{slug}/spawns — link a spawn to a region.</summary>
+[Operation(Area.Configure, "Link a spawn to a region")]
 public sealed class SpawnCreateEndpoint(MapRepository repo, MapReader reader, MapWriter writer)
     : Endpoint<SpawnCreateRequest>
 {
@@ -26,6 +27,7 @@ public sealed class SpawnCreateEndpoint(MapRepository repo, MapReader reader, Ma
 }
 
 /// <summary>PATCH /api/map/{slug}/spawns/{regionId} — update a spawn link.</summary>
+[Operation(Area.Configure, "Update a spawn link")]
 public sealed class SpawnUpdateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -43,6 +45,7 @@ public sealed class SpawnUpdateEndpoint(MapRepository repo, MapReader reader, Ma
 }
 
 /// <summary>DELETE /api/map/{slug}/spawns/{regionId} — remove a spawn link.</summary>
+[Operation(Area.Configure, "Delete a spawn link")]
 public sealed class SpawnDeleteEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -59,6 +62,7 @@ public sealed class SpawnDeleteEndpoint(MapRepository repo, MapReader reader, Ma
 }
 
 /// <summary>PATCH /api/map/{slug}/observer-spawn — set/replace the observer spawn.</summary>
+[Operation(Area.Configure, "Set the observer spawn")]
 public sealed class ObserverSpawnSetEndpoint(MapRepository repo, MapReader reader, MapWriter writer)
     : Endpoint<ObserverSpawnRequest>
 {
@@ -76,6 +80,7 @@ public sealed class ObserverSpawnSetEndpoint(MapRepository repo, MapReader reade
 }
 
 /// <summary>DELETE /api/map/{slug}/observer-spawn — remove the observer spawn.</summary>
+[Operation(Area.Configure, "Delete the observer spawn")]
 public sealed class ObserverSpawnDeleteEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()

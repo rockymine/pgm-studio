@@ -13,6 +13,7 @@ namespace PgmStudio.Api.Endpoints;
 /// as the export would. A corpus map (no intent) has nothing to pre-flight and reports <c>IntentMap=false</c>.
 /// </summary>
 [Queued]
+[Operation(Area.Configure, "Run the export checks over the map")]
 public sealed class PreflightEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PreflightDto>
 {

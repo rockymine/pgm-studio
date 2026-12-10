@@ -16,6 +16,7 @@ namespace PgmStudio.Api.Endpoints;
 /// the camera exactly, since a picture that leaves the eye to find its own place may find another once the board
 /// changes, and the change it read, since a picture of an earlier one is not of this board.</summary>
 [Queued]
+[Operation(Area.World, "Say what a mark on an eye picture stands on")]
 public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts,
                                     BlockTextureStore textures, MapChangeLog log)
     : EndpointWithoutRequest<EyePickDto>

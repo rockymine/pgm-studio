@@ -168,8 +168,8 @@ have carried a description whatever was written on them.
 
 **The wire contract is generated once and kept by hand twice more, and only one of the two still matters.**
 The route attributes in `Api/Endpoints` are the generator's source. Beside them sit the route strings written
-out in the Blazor client and the endpoint tables in the eight `docs/tools/` documents, neither derived from
-the schema.
+out in the Blazor client, not derived from the schema. The `docs/tools/` documents carry no endpoint
+tables: each operation's summary and area tag are in the schema, held by `OperationSummaryTests`.
 
 The response half is finished. The client now reads **79 responses as a typed shape from `Contracts` against
 2 as `JsonElement`**, so a renamed DTO field is a compile error rather than a null at run time, and the third
@@ -193,25 +193,14 @@ success's `warnings` and raises a refusal with its findings; `find()` over every
 which rebuilds a document through the constructors. Its `ETag` is the document's hash, so a kit held by a
 driver says which studio it was written for. It is the drivers' replacement for the hand-written constructors
 they each carried — `solid` defined by hand in 54 scripts — and `KitEndpointTests` compiles it, counts a method
-for every route, and rebuilds every worked body in the tool documents through it. The tables are the same problem seen from the
-prose side: three heavily used
-analysis routes had drifted out of every one of them, which is not a documentation lapse but what a
-hand-maintained copy of a machine-readable fact does.
+for every route, and rebuilds every worked body in the tool documents through it.
 
-**The tables are now checked in both directions, and generating them is still the wrong fix.** A row's
-`Answers` column is editorial prose — what the route is *for*, which of two bodies it takes, why a field is
-not carried — and a sentence assembled from a schema would say less in more words. So three tests hold the
-hand-written tables to the generated document instead: every path a row names is a route the API serves,
-every route the API serves is in some row or on a named list of three that belong to another document, and a
-row's `Fails with` column names exactly the refusals its operation publishes. All three read a row through
-one `EndpointTables`, and they read it differently on purpose — strictly where a parser's mistake would be a
-false failure over prose, loosely where it could only ever weaken the check.
-
-Making the third of those pass is what put the codes in the schema. The tables had been right and the
-document poor: **44 of 54 rows** named a 404, a 409 or a 422 that `/api/openapi/v1.json` did not publish,
-because the only refusals declared were the 400 and 500 every route carries from one place. **95 routes now
-declare their own**, through `Answers.Refuses`, per route rather than derived from the path — a path holding
-`{slug}` nearly always answers 404, and nearly is a guess.
+**Each route states its own summary and area, and the schema is the only table.** An `[Operation]` attribute
+on the endpoint class names the area its route is filed under and one sentence saying what it does;
+`OperationSummaries` publishes both, and moves the endpoint's docstring into the description.
+`OperationSummaryTests` holds every summary to the route-summary surface and every operation to one area tag.
+Failure codes are declared per route through `Answers.Refuses` rather than derived from the path, since a path
+holding `{slug}` nearly always answers 404, and nearly is a guess.
 
 ## The use case has no name
 
@@ -472,7 +461,6 @@ answer already and stopped one step short of the form that makes it machine-read
 
 | What is missing | The established shape | What it dissolves |
 |---|---|---|
-| generated endpoint tables | the schema at `/api/openapi/v1.json` is the source they should read, as the Python kit already does | the hand-kept copy that remains, and most of the doc-rot rule's hardest half |
 | a request shape that is bound, not only declared | a request record per route, bound at the edge — parse rather than validate | the 15 `Unreadable` throws that stand where a binding would have refused, and the one global input gate covering a third of the write surface |
 | a use case that is not an HTTP handler | ports and adapters: an application layer of request-in / `Findings`-out operations, with HTTP, the CLI and tests as three adapters | a step of the pipeline reachable only through its own door, and the 37-fold load-or-404 prologue |
 | a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one category of fault, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |

@@ -23,6 +23,7 @@ namespace PgmStudio.Api.Endpoints;
 /// unconditionally (unchanged).</para>
 /// </summary>
 [Queued]
+[Operation(Area.Configure, "Write the map as a map file")]
 public sealed class MapXmlEndpoint(
     MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts, PlayerLookup players)
     : EndpointWithoutRequest

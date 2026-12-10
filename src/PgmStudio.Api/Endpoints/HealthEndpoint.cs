@@ -3,6 +3,7 @@ using FastEndpoints;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>Liveness probe — confirms the API host and FastEndpoints routing are up.</summary>
+[Operation(Area.Studio, "Say the studio is up")]
 public sealed class HealthEndpoint : EndpointWithoutRequest<HealthResponse>
 {
     public override void Configure()

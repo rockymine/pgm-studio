@@ -46,7 +46,7 @@ shipped.
 | **Library** | `/library` | — | its own tables, shared across every map |
 
 Read the row order as the pipeline. A map that already exists as a `map.xml` has no tool of its own: its
-document is changed through the entity routes under *A finished map's document* below.
+document is changed through the entity routes under the `Configure` and `Maps` tags in `/api/openapi/v1.json`.
 
 ## Where a map starts
 
@@ -66,17 +66,9 @@ it is an ordinary sketched map.
 `map.xml`, scans it into the database, and hands it to Configure with an empty intent. Nothing upstream
 exists: the regions are drawn over ground somebody else built.
 
-**The front door itself**, which no tool owns because it stands before all of them. Every other endpoint in
-this folder takes a map; these are what a caller with no map reaches for first.
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /maps[?progress=]` | every stored map by slug, each with its slug, name, progress, credited authors, when it was last written and the artifacts it holds — the list a driver picks a slug out of. `progress=sketch` narrows it to the maps holding a sketch, `configure` or `edit` to the maps standing at that stage, newest written first | — |
-| `GET /maps/progress-counts` | how many maps sit at the sketch and configure progress, and how many there are in all | — |
-| `GET /kit.py` | a Python kit written from the studio's own schema: a constructor per shape a route takes, by the studio's field names, writing only what is stated and checking each word and type before anything is sent; `Studio`, a method per route under a name taken from it, which waits out a `429`, prints `warnings` and raises `Refusal`; `find()` over every description; `build()` through the constructors. Its `ETag` is the schema's hash | 304 `If-None-Match` names the kit's hash, which is current |
-| `DELETE /map/{slug}` | nothing — **204**, and the map is gone with everything stored under it: its teams, regions, authors, objectives, scans and every document it held, since each of those rows cascades from the map's. A world folder under a maps root is what a map was scanned from rather than something it holds, and stays; an imported one is offered as an import candidate again. The call for a driver cleaning up after a variant, or a spec re-driven under a corrected slug | 404 `RQ4` no map at that slug |
-| `PUT /map/{slug}/source[?dry=true&discard=]` | `{slug, change, replaced, edits, cells, islands, configureUrl}`, and on a dry run the `layout` and `intent` it would store — a whole map stored from its source, a layout and an intent, with the refinement applied onto them, as one change. **The authoring call for a headless caller**, not only the import one, and the whole of it: the refinement, the finish and the intent's projection run inside it. A map already at that slug is replaced, and only once the source has passed everything it is refused for; `?dry=true` decides all of it, answers the edits and stores nothing. A map made from a refinement refuses a source over a change it has not seen, and `?discard=` names the ones it drops. See *A map's source is the way in, and the way back in* below. Every document answers `RQ3` under the member it was stated as | 400 `not a slug` `RQ1` · 400 `no such change` `RQ1` naming `after` or `discard` · 400 `unreadable discard` · 400 `a plan is not a source` `RQ1` naming `plan` · 400 `no base` `RQ1` naming `layout` or `intent` · 400 `unreadable document` `RQ1` naming the first field each binder cannot read, under its member (`intent.modes[0]`) · 400 `no name given` · 400 `note too long` · 400 `invalid style or theme` · 400 a person nobody could be called · 403 `RQ8` a map at that slug the caller may not edit, or `places` stated by a caller who is neither an admin nor a token carrying the notes permission · 422 `refinement not applicable` `SR3`/`SR4`/`SR5`/`SR6`, or `RQ1` naming a room style stated as a prop style · 409 `changes not seen` `SR1`, one per edit a change the source has not seen made, handed over · 422 the drawing carries no ground `SK7` — a refused source stores nothing |
-| `GET /map/{slug}/refinement` | the refinement the map's source last stated, `{}` where it stated none; its `ETag` is the change that wrote it | 404 `RQ4` no map at that slug, or no source applied to it |
+**The front door itself**, which no tool owns because it stands before all of them: the map list, the counts,
+the Python kit, storing a map from its source and deleting one. These are the routes a caller with no map reaches
+for first, under the `Maps` and `Studio` tags in `/api/openapi/v1.json`.
 
 ## The hand-offs
 
@@ -381,13 +373,6 @@ a change like any other — compared, listed, and put back in its turn.
 {"note": "back to the first pass, before the east shore was redrawn"}
 ```
 
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /map/{slug}/changes[?since=]` | every change, oldest first: `number`, `at`, `writer`, `writerUuid`, `token`, `origin`, `note`, the `documents` it wrote — `refinement`, `places`, `layout`, `intent` — and the changes it `discarded`. `since` keeps the changes after a number, which is what a round asks for; `?format=text` answers one line a change | 404 `RQ4` no map at that slug |
-| `GET /map/{slug}/changes/{number}` | `{number, refinement, layout, intent}` — each document as the latest change at or before `number` wrote it, absent where none had | 404 `RQ4` no map at that slug, or no change of that number |
-| `GET /map/{slug}/diff[?from=&to=&world=true]` | `{from, to, edits, world}` — the edits taking the documents at `from` to those at `to`, and with `world=true` the changed columns. `?format=text` answers the edits one a line and the runs under them; `?format=png` draws the columns, `scale` 1–16 pixels a block | 404 `RQ4` no map, no kept change, or no change of that number · 422 a side holds no layout, so there is no board to build there |
-| `POST /map/{slug}/changes/{number}/restore` | `{restored, change, documents}` — the change the restore landed as and the documents it wrote; `change` is absent and `documents` empty where every document already stood as it did then | 400 a note over 1,000 characters · 404 `RQ4` no map at that slug, or no change of that number |
-
 ## A map an agent made
 
 A map an agent made is kept to the admins and its owner (`docs/access.md`, *Agent-made maps*). A map a token
@@ -396,10 +381,6 @@ brings into being is marked as agent-made; an admin marks any other, or takes th
 ```json PATCH /api/map/{slug}/agent-made
 { "agentMade": true }
 ```
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `PATCH /map/{slug}/agent-made` | `{}` — the mark stored, or taken off; admin only, from a browser | 403 `RQ8` · 404 `RQ4` no map at that slug |
 
 ## Progress and layers
 
@@ -488,105 +469,6 @@ Configure places the markers and draws the rooms; it cannot choose the building.
 **Kits** are nobody's. Every generated team gets one fixed preset, and the only kit statement in the studio is
 a spawn's `kit` field on the entity routes, naming which kit it grants — nothing states what a kit contains.
 
-## A finished map's document
-
-**A map that arrived as a `map.xml` has no tool: its document is changed through the entity routes, one
-targeted edit at a time.** Each write reads the whole document, applies one edit and saves the whole document
-back through the codec (`WriteSupport.RunEditAsync`), so whatever the edit does not touch rides through
-unchanged — a map's destroyables survive a wool edit that knows nothing about them. The routes write no world
-and no intent, so a map changed this way is not pre-flighted, and it exports unconditionally.
-
-**They are for a surgical change to a finished map** — renaming a region, nudging a spawn's yaw, correcting a
-monument's coordinates on a corpus map. One PATCH does it and the rest of the document is untouched. Authoring
-a new map through them means writing every region, filter and apply-rule by hand, which is what the intent
-(`configure.md`) exists to replace.
-
-| Endpoint | Does |
-|---|---|
-| `GET /map/{slug}` | the whole parsed document — teams, spawns, wools, regions, filters, apply-rules, kits — with its revision as an `ETag` |
-| `GET /map/{slug}/regions/tree` · `/regions` | the region tree grouped by category, and the flat registry |
-| `PATCH /map/{slug}/metadata` | name, version, objective, max build height, authors |
-| `GET /minecraft/player[?name=\|uuid=]` | one player as `{uuid, name}` — a typed username to the canonical uuid an author entry is stored under, and back. A value not shaped like an account name is never asked about, and a resolved pair is answered from `minecraft_player` for thirty days. **404** means no account is called that |
-| `GET /minecraft/player/{uuid}/head` | the front of the player's head as an 8×8 PNG — the face with the hat over it, a hat area opaque everywhere dropped the way the game drops it — served from the studio so a browser draws a head without asking a third party; the skin is fetched from Mojang's texture server on first ask and kept thirty days beside the name. **404** means there is none to be had, and the client draws the player's initial instead |
-| `POST` · `PATCH` · `DELETE /map/{slug}/teams[/{teamId}]` | the teams |
-| `POST` · `PATCH` · `DELETE /map/{slug}/spawns[/{regionId}]` | one region of a spawn, named by the region's id: a `POST` adds a spawn of that one region, a `PATCH` sets the team and kit of the spawn holding it and that region's own yaw, and a `DELETE` takes the region off its spawn, the spawn going with its last region. The `kit` field names which kit the spawn grants, and nothing in the studio states what a kit contains |
-| `PATCH` · `DELETE /map/{slug}/observer-spawn` | the `<default>` spawn |
-| `POST` · `PATCH` · `DELETE /map/{slug}/wools[/{woolId}]` | the wool objectives |
-| `POST` · `PATCH` · `DELETE /map/{slug}/wools/{woolId}/monuments[/{monId}]` | their capture points |
-| `POST` · `PATCH` · `DELETE /map/{slug}/regions[/{regionId}]` | create, re-coordinate or rename, delete — the numbers nested under `coords` on both writes |
-| `POST /map/{slug}/regions/{regionId}/counterpart` · `/orbit` | mirror a region onto the other team, or round the orbit |
-| `GET /map/{slug}/xml` | the rendered `map.xml` |
-
-**Their failures run through one path, so their codes are uniform.** **400** (`RQ1`, `ED1` to `ED4`) is a payload
-the document will not take, **404** (`RQ4`) an unknown map, region, team, wool, monument, spawn, filter or
-apply-rule, and **409** (`RQ5`) an id already in use, with the id holding the name in the finding's
-`subjects`. Payload validation runs before the lookup, so a malformed body aimed at something that does not
-exist answers 400 rather than 404. `POST …/spawns`, `PATCH …/observer-spawn` and `POST …/teams` bind their
-request record, so a missing `region_id` or `id` is refused before the map is read; every update stays
-hand-read, because an update tells an absent field (leave it) from a `null` one (clear it) by whether the key
-is there at all.
-
-**Two editors on one map keep only the second, unless they state a revision.** Every write rewrites the whole
-document, so any of them may state the revision `GET /map/{slug}` answered as an `If-Match`; one naming a
-revision the map is no longer at is refused as `RQ13`, and one stating nothing writes as it always did.
-`docs/refusals.md` carries the rule.
-
-**Their bodies and answers are declared.** The request records are `Contracts/EditRequests.cs` and the answer
-records `Contracts/EditDtos.cs`, both published in the schema; `EditRequestShapeTests` and
-`EditAnswerShapeTests` hold each to the editor behind it. Most writes answer `{}`; a created or
-fanned region answers the id the caller now names it by, and a wool, a monument or a team
-answers the row in the shape `GET /map/{slug}` carries it.
-
-**A region's numbers always travel nested under `coords`, on a create and on a patch alike.** A patch takes
-`{"id": …}` to rename — cascading through the categories, every compound's child list, and any spawn, observer
-spawn or wool room pointing at it — and `{"coords": {…}}` to move it, answering the footprint the region now covers. The
-stored type chooses which numbers it reads, and a number the type does not use is accepted and ignored. A flat
-payload is a 400 carrying `RQ1`; a create whose `coords` is short of a number its type needs names it
-(`coords.max_x`), and on a patch an absent or `null` number means leave it.
-
-```
-GET   /api/map/sentient                            → the whole document
-GET   /api/map/sentient/regions/tree               → the tree: the region's id, type and current numbers
-PATCH /api/map/sentient/regions/blue-spawn-point   {"coords": {"min_x": 234, "min_z": 149,
-                                                               "max_x": 238, "max_z": 151}}
-PATCH /api/map/sentient/regions/blue-spawn-point   {}
-→ 400 { "error":    "invalid edit",
-        "message":  "provide 'id' or 'coords'",
-        "findings": [ { "rule": "RQ1", "message": "provide 'id' or 'coords'",
-                        "severity": "refusal" } ] }
-```
-
-The ids are real — `sentient` carries `red-spawn-point`, `blue-spawn-point`, `spawns`, `obs-spawn-point`,
-`wool-rooms` and a monument per colour — and `blue-spawn-point` is a `cuboid`.
-
-## What a write endpoint takes
-
-**There are two conventions, and which one an endpoint follows is decided by what the endpoint is about.**
-Twenty-five of the studio's write endpoints take one shape and fourteen take the other, so an author guessing
-gets it right slightly more than half the time — and a wrong guess is silent, because an unknown property is
-dropped rather than reported. Posting `{"style": {…}}` where the body should be a bare style answers **200**
-with a preview of the defaults.
-
-**A document endpoint takes the document itself, unwrapped.** Anything whose subject is one of the studio's
-own documents — a sketch, an intent, a paint, a terrain material, a whole theme, a room style — is
-posted as that document and nothing else. `POST /terrain/material-preview` takes a material; `POST /room-styles/preview-snapshot` takes a `HouseStyle`. There
-is no envelope and no field to name.
-
-**A library endpoint takes a wrapper, because it carries more than the document.** Saving into the library
-needs a name and a kind beside the thing being saved, so those take a small record: `POST /styles` is
-`{name, kind, params}`, `POST /themes/import` is `{name, themeJson}`. Where such a wrapper carries a document,
-the document is a **string** in that field rather than an object — the mirror of the `GET` that returns it,
-which answers `{themeJson: "…"}` and `{styleJson: "…"}` the same way.
-
-**The rule for telling them apart**: if the endpoint is asking *about a document*, post the document; if it is
-asking to *file a document under a name*, post the record that names it. A document endpoint's own tool
-document says which document, in the table row.
-
-**A body that cannot be read is refused, never crashed.** An absent, empty or malformed document answers 400
-carrying `RQ1` and, where the reader knew one, the field — `roof.gableWindows` rather than a sentence to hunt
-through a document for. A missing wrapper field is refused the same way, and every missing field is named at
-once rather than one per round trip. `docs/refusals.md` has the envelope.
-
 ## Where to read next
 
 | Document | Read it for |
@@ -608,3 +490,8 @@ does to a match, and therefore what a board should be composed *for*. It is kept
 in it is the author's rather than the repository's — no corpus reading and no line of code settles what plays
 well — and each one is marked with whether the author has confirmed it. Every claim it currently carries is
 confirmed, so it is law rather than advice.
+
+## Where the rest is
+
+A map document's fields, and what each write route takes, are in the schema at `/api/openapi/v1.json` under
+the `Maps` tag.

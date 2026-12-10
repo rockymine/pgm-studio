@@ -42,6 +42,7 @@ internal static class ThemeLibraryMapping
 
 /// <summary>GET /api/styles[?kind=voronoi|noise|…] — the style library, newest first, optionally one kind
 /// (the "show every voronoi" browse).</summary>
+[Operation(Area.Library, "List the terrain styles, newest first")]
 public sealed class StyleListEndpoint(ThemeStore store, BlockTextureStore textures) : EndpointWithoutRequest<List<StyleDto>>
 {
     public override void Configure()
@@ -61,6 +62,7 @@ public sealed class StyleListEndpoint(ThemeStore store, BlockTextureStore textur
 }
 
 /// <summary>GET /api/styles/{id} — one style.</summary>
+[Operation(Area.Library, "Read one terrain style")]
 public sealed class StyleGetEndpoint(ThemeStore store, BlockTextureStore textures) : EndpointWithoutRequest<StyleDto>
 {
     public override void Configure() { Get("/styles/{id}"); Description(b => b.Refuses(404)); }
@@ -75,6 +77,7 @@ public sealed class StyleGetEndpoint(ThemeStore store, BlockTextureStore texture
 
 /// <summary>POST /api/styles — save a new pattern. 400 (<c>LB1</c>) for one that lays a single block, which a
 /// slot holds directly; 409 (<c>LB3</c>) for one the library already holds, naming the row that does.</summary>
+[Operation(Area.Library, "Save a terrain style")]
 public sealed class StyleCreateEndpoint(ThemeStore store, BlockTextureStore textures) : Endpoint<StyleSaveRequest, StyleDto>
 {
     public override void Configure() { Post("/styles"); Description(b => b.Refuses(409)); }
@@ -112,6 +115,7 @@ internal static class StyleSaving
 
 /// <summary>PUT /api/styles/{id} — update a style in place (edits every theme that binds it — a library edit,
 /// not a map's applied snapshot). Refuses what <see cref="StyleCreateEndpoint"/> does.</summary>
+[Operation(Area.Library, "Update a terrain style")]
 public sealed class StyleUpdateEndpoint(ThemeStore store, BlockTextureStore textures) : Endpoint<StyleSaveRequest, StyleDto>
 {
     public override void Configure() { Put("/styles/{id}"); Description(b => b.Refuses(404, 409)); }
@@ -136,6 +140,7 @@ public sealed class StyleUpdateEndpoint(ThemeStore store, BlockTextureStore text
 /// roofs and storeys still binding it, since a pattern is shared by all four and its bindings are what the
 /// foreign key would otherwise complain about.</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a terrain style nothing binds")]
 public sealed class StyleDeleteEndpoint(ThemeStore store, RoomStyleStore rooms, HousePartStore parts) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/styles/{id}"); Description(b => b.Refuses(409)); }
@@ -163,6 +168,7 @@ public sealed class StyleDeleteEndpoint(ThemeStore store, RoomStyleStore rooms, 
 // ── themes ────────────────────────────────────────────────────────────────────
 
 /// <summary>GET /api/themes — the theme library, newest first, each with the sample plateau it finishes.</summary>
+[Operation(Area.Library, "List the themes, newest first")]
 public sealed class ThemeListEndpoint(ThemeLibrary library, BlockTextureStore textures) : EndpointWithoutRequest<List<ThemeSummary>>
 {
     public override void Configure() { Get("/themes"); }
@@ -178,6 +184,7 @@ public sealed class ThemeListEndpoint(ThemeLibrary library, BlockTextureStore te
 }
 
 /// <summary>GET /api/themes/{id} — a theme with its per-bucket style bindings.</summary>
+[Operation(Area.Library, "Read one theme")]
 public sealed class ThemeGetEndpoint(ThemeStore store) : EndpointWithoutRequest<ThemeDetail>
 {
     public override void Configure() { Get("/themes/{id}"); Description(b => b.Refuses(404)); }
@@ -192,6 +199,7 @@ public sealed class ThemeGetEndpoint(ThemeStore store) : EndpointWithoutRequest<
 }
 
 /// <summary>POST /api/themes — compose a theme from existing styles (the knobs + bucket→style bindings).</summary>
+[Operation(Area.Library, "Save a theme")]
 public sealed class ThemeCreateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRequest, ThemeDetail>
 {
     public override void Configure() { Post("/themes"); Description(b => b.Refuses(409)); }
@@ -225,6 +233,7 @@ public sealed class ThemeCreateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRe
 }
 
 /// <summary>PUT /api/themes/{id} — replace a theme's knobs and its whole set of bucket bindings.</summary>
+[Operation(Area.Library, "Update a theme")]
 public sealed class ThemeUpdateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRequest, ThemeDetail>
 {
     public override void Configure() { Put("/themes/{id}"); Description(b => b.Refuses(404, 409)); }
@@ -247,6 +256,7 @@ public sealed class ThemeUpdateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRe
 
 /// <summary>POST /api/themes/preview — the theme a set of bindings composes to, previewed without saving any of
 /// it. What the library's theme editor re-renders as buckets are bound and knobs are turned.</summary>
+[Operation(Area.Library, "Preview a draft theme without saving it")]
 public sealed class ThemeDraftPreviewEndpoint(ThemeLibrary library, BlockTextureStore textures)
     : Endpoint<ThemeSaveRequest, ThemePreviewDto>
 {
@@ -259,6 +269,7 @@ public sealed class ThemeDraftPreviewEndpoint(ThemeLibrary library, BlockTexture
 
 /// <summary>DELETE /api/themes/{id} — forget a theme (its bucket bindings cascade; the styles stay).</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a theme")]
 public sealed class ThemeDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/themes/{id}"); Description(b => b.Refuses(409)); }
@@ -274,6 +285,7 @@ public sealed class ThemeDeleteEndpoint(ThemeStore store) : EndpointWithoutReque
 
 /// <summary>GET /api/themes/{id}/json — the theme assembled into the painter's theme JSON (the form the export
 /// consumes and a map snapshots when it applies the theme).</summary>
+[Operation(Area.Library, "Read a theme as the painter reads it")]
 public sealed class ThemeJsonEndpoint(ThemeLibrary library) : EndpointWithoutRequest<ThemeJsonDto>
 {
     public override void Configure() { Get("/themes/{id}/json"); Description(b => b.Refuses(404)); }
@@ -289,6 +301,7 @@ public sealed class ThemeJsonEndpoint(ThemeLibrary library) : EndpointWithoutReq
 /// <summary>POST /api/themes/import — lift a whole theme JSON into the library: a block or a pattern per bucket + a
 /// theme binding them. 400, never 500, on invalid theme JSON. A theme named nothing is "Imported theme", counted on
 /// where the library holds one.</summary>
+[Operation(Area.Library, "Import a whole theme into the library")]
 public sealed class ThemeImportEndpoint(ThemeLibrary library, ThemeStore store) : Endpoint<ThemeImportRequest, CreatedDto>
 {
     public override void Configure() { Post("/themes/import"); Description(b => b.Refuses(409)); }

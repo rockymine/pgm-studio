@@ -16,6 +16,7 @@ using Dict = Dictionary<string, object?>;
 using PgmStudio.Minecraft.Palette;
 
 /// <summary>GET /api/map/{slug}/regions/tree — category-grouped nested region tree (canvas render input).</summary>
+[Operation(Area.Configure, "List the regions as a tree grouped by category")]
 public sealed class RegionsTreeEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -46,6 +47,7 @@ public sealed class RegionsTreeEndpoint(MapRepository repo, MapReader reader, Fe
 }
 
 /// <summary>GET /api/map/{slug}/islands — the detected island polygons (from the islands_json artifact).</summary>
+[Operation(Area.Configure, "List the detected island outlines")]
 public sealed class IslandsEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -69,6 +71,7 @@ public sealed class IslandsEndpoint(MapRepository repo, FeatureData feature) : E
 
 /// <summary>GET /api/map/{slug}/scan-summary — per-feature breakdowns for the import brief: wool blocks
 /// grouped by colour (with a swatch hex) and resource blocks grouped by type, each ordered by count.</summary>
+[Operation(Area.Configure, "Count the scanned wool and resource blocks by kind")]
 public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : EndpointWithoutRequest<ScanSummaryDto>
 {
     private static readonly Dictionary<string, int> WoolDamage =

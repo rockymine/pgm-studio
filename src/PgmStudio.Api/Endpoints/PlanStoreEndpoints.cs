@@ -34,6 +34,7 @@ internal static class PlanStoreMapping
 
 /// <summary>GET /api/plans[?origin=generated|authored|imported] — the stored plan rows, kept read-only as history,
 /// newest touched first. Summaries only (no plan JSON); the detail endpoint carries the document.</summary>
+[Operation(Area.Generator, "List the stored plans")]
 public sealed class PlanListEndpoint(PlanStore store) : EndpointWithoutRequest<List<PlanSummary>>
 {
     public override void Configure()
@@ -52,6 +53,7 @@ public sealed class PlanListEndpoint(PlanStore store) : EndpointWithoutRequest<L
 }
 
 /// <summary>GET /api/plans/{id} — one stored plan row with its <c>*.plan.json</c> document.</summary>
+[Operation(Area.Generator, "Read one stored plan")]
 public sealed class PlanGetEndpoint(PlanStore store) : EndpointWithoutRequest<PlanDetail>
 {
     public override void Configure() { Get("/plans/{id}"); Description(b => b.Refuses(404)); }

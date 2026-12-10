@@ -27,6 +27,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>A map an agent made is listed only to the admins and its owner (<see cref="Callers.MaySee"/>).</para>
 /// </summary>
+[Operation(Area.Maps, "List the maps")]
 public sealed class MapsListEndpoint(MapRepository repo, MapArtifactStore artifacts, MapChangeLog changes, Callers callers)
     : EndpointWithoutRequest<List<MapSummary>>
 {
@@ -74,6 +75,7 @@ public sealed class MapsListEndpoint(MapRepository repo, MapArtifactStore artifa
 /// <summary>GET /api/maps/progress-counts — the landing's map count, each counting exactly what the Maps page
 /// shows when its card opens it: the maps standing at Sketch, at Configure — which lists a map the corpus import
 /// stood at <c>edit</c> too — and every map, each over the maps the caller may see.</summary>
+[Operation(Area.Maps, "Count the maps at each stage")]
 public sealed class MapProgressCountsEndpoint(MapRepository repo, Callers callers) : EndpointWithoutRequest<MapProgressCounts>
 {
     public override void Configure()

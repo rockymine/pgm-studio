@@ -12,6 +12,7 @@ namespace PgmStudio.Api.Endpoints;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>POST /api/map/{slug}/regions — create a primitive region.</summary>
+[Operation(Area.Configure, "Create a region")]
 public sealed class RegionCreateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -33,6 +34,7 @@ public sealed class RegionCreateEndpoint(MapRepository repo, MapReader reader, M
 /// POST /api/map/{slug}/regions/{regionId}/counterpart — create the symmetry counterpart(s) of a
 /// region (F3). Body: {mode, center:{cx,cz}?}; centre falls back to the confirmed symmetry artifact.
 /// </summary>
+[Operation(Area.Configure, "Create the symmetric counterparts of a region")]
 public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader reader, MapWriter writer, PgmDb db) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -79,6 +81,7 @@ public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader read
 /// Body: {category?}; mode + centre come from the confirmed symmetry artifact. If the map has no
 /// confirmed symmetry this is a no-op (200 {created:[]}) so the draw flow works on asymmetric maps too.
 /// </summary>
+[Operation(Area.Configure, "Fill a region's whole symmetry orbit")]
 public sealed class RegionOrbitEndpoint(MapRepository repo, MapReader reader, MapWriter writer, PgmDb db) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -112,6 +115,7 @@ public sealed class RegionOrbitEndpoint(MapRepository repo, MapReader reader, Ma
 }
 
 /// <summary>DELETE /api/map/{slug}/regions/{regionId} — delete a region (returns an undo snapshot).</summary>
+[Operation(Area.Configure, "Delete a region")]
 public sealed class RegionDeleteEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -128,6 +132,7 @@ public sealed class RegionDeleteEndpoint(MapRepository repo, MapReader reader, M
 }
 
 /// <summary>PATCH /api/map/{slug}/regions/{regionId} — rename / bounds / coords.</summary>
+[Operation(Area.Configure, "Rename a region or change its bounds")]
 public sealed class RegionPatchEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()

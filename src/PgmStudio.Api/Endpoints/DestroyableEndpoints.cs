@@ -26,6 +26,7 @@ namespace PgmStudio.Api.Endpoints;
 /// truth is served rather than duplicated on the far side of the wire, where it would drift out of step with
 /// the stamper silently.</para>
 /// </summary>
+[Operation(Area.Configure, "List the destroyables the scan proposed")]
 public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<DestroyableSuggestionsDto>
 {

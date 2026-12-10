@@ -24,6 +24,7 @@ namespace PgmStudio.Api.Endpoints;
 /// </summary>
 [Queued]
 [CostlyRead]
+[Operation(Area.World, "Build the map at each named stage, side by side")]
 public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {

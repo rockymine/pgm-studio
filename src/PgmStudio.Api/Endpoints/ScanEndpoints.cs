@@ -149,6 +149,7 @@ internal static class BlockPixels
 /// <c>layer.parquet</c> artifact, maps each column's (block_id, block_data) to a hex colour, and
 /// returns parallel xs/zs/colors arrays + the bounds, for the "Blocks" canvas overlay.
 /// </summary>
+[Operation(Area.Configure, "Read the colour of each column's surface")]
 public sealed class TopSurfaceEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest<BlockPixelsDto>
 {
     public override void Configure() { Get("/map/{slug}/top-surface"); Description(b => b.Refuses(404)); }
@@ -171,6 +172,7 @@ public sealed class TopSurfaceEndpoint(MapRepository repo, FeatureData feature) 
 /// segments projected onto a 2D (primary × y) grid by <see cref="SideView"/>, which the build-height side view
 /// draws.
 /// </summary>
+[Operation(Area.Configure, "Read the side view of the map's solid segments")]
 public sealed class SegmentsEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest<SegmentsDto>
 {
     public override void Configure()
@@ -225,6 +227,7 @@ public sealed class SegmentsEndpoint(MapRepository repo, FeatureData feature) : 
 /// thing at <c>y</c> rests on), falling back to the segment top nearest <c>y</c>. Returns <c>{y:null}</c>
 /// when the column has no segment data. Used to seed a wool spawn's Y onto solid ground.
 /// </summary>
+[Operation(Area.Configure, "Find the floor height at one column")]
 public sealed class ColumnFloorEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest<ColumnFloorDto>
 {
     public override void Configure()
@@ -262,6 +265,7 @@ public sealed class ColumnFloorEndpoint(MapRepository repo, FeatureData feature)
 /// GET /api/map/{slug}/block-seat?x=&amp;y=&amp;z= — whether one block can hold a thing placed into it
 /// (<see cref="BlockSeats"/>), read off the same vertical segments <c>column-floor</c> takes.
 /// </summary>
+[Operation(Area.Configure, "Say whether one block can hold a placed thing")]
 public sealed class BlockSeatEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest<BlockSeatDto>
 {
     public override void Configure()

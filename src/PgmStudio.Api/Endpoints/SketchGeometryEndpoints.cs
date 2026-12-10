@@ -37,6 +37,7 @@ public sealed record SketchGroupAt(
 /// <summary>GET /api/map/{slug}/sketch/layers — the stack in draw order, each layer with the shapes and
 /// groups drawn on it. A layer that named itself keeps its id; one that did not is answered under its
 /// position, which is the id every other route addresses it by.</summary>
+[Operation(Area.Sketch, "List the layers in draw order")]
 public sealed class SketchLayerListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<IReadOnlyList<SketchLayer>>
 {
@@ -58,6 +59,7 @@ public sealed class SketchLayerListEndpoint(MapRepository repo, MapArtifactStore
 
 /// <summary>GET /api/map/{slug}/sketch/layers/{layerId} — one layer of the stack, with its shapes and
 /// groups. 404 where the id names none.</summary>
+[Operation(Area.Sketch, "Read one layer")]
 public sealed class SketchLayerOfIdEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SketchLayer>
 {
@@ -91,6 +93,7 @@ public sealed class SketchLayerOfIdEndpoint(MapRepository repo, MapArtifactStore
 /// <para>The layer's own faults ride back as complaints on the 200 rather than refusing: two layers driven
 /// into each other (<c>SK10</c>), a made thing seated on nothing (<c>SK16</c>) and a stack out of order
 /// (<c>SK20</c>) are all things a board can be saved carrying and finished without.</para></summary>
+[Operation(Area.Sketch, "State one layer")]
 public sealed class SketchLayerWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -114,6 +117,7 @@ public sealed class SketchLayerWriteEndpoint(MapRepository repo, MapArtifactStor
 
 /// <summary>DELETE /api/map/{slug}/sketch/layers/{layerId} — take one layer and everything drawn on it
 /// off the board.</summary>
+[Operation(Area.Sketch, "Delete a layer and everything drawn on it")]
 public sealed class SketchLayerDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -136,6 +140,7 @@ public sealed class SketchLayerDeleteEndpoint(MapRepository repo, MapArtifactSto
 
 /// <summary>GET /api/map/{slug}/sketch/groups — every group the board carries, across all its layers. The
 /// list a caller reads before naming a group to draw into.</summary>
+[Operation(Area.Sketch, "List every group on the board")]
 public sealed class SketchGroupListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<IReadOnlyList<SketchGroupAt>>
 {
@@ -165,6 +170,7 @@ public sealed class SketchGroupListEndpoint(MapRepository repo, MapArtifactStore
 ///
 /// <para>The orbit fan is read off each mirroring group's list. A shape listed in no group is built once,
 /// where it was drawn.</para></summary>
+[Operation(Area.Sketch, "State one group")]
 public sealed class SketchGroupWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -190,6 +196,7 @@ public sealed class SketchGroupWriteEndpoint(MapRepository repo, MapArtifactStor
 
 /// <summary>DELETE /api/map/{slug}/sketch/layers/{layerId}/groups/{groupId} — ungroup. The shapes stay on the
 /// layer and are drawn where they were drawn; what goes with the group is the orbit fan.</summary>
+[Operation(Area.Sketch, "Ungroup the shapes of a group")]
 public sealed class SketchGroupDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -213,6 +220,7 @@ public sealed class SketchGroupDeleteEndpoint(MapRepository repo, MapArtifactSto
 
 /// <summary>GET /api/map/{slug}/sketch/layers/{layerId}/shapes — the shapes drawn on one layer, in draw
 /// order.</summary>
+[Operation(Area.Sketch, "List the shapes on a layer")]
 public sealed class SketchShapeListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<IReadOnlyList<SketchShape>>
 {
@@ -246,6 +254,7 @@ public sealed class SketchShapeListEndpoint(MapRepository repo, MapArtifactStore
 /// <para>A body stating a free id keeps it; one stating none, or one already drawn, is minted
 /// <c>{type}-{n}</c>. The shape goes on the end of the layer, which is the order the rasterizer draws
 /// in.</para></summary>
+[Operation(Area.Sketch, "Draw a shape on a layer")]
 public sealed class SketchShapeCreateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -274,6 +283,7 @@ public sealed class SketchShapeCreateEndpoint(MapRepository repo, MapArtifactSto
 /// <summary>GET /api/map/{slug}/sketch/shapes/{shapeId} — one shape, wherever on the stack it is drawn, and on
 /// <c>?format=text</c> its outline's edges as a point edit names them (<see cref="ShapeEdges"/>). 404 where the id
 /// names none.</summary>
+[Operation(Area.Sketch, "Read one shape")]
 public sealed class SketchShapeOfIdEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SketchShape>
 {
@@ -305,6 +315,7 @@ public sealed class SketchShapeOfIdEndpoint(MapRepository repo, MapArtifactStore
 /// <para><c>role</c> and <c>height_authored</c> are refused: the first says a shape is a play room drawn in
 /// from the intent, which no patch can make or unmake, and the second is the mark that a floor was corrected
 /// by hand. A caller has no way to state a coherent value for either.</para></summary>
+[Operation(Area.Sketch, "Change one shape")]
 public sealed class SketchShapeUpdateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -328,6 +339,7 @@ public sealed class SketchShapeUpdateEndpoint(MapRepository repo, MapArtifactSto
 
 /// <summary>DELETE /api/map/{slug}/sketch/shapes/{shapeId} — rub one shape out, and take it out of every
 /// group that listed it.</summary>
+[Operation(Area.Sketch, "Delete a shape")]
 public sealed class SketchShapeDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -370,6 +382,7 @@ public sealed record VertexInsert(int After, double? X, double? Z);
 /// <para>Refused where the shape carries a <c>role</c> — a room drawn in from the intent, which says where it
 /// stands — where it states no <c>vertices</c> (a rectangle or a circle states its bounds), where the
 /// index names no point, and where the move folds the outline across its own far side.</para></summary>
+[Operation(Area.Sketch, "Move one point of an outline")]
 public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<OutlineDto>
 {
@@ -415,6 +428,7 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
 /// vertex <c>after</c> names. Stating no <c>x</c>/<c>z</c> puts it at the midpoint of that edge, which is a
 /// new corner half way along a wall with nothing else moved; the answer carries the index it landed at, which
 /// is the address the move route then takes.</summary>
+[Operation(Area.Sketch, "Add one point to an outline")]
 public sealed class SketchVertexAddEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<OutlineDto>
 {
@@ -452,6 +466,7 @@ public sealed class SketchVertexAddEndpoint(MapRepository repo, MapArtifactStore
 /// <summary>DELETE /api/map/{slug}/sketch/shapes/{shapeId}/vertices/{index} — take one point out of one
 /// outline, leaving every other where it was drawn. Refused where the outline is down to its last three,
 /// since two points draw no ground, and where dropping the point folds the ring.</summary>
+[Operation(Area.Sketch, "Delete one point of an outline")]
 public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<OutlineDto>
 {
@@ -496,6 +511,7 @@ public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactSt
 /// building on — where it states no <c>vertices</c> to resample, and where the wander would fold the outline
 /// across its own far side. A point with no room on the side asked for stays where it was cut and is counted
 /// in <c>held</c>, which rides back as <c>SK21</c>.</para></summary>
+[Operation(Area.Sketch, "Redraw an outline as a coast")]
 public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BentDto>
 {

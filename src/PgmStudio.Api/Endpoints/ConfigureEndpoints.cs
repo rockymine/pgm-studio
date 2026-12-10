@@ -41,6 +41,7 @@ internal static class ScanConfig
 }
 
 /// <summary>GET /api/configure/{slug}/state — the current scan configuration.</summary>
+[Operation(Area.Configure, "Read the scan configuration")]
 public sealed class ConfigureStateEndpoint(MapRepository repo, PgmDb db, FeatureData feature)
     : EndpointWithoutRequest<ConfigureStateDto>
 {
@@ -65,6 +66,7 @@ public sealed class ConfigureStateEndpoint(MapRepository repo, PgmDb db, Feature
 }
 
 /// <summary>PATCH /api/configure/{slug}/exclude-island — toggle one island's exclusion.</summary>
+[Operation(Area.Configure, "Exclude an island from the scan, or include it again")]
 public sealed class ConfigureExcludeIslandEndpoint(MapRepository repo, PgmDb db, MapArtifactStore artifacts, FeatureData feature)
     : EndpointWithoutRequest<AppliedDto>
 {

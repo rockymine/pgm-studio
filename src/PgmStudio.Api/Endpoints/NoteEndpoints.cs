@@ -188,6 +188,7 @@ internal static class NoteWire
 /// <summary>GET /api/notes — every note on every map, newest change first, for an agent starting on what the
 /// author left. <c>status</c> takes one status or several between commas; absent is every note. <c>since</c>
 /// keeps the threads that moved at or after an instant, which is how a scheduled check asks what is new.</summary>
+[Operation(Area.Notes, "List every note on every map")]
 public sealed class NotesAcrossMapsEndpoint(MapNoteStore notes, PgmDb db, Callers callers) : EndpointWithoutRequest<List<MapNoteDto>>
 {
     public override void Configure()
@@ -246,6 +247,7 @@ internal static class NoteHandoffs
 
 /// <summary>GET /api/notes/handoff — whether this studio names an agent, how many notes wait for one, and the last
 /// hand-off.</summary>
+[Operation(Area.Notes, "Say how many notes wait for the agent")]
 public sealed class NoteHandoffStandingEndpoint(MapNoteStore notes, AgentHandoff agent) : EndpointWithoutRequest<NoteHandoffDto>
 {
     public override void Configure()
@@ -263,6 +265,7 @@ public sealed class NoteHandoffStandingEndpoint(MapNoteStore notes, AgentHandoff
 /// answers them. Refused where nothing was written since the last hand-off unless <c>again</c> asks to repeat it,
 /// 403 to a token — the author hands notes over and an agent answers them — and 503 where this studio names no
 /// agent or the service that starts one refused.</summary>
+[Operation(Area.Notes, "Hand the open notes to the agent")]
 public sealed class NoteHandoffEndpoint(MapNoteStore notes, AgentHandoff agent, Callers callers, PgmDb db)
     : Endpoint<NoteHandoffRequest, NoteHandoffDto>
 {
@@ -316,6 +319,7 @@ public sealed class NoteHandoffEndpoint(MapNoteStore notes, AgentHandoff agent, 
 }
 
 /// <summary>GET /api/map/{slug}/notes — one map's notes with their threads, newest change first.</summary>
+[Operation(Area.Notes, "List one map's notes with their threads")]
 public sealed class MapNotesEndpoint(MapRepository repo, MapNoteStore notes, Callers callers) : EndpointWithoutRequest<List<MapNoteDto>>
 {
     public override void Configure()
@@ -337,6 +341,7 @@ public sealed class MapNotesEndpoint(MapRepository repo, MapNoteStore notes, Cal
 /// picture it was written on and the change it was written at. A note an author writes waits for an agent; one
 /// an agent writes is a question and waits for the author. A place holds one thread, so a second <c>place</c>
 /// note on it is refused 409.</summary>
+[Operation(Area.Notes, "Write a note on a map")]
 public sealed class MapNoteCreateEndpoint(
     MapRepository repo, MapNoteStore notes, NotePictures pictures, Callers callers, MapChangeLog log,
     MapArtifactStore artifacts)
@@ -407,6 +412,7 @@ public sealed class MapNoteCreateEndpoint(
 /// reply hands it back to an agent. A thread is resolved only through <c>PATCH</c>. An agent's answer to a note
 /// written on a picture, at the board's latest change and stating no picture of its own, carries the note's
 /// camera drawn over the board as stored: the after to the note's before.</summary>
+[Operation(Area.Notes, "Reply in a note's thread")]
 public sealed class NoteReplyEndpoint(
     MapRepository repo, MapNoteStore notes, NotePictures pictures, Callers callers, MapChangeLog log,
     MapReader reader, MapArtifactStore artifacts, BlockTextureStore textures, BuildQueue queue)
@@ -490,6 +496,7 @@ public sealed class NoteReplyEndpoint(
 /// <summary>PATCH /api/map/{slug}/notes/{id} — the author resolves a thread, declines it or reopens it. 403 to a
 /// token: an agent answers, asks or declines in a reply, and only the author closes
 /// a thread.</summary>
+[Operation(Area.Notes, "Resolve, decline or reopen a thread")]
 public sealed class NoteChangeEndpoint(MapRepository repo, MapNoteStore notes, Callers callers)
     : Endpoint<NoteChangeRequest, MapNoteDto>
 {
@@ -532,6 +539,7 @@ public sealed class NoteChangeEndpoint(MapRepository repo, MapNoteStore notes, C
 
 /// <summary>POST /api/map/{slug}/notes/{id}/read — the caller has seen the thread to its newest message, so none
 /// of its messages is new to them any more.</summary>
+[Operation(Area.Notes, "Mark a thread as read")]
 public sealed class NoteReadEndpoint(MapRepository repo, MapNoteStore notes, Callers callers)
     : EndpointWithoutRequest<MapNoteDto>
 {
@@ -559,6 +567,7 @@ public sealed class NoteReadEndpoint(MapRepository repo, MapNoteStore notes, Cal
 /// <summary>POST /api/notes/pictures — keep a picture for a note, answering the hash that names it. The body
 /// is the picture itself, a WebP or a PNG, up to <see cref="NotePictures.Largest"/> bytes. The same bytes
 /// always answer the same hash, and are kept once.</summary>
+[Operation(Area.Notes, "Keep a picture for a note")]
 public sealed class NotePictureKeepEndpoint(NotePictures pictures) : EndpointWithoutRequest<NotePictureDto>
 {
     public override void Configure()
@@ -598,6 +607,7 @@ public sealed class NotePictureKeepEndpoint(NotePictures pictures) : EndpointWit
 
 /// <summary>GET /api/notes/pictures/{hash} — a note's picture. It never changes under its hash, so it is
 /// answered with a year's private cache.</summary>
+[Operation(Area.Notes, "Read a note's picture")]
 public sealed class NotePictureEndpoint(NotePictures pictures) : EndpointWithoutRequest
 {
     public override void Configure()
