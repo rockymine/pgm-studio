@@ -341,7 +341,7 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "1 to 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "1 to 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "at least 10 long")]
-    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat place")]
+    [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat entry plate")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "sloped" }]""", "`cheeks: sloped`")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 1, "cheeks": "level" }]""", "no flight climbing more than a block")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": -4, "cheeks": "none" }]""", "no flight climbing more than a block")]
@@ -480,7 +480,7 @@ public sealed class EnclosureTests
     {
         await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.FlightEndsAtADrop);
 
-        // The land ends at z 56: the flight's last treads and its flat place lie past it.
+        // The land ends at z 56: the flight's last treads and its flat entry plate lie past it.
         var ended = Flighted(4, land: "[[40, 56], [130, 56]");
         var drops = SketchLayoutCheck.Check(ended).Where(finding => finding.Rule == SketchRules.FlightEndsAtADrop).ToList();
         await Assert.That(drops.Count).IsEqualTo(1);
@@ -493,7 +493,7 @@ public sealed class EnclosureTests
     {
         await Assert.That(SketchLayoutCheck.Check(Flighted(4)).Select(finding => finding.Rule)).DoesNotContain(SketchRules.PlaceCutsShape);
 
-        // A wall 20 high across z 44..47 stands in the flat place, which lies at z 51..42 at the last tread's top.
+        // A wall 20 high across z 44..47 stands in the flat entry plate, which lies at z 51..42 at the last tread's top.
         var walled = Flighted(4).Replace("\"shapes\": [", """
             "shapes": [
               { "id": "wall", "type": "polygon", "operation": "add", "floor": 0, "height": 20,
@@ -727,7 +727,7 @@ public sealed class EnclosureTests
         }
         await Assert.That(enclosure.Fill.Concat(enclosure.Bedrock).Any(cell => cell.Z < 57 && cell.X is >= 69 and <= 83)).IsFalse();
 
-        // The cheek on the void's side stands on its far edge, x 81..83, and beside the flat place past the void,
+        // The cheek on the void's side stands on its far edge, x 81..83, and beside the flat entry plate past the void,
         // x 77..79; the other beside the treads and the place.
         await Assert.That(entry.Cheeks.Keys.Where(cell => cell.Z >= 46).Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 81, 82, 83]);
         await Assert.That(entry.Cheeks.Keys.Where(cell => cell.Z < 46).Select(cell => cell.X).Distinct().Order()).IsEquivalentTo([69, 70, 71, 77, 78, 79]);

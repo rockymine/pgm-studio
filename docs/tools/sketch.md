@@ -462,12 +462,12 @@ to match.
 unordered list of `[x, z, height]`, the height a thickness over the shape's `floor` as a frame's is. The polygon
 lays its outline one course thick at its `floor`, and the mesh raises the columns of that outline that hold
 ground no other shape laid: none an override add or a standing shape claimed, none a lofted side moved, none
-a held room stands on, none standing over the mesh's own floor course. A column of an enclosing shape's outline
+the held ground holds, none standing over the mesh's own floor course. A column of an enclosing shape's outline
 is the mesh's all the same: the shape stands as its floor only until the enclosure is laid, and the land over its
 roof is the mesh's (*An underground section*). It raises only, and every other column stays as it stood.
 
 **The build adds derived points to the stated ones.** One stands on every 3 by 3 square of the rim of the ground
-that stays, at that ground's top course, and one on every 3 by 3 square of the mesh's own columns beside no
+that stays, at that ground's top course or the course a held cell is held at, and one on every 3 by 3 square of the mesh's own columns beside no
 ground, the board's edge, at the course they stand at. A derived point standing on a stated one is left out
 and every other is kept (`ShapeMesh.OverrideReach`), so a stated point beside a road's side or the rim of a hall's
 roof lifts the surface between it and that ground, and the rim still holds the surface to the ground's own course.
@@ -475,6 +475,16 @@ A stated point past the mesh's outline states its edge: once one is stated, no p
 beside no ground, and the edge stands where the points stated past it put it rather than at the course it held.
 A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
 of its points: it is laid before the mesh, as every standing shape is, and the mesh reads its rim.
+
+**The held ground is known before any standing shape, mesh or modifier is laid.** It is every cell a held room
+stands on and every cell an enclosure lays over its roof, on every image (`SketchRasterizer.HeldGround`). No
+standing shape settles on a held cell, no mesh raises one, and the modifier stack and the fixes move none. An
+enclosure's cells are held at the top course it lays them, so the mesh meets a flat entry plate at the plate's own
+height and the flight's sides at the treads'.
+
+**A held cell is a place or a structure** (`GroundHold`). A place is ground a player is headed for: a held room and
+an enclosure's flat entry plate. A structure is ground held and kept that nobody is headed for: the enclosure's
+treads past the surround and its cheek walls.
 
 **The surface is the Delaunay triangles over the points, eased toward a blur of itself.** `ShapeMesh.Courses`
 triangulates the points (`Delaunay.Triangulate`), reads each column at its centre (`Triangulation.Raster`) and
@@ -747,13 +757,13 @@ floor, under the lip; past the surround each is a column of the layer the shape 
 In the example the cell at z 19 has its top at 8, z 18 and 17 at 9, z 16 and 15 at 10, z 14 and 13 at 11, and
 z 12 at 12.
 
-**The flat place lies past the flight's outer end.** It is the flight's width and at the last tread's height,
+**The flat entry plate lies past the flight's outer end.** It is the flight's width and at the last tread's height,
 and it is where the teams arrive and fight, so it is at least 10 long whatever the entry's width
 (`Enclosure.LeastPlaceLength`). An entry stating `place` has one that long, for ground that wants more room past
 the flight; a `place` under 10, or one on an entry stating no `rise`, leaves the shape unread. The build levels
 the land that lies there to it and lays none where there is none: in the example z 11 to 2 at a top of 12.
 
-**`SK33` names a shape the flat place cuts.** The place is levelled down as well as up, so ground a drawn shape
+**`SK33` names a shape the flat entry plate cuts.** The place is levelled down as well as up, so ground a drawn shape
 laid there above the last tread is taken away. The complaint names the entry's shape and edge, the shape that
 lost ground, the most blocks one column lost and where, and how many of the shape's columns are cut: "the flat
 place of shape 'lane' at its edge 0 removes 8 blocks at (72, 44) from shape 'wall', and cuts 20 columns of it".
@@ -768,7 +778,7 @@ entry's `cheeks` states its form:
   and takes a texture in courses. It starts from the top of the roof's cover in the row beside the surround, or
   from the line up from the last tread a block a row, whichever stands higher, and falls until it is level with
   the last tread. Where the cover stands higher, that is past the flight's outer end, and the wall runs on beside
-  the flat place. In the example the cheeks stand on x -5 to -3 and x 3 to 5, with their highest blocks at y 23
+  the flat entry plate. In the example the cheeks stand on x -5 to -3 and x 3 to 5, with their highest blocks at y 23
   at z 16 and one lower each row to y 11 at z 4: beside the treads to z 12, then beside the place.
 - **`level`** stands level with the top of the roof's cover the flight's whole length and ends flush with its
   outer end: y 23 from z 16 to z 12 in the example. `cheek_height` sets it that many blocks over the last tread
@@ -778,8 +788,14 @@ entry's `cheeks` states its form:
 A flight that descends, and one of `rise` 1, has none, and stating `cheeks` on such an entry, a form not one of
 the three, or a `cheek_height` without `level` or under 1, leaves the shape unread.
 
+**`SK34` asks the ground beside every flat entry plate.** The plate is where the teams arrive, so ground beside it
+is walked onto. Every block edge between a plate cell and ground no part of the enclosure writes is asked for a top
+within one block of the plate (`EdgeStep`, the same step `SK26`, `SP8` and `WL11` take). The complaint names the
+entry's shape and edge, the largest step and the cell beyond it, and how many edges of the rim step further. A mesh
+meets the plate at its height, so the step comes from a drawn shape or a mesh too steep to ease into the plate.
+
 **`SK26` walks every flight.** From the treads at a flight's outer end the walk steps out onto the ground as
-built and asks for a top within one block of the tread. Where land lies past the end the flat place is that
+built and asks for a top within one block of the tread. Where land lies past the end the flat entry plate is that
 ground; where none does, the flight ends at a drop and `SK26` names the shape that states the entry.
 
 **Four lists state what the floor cannot.** Each is a list of outlines, every outline a ring of `[x, z]` points
@@ -822,7 +838,7 @@ shape is the `add` its outline and height make, in the drawn shapes' set algebra
 like any ground. `floor` cuts the hall's air over the floor up to the roof's slab; `void` empties the void's
 columns under it, and the whole column where the void is open to the sky; `surround` stands the fill, the
 bedrock ring and the cores; `roof` lays the slab with its cover, the
-passages and the lips; `flights` lays every entry's treads and flat place, where an entry states `rise`; `cheeks`
+passages and the lips; `flights` lays every entry's treads and flat entry plate, where an entry states `rise`; `cheeks`
 lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
 
 **A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
@@ -1274,9 +1290,9 @@ posted ground read is the same cut counted in modifiers.
 
 **The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves ground nothing
 holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
-own columns no later stage moved. Held ground is held by a line or by a place (`GroundHold`): a line is a standing
-polyline that holds (a crest, a road's band, a cliff's foot), a place any other held shape (a level place, a held
-slab), the rooms and an enclosure. Each fix states its reach, the strongest hold whose ground it moves, and so does
+own columns no later stage moved. Held ground is held by a line, a structure or a place (`GroundHold`): a line is a
+standing polyline that holds (a crest, a road's band, a cliff's foot), a structure a solid or an enclosure, and a
+place any other held shape (a level place, a held slab) or a room. Each fix states its reach, the strongest hold whose ground it moves, and so does
 its stage, which is what the ground check's `GS1` asks (`GroundStage.Moves`): every fix but the last reaches no
 hold, and the last reaches a line, so it evens the single blocks a held line leaves, never where a held place lies
 under it. A held place, a rider, a play room, a drawn slab, and water and the columns beside it are never moved,

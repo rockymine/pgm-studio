@@ -116,7 +116,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 106 | 7,888 | `Migrations/` 104 · 2 at root |
 | `Minecraft` | 124 | 26,068 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Dressing/` 16 · `Painting/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 197 | 40,367 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 31 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Pgm` | 199 | 40,479 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 33 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 58 | 4,026 | flat |
 <!-- /census -->
 
