@@ -105,6 +105,7 @@ export class SketchCanvas extends CanvasBase {
   #layoutEditing = false;         // Layout is up: a click picks pieces and no shape
   #dragStartPiece = null;         // where the dragged piece stood, so a refused move can be answered
   #diff        = null;        // what a change did, from diffOverlay — drawn over the board while one is picked
+  #paintTint   = null;        // one paint rule's columns as [z, firstX, lastX, …], tinted while its row is hovered
   #selectedId  = null;        // drilled/single-member shape (drives the edit-controller handles)
   #selectedGroupId = null;   // selected group (drives the group bbox chrome + whole-group drag)
   // Which rung of the selection ladder the pointer is working at, and the ONE thing that decides which
@@ -967,6 +968,12 @@ export class SketchCanvas extends CanvasBase {
       if (painted) painter.image(this.#paintImage, blockImageBounds(this.#paintData));
       else if (this.#stone) painter.image(this.#stone.image, this.#stone.bounds);
     });
+    painter.layer("tint",      () => {
+      const runs = this.#paintTint;
+      for (let i = 0; runs && i + 2 < runs.length; i += 3)
+        painter.rect({ min_x: runs[i + 1], min_z: runs[i], max_x: runs[i + 2] + 1, max_z: runs[i] + 1 },
+          { fill: "var(--canvas-pick)", fillAlpha: 0.45 });
+    });
     // The group fill would tint every block towards the result purple, so over the Blocks layer — paint or
     // stone — the group contributes its outline only. The height map is the same case: its whole reading is a
     // lightness, and a fill under it shifts every cell by the same amount in the same direction.
@@ -1096,6 +1103,9 @@ export class SketchCanvas extends CanvasBase {
 
   /** What a change did, as `diffOverlay` reads it, drawn over everything the board holds; null takes it away. */
   setDiff(overlay) { this.#diff = overlay ?? null; this.#paintWorld(); }
+
+  /** Tint one paint rule's columns, `[z, firstX, lastX, …]`, or nothing for a falsy argument. */
+  setPaintTint(runs) { this.#paintTint = runs?.length ? runs : null; this.#paintWorld(); }
 
   #paintGuides() {
     const { min_x, max_x, min_z, max_z } = this.#gridBounds();   // guides run the full visible width/height

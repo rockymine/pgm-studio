@@ -255,18 +255,23 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            var meadow = new ProvenancePaint("meadow", TerrainBucket.Surface, null);
-            var scree = new ProvenancePaint("meadow", TerrainBucket.Surface, "scree");
+            var meadow = new ProvenancePaint("meadow", null,
+                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 9, TerrainBucket.Fill, false),
+                 new PaintedCourses(10, 11, TerrainBucket.Surface, false)]);
+            var scree = new ProvenancePaint("meadow", "scree",
+                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 10, TerrainBucket.Fill, false),
+                 new PaintedCourses(11, 11, TerrainBucket.Surface, true)]);
             for (var x = 0; x < 40; x++)
                 for (var z = 0; z < 40; z++)
                     written.Paint("ground", x, z, x < 20 ? meadow : scree);
-            written.Paint("deck", 5, 5, new ProvenancePaint("material:deck", TerrainBucket.Rim, null));
+            written.Paint("deck", 5, 5, new ProvenancePaint("material:deck", null, [new PaintedCourses(20, 20, TerrainBucket.Rim, false)]));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.PaintAt("ground", 3, 7)).IsEqualTo(meadow);
             await Assert.That(read.PaintAt("ground", 33, 7)).IsEqualTo(scree);
-            await Assert.That(read.PaintAt("deck", 5, 5)!.Value.Surface).IsEqualTo(TerrainBucket.Rim);
+            await Assert.That(read.PaintAt("deck", 5, 5)!.Surface).IsEqualTo(TerrainBucket.Rim);
+            await Assert.That(read.PaintAt("deck", 5, 5)!.At(20)!.Value.Floor).IsEqualTo(20);
             await Assert.That(read.PaintAt("deck", 6, 5)).IsNull();
             await Assert.That(read.Painted["ground"].Count).IsEqualTo(1600);
             // A theme's name is written once per decision, not once per column.

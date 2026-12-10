@@ -170,6 +170,17 @@ public sealed class WorldBuilderTests
         await Assert.That(painted[(-35, -35)].Theme).IsEqualTo(Minecraft.Painting.CellPaint.DefaultName);
         await Assert.That(painted[(-35, -35)].Rule).IsEqualTo("sand");
 
+        // The record answers what laid each block of a column: the paint, with its rule, at the top course, and
+        // the road's paving where the stroke laid it.
+        var top = built.Surface[(-35, -35)] - 1;
+        var laid = built.Provenance.LaidAt(-35, top, -35)!;
+        await Assert.That(laid.Step.Stage).IsEqualTo(WorldProvenance.PaintStage);
+        await Assert.That((laid.Layer, laid.Paint!.Rule, laid.Courses!.Value.Ruled)).IsEqualTo(("ground", (string?)"sand", true));
+        await Assert.That(laid.ToString()).IsEqualTo("paint: ground default surface rule sand");
+        var paved = built.Provenance.Routes[0].Paved[0];
+        await Assert.That(built.Provenance.LaidAt(paved.X, paved.Y, paved.Z)!.Step.Stage).IsEqualTo("props");
+        await Assert.That(built.Provenance.LaidAt(-35, 250, -35)).IsNull();
+
         var routes = built.Provenance.Routes;
         await Assert.That(routes.Select(route => route.Owner.Image)).IsEquivalentTo(new[] { 0, 1 });
         await Assert.That(routes[0].From).IsEqualTo((-30, -30));

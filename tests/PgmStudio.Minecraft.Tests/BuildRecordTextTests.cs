@@ -46,7 +46,8 @@ public sealed class BuildRecordTextTests
     {
         var provenance = new WorldProvenance();
         for (var x = 0; x < 6; x++)
-            provenance.Paint("ground", x, 0, new ProvenancePaint("meadow", Painting.TerrainBucket.Surface, x < 2 ? "scree" : null));
+            provenance.Paint("ground", x, 0, new ProvenancePaint("meadow", x < 2 ? "scree" : null,
+                [new PaintedCourses(0, 6, Painting.TerrainBucket.Fill, false), new PaintedCourses(7, 7, Painting.TerrainBucket.Surface, x < 2)]));
         provenance.AddRoute(new ProvenanceRoute(new Domain.StampId("stroke", "lane", 0), true,
             [(0, 0), (1, 0), (2, 0)], [(0, 7, 0), (1, 7, 0)]));
 

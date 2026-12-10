@@ -13,6 +13,9 @@
 .change-world__swatch--ground { background: var(--canvas-diff-ground); }
 .change-world__swatch--surface { background: var(--canvas-diff-surface); }
 .change-world__swatch--structure { background: var(--canvas-diff-structure); }
+.change-world__steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--font-sm); }
+.change-world__steps > li { display: flex; justify-content: space-between; gap: var(--space-2); }
+.change-world__steps > li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 
 /* The colours a change is drawn in on the map, named once above its edits. */
 .change-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--font-sm); color: var(--text-secondary); }

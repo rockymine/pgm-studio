@@ -154,7 +154,7 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
             await HttpContext.Response.Body.WriteAsync(png, ct);
             return;
         }
-        await Answer(new MapDiffDto(from, to, edits, MapChangeRead.Dto(world)), map.Slug, ct);
+        await Answer(new MapDiffDto(from, to, edits, MapChangeRead.Dto(world, wasBuilt, nowBuilt)), map.Slug, ct);
     }
 
     private async Task Answer(MapDiffDto diff, string slug, CancellationToken ct)
@@ -217,14 +217,15 @@ internal static class MapChangeRead
             change.Kinds.Any(kind => ArtifactKind.Kept.TryGetValue(kind, out var named) && named == word))],
         change.Discarded);
 
-    public static WorldChangesDto Dto(WorldDiff world) => new(
-        Columns(world, WorldDiff.Changes.Ground), Columns(world, WorldDiff.Changes.Surface),
-        Columns(world, WorldDiff.Changes.Structure));
+    public static WorldChangesDto Dto(WorldDiff world, BuiltWorld before, BuiltWorld after) => new(
+        Columns(world, WorldDiff.Changes.Ground, before, after), Columns(world, WorldDiff.Changes.Surface, before, after),
+        Columns(world, WorldDiff.Changes.Structure, before, after));
 
-    private static ColumnChangesDto Columns(WorldDiff world, WorldDiff.Changes kind) => new(
+    private static ColumnChangesDto Columns(WorldDiff world, WorldDiff.Changes kind, BuiltWorld before, BuiltWorld after) => new(
         world.Of(kind).Count,
         [.. world.Runs(kind).Take(NamedRuns).Select(run =>
-            new CellRunDto(run.Cells, run.Box.X, run.Box.Z, run.Box.MaxX - 1, run.Box.MaxZ - 1))]);
+            new CellRunDto(run.Cells, run.Box.X, run.Box.Z, run.Box.MaxX - 1, run.Box.MaxZ - 1))],
+        [.. world.Steps(kind, before, after).Select(step => new StepColumnsDto(step.Step, step.Columns))]);
 
     /// <summary>Whether the map has change <paramref name="number"/>, answering the 404 where it does not.</summary>
     public static async Task<bool> HasAsync(
@@ -289,9 +290,13 @@ internal static class MapChangeRead
             + $"structure {world.Structure.Columns}\n");
         foreach (var (name, kind) in (ReadOnlySpan<(string, ColumnChangesDto)>)[
                      ("ground", world.Ground), ("surface", world.Surface), ("structure", world.Structure)])
+        {
             foreach (var run in kind.Runs)
                 lines.Append(CultureInfo.InvariantCulture,
                     $"  {name,-10}{run.Cells,6} column{(run.Cells == 1 ? " " : "s")}  x {run.MinX}..{run.MaxX}  z {run.MinZ}..{run.MaxZ}\n");
+            foreach (var step in kind.Steps)
+                lines.Append(CultureInfo.InvariantCulture, $"  {name,-10}{step.Columns,6} laid by {step.Step}\n");
+        }
         return lines.ToString();
     }
 }

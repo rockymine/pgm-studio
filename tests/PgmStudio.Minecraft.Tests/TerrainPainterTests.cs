@@ -326,7 +326,7 @@ public sealed class TerrainPainterTests
     }
 
     [Test]
-    public async Task Every_painted_column_is_filed_with_its_theme_its_top_band_and_the_rule_that_laid_it()
+    public async Task Every_painted_column_is_filed_with_its_theme_its_rule_and_the_band_of_every_course()
     {
         // The same plateau, with a rule laying sand on the columns west of x 2 only.
         var columns = new List<ColumnSegment>();
@@ -342,12 +342,19 @@ public sealed class TerrainPainterTests
             (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"), record: record);
 
         await Assert.That(record.Painted["ground"].Count).IsEqualTo(25);
-        await Assert.That(record.PaintAt("ground", 2, 2))
-            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Surface, null));
-        await Assert.That(record.PaintAt("ground", 0, 0))
-            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Rim, null));
-        await Assert.That(record.PaintAt("ground", 1, 2))
-            .IsEqualTo(new Anvil.ProvenancePaint("plateau", TerrainBucket.Surface, "beach"));
+        var interior = record.PaintAt("ground", 2, 2)!;
+        await Assert.That((interior.Theme, interior.Surface, interior.Rule)).IsEqualTo(("plateau", TerrainBucket.Surface, (string?)null));
+        await Assert.That(interior.At(0)!.Value.Band).IsEqualTo(TerrainBucket.Bedrock);
+        await Assert.That(interior.At(4)!.Value.Band).IsEqualTo(TerrainBucket.Fill);
+        await Assert.That(interior.At(9)).IsNull();
+        await Assert.That(interior.Courses.Any(run => run.Ruled)).IsFalse();
+        await Assert.That(record.PaintAt("ground", 0, 0)!.Surface).IsEqualTo(TerrainBucket.Rim);
+
+        // The rule lays the one top course over the surface band, so that course is a run of its own.
+        var beach = record.PaintAt("ground", 1, 2)!;
+        await Assert.That((beach.Surface, beach.Rule)).IsEqualTo((TerrainBucket.Surface, (string?)"beach"));
+        await Assert.That(beach.At(8)).IsEqualTo(new Anvil.PaintedCourses(8, 8, TerrainBucket.Surface, true));
+        await Assert.That(beach.At(7)!.Value.Ruled).IsFalse();
         await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
     }
 

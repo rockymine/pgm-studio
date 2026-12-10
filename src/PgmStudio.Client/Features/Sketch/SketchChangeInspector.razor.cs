@@ -38,6 +38,17 @@ public partial class SketchChangeInspector
 
     private string? WorldError => History.SpanWorldError;
 
+    /// <summary>The steps named beside the World counts.</summary>
+    private const int StepsShown = 6;
+
+    /// <summary>The steps of the build that laid what changed, over all three kinds, most columns first.</summary>
+    private static IReadOnlyList<StepColumnsDto> LaidBy(WorldChangesDto world) =>
+        [.. new[] { world.Ground, world.Surface, world.Structure }.SelectMany(kind => kind.Steps)
+            .GroupBy(step => step.Step, StringComparer.Ordinal)
+            .Select(group => new StepColumnsDto(group.Key, group.Sum(step => step.Columns)))
+            .OrderByDescending(step => step.Columns).ThenBy(step => step.Step, StringComparer.Ordinal)
+            .Take(StepsShown)];
+
     private bool Restoring => History.Restoring;
 
     private string? RestoreError => History.RestoreError;

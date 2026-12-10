@@ -470,6 +470,8 @@ span.topbar-crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .stack-row.geo-row--selected .stack-row-tools, .stack-row--off .stack-row-tools { display: flex; }
 .stack-row--off:not(:hover, :focus-within, .geo-row--selected) .stack-row-tools > :not(.stack-row-eye--off) { display: none; }
 .stack-row--off .geo-label { text-decoration: line-through; color: var(--text-muted); }
+.stack-row__claim { display: block; font-size: var(--font-xs); color: var(--text-muted); }
+.stack-row__claim--none { color: var(--color-warning); }
 .stack-row--off .geo-type-icon, .stack-row-eye--off { opacity: .45; }
 /* A layer's row: its base y quiet at the end, and the layer being drawn on in the accent, as the rail draws the
    open phase; the fill is the row open in the inspector. */

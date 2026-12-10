@@ -103,8 +103,9 @@ public static class TerrainPainter
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
         foreach (var (cell, decided) in Decide(profile, paintAt, team, foldAt))
         {
-            if (noted is not null && Resolve(decided.Column, decided.Paint.Theme) is { Count: > 0 } spans)
-                noted(cell.X, cell.Z, new ProvenancePaint(decided.Paint.Name, spans[^1].Bucket, decided.Rule?.Id));
+            if (noted is not null
+                && Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule) is { Count: > 0 } laid)
+                noted(cell.X, cell.Z, new ProvenancePaint(decided.Paint.Name, decided.Rule?.Id, laid));
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
                          team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
                          decided.Top))
@@ -117,6 +118,22 @@ public static class TerrainPainter
                 if (id != Blocks.Stone || data != 0) world.SetBlock(cell.X, y, cell.Z, id, data);
             }
         }
+    }
+
+    /// <summary>The courses a column's bands lay, bottom first, each band split where the column's paint rule takes
+    /// over its top courses (<see cref="ColumnBlocks"/> draws the same line).</summary>
+    public static IReadOnlyList<PaintedCourses> Courses(IReadOnlyList<BucketSpan> spans, ColumnProfile column, PaintRule? rule)
+    {
+        var ruled = rule is null ? int.MaxValue : column.SurfaceTop - Math.Max(1, rule.Depth);
+        var courses = new List<PaintedCourses>();
+        foreach (var span in spans)
+        {
+            if (span.YTop <= span.YFloor) continue;
+            var split = span.Bucket == TerrainBucket.Bedrock ? span.YTop : Math.Clamp(ruled, span.YFloor, span.YTop);
+            if (split > span.YFloor) courses.Add(new PaintedCourses(span.YFloor, split - 1, span.Bucket, false));
+            if (split < span.YTop) courses.Add(new PaintedCourses(split, span.YTop - 1, span.Bucket, true));
+        }
+        return courses;
     }
 
     /// <summary>What paints each column of <paramref name="profile"/>: its cell paint, the cell its pattern samples

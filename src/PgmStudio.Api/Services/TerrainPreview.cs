@@ -28,8 +28,9 @@ public static class TerrainPreview
     /// caller handed only the blocks would have to resolve the field a second time to draw them right.</summary>
     /// <param name="Cells">One entry per footprint cell, the block seen from directly above.</param>
     /// <param name="BiomeAt">The biome one column carries, by block coordinates.</param>
+    /// <param name="Rules">The ground each paint rule takes on the surface seen from above.</param>
     public readonly record struct SketchPaint(
-        IReadOnlyList<SurfaceCell> Cells, Func<int, int, byte> BiomeAt);
+        IReadOnlyList<SurfaceCell> Cells, Func<int, int, byte> BiomeAt, IReadOnlyList<PaintRuleClaim> Rules);
 
     /// <summary>The terrain paint a sketch layout exports, one entry per footprint cell: the block seen from
     /// directly above, with its data value. The real export path produces it — rasterise the columns, build the
@@ -46,7 +47,7 @@ public static class TerrainPreview
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
         var surface = terrain.SurfaceTop;
-        if (surface.Count == 0) return new SketchPaint([], (_, _) => Biome.Plains);
+        if (surface.Count == 0) return new SketchPaint([], (_, _) => Biome.Plains, []);
 
         // The biome the export would write, written into this world too, so the overlay's colours come off
         // the same pass the world does rather than off a second reading of the same document.
@@ -89,6 +90,6 @@ public static class TerrainPreview
                 break;
             }
         }
-        return new SketchPaint(cells, terrain.World.GetBiome);
+        return new SketchPaint(cells, terrain.World.GetBiome, PaintRuleClaims.Of(decided));
     }
 }

@@ -31,18 +31,18 @@ public static class BuildRecordText
         }
         var painted = provenance.Painted
             .SelectMany(layer => layer.Value.Select(cell => (Layer: layer.Key, Paint: cell.Value, Cell: cell.Key)))
-            .GroupBy(entry => (entry.Layer, entry.Paint))
+            .GroupBy(entry => (entry.Layer, entry.Paint.Theme, entry.Paint.Surface, entry.Paint.Rule))
             .OrderBy(group => group.Key.Layer, StringComparer.Ordinal).ThenByDescending(group => group.Count())
             .ToList();
         written.AppendLine($"=== paint: {painted.Sum(group => group.Count())} columns, {painted.Count} decisions ===");
         written.AppendLine($"     {"layer",-12} {"theme",-20} {"surface",-8} {"rule",-12} {"columns",8}  {"x",-11}  {"z",-11}");
         foreach (var group in painted)
         {
-            var (layer, paint) = group.Key;
+            var (layer, theme, surface, rule) = group.Key;
             var xs = $"{group.Min(entry => entry.Cell.X)}..{group.Max(entry => entry.Cell.X)}";
             var zs = $"{group.Min(entry => entry.Cell.Z)}..{group.Max(entry => entry.Cell.Z)}";
-            written.AppendLine($"     {layer,-12} {paint.Theme,-20} {paint.Surface.ToString().ToLowerInvariant(),-8} "
-                + $"{paint.Rule ?? "-",-12} {group.Count(),8}  {xs,-11}  {zs,-11}");
+            written.AppendLine($"     {layer,-12} {theme,-20} {surface.ToString().ToLowerInvariant(),-8} "
+                + $"{rule ?? "-",-12} {group.Count(),8}  {xs,-11}  {zs,-11}");
         }
 
         written.AppendLine($"=== routes: {provenance.Routes.Count} ===");

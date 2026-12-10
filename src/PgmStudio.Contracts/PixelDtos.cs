@@ -41,6 +41,18 @@ public sealed record BlockPixelsDto(
     [property: JsonPropertyName("color_idx"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<int>? ColorIdx = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<int>? Runs = null);
 
+/// <summary>The sketch's terrain paint seen from above, and the ground each paint rule takes on it.</summary>
+/// <param name="Pixels">The block every footprint cell shows from above.</param>
+/// <param name="Rules">One entry per paint rule, in the order a column meets them.</param>
+public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRuleClaimDto> Rules);
+
+/// <summary>How much ground one paint rule takes on the surface seen from above.</summary>
+/// <param name="Rule">The rule's id.</param>
+/// <param name="Columns">The columns it lays.</param>
+/// <param name="Shadowed">The columns it meets where a rule before it lays instead.</param>
+/// <param name="Runs">The columns it lays as <c>[z, firstX, lastX, …]</c>, one run along X in a Z row each.</param>
+public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs);
+
 /// <summary>
 /// A built world as the solid runs of every column holding anything, which is what the 3-D preview meshes.
 /// The client decides what is visible, because only the client knows which way the camera points; this says

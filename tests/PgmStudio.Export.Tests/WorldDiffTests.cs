@@ -49,6 +49,27 @@ public sealed class WorldDiffTests
     }
 
     [Test]
+    public async Task A_change_names_the_step_of_the_build_that_laid_what_it_moved()
+    {
+        var before = Build(Plate);
+        var quartz = new SolidMaterial(155);
+        var themed = Build(Edited(root =>
+        {
+            root["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(TerrainTheme.Default with
+            {
+                Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1),
+            })) };
+            root["mapTheme"] = "crest";
+        }));
+
+        var diff = WorldDiff.Between(before, themed);
+
+        await Assert.That(diff.Steps(WorldDiff.Changes.Surface, before, themed))
+            .IsEquivalentTo(new[] { ("paint", 40 * 40) });
+        await Assert.That(diff.Steps(WorldDiff.Changes.Ground, before, themed)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_new_theme_changes_the_surface_block_and_not_the_ground()
     {
         var quartz = new SolidMaterial(155);

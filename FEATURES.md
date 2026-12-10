@@ -3203,6 +3203,18 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   a placed schematic claims `ProvenancePass.Schematic` and any other prop `ProvenancePass.Prop`, every replayed
   stage names its thing and part, and `render/topdown` draws one subject per kind with the combined legend naming
   every colour. Migration `M0105` carries every stored `kind: made` and `part_of` to a schematic thing.
+- **The build record says what laid every block (WS93).** The paint stage files every column's decision by
+  course, each run with its band and whether the column's rule laid it (`ProvenancePaint.Courses`, written to the
+  sidecar), and `WorldProvenance.LaidAt` answers for any block the last step whose courses hold it, with the thing
+  and part that laid it and, for the paint, the layer, theme, band and rule. `GET /map/{slug}/column` prints it
+  beside every block.
+- **A change names the steps that laid what it moved (WS96).** `GET /map/{slug}/diff?world=true` answers, for
+  each kind of changed column, the steps of the build record that laid the highest block the two builds disagree
+  on (`WorldDiff.Steps`), and History's inspector lists them under the World counts.
+- **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
+  pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
+  row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
+  tints its columns on the canvas.
 - **A clipped tree or schematic names every block it did not land (WE217).** The build record keeps each block
   a non-whole prop skipped with its prop, image, position, the block wanted and the block that stood there
   (`WorldProvenance.Clips`, written to the sidecar), and `GET /map/{slug}/record` lists them; half or more of a

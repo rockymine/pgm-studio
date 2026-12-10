@@ -50,6 +50,27 @@ public sealed class SketchPaintCellsTests
         => TerrainPreview.SketchPaintCells(layoutJson, new MapIntent()).Cells;
 
     [Test]
+    public async Task Each_paint_rule_says_the_columns_it_lays_and_the_columns_an_earlier_rule_takes_from_it()
+    {
+        const string layout = """
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+             "layers":[{"id":"ground","base_y":0,"layout":{
+               "shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,
+                          "floor":0,"height":8}],"groups":[]}}],
+             "paint":[{"id":"sand","material":{"kind":"solid","id":12}},
+                      {"id":"gravel","material":{"kind":"solid","id":13}}]}
+            """;
+
+        var rules = TerrainPreview.SketchPaintCells(layout, new MapIntent()).Rules;
+
+        await Assert.That(rules.Select(rule => (rule.Rule, rule.Columns, rule.Shadowed)))
+            .IsEquivalentTo(new[] { ("sand", 100, 0), ("gravel", 0, 100) });
+        var sand = rules[0].Runs;
+        await Assert.That(sand.Count).IsEqualTo(10 * 3);
+        await Assert.That(sand.Take(3)).IsEquivalentTo(new[] { 0, 0, 9 });
+    }
+
+    [Test]
     public async Task Each_themed_shape_contributes_its_own_surface_block()
     {
         var themes = new Dictionary<string, JsonElement> { ["a"] = Surface(Grass), ["b"] = Surface(Sandstone) };

@@ -993,6 +993,10 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
 /// is the one read a caller with no image reader can act on — the same reason the plan grid and the flow
 /// account answer as characters.</para>
 ///
+/// <para>Beside each block stands what laid it, off the build record (<see cref="WorldProvenance.LaidAt"/>): the step,
+/// the thing and part where one laid it, and for a block the paint laid the layer, theme, band and the rule that
+/// chose it.</para>
+///
 /// <para>The header carries the terrain's <b>inclination</b> at the cell, in degrees from level — the same
 /// <see cref="ColumnProfile.Slope"/> an angle mask is read against, so what a theme's slope bands
 /// claim can be checked at a coordinate instead of inferred from the block that came out. Absent on a column
@@ -1066,7 +1070,8 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
                 continue;
             }
             foreach (var block in stack)
-                written.AppendLine($"  y{block.Y,3}  {block.Id,4}:{block.Data,-2}  {block.Name}");
+                written.AppendLine($"  y{block.Y,3}  {block.Id,4}:{block.Data,-2}  {block.Name,-24}  "
+                    + (read.Built.Provenance.LaidAt(cell.X, block.Y, cell.Z)?.ToString() ?? "-"));
         }
 
         await Send.StringAsync(written.ToString(), contentType: "text/plain; charset=utf-8", cancellation: ct);

@@ -107,7 +107,7 @@
                inspector, so the column stays the one list a phase can always show. *@
             <SketchPanel Groups="groups" Shapes="shapes" SelectedShapeId="@selectedShapeId" SelectedGroupId="@selectedGroupId"
                          OnSelectShape="SelectShape" OnSelectGroup="SelectGroup" />
-            <SketchPaintRuleList Handle="handle" PaintJson="@themes.PaintJson" SelectedId="@paintRuleId"
+            <SketchPaintRuleList Handle="handle" PaintJson="@themes.PaintJson" ClaimsJson="@paintClaimsJson" SelectedId="@paintRuleId"
                                  OnSelect="SelectPaintRule" />
           }
           else if (HistoryActive)
