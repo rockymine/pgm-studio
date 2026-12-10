@@ -35,14 +35,19 @@ public enum GroundArtefactKind
     /// <summary>A staircase of <see cref="GroundArtefacts.StairTreads"/> or more treads of one length, each
     /// <see cref="GroundArtefacts.StairShortestTread"/> long or more, rising one block at a time.</summary>
     EvenStairs,
+
+    /// <summary>The upper columns along a step no walk takes (<see cref="EdgeStep"/>) between ground two build steps
+    /// laid: one artefact a run of equal step between the same two.</summary>
+    Seam,
 }
 
 /// <summary>One artefact: the cells it covers, the middle one, the surface's value there, the box they lie in and
 /// the one number that sizes it — the depth of a hole, the height of a lone block, the length of a straight edge,
-/// the tread of a staircase, the most cells a finger or gully stands out by and 1 for the others.</summary>
+/// the tread of a staircase, the most cells a finger or gully stands out by, the step of a seam and 1 for the others.
+/// <paramref name="Beside"/> is, for a seam, the build step that laid the lower side; null for every other kind.</summary>
 public sealed record GroundArtefact(
     GroundArtefactKind Kind, IReadOnlyList<(int X, int Z)> Cells, (int X, int Z) At, int Top,
-    int MinX, int MinZ, int MaxX, int MaxZ, int Measure);
+    int MinX, int MinZ, int MaxX, int MaxZ, int Measure, string? Beside = null);
 
 /// <summary>
 /// The small-scale artefacts of a ground surface, found by local predicates over the columns' top courses. A
@@ -71,8 +76,10 @@ public static class GroundArtefacts
     /// largest first within a kind.</summary>
     /// <param name="surface">The course each column's ground tops at.</param>
     /// <param name="isGround">Whether a column counts as ground; null counts every column of the surface.</param>
+    /// <param name="laidBy">The build step that laid each column, null where none is known; null finds no seam.</param>
     public static List<GroundArtefact> Find(
-        IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround = null)
+        IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround = null,
+        Func<int, int, string?>? laidBy = null)
     {
         var found = new List<GroundArtefact>();
         if (surface.Count == 0) return found;
@@ -125,6 +132,11 @@ public static class GroundArtefacts
 
         foreach (var kind in Enum.GetValues<GroundArtefactKind>())
         {
+            if (kind == GroundArtefactKind.Seam)
+            {
+                if (laidBy is not null) found.AddRange(Seams(grid, laidBy, surface));
+                continue;
+            }
             if (!marks.TryGetValue(kind, out var cells)) continue;
             var pieces = GridComponents.Label(cells.Keys, connectivity: 8)
                 .Select(piece => Artefact(kind, piece, cells, surface))
@@ -133,6 +145,36 @@ public static class GroundArtefacts
             found.AddRange(pieces);
         }
         return found;
+    }
+
+    /// <summary>Every seam: the upper column of each block edge between ground two different build steps laid
+    /// whose tops differ by a step no walk takes, grouped by the two steps and the step's height.</summary>
+    private static IEnumerable<GroundArtefact> Seams(Grid grid, Func<int, int, string?> laidBy,
+        IReadOnlyDictionary<(int X, int Z), int> surface)
+    {
+        var runs = new Dictionary<(string Upper, string Lower, int Step), Dictionary<(int X, int Z), int>>();
+        (int X, int Z)[] beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        for (var z = 0; z < grid.Depth; z++)
+            for (var x = 0; x < grid.Width; x++)
+            {
+                if (grid.At(x, z) is not { } here) continue;
+                var (cellX, cellZ) = (grid.MinX + x, grid.MinZ + z);
+                if (laidBy(cellX, cellZ) is not { } upper) continue;
+                foreach (var (stepX, stepZ) in beside)
+                {
+                    if (grid.At(x + stepX, z + stepZ) is not { } next || next >= here) continue;
+                    var step = EdgeStep.Of(here, [next]);
+                    if (EdgeStep.IsWalked(step) || laidBy(cellX + stepX, cellZ + stepZ) is not { } lower || lower == upper) continue;
+                    var key = (upper, lower, step);
+                    if (!runs.TryGetValue(key, out var cells)) runs[key] = cells = [];
+                    cells[(cellX, cellZ)] = step;
+                }
+            }
+        return runs
+            .SelectMany(run => GridComponents.Label(run.Value.Keys, connectivity: 8)
+                .Select(piece => Artefact(GroundArtefactKind.Seam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
+            .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
+            .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
     }
 
     private static GroundArtefact Artefact(GroundArtefactKind kind, List<(int X, int Z)> piece,

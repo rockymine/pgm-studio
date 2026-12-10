@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;

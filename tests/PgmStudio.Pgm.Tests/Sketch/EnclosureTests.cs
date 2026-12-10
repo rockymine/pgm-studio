@@ -145,11 +145,19 @@ public sealed class EnclosureTests
         foreach (var cell in drawn.Floor.Keys)
         {
             var roof = lane.Contains(cell) ? LaneTop + lower : drawn.RoofY;
-            var over = columns[cell].Single(run => run.Layer == "ground");
+            var stands = Math.Max(Land, roof + 1 + Enclosure.CoverDepth);
+            var over = columns[cell].Where(run => run.Layer == "ground").ToList();
             await Assert.That(drawn.RoofYAt(cell)).IsEqualTo(roof);
             await Assert.That(slabs[cell]).IsEqualTo(roof);
-            await Assert.That(over.YFloor).IsEqualTo(roof);
-            await Assert.That(over.YTop).IsEqualTo(Math.Max(Land, roof + 1 + Enclosure.CoverDepth));
+            if (roof < drawn.RoofY)
+            {
+                var face = columns[cell].Single(run => run.Layer == drawn.LowerRoofLayer);
+                await Assert.That((face.YFloor, face.YTop)).IsEqualTo((roof, Math.Min(stands, drawn.RoofY)))
+                    .Because("the column over a lower roof is the enclosure's up to the hall's roof");
+                await Assert.That(over.Select(run => (run.YFloor, run.YTop)))
+                    .IsEquivalentTo(stands > drawn.RoofY ? [(drawn.RoofY, stands)] : Array.Empty<(int, int)>());
+            }
+            else await Assert.That(over.Select(run => (run.YFloor, run.YTop))).IsEquivalentTo([(roof, stands)]);
             await Assert.That(columns[cell].Single(run => run.Layer == drawn.PartsLayer).YTop).IsEqualTo(drawn.Floor[cell]);
         }
         foreach (var cell in drawn.Roofed.Where(cell => !drawn.Floor.ContainsKey(cell) && !passage.Contains(cell)))
@@ -227,7 +235,8 @@ public sealed class EnclosureTests
         }
         await Assert.That(SketchRasterizer.ThingLayers(SketchLayout.Stated(board))).Contains(enclosure.PartsLayer);
         var thing = SketchRasterizer.Things(SketchLayout.Stated(board)).Single(thing => thing.Id == enclosure.Id);
-        await Assert.That((thing.Kind, thing.Layers.Single())).IsEqualTo((ThingKinds.Structure, enclosure.PartsLayer));
+        await Assert.That(thing.Kind).IsEqualTo(ThingKinds.Structure);
+        await Assert.That(thing.Layers).IsEquivalentTo([enclosure.PartsLayer, enclosure.LowerRoofLayer]);
     }
 
     [Test]
@@ -438,7 +447,7 @@ public sealed class EnclosureTests
             else
             {
                 await Assert.That(runs.Count).IsEqualTo(1);
-                await Assert.That(runs[0].Layer).IsEqualTo("ground");
+                await Assert.That(runs[0].Layer).IsEqualTo(enclosure.PartsLayer).Because("a tread past the surround is the enclosure's");
             }
         }
         foreach (var (cell, top) in entry.Place)

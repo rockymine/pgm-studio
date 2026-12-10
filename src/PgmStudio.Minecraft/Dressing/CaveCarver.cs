@@ -8,7 +8,8 @@ namespace PgmStudio.Minecraft.Dressing;
 /// Cuts a board's carves into its built world after the paint, so a cave's walls are the theme's fill, and dresses
 /// what it cut: floors of gravel, andesite, clay and cobble, a mushroom here
 /// and there, stalactites from the roof and ore in the faces. A carve never cuts water, the block under water,
-/// bedrock or a column the world's own passes claimed for a structure. Every draw is hashed at the folded cell, so the halves of a mirrored
+/// bedrock or a course a stamp or a thing holds, so an opening cut beside a wall stays open where the wall holds
+/// only the courses over it. Every draw is hashed at the folded cell, so the halves of a mirrored
 /// board are dressed alike.
 /// </summary>
 public static class CaveCarver
@@ -23,10 +24,10 @@ public static class CaveCarver
 
     /// <summary>Cuts every carve in order and dresses those that ask, answering how many blocks were emptied.
     /// <paramref name="groundTop"/> is the first course of air over the terrain at a column;
-    /// <paramref name="isStructure"/> says a column holds something a pass stamped; <paramref name="fold"/> takes a
+    /// <paramref name="held"/> says a course holds what a stamp or a thing laid; <paramref name="fold"/> takes a
     /// cell to the member of its orbit the board's draws are made at.</summary>
     public static int Carve(VoxelWorld world, IReadOnlyList<CarveSpec> carves, Func<int, int, int?> groundTop,
-                            Func<int, int, bool> isStructure, Func<int, int, (int X, int Z)> fold)
+                            Func<int, int, int, bool> held, Func<int, int, (int X, int Z)> fold)
     {
         var emptied = 0;
         foreach (var carve in carves)
@@ -35,7 +36,7 @@ public static class CaveCarver
             var opened = new List<(int X, int Y, int Z)>();
             foreach (var (x, y, z) in cut.Air)
             {
-                if (y <= 0 || isStructure(x, z)) continue;
+                if (y <= 0 || held(x, y, z)) continue;
                 var (id, _) = world.GetBlock(x, y, z);
                 if (id is Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater
                        or Blocks.Lava or Blocks.StationaryLava) continue;
@@ -46,7 +47,7 @@ public static class CaveCarver
             emptied += opened.Count;
             if (carve.Dress) Dress(world, opened, carve.Seed, fold);
             foreach (var (x, y, z, data) in cut.Ladders)
-                if (!isStructure(x, z) && world.GetBlock(x, y, z).Id == Blocks.Air && world.GetBlock(x, y, z + 1).Id != Blocks.Air)
+                if (!held(x, y, z) && world.GetBlock(x, y, z).Id == Blocks.Air && world.GetBlock(x, y, z + 1).Id != Blocks.Air)
                     world.SetBlock(x, y, z, Blocks.Ladder, data);
         }
         return emptied;

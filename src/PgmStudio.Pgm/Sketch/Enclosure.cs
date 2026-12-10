@@ -133,11 +133,29 @@ public sealed record Enclosure(
 
     /// <summary>The structure this enclosure is: a thing the build derives from its touching floors and the document
     /// never states, with its id.</summary>
-    public BoardThing Thing => new(Id, ThingKinds.Structure, [PartsLayer]);
+    public BoardThing Thing => new(Id, ThingKinds.Structure, Layers);
 
     /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
-    /// its shapes are drawn on. A play piece standing in the hall names it as its layer.</summary>
+    /// its shapes are drawn on, with the treads and cheek walls past the surround. A play piece standing in the hall
+    /// names it as its layer, and its surface is the hall's floor.</summary>
     public string PartsLayer => PartsLayerOf(Id);
+
+    /// <summary>The layer its <see cref="Thing"/>'s columns over a lower roof are written under, from the lower slab
+    /// to the hall's roof: the face the hall sees, kept off <see cref="PartsLayer"/> so the floor under it stays
+    /// that layer's surface.</summary>
+    public string LowerRoofLayer => $"{PartsLayer} lower roofs";
+
+    /// <summary>The layers its <see cref="Thing"/> is written under.</summary>
+    public IReadOnlyList<string> Layers => [PartsLayer, LowerRoofLayer];
+
+    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: the floor, the fill,
+    /// the bedrock ring, the passages, the treads and the cheek walls under <see cref="PartsLayer"/>, and the lower
+    /// roofs' columns under <see cref="LowerRoofLayer"/>.</summary>
+    public IEnumerable<(string Layer, (int X, int Z) Cell)> ThingCells =>
+        Floor.Keys.Concat(Fill).Concat(Bedrock)
+            .Concat(Entries.SelectMany(entry => entry.Passage.Keys.Concat(entry.Flight.Keys).Concat(entry.Cheeks.Keys)))
+            .Select(cell => (PartsLayer, cell))
+            .Concat((LowerRoofs?.Keys ?? []).Select(cell => (LowerRoofLayer, cell)));
 
     /// <summary>The layer an enclosure whose id is <paramref name="id"/> writes its parts under.</summary>
     public static string PartsLayerOf(string id) => $"enclosure {id}";
@@ -508,7 +526,8 @@ public sealed record Enclosure(
     /// stage per part laid with the courses it changed per column. Each entry is a drawn enclosure with its
     /// images, laid together. A column's run on the enclosure's layer is cut at the roof: what stands over the
     /// roof's floor stays that layer's, and the floor, the fill and the bedrock ring under it are written under
-    /// the enclosure's <see cref="Thing"/>.</summary>
+    /// the enclosure's <see cref="Thing"/>, as are the treads and the cheek walls past the surround and the face of a
+    /// lower roof's column up to the hall's roof.</summary>
     internal static List<GroundStage> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
     {
         var stages = new List<GroundStage>();
@@ -525,6 +544,7 @@ public sealed record Enclosure(
             segments.RemoveAll(run => run.Layer == drawn.Layer && touched.Contains(run.Cell));
             var bottoms = above.ToDictionary(run => run.Key, run => run.Value.Floor);
             var under = new Dictionary<(int X, int Z), (int Floor, int Top)>();
+            var faces = new Dictionary<(int X, int Z), (int Floor, int Top)>();
 
             foreach (var part in drawn.Laid)
             {
@@ -532,9 +552,11 @@ public sealed record Enclosure(
                 foreach (var copy in copies)
                     foreach (var (cell, runs) in copy.Columns(part, above, under, bottoms))
                     {
-                        var changed = Changed([above.GetValueOrDefault(cell), under.GetValueOrDefault(cell)], [runs.Above, runs.Under]);
+                        var changed = Changed([above.GetValueOrDefault(cell), under.GetValueOrDefault(cell), faces.GetValueOrDefault(cell)],
+                                              [runs.Above, runs.Under, runs.Face]);
                         Put(above, cell, runs.Above);
                         Put(under, cell, runs.Under);
+                        Put(faces, cell, runs.Face);
                         if (changed is not { } span) continue;
                         courses[cell] = courses.TryGetValue(cell, out var known)
                             ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
@@ -545,6 +567,7 @@ public sealed record Enclosure(
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));
             foreach (var (cell, run) in under) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.PartsLayer));
+            foreach (var (cell, run) in faces) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.LowerRoofLayer));
         }
         return stages;
 
@@ -560,10 +583,11 @@ public sealed record Enclosure(
         Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));
 
     /// <summary>The columns <paramref name="part"/> lays: per cell, the run of the enclosure's layer over the
-    /// roof's floor and the run of its <see cref="Thing"/> under it, either null where none stands.
-    /// <paramref name="above"/> and <paramref name="under"/> are the two as they stand, and
-    /// <paramref name="bottoms"/> the y each column's ground stood from before any part was laid.</summary>
-    private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under) Runs)> Columns(
+    /// roof's floor, the run of its <see cref="Thing"/> under it, and the run of the thing over a lower roof's slab
+    /// up to the hall's roof, the face the hall sees, each null where none stands. <paramref name="above"/> and
+    /// <paramref name="under"/> are the first two as they stand, and <paramref name="bottoms"/> the y each column's
+    /// ground stood from before any part was laid.</summary>
+    private IEnumerable<((int X, int Z) Cell, ((int Floor, int Top)? Above, (int Floor, int Top)? Under, (int Floor, int Top)? Face) Runs)> Columns(
         string part, IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> above,
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Top)> under, IReadOnlyDictionary<(int X, int Z), int> bottoms)
     {
@@ -575,13 +599,13 @@ public sealed record Enclosure(
         switch (part)
         {
             case FloorPart:
-                foreach (var (cell, top) in Floor) yield return (cell, (Over(cell), (Bottom(cell), top)));
+                foreach (var (cell, top) in Floor) yield return (cell, (Over(cell), (Bottom(cell), top), null));
                 break;
             case VoidPart:
-                foreach (var cell in Void) yield return (cell, (Open.Contains(cell) ? null : Over(cell), null));
+                foreach (var cell in Void) yield return (cell, (Open.Contains(cell) ? null : Over(cell), null, null));
                 break;
             case SurroundPart:
-                foreach (var cell in Fill.Concat(Bedrock)) yield return (cell, (Over(cell), (Bottom(cell), RoofY)));
+                foreach (var cell in Fill.Concat(Bedrock)) yield return (cell, (Over(cell), (Bottom(cell), RoofY), null));
                 break;
             case RoofPart:
                 var (lips, passages) = (new Dictionary<(int X, int Z), int>(), new Dictionary<(int X, int Z), int>());
@@ -595,28 +619,31 @@ public sealed record Enclosure(
                     var stands = Math.Max(above.TryGetValue(cell, out var run) ? run.Top : 0, RoofYAt(cell) + 1 + Cover);
                     (int Floor, int Top)? floor = passages.TryGetValue(cell, out var top) ? (Bottom(cell), top)
                         : under.TryGetValue(cell, out var stood) ? stood : null;
-                    yield return (cell, ((lips.GetValueOrDefault(cell, RoofYAt(cell)), stands), floor));
+                    // A lower roof's column is the thing's from its slab to the hall's roof, where the hall sees it.
+                    if (RoofYAt(cell) < RoofY)
+                        yield return (cell, (stands > RoofY ? (RoofY, stands) : null, floor, (RoofYAt(cell), Math.Min(stands, RoofY))));
+                    else yield return (cell, ((lips.GetValueOrDefault(cell, RoofYAt(cell)), stands), floor, null));
                 }
                 break;
             case FlightsPart:
-                // A tread under the roof is the passage's floor; past it the column is the tread and the sky.
-                // The flat entry plate levels the land that lies there and lays none.
+                // A tread under the roof is the passage's floor; past it the column is the thing's tread and the sky.
+                // The flat entry plate is ground: it levels the land that lies there and lays none.
                 foreach (var entry in Entries)
                 {
                     foreach (var (cell, top) in entry.Flight)
                         yield return entry.Passage.ContainsKey(cell)
-                            ? (cell, (above.TryGetValue(cell, out var lip) ? lip : null, (Bottom(cell), top)))
-                            : (cell, ((Math.Min(Bottom(cell), top - 1), top), null));
+                            ? (cell, (above.TryGetValue(cell, out var lip) ? lip : null, (Bottom(cell), top), null))
+                            : (cell, (null, (Math.Min(Bottom(cell), top - 1), top), null));
                     foreach (var (cell, top) in entry.Place)
                         if (above.TryGetValue(cell, out var land))
-                            yield return (cell, ((Math.Min(land.Floor, top - 1), top), null));
+                            yield return (cell, ((Math.Min(land.Floor, top - 1), top), null, null));
                 }
                 break;
             case CheeksPart:
                 foreach (var entry in Entries)
                     foreach (var (cell, top) in entry.Cheeks)
                         if (above.TryGetValue(cell, out var land))
-                            yield return (cell, ((Math.Min(land.Floor, top - 1), top), null));
+                            yield return (cell, (null, (Math.Min(land.Floor, top - 1), top), null));
                 break;
         }
     }

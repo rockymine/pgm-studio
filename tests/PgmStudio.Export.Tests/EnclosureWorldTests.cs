@@ -1,8 +1,10 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
@@ -451,5 +453,96 @@ public sealed class EnclosureWorldTests
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosedLanesHaveVoidBeside(built).Select(finding => finding.Message)).IsEmpty();
+    }
+
+    // A lane floored at 8 with a flight rising 4 under land 24 in grass over dirt with sandstone walls, lined in
+    // stone bricks, with a room under a lower roof touching it at x 4|5.
+    private static readonly string Climbing = Board
+        .Replace("\"setup\"", """
+        "themes": {
+          "turf": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
+                    "rim": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
+                    "fill": { "kind": "solid", "id": 3 }, "wall": { "kind": "solid", "id": 24 } },
+          "lining": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 98 }, "depth": 1 },
+                      "fill": { "kind": "solid", "id": 98 }, "wall": { "kind": "solid", "id": 98 } } },
+        "setup"
+        """)
+        .Replace("\"height\": 12,", "\"height\": 24, \"theme\": \"turf\",")
+        .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",")
+        .Replace("\"width\": 5", "\"width\": 5, \"rise\": 4")
+        .Replace("""
+            "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]], "entries": [{ "edge": 0, "width": 5, "rise": 4 }] }
+        """.Trim(), """
+            "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]], "entries": [{ "edge": 0, "width": 5, "rise": 4 }] },
+          { "id": "room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8, "clearance": 6,
+            "vertices": [[5, 40], [12, 40], [12, 48], [5, 48]] }
+        """.Trim());
+
+    private static bool IsLand((int Id, int Data) block) => block.Id is Blocks.Grass or Blocks.Dirt or Blocks.Sandstone;
+
+    [Test]
+    public async Task The_treads_the_cheek_walls_and_a_lower_roofs_face_take_the_enclosures_paint_and_the_plate_the_lands()
+    {
+        var built = WorldBuilder.Build(Climbing, new MapIntent());
+        var world = built.World;
+        var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+        var entry = lane.Entries.Single();
+
+        await Assert.That(lane.Shapes).Contains("room");
+        foreach (var (cell, top) in entry.Place.Where(plate => built.Surface.GetValueOrDefault(plate.Key) == plate.Value))
+            await Assert.That(world.GetBlock(cell.X, top - 1, cell.Z).Id).IsEqualTo(Blocks.Grass).Because($"plate ({cell.X}, {cell.Z})");
+        await Assert.That(lane.RoofYAt((5, 44))).IsLessThan(lane.RoofY);
+        foreach (var (cell, top) in entry.Flight.Where(tread => !entry.Passage.ContainsKey(tread.Key)))
+            await Assert.That(IsLand(world.GetBlock(cell.X, top - 1, cell.Z))).IsFalse().Because($"tread ({cell.X}, {cell.Z})");
+        await Assert.That(entry.Cheeks.Count).IsGreaterThan(0);
+        foreach (var (cell, top) in entry.Cheeks)
+            for (var y = Math.Max(1, top - 6); y < top; y++)
+                await Assert.That(IsLand(world.GetBlock(cell.X, y, cell.Z))).IsFalse().Because($"cheek ({cell.X}, {y}, {cell.Z})");
+        for (var y = lane.RoofYAt((5, 44)) + 1; y < lane.RoofY; y++)
+        {
+            await Assert.That(world.GetBlock(4, y, 44).Id).IsEqualTo(Blocks.Air);
+            await Assert.That(IsLand(world.GetBlock(5, y, 44))).IsFalse().Because($"the face at (5, {y}, 44)");
+        }
+    }
+
+    [Test]
+    public async Task A_tread_open_to_the_sky_takes_its_snow()
+    {
+        var built = WorldBuilder.Build(Climbing.Replace("\"id\": 98 }, \"depth\": 1 },",
+                                                        "\"id\": 98 }, \"depth\": 1 }, \"snow\": { \"depth\": 3, \"reach\": 0 },"),
+                                       new MapIntent());
+        var entry = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30))).Entries.Single();
+        var open = entry.Flight.Where(tread => !entry.Passage.ContainsKey(tread.Key)).ToList();
+
+        await Assert.That(open.Count).IsGreaterThan(0);
+        foreach (var (cell, top) in open)
+            await Assert.That(built.World.GetBlock(cell.X, top, cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock).IsTrue()
+                .Because($"tread ({cell.X}, {cell.Z})");
+    }
+
+    // A build area across a gap cut through the lane's floor, x -4..4, z 34..37, under the roof.
+    private static readonly string Gapped = Board.Replace("\"width\": 5 }] }", """
+        "width": 5 }] },
+          { "id": "gap", "type": "polygon", "operation": "subtract", "vertices": [[-4, 34], [5, 34], [5, 38], [-4, 38]] }
+        """.Trim());
+
+    [Test]
+    public async Task A_build_gap_under_the_roof_is_marked_where_it_faces_the_void_as_in_the_open()
+    {
+        var built = WorldBuilder.Build(Gapped, new MapIntent
+        {
+            Build = new BuildIntent { MaxHeight = 40, Areas = [new Rect(-4, 34, 5, 38)] },
+        });
+        var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
+
+        await Assert.That(lane.Floor.ContainsKey((0, 35))).IsFalse();
+        await Assert.That(lane.Void.Contains((0, 35))).IsTrue();
+        foreach (var z in Enumerable.Range(34, 4))
+        {
+            await Assert.That(built.World.GetBlock(-6, BuildMarkerStamper.MarkerY, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"west side at z {z}");
+            await Assert.That(built.World.GetBlock(6, BuildMarkerStamper.MarkerY, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"east side at z {z}");
+        }
+        await Assert.That(built.World.GetBlock(0, BuildMarkerStamper.MarkerY, 32).Id).IsNotEqualTo(Blocks.RedstoneWire)
+            .Because("the floor the gap is cut through docks its ends");
     }
 }

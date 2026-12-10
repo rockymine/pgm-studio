@@ -100,9 +100,9 @@ public static class TerrainThemeScope
                                                                             .Select(shape => (layer.Id!, shape.Id)))];
     }
 
-    /// <summary>Scopes the parts of every enclosure's thing to the first of its shapes that states its paint: each
-    /// cell of its floor, its fill, its bedrock ring and its passages, on <see cref="Enclosure.PartsLayer"/>, with
-    /// the image of the enclosure that laid it. That paint is what lines the hall, through its wall bucket.</summary>
+    /// <summary>Scopes every layer of every enclosure's thing to the first of its shapes that states its paint: each
+    /// cell of <see cref="Enclosure.ThingCells"/>, with the image of the enclosure that laid it. That paint is what
+    /// lines the hall, through its wall bucket.</summary>
     private static void PaintEnclosures(
         string layoutJson, SketchLayout? layout,
         Dictionary<(string Layer, string Shape), TerrainTheme> shapeTheme,
@@ -114,13 +114,15 @@ public static class TerrainThemeScope
         {
             var drawn = copies.First();
             if (drawn.Shapes.FirstOrDefault(id => shapeTheme.ContainsKey((drawn.Layer, id))) is not { } owner) continue;
-            shapeTheme[(drawn.PartsLayer, owner)] = shapeTheme[(drawn.Layer, owner)];
-            shapeName[(drawn.PartsLayer, owner)] = shapeName[(drawn.Layer, owner)];
-            if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((drawn.PartsLayer, owner));
+            foreach (var layer in drawn.Layers)
+            {
+                shapeTheme[(layer, owner)] = shapeTheme[(drawn.Layer, owner)];
+                shapeName[(layer, owner)] = shapeName[(drawn.Layer, owner)];
+                if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((layer, owner));
+            }
             foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
-                foreach (var (x, z) in copy.Floor.Keys.Concat(copy.Fill).Concat(copy.Bedrock)
-                             .Concat(copy.Entries.SelectMany(entry => entry.Passage.Keys)))
-                    cellToShape.TryAdd((drawn.PartsLayer, x, z), (owner, image));
+                foreach (var (layer, (x, z)) in copy.ThingCells)
+                    cellToShape.TryAdd((layer, x, z), (owner, image));
         }
     }
 

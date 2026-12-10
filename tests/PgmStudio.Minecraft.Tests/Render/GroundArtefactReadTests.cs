@@ -31,10 +31,13 @@ public sealed class GroundArtefactReadTests
 
         var read = GroundArtefactRead.Of(surface, provenance);
 
-        var hole = read.Found.Single();
-        await Assert.That(hole.Kind).IsEqualTo(ArtefactKinds.Hole);
+        var hole = read.Found.Single(laid => laid.Kind == ArtefactKinds.Hole);
         await Assert.That(hole.LaidBy).IsEqualTo("shape main-road");
         await Assert.That(hole.Y).IsEqualTo(8);
+        var seam = read.Found.Single(laid => laid.Kind == ArtefactKinds.Seam);
+        await Assert.That((seam.LaidBy, seam.Artefact.Beside, seam.Artefact.Measure)).IsEqualTo(("shape land", "shape main-road", 2))
+            .Because("the road's hole is two under the land round it, a step no walk takes");
+        await Assert.That(read.Found.Count).IsEqualTo(2);
     }
 
     [Test]

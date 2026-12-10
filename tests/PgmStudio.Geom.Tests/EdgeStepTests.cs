@@ -1,6 +1,4 @@
-using PgmStudio.Pgm.Sketch;
-
-namespace PgmStudio.Pgm.Tests.Sketch;
+namespace PgmStudio.Geom.Tests;
 
 /// <summary>The step across one block edge is the least difference to any top beside it, and one block is walked.</summary>
 public sealed class EdgeStepTests

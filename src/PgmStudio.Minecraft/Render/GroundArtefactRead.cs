@@ -1,4 +1,5 @@
 using System.Text;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
@@ -16,7 +17,8 @@ public sealed record LaidArtefact(GroundArtefact Artefact, string Kind, string L
 /// <summary>
 /// The small-scale artefacts of a built board's ground (<see cref="GroundArtefacts"/>), each named by the build
 /// step that last laid the ground at its middle cell: a <c>shape</c>, a <c>modifier</c>, a <c>fix</c>, an <c>enclose</c> part,
-/// or <c>shapes</c> for ground no single shape took. A column a structure or a prop claims is not ground to it.
+/// or <c>shapes</c> for ground no single shape took. A seam is named by the step on each side of it. A column a
+/// structure or a prop claims is not ground to it.
 /// </summary>
 public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact> Found)
 {
@@ -33,6 +35,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         [ArtefactKinds.Gully] = "a sunk arm one or two blocks wide",
         [ArtefactKinds.StraightEdge] = $"a terrace edge keeping one line for {GroundArtefacts.StraightRun} blocks or more",
         [ArtefactKinds.EvenStairs] = $"{GroundArtefacts.StairTreads}+ equal treads, {GroundArtefacts.StairShortestTread}+ long",
+        [ArtefactKinds.Seam] = $"a step over {EdgeStep.Walked} where two build steps' ground meets",
     };
 
     /// <summary>The word a kind is served under.</summary>
@@ -47,14 +50,13 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         GroundArtefactKind.Finger => ArtefactKinds.Finger,
         GroundArtefactKind.Gully => ArtefactKinds.Gully,
         GroundArtefactKind.StraightEdge => ArtefactKinds.StraightEdge,
+        GroundArtefactKind.Seam => ArtefactKinds.Seam,
         _ => ArtefactKinds.EvenStairs,
     };
 
     /// <summary>The artefacts of <paramref name="surface"/>, each attributed through <paramref name="provenance"/>.</summary>
     public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
     {
-        var found = GroundArtefacts.Find(surface,
-            (x, z) => provenance.PassAt(x, z) is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic));
         var laying = provenance.Steps
             .Where(step => step.Stage == "shapes" || step.Stage.StartsWith("shape ", StringComparison.Ordinal)
                 || step.Stage.StartsWith("modifier ", StringComparison.Ordinal)
@@ -67,6 +69,9 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
                 if (laying[index].Spans.ContainsKey(cell)) return laying[index].Stage;
             return "-";
         }
+        var found = GroundArtefacts.Find(surface,
+            (x, z) => provenance.PassAt(x, z) is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
+            (x, z) => LaidBy((x, z)) is var stage and not "-" ? stage : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);
     }
@@ -108,7 +113,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
             var artefact = laid.Artefact;
             written.AppendLine($"     {laid.Kind,-14} {$"({artefact.At.X}, {laid.Y}, {artefact.At.Z})",-18} "
                 + $"{artefact.Cells.Count,5}  {$"{artefact.MinX}..{artefact.MaxX}",-11} {$"{artefact.MinZ}..{artefact.MaxZ}",-11} "
-                + $"{artefact.Measure,4}  {laid.LaidBy}");
+                + $"{artefact.Measure,4}  {laid.LaidBy}{(artefact.Beside is { } beside ? $" against {beside}" : "")}");
         }
         return written.ToString();
 

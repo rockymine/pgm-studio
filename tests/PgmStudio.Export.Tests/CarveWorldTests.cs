@@ -51,6 +51,17 @@ public sealed class CarveWorldTests
     }
 
     [Test]
+    public async Task A_tunnel_runs_under_a_wool_room_on_the_hill_which_holds_only_its_own_courses()
+    {
+        var intent = Intent() with { Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 31, 0) }] };
+        var built = BuiltWorlds.Of(Board(Tunnel), intent);
+
+        await Assert.That(built.Provenance.PassAt(0, 0)).IsEqualTo(PgmStudio.Minecraft.Anvil.ProvenancePass.Structure);
+        await Assert.That(built.World.GetBlock(0, 11, 0).Id).IsEqualTo(Blocks.Air).Because("the room holds the courses it stands in, not the column");
+        await Assert.That(built.World.GetBlock(0, 29, 0).Id).IsNotEqualTo(Blocks.Air).Because("the room stands on the hill over the tunnel");
+    }
+
+    [Test]
     public async Task A_shaft_opens_to_the_sky_with_a_ladder_up_its_wall()
     {
         var built = BuiltWorlds.Of(Board("""

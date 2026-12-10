@@ -845,13 +845,25 @@ lays the cheek walls, where a flight has them. The stages are named `enclose <id
 is drawn on. The floor, the fill and the bedrock ring are runs of the enclosure's parts layer,
 `enclosure <id>`, under it; a void column has none. A play piece that stands in the hall names that layer.
 
+**The treads, the cheek walls and the face over a lower roof are the enclosure's too.** A tread past the
+surround and a cheek wall of every form are runs of `enclosure <id>` from the ground's bottom to their top. A
+column under a lower roof holds a third run, of `enclosure <id> lower roofs`, from its slab to the hall's roof,
+which is the face the hall sees; it is a layer of its own so the floor under it stays the parts layer's surface.
+The flat entry plate stays the drawn layer's ground.
+
 **The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
-reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring and the passages — on every image,
-and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
+reaches every cell of the enclosure's layers (`Enclosure.ThingCells`): the floor, the fill, the bedrock ring, the
+passages, the treads, the cheek walls and the faces over a lower roof, on every image, and with none stated the
+map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
-build's record, so it takes the snow its theme states.
+build's record, so it takes the snow its theme states. A tread or a cheek wall open to the sky takes the snow of
+the enclosure's theme.
+
+**A build area over an enclosure's void is outlined as one over the open void.** The void is air from the bottom to
+the roof, so a side of the build area facing it carries the redstone line, and the floor, the fill and the ground
+beside the hall dock it as land does.
 
 **An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
 each image of a mirroring group or of a layer without groups is every cell of them carried through
@@ -2006,7 +2018,8 @@ areas column by column.
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
 cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
 cave's walls are the theme's fill, and the relief over it stays. A carve never cuts water, the block under water,
-bedrock or a column a stamp claimed, so a wool room or a monument is never undermined, and its areas fan by the symmetry like any mask's.
+bedrock or a course a stamp or a thing holds, the record the props are held off with, so a tunnel runs under a
+wool room standing on a hill and its areas fan by the symmetry like any mask's.
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
 andesite, clay and cobble, a mushroom here and there, stalactites from the roof that always leave two blocks of
 headroom under them, and coal and iron in the faces,

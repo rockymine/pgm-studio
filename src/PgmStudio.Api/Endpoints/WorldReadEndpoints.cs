@@ -724,7 +724,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
             [.. narrowed.Found.Take(limit).Select(laid => new ArtefactDto(laid.Kind,
                 laid.Artefact.At.X, laid.Y, laid.Artefact.At.Z, laid.Artefact.Cells.Count,
                 new Bounds2dDto(laid.Artefact.MinX, laid.Artefact.MinZ, laid.Artefact.MaxX, laid.Artefact.MaxZ),
-                laid.Artefact.Measure, laid.LaidBy,
+                laid.Artefact.Measure, laid.LaidBy, laid.Artefact.Beside,
                 [.. laid.Artefact.Cells.Select(cell => new CellDto(cell.X, cell.Z))]))]), ct);
     }
 }
