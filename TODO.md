@@ -20,13 +20,6 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   every house. `docs/tools/sketch.md`.
 
 ## Step 5. The stepwise ground, stated in the sketch
-- [ ] **WE204: A room's image stands at its authored room's height.** The layout's `rooms` record states a
-  room's ground for team 0 only (`BoardCompiler.AuthoredRoom`), so every other team's room carries no height and
-  rides while its authored room holds. Over the composer's boxes both stand at the box's height, but a modifier
-  under the rooms moves the image alone, and over a merged outline and a mesh nothing lays ground under the image
-  (`ClosedToStanding` closes its cells). Carry the authored record to every image, and change
-  `BoardCompilerTests.cs:267`, which asserts the record names only the red rooms (evidence:
-  `pgm-studio-mapgen/specs/placed-moor/composed.layout.json`). `docs/tools/sketch.md`.
 - [ ] **WE225: A debug world painted by the stage that laid each column.** `GET /map/{slug}/stages` builds a map
   at the stages asked for, side by side. Add a switch that paints every column's ground in one wool per kind of
   stage (mesh, loft, crest, road, cliff, place, override, modifier, fix), the stage read from the build record,
