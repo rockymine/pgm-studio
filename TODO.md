@@ -24,6 +24,3 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   holds a column holds every course of it, and a wall's claim closes the opening cut through it. Key a claim on
   the courses it holds, as the build record files them, so a cave mouth or a door stays open where the wall round
   it is claimed. `docs/tools/sketch.md`.
-- [ ] **WE210: An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
-  layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
-  `docs/tools/sketch.md`.
