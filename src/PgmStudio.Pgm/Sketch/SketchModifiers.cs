@@ -228,6 +228,26 @@ public sealed class SketchModifierJson
     [JsonPropertyName("sag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Sag { get; set; }
 
+    /// <summary>How far a Tunnel's line weaves to either side of the drawn one, in blocks.</summary>
+    [JsonPropertyName("weave"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Weave { get; set; }
+
+    /// <summary>The wavelengths a Tunnel's weave is summed from, in blocks.</summary>
+    [JsonPropertyName("weave_waves"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[]? WeaveWaves { get; set; }
+
+    /// <summary>How far a Tunnel's floor rises and falls about its straight run, in blocks.</summary>
+    [JsonPropertyName("undulation"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Undulation { get; set; }
+
+    /// <summary>The most a Tunnel's floor climbs or falls over one block of its run.</summary>
+    [JsonPropertyName("max_climb"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? MaxClimb { get; set; }
+
+    /// <summary>Whether a Tunnel's floor lies level over its mouths, so each opens onto a flat; absent, it does not.</summary>
+    [JsonPropertyName("level_mouths"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LevelMouths { get; set; }
+
     /// <summary>Whether a Shaft hangs a ladder up one wall; absent, it does.</summary>
     [JsonPropertyName("ladder"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Ladder { get; set; }

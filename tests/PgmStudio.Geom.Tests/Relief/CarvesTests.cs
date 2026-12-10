@@ -96,4 +96,60 @@ public sealed class CarvesTests
         await Assert.That(air.Count).IsGreaterThan(100);
         await Assert.That(air.All(cell => air.Contains((39 - cell.X, cell.Y, 39 - cell.Z)))).IsTrue();
     }
+
+    private static int FloorAt(HashSet<(int X, int Y, int Z)> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);
+
+    [Test]
+    public async Task A_tunnel_floor_climbs_no_more_than_its_max_climb()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[4.0, 34.0]], Mouth = 0, MaxClimb = 0.45 };
+        var air = Carves.Cut(spec, (x, z) => 80).Air.ToHashSet();
+
+        for (var x = 0; x + 10 <= 40; x += 10)
+            await Assert.That(Math.Abs(FloorAt(air, x + 10) - FloorAt(air, x))).IsLessThanOrEqualTo(5)
+                .Because("ten blocks of run climb at most 4.5, and the rounding one more");
+    }
+
+    [Test]
+    public async Task Level_mouths_hold_each_end_at_its_own_floor()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[4.0, 16.0]], Mouth = 6, LevelMouths = true };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+
+        for (var x = 0; x < 6; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 4));
+        for (var x = 35; x <= 40; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 16));
+        await Assert.That(FloorAt(air, 20)).IsGreaterThan(4).And.IsLessThan(16);
+    }
+
+    [Test]
+    public async Task A_woven_tunnel_leaves_the_drawn_line_in_its_middle_and_keeps_its_ends()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Weave = 3.5, WeaveWaves = [13, 21, 34], Mouth = 0 };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+        double Middle(int x) => air.Where(cell => cell.X == x).Average(cell => cell.Z + 0.5);
+
+        await Assert.That(Math.Abs(Middle(0) - 20.5)).IsLessThan(0.6).Because("the weave fades out at each end");
+        await Assert.That(Enumerable.Range(12, 17).Max(x => Math.Abs(Middle(x) - 20.5))).IsGreaterThan(1)
+            .Because("between the fades the line weaves off the drawn one");
+    }
+
+    [Test]
+    public async Task An_undulating_floor_rises_and_falls_between_level_ends()
+    {
+        var spec = Tunnel(Through) with { PointFloors = [[10.0, 10.0]], Mouth = 0, Undulation = 1.5 };
+        var air = Carves.Cut(spec, (x, z) => 60).Air.ToHashSet();
+        var floors = Enumerable.Range(12, 17).Select(x => FloorAt(air, x)).ToList();
+
+        await Assert.That(FloorAt(air, 0)).IsEqualTo(10);
+        await Assert.That(floors.Max() - floors.Min()).IsGreaterThanOrEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_tunnel_stating_none_of_the_new_fields_cuts_as_it_did()
+    {
+        var plain = Carves.Cut(Tunnel(Through), Hill).Air;
+        var stated = Carves.Cut(Tunnel(Through) with { Weave = 0, Undulation = 0, LevelMouths = false }, Hill).Air;
+
+        await Assert.That(stated.SequenceEqual(plain)).IsTrue();
+    }
 }
