@@ -6671,6 +6671,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   own blocks and never over a course a stamp stage set (`StagedWorld.Stamps`, read off the build record) or a made
   layer's run (`DressingContext.Held`), so a rock bedded in the cover over an enclosure's roof leaves the slab
   bedrock and `DR-CUT` names the blocks it could not write. `docs/world-export/decoration.md` §2.1. (`WE222`)
+- **A door's lane starts in front of the door and spans the face (`WE221`)** — `DressingScope.ApproachAt` reads
+  a room frame's far edge as out, so the column directly in front of a `+x` or `+z` door is kept clear and no
+  face's lane runs a column past the building. `docs/world-export/decoration.md`. (`WE221`)
 - **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
   `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
   (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of

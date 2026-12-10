@@ -258,16 +258,18 @@ public static class DressingScope
 
     // One frontage rect per doored face: the face's full width, `reach` blocks outward. Per face rather than
     // per door, because the approach is the lane in front of the wall, not a corridor the width of the cut.
+    // The frame's max bounds are exclusive and the rects here inclusive, so the first column past a +x or +z
+    // wall is the frame's MaxX or MaxZ itself.
     private static void AddFrontages(
         List<(int MinX, int MinZ, int MaxX, int MaxZ)> rects, RoomFrame frame, int reach)
     {
         foreach (var edge in frame.Doors.Select(door => door.Edge).Distinct())
             rects.Add(edge switch
             {
-                RoomEdge.PosX => (frame.MaxX + 1, frame.MinZ, frame.MaxX + reach, frame.MaxZ),
-                RoomEdge.NegX => (frame.MinX - reach, frame.MinZ, frame.MinX - 1, frame.MaxZ),
-                RoomEdge.PosZ => (frame.MinX, frame.MaxZ + 1, frame.MaxX, frame.MaxZ + reach),
-                _ => (frame.MinX, frame.MinZ - reach, frame.MaxX, frame.MinZ - 1),
+                RoomEdge.PosX => (frame.MaxX, frame.MinZ, frame.MaxX + reach - 1, frame.MaxZ - 1),
+                RoomEdge.NegX => (frame.MinX - reach, frame.MinZ, frame.MinX - 1, frame.MaxZ - 1),
+                RoomEdge.PosZ => (frame.MinX, frame.MaxZ, frame.MaxX - 1, frame.MaxZ + reach - 1),
+                _ => (frame.MinX, frame.MinZ - reach, frame.MaxX - 1, frame.MinZ - 1),
             });
     }
 

@@ -240,12 +240,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
-- [ ] **WE221 — A door's kept-clear lane misses the door's own column.** `DressingScope.AddFrontages`
-  (`src/PgmStudio.Export/DressingScope.cs:261`) reads `RoomFrame`'s `MaxX` and `MaxZ` as inclusive, and they
-  are exclusive. On a `+x` or `+z` face the lane starts one column out, so the column in front of the door is
-  not kept clear, and on every face it runs one column past the building's far side. `RoomStyleScopeTests` pins
-  the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the spawn's frame x 19..26 and
-  its lane x 19..27.
 - [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
   on routes seats its outer ring on paving (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2211`), and its buried
   cells there write over the paved course, as they write over a block an earlier prop of the same pass set

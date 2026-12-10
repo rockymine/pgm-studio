@@ -376,8 +376,10 @@ low-cover carve-out for a boulder does not survive the size a boulder actually r
 a prop's kind before deciding whether a lane is a lane is a rule nobody driving the studio can predict. The
 lane is measured from the room resolution the stamper actually builds
 (`WorldBuilder.SpawnRoom`/`WoolFrame`), deliberately not from the protection region projected around
-it: the ruling is about the building and the way players walk out of it. A legacy wool cage with a door per
-wall keeps the lane on all four faces.
+it: the ruling is about the building and the way players walk out of it. The lane begins at the first column
+outside the wall, so the column directly in front of the door is in it, and it spans exactly the face's own
+columns; a room's frame holds its far edge out, so on a `+x` or `+z` face that first column is the frame's
+`MaxX` or `MaxZ` itself. A legacy wool cage with a door per wall keeps the lane on all four faces.
 
 **A building obeys the approach and nothing else in the mask.** The rest of what is kept clear — a spawn's
 own margin, a wool room, a stated structure, a stamped column — never turns a building away, because someone
