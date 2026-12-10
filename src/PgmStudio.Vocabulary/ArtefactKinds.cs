@@ -37,7 +37,10 @@ public static class ArtefactKinds
     /// <summary>Three or more treads of one length, two blocks or longer, rising a block at a time.</summary>
     public const string EvenStairs = "even-stairs";
 
+    /// <summary>A step no walk takes where ground two build steps laid meets.</summary>
+    public const string Seam = "seam";
+
     /// <summary>Every kind, in the order the read lists them.</summary>
     public static readonly string[] All =
-        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs];
+        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam];
 }

@@ -6448,6 +6448,25 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
 - **A road may end at the void (`WE209`)** — `DR-END` passes an end on a column beside one with no ground, the edge
   a player crosses to the board's other side; on a board joined in the middle a road meets its own image on that
   image's line; the rule text is served by `GET /api/rules`. (`WE209`)
+- **A carve holds off the courses a stamp holds, not its column (`WE209`)** — `CaveCarver` asks `HeldBy`, the
+  record the props are held off with: the courses each stamp stage set and every thing layer's runs. A tunnel runs
+  under a monument; a wool room's or a spawn's protection holds its whole column, as its region does in a match.
+  `GroundClaims` stays per surface cell: it refuses a prop a cell and writes no block. `docs/tools/sketch.md`. (`WE209`)
+- **An enclosure's treads, cheek walls and lower-roof faces are its own (`WE239`)** — a tread past the surround and
+  every cheek wall are runs of `enclosure <id>`, and the column over a lower roof from its slab to the hall's roof is
+  a run of `enclosure <id> lower roofs`, so the hall's floor stays the parts layer's surface. `Enclosure.ThingCells`
+  is the one list of cells each layer holds, read by the paint scope and the image map; the enclosure's theme paints
+  them, a column it tops open to the sky takes that theme's snow, and the flat entry plate stays ground.
+  `docs/tools/sketch.md`. (`WE239`)
+- **A build area under a roof is outlined as one over the open void (`WE223`)** — `BuildMarkerStamper` reads an
+  enclosure's void, air from the bottom to its roof, as void, so a build gap cut through a hall's floor has its
+  redstone line two blocks out along the sides facing the void and none where the floor docks it.
+  `docs/tools/sketch.md`. (`WE223`)
+- **The artefacts read names every seam between two build steps (`WE235`)** — `GroundArtefactKind.Seam`: the
+  upper columns of each block edge between ground two steps laid whose tops differ by more than `EdgeStep.Walked`,
+  one artefact a run of equal step between the same two, with `size` the step and `beside` the lower side's step,
+  read by `?kind=seam`. `EdgeStep` moved to `PgmStudio.Geom` so the read, `SK26`, `SK34`, `SP8` and `WL11` take one
+  step function. `docs/world-scan/read-backs.md`. (`WE235`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to

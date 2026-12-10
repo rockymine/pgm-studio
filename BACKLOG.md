@@ -154,14 +154,6 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### The finished sketch's scan
 
-- [ ] **WE235 — The artefacts read names every seam between two stages.** `GET /map/{slug}/artefacts` finds local
-  shapes over the surface and names the stage that laid each (`GroundArtefacts.Find`, `GroundArtefactRead`), and
-  nothing finds where two stages meet at a step no walk takes. Add a `seam` kind to `GroundArtefactKind`: neighbouring
-  columns laid by two different stages whose tops differ by more than `EdgeStep.Walked`, one artefact a run of equal
-  step, named with both stages and read by `?kind=seam`. The step is `EdgeStep.Of`, the one `SK26`, `SK34`, `SP8` and
-  `WL11` take. Evidence: the bowl board's land mesh against its drawn hub, x -3..8, z 99|100.
-  `docs/world-scan/read-backs.md`.
-
 ### Water
 
 - [ ] **WE238 — Ice does not form and grass does not spread; water still flows in a match.** The server is
@@ -190,22 +182,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   (`:2017`): the build record holds neither until the props stage closes. The pass keeps the blocks it has laid,
   and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving
   rests on the road and leaves its stamp short of those cells, or is declined. `docs/tools/sketch.md`.
-- [ ] **WE223 — A build area under a roof gets its marker lines.** The lines stand where they stand on any
-  map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
-  face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,
-  `BuildMarkerStamper.cs:74` and `:85`), so a gap in a lane under a roof has no side that counts and no line is
-  drawn; the sides of such a gap are read from the build area itself. Evidence: the hand-over world of
-  `map-hybrid-r7`, which is no stored map, at `build-area-2` x 18..26, z 59..63, no redstone within x 10..34,
-  z 50..72; reproduce it on an enclosure with a build area under its roof before building. `docs/tools/sketch.md`.
-- [ ] **WE239 — An enclosure's treads and cheek walls are structure, laid on its parts layer.** *Author's ruling:*
-  a thing's layer marks a structure, not a roof. The cheek walls of every form, the treads past the surround and the column over
-  a lower-roof room from its slab up, whose face the hall sees, are the enclosure's; the flat entry plate stays
-  ground. `Enclosure.Columns` lays them in the drawn layer's slot (the `Above` run): each moves to `PartsLayer`, the
-  last needing a second parts run per cell beside `under`. `TerrainThemeScope.PaintEnclosures` already paints the parts
-  layer with the enclosure's theme. Snow lies on a structure open to the sky, so the `SnowCover.Lay` predicate in
-  `WorldBuilder` takes a parts column too. Evidence, a lane floored at 8 with `rise` 4 under land 24, a room with
-  `clearance` 6 touching it at x 4|5: treads (0, 16..12) take the land's grass and dirt, the cheek face (-3, 16)
-  y 10..15 its sandstone wall, and (5, 44) y 15..20 its dirt over the hall's air at (4, 44). `docs/tools/sketch.md`.
 - [ ] **WE216 — Ground a player walks on is marked at y 0.** *Author's ruling:* a layer a player can walk on
   is ground, not void, whatever is under it, so a bridge across the strait between two halves is ground with
   air beneath it. `WorldBuilder` writes block 36 (`Blocks.PistonMoving`) at y 0 under every column of a layer

@@ -141,4 +141,34 @@ public sealed class GroundArtefactsTests
         var found = GroundArtefacts.Find(Ground(12, 12, (x, z) => (x, z) is (4, 4) or (5, 5) ? 7 : 10));
         await Assert.That(Of(found, GroundArtefactKind.Hole).Single().Cells.Count).IsEqualTo(2);
     }
+
+    // A hub laid at 12 over z 0..9 meeting a mesh laid at 9 over z 10..19, along x 0..19, with a ramp at x 15..19
+    // where the mesh climbs to meet it a block at a time.
+    private static (Dictionary<(int X, int Z), int> Surface, Func<int, int, string?> LaidBy) HubAndMesh()
+    {
+        var surface = Ground(20, 20, (x, z) => z < 10 ? 12 : x >= 15 ? Math.Max(9, 12 - (z - 9)) : 9);
+        return (surface, (_, z) => z < 10 ? "shape hub" : "modifier mesh");
+    }
+
+    [Test]
+    public async Task A_step_no_walk_takes_between_two_build_steps_is_one_seam_named_by_both()
+    {
+        var (surface, laidBy) = HubAndMesh();
+
+        var seam = Of(GroundArtefacts.Find(surface, laidBy: laidBy), GroundArtefactKind.Seam).Single();
+
+        await Assert.That(seam.Cells.Count).IsEqualTo(15);
+        await Assert.That((seam.MinX, seam.MaxX, seam.MinZ, seam.MaxZ)).IsEqualTo((0, 14, 9, 9));
+        await Assert.That(seam.Measure).IsEqualTo(3);
+        await Assert.That(seam.Beside).IsEqualTo("modifier mesh");
+    }
+
+    [Test]
+    public async Task The_same_step_inside_one_build_step_or_with_no_step_known_is_no_seam()
+    {
+        var (surface, _) = HubAndMesh();
+
+        await Assert.That(Of(GroundArtefacts.Find(surface, laidBy: (_, _) => "shape hub"), GroundArtefactKind.Seam)).IsEmpty();
+        await Assert.That(Of(GroundArtefacts.Find(surface), GroundArtefactKind.Seam)).IsEmpty();
+    }
 }

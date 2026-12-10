@@ -123,7 +123,7 @@ public static class SketchRasterizer
         var built = Built(state);
         var held = SketchLayout.Stack(state).Where(layer => layer.OfThing || layer.SeatsOnGround)
                                .Select(layer => layer.Id!)
-                               .Concat(built.Enclosures.Select(copies => copies[0].PartsLayer)).ToHashSet(StringComparer.Ordinal);
+                               .Concat(built.Enclosures.SelectMany(copies => copies[0].Layers)).ToHashSet(StringComparer.Ordinal);
         return GroundStage.Replayed(built.Stages, built.Segments, held);
     }
 
@@ -2123,10 +2123,10 @@ public static class SketchRasterizer
     }
 
     /// <summary>The layers that belong to a thing rather than being terrain, what the stacking rules skip: every
-    /// layer naming a stated thing, and the layer each enclosure's thing writes its parts under. A layer naming no thing is ground.</summary>
+    /// layer naming a stated thing, and the layers each enclosure's thing is written under. A layer naming no thing is ground.</summary>
     public static HashSet<string> ThingLayers(SketchLayout? state) =>
         [.. ResolveLayers(state).Where(layer => layer.OfThing).Select(layer => layer.Id!),
-         .. DrawnEnclosures(state).Select(enclosure => enclosure.PartsLayer)];
+         .. DrawnEnclosures(state).SelectMany(enclosure => enclosure.Layers)];
 
     /// <summary>Every thing on the board, each with its kind and the layers its columns are written under: the
     /// things the layers name, in the order the sketch states them, then one structure per enclosure the build

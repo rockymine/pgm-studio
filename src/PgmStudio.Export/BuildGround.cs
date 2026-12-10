@@ -55,7 +55,7 @@ public sealed record BuildGround(
     }
 
     /// <summary>The image that drew each cell of a thing's layer: a mirroring group's copy on a stated layer, and
-    /// an enclosure's copy on its parts layer, counted in the order the copies are fanned.</summary>
+    /// an enclosure's copy on its thing's layers, counted in the order the copies are fanned.</summary>
     private static Dictionary<(string Layer, int X, int Z), int> ImagesOf(
         string layoutJson, IReadOnlySet<string> thingLayers, IReadOnlyList<Enclosure> enclosures)
     {
@@ -64,9 +64,8 @@ public sealed record BuildGround(
             .ToDictionary(entry => entry.Key, entry => entry.Value);
         foreach (var copies in enclosures.GroupBy(enclosure => enclosure.PartsLayer))
             foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
-                foreach (var (x, z) in copy.Floor.Keys.Concat(copy.Fill).Concat(copy.Bedrock)
-                             .Concat(copy.Entries.SelectMany(entry => entry.Passage.Keys)))
-                    images.TryAdd((copies.Key, x, z), image);
+                foreach (var (layer, (x, z)) in copy.ThingCells)
+                    images.TryAdd((layer, x, z), image);
         return images;
     }
 }

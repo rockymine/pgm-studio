@@ -44,7 +44,7 @@ half a cube's width, 1 to 8, default 3.
 | `render/traversability` | `--traversability-map` | the navigable components, with the spawns and goals on them |
 | `slopes` | — | the worst step to a neighbour per sampled cell, as JSON digit rows or, on `?format=text`, `.`/`:`/`#` — the tiers a walk is priced in. `faces` names the barrier runs worth checking, largest first |
 | `incline` | — | how steeply the ground is inclined per sampled cell, as `text/plain`: the glyph is the **tens of degrees**, so `0` is under ten from level, `4` is forty to fifty, `8` is a face. Below the grid, how much ground stands in each ten degrees. The angle a slope band is picked by (`TP24`), read through the painter's own formula. `window` widens the gradient from the 2 cells either side the painter reads at |
-| `artefacts` | — | the small-scale artefacts of the built ground, each with the build step that laid it: a `hole`, a `lone-block`, a `spur-tip`, an `indent`, a one-wide `ridge` or `trench`, a `finger` or `gully` one or two blocks wide, a `straight-edge` of eight blocks or more and `even-stairs` of three equal treads or more. Counts by kind and by step, then one line per artefact with its middle cell and box. `kind`, `box` and `limit` narrow it; `?format=text` answers a table (*What the artefacts read finds*, below) |
+| `artefacts` | — | the small-scale artefacts of the built ground, each with the build step that laid it: a `hole`, a `lone-block`, a `spur-tip`, an `indent`, a one-wide `ridge` or `trench`, a `finger` or `gully` one or two blocks wide, a `straight-edge` of eight blocks or more, `even-stairs` of three equal treads or more and a `seam` where two build steps meet at a step no walk takes. Counts by kind and by step, then one line per artefact with its middle cell and box. `kind`, `box` and `limit` narrow it; `?format=text` answers a table (*What the artefacts read finds*, below) |
 | `reach` | — | which standing ground **no player can get to**, and why, as `text/plain`: the patches, their column counts, their lowest standing course and the box to stand in. The traversability picture's own partition read as numbers — the navigable components, less the one the board is played on, less every component a spawn or an objective sits on, less every component the map opens to bridging (the columns `Editability` finds a block may be placed on by the map's grant — the template's `not-build-area` idiom reads as the build area it negates) — plus ground above the map's `maxbuildheight`, which cannot be built up to. **It names nothing as wrong**: scenery, a side observer island and a shelf over the ceiling read exactly like a shape stranded by accident, and only the author can tell them apart |
 | `editability` | — | which columns a player may edit and **what makes each one editable**, as JSON: digit rows over a bounding box, the four `EditZone` words, a colour each, the counts, and `findings`. The zones are `build_zone` · `ground` · `filtered` · `sealed`, read by following PGM's own resolution — the first region-filter application that does not abstain settles the column, and place and break are the separate scopes PGM makes them |
 | `render/structures` | `--structures` | the building census by block material, `minarea` the smallest counted (default 16); `layer` draws one storey |
@@ -380,7 +380,7 @@ it.
 
 ## What the artefacts read finds
 
-**`artefacts` names the small-scale shapes a built ground is judged by, and the build step that laid each.** Ten
+**`artefacts` names the small-scale shapes a built ground is judged by, and the build step that laid each.** Eleven
 kinds, every one a local predicate over the ground's top course, with a column a structure or a prop claims read
 as missing. Eight make a ground noisy: a `hole` is lower than all four neighbours, a `lone-block` higher than all
 eight, a `spur-tip` higher than three of four and an `indent` lower than three of four. A `ridge` or `trench` is
@@ -396,6 +396,11 @@ its fourth neighbour off the surface, is a `spur-tip` where it stands above its 
 stands below them; every other kind needs all four neighbours, and a column beside one that is not ground is not
 judged, so nothing is found against a house.
 
+**A `seam` is where ground two build steps laid meets at a step no walk takes.** Its cells are the upper columns of
+every block edge between two steps whose tops differ by more than `EdgeStep.Walked`, the one step function the
+spawn door, the wool room entry, a flight's end and a flat entry plate's rim are measured with. One seam is a run of
+equal step between the same two steps, `size` is the step, and `beside` names the step that laid the lower side.
+
 **Each artefact is attributed to the last ground step that wrote its middle cell.** That is a `shape <id>`, a
 `modifier <id>`, a `fix <name>`, an `enclose` part, or `shapes` for ground no single shape took, read off the build record
 (`record`). The step is what tells a fault from an intent: a straight edge on a level place or an enclosure is what
@@ -403,7 +408,7 @@ was drawn, and the same edge laid by the land's mesh is the flat triangle it cam
 are one step, so the read cannot tell which of the two laid a spur.
 
 **`size` is the one number that sizes it.** A hole's depth, a lone block's height, how far a finger or gully stands
-proud, a straight edge's length in cells and a staircase's tread; 1 for the rest. `y` is the top block at the middle
+proud, a straight edge's length in cells, a staircase's tread and a seam's step; 1 for the rest. `y` is the top block at the middle
 cell, the one `column` names first. A symmetric board lists every artefact once per image, so `box` over the drawn
 half halves the list.
 
@@ -415,9 +420,9 @@ half halves the list.
      straight-edge       9     86  a terrace edge keeping one line for 8 blocks or more
      even-stairs         6    109  3+ equal treads, 2+ long
 === by the step that laid them: 5 ===
-     step                          found  hole lone spur indent ridge trench finger gully straight stairs
-     shape land                       20     0    0    5      2     0      0      0     0        7      6
-     shape main-road                   5     0    0    2      2     0      0      0     0        1      0
+     step                          found  hole lone spur indent ridge trench finger gully straight stairs seam
+     shape land                       20     0    0    5      2     0      0      0     0        7      6    0
+     shape main-road                   5     0    0    2      2     0      0      0     0        1      0    0
 === artefacts: 8 of 29 ===
      kind           at (x, y, z)       cells  x           z           size  laid by
      spur-tip       (-28, 10, 73)          1  -28..-28    73..73         1  shape orange-apron
@@ -426,13 +431,13 @@ half halves the list.
 
 The text above is cut to the rows it is about; the answer names every kind and every step. The JSON answer carries
 `columns`, `counts` (every kind, with `found` and `cells`) and `artefacts`, each with its `kind`, `x`, `y`, `z`,
-`cells`, `box`, `size`, `laidBy` and every cell it `covered`:
+`cells`, `box`, `size`, `laidBy`, `beside` for a seam and every cell it `covered`:
 
 ```json ArtefactsDto
 {"columns": 7066,
  "counts": [{"kind": "hole", "found": 0, "cells": 0}, {"kind": "straight-edge", "found": 9, "cells": 86}],
  "artefacts": [{"kind": "straight-edge", "x": -7, "y": 9, "z": 48, "cells": 15,
-   "box": {"min_x": -14, "min_z": 48, "max_x": 0, "max_z": 48}, "size": 15, "laidBy": "shape land",
+   "box": {"min_x": -14, "min_z": 48, "max_x": 0, "max_z": 48}, "size": 15, "laidBy": "shape land", "beside": null,
    "covered": [{"x": -14, "z": 48}, {"x": -13, "z": 48}]}]}
 ```
 

@@ -199,12 +199,13 @@ public sealed record ArtefactCountDto([property: WordSet(typeof(ArtefactKinds))]
 /// <param name="Cells">How many cells it covers; cells of one kind that touch, corners included, are one artefact.</param>
 /// <param name="Box">The cells' bounds.</param>
 /// <param name="Size">The one number that sizes it: a hole's depth, a lone block's height, a finger or gully's most
-/// blocks proud, a straight edge's length in cells, a staircase's tread, 1 for the rest.</param>
+/// blocks proud, a straight edge's length in cells, a staircase's tread, a seam's step, 1 for the rest.</param>
 /// <param name="LaidBy">The build step that last laid the ground at its middle cell, as the build record names
 /// it: <c>shape &lt;id&gt;</c>, <c>modifier &lt;id&gt;</c>, an <c>enclose</c> part, or <c>shapes</c>.</param>
+/// <param name="Beside">For a seam, the build step that laid the lower side; null for every other kind.</param>
 /// <param name="Covered">Every cell it covers.</param>
 public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] string Kind, int X, int Y, int Z,
-    int Cells, Bounds2dDto Box, int Size, string LaidBy, IReadOnlyList<CellDto> Covered);
+    int Cells, Bounds2dDto Box, int Size, string LaidBy, string? Beside, IReadOnlyList<CellDto> Covered);
 
 /// <summary>GET /api/map/{slug}/preflight — the Configure Export phase's checks: what they found wrong, as
 /// findings, the validate log, and the export verdict. <c>ExportReady</c> is what the export would answer: false

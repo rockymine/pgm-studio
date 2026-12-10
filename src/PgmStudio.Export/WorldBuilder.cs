@@ -420,10 +420,11 @@ public static class WorldBuilder
         // ── Build-region outline (ST5) — an unpowered redstone line in the void, one air block clear of the
         // region and of the terrain. Derived here rather than in the compiler because the clearance rule reads
         // the terrain the world actually placed; the areas arrive already fanned, so the marker is symmetric.
+        // An enclosure's void is air from the bottom to its roof, so it is void to the marker as the open void is.
         if (intent.Build is { } build)
             BuildMarkerStamper.Stamp(world,
                 BlockRects(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Select(area => area.Rect)),
-                BlockRects(build.Holes), terrain.Ground);
+                BlockRects(build.Holes), GroundOverTheBottom(terrain.Ground, ground.Enclosures ?? []));
 
         // ── Destroyables (DTM) — the box is computed once here and carried on the resolved intent, so the
         // region the generator emits is the volume these blocks were stamped into (OB8).
@@ -501,12 +502,15 @@ public static class WorldBuilder
 
         // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
-        // through a column a stamp above claimed.
+        // through a course a stamp or a thing holds, so a tunnel runs under a monument and a mouth opens beside a
+        // wall. A wool room's or a spawn's protection holds its whole column, as its region does in a match.
         var carveGround = terrain.Ground;
         if (StageBegins(StagedWorld.Carves)) return Stopped();
+        var heldCourse = HeldBy(provenance, columns, thingLayers);
+        var protectedColumn = ProtectedColumns(resolvedWools, resolvedSpawns);
         CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
-                         (x, z) => provenance.PassAt(x, z) is { } pass && pass != ProvenancePass.Ground,
+                         (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
                          symmetry.Canonical);
 
         // ── The generators' ground — the block each spawner's stack lands on, laid into the course under its
@@ -613,11 +617,15 @@ public static class WorldBuilder
                 Severity.Complaint, Subjects: key.Unit.Length > 0 ? [key.Thing, key.Unit] : [key.Thing]));
 
         // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
-        //: only a column still claimed as ground takes it, at the terrain's own surface.
+        //: only a column still claimed as ground, or as an enclosure open to the sky, takes it, at the terrain's
+        // own surface.
         if (StageBegins("snow")) return Stopped();
-        SnowCover.Lay(world, groundTop,
-                      (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, groundTop, x, z), x, z).Theme.Snow,
-                      (x, z) => provenance.PassAt(x, z) == ProvenancePass.Ground);
+        var enclosureIds = (ground.Enclosures ?? []).Select(enclosure => enclosure.Id).ToHashSet(StringComparer.Ordinal);
+        var snowTop = SnowGround(terrain, groundTop, ground.Enclosures ?? []);
+        SnowCover.Lay(world, snowTop,
+                      (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, snowTop, x, z), x, z).Theme.Snow,
+                      (x, z) => provenance.PassAt(x, z) == ProvenancePass.Ground
+                                || provenance.OwnerAt(x, z) is { Kind: BoardThing.StampKind } owner && enclosureIds.Contains(owner.Unit));
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
@@ -703,7 +711,7 @@ public static class WorldBuilder
     }
 
 
-    /// <summary>Whether a course holds what the ground did not lay, which no prop writes over: the courses each stamp
+    /// <summary>Whether a course holds what the ground did not lay, which no prop and no carve writes over: the courses each stamp
     /// stage set (<see cref="StagedWorld.Stamps"/>), read off the build record, and every thing layer's runs. A
     /// stage's record is per column, from the lowest course it set to the highest.</summary>
     private static Func<int, int, int, bool> HeldBy(
@@ -1199,6 +1207,42 @@ public static class WorldBuilder
     /// <para>The terrain's own maps are left alone. What reads them afterwards asks where the <em>ground</em>
     /// is — the dressing pass seats a tree on it, the walk prices a step over it — and a plinth is ground with
     /// a building on it, which is not a thing to plant on or route across.</para></summary>
+    /// <summary>Every column a wool room's or a spawn's protection covers. Its region runs from the world's bottom to
+    /// its top, so no enemy crosses a tunnel cut under it, and a carve leaves the whole column.</summary>
+    private static HashSet<(int X, int Z)> ProtectedColumns(IEnumerable<WoolIntent> wools, IEnumerable<SpawnIntent> spawns)
+    {
+        var columns = new HashSet<(int X, int Z)>();
+        foreach (var (minX, minZ, maxX, maxZ) in BlockRects(wools.SelectMany(wool => wool.Protection)
+                                                                .Concat(spawns.SelectMany(spawn => spawn.Protection))))
+            for (var x = minX; x < maxX; x++)
+                for (var z = minZ; z < maxZ; z++) columns.Add((x, z));
+        return columns;
+    }
+
+    /// <summary>The columns of <paramref name="groundTop"/> that stand on ground reaching down to the void's bottom:
+    /// every one but an enclosure's void, which is air from the bottom to the roof over it.</summary>
+    private static IReadOnlyDictionary<(int X, int Z), int> GroundOverTheBottom(
+        IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)
+    {
+        if (enclosures.Count == 0) return groundTop;
+        var hollow = enclosures.SelectMany(enclosure => enclosure.Void).ToHashSet();
+        return groundTop.Where(column => !hollow.Contains(column.Key)).ToDictionary(column => column.Key, column => column.Value);
+    }
+
+    /// <summary>The surface snow falls on: <paramref name="groundTop"/>, and every column an enclosure's thing tops,
+    /// at its top, since a structure open to the sky takes the snow its theme states.</summary>
+    private static IReadOnlyDictionary<(int X, int Z), int> SnowGround(
+        BuiltTerrain terrain, IReadOnlyDictionary<(int X, int Z), int> groundTop, IReadOnlyList<Enclosure> enclosures)
+    {
+        if (enclosures.Count == 0) return groundTop;
+        var snowTop = new Dictionary<(int X, int Z), int>(groundTop);
+        foreach (var layer in enclosures.SelectMany(enclosure => enclosure.Layers).Distinct(StringComparer.Ordinal))
+            if (terrain.SurfaceByLayer.TryGetValue(layer, out var tops))
+                foreach (var (cell, top) in tops)
+                    if (terrain.SurfaceTop.TryGetValue(cell, out var highest) && highest == top) snowTop[cell] = top;
+        return snowTop;
+    }
+
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> PaintSurface(
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> byLayer,
         Dictionary<(int X, int Z), int> plinths)

@@ -1,4 +1,4 @@
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Geom;
 
 /// <summary>The step a player takes across one block edge: from the top of the column they stand on to the nearest
 /// top standing in the column beside it. A step of at most <see cref="Walked"/> blocks is walked; a larger one is a

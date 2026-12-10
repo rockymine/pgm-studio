@@ -51,6 +51,31 @@ public sealed class CarveWorldTests
     }
 
     [Test]
+    public async Task A_tunnel_runs_under_a_monument_on_the_hill_which_holds_only_its_own_courses()
+    {
+        var intent = Intent() with
+        {
+            Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, 0) }],
+        };
+        var built = BuiltWorlds.Of(Board(Tunnel), intent);
+
+        await Assert.That(built.ResolvedIntent.Destroyables!.Single().Box).IsNotNull();
+        await Assert.That(built.World.GetBlock(0, 11, 0).Id).IsEqualTo(Blocks.Air).Because("the monument holds the courses it stands in, not the column");
+    }
+
+    [Test]
+    public async Task A_tunnel_stops_at_a_wool_rooms_protection_which_holds_its_whole_column()
+    {
+        var intent = Intent() with { Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 31, 0) }] };
+        var built = BuiltWorlds.Of(Board(Tunnel), intent);
+        var plain = BuiltWorlds.Of(Board(Tunnel), Intent());
+
+        await Assert.That(plain.World.GetBlock(0, 11, 0).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(built.World.GetBlock(0, 11, 0).Id).IsNotEqualTo(Blocks.Air)
+            .Because("a wool room's region runs from the world's bottom to its top");
+    }
+
+    [Test]
     public async Task A_shaft_opens_to_the_sky_with_a_ladder_up_its_wall()
     {
         var built = BuiltWorlds.Of(Board("""

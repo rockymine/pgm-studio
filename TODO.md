@@ -18,9 +18,3 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   record of what each carve opened, the carves stage filing one span set for all of them. `WL22` entrances too close waits for the author's distance.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
-
-## Step 5. The stepwise ground, stated in the sketch
-- [~] **WE209: A claim holds a span, not a column.** `GroundClaims` keys a claim on `(layer, x, z)`, so whatever
-  holds a column holds every course of it, and a wall's claim closes the opening cut through it. Key a claim on
-  the courses it holds, as the build record files them, so a cave mouth or a door stays open where the wall round
-  it is claimed. `docs/tools/sketch.md`.
