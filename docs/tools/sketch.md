@@ -68,7 +68,7 @@ rules (`ProblemList`, `docs/client/ui-conventions.md`): the download's refusal, 
 warnings a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
 are `GET /map/{slug}/findings`**, read on opening and again a moment after a save lands or a piece is placed,
 moved or deleted, so a board whose sides no walk joins says so while it is being drawn. The export refuses on the
-same reading (*Refusals and complaints* below), so a refusal among them already reads *Download blocked* before
+same reading (every refusal is in `GET /api/rules`), so a refusal among them already reads *Download blocked* before
 Download is pressed. A refused download opens the list. Where the export refused, each of its rules but the
 play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and objectives are
 stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N left out* button in the overlay bar, opening
@@ -202,62 +202,6 @@ written at, the picture it carries by hash, and a reply's own mark on a picture.
 the map row on every build, and a thread outlives every rebuild of the board it is about; deleting the map is
 what lets its notes go. The pictures themselves are files, named by the SHA-256 of their bytes under
 `Notes:Pictures` (*Notes*, under Review).
-
-### The layout document
-
-`SketchLayout` (`src/PgmStudio.Pgm/Sketch/SketchLayout.cs`) is the typed model of the blob, and it is the same
-shape whether a layout was hand-drawn or compiled from a plan.
-
-| Key | Holds |
-|---|---|
-| `setup` | `mirror_mode` — `none` for a board with no symmetry, and `rot_180` when unstated — the symmetry `center`, and the `bbox` the canvas frames on open |
-| `layers[]` | the stacked slabs — each `{id, name, base_y, layout:{shapes, groups}}`, plus `kind`, `part_of` and `seat` where the layer holds a made thing, and `underside` where it hangs rock under itself (*A layer's underside*). Always at least one; a flat board is a stack of one, called `ground` |
-| `themes` · `themeSources` · `mapTheme` | the terrain-paint registry, which library row each of its themes was copied from, and the map-wide default |
-| `roomStyles` | the two bound room shells — `wool` and `spawn` — each a shell stated with its own fields, never wrapped as a `dressing.styles` recipe's `{kind, shell}` (`library.md`) |
-| `dressing` | every placed prop |
-| `biome` · `biomeSource` | the biome every column carries, and the library row it was copied from |
-| `paint[]` | the paint rules: a material laid over a column's top courses where its slope, its y, noise or nearness to a modifier say so, the first rule a column meets winning over its theme |
-| `modifiers[]` | the terraform stack: operations run over the built ground in list order, each inside its mask (*Terraform*, below) |
-
-Eight of those are the map's **finish** rather than its shape — `themes`, `themeSources`, `mapTheme`,
-`roomStyles`, `dressing`, `biome`, `biomeSource`, `paint` — and that grouping is load-bearing: none of them
-decides where ground stands, so a compiled layout carries
-none and a refinement states them onto it. `modifiers` is *not* in that set, because a modifier is geometry: it
-decides what the rasterizer emits.
-
-The geometry half, with one shape of each flavour — a plain rectangle, a polygon carrying per-vertex heights
-and a Bézier edge, a carve, and an erected shape standing out of the ground:
-
-```json PUT /api/map/{slug}/sketch
-{
-  "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 },
-             "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
-  "layers": [
-    { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
-      "shapes": [
-        { "id": "s0", "type": "rectangle", "operation": "add",
-          "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "height": 9 },
-        { "id": "s1", "type": "polygon", "operation": "add",
-          "vertices": [[0, -20], [30, -20], [30, 20], [0, 20]],
-          "anchor_heights": [9, 13, 13, 9], "floor": 0, "height": 9,
-          "controls": { "1": { "out": [38, -12], "in": [38, -18] } } },
-        { "id": "s2", "type": "rectangle", "operation": "subtract",
-          "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "height": 100 },
-        { "id": "s3", "type": "rectangle", "operation": "add", "override": true,
-          "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "height": 9,
-          "height_mode": "raise", "skirt": 2, "relief_scope": "hold" }
-      ],
-      "groups": [ { "id": "i1", "name": "Team island", "mirrors": true,
-                     "shapeIds": ["s0", "s1", "s2", "s3"] } ] } }
-  ]
-}
-```
-
-Read against the fields above: `s2`'s `height` of 100 is the statement of intent a subtract's height
-always is — it carves the whole column whatever the number — and `s3` sits *inside* the hole `s2` cut, which
-is what `override` is for, since an override-add is laid after the ordinary subtracts. `controls` is keyed by
-the index of the vertex whose edges the handles bend. The whole document adds the finish keys and `modifiers`
-beside `layers`; the stack is shown under *Terraform*.
 
 ### Shapes
 
@@ -893,7 +837,8 @@ reaches every cell of `enclosure <id>` — the floor, the fill, the bedrock ring
 and with none stated the map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
-drawn layer's and is painted as that layer is.
+drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
+build's record, so it takes the snow its theme states.
 
 **An image holds the drawn enclosure's own cells.** The parts are derived once, from the shapes as drawn, and
 each image of a mirroring group or of a layer without groups is every cell of them carried through
@@ -2613,8 +2558,17 @@ material an object is — no longer has to be an object's first key (`DR-DOC`). 
 reader does not know: `"boulderr"` or a missing `kind` both refuse the document by name rather than being
 silently misread — in a placement and in a recipe alike, down to a material inside a house recipe's shell, whose
 refusal names the recipe and the field (`shell.storeys[1].deck`). A document that fails to parse anywhere — one bad field, one unrecognized `kind` — refuses
-the whole export rather than exporting with fewer props than it was asked for; see *What it refuses* in
-`configure.md`, since the refusal fires at export, not while the sketch is merely saved.
+the whole export rather than exporting with fewer props than it was asked for. The refusal fires at export,
+not while the sketch is merely saved.
+
+**A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
+what the ground laid, never over a course a stamp stage set (`StagedWorld.Stamps`) or a made layer's run
+(`DressingContext.Held`), and `DR-CUT` names the blocks it could not write. A rock bedded in the cover over an
+enclosure's roof therefore leaves the slab bedrock.
+
+**A door's kept-clear lane starts at the first column outside the wall** and spans exactly the face's own
+columns, so the column directly in front of the door is in it. A room's frame holds its far edge out, so on a
+`+x` or `+z` face that first column is the frame's `MaxX` or `MaxZ` itself.
 
 Decoration does not repaint the Blocks overlay, which shows the painter's surface colours — a prop adds blocks
 *above* the surface. Its **Next** leads on to Review, where what was placed is seen standing.
@@ -2905,668 +2859,6 @@ board the restore wrote, so the canvas and the store agree afterwards; a tab who
 is refused until it is reloaded. The four routes underneath are `docs/tools/flow.md`'s, *Every change a map
 keeps*.
 
-## Refusals and complaints
-
-The sketch has almost no gate, and that is deliberate: an unfinished drawing is a legitimate state, and the
-tool saves it. Eight things nonetheless refuse — and beside them sits a second list, of what the document says
-that the build cannot honour, which **complains** rather than refusing because the board still builds.
-
-**Everything the finish is made of is checked before the layout is stored** — the house styles a board binds
-and the terrain themes it registers, in one gate, because they enter together and are built together. The
-themes answer for what their own materials cannot do at the depth a bucket claims (`PT1`): a surfacing block below the course it surfaces, which is the single
-most repeated authoring mistake in this repository. They answer for what a pattern states and did not carry as
-well (`PT2`): a `voronoi`'s `bands` and a `banded`'s `stack` each take a **pair** — a material and a depth —
-where a `noise`'s `stops` takes bare materials, so a list of materials handed to `bands` binds one band per
-entry with the material left empty. Each of those three members is a value type, so the document binds rather
-than failing, and without the gate the empty material is met by the painter while the world is being built.
-And they answer for a brush finer than the blocks it paints (`PT3`): a `cellSize` or a `scale` under two is a
-pattern varying faster than the ground can show it, which reads as noise at any distance whatever the palette
-holds. Every pattern in the tree is asked, so a fine field nested in a coarse voronoi's band is named where it
-sits; a `checker`'s square and a wall run's stripe are drawn rather than sampled and are not asked at all.
-And they answer for a field on a **face** with no vertical period (`PT4`): a pattern of the plane gives every
-block in a column the same answer, which is a fabric from above and vertical stripes edge-on, so a `rise` is
-what gives a face its grain. Both tall buckets are asked — the wall where it paints, and the fill always,
-since the fill is what every cut through a board leaves and is where a shape's own `material` lands. Every
-band of a stack is asked whatever its thickness: a rise is never nought on a face.
-
-**A dressing document that will not parse is refused here too**, rather than at the export that reads it
-again: the gate cannot judge a style it cannot read, but *that* is the finding, and it carries the JSON path
-the binder gave up at — a polymorphic material stated in the wrong shape names the field it is in
-(`$.shell.storeys[1].deck`) instead of arriving as an unlabelled failure after the ground is laid.
-
-**A part of the layout is a resource, and the whole layout is not the unit of an edit.**
-`sketch/layers`, `sketch/groups`, `sketch/shapes`, `sketch/props`, `sketch/themes`,
-`sketch/room-styles` and `sketch/biome` each read and write one part at a time — the shape the objectives
-already answer in (`POST /map/{slug}/wools`, `PATCH /map/{slug}/wools/{woolId}`) — so a caller moving one
-shape does not send back every other shape, every theme and every prop. Two things follow from the routes
-rather than from the edit.
-
-**The address is the id the document already carries.** A shape id is unique across the whole stack, so a
-shape answers to it wherever it is drawn; a group answers under the layer that carries it, because the fan
-is read off the shapes of one slab; and a layer that named itself keeps its id while
-one that did not answers under its position, which is the name the rasterizer gives it anyway. Nothing new is
-minted to make a part addressable, which is what lets a caller read a board with `GET /sketch` and edit it
-without a second vocabulary.
-
-**A partial write answers for the whole document.** Each one runs the gate and the check `PUT /sketch` runs,
-in the same two registers: a style or theme its own materials cannot honour **refuses** at 400, and
-everything the document says that the build cannot is a **complaint** riding back on the 200. Anything less
-would make the small route the way to get past the big route's gate.
-
-**And a typed body is what publishes the model.** `PlacedProp` on the wire puts the nine prop kinds, their
-knobs and their recipes into `/api/openapi/v1.json` — where the dressing document had no field named at all
-— and `TerrainTheme`, `HouseStyle`, `BiomeField`, `SketchLayer`, `SketchGroup` and
-`SketchShape` reach it from the sketch rather than only from a preview route or, in the biome's case, from
-nowhere at all: every field of a stored layout now has a route that says what it holds.
-That is where an agent looks before asking for something the studio cannot do, so a part with no address is
-a part it has to learn from prose instead.
-
-**The house half** reads `roomStyles.wool`, `roomStyles.spawn` and the shell of every building in
-`dressing.props` off the document that is about to be written, and runs each through the same house-style gate
-(`docs/tools/library.md`'s Refusals) — a block named for a geometric role that is not that kind of block, a
-doorway that does not clear 2.5 blocks once its head is written in, or a roof whose own materials are wrong for
-its pitch or its family, `HS1`–`HS6` in all. The author's verdicts on how a house looks, `HS7`–`HS19`, ride
-back on the answer as complaints and refuse nothing. The cage and the spawn are checked identically: a stair
-lattice or a slab band window is allowed on either, as it is on any house, so long as its block is the kind the
-form needs. A placed building is checked identically for the same reason: its shell is a snapshot on the prop
-rather than a reference to a library row, so the style stored here is the style the export stamps, and
-`HouseProp.Check` reads only its wings and joints. Its findings name the prop —
-`field` is `dressing.props[3].style.verge` and `subjects` carries the prop's own id.
-
-**It is asked on both roads a layout is stored through**, not only on this one: `PUT /map/{slug}/source` runs
-it over the layout its refinement produced.
-
-Answers **400** `{error: "invalid style or theme", message, findings[]}` (`docs/refusals.md`), one finding
-per fault, and writes nothing. A layout with no `roomStyles`, no buildings and no themes — or one whose
-snapshot does not parse as a house style or a theme at all — is not this gate's business and saves as it
-always did: only a well-formed style or theme that is wrong is refused. A snapshot holding a part the record
-cannot — stated as `null` where it has none, or written as a material rather than as its courses, the shape a
-style had when its floor, ceiling and wall were each one block — is refused by its path, `RQ1` on a bound
-room style (`roomStyles.wool.wall`) and `DR-DOC` on a building's recipe (`shell.wall`), since the export would
-otherwise stamp the bedrock box in its place.
-
-**A material the painter cannot read is refused where it is stated.** A shape's `material`, a paint rule's and
-a water's `bed_material` are read as the painter reads them, and one that will not read — a `null` where it
-takes a number, a kind no material has — is refused `RQ1` at its path (`layers.ground.shapes.rim.material.rise`,
-`paint[0].material`, `modifiers[0].bed_material`), since every later read of the board would drop it or trip on
-it.
-
-**And a bound shell taller than the build ceiling is refused there too** (`WX10`). A room's shell is authored geometry subject to no cap of its own, while
-the goal marker over it hangs five blocks above a ceiling twenty over the ground — so a tall layer stack
-swallows the very sign that says where the goal is. The height is measured on the smallest footprint a shell
-can stand on, 6×6, since every sloped roof only climbs further on a bigger one: a style refused here has no
-footprint it could have been stamped on. It rides in the same **400** envelope, `field` naming `roomStyles.wool` or
-`roomStyles.spawn`.
-
-**Finish refuses an empty board.** `POST .../sketch/finish` answers 422 `SK6` when there is no stored layout
-at all, and 422 `SK7` when the layout rasterizes to no ground. It does *not* ask for two islands: an island is a connected
-landmass rather than a side, and one continent both teams stand on is a common and correct shape. Symmetry
-decides whether a board has two sides, and it is stated in the setup rather than counted in the ground.
-
-**It declines a shape a layer cannot hold.** Two adds stacking over the same ground on one layer — a floor
-with a roof drawn over it rather than beside it — build as the upper alone, over open air, because a layer
-keeps one span per column and a taller add replaces a shorter outright, floor included. `SK9` names both
-shapes and says which one is not in the world. It is a **decline** rather than a complaint: the board builds
-and one thing the author drew is gone from it, which nothing else on the success would say. Two adds at one
-floor are ordinary ground and stay silent, and so do walls clamped *around* a tucked-in floor — the way a
-roofed gallery is actually built.
-
-**It complains where two layers are driven into each other.** A layer states a `base_y` and a height and the
-pair reads perfectly; only the rasterized spans say whether the air between the layers is there. Where a
-lower layer's span reaches into an upper layer's, the two build as **one solid mass** there — the gap is not
-in the world and nothing under the upper slab can be stood in — and `SK10` names both layers, how deep they
-meet, the deepest column and how many they contest in all. It is a **complaint**: the board builds, and a
-plinth two layers thick may be what was meant.
-
-**One shared course is the seam, not a fault.** A layer spans `[base_y, base_y + height]` *inclusive*, so
-setting the upper layer's `base_y` to the lower one's top — "the deck starts where the walls end", the
-obvious gesture — shares exactly one block. `opus5-mineshaft` is authored that way, its walls meeting the
-deck over **5,752 of 6,400 columns**, and complaining about it would be complaining about the coordinate
-system rather than about the board. Two courses or more is a slab driven through another, and that is what
-fires.
-
-**And it complains where a raised mass has no way onto it.** `SK11` walks the board's own spans and reports any
-standable mass, sixteen places or more, that **stands over other ground** and that nothing joins to the rest
-of the board — with the count and the lowest place's coordinates, so it can be flown to.
-
-**Both of those walks skip a made thing.** A `made` layer is out of `SK10`'s pair walk and out of `SK11`'s, so
-a hull sunk into a hill and a dome on columns raise nothing. The rules read the ground and the decks over it,
-which is what they are about.
-
-Two things are deliberately silent. **A mass beside another is a landmass**, not a fault: two landmasses across
-a void are how a board is normally drawn, and the build zone bridges them at the intent tier, which a sketch
-does not state — so a mass sharing no column with any other says nothing. Measured, that discriminator is the
-whole difference between a finding and noise: without it `thunderstorm`, a one-layer board of ordinary
-landmasses, reports **eight**. And **ground under a roof** is a room, and a room with no door is the author's to
-have, so only a mass with open sky over some of it is reported. What is left is something floating above
-another thing with nothing between them — an upper level whose stair was never drawn, or a deliberate perch, and
-only the author knows which, so it is a complaint and never a refusal.
-
-**Joined means walked, not reached, and the bound is two blocks.** Unbounded, the walk finds a way onto every
-exposed deck — a player carrying blocks pillars up to it and the walk prices that climb rather than refusing
-it, which is the right answer to *can anyone get there* and the wrong one to *is there a way up*. So the flood
-is bounded to the tallest step that counts as the ground joining itself, and that is **two**: the thinnest
-slab the rasterizer builds is two blocks, so a layer seamed onto the one under it raises the standing surface
-by exactly two. A smaller bound calls every stack detached — at one, `opus5-undercroft` reads as **41 masses
-over 7,766 places**, and at two the same board is one. The bound cuts both ways: a cliff a player can only
-drop off does not join its two sides.
-
-**It complains of a shape that fills ground a subtract takes away, and of one that draws nothing there.**
-A subtract is how a board states its **negative space** — the void a plan's buffer pieces compile to, the hole
-a composed footprint leaves — and **a hole is never scenery**: what a body encircles is ground players go
-round, and a board's walls are drawn to guard it. So the negative space may be *redrawn* — the buffer rounded
-off, narrowed, moved — and papering it over is named. An override add, or any add on **another layer** (a
-subtract reaches only the layer it is on), puts the ground back, `SK13`. A complaint rather than a refusal, because
-the way under the ground is a carve (*The modifier stack*) and a lid over a hole is no longer the only one. On the
-same layer
-a plain add draws **nothing at all** instead, because the algebra is
-`((adds − subs) ∪ override-adds) − override-subs` and a subtract beats every plain add whatever order the two
-are written in — the shape is on the canvas and not in the world, which is the rule's other half. Either way `SK13` names both shapes, which of the two happened, how many columns they contest and
-the northmost of them.
-
-**A subtract states void over its own courses, so what contests it is a span rather than a footprint.** An add
-whose top stops at or below the hole's floor is the ground *under* the void, and one whose floor starts at or
-above the hole's top is a deck *over* it; neither holds a course the hole holds, and neither is what the rule
-is about. That is what makes a **room** drawable: a mass, a subtract stating the courses the void is meant to
-have, a floor whose top meets its floor and a ceiling whose floor meets its top. The comparison is in absolute
-courses with each layer's own `base_y` already in them, so it holds across a stack as readily as within one
-layer, and the count and coordinate the finding carries are the contesting columns rather than every shared
-one.
-
-**Where a refusal lands, and why nowhere earlier.** Every sketch-stage route — the write, the merge, and the
-paint, dressing, contour and 3-D reads — takes a board whatever its geometry says and rides the findings back
-on `warnings`, refusals included. `POST .../sketch/finish` is where the same check becomes fatal, which is the
-stage that declares the drawing done, and `MapExportComposer` is the second gate behind it.
-
-The reason is that **a sketch is a working document and an edit is not atomic.** Drawing a floor under a hole
-and then removing the hole is an ordinary order to work in; so is the reverse. A store that refuses the
-intermediate state does not prevent the board — it deletes the shapes the author drew to get there, and the
-tool cannot even see that it did, a refused PUT being a completed round-trip that throws nothing. The Sketch
-tool reads the status and says **Couldn't save your changes** with the server's own sentence when a write does not land.
-
-The same rule is why the 3-D preview stays true. It draws what the board builds — the subtract wins, the add
-it beats draws nothing, and that absence is exactly what the author needs to see — rather than going dark on
-a document the rasterizer can answer for perfectly well. The set algebra never fails; only the gate did.
-
-**It complains where a theme cannot show itself on the shape it was scoped to.** A theme picks its bucket per
-column by whether that column is an edge, and a shape with no interior column — every one of its cells having
-ground missing on at least one of its eight sides — is an edge everywhere under every `rimEdges` setting. So
-the rim paints its top and the wall paints the rest, and the surface, the fill and whatever pattern they carry
-are nowhere on it: a two-block stilt themed like the platform it stands on is a course of the rim material
-over the wall material and nothing else. `SK23` names it, **grouped per layer and theme** rather than per
-shape, because the decision that answers it is one — turn that theme's rim off, or say what those shapes are
-made of with `material` — and a board drawn out of small pieces raises hundreds. Only where the theme's rim
-actually paints: with it off the top falls to the surface and the theme shows as written, which is the honest
-way to paint thin ground. It is one of the readings taken off the **rasterized spans**, so a partial write
-names it among the rules it did not walk.
-
-**And it refuses a shape that says twice what paints it.** `theme` and `material` answer one question at two
-grains; a shape carrying both builds with the material, being the narrower statement, and the theme is read by
-nothing. `SK24` is a refusal — the world is fine and it is the document that says two things.
-
-**It complains where one hill is painted a theme per step.** A plan component spanning several surfaces
-compiles to one shape per surface — a stepped island becomes stacked plateaus, each `{component}-{surface}`
-and each addressable — so a theme scoped per plateau paints one hillside as two or three grounds with a hard
-line at every riser. A theme is a **place**: the ground a board changes character at is where a player crosses
-from one part of the map to another, not where the plan happened to step. `SK27` names the component, the
-surfaces it climbs through and what each plateau paints, so the riser can be found on the canvas; the fix is
-one theme over the flight with the change stated inside it — a `slope` stack tells a riser from a tread by its
-angle, a `height` stack cuts at the surfaces the steps already sit at — or two components in the plan where
-the steps really are two places.
-
-A plateau is told from a shape somebody drew by the compiler's own naming: the number the id ends in is the
-shape's own thickness, and a drawn shape sits on a stated `floor` where a compiled one never does. So a
-sculpture's numbered parts are outside it, and a component whose own name ends in a number keeps it. Nine
-authored boards raise it, one component each.
-
-**Two things can take an override add's statement away.** An override add is what a made thing is drawn
-as — a wall, a flight of stairs, a crop bed, a stepped mound — and it states two things at once: the column is
-its own, and this is its top. Each can be taken away by something that raises no other finding.
-
-A **modifier** moves the top of the columns inside its mask, so an override add inside one builds to whatever
-the stack leaves unless it says otherwise: a `relief_scope` of `hold` or a `level` height keeps its top where it
-was stated, and a `raise`, `sink`, `drape` or a scope of `ride` carries it on the ground the stack left. Nothing complains about an
-override add that says neither, so a wall drawn under a Hill's mask comes out raised with the ground. An override
-add carrying no `height`, `floor` or `anchor_heights` is a footprint holding a theme, and the ground the
-stack leaves under it is the ground it was drawn for — a scree apron over a swell is written exactly that way.
-
-A **theme** follows the shape that forms the surface, so where two override adds share a column the taller
-wins both the ground and the paint. Where the smaller of the two is also the shorter, its theme is therefore on
-*none* of the ground they share: a mound's outer ring crossing a wall leaves the wall standing to its own
-courses in its own stone, and the mound's turf absent from every column of it — a shape drawn, stored and
-painting nothing. That is `SK15`, a complaint naming both shapes, both themes, the columns they share and the
-northmost. Two shapes at *one* height are a theme scoped to a patch, the smaller one is the scope, and that is
-what scoping is for and is not this. **The images count**: a shape in a mirroring group stands on
-the board once per axis of the orbit, and what a patch contests is as often another patch's reflection as the
-patch itself — a dais laid clear of a court on the half it is drawn on lands in the middle of it on the other.
-
-**And it complains where a made thing seats on nothing.** A seated layer takes its floors from the lowest
-solid column under its own footprint, so a thing whose footprint covers no ground has nothing to measure
-against and stays at the height it was drawn. `SK16` names the made thing and how many of its columns found
-nothing beneath them. A complaint and never a refusal: a balloon, a ship in the air, a statue on a spire is a
-legitimate board, and the way to say so is to take the layer's `seat` off.
-
-**And it complains where a made thing stands in something built.** The two halves of a board are laid by
-different passes that do not read each other. A made thing is the rasterizer's — it is drawn at the floor it
-states and is in the world before anything is stamped — while a wool cage, a spawn cube, an objective and a
-dressing-placed building all seat on the **terrain's** surface, which is every column's top with the made
-things taken out. So a balloon drawn where a house is going, or a house placed under a balloon, is nobody's
-error to catch: where their spans meet the blocks interleave, the later pass winning each cell it writes, and
-what stands there is one inside the other. `SK18` names the made thing, what it is standing in, how many
-columns they share courses in and the first of them. **A shared column is not the fault** — a beacon frame
-forty courses over a monument stands in every one of its columns and in none of its blocks — so the read is
-the made thing's own span against the solid run rising off the terrain, which at a column a stamp claimed is
-the stamp. It is read off the finished world's **provenance** rather than off
-the document, because that is the one place all four passes have registered — `SK10` skips a made-thing layer
-by design, a thing drawn over ground being no lost gap, and a stamped structure is not a layer at all. A
-complaint, and deliberately not a refusal: a gantry over a shed or a hull in a dry dock is a board somebody
-meant, and which of the two moves is the author's call. Raising the made thing is usually the smaller change,
-since it is drawn at an absolute floor and has nothing seated on it.
-
-**And it refuses a placement naming a recipe the document does not state.** A tree, a boulder and a building
-each carry a `style` key into the layout's own `dressing.styles`, and a key the registry has no entry for names
-nothing at all. Every *read* of the dressing refuses one already — the preview, the paint and the export each
-answer `DR-DOC` naming the placement and the key — so what `SK19` adds is **when**: without it a document
-written by a driver was stored and finished with two 200s and only said no at the export, the fault sitting in
-the map in between. It is a refusal, so the **finish** stops on it (422); the **save** still stores the board
-and reports it on `Pgm-Warnings`, because a save that fails halfway through authoring is worse than a board
-carrying a fault someone is about to fix. A placement naming *nothing* is outside it: an empty key is a prop
-put down before a recipe was picked, and it builds the kind's own default the way a sketch binding no room
-style stamps the bedrock box.
-
-**And it complains where a shape belongs to no group.** A group is the unit the symmetry orbit is fanned
-by — the build reads each mirroring group's `shapeIds` and copies exactly those shapes onto their images — so
-a shape no group lists is built once, on the side it was drawn on, with no image anywhere. `SK17` names the
-shape and its layer. Nothing else says so, and the surfaces that could are looking elsewhere: the shape
-rasterizes where the author put it, so the board is not missing it; and the canvas, which groups every shape
-no group lists from the geometry, draws it as a group of its own — mirrored by default — until the next
-browser save writes that group into the document. The same list carries the group's
-keep-clear fan, so an unlisted shape takes no part in that either. A layer stating no groups at
-all is outside this — the whole of that layer mirrors — and so is a role-tagged room piece, which is never
-listed by design.
-
-**And it complains where a group lists its shapes and declines to be fanned.** `mirrors: false` is a legitimate
-statement — a landmark seated on the symmetry centre is already every one of its images, and fanning it would
-stamp it onto itself — so the flag alone is not the fault. What decides is where the group stands. `SK28` reads
-the group's own bounds against each of its orbit images: bounds that meet an image straddle the centre and may
-well be that image, and are left alone; bounds disjoint from every image cannot be, and that group is built
-once, on one team's ground and nowhere else. On a half-turn board one side has the curtain wall and the other
-does not; on a quarter-turn board three of the four teams have nothing there.
-
-Nothing else reports it, which is what makes it worth a rule. The store answers 200, the export gate opens,
-and pre-flight's mirror check reads spawns, wool rooms and build zones rather than made geometry, so a board
-with one castle and three bare quadrants passes every gate the pipeline has. `GET /map/{slug}/column` is what
-confirms either way, and the image coordinate has to be exact: the reflection of block `z` is `−z−1`, so
-probing `−z` lands one block off the image and reports a difference on a board that is exactly symmetric.
-Where a group really is its own image, its own shapes have to be symmetric too — eight causeway trestles whose
-offsets have no partner under the half-turn prop a neutral crossing at different spacings for the two teams,
-and the deck above them, being one centred rectangle, says nothing about it.
-
-**What separates that from a donut is the order, and only within one layer.** A body and the hole cut out of
-it are written in that order — an exterior ring then its interior rings, a compiled footprint then the buffers
-stating its negative space — so a subtract *following* an add on that add's own layer is its hole and says
-nothing; without that reading every simplified group with a hole in it would report a fault. Across layers
-the order carries nothing of the kind: a layer's place in the stack is a **height**, and a slab written first
-is written `below`. So an add on another layer is a fill wherever it sits in the document.
-
-**What separates a fill from a lid is the floor.** A layer holds one span per column, so an override add
-resting *above* the subtract's own floor moves that single span up and records nothing beneath it — the void
-the subtract states is still void, with a deck over it. Only an override add standing at or below the
-subtract's floor puts the negative space back as ground, and `12-underpass` is the worked example of both: a
-deck at `floor: 13` bridges the cut, and the same deck with `floor` left unset refills it bedrock to grass.
-The reading is per layer, since a floor is measured from its own layer's `base_y`.
-
-**And it complains about a board with no finish at all.** `SK8` rides on the success when the stored layout
-carries **no theme registry, no terraform and no props** — the finding names which of the three are absent. Ground
-alone is a legitimate board, so this stops nothing; what it stops is the board shipping unremarked. Every other
-gate here needs something stated to disagree with — `SK3` a shape citing a theme the layout does not carry,
-`SK4` a shape drawing nothing, `SK7` a layout rasterizing to no ground — so a board stating none of it slips
-between all three and exports as raw stone with every stage answering 200. It is asked at the finish rather
-than at the `PUT`, for the reason `SK6` and `SK7` are: a board mid-draw has every right to be bare, and only
-finishing declares the drawing done.
-
-**A building refuses a footprint it cannot stamp** and **a marker refuses the void**, as above. A footprint is
-unstampable for its own size — a wing under 3 × 3, or a plan covering more than 192 blocks — or because its
-wings make no building, which is the joint model's five rules: `HJ1` two rectangles sharing blocks, `HJ2` a
-touch over part of an edge only, `HJ3` both ridges along the shared edge, `HJ4` both into it, `HJ5` a wing
-standing taller than the hall it meets. `HouseProp.Fault()` answers the id and a sentence in the terms the
-rectangles were drawn in; `Plan()` answers null for the same plans, so a stamp gets the plan or nothing.
-The refusal is the prop's own and never the stamper's — a wool cage and a spawn cube go through the same
-`HouseStamper` from a plan piece's geometry, which no dressing limit has any business judging.
-
-**A board too large to realize is refused** (`SK2`, **422** `the board cannot be built as drawn`). A board costs one walk per
-column of its **extent**, drawn or not, so a 4000×4000 board does not fail slowly — it takes the machine with
-it. The extent is measured across the symmetry orbit, because a shape far out on one side widens the board by
-twice its distance. **The ceiling itself is not published** — not in the finding, not in the rule's own
-sentence, not here: a stated ceiling is a target, and an agent told what it may draw up to will draw up to it.
-What the refusal carries is the span it measured, which is the half an author acts on; an authored board is a
-few hundred columns a side and nowhere near it. Asked where the layout is stored, where it is previewed, and
-in the export's shared sketch leg, so a headless driver meets the same measure the studio does.
-
-**What the document names and does not have is said rather than swallowed.** The rasterizer is set algebra
-over shapes, so a shape it cannot read contributes no ground instead of failing — which means a defect in the
-document reads exactly like a smaller drawing. `SketchLayoutCheck` says so, as complaints riding on the
-success under `warnings` — on **every** surface that runs it, the two write paths and the four reads alike,
-because the complaints are carried by the pipeline rather than by the endpoint (`docs/refusals.md`, *What a
-success carries*). Both writes run the gate over the merged document rather than the posted one, since the
-merge is the road a headless driver takes: `SK3` for a name that matches nothing — a
-shape kind nobody has, a **mirror mode** nobody has (which fans the board onto itself, so a map stating two
-halves stands on one), a group listing a shape id the layout does not carry, and a **theme** the registry does not carry, on a shape or as the map default (which
-paints those cells unthemed stone and is otherwise the quietest fault a finish has — one reported per name
-rather than one per shape) — `SK4` for a shape that
-draws no ground (a polygon under three vertices *or of no area, every point on one line*, a circle or polyline of
-no width, a rectangle of no area), and
-`SK5` for a column the world cannot hold. Each carries the document path that named nothing in its `field`
-and the shape's id as its subject.
-
-**A part of the document nothing read is said the same way.** `SK3` covers a name that resolves to nothing;
-the layer under it is a *field* that resolves to nothing — a rectangle keyed `x`/`z`/`w`/`h` instead of
-`min_x`/`min_z`/`max_x`/`max_z`, a `modifiers` list written one level too deep — which the deserializer drops before
-any gate can see it, leaving a board that covers no ground under a success. Both writes answer it as
-`RQ3` complaints naming the dotted path (`layers[0].layout.shapes[0].x`), over the body **as posted** rather
-than the merged one, since that is the document the caller can correct. The reading and its four exemptions
-are `docs/refusals.md`, *`RQ3`*.
-
-**Heights are clamped rather than refused**: a shape is never thinner than one block and its floor never dips
-below zero, whatever is asked for — and since the clamp means what stands is not what was asked for, `SK5`
-says so on the way past.
-
-And a prop whose kind the client does not know is silently **dropped on load** rather than carried. A shape
-nothing can edit is worse than an absence.
-
-**A write reads the document; a read walks the ground.** Nine of the rules above — `SK9`, `SK10`, `SK11`,
-`SK13`, `SK15`, `SK16`, `SK23` and `DR-TONE` — are answered off the **rasterized spans** rather than
-off the JSON: what stacks over what, what a layer's slab drives into, what is standable and unreached, which
-theme paints a given cell. Answering them walks every column of the board's extent, which on a played-size
-board is seconds. So a **partial write** — a shape, a vertex, a layer, a group, a prop, a theme — takes the
-document reading and leaves those nine for a read that asks: on `opus5-millrace` (274×268 columns, 312 shapes) that is **48 ms a moved vertex against 1,291 ms**, and
-the nine calls that reshape a compiled rectangle drop from twelve seconds to under one.
-
-What a write leaves out it **names**, on its own header.
-`Pgm-Unwalked: SK9 SK10 SK11 SK13 SK15 SK16 SK23 DR-TONE` is on every partial
-write, and it is deliberately not folded into `Pgm-Warnings`: that key means *these were found* and its
-absence means *nothing was*, which is the one rule that makes it readable, so a rule that was never asked
-cannot ride there. `GET /map/{slug}/findings` walks the ground and answers all of them, and so
-does the **finish**, which is where a board carrying one is stopped. `SK2` is outside the split and answers
-under either reading — a board too large to realize is measured off the shapes' own boxes, and must refuse
-before anything walks a column of it.
-
-**The play pieces are asked of the intent.** `GET /map/{slug}/findings` asks a map holding an intent the rules
-about its pieces (`IntentCheck`): a map with no spawn (`EX2`) or no
-objective (`PL3`, a complaint), a wool colour that is no dye (`PL14`), a monument form that is not one
-(`PL10`), a goal floated over its cap (`OB22`), a core's lava outside its range (`DC1`), monuments or cores on
-a map whose teams are not two (`OB14`), and four complaints about where pieces stand — an iron cube outside
-every spawn region (`ST2`), a spawn in the half of its region nearer the symmetry centre (`SP2`), a room's
-building over 20 by 20 blocks across all its wings (`ST9`) and a room's region over 20 by 30 (`ST10`). A unit
-is asked once, by its authored image, and the board's symmetry is the intent's or the sketch's.
-
-**So is every room the export stamps** (`RoomCheck`), resolved by the resolver the build itself calls, under the
-shell the map binds for its kind. A room that will not frame on its region is refused — a house too small
-(`WX2`) or reaching off its region (`WX12`), a marker half on a grid line (`WX3`), a pad that does not fit
-between the walls (`WX4`), a wool room whose stated entries reach no wall (`WX6`) — and the build stamps the
-default room around its marker in its place. A pad moved inward to clear the walls (`WX4`) and iron with no
-place for its cube (`WX8`) are complaints, and a spawn room seating fewer monuments than the wools its team
-captures is refused (`WX17`).
-A room is asked once, by its authored image, and a pad moved inward is complained of on that room and on every
-image of it: the message says the move holds for each, and its subjects carry every image's id so the editor marks them
-all.
-
-**And the board's structure is read off the ground the sketch builds** (`SketchBoardCheck`), one block to a
-cell: every column the layout raises, owned by the group that draws it, and every spawn and wool region, owned
-by its room, a cell's team being the image of the spawn nearest it and building allowed over the intent's build
-areas (`SketchGround`). The board deriver reads it, and the rules answer under their ids: a face's front line under a third of its void side or under 15 blocks (`FR8`, `FR9`), a gap beside a
-goal under 16 blocks, beside a team's own ground under 12, and a plain hole under 12 (`WL12`, `WL20`, `LN6`),
-and on a two-team wool board the strait outside 15 to 40 blocks (`CT12`), each read over the authored build
-areas where one is asked of an area. A build area running past the last ground it docks is `BZ9`, its id
-named, and a board with no build area at all is `SP11`. The walks a match needs to a wool are asked over the
-ground and the build cells together: a wool no spawn of a team that captures it can walk to is `PL9`, one per
-team, and one the front line — the build cells and the ground they meet — reaches only through a spawn's room
-is `SP1`, the wool's own room counting as open where a spawn's overlaps it. And a hop
-outside 10 to 20 blocks is `G5`: the straight span between the nearest cells of two landmasses one build
-region touches, where it runs inside that region and through no third one, asked within the authored team's
-ground — a gap to another team's ground is the strait, and one inside an image repeats the unit's. Ground no
-group mirrors carries the nearest spawn's team, so a hop from the unit to neutral ground on the far side is
-not asked.
-
-**And where the intent's pieces meet that ground** (`SketchSeamCheck`), the same rules answer under their
-ids, each piece asked once by its authored image. A build area or water lane under 10 blocks across its
-shorter side is `G2`, one touching a spawn's region `BZ5`, a lane over ground `BZ12`, and build areas that
-touch and together fill one rectangle `BZ11`. An approach wall beside or over a wool's region is refused
-(`PL13`); otherwise ground one block past either end, on either face, is `PL17`, and the mouth it bars — the
-blocks of its line with ground on both faces, so a line drawn on past the shore bars only the ground it
-crosses — outside 10 to 20 blocks is `ST8`. A spawn's first door with under 15 blocks of ground or build
-area ahead of it, stepped out of its region along the door, is `SP9`.
-
-**A step is asked only where a match crosses it**: at a spawn's door and at a wool room's entry. A wool's
-entries are the sides of its region its doors open through; a wool stating none takes one, on the side of
-its region meeting the most ground, the side facing the middle on a tie (`WoolDoors`), and a wool door whose
-doorstep — a block either side of its centre, just outside the region — is neither ground nor a build area is
-`WL21`. Where the easiest crossing
-from a region to one owner's ground steps two blocks or more, the step is `SP8` ahead of a spawn's first door —
-its own side, and the half of each flank side toward it — and `WL11` at a wool's entry, each with its number.
-A wool naming a layer is measured on that layer's tops, and a wool on a hall's floor (`enclosure <id>`) on the
-floor of the hall and its entries' passages: a room under a roof lower than the lane's meets the lane's floor,
-not the ground over the two roofs, and the surround beside it is no ground to step onto.
-A step anywhere else is a cliff the author drew, so `EL1` is not asked of a sketch. An approach wall under 10 blocks from the entrance it stands before — the nearest entry parallel to
-it that it overlaps along its line, joined to it by unbroken ground — is `ST11`. A wall farther out is not
-asked: a wool takes a wall per approach, and one standing out on an approach around a hole guards its own,
-which ground alone cannot tell from a wall seated too far back.
-
-**The board's measures are read off the same ground**, at the 5-block cell the corpus's bands were measured at
-(`SketchMeasures`): a cell stands where more than half its blocks do. The evaluator's own terms answer them.
-Off the board's structure: front faces per team and the widest (`FR4`, `FR6`), crossings, neutral and team
-stepping stones, cuts, enclosed holes and uncrossed middle holes (`CT1`, `CT4`, `CT13`, `CT5`, `CT8`, `CT9`),
-and the narrowest lane to a wool room (`LN1`). Off the walks, in blocks: wool to wool, spawn to wool and its
-spread and ratio, wool to the crossing and its balance, ratio and remoteness (`WL7`, `WL13`, `WL9`, `WL15`,
-`WL10`, `WL16`, `WL17`, `WL18`), each over the authored team's ground and its own build areas — an area that
-stands where an earlier one's symmetry image does is that one's copy — and on a two-team board a goal's walks
-over the whole closure (`GO1` to `GO4`). And the band between the fronts — the rectangle round the board's
-front-to-front build cells, which a composed plan names its mid band — measured across the fronts against its
-floor for the board's size and front to front against twice its width (`MD7`, `MD8`). And the flow of a match
-over the board, walked as the plan's flow is (`PlanNav` stated from the ground, every cell at one height): the
-share of ground no journey reaches and how far the attack's and the defence's routes lie over each other
-(`LN5`, `CT14`). A value outside its band is a complaint carrying the number and the
-band, and a term with no band yet says nothing. Nothing is summed or ranked: a measure says how the board will
-play and the author weighs it. Compiled from a seed plan, the sketch measures what the plan measures — 984 of
-989 values over the 49 seeds — and the rest are where a centre island straddles both images of a rot_180 board,
-whose team is the deriver's tie to break. A plan a map still holds as history is asked nothing.
-
-**The pieces, the board's structure and its seams are what the export refuses on** (`SketchPlayCheck`).
-`GET /findings` and `GET /map/{slug}/export` ask them by one call, so a refusal the sketch lists is the refusal
-that stops the download: `409 the board is not playable as drawn`, carrying every refusal among them, asked after
-the export's own gates. The walks they ask are over the sketch's ground and its build cells, so two sides joined
-by neither are cut apart however narrow the void between them — a wool the other team's spawn cannot walk to is
-`PL9` — where the built world's walk (`EX1`) takes a running jump across four blocks. The measures stay
-complaints, and a rule an admin sets to `hint` stops nothing here, as anywhere.
-
-## The API
-
-Every endpoint is rooted at `/api`; a read is open to anyone and a write needs someone who may edit the map
-([`docs/access.md`](../access.md)), which is what the 401 and 403 no row repeats are. A route that builds a world waits its turn in the build queue and answers 429 when it cannot, which no row repeats either.
-
-**The map's layout**
-
-| Endpoint | Body | Answers | Fails with |
-|---|---|---|---|
-| `POST /sketch` | `{name?, slug?, width?, depth?, mode?, centerX?, centerZ?}` | `{slug}` — a `map` row at `progress=sketch` under the stated slug, made unique, or a fresh random id of 16 lowercase letters and digits, whose layout is a **ground layer** at `base_y` 0 under the id `ground`. A frame seeds the `setup` beside it, and `mode` is any `SymmetryModes` word, `none` included, with anything else read as `rot_180`; without a frame the editor uses its 120×80 `rot_180` default. A board is a stack and a flat one is a stack of one, so the ground is written here rather than invented by whichever surface draws on the board first | — |
-| `GET /map/{slug}/sketch` | — | the stored layout with the map's rooms drawn in from the intent, or `{}`. The `ETag` is the revision to state on the next write | 404 |
-| `GET /map/{slug}/intent/pieces` | — | `[{id, kind, color, minX, minZ, maxX, maxZ, carried, line?, shape?}]` — every play piece where the sketch draws it, at the rectangle `PATCH …/intent/pieces/{id}` reads it as standing on; `carried` marks an image the intent does not store and an iron cube seated in a spawn room; a room's point is `{room}-marker`; a wall's rectangle spans its columns and `line` is its corners `[[x, z], …]`; a control point's rectangle is its pad and `shape` is `square` or `disc` | 404 |
-| `POST /map/{slug}/intent/pieces` | `{kind, minX, minZ, maxX, maxZ, team?}` — a room's or an area's rectangle, or the block a goal, a control point, a cube, a chest or the observer stands on; a wall states `{kind, points: [[x, z], …]}`, two or more corners on block corners, in place of the rectangle | `{id}` — the authored image's id; the piece is stored with every image the symmetry draws of it | **400 `RQ1`** an unknown kind, a rectangle with no area, a wall stating a rectangle, fewer than two corners or every corner on one point, a team the map lacks or that has a spawn, a spawn where every team has one, a second observer · 404 · **409 `RQ5`** a stale `If-Match` or a region the map already names · 422 |
-| `PATCH /map/{slug}/intent/pieces/{id}/settings` | `{key, text?, number?, flag?, alone?}` — `key` one of `name`, `color`, `style`, `materials`, `float`, `lava`, `lavaHeight`, `openTop`, `leak`, `facing`, `shape`, `points`, `captureTime`, `captureMode`, or a stamp — `marker`, `outline`, `wall`, `loot`, `kitPairing`, `floatCheck` — taking `flag`, true for on; `text` for a name, colour, design, material, a control point's `square` or `disc` and its `hold` or `touch`, `number` for the rest, for a capture time's whole seconds from 1 to 600 and for a facing's quarter turns clockwise, `flag` for `openTop`; none of the three puts it back to its default | `{}` — the setting stored, on every image of the unit for what a unit shares | **400 `RQ1`** a setting the piece's kind lacks, or a value it cannot take · **404 `RQ4`** the id names no piece · 409 · 422 |
-| `PUT /map/{slug}/intent/pieces/{id}/line` | `{points: [[x, z], …], alone?}` — a wall's corners in order, two or more, on block corners | `{}` — the wall run through them, and every image of its unit through them carried by the symmetry step | **400 `RQ1`** fewer than two corners, a corner that is not `[x, z]`, two corners in a row on one point, a piece that is not a wall · **404 `RQ4`** the id names no piece · 409 · 422 |
-| `DELETE /map/{slug}/intent/pieces/{id}` | `?alone=true` to keep the other images | `{}` — the piece and every image of its unit taken out of the intent | **400 `RQ1`** a room's point, which goes with its room · **404 `RQ4`** the id names no piece · 409 · 422 |
-| `GET /map/{slug}/places` | — | the places as stored, or `{}`; the `ETag` is the revision to state on the next write | 404 |
-| `PUT /map/{slug}/places` | `{places: [{id, name, shape, points, holds?, kind?, floor?}], area?, verdict?}`; `?note=` kept on the change | `{}` — stored verbatim as one change in the map's history | **400 `RQ1`** a place with no id, a shape that is not `point`, `box`, `ring` or `line` or carries the wrong number of points, a point that is not `[x, z]` or `[x, z, y]` in finite numbers, a height on a box's or a ring's points, a `floor` on a point or a line or not a finite number, a line giving some of its points a height and not the rest, a `kind` that is not one of `road`, `crest`, `path`, `flat`, `room`, `hall`, `lane` or `stair` or not one the place's shape takes, an `area` whose max is not past its min, a `verdict` that is not `proposed`, `changes` or `approved` · **400 `RQ5`** two places stating one id · **400 `RQ4`** a place holding a play piece the map has none of · **403 `RQ8`** a caller who is neither an admin nor a token carrying the notes permission · **409 `RQ13`** a stale `If-Match` · 404 |
-| `POST /map/{slug}/places/{id}/shape` | `{layer?, group?, floor?, radius?}` — take one approved place over as a shape of the layout | `{id}` — the shape's id, which is the place's; the layout is gated and stored as any shape write is, and the `ETag` is the layout's | **400 `RQ1`** places whose `verdict` is not `approved`, a `point`, a `path`, a `room`, `hall`, `lane` or `stair`, a `floor` under 0 or over one of the place's heights, a `radius` of 0 or less, a shape naming no `group` on a layer that groups its shapes · **400 `RQ5`** a shape of the layout already carries the place's id · **400 `RQ4`** the layout has no such `layer` · 400 `malformed body` `RQ1` · **409 `RQ13`** a stale `If-Match` · 404 the map, or no place by that id |
-| `PUT /map/{slug}/sketch` | the layout | `{}` — a **verbatim replace**, which is what makes a deletion stick, but for the rooms: a room shape is stored as its `rooms` record and its rectangle is dropped; `warnings` rides beside it where the document names something it does not have (`SK3`/`SK4`/`SK5`) or carries a field the reader has nowhere to keep (`RQ3`). **The board's own geometry never refuses this write**: a drawing in progress is stored whatever it says, and every finding it raises rides back on `warnings`, `SK13` included. The `ETag` is the revision it landed at | 400 non-JSON, or 400 `{findings}` on a bound room style the house-style gate refuses · **409 `RQ5`** an `If-Match` naming a revision the layout is no longer at · 404 |
-| `POST /map/{slug}/sketch/finish` | — | `{slug, configureUrl}` — rasterizes to world geometry, moves the map to `progress=configure`. It runs the document gate over the stored layout, so the stage that declares the drawing done is also the last one to say what will not be built | 422 `SK6` nothing stored · 422 `SK7` nothing drawn · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 404 |
-| `DELETE /map/{slug}/discard-if-empty` | — | `{discarded}` — drops a draft still at its default name, credited to nobody but its originator, with nothing drawn | — |
-
-**Previews over a live layout.** All four take the working document as the body rather than reading the stored
-blob, so they track unsaved edits, and all four answer 400 rather than 500 on a layout they cannot process.
-All six run the document gate, so all six answer `SK3`/`SK4`/`SK5` under `warnings` beside whatever else they
-carry — the board an author is looking at is the one place those complaints are worth reading.
-
-| Endpoint | Answers |
-|---|---|
-| `POST /map/{slug}/sketch/paint` | the painted surface as palette-indexed block pixels — the real painter's output, with team tints resolved from the stored intent |
-| `POST /map/{slug}/sketch/relief[?interval=][&heights=true][&step=]` | `{interval, groups[]}` — per group with ground its height range, its bounds and its traced contour lines — the contour overlay, over the highest built top of each column the group forms with every modifier run, the lines traced half a block above each top. `heights=true` adds `heights`, that surface itself: one block height per cell of that box, row-major from the north-west corner, `null` where the footprint holds no land |
-| `POST /map/{slug}/sketch/modifiers/changes` | `{modifiers: [{id, columns}]}` — per modifier of the posted layout, in run order, how many columns its own run moved (the rounded top changed); one switched off answers 0. One pass over the stack | 400 `RQ1` a body that is not a layout · 404 |
-| `POST /map/{slug}/sketch/columns[?step=]` | `{palette, cols, layers, min_x, min_z, max_x, max_z}` — the whole built world as per-column runs, which the 3-D preview meshes. `cols` is one flat array walked as `[x, z, runCount, (yTop, yBottom, paletteIndex, layerIndex) × runCount, …]`, and `layerIndex` is into `layers` or `-1` for a run no layer accounts for; its `warnings` carries every prop the dressing pass declined (`DR-*`) as well, at severity `decline`: the world built and those things are not in it | 400 `RQ1` a body that is not a layout · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 422 `dressing document invalid` `DR-DOC` · 404 |
-| `POST /map/{slug}/sketch/dressing` | `{props[], declines[], claimedCells, claims}` — what the dressing pass would place, run and stopped before anything is written: per prop the columns it covers, where it rests and the height it resolved to, and every prop that did not land as its `DR-*` finding. `claims` is `{bounds, width, height, classes[], rows[]}`, digit rows over the board's own ground the way `coverage`'s own classes are, classing every cell as a prop's own claim, a goal's clearance, a keep-out, or free — so a candidate site is looked up on the raster rather than tried and read back as a decline. `?format=text` answers the same reading as characters, with the classes' key, a column-index line, the declines and a `placed n, declined n` line under it | 422 `the board cannot be built as drawn` `SK2` or `SK13` · 422 `dressing document invalid` `DR-DOC` · 404 |
-| `POST /map/{slug}/sketch/seats[?kind=&width=&depth=&style=]` | `{bounds, width, height, kind, standoff, footprintWidth, footprintDepth, rows[], seats, refused[], unasked[], slopeLimit}` — where a prop of that kind and footprint **may** stand, which the `DR-*` declines only ever answer backwards: `1` where a box of `width`×`depth` blocks seats with its minimum corner on that cell, `0` where it does not, a space off the board, and `refused` the tally of which rule turned the rest away. `kind` is one of the document's own prop kinds (absent: `tree`) and decides the route standoff; one number asks about a square. A `tree` is asked `DR-ROOT` as well — every cell whose surface is not grass or dirt is refused. A `house` is asked what the pass asks a building: a goal's clearance and a door's approach, and no other ring of the keep-out mask, and it seats over paving, since a path is the road it is reached by and the pass raises it over one. For a `house`, `style` names the recipe whose height `DR-SLOPE` is asked against (absent: the default building), `slopeLimit` is that height and `unasked` names `DR-CROSS` and `DR-WAY`, the declines the query does not run. A `tree` takes another tree's cells as free ground and names `DR-TOUCH` under `unasked`, since the pass holds two trees apart by their blocks; every other kind answers `unasked` empty. `?format=text` answers the same mask with its key and the tally under it | 422 `no such prop kind` `RQ4` · 422 `no such house recipe` `RQ4` · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 422 `dressing document invalid` `DR-DOC` · 404 |
-| `POST /map/{slug}/sketch/probe-footprint` | `{cells, land, void, hole, voidCells[], holeCells[]}` — what a ring stands on, against the **rasterised** footprint rather than a model of the coast rebuilt outside the studio. The ring need not be a shape the layout carries, which is the point: it is asked before one is built on it. Body `{layout, ring}` | 422 `ring too short` · 422 `the board cannot be built as drawn` `SK2` or `SK13` · 404 |
-
-**The parts, one at a time.** Each of these reads and writes one part of the stored layout without the
-caller holding the rest of it, and each answers that part's own type — which is what puts the model in the
-published schema rather than in this document. Every write runs the gate and the check `PUT /sketch` runs,
-in the same two registers.
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /map/{slug}/sketch/layers` | the stack in draw order, each layer with the shapes and groups drawn on it, typed as `SketchLayer` so a shape's fields, a layer's stacking words and a group's orbit flag are all in the published schema. A layer that named itself keeps its id; one that did not is answered under its position, which is the id every other route addresses it by | 404 |
-| `GET /map/{slug}/sketch/layers/{layerId}` | one `SketchLayer` | 404 the id names no layer |
-| `PUT /map/{slug}/sketch/layers/{layerId}` | `{id}` — state one layer: the height its ground starts at, whether it is terrain or a made thing, and how its floors meet the ground. Creates it at the end of the stack where the id names none. **Stating `layout` replaces the layer's shapes and groups outright; leaving it out keeps them**, because a shape has a route of its own and renaming a layer is not asking to rub its drawing out | 400 `malformed body` `RQ1` · 409 · 404 |
-| `DELETE /map/{slug}/sketch/layers/{layerId}` | `{id}` — take one layer, everything drawn on it, off the board | 409 · 404 the id names no layer |
-| `GET /map/{slug}/sketch/layers/{layerId}/shapes` | the shapes drawn on one layer, in draw order | 404 the id names no layer |
-| `POST /map/{slug}/sketch/layers/{layerId}/shapes[?group=]` | `{id}` — draw one shape on a layer. `?group=` names the ground it joins, and a name the layer does not carry yet opens a group; **a layer that already groups its shapes takes no shape that names none**, since the orbit fan is read off a group's list and an ungrouped shape on a grouped layer is built once, where it was drawn (`SK17`). A body stating a free id keeps it; one stating none, or one already drawn, is minted `{type}-{n}` | 400 `the edit cannot be made` `RQ1` naming no group · 400 `malformed body` `RQ1` · 409 · 404 the id names no layer |
-| `GET /map/{slug}/sketch/groups` | every group the board carries, across all its layers — `{layer, id, name, mirrors, shapeIds}` each. The list a caller reads before naming a group to draw into | 404 |
-| `PUT /map/{slug}/sketch/layers/{layerId}/groups/{groupId}` | `{id}` — state one group whole: what it is called, whether it is fanned onto the symmetry orbit, and which shapes share its ground. Creates it where the layer carries none under that id | 400 `malformed body` `RQ1` · 409 · 404 the id names no layer |
-| `DELETE /map/{slug}/sketch/layers/{layerId}/groups/{groupId}` | `{id}` — ungroup. The shapes stay on the layer and are drawn where they were drawn; what goes with the group is the orbit fan | 409 · 404 the id names no group |
-| `GET /map/{slug}/sketch/shapes/{shapeId}[?format=text]` | one `SketchShape`, wherever on the stack it is drawn — a shape id is unique across the whole document, so it is the address wherever it lives. `?format=text` answers its outline as the edges a point edit names instead: each edge by the vertex it leaves, its two corners, its length, `~` where a handle curves it, and what the shape's layer covers half a block outside it, run by run along the edge — another shape, `id (image)` where the board's symmetry draws a fanned shape's image, or `void`. It is the read a pull or a bend's `edges` is written from, so a coast is found by reading rather than by copying the ring and counting; a rectangle or a circle answers that it has no outline to edit | 404 the id names no shape |
-| `PATCH /map/{slug}/sketch/shapes/{shapeId}` | `{id}` — change one shape without restating the board. A stated field replaces what the shape carried and **a stated `null` takes the field off**, so the one call both writes a height and clears a relief scope. `id` is the address and is kept whatever the body says | 400 `the edit cannot be made` `RQ1` on `role`, `intentRef` or `height_authored` · 400 `malformed body` `RQ1` · 409 · 404 the id names no shape |
-| `POST /map/{slug}/sketch/shapes/{shapeId}/bend` | `{id, vertices, held}` — redraw one outline as a **coast**: resampled along its long edges every `step` blocks, each inserted point pulled off its edge by up to `wander`, and Bézier handles fitted over the result. Body `{wander, step, seed, tension?, side?, edges?, fan?}`. **The outline's own vertices never move**, so a corner stays where the plan put it and the neck a spur hangs off keeps its width. `side` is `out` (the default — the slight bloat that reads as land), `in` (keeps the plan's footprint, for a board whose shapes abut on a measured strait) or `both` (wanders across the line the plan drew). The side is decided by asking the ring rather than by reading a winding, so it is right for either winding and for a concave stretch. `edges` names the edges to draw, each by the vertex it leaves; every edge not named keeps no cut and no handle. An outline the board's symmetry carries onto itself is drawn as a coast that is its own image too — its wander read at each point's canonical image, a named edge's images drawn with it — unless `fan` is false. `held` counts the points that had no room on the side asked for and stayed where they were cut, which rides back as `SK21` | 400 `the edit cannot be made` `RQ1` — a `role` shape (a room's rectangle is not a coast), no `vertices` to resample, an `edges` entry the outline does not have, a wander that folds the outline across its own far side, or a `wander`/`step` of nought · 409 · 404 the id names no shape |
-| `PATCH /map/{slug}/sketch/shapes/{shapeId}/vertices/{index}` | `{id, index, vertices}` — move one point of one outline: a shape's `vertices`, or the `points` of the stroke, fluid or ground cover that carries the id. Body `{x, z}`. **Every other vertex stays exactly where it was drawn**, which is the whole of the call: a board's shapes abut, and an edit that drags a ring's other points opens ground between two that were flush | 400 `the edit cannot be made` `RQ1` — a `role` shape, a prop with no outline (a tree, a boulder, a chest, a building), no points to address, an index the outline does not carry (the message states the range), or a move that folds a ring · 409 · 404 the id names no shape or prop |
-| `POST /map/{slug}/sketch/shapes/{shapeId}/vertices` | `{id, index, vertices}` — add one point after the vertex `after` names, and answer where it landed. Body `{after, x?, z?}`; stating no point puts it at the **midpoint of that edge**, which is a new corner half way along a wall with nothing else moved. The last vertex's edge closes a ring; a route — a stroke, a fluid channel — has no edge after its last point | 400 as above · 409 · 404 the id names no shape or prop |
-| `DELETE /map/{slug}/sketch/shapes/{shapeId}/vertices/{index}` | `{id, index, vertices}` — take one point out, leaving every other where it was drawn | 400 `the edit cannot be made` `RQ1` — as above, plus a ring down to its last three, since two points draw no ground, or a route down to its last two · 409 · 404 the id names no shape or prop |
-| `DELETE /map/{slug}/sketch/shapes/{shapeId}` | `{id}` — rub one shape out, and take it out of every group that listed it | 409 · 404 the id names no shape |
-| `GET /map/{slug}/sketch/props` | `{props[], styles{}}` — every placement the map carries and the recipes they name, typed as `PlacedProp` so the nine kinds, their knobs and their styles are in the published schema. The recipes ride with the placements because a placement naming a key nobody can resolve is not readable on its own | 400 `unreadable dressing` `DR-DOC` · 404 |
-| `POST /map/{slug}/sketch/props` | `{id}` — place one prop, without sending the board it stands on. A body stating a free id keeps it; one stating none, or one already taken, is minted `{kind}-{n}`. The placement goes on the end, since the pass runs in placement order and an addition has not been placed before anything. Its `style` is read the way the stored document's are: a key names the recipe the map's registry holds under it, and a recipe stated inline — a house's shell as an object, a tree's or a boulder's fields spread on the placement — is lifted into the registry under a key read off it | 400 `malformed prop` `RQ1` (the message names every kind) · **400 `malformed prop` `DR-DOC` a `style` key the registry holds no recipe under** · 400 `invalid style or theme` `HS*`/`PT*` · 409 stale `If-Match` · 404 |
-| `PATCH /map/{slug}/sketch/props/{propId}` | `{id}` — replace one placement, keeping its position in the pass's order and the id it is addressed by. Editing a prop must not move it past what the pass places after it | 400 as above · 409 · **404 the id names no placement** |
-| `DELETE /map/{slug}/sketch/props/{propId}` | `{id}` — take one placement off the board. The recipe it named stays in the registry, since a key is shared by every placement wearing it | 409 · **404 the id names no placement** |
-| `GET /map/{slug}/sketch/themes` | `{themes{}, mapTheme}` — the registry by the id an author registered each theme under, and which of it covers every cell no shape scope claims. A registry entry the painter cannot read as a theme is left out, the same way the painter drops it | 404 |
-| `GET /map/{slug}/sketch/themes/{themeId}` | one `TerrainTheme`, as the painter reads it | 404 the registry carries no such id |
-| `PUT /map/{slug}/sketch/themes/{themeId}` | `{id}` — register a theme under an id, replacing whatever that id carried. The one write in the sketch that creates and replaces through the same verb, because a registry entry is addressed by the name an author gave it. A field no theme has — a misspelled bucket — is stored as posted and named on `warnings` as `RQ3` | 400 `malformed theme` `RQ1` · 400 `invalid style or theme` `PT*` · 409 stale `If-Match` · 404 |
-| `DELETE /map/{slug}/sketch/themes/{themeId}` | `{id}` — take a theme out of the registry. **It does not refuse over what still names the id**: a shape painting with a theme the registry stopped carrying takes the map default, and the map default naming one takes unthemed stone, both already `SK3` complaints on the stored document. They ride back on this write | 409 · 404 the registry carries no such id |
-| `PUT /map/{slug}/sketch/map-theme` | `{id}` — which registered theme covers every cell no shape's own scope claims. Body `{"theme": "<id>"}`; a null or absent theme clears it, which paints unthemed stone. Naming a theme the registry does not carry is stored and complained about (`SK3`) rather than refused | 400 `malformed request` `RQ1` · 409 · 404 |
-| `GET /map/{slug}/sketch/room-styles` | `{wool, spawn}` — both shells **resolved**, which is what the stampers will read: a part that is absent answers its bedrock box and a part bound to open ground answers null. Raw snapshots would not say which of the three states a caller is in | 404 |
-| `PUT /map/{slug}/sketch/room-styles/{part}` | `{id}` — bind the shell one kind of room is stamped in; `part` is `wool` or `spawn`. **A body of literal `null` is a statement, not an omission**: it asks for open ground, a pad rather than a building over it, which is what a spawn on a plateau the plan already shaped often wants to be. A field no house style has is named on `warnings` as `RQ3` | 400 `unknown room part` / `malformed room style` `RQ1` · 400 `invalid style or theme` `HS*` · 409 · 404 |
-| `DELETE /map/{slug}/sketch/room-styles/{part}` | `{id}` — unbind, which puts that kind of room back to its **built-in** shell. Not the same as binding null | 409 · 404 nothing is bound |
-| `GET /map/{slug}/sketch/biome` | one `BiomeField` — `solid`, `cell` or `noise`. The library's own rows are `GET /api/biome-patterns`, and every biome with the colours it tints with and the biomes of the same colour is `GET /api/terrain/biomes` | 400 `unreadable biome` `RQ1` · 404 the board states none, which is plains everywhere |
-| `PUT /map/{slug}/sketch/biome` | `{id}` — which biome each column of the exported world carries. Map-wide and answered per chunk, because a biome's tint is blended across a radius and a region drawn to a finer edge never reaches its own colour there. A field the field's kind has no place for — `biome` where a `solid` field states `id` — is named on `warnings` as `RQ3` rather than read as plains in silence | 400 `malformed biome` `RQ1` · 409 · 404 |
-| `DELETE /map/{slug}/sketch/biome` | `{id}` — take the field off the board, which is plains everywhere | 409 · 404 |
-
-**The report** — everything a drive reads back, for an agent; the tool has no page for it
-(`docs/world-scan/read-backs.md`, *One read answers everything a drive reads back*).
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /map/{slug}/report[?pictures=true]` | `{slug, change, headline, reads[], pictures[]}` — `headline` is `{walked, scrambled, barrier, placed, declined, worstStep, worstRoute, says[]}`, the three numbers and the three lines they are said in; each reading `{name, route, text, missing}`, the route answering the same reading alone; each picture `{name, route, png, missing}`, `png` drawn only on `?pictures=true`. `?format=text` answers the whole as one document | 404 `SK6` no stored layout |
-
-**The pictures from a player's eye** — what the Review phase lists and draws. Each view answers the
-`render/eye` query words that draw it, so a caller adds only a size.
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /map/{slug}/views` | `{views[], undrawable, change}` — every view of the board: its own straight-down view first, then the studio's suggestions from the built board, then the others kept, each `{id, name, kept, own, lookX, lookZ, fromX, fromZ, y, pitch, yaw, query, eye, picture}`. `own` marks the straight-down view (`above`), kept by every board; `picture` the one the map's picture is drawn from — the kept view marked as it, else the `overview` suggestion; `eye` is the camera the view resolves to on the board as built — where an eye left to find its own place ends up — or null on a server with no block textures. A map with no sketch layout has no world to frame or suggest from and answers only what it kept. `undrawable` is why no picture can be drawn on this server, or null; `change` is the map's latest change when they were listed, the board the pictures are of | 404 |
-| `POST /map/{slug}/views` | the view kept, minted `view-{n}`. Body `{name?, lookX, lookZ, fromX?, fromZ?, y?, pitch?, yaw?, picture?}`; a blank name is `View {n}`, and `picture: true` draws the map's picture from this view and from no other. `y` and `pitch` together are an aerial shot: an eye raised to `y` and tipped `pitch` degrees down, 90 straight down. `yaw` states the camera whole — it turns from `fromX`, `fromZ` at `y`, and `look` is then only where the canvas draws its target; it is wrapped into the game's −180 to 180 | 400 `not a view` `RQ1` — a stand point stating one coordinate without the other, a coordinate off any board, an eye height below the world's floor or over its top, a pitch past straight up or down, or a `yaw` without its stand and `y` · 404 |
-| `PUT /map/{slug}/views/{viewId}` | the view changed in place, keeping its id. Body as for keeping one; a blank name keeps the view's own, `picture` absent keeps whether it is the map's picture and `false` stops it being. The board's own `above` is changed the same way, and the change is then kept in place of the framed one | 400 `not a view` `RQ1` · 404 no kept view has that id — a suggestion is not stored, so it cannot be changed |
-| `DELETE /map/{slug}/views/{viewId}` | the view let go. A suggestion is not kept, so it cannot be deleted; deleting a changed `above` puts the framed one back | 404 no kept view has that id · 409 `RQ15` the framed `above`, which is never let go |
-
-```json POST /api/map/{slug}/views
-{"name": "Across the middle", "lookX": 25, "lookZ": -22, "fromX": -26, "fromZ": 21}
-```
-
-**Notes** — what the notes column reads and writes (*Notes*, under Review). Every route here, the reads
-included, takes the `notes` policy: an admin in a browser, or a token an admin issued with the notes
-permission (`docs/access.md`). A member, and every other token, is refused `RQ8`.
-
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /notes?status=&since=` | every note on every map, newest change first, each a `MapNoteDto` with its map's slug and name. `status` takes one status or several between commas — `open` is what an agent starts on; `since`, an ISO 8601 instant, keeps the threads whose last message or status change is at or after it | 400 `no such status` `RQ1` · 400 `no such instant` `RQ1` |
-| `GET /map/{slug}/notes` | the map's notes, newest change first: `[{id, map, mapName, anchor, status, createdAt, updatedAt, messages[], unread}]`, each message `{id, author, authorUuid, token, body, change, picture, at, mark}` — `token` is the label of the token an agent wrote it with, null for a browser. `unread` counts the messages new to the caller: written by someone else after the newest one they have seen | 404 |
-| `POST /map/{slug}/notes` | the note written. Body `{body, anchor, picture?, change?}`; `change` is the map's change it was written at, and absent takes the latest. A note an author writes is `open`, one written with a token is a question and `needs-info` | 400 `not a note` `RQ1` naming the field — an empty body, an anchor of no known kind, a `place` anchor naming no place the map has, a picture anchor without its camera or size, a mark of the wrong number of pixels or outside the picture, a picture no upload answered, a `change` that has not landed · 404 · 409 `place has its thread` `RQ5` — a `place` anchor naming a place that already has its thread; the finding names the note to reply to |
-| `POST /map/{slug}/notes/{id}/replies` | the thread with the reply on it. Body `{body, status?, picture?, change?, mark?}`; `mark` is a `point`, `box` or `lasso` anchor as `render/eye/pick` answered it, held to everything a note's anchor of that kind is; `status` is where the reply leaves the thread — `answered`, `needs-info`, `wont-do` or `open` — and absent is `answered` for a token and `open` for a browser. A token's `answered` reply on a picture note, at the latest change and with no `picture`, carries the note's camera drawn over the board as stored | 400 `not a reply` `RQ1` — `resolved` is the author's `PATCH`, a `change` that has not landed, or a `mark` that is not one (`field` names it) · 404 no such map, or no note by that id on it |
-| `POST /map/{slug}/notes/{id}/read` | the note, with `unread` 0: the caller has seen the thread to its newest message. A reply of the caller's own reads the thread up to it too. A reader is the person, a token by its label, or an open studio's local admin | 404 no such map, or no note by that id on it |
-| `PATCH /map/{slug}/notes/{id}` | the note changed. Body `{status}`: `resolved`, `wont-do` or `open` to reopen | 400 `not a change` `RQ1` · 403 `RQ8` to a token — an agent answers in a reply, and only the author closes a thread · 404 |
-| `GET /notes/handoff` | `{ready, waiting, fresh, handedAt, session}` — whether this studio names an agent, how many notes on every map are open, how many of those were written or answered since the last hand-off, and when that was and the session it started | — |
-| `POST /notes/handoff` | the same, after the Routine is fired with the maps and their counts as its text. Body `{again?}`: `true` repeats a hand-off nothing was written since | 403 `RQ8` to a token — the author hands notes over · 409 `RQ16` no note waits, or none was written since the last hand-off · 503 `RQ12` no agent named · 503 `RQ19` the Routine refused |
-| `POST /notes/pictures` | `{hash, bytes}` — the picture kept under the SHA-256 of its bytes. The body is the picture itself, a WebP or a PNG sent as `image/webp`, `image/png` or `application/octet-stream`, up to 8 MB; the same bytes answer the same hash | 400 `not a picture` `RQ1` |
-| `GET /notes/pictures/{hash}` | the picture, `image/webp` or `image/png`, with a year's private cache — it never changes under its hash | 404 |
-| `GET /map/{slug}/render/eye/pick` | `{camera, query, hit, ground, columns[], sky, standing, change}` — what a mark on a `render/eye` picture is on the ground. It takes the picture's own query words, so it resolves the same camera, and `at=x,y` (one pixel: the block `hit` and the `ground` under it), `box=x,y,x,y` or `lasso=x,y;x,y;…` (every ground column the rays hit, each `[x, y, z]`); none of the three answers the camera alone. `query` is the camera exactly, as `eye=x,y,z&yaw=&pitch=&fov=&width=&height=`, which draws the same picture again. `standing` is the top of the ground under the eye, null over the void. `change` is the map's latest change when the pick was cast: the board it read, which a picture listed at an earlier change does not show. Open to anyone, like `render/eye` | 404 · 422 no place sees what `look` names · 503 `RQ10` no block textures |
-
-```json POST /api/map/{slug}/notes
-{"body": "The monuments sit too close to the spawns.", "anchor": {"kind": "map"}}
-```
-
-**A placement is looked up rather than tried, and `seats` is the half that says where.** The `claims` raster
-answers what holds every cell; `seats` runs the pass's own five seat rules forwards over the whole board for
-one kind and one footprint, so finding a spot for a tree is one call rather than a preview pass per guess.
-Two things keep the answer the pass's own. The standoff is the kind's — a tree keeps three blocks off a
-route, a boulder two — and a claim only refuses a kind that places at or before the claimant's own turn, so
-a bed of flora does not stop a tree while a tree stops the flora. And
-a building gets a seat rather than a verdict. `DR-PASS` is asked here too: a building's `width`/`depth` are
-its **walls**, the passage is measured from the roof over them, and a candidate joins the group of any
-building standing within a passage of it — the standing ones are read off the raster's own structure cells,
-one building to a run of them, and grouped once for the board rather than once per anchor. Its site is asked
-to be level too (`DR-SLOPE`), by the pass's own arithmetic: the rise across the footprint against the height
-of the style `?style=` names — a house recipe key in the posted layout's `dressing.styles`, absent the default
-building — and `slopeLimit` answers the rise it refused from. `DR-CROSS` and `DR-WAY` walk the board's routes
-and waypoints with the footprint taken out, stay the pass's to raise, and are named in the answer's `unasked`,
-so a building seat marked `1` says which declines it has not been asked about. `DR-DIG` (a carve of more than three blocks at a column) is the stamp's own and stays
-the pass's to raise.
-
-**A tree is asked what it would be rooted in.** The raster is built over a world, so the surface block at a
-cell is readable, and `DR-ROOT` refuses every cell whose surface is not soil — grass or one of the three
-dirts. A board painted rock all the way up therefore answers a mask of zeros for `kind=tree`, which is the
-honest answer: the wood wants a soil band under it before it wants a position.
-
-```json POST /api/map/{slug}/sketch/seats?kind=tree&width=3
-{"setup": {"mirror_mode": "none", "center": {"cx": 0, "cz": 0}},
- "layers": [{"id": "ground", "base_y": 0, "layout": {
-    "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
-                "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
-    "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
- "dressing": {"props": [{"kind": "stroke", "id": "p1", "points": [[-20, 0], [20, 0]], "radius": 2, "seed": 5}]}}
-```
-
-**A ring can be asked about before a shape is built on it.** `probe-footprint` measures against the
-**rasterised** footprint — the only coast that decides anything. A model of it rebuilt from the compiled
-shapes and their own polygons disagrees by a cell or two, because a ring faceted to sixty-four points is not
-the cells that ring covers, and a cell or two is the whole failure: a `raise` with no ground under it reads no
-terrain, falls back to the shape's own `floor` and stands a stub of cobble in open void, which nothing
-declines because a shape is terrain and terrain over void is a spur.
-
-The third answer is the one that needs saying. A cell is **land** where the footprint has it and **void**
-where it does not; a **hole** is a void cell the footprint *encloses* — a hub's two slots, a U-shaped wool
-room's notch. Those are made by **arrangement**, so no region marks one, and an add-shape dropped on one fills
-in the gap the layout was composed to have with nothing declined. `Cells.EnclosedVoid` is what names them,
-which is the same derivation `CT8` counts enclosed voids with, so the probe and the rule cannot disagree about
-what a hole is.
-
-**The column payload** is one flat integer array walked by its own counts:
-`cols = [x, z, runCount, (yTop, yBottom, paletteIndex, layerIndex) × runCount, …]`, with `palette` a list of
-`#rrggbb` and `layers` the layer ids `layerIndex` points into (`-1` where no layer accounts for the run).
-A run is a span that is solid throughout and one material throughout, listed top first, and `yTop`/`yBottom`
-are both inclusive. Air is never sent, and a column holding nothing is absent rather than empty. One structure
-answers three questions, because a run boundary is where a solid span ends *and* where the material changes:
-a sky bridge over ground keeps both its segments, a wall reports its own courses instead of the surface colour
-smeared down it, and water is a run like any other. The client decides what is *visible* — only it knows where
-the camera is — so nothing is culled here. A board of forty thousand columns runs about a megabyte.
-
-A map begun in Sketch has no intent, and an empty one is the right answer rather than a gap: it states no
-objectives, so a preview showing none is showing what is there. Once a goal is placed, a prop standing in its
-clearance is `OB19`'s — the pass declines it and this preview carries the finding under `warnings` like every
-other drop, so it needs no rule of its own.
-
-**The finish libraries**, all map-independent and all `library.md`'s to describe. `/styles` and `/themes` are
-the terrain-paint library a theme is copied from or saved to; `/room-styles` is the shell library the Palette
-phase binds from, with `/room-styles/{id}/json` for the stamper's own form; `/roof-styles`, `/storey-styles` and
-`/porch-styles` are the parts a room style is composed from. `/terrain/blocks` is the
-block palette, and `/terrain/material-preview`, `/terrain/theme-preview` and
-`/terrain/prop-preview` render what an edit will look like; `/terrain/stroke-styles`, `/terrain/fluid-forms`,
-`/terrain/boulder-forms` and `/terrain/species` are the dressing vocabularies.
-
 ## Driving it without the UI
 
 A sketch is one document, so an agent writes it and puts it. The loop is three calls.
@@ -3758,6 +3050,57 @@ catalogue, and `GET /map/{slug}/views` lists the eye's views the Review phase sh
 **`GET /map/{slug}/report` is every one of those reads at once**, off one build: the three numbers first, then
 each reading beside the route that answers it alone, then the pictures by route — drawn too on
 `?pictures=true`, and the whole as one document on `?format=text`. It is the read an agent takes after a store.
+
+## Where the rest is
+
+The layout document's fields, every route, its body and the codes it fails with are in the schema at
+`/api/openapi/v1.json` under the `Sketch` tag, and every refusal and complaint is in `GET /api/rules`.
+
+## Worked requests
+
+Each request below is posted by a test and served as its route's example in the schema.
+
+```json PUT /api/map/{slug}/sketch
+{
+  "setup": { "mirror_mode": "rot_180", "center": { "cx": 0, "cz": 0 },
+             "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
+  "layers": [
+    { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
+      "shapes": [
+        { "id": "s0", "type": "rectangle", "operation": "add",
+          "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "height": 9 },
+        { "id": "s1", "type": "polygon", "operation": "add",
+          "vertices": [[0, -20], [30, -20], [30, 20], [0, 20]],
+          "anchor_heights": [9, 13, 13, 9], "floor": 0, "height": 9,
+          "controls": { "1": { "out": [38, -12], "in": [38, -18] } } },
+        { "id": "s2", "type": "rectangle", "operation": "subtract",
+          "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "height": 100 },
+        { "id": "s3", "type": "rectangle", "operation": "add", "override": true,
+          "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "height": 9,
+          "height_mode": "raise", "skirt": 2, "relief_scope": "hold" }
+      ],
+      "groups": [ { "id": "i1", "name": "Team island", "mirrors": true,
+                     "shapeIds": ["s0", "s1", "s2", "s3"] } ] } }
+  ]
+}
+```
+
+```json POST /api/map/{slug}/views
+{"name": "Across the middle", "lookX": 25, "lookZ": -22, "fromX": -26, "fromZ": 21}
+```
+
+```json POST /api/map/{slug}/notes
+{"body": "The monuments sit too close to the spawns.", "anchor": {"kind": "map"}}
+```
+
+```json POST /api/map/{slug}/sketch/seats?kind=tree&width=3
+{"setup": {"mirror_mode": "none", "center": {"cx": 0, "cz": 0}},
+ "layers": [{"id": "ground", "base_y": 0, "layout": {
+    "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
+                "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
+    "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
+ "dressing": {"props": [{"kind": "stroke", "id": "p1", "points": [[-20, 0], [20, 0]], "radius": 2, "seed": 5}]}}
+```
 
 ## Limits
 

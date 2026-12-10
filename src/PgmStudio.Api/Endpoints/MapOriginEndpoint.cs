@@ -12,6 +12,7 @@ using Dict = Dictionary<string, object?>;
 /// (has a stored sketch layout). The Configure wizard reads this to auto-wire the monument step away for
 /// sketch-origin maps (their monuments are derived at export, not authored).
 /// </summary>
+[Operation(Area.Configure, "Say whether the map began in the sketch tool")]
 public sealed class MapOriginEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<MapOriginDto>
 {
     public override void Configure() { Get("/map/{slug}/origin"); Description(b => b.Refuses(404)); }

@@ -12,6 +12,7 @@ namespace PgmStudio.Api.Endpoints;
 /// pictures by the routes that draw them. <c>?pictures=true</c> draws the pictures too; <c>?format=text</c>
 /// answers the whole report as one document. 404 where the map holds no sketch layout.</summary>
 [Queued]
+[Operation(Area.World, "Report everything a drive reads back about the built map")]
 internal sealed class MapReportEndpoint(MapRepository repo, MapReport report) : EndpointWithoutRequest<MapReportDto>
 {
     public override void Configure()

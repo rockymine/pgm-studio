@@ -63,9 +63,23 @@ public sealed class ClientTextTests
         [Channel.Help, Channel.Note, Channel.Readout, Channel.Description, Channel.EmptyState, Channel.OptionNote, Channel.Failure,
          Channel.Reason];
 
+    /// <summary>The surface each channel's limits are read from.</summary>
+    private static readonly Dictionary<Channel, TextSurface> Surfaces = new()
+    {
+        [Channel.Label] = TextSurfaces.UiLabel, [Channel.SectionTitle] = TextSurfaces.UiSectionTitle,
+        [Channel.Placeholder] = TextSurfaces.UiPlaceholder, [Channel.Tooltip] = TextSurfaces.UiTooltip,
+        [Channel.Option] = TextSurfaces.UiOption, [Channel.Button] = TextSurfaces.UiButton, [Channel.Help] = TextSurfaces.UiHelp,
+        [Channel.Note] = TextSurfaces.UiNote, [Channel.Readout] = TextSurfaces.UiReadout,
+        [Channel.Description] = TextSurfaces.UiDescription, [Channel.EmptyState] = TextSurfaces.UiEmptyState,
+        [Channel.OptionNote] = TextSurfaces.UiOptionNote, [Channel.Failure] = TextSurfaces.UiFailure,
+        [Channel.Reason] = TextSurfaces.UiReason, [Channel.Unit] = TextSurfaces.UiWord, [Channel.Term] = TextSurfaces.UiWord,
+    };
+
+    private static int Budget(Channel channel) => Surfaces[channel].Words;
+
     private static IEnumerable<Text> Of(params Channel[] channels) => All.Where(text => channels.Contains(text.Channel));
 
-    private static int Words(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+    private static int Words(string text) => Writing.WordCount(text);
 
     private static string Prose(string text) => Regex.Replace(text, @"\{x\}", "");
 
@@ -97,7 +111,7 @@ public sealed class ClientTextTests
         var wrong = new List<string>();
         foreach (var text in Of(Channel.Label, Channel.SectionTitle).Where(text => !text.Words.Contains("{x}")))
         {
-            var limit = text.Channel == Channel.Label ? 4 : 3;
+            var limit = Budget(text.Channel);
             if (Words(text.Words) > limit) wrong.Add($"{text.Where}: '{text.Words}' is over {limit} words");
             if (Regex.IsMatch(text.Words, @"[.:;?!]$")) wrong.Add($"{text.Where}: '{text.Words}' ends in punctuation");
             if (text.Words.Contains('(')) wrong.Add($"{text.Where}: '{text.Words}' carries a parenthesis; a unit is Unit");
@@ -118,9 +132,9 @@ public sealed class ClientTextTests
         var wrong = new List<string>();
         foreach (var text in Of(Channel.Help))
         {
-            if (Words(text.Words) > 40) wrong.Add($"{text.Where}: help on '{text.Owner}' is {Words(text.Words)} words");
-            var sentences = Regex.Split(text.Words.Trim(), @"(?<=[.!?])\s+").Where(sentence => sentence.Length > 0).ToList();
-            if (sentences.Count > 3) wrong.Add($"{text.Where}: help on '{text.Owner}' is {sentences.Count} sentences");
+            if (Words(text.Words) > Budget(Channel.Help)) wrong.Add($"{text.Where}: help on '{text.Owner}' is {Words(text.Words)} words");
+            var sentences = Writing.SentenceCountOf(text.Words);
+            if (sentences > TextSurfaces.UiHelp.Sentences) wrong.Add($"{text.Where}: help on '{text.Owner}' is {sentences} sentences");
             if (!text.Words.TrimEnd().EndsWith('.')) wrong.Add($"{text.Where}: help on '{text.Owner}' does not end with a stop");
             if (TrivialHelp.Contains(text.Owner)) wrong.Add($"{text.Where}: '{text.Owner}' explains itself and takes no help");
             if (HelpNote.Defined(text.Owner) is not null)
@@ -140,11 +154,8 @@ public sealed class ClientTextTests
     [Test]
     public async Task Every_sentence_channel_is_sentences_of_its_length()
     {
-        var limits = new Dictionary<Channel, int>
-        {
-            [Channel.Note] = 20, [Channel.Readout] = 25, [Channel.Description] = 25, [Channel.EmptyState] = 20,
-            [Channel.OptionNote] = 12, [Channel.Failure] = 20, [Channel.Reason] = 20,
-        };
+        var limits = new[] { Channel.Note, Channel.Readout, Channel.Description, Channel.EmptyState, Channel.OptionNote,
+            Channel.Failure, Channel.Reason }.ToDictionary(channel => channel, Budget);
         var wrong = new List<string>();
         foreach (var text in Of([.. limits.Keys]))
         {
@@ -173,7 +184,7 @@ public sealed class ClientTextTests
         var wrong = new List<string>();
         foreach (var text in Of(Channel.Placeholder).Where(text => !text.Words.Contains("{x}")))
         {
-            if (Words(text.Words) > 3) wrong.Add($"{text.Where}: '{text.Words}' is over 3 words");
+            if (Words(text.Words) > Budget(Channel.Placeholder)) wrong.Add($"{text.Where}: '{text.Words}' is over {Budget(Channel.Placeholder)} words");
             if (Regex.IsMatch(text.Words, @"[.:;(]|^e\.g|^None\b|^Enter\b|^Type\b")) wrong.Add($"{text.Where}: '{text.Words}' instructs");
         }
         await Holds(wrong, "a placeholder names the unset value");
@@ -186,7 +197,7 @@ public sealed class ClientTextTests
         foreach (var text in Of(Channel.Tooltip).Where(text => text.Words != "{x}"))
         {
             var words = Regex.Replace(text.Words, @"\s*\((Esc|Shift|Alt|Ctrl|[A-Z]|[a-z]|\d)[^)]*\)$", "");
-            if (Words(words) > 6) wrong.Add($"{text.Where}: '{text.Words}' is over 6 words");
+            if (Words(words) > Budget(Channel.Tooltip)) wrong.Add($"{text.Where}: '{text.Words}' is over {Budget(Channel.Tooltip)} words");
             if (Regex.IsMatch(words, @"[.:;]$|: ")) wrong.Add($"{text.Where}: '{text.Words}' is a sentence");
         }
         foreach (var group in Of(Channel.Tooltip).Where(text => text.Owner.StartsWith("icon ", StringComparison.Ordinal)))
@@ -205,7 +216,7 @@ public sealed class ClientTextTests
         var wrong = new List<string>();
         foreach (var text in Of(Channel.Option).Where(text => !text.Words.Contains("{x}")))
         {
-            if (Words(text.Words) > 3) wrong.Add($"{text.Where}: '{text.Words}' is over 3 words");
+            if (Words(text.Words) > Budget(Channel.Option)) wrong.Add($"{text.Where}: '{text.Words}' is over {Budget(Channel.Option)} words");
             if (Regex.IsMatch(text.Words, @"[.:;(]")) wrong.Add($"{text.Where}: '{text.Words}' carries punctuation");
         }
         await Holds(wrong, "an option is a name, and its sentence is its note");
@@ -217,7 +228,7 @@ public sealed class ClientTextTests
         var wrong = new List<string>();
         foreach (var text in Of(Channel.Button).Where(text => !text.Words.Contains("{x}")))
         {
-            if (Words(text.Words) > 4) wrong.Add($"{text.Where}: '{text.Words}' is over 4 words");
+            if (Words(text.Words) > Budget(Channel.Button)) wrong.Add($"{text.Where}: '{text.Words}' is over {Budget(Channel.Button)} words");
             if (Regex.IsMatch(text.Words, @"[.:;]$")) wrong.Add($"{text.Where}: '{text.Words}' ends in punctuation");
         }
         foreach (var text in Of(Channel.Button, Channel.Tooltip).Where(text => Regex.IsMatch(text.Words, @"^Remove\b")))
@@ -261,8 +272,9 @@ public sealed class ClientTextTests
             if (Short.Contains(text.Channel) && text.Channel != Channel.Unit)
                 foreach (Match word in Regex.Matches(prose, @"(?<=\w\s)[A-Z][a-z]+\b"))
                     if (!Proper.Contains(word.Value)) wrong.Add($"{text.Where}: '{text.Words}' capitalizes '{word.Value}'");
-            if (prose.IndexOfAny(['—', '–', '→', '≥', '≤', ';', '=', '’', '‘', '“', '”']) >= 0)
-                wrong.Add($"{text.Where}: '{text.Words}' carries a symbol");
+            foreach (var fault in Writing.Check(prose, Surfaces.GetValueOrDefault(text.Channel, TextSurfaces.UiWord))
+                         .Where(fault => fault.Rule == Writing.Mark))
+                wrong.Add($"{text.Where}: '{text.Words}' carries the mark {fault.Excerpt}");
         }
         await Holds(wrong, "sentence case, plain characters");
     }
@@ -274,37 +286,9 @@ public sealed class ClientTextTests
     {
         var wrong = new List<string>();
         foreach (var text in All.Where(text => text.Channel is not (Channel.RawClass or Channel.Term)))
-            foreach (var (name, term) in Retired(Prose(text.Words)))
+            foreach (var (name, term) in Writing.RetiredIn(Prose(text.Words)))
                 wrong.Add($"{text.Where}: '{text.Words}' says '{name}', which the glossary calls '{term}'");
         await Holds(wrong, "one spelling per meaning");
-    }
-
-    private static readonly List<(string Name, string Term)> RetiredNames = [.. Glossary.Terms
-        .SelectMany(term => term.AlsoCalled.Select(name => (name, term.Term))).OrderByDescending(pair => pair.name.Length)];
-
-    /// <summary>A term holding a retired name as a word ("team deathmatch" holds "deathmatch") is read as the term.</summary>
-    private static readonly List<string> TermsHoldingARetiredName = [.. Glossary.Terms.Select(term => term.Term)
-        .Where(term => RetiredNames.Any(pair => !pair.Name.Equals(term, StringComparison.OrdinalIgnoreCase)
-            && Regex.IsMatch(term, $@"(?<![\w-]){Regex.Escape(pair.Name)}(?![\w-])", RegexOptions.IgnoreCase)))
-        .OrderByDescending(term => term.Length)];
-
-    /// <summary>Every retired name a text uses, singular or plural, with the term the glossary calls it.</summary>
-    private static IEnumerable<(string Name, string Term)> Retired(string prose)
-    {
-        foreach (var term in TermsHoldingARetiredName)
-            prose = Regex.Replace(prose, $@"(?<![\w-]){Regex.Escape(term)}(?![\w-])", " ", RegexOptions.IgnoreCase);
-        foreach (var (name, term) in RetiredNames)
-            if (Regex.IsMatch(prose, $@"(?<![\w-]){Regex.Escape(name)}(s|es)?(?![\w-])", RegexOptions.IgnoreCase))
-                yield return (name, term);
-    }
-
-    /// <summary>The glossary holds itself to the same: no definition uses a name it has retired.</summary>
-    [Test]
-    public async Task No_definition_uses_a_retired_word()
-    {
-        var wrong = Glossary.Terms.SelectMany(entry => Retired(entry.Definition)
-            .Select(pair => $"{entry.Term}: says '{pair.Name}', which the glossary calls '{pair.Term}'"));
-        await Holds(wrong, "the glossary uses its own words");
     }
 
     /// <summary>One form per situation (writing-for-the-ui.md, "One form per situation"): an empty list in the plural

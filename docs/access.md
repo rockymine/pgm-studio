@@ -325,8 +325,7 @@ to an open studio is its one local admin.
 caller's, and a request waits 60 s for its turn. A request that finds either count full is refused `RQ18`, and
 one that waits past the 60 s `RQ11`; both answer the refusal envelope with `Retry-After: 10`, before the
 handler runs. Access is decided first, so a request the rules refuse never takes
-a turn. Every queued route publishes the 429 in the schema, and like the 401 and 403 no endpoint table in
-`docs/tools/` repeats it.
+a turn. Every queued route publishes the 429 in the schema.
 
 The bounds are the operator's, under `Builds` in `appsettings.json`:
 
@@ -347,43 +346,16 @@ most 40 ms, 50 ms with four builds running; the builds take as long as they did.
 ## What it refuses
 
 A request the rules turn away answers the refusal envelope every gate uses (`docs/refusals.md`), written by
-`AccessRefusals` rather than by the authentication scheme, so nothing ever redirects to a sign-in page.
-
-| Rule | Status | When |
-|---|---|---|
-| `RQ7` | 401 | the route writes, builds a view on request, or reads map notes, and the request is signed out |
-| `RQ8` | 403 | the request is signed in and this write is not theirs: not on the whitelist, not the map's owner or credited author, or an admin's route — and a sign-in through an invitation that is not open |
-| `RQ9` | 503 | a sign-in route, on a studio with no Discord application configured |
-| `RQ11` | 429 | a route that builds a world, and the request waited past its limit |
-| `RQ18` | 429 | a route that builds a world, and the build queue is full |
-
-Every write publishes the first two in the schema at `/api/openapi/v1.json`, and no read does, so an endpoint table in
-`docs/tools/` does not repeat them — they are declared in one place, like the 400 and 500 every route carries.
+`AccessRefusals` rather than by the authentication scheme, so nothing ever redirects to a sign-in page. The
+access rules sit in the request family, and `GET /api/rules?family=RQ` says what each one means. Every write
+publishes 401 and 403 in the schema at `/api/openapi/v1.json`, and no read does; a route that builds a world
+also publishes 429.
 
 ## The API
 
-| Endpoint | Answers | Fails with |
-|---|---|---|
-| `GET /api/me` | `{mode, signedIn, uuid, name, role, notes, owner}` — who the request is, what role it carries, whether it may read and answer map notes, and whether it is an owner | — |
-| `GET /api/map/{slug}/access` | `{mayEdit}` — whether this request's writes to the map would be accepted; the client opens it read-only where not | 404 |
-| `GET /api/auth/join` | `{discordName}` — the Discord account waiting on `/join` to name its Minecraft account | 401 |
-| `POST /api/auth/join` `{player}` | joins as the Minecraft account named, `unapproved` and bound to the waiting Discord account, and signs in: the stored row | 401, 404, 409 `RQ21` |
-| `POST /api/users/{uuid}/account` `{player}` | moves the person to another Minecraft account, with their maps, credits, library entries, tokens and notes; admin only | 403 `RQ8` · 404 · 409 `RQ21` |
-| `PATCH /api/map/{slug}/agent-made` `{agentMade}` | marks the map as made by an agent, which keeps it to the admins and its owner, or takes the mark off; admin only | 403 `RQ8` · 404 |
-| `GET /api/users` | the whitelist, by name: `[{uuid, name, role, addedAt, signsIn, inviteExpiresAt, owner}]` — `signsIn` once a Discord account is bound, `inviteExpiresAt` while an invitation is open, `owner` where `Access:Admins` names them | 403 |
-| `POST /api/users` `{player, role}` | puts the account `player` names — a name or a uuid, resolved through Mojang — on the whitelist in `role`, or changes the role of one already on it; answers the stored row | 400, 403 `RQ8` (an admin made or changed by a non-owner, or an owner changed), 404 |
-| `DELETE /api/users/{uuid}` | takes the person off; they keep every credit and write nothing more | 403 `RQ8` (an admin, by a non-owner; an owner) · 404 |
-| `POST /api/users/{uuid}/invite` | opens an invitation for someone on the whitelist, replacing any open one: `{link, expiresAt}`. The link is shown this once | 403 `RQ8` (an admin, someone who already signs in, by a non-owner; an owner) · 404 |
-| `GET /api/users/me/tokens` | the caller's tokens, newest first: `[{id, label, issuedAt, lastUsedAt, notes}]`; empty for a visitor or an open studio's admin | — |
-| `POST /api/users/me/tokens` `{label, notes?}` | issues a token acting as the caller: `{id, label, token, actsAs, notes}`. The token is shown this once; a blank label is `token`; `notes` asks for the notes permission, which only an admin's token carries | 403 `RQ8` (notes on a member's token) · 404 (no account) |
-| `DELETE /api/users/me/tokens/{id}` | revokes one of the caller's tokens | 404 |
-| `POST /api/users/{uuid}/tokens` `{label, notes?}` | issues a token acting as someone on the whitelist; admin only, and acting as an admin an owner's alone. `notes` is refused where that person is not an admin | 403 `RQ8` · 404 |
-| `GET /api/auth/discord?returnUrl=` | 302 to Discord, to sign in with an account already bound | 503 |
-| `GET /api/auth/invite/{code}` | 302 to Discord, binding the account that signs in to the invitation's person | 404, 503 |
-| `GET /api/auth/discord/complete` | where the sign-in lands: writes the session and 302s to `returnUrl` | 401, 403 |
-| `POST /api/auth/sign-out` | ends the session; open to anyone | — |
-
-The whitelist routes are an admin's and answer 401 or 403 to anyone else.
+The routes are tagged `Me`, `Users` and `Auth` in `/api/openapi/v1.json`, beside `GET /api/map/{slug}/access`
+and `PATCH /api/map/{slug}/agent-made` under `Map`. Each carries its summary, its body and the codes it fails
+with. The whitelist routes are an admin's and answer 401 or 403 to anyone else.
 
 ## Driving it without the UI
 

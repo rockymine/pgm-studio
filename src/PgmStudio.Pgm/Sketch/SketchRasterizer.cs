@@ -242,7 +242,7 @@ public static class SketchRasterizer
     {
         var built = Built(state);
         if (state is null || built.Enclosures.Count == 0) yield break;
-        var owners = ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape) && shape.Operation != ShapeOperations.Enclose);
+        var owners = ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape));
         foreach (var enclosure in built.Enclosures.Select(copies => copies[0]))
         {
             var stage = enclosure.StageOf(Enclosure.FlightsPart);
@@ -841,8 +841,9 @@ public static class SketchRasterizer
     /// cell — and each caller keeps its own rule for what counts, since what makes a shape a paint scope and
     /// what makes it a planting one are not the same question. It is also where a caller reading terrain
     /// rather than paint excludes the annotations. Only add shapes the predicate answers for can own a cell;
-    /// subtracts are skipped entirely. Void cells that no surface stands on are harmless: a consumer only
-    /// reads owners where a column is solid.</para></summary>
+    /// subtracts and enclosures are skipped entirely, since an enclosure forms no surface on the layer it is
+    /// drawn on: the ground over its roof is that layer's, and its own made layer is scoped apart. Void cells
+    /// that no surface stands on are harmless: a consumer only reads owners where a column is solid.</para></summary>
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeScopeOwners(
         string layoutJson, Func<SketchShape, bool> isScope)
     {
@@ -857,7 +858,7 @@ public static class SketchRasterizer
 
         void Claim(SketchShape shape, int image)
         {
-            if (shape.Operation == ShapeOperations.Subtract) return;
+            if (shape.Operation is ShapeOperations.Subtract or ShapeOperations.Enclose) return;
             // A shape that says how its top is decided stands IN the terrain rather than being it, and what
             // it settles at is read against the ground under its own footprint — so it is always a candidate
             // and never sets the surface another shape is measured against. A role-tagged shape stands in it

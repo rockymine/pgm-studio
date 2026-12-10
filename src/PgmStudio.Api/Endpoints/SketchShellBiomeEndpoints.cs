@@ -29,6 +29,7 @@ public sealed record SketchRoomStylesDto(HouseStyle? Wool, HouseStyle? Spawn);
 /// as a snapshot: <b>absent</b> falls back to the bedrock box, <b>null</b> asked for open ground, and a
 /// stated style is itself. What a caller wants to know is which of those it is getting, and the resolved pair
 /// says so — null for open ground, and a style for both of the others.</para></summary>
+[Operation(Area.Sketch, "Read both room shells as the stampers read them")]
 public sealed class SketchRoomStylesEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SketchRoomStylesDto>
 {
@@ -56,6 +57,7 @@ public sealed class SketchRoomStylesEndpoint(MapRepository repo, MapArtifactStor
 /// rather than a building over it, which is what a spawn on a plateau the plan already shaped often wants to
 /// be. Removing the binding entirely is <c>DELETE</c>, which restores the bedrock box. The three states the
 /// stored layout can hold are all reachable, and they are different answers.</para></summary>
+[Operation(Area.Sketch, "Bind the shell a kind of room is stamped in")]
 public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -102,6 +104,7 @@ public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifact
 
 /// <summary>DELETE /api/map/{slug}/sketch/room-styles/{part} — unbind a shell, which puts that kind of room
 /// back to its bedrock box. Not the same as binding null, which asks for open ground.</summary>
+[Operation(Area.Sketch, "Unbind a room shell")]
 public sealed class SketchRoomStyleDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -127,6 +130,7 @@ public sealed class SketchRoomStyleDeleteEndpoint(MapRepository repo, MapArtifac
 
 /// <summary>GET /api/map/{slug}/sketch/biome — the field every column answers to. 404 where the board states
 /// none, which is plains everywhere and what every board that never opened the question exports as.</summary>
+[Operation(Area.Sketch, "Read the biome field")]
 public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BiomeField>
 {
@@ -157,6 +161,7 @@ public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore
 /// <summary>PUT /api/map/{slug}/sketch/biome — which biome each column of the exported world carries. Map-wide
 /// and answered per chunk, because a biome's tint is blended across a radius and a region drawn to a finer
 /// edge never reaches its own colour there.</summary>
+[Operation(Area.Sketch, "Set the biome field")]
 public sealed class SketchBiomeWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -190,6 +195,7 @@ public sealed class SketchBiomeWriteEndpoint(MapRepository repo, MapArtifactStor
 
 /// <summary>DELETE /api/map/{slug}/sketch/biome — take the field off the board, which is plains
 /// everywhere.</summary>
+[Operation(Area.Sketch, "Delete the biome field")]
 public sealed class SketchBiomeDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {

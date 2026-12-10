@@ -35,6 +35,7 @@ public sealed record SketchThemesDto(
 /// <para>A theme that will not parse as one is left out, the same way the painter drops it: the registry is
 /// a snapshot store rather than a validated model, and a reader asking what the board paints with wants what
 /// the board will actually paint with.</para></summary>
+[Operation(Area.Sketch, "List the map's themes and its default")]
 public sealed class SketchThemeListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SketchThemesDto>
 {
@@ -57,6 +58,7 @@ public sealed class SketchThemeListEndpoint(MapRepository repo, MapArtifactStore
 
 /// <summary>GET /api/map/{slug}/sketch/themes/{themeId} — one theme, as the painter reads it. 404 where the
 /// registry carries no such id, or carries one that will not parse as a theme.</summary>
+[Operation(Area.Sketch, "Read one theme")]
 public sealed class SketchThemeReadEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<TerrainTheme>
 {
@@ -82,6 +84,7 @@ public sealed class SketchThemeReadEndpoint(MapRepository repo, MapArtifactStore
 /// <summary>PUT /api/map/{slug}/sketch/themes/{themeId} — register one theme under an id, replacing whatever
 /// that id carried. A registry entry is addressed by the name an author gave it, so this is the one write in
 /// the sketch that creates and replaces through the same verb.</summary>
+[Operation(Area.Sketch, "Register a theme under an id")]
 public sealed class SketchThemeWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -123,6 +126,7 @@ public sealed class SketchThemeWriteEndpoint(MapRepository repo, MapArtifactStor
 /// stopped carrying takes the map default, and the map default naming one takes unthemed stone — both are
 /// already <c>SK3</c> complaints on the stored document, and they ride back on this write like any other.
 /// Refusing would make a registry entry undeletable until every shape naming it had been found by hand.</para></summary>
+[Operation(Area.Sketch, "Delete a theme")]
 public sealed class SketchThemeDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {
@@ -149,6 +153,7 @@ public sealed class SketchThemeDeleteEndpoint(MapRepository repo, MapArtifactSto
 /// scope claims. The body is <c>{"theme": "meadow"}</c>; a null or absent theme clears it, which paints
 /// unthemed stone. Naming a theme the registry does not carry is stored and complained about (<c>SK3</c>)
 /// rather than refused, the same as every other dangling name in a working document.</summary>
+[Operation(Area.Sketch, "Set the theme that covers every unclaimed cell")]
 public sealed class SketchMapThemeEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {

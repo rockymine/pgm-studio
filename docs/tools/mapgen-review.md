@@ -183,9 +183,7 @@ leave cover, which is the same argument as MG9 about trees.
 `theme` and its own height, and the two together are how a board says *this part is built and that part is
 grown*: a grid-like quarter laid in coursed stone against a quarter of natural ground, a plateau that is
 plainly a platform against a slope that is plainly a hillside. Deliberately differing the paint per shape,
-keyed to what that shape is for, is available now and unused. `tools/seeds/ruediger.layout.json` is the
-worked example: three themes across twenty-six shapes, so its stepped area reads as built and the ground
-around it reads as ground.
+keyed to what that shape is for, is available now and unused.
 
 **MG25 — The whole world is one biome, so grass and water are one colour everywhere.**
 `AnvilRegionWriter` fills every chunk's biome array with a single value — `Array.Fill(biomes, (byte)1)`,
@@ -279,7 +277,7 @@ the five kinds; a `MapIntent` fragment reaching whatever the plan it compiled fr
 also what a prose-described map needs: a description names intent — *a stepped plateau in coursed stone,
 natural ground falling away west* — and the author turns it into shapes, heights and themes through the
 document that already has the words for them, not through a spec that renamed a handful.
-The layout and the intent are the reference `MapSpec` should have been written against from the start, and `tools/seeds/ruediger.layout.json` is a hand-drawn map that uses the layout format to its width —
+The layout and the intent are the reference `MapSpec` should have been written against from the start, and a hand-drawn layout can use the format to its width —
 three themes chosen per shape, ten `height` tiers stepping the ground with no relief block at all,
 Bézier outlines, a subtract, and defence walls authored by hand.
 
@@ -344,8 +342,8 @@ spec field reached a shape, so the paint could not differ per shape (`MG2`, stil
 already produced) and a **void channel could not be cut** — and that last is worth reading closely, because
 the run also named the wrong layer for it. A channel is not relief and no mark of any kind makes one: it is a
 **negative shape**, an outline carrying `operation: subtract` standing tall enough to take the whole column,
-which *removes* ground rather than lowering it. `ruediger.layout.json` cuts one with a rectangle at
-`height` 100 over `floor` 0, and it is the instrument this document names as the primary control on flow
+which *removes* ground rather than lowering it. A rectangle at
+`height` 100 over `floor` 0 cuts one, and it is the instrument this document names as the primary control on flow
 for a capture board. The run searched the relief block, because that is where the spec kept elevation and the
 spec had no word for a shape at all — and now does: a subtract is a `layout` fragment's shape, added the same
 way any other is.

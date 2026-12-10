@@ -18,6 +18,7 @@ namespace PgmStudio.Api.Endpoints;
 /// landed, who wrote it and with which token, where its documents were built from, its note, and which
 /// documents it wrote. <c>since</c> keeps the changes after a number, which is what a round asks for: what
 /// landed after the change it last read. <c>?format=text</c> answers one line a change.</summary>
+[Operation(Area.Maps, "List every change to the map's documents")]
 public sealed class MapChangesEndpoint(MapRepository repo, MapChangeLog log) : EndpointWithoutRequest<MapChangesDto>
 {
     public override void Configure()
@@ -47,6 +48,7 @@ public sealed class MapChangesEndpoint(MapRepository repo, MapChangeLog log) : E
 /// <summary>GET /api/map/{slug}/changes/{number} — the map's documents as they stood at one change: for each,
 /// what the latest change at or before it wrote. A document no change had written by then is absent. 404 for a
 /// change the map does not have.</summary>
+[Operation(Area.Maps, "Read the map's documents as they stood at one change")]
 public sealed class MapChangeDocumentsEndpoint(MapRepository repo, MapChangeLog log)
     : EndpointWithoutRequest<MapChangeDocumentsDto>
 {
@@ -80,6 +82,7 @@ public sealed class MapChangeDocumentsEndpoint(MapRepository repo, MapChangeLog 
 /// edits one a line with the columns beneath. A side with no layout has no world to build, and asking for one
 /// there is a 422.</para></summary>
 [Queued]
+[Operation(Area.Maps, "Say what changed between two of the map's changes")]
 public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : EndpointWithoutRequest<MapDiffDto>
 {
     public override void Configure()
@@ -170,6 +173,7 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
 /// that differ are written, each through the road that stores it anywhere else, and the map row, its notes and
 /// its kept pictures are left alone. A restore to what the map already holds writes nothing and answers no
 /// change. 404 for a change the map does not have, 400 for a note over 1,000 characters.</summary>
+[Operation(Area.Maps, "Restore the map's documents to one change")]
 public sealed class MapRestoreEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players, MapChangeLog log) : Endpoint<MapRestoreRequest, MapRestoredDto>

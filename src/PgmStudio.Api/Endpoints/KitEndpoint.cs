@@ -10,6 +10,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <para>It is written once a process, from the document the process publishes, and its <c>ETag</c> is that
 /// document's hash: a caller holding a kit asks with <c>If-None-Match</c> and is answered <c>304</c> while the
 /// schema has not moved, and a kit written against another build of the studio says so by its hash.</para></summary>
+[Operation(Area.Studio, "Download a Python kit written from this schema")]
 public sealed class KitEndpoint(IOpenApiDocumentGenerator documents) : EndpointWithoutRequest
 {
     private static Task<(string Script, string Hash)>? written;

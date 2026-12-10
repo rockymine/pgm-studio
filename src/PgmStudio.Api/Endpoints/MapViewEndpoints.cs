@@ -90,6 +90,7 @@ internal static class KeptViews
 /// built, which is where an eye left to find its own place ends up; <c>undrawable</c> says why no picture can
 /// be drawn here, where the server has no block textures.</summary>
 [Queued]
+[Operation(Area.Maps, "List the pictures of the board worth drawing")]
 public sealed class MapViewListEndpoint(
     MapRepository repo, MapReader reader, MapArtifactStore artifacts, BlockTextureStore textures, MapChangeLog log)
     : EndpointWithoutRequest<MapViewsDto>
@@ -143,6 +144,7 @@ public sealed class MapViewListEndpoint(
 /// <summary>POST /api/map/{slug}/views — keep a view, answering it with the id it was given. 400 where a
 /// stand point states one coordinate without the other, a coordinate is off any board, the eye's height is
 /// outside the world, or its pitch is past straight up or down.</summary>
+[Operation(Area.Maps, "Keep a view of the board")]
 public sealed class MapViewKeepEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : Endpoint<MapViewKeepRequest, MapViewDto>
 {
@@ -180,6 +182,7 @@ public sealed class MapViewKeepEndpoint(MapRepository repo, MapArtifactStore art
 /// high and how far tipped, and its name, which a blank keeps. The board's own straight-down view is changed
 /// the same way, and from then on the change is what is kept in place of the framed one. 404 where no kept
 /// view has that id; 400 as for keeping one.</summary>
+[Operation(Area.Maps, "Change a kept view")]
 public sealed class MapViewChangeEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : Endpoint<MapViewKeepRequest, MapViewDto>
 {
@@ -221,6 +224,7 @@ public sealed class MapViewChangeEndpoint(MapRepository repo, MapArtifactStore a
 /// no kept view has that id; a suggestion is not kept, so it cannot be deleted. The board's own straight-down
 /// view is never let go: deleting an adjusted one puts the framed one back, and deleting the framed one is a
 /// 409.</summary>
+[Operation(Area.Maps, "Stop keeping a view")]
 public sealed class MapViewDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<MapViewDto>
 {

@@ -19,6 +19,7 @@ using PgmStudio.Contracts;
 /// symmetry_json artifact, or computes it on demand from the islands_json artifact (excluding the
 /// Configure-excluded islands) and caches it with status "unconfirmed".
 /// </summary>
+[Operation(Area.Configure, "Read the symmetry of the map's islands")]
 public sealed class SymmetryGetEndpoint(MapRepository repo, PgmDb db, FeatureData feature) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -55,6 +56,7 @@ public sealed class SymmetryGetEndpoint(MapRepository repo, PgmDb db, FeatureDat
 /// PATCH /api/map/{slug}/symmetry — confirm/reject the detected symmetry. Updates status
 /// ("confirmed"/"none"), an optional user-override confirmed_type, and an optional centre override.
 /// </summary>
+[Operation(Area.Configure, "Confirm or reject the detected symmetry")]
 public sealed class SymmetryPatchEndpoint(MapRepository repo, PgmDb db) : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()

@@ -66,7 +66,7 @@ public partial class ConfigureTool : IDisposable
     private string StepLabel => Phase.Steps.Length == 0 ? "Identity" : Phase.Steps[step];
 
     // A phase must be complete before its boundary Next persists the slice and unlocks the next phase
-    // (docs/tools/configure.md, What it refuses). Step moves within a phase are always allowed; only crossing the
+    // (docs/tools/configure.md, Phases). Step moves within a phase are always allowed; only crossing the
     // boundary is gated. Phases without a built body yet default to complete so the scaffold stays
     // browsable — each N-task swaps in its real predicate.
     private bool CanAdvance => Phase.Id switch

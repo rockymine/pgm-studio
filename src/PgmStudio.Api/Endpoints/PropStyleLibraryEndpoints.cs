@@ -13,6 +13,7 @@ namespace PgmStudio.Api.Endpoints;
 /// <summary>GET /api/tree-styles — the tree library, newest first, each drawn through the grower the export
 /// runs. A tree is picked by what it looks like: seven woods differ in colour and seven species in shape, and
 /// neither reads off a number.</summary>
+[Operation(Area.Library, "List the tree styles, newest first")]
 public sealed class TreeStyleListEndpoint(PropStyleLibrary library, BlockTextureStore textures) : EndpointWithoutRequest<List<TreeStyleSummary>>
 {
     public override void Configure() { Get("/tree-styles"); }
@@ -30,6 +31,7 @@ public sealed class TreeStyleListEndpoint(PropStyleLibrary library, BlockTexture
     }
 }
 
+[Operation(Area.Library, "Read one tree style")]
 public sealed class TreeStyleGetEndpoint(PropStyleStore store) : EndpointWithoutRequest<TreeStyleDetail>
 {
     public override void Configure() { Get("/tree-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -44,6 +46,7 @@ public sealed class TreeStyleGetEndpoint(PropStyleStore store) : EndpointWithout
 
 /// <summary>GET /api/tree-styles/{id}/json — the recipe as the dressing document states it, which is what a
 /// pull copies into a map's registry under a key.</summary>
+[Operation(Area.Library, "Read a tree style as the dressing document states it")]
 public sealed class TreeStyleDocumentEndpoint(PropStyleStore store) : EndpointWithoutRequest<StyleJsonDto>
 {
     public override void Configure() { Get("/tree-styles/{id}/json"); Description(b => b.Refuses(404)); }
@@ -59,6 +62,7 @@ public sealed class TreeStyleDocumentEndpoint(PropStyleStore store) : EndpointWi
 
 /// <summary>POST /api/tree-styles — file a tree recipe. 400 `DR-COPY` when a <c>copied</c> recipe states no
 /// cut: a copied tree is one cut out of a world, and nothing but the cutter records one.</summary>
+[Operation(Area.Library, "Save a tree style")]
 public sealed class TreeStyleCreateEndpoint(PropStyleStore store) : Endpoint<TreeStyleSaveRequest, TreeStyleDetail>
 {
     public override void Configure() { Post("/tree-styles"); Description(b => b.Refuses(409)); }
@@ -77,6 +81,7 @@ public sealed class TreeStyleCreateEndpoint(PropStyleStore store) : Endpoint<Tre
 /// <summary>PUT /api/tree-styles/{id} — replace a tree recipe. Refuses the way
 /// <see cref="TreeStyleCreateEndpoint"/> does, so a re-save of a copied recipe carries the cut its GET
 /// answered.</summary>
+[Operation(Area.Library, "Update a tree style")]
 public sealed class TreeStyleUpdateEndpoint(PropStyleStore store) : Endpoint<TreeStyleSaveRequest, TreeStyleDetail>
 {
     public override void Configure() { Put("/tree-styles/{id}"); Description(b => b.Refuses(404, 409)); }
@@ -97,6 +102,7 @@ public sealed class TreeStyleUpdateEndpoint(PropStyleStore store) : Endpoint<Tre
     }
 }
 
+[Operation(Area.Library, "Preview a draft tree style without saving it")]
 public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures) : Endpoint<TreeStyleSaveRequest, StyleCardDto>
 {
     public override void Configure() { Post("/tree-styles/preview"); }
@@ -109,6 +115,7 @@ public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures) : 
 /// names a key in its own document's registry, which the pull copied, so a map keeps its trees when the row
 /// they were pulled from goes.</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a tree style")]
 public sealed class TreeStyleDeleteEndpoint(PropStyleStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/tree-styles/{id}"); Description(b => b.Refuses(409)); }
@@ -123,6 +130,7 @@ public sealed class TreeStyleDeleteEndpoint(PropStyleStore store) : EndpointWith
 }
 
 // ── boulders ──────────────────────────────────────────────────────────────────────────────────────────
+[Operation(Area.Library, "List the boulder styles, newest first")]
 public sealed class BoulderStyleListEndpoint(PropStyleLibrary library, BlockTextureStore textures)
     : EndpointWithoutRequest<List<BoulderStyleSummary>>
 {
@@ -133,6 +141,7 @@ public sealed class BoulderStyleListEndpoint(PropStyleLibrary library, BlockText
             .Select(entry => new BoulderStyleSummary(entry.Row.Id, entry.Row.Name, LibraryCards.Offer(entry.Card))).ToList(), ct);
 }
 
+[Operation(Area.Library, "Read one boulder style")]
 public sealed class BoulderStyleGetEndpoint(PropStyleStore store) : EndpointWithoutRequest<BoulderStyleDetail>
 {
     public override void Configure() { Get("/boulder-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -145,6 +154,7 @@ public sealed class BoulderStyleGetEndpoint(PropStyleStore store) : EndpointWith
     }
 }
 
+[Operation(Area.Library, "Read a boulder style as the dressing document states it")]
 public sealed class BoulderStyleDocumentEndpoint(PropStyleStore store) : EndpointWithoutRequest<StyleJsonDto>
 {
     public override void Configure() { Get("/boulder-styles/{id}/json"); Description(b => b.Refuses(404)); }
@@ -158,6 +168,7 @@ public sealed class BoulderStyleDocumentEndpoint(PropStyleStore store) : Endpoin
     }
 }
 
+[Operation(Area.Library, "Save a boulder style")]
 public sealed class BoulderStyleCreateEndpoint(PropStyleStore store)
     : Endpoint<BoulderStyleSaveRequest, BoulderStyleDetail>
 {
@@ -173,6 +184,7 @@ public sealed class BoulderStyleCreateEndpoint(PropStyleStore store)
     }
 }
 
+[Operation(Area.Library, "Update a boulder style")]
 public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
     : Endpoint<BoulderStyleSaveRequest, BoulderStyleDetail>
 {
@@ -193,6 +205,7 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
     }
 }
 
+[Operation(Area.Library, "Preview a draft boulder style without saving it")]
 public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures) : Endpoint<BoulderStyleSaveRequest, StyleCardDto>
 {
     public override void Configure() { Post("/boulder-styles/preview"); }
@@ -202,6 +215,7 @@ public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures)
 }
 
 [OwnedRow]
+[Operation(Area.Library, "Delete a boulder style")]
 public sealed class BoulderStyleDeleteEndpoint(PropStyleStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/boulder-styles/{id}"); Description(b => b.Refuses(409)); }

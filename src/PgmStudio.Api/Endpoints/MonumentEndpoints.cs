@@ -20,6 +20,7 @@ using PgmStudio.Analysis.Suggest;
 /// world access: loads the candidates and runs <c>MonumentSuggester.Score</c>. <c>box</c> is required (the
 /// author marks the monument area); <c>style</c> defaults to <c>Any,Any,Any</c>.
 /// </summary>
+[Operation(Area.Configure, "Score the monument candidates inside a box")]
 public sealed class MonumentSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<List<MonumentSuggestionDto>>
 {

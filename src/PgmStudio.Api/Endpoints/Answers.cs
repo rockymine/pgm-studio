@@ -87,8 +87,7 @@ internal static class Answers
     /// <para>Declared per route rather than derived from the path. A path holding <c>{slug}</c> nearly always
     /// answers 404, and nearly is a guess — a schema that guesses is the one thing a caller cannot act on,
     /// which is the whole reason the codes are written down at all. <see cref="Refusals"/> is where each is
-    /// raised, and the <c>Fails with</c> column of every endpoint table in <c>docs/tools/</c> is held to what
-    /// is declared here, so a row and a route cannot drift apart without failing a test.</para>
+    /// raised.</para>
     /// </summary>
     public static RouteHandlerBuilder Refuses(this RouteHandlerBuilder builder, params int[] codes)
     {

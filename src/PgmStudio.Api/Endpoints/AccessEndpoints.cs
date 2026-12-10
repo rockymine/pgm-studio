@@ -13,6 +13,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/me — who the request is signed in as, and the role that decides what it may write.</summary>
+[Operation(Area.Access, "Say who the request is signed in as, and its role")]
 public sealed class MeEndpoint(Callers callers, AccessOptions access) : EndpointWithoutRequest<CallerDto>
 {
     public override void Configure() => Get("/me");
@@ -27,6 +28,7 @@ public sealed class MeEndpoint(Callers callers, AccessOptions access) : Endpoint
 
 /// <summary>GET /api/map/{slug}/access — whether the request may change this map, so a client can open it
 /// read-only rather than let an edit be refused.</summary>
+[Operation(Area.Access, "Say whether this request may change the map")]
 public sealed class MapAccessEndpoint(Callers callers, MapRepository maps) : EndpointWithoutRequest<MapAccessDto>
 {
     public override void Configure()
@@ -45,6 +47,7 @@ public sealed class MapAccessEndpoint(Callers callers, MapRepository maps) : End
 
 /// <summary>GET /api/users — the whitelist, by name, each marked where the server names them an owner. Admin
 /// only.</summary>
+[Operation(Area.Access, "List the whitelist by name")]
 public sealed class UserListEndpoint(StudioUserStore users, AccessOptions access) : EndpointWithoutRequest<List<StudioUserDto>>
 {
     public override void Configure()
@@ -61,6 +64,7 @@ public sealed class UserListEndpoint(StudioUserStore users, AccessOptions access
 /// already on it. The player is resolved to the account first, so the whitelist holds the uuid an author is
 /// credited under. Admin only, and within what <see cref="WhitelistKeeping"/> lets the caller change: only an
 /// owner makes someone an admin or changes an admin's role.</summary>
+[Operation(Area.Access, "Put an account on the whitelist, or change its role")]
 public sealed class UserPutEndpoint(StudioUserStore users, PlayerLookup players, Callers callers, AccessOptions access)
     : Endpoint<StudioUserRequest, StudioUserDto>
 {
@@ -110,6 +114,7 @@ public sealed class UserPutEndpoint(StudioUserStore users, PlayerLookup players,
 /// Their Discord account stays bound, and they sign in again to carry the new account. Admin only, within
 /// <see cref="WhitelistKeeping"/>. 404 for a person or a player not found, 409 <c>RQ21</c> for an account already
 /// someone's.</summary>
+[Operation(Area.Access, "Move a person and everything they own to another Minecraft account")]
 public sealed class UserAccountEndpoint(
     StudioUserStore users, PlayerLookup players, Callers callers, AccessOptions access, PgmDb db,
     MapArtifactStore artifacts) : Endpoint<AccountChangeRequest, StudioUserDto>
@@ -172,6 +177,7 @@ public sealed class UserAccountEndpoint(
 /// <summary>DELETE /api/users/{uuid} — take a person off the whitelist; they keep the credits they have and
 /// write nothing more. Admin only, and within <see cref="WhitelistKeeping"/>: only an owner removes an admin,
 /// and an owner is removed only by the server.</summary>
+[Operation(Area.Access, "Take a person off the whitelist")]
 public sealed class UserRemoveEndpoint(StudioUserStore users, Callers callers, AccessOptions access)
     : EndpointWithoutRequest<AppliedDto>
 {

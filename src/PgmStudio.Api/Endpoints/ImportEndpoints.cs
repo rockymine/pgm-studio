@@ -74,6 +74,7 @@ internal static class ImportRules
 /// Minecraft world from an allowlisted host, create the map row, and scan it into MariaDB
 /// (<see cref="WorldUrlImport.NewAsync"/>).
 /// </summary>
+[Operation(Area.Configure, "Import a zipped world from a link as a new map")]
 public sealed class ImportUrlEndpoint(MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy, IHttpClientFactory httpFactory)
     : EndpointWithoutRequest<WorldScanDto>
 {
@@ -98,6 +99,7 @@ public sealed class ImportUrlEndpoint(MapRepository repo, WorldFeatureWriter wri
 /// world it has (<see cref="WorldUrlImport.IntoAsync"/>): the map's scan is read from the new world, and what
 /// the map states is left as it is.
 /// </summary>
+[Operation(Area.Configure, "Import a world from a link over the map's world")]
 public sealed class MapImportUrlEndpoint(
     MapRepository repo, WorldFeatureWriter writer, MapArtifactStore artifacts, PgmDb db, ImportPolicy policy,
     MapsRoots roots, IHttpClientFactory httpFactory) : EndpointWithoutRequest<WorldScanDto>
@@ -134,6 +136,7 @@ internal static class ImportBody
 /// GET /api/maps/import-candidates — world folders under the maps roots with <c>region/*.mca</c> but no
 /// <c>map.xml</c> and not already a map: the new-map import candidates (the "open a local folder" source).
 /// </summary>
+[Operation(Area.Configure, "List local world folders that can be imported")]
 public sealed class ImportCandidatesEndpoint(MapRepository repo, ImportPolicy policy)
     : EndpointWithoutRequest<List<ImportCandidateDto>>
 {
@@ -168,6 +171,7 @@ public sealed class ImportCandidatesEndpoint(MapRepository repo, ImportPolicy po
 /// create the map row, and scan into MariaDB. The slug must be a real candidate (region/*.mca, no map.xml,
 /// not already a map). Rolls back the row on failure.
 /// </summary>
+[Operation(Area.Configure, "Import a local world folder as a new map")]
 public sealed class ImportFolderEndpoint(MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy)
     : EndpointWithoutRequest<WorldScanDto>
 {

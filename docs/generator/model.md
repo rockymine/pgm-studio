@@ -15,7 +15,7 @@ matching it. **What it defers:**
 |---|---|
 | `rules-history.md` | The rule law and every number (widths, depths, hop counts, heights, the CT / SP / WL / LN / HB / FR / MD / BZ / EL ids). |
 | `seed-stats.md` | The measured corpus data. The soft terms' bands are `Evaluate/seed-envelopes.json`, served by `GET /api/rules/terms`. |
-| `evaluator.md` | The detailed deriver-measurables and evaluator-metric catalogue. |
+| `evaluator.md` | The deriver measurables. The evaluator terms are served by `GET /api/rules/terms`. |
 | `vocabulary.md` | The **living type catalog** — every type as a map concept, by pipeline order. This document defines the terms where they are used and §8 is the code map; this names the types that embody them. Extend it in the same commit a task adds/renames/retires a type. |
 | `audit.md` | The standing measured record of where the implementation and this model **disagree** — the evidence behind the open G-tasks. |
 | `ideas.md` | The G-track idea pool: open work not on the board. |
@@ -1597,7 +1597,7 @@ automatically. **Negatives** — flagged bad layouts, of which the most valuable
 pairs**, two layouts differing in exactly one property, since a pair like that isolates the term
 responsible in a way a hundred unrelated failures cannot. And **coverage**: examples per sub-problem
 and per symmetry mode, so a term is not validated only on the one arrangement it was written against.
-The catalogue and the labeled set live in `evaluator.md`.
+The measurables and the labeled set live in `evaluator.md`, and the terms at `GET /api/rules/terms`.
 
 One discipline governs how the seeds may be used. **They sit at final-pipeline fidelity** — an
 authored seed is what the *whole* pipeline should produce, never what any single stage produces on its
@@ -1682,7 +1682,7 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 This document does not restate the rules or the numbers. The **rule law** — every CT / SP / WL / LN /
 HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules-history.md`,
 and it grows only through its correction protocol. The **measured envelopes** the soft evaluator
-terms score against are served by `GET /api/rules/terms`; the corpus measurements behind them are `seed-stats.md`. The **detailed deriver-measurable and
-evaluator-metric catalogue** is `evaluator.md`. Where the implementation is known to **disagree**
+terms score against are served by `GET /api/rules/terms`; the corpus measurements behind them are
+`seed-stats.md`. The **deriver measurables** are `evaluator.md`. Where the implementation is known to **disagree**
 with this model, the measured record is `audit.md`. The **plan schema and editor** are
 `../tools/generator.md` (*The board it composes*).

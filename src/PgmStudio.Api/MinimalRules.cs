@@ -7,7 +7,7 @@ namespace PgmStudio.Api;
 /// <summary>
 /// The rules the minimal policy still enforces (<c>Rules:Mode=minimal</c>): what keeps a request readable, a
 /// map loadable by PGM, its objectives sound, and its things physically apart. Every other rule answers as a
-/// complaint, which is what <c>docs/refusals.md</c> § <i>The minimal policy</i> describes.
+/// complaint, which is what <c>docs/refusals.md</c> § <i>Which rules stop the work</i> describes.
 /// </summary>
 public static class MinimalRules
 {

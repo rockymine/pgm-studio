@@ -15,6 +15,7 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/map/{slug}/places — the map's places as stored, or <c>{}</c> where it has none. The
 /// <c>ETag</c> is the revision to state on the next write.</summary>
+[Operation(Area.Maps, "Read the map's places")]
 public sealed class PlacesGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -37,6 +38,7 @@ public sealed class PlacesGetEndpoint(MapRepository repo, MapArtifactStore artif
 /// token's carrying the notes permission, the same people the places' threads are with. Refused where a
 /// place has no id or shares one, its shape is not one or carries the wrong number of points, its height or its
 /// kind does not fit its shape, or it holds a play piece the map has none of (<see cref="PlacesCheck"/>).</summary>
+[Operation(Area.Maps, "Replace the map's places")]
 public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()
@@ -78,6 +80,7 @@ public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artif
 /// layout's. A room, a hall and a lane are taken over as a polygon stating <c>operation: enclose</c>. Refused
 /// where the places are not approved, the place is a point, a painted path or a stair, or the layout already
 /// draws a shape under its id; 404 where the map has no place by that id.</summary>
+[Operation(Area.Sketch, "Take a place over as a shape of the sketch")]
 public sealed class PlaceShapeEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {

@@ -47,7 +47,7 @@ why `CLAUDE.md` retires a prefix without renaming the entries already carrying i
 - **WE106 — One biome or season over every dressing palette.** Each tool picks its materials and species by hand,
   so nothing prevents snow ground under oak trees beside unfrozen water. One selector — temperate, desert, snow,
   autumn, swamp — harmonizes the dressing palettes at once (grass → dead bush and cactus, water → ice, oak →
-  spruce, sand → snow). Its home is the per-cell theme resolution the painter uses (`TerrainThemeScope`, TP10),
+  spruce, sand → snow). Its home is the per-cell theme resolution the painter uses (`TerrainThemeScope`),
   extended from materials to the dressing's species tables; the client tint a biome byte carries is already its
   own family.
 

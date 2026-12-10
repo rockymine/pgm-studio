@@ -1,7 +1,7 @@
 # Layout evaluator — derive structure, judge by property (direction doc)
 
 > **Terminology + model:** `docs/generator/model.md` is canonical. This doc owns the
-> detailed deriver-measurable and evaluator-metric catalogue; the pipeline, the two derivers, roles,
+> deriver measurables; the evaluator terms are served by `GET /api/rules/terms`; the pipeline, the two derivers, roles,
 > and the score model are defined there.
 
 Direction doc for the `G`-series composer track. It reframes layout generation around an **evaluator**
@@ -374,11 +374,9 @@ range from `seed-stats.md`. "Feels right" = "lands in the authored distribution.
 score **and the list of violated terms** (each citing a `rules-history.md` id) so a failure is legible and a
 generator can act on it.
 
-Starter property terms, grouped by the measurable they read (each ties to a frozen rule id):
-
-- **Global** — symmetry orbit exact; island count = orbit order (CT1); land budget within ±20% (G8); fill
-  ratio in the corpus band (0.32–0.60), **on a wool board only**; **every enclosed void either declared or
-  penalized** (an *undeclared* enclosed void = a suspected accidental hole — one of the highest-value terms).
+The terms themselves are served. `GET /api/rules/terms` lists every term with the rule it cites, whether it is
+hard or soft, and the band a soft one scores against, and `GET /api/rules?rule=<id>` says what each rule means
+and how to fix it. A hard threshold lives in the rule's constant and a soft band in `Evaluate/seed-envelopes.json`, served by `GET /api/rules/terms`.
 
 **Fill ratio measures capture-the-wool geometry and answers for no other kind** (the author's ruling). The
 band *is* that geometry stated as one number: a closure with lanes through it, technical voids between them,
@@ -388,66 +386,6 @@ every one of them and always will, which is a fact about the mode and not a judg
 with no wool in it therefore measures nothing here, the same silence a wool-spacing term keeps on a
 single-wool plan. The band stays honest for the same reason: the envelope generator learns it from the boards
 it applies to and from no others.
-- **Mid** — clean band spans the axis (CT1); a hole per side is the default, holelessness the exception
-  (CT8); stones inside the band (MD4), two-column grid on wide fronts (MD6); band clears every wool by ≥2
-  cells (BZ6).
-- **Frontline (the void-facing edge)** — the team land's void-facing edge docks the band **flush** and
-  **full-face**, split-vs-wide (FR6); its edge snaps to the mid corner lines and the shared interval
-  coincides (**G39** — the interlock term); readable connector extrusion on a long-face dock (BZ8); no void
-  overflow / underfit (BZ9). All measured on the edge attribute, not a "frontline piece."
-- **Residual (unnamed)** — bound its shape *properties* only, never require a shape: hole count and aspect
-  in the authored range; L/Z compositions allowed (HB4); plaza-widening scales with budget (HB1/HB3).
-  Penalise nothing for *being* a plain square — only for landing outside the authored shape envelope.
-- **Branch / lane** — width 10 (15 on big maps, LN1); max collinear chain ≤50 blocks (LN2); wool at the
-  far/back end inset ~5 (WL1); **largest enclosed void a branch wraps ≤ ~10×10** (**G40**); **absolute
-  length capped to the authored norm, surplus routed to width/plaza/more routes, not length** (**G44**).
-- **The crossing's shape** — on a composed board, the build band between the fronts is at least its size's
-  floor wide (24 · 32 · 40 · 48 blocks from nano to centi; MD7, `thin-middle`, the shortfall over half the
-  floor) and at most twice as long as it is wide (MD8, `long-middle`, the ratio over two); a band both thin
-  and long scores both.
-- **Approach count (from junctions)** — each objective's branch-count on the way in ≥2 where multi-access is
-  wanted; a lone dead-end (count 1) is the defender-holds-the-mouth anti-pattern (WL8 / **G45** / **G37**).
-- **Spawn** — wool reachable from the frontline edge *not through* the spawn (SP1); near the back of its lane
-  (SP2); faces the enemy by default (SP3); **docks by a readable edge, never interior to the merged land**
-  (**G42**); iron beside/ahead, never behind (SP7); isolated-spawn allowed at ≥10/team (SP6); on a composed
-  board, at least 55 blocks by the walk from the build band (SP10, `spawn-front-floor`).
-- **Objective / wool** — wool↔spawn ≥20 (WL2); a wool room shares no edge with its own spawn, full-width or
-  narrow seam alike, read off the authored unit's seams (WL14, hard, `wool-room-spawn-seam`); wool↔wool ≥45 (WL7); on a composed board, every wool at least
-  59 blocks by the walk from the build band (WL19, `wool-front-floor`); flat plateau covering ≥ the 8×8 stamp,
-  edge-to-edge (WL3); 1–3 wools, each on a distinct lane (WL6); a third wool is rare and a real route, not
-  crammed by the spawn (G45).
-- **Destroy goals** — four bands over one walk. Each goal's enemy÷own spawn walk lands in the authored band
-  **[3.0, 4.0]** (GO1), measured over the fanned closure, worst goal scored (`goal-spawn-ratio`); the same
-  own-spawn leg is also held to an absolute band, **[40, 90]** blocks (GO4), worst goal scored
-  (`goal-spawn-distance`); a team's own goals stand **[35, 65]** blocks apart (GO2, `own-goal-distance`) and
-  opposing goals **[85, 150]** (GO3, `opposing-goal-distance`), worst pair scored in each. All four read
-  `GoalDistances`, which walks one field out of each goal and reads it at the spawns and at the other goals,
-  so a board cannot answer them in two geometries. Bare reachability is the export gate's refusal, never a
-  soft term.
-- **What the match spends** — the share of a board's ground no journey reaches (`dead-share`, LN5), read off
-  `PlanFlow`: every pair of places claims a corridor and every place a ring around itself, and what neither
-  covers is ground a player walks past at most and stands on never. It states from the other side what G8's
-  land-per-player states from this one — a high share is a board bigger than the thing it plays rather than a
-  board with a big number in its globals. A global scalar, so the term points at nothing; `PlanFlow`'s own read
-  names each patch with its coordinates, which is what an author acts on.
-- **What the two sides collide over** — how much of the ground a defence crosses to reach an objective is
-  ground the attack is already on (`route-interference`, CT14), read off `PlanFlow` as the share of the
-  defender's corridor the attacker's also covers, averaged over the board's objectives. Both ribbons are
-  walked over the ground their own side has, at the detour tolerance the coverage read uses, from each side's
-  own spawn — which is where an attack starts before a capture and after one alike. CT8 claims a hole gives
-  alternative routes between lanes; counting those routes does not say whether taking one buys anything, and
-  this does: a board whose ways in all collide with the reinforcement lane offers no approach that misses it,
-  whatever its route count reads. Null where the plan states no leg, since two routes are needed before either
-  can be laid over the other.
-- **Height (purposeful, not random)** — surface deltas are multiples of 2 (EL1); ≤2 raised sections per
-  island (EL4); **wool room ≥ its
-  approach** (a real climb, WL5); a **tower** is a tall tile on the frontline edge that clears the void; and the
-  cross-cutting term — **every raised tile must be explained by a derived height-role** (room / tower /
-  step); unexplained elevation is the definition of "random" and is penalized. Match the authored
-  raised-wool and tower-height distributions.
-
-The thresholds are **not** invented here — they come from `rules-history.md` (hard) and `seed-stats.md`
-(envelopes). This doc fixes the *form* and the *catalogue*; the numbers stay in those two files.
 
 ## 7. The evaluation set — the real deliverable
 

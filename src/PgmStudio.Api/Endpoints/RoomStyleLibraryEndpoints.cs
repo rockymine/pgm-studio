@@ -103,6 +103,7 @@ internal static class RoomStyleMapping
 }
 
 /// <summary>GET /api/room-styles — the room-style library, newest first, each with the shell it stamps.</summary>
+[Operation(Area.Library, "List the room styles, newest first")]
 public sealed class RoomStyleListEndpoint(RoomStyleLibrary library, BlockTextureStore textures) : EndpointWithoutRequest<List<RoomStyleSummary>>
 {
     public override void Configure() { Get("/room-styles"); }
@@ -121,6 +122,7 @@ public sealed class RoomStyleListEndpoint(RoomStyleLibrary library, BlockTexture
 /// <summary>GET /api/room-styles/doors — the doors a room may be stamped with. Served rather than restated in
 /// the client: the authoritative list is the same <see cref="DoorMaterials"/> table the wool-room block filter
 /// is built from, so a door offered here is always one an attacker can pass: broken, or opened by hand.</summary>
+[Operation(Area.Library, "List the doors a room may be stamped with")]
 public sealed class RoomDoorListEndpoint : EndpointWithoutRequest<List<DoorOptionDto>>
 {
     public override void Configure() { Get("/room-styles/doors"); }
@@ -137,6 +139,7 @@ public sealed class RoomDoorListEndpoint : EndpointWithoutRequest<List<DoorOptio
 /// reach, and it is the very table <c>HS1</c> refuses from — so a block offered here is a block the gate
 /// accepts, and the sentence a field carries is the sentence the refusal names it with. Without it the only
 /// way to learn that <c>doorway.head.block</c> wants a stair is to be refused one.</para></summary>
+[Operation(Area.Library, "List what kind of block each house field takes")]
 public sealed class HouseBlockKindsEndpoint : EndpointWithoutRequest<HouseBlockKindsDto>
 {
     public override void Configure() { Get("/room-styles/block-kinds"); }
@@ -152,6 +155,7 @@ public sealed class HouseBlockKindsEndpoint : EndpointWithoutRequest<HouseBlockK
 
 /// <summary>GET /api/room-styles/name-words — the two lists a library style's name is made from, which are the
 /// lists <c>HS19</c> reads a name against (<see cref="HouseNames"/>).</summary>
+[Operation(Area.Library, "List the words a style's name is made from")]
 public sealed class HouseNameWordsEndpoint : EndpointWithoutRequest<HouseNameWordsDto>
 {
     public override void Configure() { Get("/room-styles/name-words"); }
@@ -161,6 +165,7 @@ public sealed class HouseNameWordsEndpoint : EndpointWithoutRequest<HouseNameWor
 }
 
 /// <summary>GET /api/room-styles/{id} — one room style with its per-part bands.</summary>
+[Operation(Area.Library, "Read one room style")]
 public sealed class RoomStyleGetEndpoint(RoomStyleStore store) : EndpointWithoutRequest<RoomStyleDetail>
 {
     public override void Configure() { Get("/room-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -181,6 +186,7 @@ public sealed class RoomStyleGetEndpoint(RoomStyleStore store) : EndpointWithout
 /// materials are wrong for its pitch or its family. Nothing is corrected silently; the request is refused and
 /// the findings say what was wrong. The verdicts on how a house looks, its name's included (<c>HS19</c>), are
 /// complaints and ride on the 200.</summary>
+[Operation(Area.Library, "Save a room style")]
 public sealed class RoomStyleCreateEndpoint(RoomStyleStore store, RoomStyleLibrary library)
     : Endpoint<RoomStyleSaveRequest, RoomStyleDetail>
 {
@@ -203,6 +209,7 @@ public sealed class RoomStyleCreateEndpoint(RoomStyleStore store, RoomStyleLibra
 
 /// <summary>PUT /api/room-styles/{id} — replace a room style's knobs and its whole set of bands. Refuses the
 /// same way <see cref="RoomStyleCreateEndpoint"/> does.</summary>
+[Operation(Area.Library, "Update a room style")]
 public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibrary library)
     : Endpoint<RoomStyleSaveRequest, RoomStyleDetail>
 {
@@ -229,6 +236,7 @@ public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibra
 
 /// <summary>POST /api/room-styles/preview — the shell a set of bands composes to, previewed without saving
 /// any of it. What the editor re-renders as bands are bound and knobs are turned.</summary>
+[Operation(Area.Library, "Preview a draft room style without saving it")]
 public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
     : Endpoint<RoomStyleSaveRequest, RoomStylePreviewDto>
 {
@@ -248,6 +256,7 @@ public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
 
 /// <summary>GET /api/room-styles/{id}/json — the room style assembled into the stamper's own JSON: the form
 /// the export consumes and the form a map snapshots when it binds one.</summary>
+[Operation(Area.Library, "Read a room style as the stamper reads it")]
 public sealed class RoomStyleJsonEndpoint(RoomStyleLibrary library) : EndpointWithoutRequest<StyleJsonDto>
 {
     public override void Configure() { Get("/room-styles/{id}/json"); Description(b => b.Refuses(404)); }
@@ -264,6 +273,7 @@ public sealed class RoomStyleJsonEndpoint(RoomStyleLibrary library) : EndpointWi
 /// it stamps. What a map's <b>bound</b> style is previewed through: the binding is a snapshot rather than a
 /// library id, so the picture has to come from the snapshot too — reading the library row
 /// would show what that row looks like now, which is exactly the drift the snapshot exists to prevent.</summary>
+[Operation(Area.Library, "Preview a house style snapshot")]
 public sealed class RoomStyleSnapshotPreviewEndpoint : EndpointWithoutRequest<RoomStylePreviewDto>
 {
     public override void Configure()
@@ -288,6 +298,7 @@ public sealed class RoomStyleSnapshotPreviewEndpoint : EndpointWithoutRequest<Ro
 
 /// <summary>DELETE /api/room-styles/{id} — forget a room style (its bands cascade; the styles stay).</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a room style")]
 public sealed class RoomStyleDeleteEndpoint(RoomStyleStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/room-styles/{id}"); Description(b => b.Refuses(409)); }

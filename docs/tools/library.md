@@ -171,180 +171,6 @@ seen as. A stored style's `params` is exactly one of the nodes below, and a save
   "params": "{\"kind\":\"noise\",\"seed\":4021,\"scale\":2,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":155,\"data\":0},{\"kind\":\"solid\",\"id\":1,\"data\":3}]}" }
 ```
 
-### The fourteen kinds
-
-Every kind resolves one block per cell, and every one of them **nests**: wherever a material is asked for
-below, any of the fourteen may stand — so a voronoi band can be a team tint, a layer of a stack can be a
-noise field, and a wall stripe can be a checkerboard. `id` and `data` are the block and its variant.
-
-`kind` is what the reader dispatches on, and it is read **wherever it sits in the object**: a material, a
-style or a theme reordered by a formatter or a re-serializer says exactly what it said before, because key
-order carries no meaning in JSON. A `kind` that is absent, or names none of the fourteen, is refused at the
-read with `GET /api/terrain/patterns` named — which is the endpoint that answers every kind's own field list,
-and the one to read rather than guessing a field name off a kind's.
-
-**`solid` — one block everywhere.** The leaf every other kind bottoms out in.
-
-```json POST /api/terrain/material-preview
-{ "kind": "solid", "id": 1, "data": 0 }
-```
-
-**`banded` — a band stack read along a stated `axis`.** Grass over two dirt; a wall's banded riser. Each band
-states its thickness, and the stack states what it does where they run out: where the bucket is the stack's
-whole space it `hold`s the last band and a band deeper than declared never falls through to nothing. The
-ending `handOver` claims nothing past the last band and leaves whatever is under the stack showing — which is
-what a band *inside* a larger space wants, and is why the ending is stated rather than assumed; `beyond` says
-what shows there. The ending `cycle` reads the bands again from the first, so a short run of beds covers any
-distance.
-
-The axis is what the thickness is measured in. `depth` (the default) is courses down from the top of the
-bucket; `inward` is steps in from the landmass's void-facing edge, so the bands are concentric rings; `height`
-is courses up from the stack's own `from` in world Y, so the banding is pinned to the world rather than to the
-column — unless it states `follow` (0–100%), which carries the bands with the ground averaged `reach` cells either
-side, so strata rise and fall with the land (TP26), and which `dip` (`[east, south]` lift per block) tilts and `fold` (blocks of noise lift) bends; `slope` is **degrees of inclination**, which makes the stack an angle mask — one band for the flat,
-another for the shoulder, another for the face of the same hill.
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "stack": { "ending": "hold", "bands": [
-  { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
-  { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "axis": "slope", "stack": { "ending": "hold", "bands": [
-  { "material": { "kind": "solid", "id": 2 }, "thickness": 20 },
-  { "material": { "kind": "solid", "id": 3, "data": 1 }, "thickness": 15 },
-  { "material": { "kind": "solid", "id": 4 }, "thickness": 55 } ] } }
-```
-
-Strata that recur — three courses of sandstone then six of smooth sandstone, for as high as the face goes:
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
-  { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
-  { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
-```
-
-**`teamTint` — the block tinted by the team that owns the cell**, on the same 0–15 damage scale wool uses, so
-clay, wool or stained glass takes the team's colour. A cell with no team — a neutral mid — falls back to
-`neutral`. It works on any bucket, not just the wall, and nests inside a stack or a pattern.
-
-```json POST /api/terrain/material-preview
-{ "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 8 } }
-```
-
-#### The five area patterns
-
-These five vary across the *ground*, and they share one field: **`rise`**, the vertical period of the pattern
-in blocks, `0` for none. A pattern of the plane gives every block in a column the same answer, which decides
-the surface and leaves a wall face as vertical stripes; a positive `rise` samples the field over the volume
-instead, so a wall carries the same fabric its surface does.
-
-**`voronoi` — straight-edged cells with bands running inward from each boundary.** The footprint is tiled by a
-jittered grid of period `cellSize`, one seed point per grid cell, and every block belongs to the nearest seed.
-Each band states how many blocks inward from the cell boundary it runs; the last band's depth is ignored and
-it takes whatever is left of the cell. Reads as a diagram — a grid of lines with cells off it.
-
-```json POST /api/terrain/material-preview
-{ "kind": "voronoi", "seed": 1, "cellSize": 10, "rise": 0, "bands": [
-  { "material": { "kind": "solid", "id": 155 }, "depth": 1 },
-  { "material": { "kind": "solid", "id": 3 },   "depth": 2 },
-  { "material": { "kind": "solid", "id": 1 },   "depth": 1 } ] }
-```
-
-**`cell` — the same regions, one flat colour each, with the lookup warped.** Where a voronoi draws a diagram,
-this draws a **fabric**: flat patches, any two of which may meet. `jitter` (0–100) is how far a site may sit
-from the middle of its grid cell — 0 gives the grid squares, 100 gives shards — and `warp` is how many blocks
-the boundary wanders, which is what turns a straight-edged diagram into organic patches.
-
-```json POST /api/terrain/material-preview
-{ "kind": "cell", "seed": 1, "cellSize": 10, "jitter": 50, "warp": 4, "rise": 0,
-  "palette": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 24 },
-               { "kind": "solid", "id": 3, "data": 1 } ] }
-```
-
-**`noise`, `turbulence`, `electric` — one fractal field read three ways**, each taking `scale` (the feature
-size), `octaves` (how many levels of detail) and `stops` (the materials the field ramps through, first to
-last). `noise` is the plain field: soft cloud-like ramps. `turbulence` folds it at every zero crossing so it
-creases instead of fading — billowed, marbled bands laid out like smoke. `electric` inverts and sharpens that
-fold, so the crossings become thin branching filaments with everything else falling away — veins through a
-body rather than bands across one.
-
-```json POST /api/terrain/material-preview
-{ "kind": "noise", "seed": 1, "scale": 16, "octaves": 3, "rise": 0,
-  "stops": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 2 },
-             { "kind": "solid", "id": 3 }, { "kind": "solid", "id": 24 } ] }
-```
-
-`turbulence` and `electric` take exactly the same fields; only `kind` changes.
-
-#### The six wall patterns
-
-These read the wall's own geometry rather than the ground's, so they draw in section and on a riser and look
-flat from above. Three of them read where a cell sits **around** the building's outline — the arc the boundary
-walk assigned it — which is what lets a stripe carry round a corner instead of restarting on each face.
-
-**`wallRun` — stripes travelling along the wall face**, wrapping the whole void-facing perimeter. The runs
-repeat in order around the loop, each as many arc cells wide as it says, so any number of materials with any
-widths cycle continuously around every corner. A cell off the outer perimeter — an internal riser — reads as
-arc 0 and takes the first run.
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallRun", "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "length": 3 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
-```
-
-**`wallDiagonal` — the same stripes sheared by height.** `slope` is how many arc cells the pattern shifts per
-course up: 1 is 45° on a square-blocked face, larger lays it flatter, negative leans it the other way, 0 is the
-vertical run again. The height is read from the cell's own Y rather than from the foot of the wall, so two
-walls of different heights standing side by side meet with their diagonals in line.
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallDiagonal", "slope": 1, "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "length": 2 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
-```
-
-**`wallFrame` — an edge material inked around the wall's borders and corners, with a fill inside.** `angle` is
-the turn threshold in degrees that counts as a corner, and because the measured turn ramps to a vertex rather
-than switching on at it, the same number sets how far the ink wraps round each corner — a low threshold inks a
-broad return, a high one only the vertex. `thickness` is the courses taken at the top and bottom, and a wall
-too short to hold two of them is all edge.
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallFrame", "angle": 45, "thickness": 1,
-  "edge": { "kind": "solid", "id": 159, "data": 15 },
-  "fill": { "kind": "solid", "id": 155 } }
-```
-
-**`checker` — two materials on a board of `size`-block squares**, laid in the face the cell belongs to, so a
-wall gets squares rather than the vertical stripes a plane pattern would give it.
-
-```json POST /api/terrain/material-preview
-{ "kind": "checker", "size": 1,
-  "even": { "kind": "solid", "id": 155 },
-  "odd":  { "kind": "solid", "id": 159, "data": 15 } }
-```
-
-**`logChecker` — one log alternating upright and laid**, which is the timbering the corpus houses use. On a
-`surface` or a `rim` the flat squares read as bark against sawn end, which is what a log floor is. On a face
-with no wall run to follow — a freestanding pillar — both squares stand, because a laid log there would show a
-cut end on every side a player walks round.
-
-```json POST /api/terrain/material-preview
-{ "kind": "logChecker", "size": 1, "id": 162, "data": 0 }
-```
-
-**`laidLog` — one log lying along the wall, never across it.** The axis a log is laid on decides which two of
-its six faces are the sawn ends, and a log laid across a wall puts one straight out at the viewer; this takes
-the axis the wall is going. At a corner, where the wall has faces on both axes, the log stands upright — which
-is what a corner post is, and so does a log on a face with no run at all.
-
-```json POST /api/terrain/material-preview
-{ "kind": "laidLog", "id": 17, "data": 0 }
-```
-
 ### A theme is a terrain finish made of styles
 
 A `theme` binds a style to each of the four buckets and carries the geometry that is not a material.
@@ -365,7 +191,7 @@ and the four are read in that order:
 tunnel wall on the ground it rises from — or a stamp is set down on it, that column's top course is not open
 ground: the wall takes it where its face shows and the fill where it does not, so a cliff under a wall reads as
 rock rather than as a buried stripe of turf. Its open neighbours keep their surface, and a `boundary` rim lips
-them along it the way it lips a room (TP25).
+them along it the way it lips a room.
 
 They **fall through** in that order: an unpainted rim falls to the surface, an unpainted surface or wall to the
 fill, and the fill to nothing — which is why the fill alone cannot be switched off. Only the rim and the
@@ -772,219 +598,6 @@ something the save would not build. Saving a style says which way it reaches: ad
 library", editing one is "Saved. Every theme binding it now paints this." A save that creates a row lands on
 that row's own route, so the URL always names what is open.
 
-## Refusals
-
-**A single block is not a pattern, and the library holds a pattern once.** `POST`/`PUT /styles` refuse params
-laying one block — a `solid`, or a `laidLog`, which is one log laid along its run — with **400** `LB1`, since a slot
-holds a block directly; and a material the library already holds under another row with **409** `LB3`, the
-finding's `subjects` naming that row. A theme bucket or a band naming both a `block` and a pattern's `styleId`
-is refused **400** `LB2` on every save that carries one — `/themes`, `/room-styles`, `/roof-styles`,
-`/storey-styles` — since a slot is filled by one.
-
-**A name is a name, and one row's.** Every `POST` and `PUT` of all nine kinds, and `POST /themes/import`, refuses a
-name holding anything but letters, digits, spaces, dashes and underscores, or a space at either end or doubled,
-with **400** `LB4`; and a name another row of the same kind already carries, compared without case, with **409**
-`LB5`, the finding's `subjects` naming it. A row being edited keeps its own name. An import naming nothing is
-"Imported theme", counted on where the library holds one.
-
-**A bound row cannot be forgotten.** `DELETE /styles/{id}` answers **409** naming the themes, houses, roofs and
-storeys still binding it, so the refusal says what would break rather than surfacing a foreign-key error. It is the
-same refusal envelope every other gate answers in — `{error, message, findings}` with the names in the
-finding's `subjects` — so a caller reads one shape whatever it asked to forget. The three part kinds answer
-identically: a roof, storey or porch a house still wears is refused.
-
-**A composition can be.** Deleting a theme or a room style is unguarded — a theme's bucket bindings and a room
-style's bands cascade, and the styles they bound stay. That asymmetry is deliberate: the things something
-else depends on are protected, and the things nothing depends on are the author's to discard.
-
-**A seeded row is changed in the folder.** Every `PUT` and `DELETE` of all nine kinds refuses a row the seed
-folder states with **409** `LB6`, the finding's `subjects` naming the entry, before anything else is read: the
-next start would rewrite the edit or put the row back. The row answers `seeded: true` on its `GET`, and the
-editor offers *Save as copy* alone.
-
-**A row a person made is theirs.** Every row records the account that created it, and a `PUT` or `DELETE` of
-another person's row is refused **403** `LB7`; its maker and an admin change it, and a row stored before rows
-recorded a maker is an admin's (`docs/access.md`, *Library entries are their maker's*).
-
-**A house style that names the wrong kind of block is refused where it is saved.** `PgmStudio.Minecraft`'s
-`HouseStyleValidation.Check` runs on every `POST`/`PUT` to `/room-styles` (over the composed shell), beside the
-name rule (`HouseNames.Check`), and the two `/storey-styles` verbs (over the storey's own window); the two
-`/roof-styles` verbs run `HouseStyleValidation.CheckRoof` over the composed roof, which is the whole roof gate
-rather than half of it — a roof part states its own `roofSlab`, so the slab/pitch pairing has both numbers
-there — and the two `/porch-styles` verbs ask the porch's roof form of `CheckRoofForm`. The same checks run
-wherever else a `HouseStyle` snapshot enters the studio: a stored sketch's bound `roomStyles.wool` and
-`roomStyles.spawn` and the shell of every building in its `dressing` (`docs/tools/sketch.md`'s Refusals) — the
-wool cage, the spawn and a placed house checked identically, since none of the three asks for a different
-rule, and there against the build ceiling as well (`WX10`). Both roads
-to a stored layout ask it: the plain `PUT …/sketch` and `PUT …/source`. Every style
-finding names a stable rule id (`PgmStudio.Minecraft.HouseStyleRules`), so a caller can act on `rule` rather than
-parsing `message`. `HS1`–`HS6` and `HS20`–`HS22` refuse. `HS7`–`HS19` are complaints — the author's verdicts on how a house looks,
-and on how a porch and a stilt house stand — and ride on the success as `warnings` and the `Pgm-Warnings`
-header:
-
-- **`HS1` — a block named for a role that is not that kind of block.** `beams.block` must be a **log** — a
-  beam is the end of a floor timber and docks against the posts, which is what a log is for and the only thing
-  it is a house material for. `doorway.head.block` must be a stair; `doorway.head.fillBlock` under `upperSlab`
-  must be a single slab; a `windows.block` under `stairLattice` or `arched` must be a stair, and under
-  `slabBanded` a single slab; `roof.stair` must be a stair; `roof.slab` itself must be a single slab when it names one at all — a **double**
-  slab (43/125/181) does not count, since it ignores the half a window or a door head writes into its data and
-  is a full cube regardless. Getting it wrong used to build silently — a solid lintel instead of an arch, a
-  pane/air/pane stripe instead of a band — and now answers **400**
-  `{error: "invalid house style", findings: [{rule, field, message}]}`, one finding per fault, naming the field
-  and the block that was wrong. Nothing is substituted for the author. The forms themselves are never refused:
-  a `stairLattice` window with a real stair and a `slabBanded` window with a real slab are both allowed on any
-  house, a spawn included, and the author has confirmed the forms are not the fault (`B161`'s finding was the
-  block, not the pattern).
-- **`HS2` — a door too short to walk through.** A door head takes the doorway's top course, so a three-course
-  door clears two full courses plus, if the fill is genuinely an upper slab, half of a third — 2.5 at the least
-  a door may clear (author). A style whose fill only *claims* to be a slab, or is a solid beam by design, clears
-  a flat 2.0 and is refused the same way.
-- **`HS3` — a roof's own materials.** A roof is **one material and its verge is one material**: a pattern in
-  either is refused, since a roof is read as one plane and a voronoi across it is several blocks in one
-  surface. The two may be the same block — a brick body with a brick verge is a whole brick roof — or they may
-  differ, which is how a dark oak verge trims one. A **bare** log or a ground material named as `roof.body` or
-  `roof.verge` is refused outright, whichever role it is asked to fill. A **laid** log is not — a `laidLog` roof
-  lies along the ridge and is one of the commonest hand-built roofs there is, and what was never a roof is the
-  log with no axis rather than the log. A porch canopy is held to the same. The **gable** is the end wall
-  carried up and follows the wall, so it is not held to this.
-- **`HS20`–`HS22` — how a roof climbs.** `roof.slab` and `roof.stair` are the body's own material, since a
-  slab is the body continuing by halves and a stair the body climbing in steps, so one cut from anything else
-  is `HS20` — and a laid-log body has neither, since no slab or stair is cut from a log. A roof climbs one way
-  or the other, so naming both is `HS21`. A slab named as the whole-block `roof.body` while `roof.slab` is
-  unset builds a see-through roof at a whole block of rise, which is `HS22`. A roof part states the slab and
-  the stair as its own `roofSlab` and `roofStair`, and its findings name them so.
-
-- **`HS4` — a part built of two blocks, built of two materials.** A door head is a stair at each corner and a
-  slab between them, and a window may be seated in a host block; each pair is one line of the building and is
-  cut from one material. It is the *material* that has to match and not the shape — a stair over a slab is the
-  whole point of the pair — so a sandstone stair takes a sandstone slab and a birch stair a birch one.
-- **`HS5` — an ore as a building material.** An ore is stone with something in it: it belongs to the ground a
-  map is dug out of, and in a wall, a post or a beam it reads as a mistake rather than as a material. Checked
-  over every material a style names, patterns walked to their leaves, so it cannot be hidden inside a voronoi.
-- **`HS6` — a door head with no wall to carry it.** A storey whose wall is air across the doorway's own
-  courses — a house on stilts, an open undercroft — has nothing to cut, so an arch and its lintel stand in
-  mid-air. The doorway itself is not refused: an opening cut in an open storey is nothing at all, which is why
-  the stilt houses pass and the same houses with a head do not.
-
-- **`HS7` — a footing.** Round a house it reads as a rim rather than as anything the building stands on,
-  whatever depth of plate it rings (author); unbind the `sill` part.
-- **`HS8`–`HS18` — how the building is put together.** A porch canopy past its own wall (`HS8`), beam ends
-  with no laid log behind them or no log posts beside them (`HS9`, `HS11`), a stilt storey on a floor (`HS10`),
-  a gable in the verge's block (`HS12`), a laid log at the foot (`HS13`), a shed roof on
-  the house, a wing or a porch (`HS14`), a wall checkered in its posts' own log (`HS15`), a wall or gable of
-  grass, podzol, mycelium or farmland (`HS16`), snow or ice in a wall, gable or roof (`HS17`), and a storey above
-  the ground standing on air (`HS18`). Each is written out where the piece it is about is.
-- **`HS19` — a name that says where a style was used rather than what it is.** A room style's name is
-  lowercase words joined by hyphens: describing words, then one kind of building, every word from the lists
-  `GET /room-styles/name-words` answers. A board's name, a map role, an occupation or a place is in neither
-  list, and the finding names each word it could not place.
-
-**A copied tree that states no cut is refused where it is saved.** `POST`/`PUT /tree-styles` run
-`PropStyleLibrary.Check` over the request, and a `copied` form with no `cut` answers **400**
-`{error: "invalid tree style", findings: [{rule: "DR-COPY", field: "cut", …}]}` (above, *A tree and a boulder
-are recipes a click puts down*). A template is never refused there, and a `cut` sent with one is dropped.
-
-Beyond that the library barely refuses. A save needs a name. A storey's clear floors at three. An unbound
-bucket that still paints is dropped rather than rejected. Nothing yet validates a *composition* as a whole — a
-roof and a storey that would look wrong stacked, a window sized bigger than the wall that holds it — only that
-each geometry-carrying field names the kind of block its own form requires.
-
-## The API
-
-Every endpoint is rooted at `/api` and takes no map. Every `POST` and `PUT` that saves a row answers **400**
-`LB4` for a name that is not one and **409** `LB5` for a name its kind already carries, and every `PUT` and
-`DELETE` answers **409** `LB6` for a row the seed folder states (*Refusals*, above). Every row's `GET` answers
-`seeded`, which says which those are. A read is open to anyone, a write needs someone on the
-whitelist, and a `DELETE` needs an admin, because a library row is shared by every map that uses it
-([`docs/access.md`](../access.md)). The pages grey what the caller may not do, with the reason on hover: *New*
-and *Save* for anyone off the whitelist, and *Delete* for anyone but an admin.
-
-| Endpoint | Does |
-|---|---|
-| `GET /library` | the chooser in one request: `[{list, count, newest}]`, one per library, where `list` is the route its rows answer at (`roof-styles`), `count` how many it holds and `newest` the cards of its newest three as its list carries them |
-| `GET /cards/{name}` | one library card, the `{name}` a list row's card names — `image/png`, or `image/svg+xml` on a studio without sprites, with `Cache-Control: public, max-age=31536000, immutable`. 404 for a name no list has offered |
-| `GET /styles[?kind=]` · `GET /styles/{id}` | the style library, newest first, each with its card picture |
-| `POST /styles` · `PUT /styles/{id}` | save a pattern — body `{name, kind, params}`, where `params` is the material as a **string**. 400 `LB1` for one laying a single block, 409 `LB3` naming the row already holding the same material |
-| `DELETE /styles/{id}` | 409 `{error, message, findings}` when something still binds it — the finding's `subjects` name the themes, houses, roofs and storeys |
-| `GET /themes` · `GET /themes/{id}` | the theme library and one theme's bucket bindings |
-| `POST /themes` · `PUT /themes/{id}` | compose from blocks and patterns — body `{name, rimEdges, …knobs, buckets[]}`, the knobs plus a binding per bucket, `{bucket, styleId, block, depth, enabled}` with `block` `{id, data, laid}` or a pattern's `styleId`, never both (400 `LB2`) |
-| `POST /themes/preview` | what a set of bindings composes to, saving nothing — same body as `POST /themes` |
-| `GET /themes/{id}/json` | the painter-ready theme JSON — the form a map snapshots — as `{themeJson: "…"}`, the document itself being the **string** in that field |
-| `POST /themes/import` | lift a whole theme JSON in: a block or the library's own pattern per bucket, a new pattern only where the library holds none, plus a theme. Body `{name?, themeJson}` — the **mirror of the `GET` above**, the theme being the *stringified* document in `themeJson` rather than an object, and `name` optional (an unnamed import becomes "Imported theme"). 400, never 500, on bad JSON |
-| `DELETE /themes/{id}` | forget a theme; its bindings cascade, its styles stay |
-| `GET`·`POST`·`PUT`·`DELETE /roof-styles[/{id}]` · `…/storey-styles` · `…/porch-styles` | the three part libraries; each `POST …/preview` renders a draft on a sample building. `POST`/`PUT …/roof-styles` and `…/storey-styles` answer 400 `{error, message, findings[]}` (`docs/refusals.md`) when the house-style gate refuses the roof (its materials, its `roofSlab`, and the slab against its pitch) or the window; a shed, on a roof or a porch canopy, rides on the 200 as a complaint (`HS14`) — Refusals, above |
-| `GET /room-styles` · `GET /room-styles/{id}` | the room library — each row `{id, name, preview, style}`, `style` being the composed shell as the stamper's own JSON, so a caller holding a snapshot can say which row it is by matching the document — and one room style's parts and courses |
-| `POST /room-styles` · `PUT /room-styles/{id}` | compose a building from parts, blocks and patterns — body `{name, roofForm, front, …parts, bands[]}`, a band `{part, ordinal, styleId, block, thickness}` naming a block or a pattern and never both (400 `LB2`), and `front` the wall the doorway is cut through, `front` for the building's own. 400 `{error, message, findings[]}` when the composed shell fails one of the gate's refusals (`HS1`–`HS6`); its complaints, the name's (`HS19`) included, ride on the 200 as `warnings` |
-| `GET /room-styles/name-words` | the two lists a room style's name is made from — `{describing[], buildings[]}`: any number of describing words, then one building word last. The lists `HS19` reads a name against |
-| `GET /room-styles/doors` | the doors a room may be stamped with |
-| `GET /room-styles/block-kinds` | which kind of block each style field takes, and the ids of each kind — `{fields[], kinds[]}`. A field row is `{field, kind, when, means, alsoAt[]}` and a kind row is `{kind, blocks[]}` with each block `{id, data, name, material, hex}`. It is the table `HS1` refuses from, so a block it offers is one the gate accepts and a field's `means` is the sentence the refusal names it with |
-| `GET /room-styles/{id}/json` | the stamper's own JSON — what a sketch binds and a building prop snapshots — as `{styleJson: "…"}`, likewise a string to unwrap |
-| `POST /room-styles/preview` · `POST /room-styles/preview-snapshot` | the shell a set of bands composes to, or the one a stored `HouseStyle` snapshot builds. The answer is `{plan, section, cutaway, columns}`: three SVG cuts, and **`columns`** — the stamped world's own per-column runs, the same shape `POST /plan/columns` answers for a map, which the browser meshes and draws in 3-D. **The two take different bodies**: `preview` takes the same record as `POST /room-styles`, `preview-snapshot` takes a **bare `HouseStyle`** — the document itself, unwrapped, exactly what `GET /room-styles/{id}/json` hands back once its string is unwrapped. A wrapper posted to it is dropped and previews the defaults |
-| `DELETE /room-styles/{id}` | forget a room style; its bands cascade, its styles stay |
-| `GET`·`POST`·`PUT`·`DELETE /tree-styles[/{id}]` · `…/boulder-styles` | the two recipe libraries — what a *click* puts down. `GET /tree-styles` lists `{id, name, preview, form, species, height, builder}`, `species` null on a copied tree, so a picker can group generated trees from hand-built ones and tune a generated one without fetching it. A tree is `{name, form, species, height, body, cut}`, a cut `{world, x, y, z, at, builder}` with `builder` null where the cutter was not told; `POST`/`PUT /tree-styles` answer 400 `{error: "invalid tree style", findings}` with `DR-COPY` when a `copied` tree carries no `cut`, and `RQ1` when a `template` states no `species`. Each `POST …/preview` draws a draft as the card a browse row carries, answering `{card: "…"}` — an `<img>` of the textured view where the studio has sprites, an SVG where it has not. Nothing asks before a delete, because nothing binds a recipe: a placement names a key in its **own document's** registry, which the pull copied |
-| `GET /tree-styles/{id}/json` · `GET /boulder-styles/{id}/json` | the recipe as a dressing document states it, as `{styleJson: "…"}` — what a pull copies into a map's `styles` registry under a key. A copied tree whose cut names a builder carries it as `builder` |
-| `GET /terrain/blocks` · `GET /terrain/patterns` | the block palette — each block's id/data, name, tone family, swatch, and what it **looks like** per face (below) — and every material kind with its fields, defaults and the cell facts it varies with |
-| `GET /terrain/looks` | the construction words a face's `construction` is drawn from, each with what it means |
-| `GET /terrain/biomes` | every biome 1.8 stores — `{id, name, hex, foliage, water, sharesTintWith[]}` per row: the grass tint choosing it produces, the leaf and water tints, and the biomes that are the same colour on all three |
-| `GET`·`POST`·`PUT`·`DELETE /biome-patterns[/{id}]` | the biome library; each row `{id, name, kind, params, preview}`, the preview being a patch of grass under the field. `POST`/`PUT` answer 400 `malformed biome` when `params` does not read as a field. A delete asks nothing: a map holds a snapshot |
-| `POST /biome-patterns/preview` | what a draft field draws, saving nothing — body is a **bare** `BiomeField`, unwrapped, answering `{card}` |
-| `POST /terrain/material-preview` | one material drawn in plan and section — body is a **bare material**, `{kind, …}`, unwrapped. One column, not an area: a pattern cannot be judged from it |
-| `POST /terrain/theme-preview` | a whole theme as it will paint, over a sample plateau cut open plus one swatch per themeable bucket. Body is a **bare theme**, unwrapped |
-| `POST /terrain/prop-preview` | one placed prop standing on the finish it will stand on — body `{propJson, themeJson}`, because what the paint leaves on top is what decides whether flora grows at all |
-| `GET /terrain/stroke-styles` · `/terrain/fluid-forms` · `/terrain/boulder-forms` · `/terrain/species` | the dressing vocabularies — every stroke style, fluid form, boulder form and tree species a prop may name, each with the fields it carries. What a picker offers, and the closed sets a prop document is refused against |
-
-**Every preview also draws a picture, and three query words say how to ask for one.** The default is the
-picture as markup in JSON, which is what the client renders inline — a sprite `<img>` for a pattern where the
-studio has the sprites, an SVG otherwise; `?format=png` answers **one** view as `image/png` bytes in palette
-colours instead, which is the form an agent saves and looks at.
-
-| Word | Takes |
-|---|---|
-| `format` | `png`. Absent answers the JSON |
-| `view` | which view to draw, out of that route's own closed set — the first is what it draws unasked. A name outside the set is a **400** listing the ones it has. A route with one picture and nothing to choose declares no `view` at all |
-| `scale` | 1 to 8, absent is 1. A magnification rather than a redraw: the same view at more pixels, because a house section is 72 × 108 unasked and a roof idiom cannot be read off that. Anything outside the range, or not a number, draws at 1 — a scale is how the answer is looked at rather than part of the question, so a bad one costs a bigger picture and never the picture |
-| `part` | which part of the building the pictures are **cut to**, from `RoomParts` — a floor is its plate, a wall is the course players walk on up to the eave, a roof is everything over it and the two courses under it the overhang may fall through. Neighbouring bands therefore share courses, which is the honest picture: the eave is both the top of the wall and what the roof lands on. Absent draws the whole shell, and so does a word outside the set. What an editor sends so the picture follows the row the author has open; the three part libraries cut to their own part without being asked |
-| `footprint` | the shell a **house or a part** is drawn on: `6x6`, `8x8`, `10x15` or `16x16`, absent being `8x8`. A house row states its own as the save request's `footprint`, which its card is drawn on. A style states nothing about the rectangle it is stamped over while a ridge follows that rectangle's own proportions, so the same style on a square and on a long shell is two different roofs. 6×6 is the least a shell may stand on (`WX2`), and the piece each is resolved out of is two blocks larger on each axis. A word outside the set draws the default, for the same reason a bad `scale` does |
-
-The view sets, each stated once in the code and published as the `view` parameter's enum, so what the schema
-names and what a refusal lists are the same list: **`material-preview`** and **`prop-preview`** draw
-`plan`, `section`; **`room-styles/preview`** and **`preview-snapshot`** draw `section`, `plan` — the cutaway
-is SVG only, since it draws a block as its own shape rather than as a filled cell and so has no raster to
-encode, and the building itself is not a picture at all; **`theme-preview`** draws `section` plus one swatch
-per bucket
-(`rim`, `surface`, `wall`, `fill`); and **`GET /map/{slug}/coverage`** draws its one grid.
-
-**The editor is driven by that schema, not by a copy of it.** `GET /terrain/patterns` is what the Styles and
-Theme editors read to know which kinds exist, what each is called, what it draws, which cell facts it varies
-with, and what fields it takes — and the server reads all of that off the records' own attributes and primary
-constructors, so it cannot offer a kind the deserializer would reject. A kind added server-side is therefore
-offered here, seeded correctly and walked in the outline without the client being taught about it twice.
-
-What stays this side is what the schema is not: the **label** a nested material is offered under ("Light
-square" against "Dark square"), the name a list's entries count under ("Grid line", "Middle"), and what a
-fresh field **starts at** — a required field has no default to publish and an empty list teaches an author
-nothing, so a voronoi arrives as a grid line, a thin course and a body. Those starters are keyed by field name
-rather than by kind, so a new kind reusing `seed` or `stops` starts sensibly without being named at all.
-
-**Worked bodies.** Each block below is posted verbatim by `DocumentedBodyTests`, so an example that stops
-being accepted fails a test rather than misleading a reader.
-
-```json POST /api/styles
-{"name": "example-field", "kind": "noise", "params": "{\"kind\":\"noise\",\"seed\":4022,\"scale\":3,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":1,\"data\":0},{\"kind\":\"solid\",\"id\":4,\"data\":0}]}"}
-```
-
-```json POST /api/themes/import
-{"themeJson": "{\"rimEdges\":\"drop\"}"}
-```
-
-```json POST /api/terrain/material-preview
-{"kind": "solid", "id": 1, "data": 0}
-```
-
-```json POST /api/room-styles/preview-snapshot
-{"roof": {"form": "gable"}}
-```
-
 ## Driving it without the UI
 
 Composing a theme is three calls and a hand-off: `POST /styles` for each pattern the theme needs, `POST
@@ -1090,6 +703,110 @@ was built with, so an old board keeps the houses of its day (author).
 added, updated, deleted and handed over, and
 finishes by composing each seeded room style back out of the library and reporting any field that came back
 different — the only honest way to say whether a house survived being stored.
+
+## Where the rest is
+
+Each style kind's fields and defaults are served by `GET /api/terrain/patterns`. Every route, its body and the
+codes it fails with are in the schema at `/api/openapi/v1.json` under the `Library` tag, and every refusal is
+in `GET /api/rules`.
+
+## Worked requests
+
+Each request below is posted by a test and served as its route's example in the schema.
+
+```json POST /api/terrain/material-preview
+{ "kind": "solid", "id": 1, "data": 0 }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "banded", "stack": { "ending": "hold", "bands": [
+  { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
+  { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "banded", "axis": "slope", "stack": { "ending": "hold", "bands": [
+  { "material": { "kind": "solid", "id": 2 }, "thickness": 20 },
+  { "material": { "kind": "solid", "id": 3, "data": 1 }, "thickness": 15 },
+  { "material": { "kind": "solid", "id": 4 }, "thickness": 55 } ] } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
+  { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
+  { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 8 } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "voronoi", "seed": 1, "cellSize": 10, "rise": 0, "bands": [
+  { "material": { "kind": "solid", "id": 155 }, "depth": 1 },
+  { "material": { "kind": "solid", "id": 3 },   "depth": 2 },
+  { "material": { "kind": "solid", "id": 1 },   "depth": 1 } ] }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "cell", "seed": 1, "cellSize": 10, "jitter": 50, "warp": 4, "rise": 0,
+  "palette": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 24 },
+               { "kind": "solid", "id": 3, "data": 1 } ] }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "noise", "seed": 1, "scale": 16, "octaves": 3, "rise": 0,
+  "stops": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 2 },
+             { "kind": "solid", "id": 3 }, { "kind": "solid", "id": 24 } ] }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "wallRun", "runs": [
+  { "material": { "kind": "solid", "id": 155 },           "length": 3 },
+  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "wallDiagonal", "slope": 1, "runs": [
+  { "material": { "kind": "solid", "id": 155 },           "length": 2 },
+  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "wallFrame", "angle": 45, "thickness": 1,
+  "edge": { "kind": "solid", "id": 159, "data": 15 },
+  "fill": { "kind": "solid", "id": 155 } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "checker", "size": 1,
+  "even": { "kind": "solid", "id": 155 },
+  "odd":  { "kind": "solid", "id": 159, "data": 15 } }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "logChecker", "size": 1, "id": 162, "data": 0 }
+```
+
+```json POST /api/terrain/material-preview
+{ "kind": "laidLog", "id": 17, "data": 0 }
+```
+
+```json POST /api/styles
+{"name": "example-field", "kind": "noise", "params": "{\"kind\":\"noise\",\"seed\":4022,\"scale\":3,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":1,\"data\":0},{\"kind\":\"solid\",\"id\":4,\"data\":0}]}"}
+```
+
+```json POST /api/themes/import
+{"themeJson": "{\"rimEdges\":\"drop\"}"}
+```
+
+```json POST /api/terrain/material-preview
+{"kind": "solid", "id": 1, "data": 0}
+```
+
+```json POST /api/room-styles/preview-snapshot
+{"roof": {"form": "gable"}}
+```
 
 ## Limits
 

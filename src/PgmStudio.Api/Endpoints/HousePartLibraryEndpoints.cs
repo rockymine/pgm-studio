@@ -56,6 +56,7 @@ internal static class HousePartMapping
 
 // ── roofs ─────────────────────────────────────────────────────────────────────────────────────────────
 /// <summary>GET /api/roof-styles — the roof library, newest first, each on the sample building it tops.</summary>
+[Operation(Area.Library, "List the roof styles, newest first")]
 public sealed class RoofStyleListEndpoint(HousePartLibrary library, BlockTextureStore textures) : EndpointWithoutRequest<List<RoofStyleSummary>>
 {
     public override void Configure() { Get("/roof-styles"); }
@@ -71,6 +72,7 @@ public sealed class RoofStyleListEndpoint(HousePartLibrary library, BlockTexture
 }
 
 /// <summary>GET /api/roof-styles/{id} — one roof with its per-part bands.</summary>
+[Operation(Area.Library, "Read one roof style")]
 public sealed class RoofStyleGetEndpoint(HousePartStore store) : EndpointWithoutRequest<RoofStyleDetail>
 {
     public override void Configure() { Get("/roof-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -89,6 +91,7 @@ public sealed class RoofStyleGetEndpoint(HousePartStore store) : EndpointWithout
 /// a slab block that is not a slab, and a slab named as a whole-block roof. The whole roof gate rather than
 /// half of it: a roof part states its own <c>roofSlab</c>, so the slab/pitch pairing has both numbers here
 /// and a roof saved on its own is held to what a roof bound onto a house is held to.</summary>
+[Operation(Area.Library, "Save a roof style")]
 public sealed class RoofStyleCreateEndpoint(HousePartStore store, HousePartLibrary library)
     : Endpoint<RoofStyleSaveRequest, RoofStyleDetail>
 {
@@ -108,6 +111,7 @@ public sealed class RoofStyleCreateEndpoint(HousePartStore store, HousePartLibra
 }
 
 /// <summary>PUT /api/roof-styles/{id}. Refuses the same way <see cref="RoofStyleCreateEndpoint"/> does.</summary>
+[Operation(Area.Library, "Update a roof style")]
 public sealed class RoofStyleUpdateEndpoint(HousePartStore store, HousePartLibrary library)
     : Endpoint<RoofStyleSaveRequest, RoofStyleDetail>
 {
@@ -131,6 +135,7 @@ public sealed class RoofStyleUpdateEndpoint(HousePartStore store, HousePartLibra
 }
 
 /// <summary>POST /api/roof-styles/preview — the building a draft roof tops, previewed without saving it.</summary>
+[Operation(Area.Library, "Preview a draft roof style without saving it")]
 public sealed class RoofStyleDraftPreviewEndpoint(HousePartLibrary library)
     : Endpoint<RoofStyleSaveRequest, RoomStylePreviewDto>
 {
@@ -145,6 +150,7 @@ public sealed class RoofStyleDraftPreviewEndpoint(HousePartLibrary library)
 /// <summary>DELETE /api/roof-styles/{id} — forget a roof, unless a house still wears it. A part bound by a
 /// building is one the library must refuse to forget, the answer a style already gives a theme.</summary>
 [OwnedRow]
+[Operation(Area.Library, "Delete a roof style no house wears")]
 public sealed class RoofStyleDeleteEndpoint(HousePartStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/roof-styles/{id}"); Description(b => b.Refuses(409)); }
@@ -170,6 +176,7 @@ public sealed class RoofStyleDeleteEndpoint(HousePartStore store) : EndpointWith
 // ── storeys ───────────────────────────────────────────────────────────────────────────────────────────
 /// <summary>GET /api/storey-styles — the storey library, newest first, each as the one-storey building it
 /// makes.</summary>
+[Operation(Area.Library, "List the storey styles, newest first")]
 public sealed class StoreyStyleListEndpoint(HousePartLibrary library, BlockTextureStore textures)
     : EndpointWithoutRequest<List<StoreyStyleSummary>>
 {
@@ -186,6 +193,7 @@ public sealed class StoreyStyleListEndpoint(HousePartLibrary library, BlockTextu
     }
 }
 
+[Operation(Area.Library, "Read one storey style")]
 public sealed class StoreyStyleGetEndpoint(HousePartStore store) : EndpointWithoutRequest<StoreyStyleDetail>
 {
     public override void Configure() { Get("/storey-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -202,6 +210,7 @@ public sealed class StoreyStyleGetEndpoint(HousePartStore store) : EndpointWitho
 /// <summary>POST /api/storey-styles. 400 `{error, findings}` when the storey's window names a block that is not
 /// the kind its form needs — a stair lattice or an arched window whose block is not a stair, or a slab band
 /// whose block is not a single slab.</summary>
+[Operation(Area.Library, "Save a storey style")]
 public sealed class StoreyStyleCreateEndpoint(HousePartStore store)
     : Endpoint<StoreyStyleSaveRequest, StoreyStyleDetail>
 {
@@ -221,6 +230,7 @@ public sealed class StoreyStyleCreateEndpoint(HousePartStore store)
 }
 
 /// <summary>PUT /api/storey-styles/{id}. Refuses the same way <see cref="StoreyStyleCreateEndpoint"/> does.</summary>
+[Operation(Area.Library, "Update a storey style")]
 public sealed class StoreyStyleUpdateEndpoint(HousePartStore store)
     : Endpoint<StoreyStyleSaveRequest, StoreyStyleDetail>
 {
@@ -243,6 +253,7 @@ public sealed class StoreyStyleUpdateEndpoint(HousePartStore store)
     }
 }
 
+[Operation(Area.Library, "Preview a draft storey style without saving it")]
 public sealed class StoreyStyleDraftPreviewEndpoint(HousePartLibrary library)
     : Endpoint<StoreyStyleSaveRequest, RoomStylePreviewDto>
 {
@@ -255,6 +266,7 @@ public sealed class StoreyStyleDraftPreviewEndpoint(HousePartLibrary library)
 }
 
 [OwnedRow]
+[Operation(Area.Library, "Delete a storey style")]
 public sealed class StoreyStyleDeleteEndpoint(HousePartStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/storey-styles/{id}"); Description(b => b.Refuses(409)); }
@@ -279,6 +291,7 @@ public sealed class StoreyStyleDeleteEndpoint(HousePartStore store) : EndpointWi
 
 // ── porches ───────────────────────────────────────────────────────────────────────────────────────────
 /// <summary>GET /api/porch-styles — the porch library, newest first, each fronting the sample building.</summary>
+[Operation(Area.Library, "List the porch styles, newest first")]
 public sealed class PorchStyleListEndpoint(HousePartLibrary library, BlockTextureStore textures)
     : EndpointWithoutRequest<List<PorchStyleSummary>>
 {
@@ -293,6 +306,7 @@ public sealed class PorchStyleListEndpoint(HousePartLibrary library, BlockTextur
     }
 }
 
+[Operation(Area.Library, "Read one porch style")]
 public sealed class PorchStyleGetEndpoint(HousePartStore store) : EndpointWithoutRequest<PorchStyleDetail>
 {
     public override void Configure() { Get("/porch-styles/{id}"); Description(b => b.Refuses(404)); }
@@ -307,6 +321,7 @@ public sealed class PorchStyleGetEndpoint(HousePartStore store) : EndpointWithou
 
 /// <summary>POST /api/porch-styles. A shed canopy is complained of (<c>HS14</c>): a porch saved on its own is
 /// held to what a porch on a house is held to.</summary>
+[Operation(Area.Library, "Save a porch style")]
 public sealed class PorchStyleCreateEndpoint(HousePartStore store) : Endpoint<PorchStyleSaveRequest, PorchStyleDetail>
 {
     public override void Configure() { Post("/porch-styles"); Description(b => b.Refuses(409)); }
@@ -323,6 +338,7 @@ public sealed class PorchStyleCreateEndpoint(HousePartStore store) : Endpoint<Po
 }
 
 /// <summary>PUT /api/porch-styles/{id}. Checks the canopy the way <see cref="PorchStyleCreateEndpoint"/> does.</summary>
+[Operation(Area.Library, "Update a porch style")]
 public sealed class PorchStyleUpdateEndpoint(HousePartStore store) : Endpoint<PorchStyleSaveRequest, PorchStyleDetail>
 {
     public override void Configure() { Put("/porch-styles/{id}"); Description(b => b.Refuses(404, 409)); }
@@ -343,6 +359,7 @@ public sealed class PorchStyleUpdateEndpoint(HousePartStore store) : Endpoint<Po
     }
 }
 
+[Operation(Area.Library, "Preview a draft porch style without saving it")]
 public sealed class PorchStyleDraftPreviewEndpoint : Endpoint<PorchStyleSaveRequest, RoomStylePreviewDto>
 {
     public override void Configure() { Post("/porch-styles/preview"); }
@@ -353,6 +370,7 @@ public sealed class PorchStyleDraftPreviewEndpoint : Endpoint<PorchStyleSaveRequ
 }
 
 [OwnedRow]
+[Operation(Area.Library, "Delete a porch style")]
 public sealed class PorchStyleDeleteEndpoint(HousePartStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/porch-styles/{id}"); Description(b => b.Refuses(409)); }

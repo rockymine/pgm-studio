@@ -14,6 +14,7 @@ namespace PgmStudio.Api.Endpoints;
 /// rather than an error. <see cref="FillRejection"/> already carries every reason as data; this only flattens it
 /// for the wire, passing the emitter's own message through rather than rewording it.
 /// </summary>
+[Operation(Area.Shapes, "Emit one knob combination and report what came out")]
 public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult>
 {
     /// <summary>The probe render scale — larger than a catalog card, since one shape has the panel to itself.</summary>
@@ -96,6 +97,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
 /// minimum box, which optional knobs it accepts, and whether the production menu admits it. Served rather than
 /// restated client-side so a family gaining a knob does not need a matching edit in the page.
 /// </summary>
+[Operation(Area.Shapes, "List the knobs each shape family takes")]
 public sealed class ShapeProbeSchemaEndpoint : EndpointWithoutRequest<ShapeProbeSchema>
 {
     public override void Configure() { Get("/shapes/probe/schema"); }

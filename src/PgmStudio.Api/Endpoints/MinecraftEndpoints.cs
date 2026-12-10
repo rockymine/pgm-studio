@@ -21,6 +21,7 @@ using Dict = Dictionary<string, object?>;
 /// that is not shaped like an account, and a host that could not be reached, both answer the same way and for
 /// the same reason — the credits stand either way.</para>
 /// </summary>
+[Operation(Area.Studio, "Resolve a Minecraft name or id to the account")]
 public sealed class PlayerLookupEndpoint(PlayerLookup players) : EndpointWithoutRequest<PlayerDto>
 {
     public override void Configure()
@@ -57,6 +58,7 @@ public sealed class PlayerLookupEndpoint(PlayerLookup players) : EndpointWithout
 /// the hat over it as the game draws it (<see cref="SkinHead"/>), served from the studio's own origin so a browser
 /// draws a head without asking a third party. Kept for a day; 404 where the player has no skin or Mojang cannot
 /// be reached, and the client draws the player's initial instead.</summary>
+[Operation(Area.Studio, "Draw a player's head")]
 public sealed class PlayerHeadEndpoint(PlayerLookup players) : EndpointWithoutRequest
 {
     public override void Configure()

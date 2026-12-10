@@ -177,9 +177,57 @@ public sealed class RoomStyleScopeTests
             var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
             var approach = DressingScope.ApproachAt(intent, shells);
 
-            await Assert.That(approach(5, frame.MaxZ)).IsFalse();
-            await Assert.That(approach(5, frame.MaxZ + 1)).IsTrue();
+            await Assert.That(approach(5, frame.MaxZ - 1)).IsFalse();
+            await Assert.That(approach(5, frame.MaxZ)).IsTrue();
         }
+    }
+
+    [Test]
+    [Arguments(0, RoomEdge.PosZ)]
+    [Arguments(90, RoomEdge.NegX)]
+    [Arguments(180, RoomEdge.NegZ)]
+    [Arguments(270, RoomEdge.PosX)]
+    public async Task A_doors_lane_starts_at_the_column_in_front_of_its_wall_and_spans_the_face(int yaw, RoomEdge face)
+    {
+        // A frame's max bounds are exclusive: the wall on a +x face stands at MaxX - 1 and the first column in
+        // front of it is MaxX. The lane runs SpawnApproach columns out from there, over the face's own width.
+        var intent = new MapIntent
+        {
+            Teams = [new TeamDef { Id = "red", Color = "red" }],
+            Spawns =
+            [
+                new SpawnIntent
+                {
+                    Team = "red", Point = new Pt(50, 1, 50), Yaw = yaw, Protection = [new Rect(45, 45, 55, 55)],
+                },
+            ],
+        };
+        var frame = WorldBuilder.SpawnRoom(intent.Spawns[0], HouseStyle.Spawn).Frame;
+        await Assert.That(frame.Doors.Select(door => door.Edge).Distinct().ToList()).IsEquivalentTo([face]);
+        var approach = DressingScope.ApproachAt(intent, RoomShells.BuiltIn);
+        var reach = DressingScope.SpawnApproach;
+
+        // (outward, along) → world cell: `outward` counts columns from the wall's own (0) outward, `along` runs the face.
+        Func<int, int, (int X, int Z)> at = face switch
+        {
+            RoomEdge.PosX => (outward, along) => (frame.MaxX - 1 + outward, along),
+            RoomEdge.NegX => (outward, along) => (frame.MinX - outward, along),
+            RoomEdge.PosZ => (outward, along) => (along, frame.MaxZ - 1 + outward),
+            _ => (outward, along) => (along, frame.MinZ - outward),
+        };
+        var (first, last) = face is RoomEdge.PosX or RoomEdge.NegX
+            ? (frame.MinZ, frame.MaxZ - 1)
+            : (frame.MinX, frame.MaxX - 1);
+        bool Kept(int outward, int along) { var (x, z) = at(outward, along); return approach(x, z); }
+
+        await Assert.That(Kept(0, (first + last) / 2)).IsFalse();         // the wall itself
+        await Assert.That(Kept(1, (first + last) / 2)).IsTrue();          // the column in front of the door
+        await Assert.That(Kept(reach, first)).IsTrue();
+        await Assert.That(Kept(reach + 1, first)).IsFalse();
+        await Assert.That(Kept(1, first)).IsTrue();
+        await Assert.That(Kept(1, last)).IsTrue();
+        await Assert.That(Kept(1, first - 1)).IsFalse();
+        await Assert.That(Kept(1, last + 1)).IsFalse();
     }
 
     [Test]

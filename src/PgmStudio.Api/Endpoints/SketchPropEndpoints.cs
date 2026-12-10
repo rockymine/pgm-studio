@@ -19,6 +19,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>The recipes ride with the placements because a placement referencing a key nobody can resolve is not
 /// readable on its own: a tree states <c>styleKey</c> and the registry states what that key is made of.</para></summary>
+[Operation(Area.Sketch, "List every prop placement")]
 public sealed class SketchPropListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DressingDoc>
 {
@@ -50,6 +51,7 @@ public sealed class SketchPropListEndpoint(MapRepository repo, MapArtifactStore 
 /// <para>A body stating a free id keeps it; one stating none, or one already taken, is minted
 /// <c>{kind}-{n}</c>. The placement goes on the end, because the pass runs in the order props were placed
 /// and an addition has not been placed before anything.</para></summary>
+[Operation(Area.Sketch, "Place a prop")]
 public sealed class SketchPropCreateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PropWrittenDto>
 {
@@ -73,6 +75,7 @@ public sealed class SketchPropCreateEndpoint(MapRepository repo, MapArtifactStor
 
 /// <summary>PATCH /api/map/{slug}/sketch/props/{propId} — replace one placement, keeping its position in the
 /// pass's order. 404 where the id names no placement.</summary>
+[Operation(Area.Sketch, "Replace a prop placement")]
 public sealed class SketchPropUpdateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PropWrittenDto>
 {
@@ -96,6 +99,7 @@ public sealed class SketchPropUpdateEndpoint(MapRepository repo, MapArtifactStor
 
 /// <summary>DELETE /api/map/{slug}/sketch/props/{propId} — take one placement off the board. The recipe it
 /// named stays in the registry, since a key is shared by every placement wearing it.</summary>
+[Operation(Area.Sketch, "Delete a prop placement")]
 public sealed class SketchPropDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PropWrittenDto>
 {

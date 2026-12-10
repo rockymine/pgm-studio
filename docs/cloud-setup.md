@@ -48,8 +48,8 @@ credential.
 - **Beware `cmd 2>&1 | tail` masking failures** — the pipe's exit is `tail`'s (0). Capture the real exit code
   separately (`cmd; echo "exit=$?"`), or the run *looks* green when the tool wasn't even found.
 - **Don't install .NET from the Microsoft CDN / `dotnet-install.sh`** — it's firewalled (403). Use **apt**.
-  The SDK may already be present (`/usr/bin/dotnet`, **10.0.109**, matching the `global.json` pin); if a fresh
-  box lacks it: `sudo apt-get install -y dotnet-sdk-10.0` (SDK, runtime, templates all pull in).
+  The SDK may already be present (`/usr/bin/dotnet`, **10.0.115**, the newest in Ubuntu's `noble-updates` and the
+  `global.json` pin); if a fresh box lacks it, or carries an older one: `sudo apt-get install -y dotnet-sdk-10.0` (SDK, runtime, templates all pull in).
 - **Dead PPAs break `apt-get update`.** The box may carry `deadsnakes` / `ondrej-php` PPA sources that 403,
   making `apt-get update` exit non-zero — which silently kills an `apt-get update && apt-get install …` chain
   before the install runs. Remove them first: `sudo rm -f /etc/apt/sources.list.d/deadsnakes-* /etc/apt/sources.list.d/ondrej-*`.

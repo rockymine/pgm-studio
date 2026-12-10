@@ -12,6 +12,7 @@ namespace PgmStudio.Api.Endpoints;
 /// GET /api/map/{slug} — the full map document (the xml_data.json shape), reconstructed from the
 /// relational rows.
 /// </summary>
+[Operation(Area.Maps, "Read the whole map document")]
 public sealed class GetMapEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -36,6 +37,7 @@ public sealed class GetMapEndpoint(MapRepository repo, MapReader reader, MapWrit
 /// map cascades from its <c>map</c> row, and the notes on it and the changes to its documents, which name it by
 /// slug, go with it. A world folder under a maps root is the source a map was scanned from rather than something
 /// the map holds, so it is left where it is.</summary>
+[Operation(Area.Maps, "Delete a map and everything stored under it")]
 public sealed class DeleteMapEndpoint(MapRepository repo) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -55,6 +57,7 @@ public sealed class DeleteMapEndpoint(MapRepository repo) : EndpointWithoutReque
 /// <summary>DELETE /api/map/{slug}/discard-if-empty — drop a draft "New sketch" or "New plan" created and
 /// nobody worked on (<see cref="DraftDiscard"/>). Both tools call it best-effort on the way out; a map with any
 /// work in it, and a slug no map is stored under, answer <c>{discarded: false}</c>.</summary>
+[Operation(Area.Maps, "Delete a new draft map that nobody worked on")]
 public sealed class DraftDiscardEndpoint(MapRepository repo, PgmDb db, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DiscardedDto>
 {
@@ -70,6 +73,7 @@ public sealed class DraftDiscardEndpoint(MapRepository repo, PgmDb db, MapArtifa
 /// <summary>GET /api/map/{slug}/findings — everything wrong with this map right now, as far as its stored
 /// documents can say, plus the gates a read cannot reach and where to ask them. The operation is
 /// <see cref="MapFindings"/>; this is the door to it.</summary>
+[Operation(Area.Maps, "List everything wrong with the map")]
 public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore artifacts, FeatureData feature, MapReader reader)
     : EndpointWithoutRequest<MapFindingsDto>
 {
@@ -90,6 +94,7 @@ public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore art
 /// what may be done to it from here. A tool asks about the map it has open so it can tell an origination
 /// from a rebuild before offering the action rather than after performing it; the moves are the same
 /// question answered outright.</summary>
+[Operation(Area.Maps, "Say where the map stands and what may be done next")]
 public sealed class MapStateEndpoint(MapRepository repo, MapArtifactStore artifacts, LibraryNames names)
     : EndpointWithoutRequest<MapState>
 {

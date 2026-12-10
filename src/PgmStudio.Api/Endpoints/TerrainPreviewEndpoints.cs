@@ -21,6 +21,7 @@ namespace PgmStudio.Api.Endpoints;
 /// is asking something the swatch cannot answer, and this is that answer. The two faces are given apart
 /// because a theme paints two — the surface and rim buckets write the top, the wall and fill the side — so
 /// blocks interchangeable in one bucket can be quite distinct in the other.</para></summary>
+[Operation(Area.Library, "List the blocks a terrain material may use")]
 public sealed class TerrainBlocksEndpoint : EndpointWithoutRequest<List<PaintBlockDto>>
 {
     public override void Configure() { Get("/terrain/blocks"); }
@@ -39,6 +40,7 @@ public sealed class TerrainBlocksEndpoint : EndpointWithoutRequest<List<PaintBlo
 /// each with what it means. Served rather than restated by every caller, for the same reason the block
 /// palette is: a second copy on the far side of the wire is a vocabulary free to drift from the one the
 /// table was measured under.</summary>
+[Operation(Area.Library, "List the construction words a block is drawn from")]
 public sealed class TerrainLooksEndpoint : EndpointWithoutRequest<List<LookFlagDto>>
 {
     public override void Configure() { Get("/terrain/looks"); }
@@ -52,6 +54,7 @@ public sealed class TerrainLooksEndpoint : EndpointWithoutRequest<List<LookFlagD
 /// rather than restated in the client for the reason the block palette is: the ids and their colours live in
 /// <see cref="Biome"/>, and a second copy on the far side of the wire is a picker free to offer what the
 /// export does not write.</summary>
+[Operation(Area.Library, "List every biome with its colours")]
 public sealed class TerrainBiomesEndpoint : EndpointWithoutRequest<List<BiomeOptionDto>>
 {
     public override void Configure() { Get("/terrain/biomes"); }
@@ -83,6 +86,7 @@ public sealed class TerrainBiomesEndpoint : EndpointWithoutRequest<List<BiomeOpt
 /// <para>Map-independent and anonymous, like the block list beside it — choosing a pattern happens before
 /// there is a map to choose it for.</para>
 /// </summary>
+[Operation(Area.Library, "List every material kind a theme may use")]
 public sealed class TerrainPatternsEndpoint : EndpointWithoutRequest<List<MaterialKindDto>>
 {
     public override void Configure() { Get("/terrain/patterns"); }
@@ -159,6 +163,7 @@ internal static class PngAnswer
 /// views of it (top-down and cut open). What a style editor re-renders on every edit — see
 /// <see cref="StylePreview"/> for why one material needs two views. <c>?format=png&amp;view=plan|section</c>
 /// answers that one view as PNG bytes instead.</summary>
+[Operation(Area.Library, "Preview a terrain material")]
 public sealed class MaterialPreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<MaterialPreviewDto>
 {
     public override void Configure()
@@ -185,6 +190,7 @@ public sealed class MaterialPreviewEndpoint(BlockTextureStore textures) : Endpoi
 /// <summary>POST /api/terrain/theme-preview — body is a serialized terrain-paint theme (a <c>TerrainTheme</c>
 /// JSON); returns the sample plateau painted with it and cut open, plus a top-down swatch per themeable bucket,
 /// so a theme editor previews the whole finish and each brush as it is edited.</summary>
+[Operation(Area.Library, "Preview a terrain theme")]
 public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<ThemePreviewDto>
 {
     public override void Configure()
@@ -210,6 +216,7 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
 /// <summary>POST /api/terrain/prop-preview — one placed prop and the terrain finish it stands on; returns a
 /// sample patch the pass actually dressed, from above and cut open. The theme is part of the request because
 /// what the paint leaves on top is what decides whether flora grows at all and what a path may repaint.</summary>
+[Operation(Area.Library, "Preview a prop on the ground it stands on")]
 public sealed class PropPreviewEndpoint : Endpoint<PropPreviewRequest, DressingPreviewDto>
 {
     public override void Configure()
@@ -275,6 +282,7 @@ internal static class PropOptionEndpoints
 }
 
 /// <summary>GET /api/terrain/stroke-styles — the five ways a stroke paves the ground it crosses, each drawn.</summary>
+[Operation(Area.Library, "Draw the ways a stroke paves the ground")]
 public sealed class StrokeStyleCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure()
@@ -295,6 +303,7 @@ public sealed class StrokeStyleCardsEndpoint : EndpointWithoutRequest<List<PropO
 }
 
 /// <summary>GET /api/terrain/fluid-forms — the three channel forms, each an actual dug channel seen from above.</summary>
+[Operation(Area.Library, "Draw the channel forms")]
 public sealed class FluidFormCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure() { Get("/terrain/fluid-forms"); }
@@ -305,6 +314,7 @@ public sealed class FluidFormCardsEndpoint : EndpointWithoutRequest<List<PropOpt
 }
 
 /// <summary>GET /api/terrain/boulder-forms — the four rock shapes, each an actual rock.</summary>
+[Operation(Area.Library, "Draw the boulder forms")]
 public sealed class BoulderFormCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure()
@@ -324,6 +334,7 @@ public sealed class BoulderFormCardsEndpoint : EndpointWithoutRequest<List<PropO
 }
 
 /// <summary>GET /api/terrain/species — every vanilla species, each built.</summary>
+[Operation(Area.Library, "Draw every tree species")]
 public sealed class TreeSpeciesEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure() { Get("/terrain/species"); }

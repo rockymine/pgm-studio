@@ -9,6 +9,7 @@ namespace PgmStudio.Api.Endpoints;
 /// studio. <c>?term=board</c> answers the term a word names, by its own name or by another name it is called;
 /// a word the glossary does not define is an empty list, not a 404.
 /// </summary>
+[Operation(Area.Studio, "Define every word the studio uses")]
 public sealed class GlossaryEndpoint : EndpointWithoutRequest<List<GlossaryTerm>>
 {
     public override void Configure()

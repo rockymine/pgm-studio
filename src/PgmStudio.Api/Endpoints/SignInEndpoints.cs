@@ -46,6 +46,7 @@ internal static class SignIn
 
 /// <summary>GET /api/auth/discord — sign in with a Discord account already bound to someone on the whitelist.
 /// Sends the browser to Discord, and back to <c>returnUrl</c> once signed in.</summary>
+[Operation(Area.Access, "Sign in with Discord")]
 public sealed class DiscordSignInEndpoint(IConfiguration configuration) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -63,6 +64,7 @@ public sealed class DiscordSignInEndpoint(IConfiguration configuration) : Endpoi
 
 /// <summary>GET /api/auth/invite/{code} — follow an invitation: the Discord account that signs in through it is
 /// bound to the person it was issued for.</summary>
+[Operation(Area.Access, "Follow an invitation and sign in with Discord")]
 public sealed class InviteFollowEndpoint(IConfiguration configuration, StudioUserStore users) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -91,6 +93,7 @@ public sealed class InviteFollowEndpoint(IConfiguration configuration, StudioUse
 /// hold, signing in without an invitation, is sent to <c>/join</c> to name its Minecraft account, with what
 /// Discord answered kept in the short-lived Discord cookie until it does. The Discord application never names this
 /// route; it names <c>/api/auth/discord/callback</c>, which the Discord scheme answers and forwards here.</summary>
+[Operation(Area.Access, "Finish a Discord sign-in")]
 public sealed class DiscordCompleteEndpoint(StudioUserStore users) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -135,6 +138,7 @@ public sealed class DiscordCompleteEndpoint(StudioUserStore users) : EndpointWit
 
 /// <summary>GET /api/auth/join — the Discord account waiting on <c>/join</c> to name its Minecraft account:
 /// <c>{discordName}</c>. 401 where no sign-in is waiting, or it lapsed.</summary>
+[Operation(Area.Access, "Name the Discord account waiting to join")]
 public sealed class JoinStateEndpoint : EndpointWithoutRequest<JoinStateDto>
 {
     public override void Configure()
@@ -160,6 +164,7 @@ public sealed class JoinStateEndpoint : EndpointWithoutRequest<JoinStateDto>
 /// account and joins, waiting for approval (<c>docs/access.md</c>, <i>Signing yourself up</i>): it is put on the
 /// whitelist as <c>unapproved</c>, bound to the Discord account, and signed in. 404 for a name no Minecraft account
 /// answers to, 409 <c>RQ21</c> for an account already someone's, 401 where no sign-in is waiting.</summary>
+[Operation(Area.Access, "Join the studio with a Minecraft account")]
 public sealed class JoinEndpoint(StudioUserStore users, PlayerLookup players, AccessOptions access)
     : Endpoint<JoinRequest, StudioUserDto>
 {
@@ -216,6 +221,7 @@ internal static class Join
 }
 
 /// <summary>POST /api/auth/sign-out — end the session. Open to anyone, signed in or not.</summary>
+[Operation(Area.Access, "Sign out")]
 public sealed class SignOutEndpoint : EndpointWithoutRequest<AppliedDto>
 {
     public override void Configure()
@@ -234,6 +240,7 @@ public sealed class SignOutEndpoint : EndpointWithoutRequest<AppliedDto>
 /// <summary>POST /api/users/{uuid}/invite — open an invitation for someone on the whitelist, replacing any open
 /// one, and answer the link to hand them. Admin only, and within <see cref="WhitelistKeeping"/>: an admin
 /// invites a member nobody signs in as yet, and an owner anyone but another owner.</summary>
+[Operation(Area.Access, "Open an invitation for someone on the whitelist")]
 public sealed class UserInviteEndpoint(StudioUserStore users, Callers callers, AccessOptions access)
     : EndpointWithoutRequest<InviteDto>
 {

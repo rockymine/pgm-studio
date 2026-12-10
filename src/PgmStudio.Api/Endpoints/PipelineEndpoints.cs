@@ -16,6 +16,7 @@ using Dict = Dictionary<string, object?>;
 /// and (re)write its relational feature rows (wools/resources/chests/spawners/segments).
 /// The world-import half of the pipeline; the xml half is the importer / map editors.
 /// </summary>
+[Operation(Area.Configure, "Scan the map's world into its feature rows")]
 public sealed class ScanWorldEndpoint(MapRepository repo, WorldFeatureWriter writer, MapsRoots roots)
     : EndpointWithoutRequest<WorldScanDto>
 {

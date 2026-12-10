@@ -29,6 +29,7 @@ using PgmStudio.Minecraft.Anvil;
 /// </summary>
 [Queued]
 [CostlyRead]
+[Operation(Area.Configure, "Export the map as a world and its map file")]
 public sealed class MapExportEndpoint(
     MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts, PlayerLookup players,
     BlockTextureStore textures)

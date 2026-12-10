@@ -16,6 +16,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>Anonymous and map-independent, like the catalogue beside it.</para>
 /// </summary>
+[Operation(Area.Rules, "List every evaluator term with the band it scores against")]
 public sealed class EvaluatorTermsEndpoint : EndpointWithoutRequest<List<TermDto>>
 {
     public override void Configure() { Get("/rules/terms"); }

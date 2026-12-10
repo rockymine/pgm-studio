@@ -149,8 +149,8 @@ Claims held per span, as the record is, keep an opening from being closed by the
 `Checks.Run` the way the rule catalogue finds rule ids (`RP134`). Five stations are five input types, not one
 interface. Every check answers `Findings` (`RP135`).
 
-**The rules come from the code alone.** `GET /api/rules` is the live list, the families table in `docs/refusals.md`
-is generated from the catalogue, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
+**The rules come from the code alone.** `GET /api/rules` is the live list and the only one, families
+included, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
@@ -241,9 +241,9 @@ does is not ported again.
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
 | Boulders | four lobe forms and the Arceon form (`Geom.ArceonBoulder`), all placed by `Decorator`; the Arceon rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
-| Snow | the `snow` stage (`SnowCover`, TP30) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
+| Snow | the `snow` stage (`SnowCover`) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
-| Small-patch removal | the patch floor (`SurfacePatches`, TP29) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
+| Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
 | Paint: slope bands, dipping beds, smoothed ground | `PaintRule`, `BedDip`, `SmoothedGround`, a slope read over a window | nothing | — |
 | Houses: the jettied storey and its posts, the chimney, a heading | corner posts per storey (`Storey.Post`); timber bays a period apart (`Storey.Bays`, `WE175`) | an upper storey wider than the one below, the small chimney standing out of the roof, and a heading on a placed house | `WE177`, `WE178`, `WE180` |
@@ -385,7 +385,7 @@ read with trees, plants and water left out:
 | D28 | What pgmvox is called | **pgmvox** |
 | D29 | Whether a pgmvox ground is handed to the engine meanwhile | **no.** No maps are made until the stepwise ground is in C# |
 | D30 | Where boards live | **board scripts in `pgm-studio-mapgen/specs/<slug>/`, found by a relative `#:project` path to the sibling checkout; worlds in `maps/<mode>/<name>/`;** the studio's `tools/` gets nothing new |
-| D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, `rules.md` is history, tags are dropped, and the families table in `docs/refusals.md` is generated from the catalogue |
+| D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, families included, `rules.md` is history, and tags are dropped |
 | D32 | Whether a built world is turned | **no whole-world turn.** The stepwise ground fans its halves through `Symmetry`, and pgmvox's two half-turns go with the Python |
 | D33 | Where bedrock's rules sit | **three kinds — floor, defence wall, enclosure of an underground section — and the enclosure stays in `ST` as `ST13` and `ST14`,** with no new family |
 | D34 | What happens to duplicate rules | **removed:** `EX2` and `WX17` stay, `PL2` and `PL8` go, their ids never reused |

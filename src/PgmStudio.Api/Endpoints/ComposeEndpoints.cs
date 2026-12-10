@@ -25,6 +25,7 @@ namespace PgmStudio.Api.Endpoints;
 /// every board the library holds for the band and symmetry, before the filters, so a chip can say what these
 /// settings produce.
 /// </summary>
+[Operation(Area.Generator, "Browse composed boards for a player count and a symmetry")]
 public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : EndpointWithoutRequest<ComposePage>
 {
     private const int MaxPage = 48;
@@ -114,6 +115,7 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
 /// slug its name gives. Answers the slug; the Sketch tool opens it. 404 for a
 /// board the library does not hold.
 /// </summary>
+[Operation(Area.Generator, "Make a map from a composed board")]
 public sealed class ComposeMapEndpoint(
     ComposedBoardStore library, MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts,
     WorldFeatureWriter features, PgmDb db, PlayerLookup players, MapChangeLog log, LibraryNames names)
@@ -157,6 +159,7 @@ public sealed class ComposeMapEndpoint(
 
 /// <summary>GET /api/plans/{id}/svg — draw a stored plan row as the board SVG a plan is drawn in. 404 when the plan
 /// is missing.</summary>
+[Operation(Area.Generator, "Draw a stored plan as a picture in vector form")]
 public sealed class PlanSvgEndpoint(PlanStore store) : EndpointWithoutRequest<SvgDto>
 {
     public override void Configure() { Get("/plans/{id}/svg"); Description(b => b.Refuses(404, 422)); }
@@ -181,6 +184,7 @@ public sealed class PlanSvgEndpoint(PlanStore store) : EndpointWithoutRequest<Sv
 ///
 /// <para><c>?every=N</c> draws one character per N cells, for a board wider than a terminal. 404 when the
 /// plan is missing, 422 when the stored document cannot be read.</para></summary>
+[Operation(Area.Generator, "Draw a stored plan as a grid of characters")]
 public sealed class PlanAsciiEndpoint(PlanStore store) : EndpointWithoutRequest
 {
     /// <summary>The <c>every</c> word.</summary>
@@ -210,6 +214,7 @@ public sealed class PlanAsciiEndpoint(PlanStore store) : EndpointWithoutRequest
 /// picture an image reader can actually open, where the vector card cannot be. Draws off
 /// <see cref="PlanBoardScene"/>, the geometry the SVG endpoint shares, so the two can never disagree about
 /// what the plan looks like. 404 when the plan is missing.</summary>
+[Operation(Area.Generator, "Draw a stored plan as a picture")]
 public sealed class PlanPngEndpoint(PlanStore store) : EndpointWithoutRequest
 {
     public override void Configure()

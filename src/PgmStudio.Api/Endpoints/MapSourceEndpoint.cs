@@ -55,6 +55,7 @@ public sealed record MapSourceRequest(
 /// would store, and stores nothing. The work itself is <see cref="MapSource"/> — the order the steps run in is
 /// the operation's, not this route's.</para>
 /// </summary>
+[Operation(Area.Maps, "Store a map from its layout, intent and refinement")]
 public sealed class MapSourceEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts,
     WorldFeatureWriter features, PgmDb db, PlayerLookup players, MapChangeLog log, LibraryNames names)
@@ -88,6 +89,7 @@ public sealed class MapSourceEndpoint(
 
 /// <summary>GET /api/map/{slug}/refinement — the refinement the map's source last stated, <c>{}</c> where it stated
 /// none. 404 where no source has been applied to the map.</summary>
+[Operation(Area.Maps, "Read the refinement the map's source last stated")]
 public sealed class MapRefinementGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest
 {
     public override void Configure()

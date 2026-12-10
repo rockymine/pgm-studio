@@ -1,5 +1,6 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
@@ -246,6 +247,67 @@ public sealed class EnclosureWorldTests
             foreach (var cell in behind)
                 await Assert.That(world.GetBlock(cell.X, 4, cell.Z)).IsEqualTo((Blocks.Stone, 0));
         }
+    }
+
+    // The land in grass under snow and the lane lined in polished andesite, with the land at a height of its own.
+    private static string Finished(int landHeight) => Board
+        .Replace("\"setup\"", """
+        "themes": {
+          "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
+                    "snow": { "depth": 3, "reach": 0 } },
+          "lining": { "surface": { "material": { "kind": "solid", "id": 1, "data": 6 }, "depth": 1 } } },
+        "setup"
+        """)
+        .Replace("\"height\": 12,", $"\"height\": {landHeight}, \"theme\": \"turf\",")
+        .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
+
+    // Every column the enclosure's floor, fill and bedrock ring stand in, which the roof covers.
+    private static IEnumerable<(int X, int Z)> Covered(Enclosure enclosure) =>
+        enclosure.Floor.Keys.Concat(enclosure.Fill).Concat(enclosure.Bedrock);
+
+    [Test]
+    public async Task The_ground_over_the_roof_is_claimed_as_ground_and_takes_its_snow()
+    {
+        var built = WorldBuilder.Build(Finished(12), new MapIntent());
+
+        foreach (var cell in built.Enclosures!.SelectMany(Covered))
+        {
+            await Assert.That(built.Provenance.PassAt(cell.X, cell.Z)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell], cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock)
+                .IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Land_level_with_the_halls_floor_keeps_its_own_paint_over_the_roof()
+    {
+        var built = WorldBuilder.Build(Finished(8), new MapIntent());
+
+        foreach (var cell in built.Enclosures!.SelectMany(enclosure => enclosure.Floor.Keys))
+            await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell] - 1, cell.Z)).IsEqualTo((Blocks.Grass, 0));
+    }
+
+    // Boulders of four forms bedded in the cover over the hall, which is one block deep over the slab.
+    private static readonly string Bedded = Board
+        .Replace("\"height\": 12,", "\"height\": 8,")
+        .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
+        .Replace("\"setup\"", """
+        "dressing": { "props": [
+          { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
+          { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
+          { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "arceon", "size": 6, "seed": 6 }] },
+        "setup"
+        """);
+
+    [Test]
+    public async Task A_boulder_bedded_over_the_roof_leaves_the_slab_and_the_ring_bedrock()
+    {
+        var built = WorldBuilder.Build(Bedded, new MapIntent());
+
+        await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
+        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldChecks.PropsStandWhole(built).Any(finding => finding.Message.StartsWith("boulder 'b1'"))).IsTrue();
     }
 
     [Test]

@@ -18,7 +18,7 @@ moves between them. One document per tool sits beside it.
 ## Stack (decided, do not relitigate)
 ASP.NET Core · FastEndpoints (`/api`) · Blazor WebAssembly hosted by the backend ·
 MariaDB · FluentMigrator · linq2db (MySqlConnector) · TUnit · Parquet.Net.
-Target framework **net10.0** (SDK 10.0.109; pinned in `global.json`).
+Target framework **net10.0** (SDK 10.0.115; pinned in `global.json`).
 
 **No backward compatibility.** One deployment, no published API, no third party reading anything this
 writes: when a shape changes, **change the callers**. Never keep a legacy path, a compatibility shim or a
@@ -117,14 +117,14 @@ document rather than what a reader is looking for.
 
 | Folder | Holds |
 |---|---|
-| `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input, which is why each carries its endpoints. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
+| `tools/` | one document per studio tool, end to end — `flow.md` first, then `sketch`, `configure`, `generator`, `shapes`, `library`. Written from the code and usable as agent input; each names the schema tag its routes are filed under. Beside them: `mapgen-review.md`, the `MG` fault pool behind it. **What the system can be *asked* for is not a document**: the schema at `/api/openapi/v1.json` names every route, `GET /api/rules` every refusal, `GET /api/glossary` every word the rules and screens use, `GET /api/map/{slug}/state` the moves one map has open. |
 | `generator/` | the layout-generation track — seven files, no others (below). |
 | `world-export/` | what the export **writes** into a world: `sketch-world-export`, `stepwise-ground`, `ideas`. The finishing passes (paint, rooms, dressing) are the Sketch tool's phases and their rules are served by `GET /api/rules`. |
 | `world-scan/` | what the studio **reads** out of a world — `read-backs.md` is every read of a built world, the pictures, their text twins and the numbers, over HTTP and at the CLI; beside it, `objective-suggestion.md`, what it proposes from a world it did *not* build. |
 | `pgm/` | the map contract — destroyables/cores, control points, flags, portals, damage, zones, shops and shopkeepers, water lanes, regions and filters, include resolution, what the studio refuses to read, the intent model, `template.xml`. |
 | `client/` | the browser half: the canvas JS layer, the component vocabulary, routing and how the client is served. |
 | `gameplay/` | what a map is played for — `approaches.md` (what the ground around an objective does, and the one document whose claims are the author's), the match-flow account, the traffic ground truth. |
-| root | whole-repo notes: `project-structure` (the package map — where a piece of code belongs), `architecture` (the boundary — how a request becomes work, and what the studio can say about itself), `design-decisions`, `refusals` (how every gate says no, and the rule-id catalogue), `access` (who may write, and how a request is signed in), `deployment` (pgmstudio.de: the machine, how a commit reaches it, how people get in), `cloud-setup`, `backlog-strategy` (the board's own reading — which entries are defects, which are questions, which share a cause, and the order that drains them), `pgmvox-port` (the one-system programme: every rule, game piece and ground step in this repository's C#, the build's ground seam, how a step moves from pgmvox and what is ported, the migration's seven steps, and the author's decisions). |
+| root | whole-repo notes: `project-structure` (the package map — where a piece of code belongs), `architecture` (the boundary — how a request becomes work, and what the studio can say about itself), `design-decisions`, `refusals` (how every gate says no, and the rule-id catalogue), `access` (who may write, and how a request is signed in), `deployment` (pgmstudio.de: the machine, how a commit reaches it, how people get in), `cloud-setup`, `pgmvox-port` (the one-system programme: every rule, game piece and ground step in this repository's C#, the build's ground seam, how a step moves from pgmvox and what is ported, the migration's seven steps, and the author's decisions). |
 
 A document is deleted when a subject folder's document owns its subject; corpus **measurements** are kept even
 when the design around them has landed, because nothing else can re-derive them.
@@ -136,7 +136,7 @@ when the design around them has landed, because nothing else can re-derive them.
 | `model.md` | the canonical model — glossary, pipeline, how a layout is constructed | governs on any disagreement |
 | `vocabulary.md` | the living type catalog, one row per generation type | a type added, renamed or retired changes its row **in the same commit** |
 | `rules-history.md` | the argument the layout rules were derived from, as it stood — history; the rules themselves are the constants, served by `GET /api/rules` | frozen: never amended; a rule changes in its constant |
-| `evaluator.md` | the deriver-measurable and evaluator-term catalogue | — |
+| `evaluator.md` | the deriver measurables; the terms are served by `GET /api/rules/terms` | — |
 | `audit.md` | where the code and `model.md` measurably disagree | an entry leaves when its fix lands |
 | `seed-stats.md` | measured corpus data | kept even when the design around it has landed |
 | `ideas.md` | the G-track idea pool | ids preserved; pull one onto the board when it becomes the focus |
@@ -152,6 +152,13 @@ worse than a gap; the whole `WoolApproachShape`/`FamilyDock`/`ComposeTargets` cl
 that. Mark unbuilt things with their task id, or leave them out.
 
 ## How a document is written
+**The writing rules are code, and `dotnet run tools/text-check.cs` is how a document is checked.**
+`PgmStudio.Vocabulary.Writing` holds every rule and `TextSurfaces` every budget: a rule text, a glossary definition,
+each kind of screen text, a route summary and a document paragraph. The tests hold the rule texts, the glossary
+and the screens to it; the tool reports a markdown file's faults, and `--rules` prints the rules and budgets. A doc
+uses no dashes or arrows, says what a thing is and leaves out what it is not, and names no existing map or built
+board, because the studio describes code and the maps belong to `pgm-studio-mapgen`.
+
 `model.md` is a paper, not a reference card — and the rest follow it. **Prose carries the claim; a table
 supports one already made.** A table gives structure but never says how things connect, so it may not be the
 first statement of an idea. Take one topic, explain it to its end, then take the next — in **pipeline order**,
@@ -161,16 +168,16 @@ is right and prose would be padding.
 
 **A document that describes a surface describes it end to end, in one shape.** The seven in `docs/tools/` are
 the worked examples, and a new one follows them: **what it is** (what the tool does and what it is for) ·
-**what it writes** (the artifact, named) · **the document model, field by field** · **what it compiles to** ·
-**the phases and their steps**, in the order the work is done · **what it refuses**, and with which status ·
-**the API as an endpoint table** carrying the failure codes · **driving it without the UI** · **limits**. Two
-of those are conditional — a tool with no gate needs no refusals section, one with no document of its own
-needs no model section — and the rest are the spine.
+**what it writes** (the artifact, named) · **what it compiles to** ·
+**the phases and their steps**, in the order the work is done · **driving it without the UI** · **limits**.
+What the API already serves is not restated: a document's fields, its routes, their bodies and failure codes
+are in `/api/openapi/v1.json`, and its refusals in `GET /api/rules`. Each route states its own summary and area
+tag in an `[Operation]` attribute, and `OperationSummaryTests` holds every summary to the route-summary surface.
 
 Three properties make such a document usable rather than merely accurate. It is **written from the code**, not
 from an older document: read what the thing does now, and if prose and code disagree, the code is what
-happened. It is **written for an agent as much as a person**, which is why the endpoints are in it — a
-description that cannot be acted on is a description of nothing. And **every JSON shape gets a worked example
+happened. It is **written for an agent as much as a person**, which is why it names the area tag its routes are
+filed under. And **every JSON shape gets a worked example
 that runs**: extracted from the document and posted to the live API, because an example that does not run is
 the fastest thing in any document to go quietly wrong.
 
@@ -245,6 +252,14 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   which `dotnet build` therefore never touches. Run it after renaming or moving anything in `src/` that a
   script names: without it a rename leaves a script uncompilable while the solution stays green, which is how
   35 of the then-51 came to be broken at once (`B227`).
+- **`dotnet run tools/text-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
+  `PgmStudio.Vocabulary.Writing` and reports every fault by line. It reports by default; `--gate` exits non-zero
+  on any fault, and `pgm-studio-mapgen` runs it as its prose gate. `--preserved <before> <after>` names any word
+  a restructuring pass lost.
+- **`dotnet run tools/board-check.cs`** reads the task board: entries per file, their lengths against the
+  board-entry budget, and any id open in two places or a `[x]` left on a board (`--gate` fails on those).
+  `--has <id>` says where an id stands, `--next <prefix>` gives the next unused number, and `--dangling` lists the
+  ids `docs/` cites that resolve to nothing. It reads the branch checked out.
 
 ## Investigation stays local — only the result is committed
 **A script written to answer a question is not an artifact; the answer is.** Measuring a corpus, probing a
@@ -367,7 +382,9 @@ emptied when its ground is settled, not when its entries have each been done in 
 2. **Done = a line in `FEATURES.md`, and no doc still calling it open.** When a task ships a commit lands
    (its message references the id), the task **leaves `TODO.md`**, one line is added to `FEATURES.md` if it's
    a shipped capability, and **every document naming that id as a gap is fixed in the same commit** — grep it
-   across `docs/` before calling the task done (see *Documents rot silently*).
+   across `docs/` and the board before calling the task done (see *Documents rot silently*). A task withdrawn
+   because the work is not wanted owes the same sweep, and its commit message names the id, because that
+   message is the only record the id was issued: `board-check --next` reads it so the id is never issued again.
 3. **`TODO.md` is the current focus, kept small.** Only the active group's now/next tasks (soft cap ~6–12).
    Pull the next **group** up from `BACKLOG.md` when it drains — a whole concept, not a task at a time; if
    `TODO.md` bloats, push items back down. New tasks land in `BACKLOG.md` (or `TODO.md` if they ARE the
@@ -376,8 +393,8 @@ emptied when its ground is settled, not when its entries have each been done in 
    takes nothing new until a phase drains. Anything found while working still lands in `BACKLOG.md`.
 4. **Ids are a prefix + number, GLOBALLY unique + stable across all three files.** Moving a task between
    files **never** changes its id; never renumber or reuse — commits and memory cite ids, so
-   `grep <id> TODO.md BACKLOG.md docs/*/ideas.md` must hit exactly once. The glob is every idea pool rather
-   than one named file, because a pool the check does not read is a pool that can mint a duplicate — and an
+   `dotnet run tools/board-check.cs --has <id>` must find it open exactly once. The check reads every idea pool under
+   `docs/`, because a pool the check does not read is a pool that can mint a duplicate, and an
    id addressing two tasks is a handle that addresses neither. The prefix names the
    **document the task is obliged to leave correct** (catalogued below). It is not a section name and does not
    move when the board is regrouped, which is the whole reason it can be stable.

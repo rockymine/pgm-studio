@@ -67,10 +67,9 @@ builder.Services.SwaggerDocument(o =>
             + "{error, message, findings[]} whichever route raised it — GET /api/rules explains any rule id "
             + "a finding carries, and GET /api/glossary defines every word the rules use. docs/tools/flow.md is the map over the four levels a map is described at.";
     };
-    // Group by the first path segment under the prefix — the resource the route is about: `map`, `plan`,
-    // `terrain`, `room-styles`. The segment after it is a route parameter across most of the surface and
-    // would tag half the page `{Slug}`.
-    o.AutoTagPathSegmentIndex = 1;
+    // Every operation names its own area, which is its one tag. PgmStudio.Api.Endpoints.OperationSummaries
+    // says how.
+    o.AutoTagPathSegmentIndex = 0;
     o.ShortSchemaNames = true;
     // The document is generated with the options the endpoints write with (WireJson), so it cannot list a
     // closed set's words while the wire writes their numbers.
@@ -95,6 +94,7 @@ builder.Services.SwaggerDocument(o =>
     // An operation is named after its route rather than the class serving it, since the name is what a
     // generated client calls the method. PgmStudio.Api.Endpoints.OperationNames says how.
     o.DocumentSettings += doc => doc.OperationProcessors.Add(new OperationNames());
+    o.DocumentSettings += doc => doc.OperationProcessors.Add(new OperationSummaries());
     // And a body a tool document sends to a route, which a test has posted, is that operation's example.
     // PgmStudio.Api.Endpoints.DocumentedExamples says how.
     o.DocumentSettings += doc => doc.OperationProcessors.Add(new DocumentedExamples());
@@ -123,45 +123,20 @@ builder.Services.SwaggerDocument(o =>
     // And a route that reads a word off the request rather than binding it says which words, and what each
     // takes. PgmStudio.Api.Endpoints.QueryWords says how.
     o.DocumentSettings += doc => doc.OperationProcessors.Add(new QueryWords());
-    // Keyed on the tag exactly as the generator emits it, which title-cases the path segment.
+    // One description per area, naming the document that covers it.
     o.TagDescriptions = tags =>
     {
-        tags["Map"] = "One map, at every level it is described at: the document and its entities, the plan, "
-                    + "the sketch, the intent, the analysis reads over its ground, and the world and map.xml "
-                    + "it exports to.";
-        tags["Maps"] = "The map list, and what originates one.";
-        // Six routes take a posted plan and answer three different kinds of thing, which is what a caller
-        // reading six summaries in a row is otherwise left to work out.
-        tags["Plan"] = "The board as cell rectangles, posted and answered without storing anything — the loop "
-                     + "a plan is iterated in. Six routes take one, and they answer three kinds of thing. "
-                     + "One TRANSFORMS: compile turns a plan into the layout and intent a map is built from, "
-                     + "and is the only one of the five a caller acts on. Two JUDGE: evaluate scores the "
-                     + "board against the rule law, and feasibility is a studio diagnostic reporting the "
-                     + "composer's own limits rather than anything about the board. Three PROJECT: inspect "
-                     + "derives the geometry a canvas draws, columns builds the world the plan would make, "
-                     + "and ascii draws the board as characters — the one read that shows a relation between "
-                     + "two rectangles, and the one a caller with no image viewer can act on.";
-        tags["Plans"] = "The stored plan library, the generator's kept candidates included.";
-        tags["Diagnostics"] = "What the studio can say about itself rather than about a map. Read these to "
-                            + "find out what the tool cannot do yet; a finding here is never a fault in the "
-                            + "document that was posted, and acting on one as though it were means editing a "
-                            + "board to satisfy a limitation that is the studio's.";
-        tags["Compose"] = "The layout generator: roll a board from a player count, a symmetry and a seed.";
-        tags["Shapes"] = "The shape vocabulary a composed board is built from.";
-        tags["Terrain"] = "Materials, themes, patterns, and the previews over them.";
-        tags["Themes"] = "The terrain-theme library, shared across every map.";
-        tags["Room-Styles"] = "The room-style library — what a wool room or a spawn room is built out of.";
-        tags["Rules"] = "Every rule the studio can cite, with what it means and what to do about it: the "
-                      + "answer to an id carried by any finding.";
-        tags["Configure"] = "The Configure wizard's own state.";
-        tags["Objectives"] = "The objective vocabulary a map may state.";
-        tags["Sketch"] = "Originating a map from a drawing rather than from a plan.";
-        tags["Styles"] = "The terrain-style library — a stack of materials a theme's bucket paints with.";
-        tags["Storey-Styles"] = "House-part library: one storey of a building, its wall and its openings.";
-        tags["Roof-Styles"] = "House-part library: a roof's form, pitch and materials.";
-        tags["Porch-Styles"] = "House-part library: what stands in front of a door.";
-        tags["Minecraft"] = "The block palette and what the studio knows about each block.";
-        tags["Health"] = "Liveness.";
+        tags[nameof(Area.Maps)] = "The map list and one map as a whole: its document, history, views, places and state.";
+        tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, props, themes and play pieces. docs/tools/sketch.md.";
+        tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and objectives. docs/tools/configure.md.";
+        tags[nameof(Area.World)] = "Reading a built world back: pictures, columns, walks and the build record. docs/world-scan/read-backs.md.";
+        tags[nameof(Area.Generator)] = "Composing boards and the plans they are drawn from. docs/tools/generator.md.";
+        tags[nameof(Area.Shapes)] = "The shape vocabulary a composed board is built from. docs/tools/shapes.md.";
+        tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, props and the terrain words. docs/tools/library.md.";
+        tags[nameof(Area.Notes)] = "Notes an author leaves on a map, and handing them to an agent.";
+        tags[nameof(Area.Access)] = "Who may write: signing in, the whitelist and tokens. docs/access.md.";
+        tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the evaluator terms. docs/refusals.md.";
+        tags[nameof(Area.Studio)] = "What the studio says about itself: health, the glossary, the objective words and the Python kit.";
     };
 });
 

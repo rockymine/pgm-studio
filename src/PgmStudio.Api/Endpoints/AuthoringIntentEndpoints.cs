@@ -17,6 +17,7 @@ using Dict = Dictionary<string, object?>;
 
 /// <summary>GET /api/map/{slug}/intent — the map's declarative authoring intent
 /// (docs/pgm/new-map-authoring.md), empty if none yet.</summary>
+[Operation(Area.Configure, "Read the map's intent")]
 public sealed class IntentGetEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<MapIntent>
 {
     public override void Configure() { Get("/map/{slug}/intent"); Description(b => b.Refuses(404)); }
@@ -31,6 +32,7 @@ public sealed class IntentGetEndpoint(MapRepository repo, MapArtifactStore artif
 
 /// <summary>GET /api/map/{slug}/intent/pieces — every play piece of the map's intent where the sketch draws it,
 /// at the rectangle the piece route reads it as standing on.</summary>
+[Operation(Area.Sketch, "List every play piece where the sketch draws it")]
 public sealed class IntentPiecesEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<List<PlayPieceDto>>
 {
@@ -47,6 +49,7 @@ public sealed class IntentPiecesEndpoint(MapRepository repo, MapArtifactStore ar
 
 /// <summary>POST /api/map/{slug}/intent/pieces — add one play piece and every image the map's symmetry draws of
 /// it, answering the id of its authored image. <see cref="PlayPieceAdd"/> holds what each kind is given.</summary>
+[Operation(Area.Sketch, "Add a play piece and every symmetric image of it")]
 public sealed class IntentPieceAddEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -95,6 +98,7 @@ public sealed class IntentPieceAddEndpoint(
 
 /// <summary>PATCH /api/map/{slug}/intent/pieces/{id}/settings — set one of a play piece's settings.
 /// <see cref="PlayPieceSettings"/> holds which a kind has and which every image shares.</summary>
+[Operation(Area.Sketch, "Set one setting of a play piece")]
 public sealed class IntentPieceSettingEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -130,6 +134,7 @@ public sealed class IntentPieceSettingEndpoint(
 /// <summary>PUT /api/map/{slug}/intent/pieces/{id}/house — set a room's house whole, on every image of its unit
 /// unless <c>alone</c>. <see cref="PlayPieceHouse"/> holds what it refuses of the house, and
 /// <see cref="RoomCheck.Interior"/> what it refuses of the chests and seats inside the room.</summary>
+[Operation(Area.Sketch, "Set a room's house")]
 public sealed class IntentPieceHouseEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -178,6 +183,7 @@ public sealed class IntentPieceHouseEndpoint(
 
 /// <summary>PUT /api/map/{slug}/intent/pieces/{id}/doors — set a room's doors whole, on every image of its unit
 /// unless <c>alone</c>. <see cref="PlayPieceDoors"/> holds what it refuses.</summary>
+[Operation(Area.Sketch, "Set a room's doors")]
 public sealed class IntentPieceDoorsEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -213,6 +219,7 @@ public sealed class IntentPieceDoorsEndpoint(
 
 /// <summary>PUT /api/map/{slug}/intent/pieces/{id}/line — run a wall through its corners, on every image of its unit
 /// unless <c>alone</c>. <see cref="PlayPieceLine"/> holds what it refuses.</summary>
+[Operation(Area.Sketch, "Run a wall through its corners")]
 public sealed class IntentPieceLineEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -247,6 +254,7 @@ public sealed class IntentPieceLineEndpoint(
 
 /// <summary>GET /api/map/{slug}/intent/pieces/{id}/doors — the doors a room is built with, and whether it states
 /// them: a room stating none answers the one its build gives it.</summary>
+[Operation(Area.Sketch, "Read the doors a room is built with")]
 public sealed class IntentPieceDoorsReadEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<RoomDoorsDto>
 {
@@ -275,6 +283,7 @@ public sealed class IntentPieceDoorsReadEndpoint(MapRepository repo, MapArtifact
 /// <summary>GET /api/map/{slug}/intent/pieces/{id}/interior — the chests and monument seats a room is built with,
 /// each an offset from its first wing's lowest corner, and whether its house states them: a room stating none
 /// answers the ones it derives.</summary>
+[Operation(Area.Sketch, "Read the chests and monument seats a room is built with")]
 public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<RoomInteriorDto>
 {
@@ -323,6 +332,7 @@ public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactS
 
 /// <summary>DELETE /api/map/{slug}/intent/pieces/{id} — take one play piece out of the intent, and every image of
 /// it unless <c>?alone=true</c>.</summary>
+[Operation(Area.Sketch, "Take a play piece and its images out of the intent")]
 public sealed class IntentPieceDeleteEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
@@ -361,6 +371,7 @@ public sealed class IntentPieceDeleteEndpoint(
 
 /// <summary>PUT /api/map/{slug}/intent — store the intent the author edited and regenerate the map from
 /// it. Replaces the stored intent wholesale, which is what makes a deletion in Configure stick.</summary>
+[Operation(Area.Configure, "Store an edited intent and rebuild the map from it")]
 public sealed class IntentPutEndpoint(MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features, PlayerLookup players) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -393,6 +404,7 @@ public sealed class IntentPutEndpoint(MapRepository repo, MapReader reader, MapW
 /// reads the stored intent, hands it over, and stores and projects the answer the way an ordinary intent PUT
 /// does, so the map.xml the move implies is rewritten in the same call.
 /// </summary>
+[Operation(Area.Sketch, "Move or turn a play piece and its images")]
 public sealed class IntentPieceMoveEndpoint(
     MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts, FeatureData features,
     PlayerLookup players)
