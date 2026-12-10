@@ -99,6 +99,13 @@ name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long 
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
 
+**`wool=true` paints each copy's ground by the stage that laid it.** `StageWool.Paint` reads the build record and
+gives each column of the laid ground the wool of the last stage of the ground's history that raised or cut it,
+over every solid block of its run but bedrock. The kind of a stage is a `GroundLayings` word
+(`SketchRasterizer.Layings`): a standing shape is a loft, a crest, a road, a cliff, an override or a place as its
+fields make it, and the other stages are the drawn shapes, a mesh, a modifier, a fix, the rooms or an enclosure.
+The query word's description in the schema names each kind's colour.
+
 **The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
 answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
 over `StagedWorld.BuildAt(layout, intent, stage)`. A stepwise ground passes `StagedWorld.BuildAt(steps, spaces,

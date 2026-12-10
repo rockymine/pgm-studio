@@ -35,11 +35,12 @@ public static class StagedWorld
     }
 
     /// <summary>Build <paramref name="layoutJson"/> and <paramref name="intent"/> at each of
-    /// <paramref name="stages"/>, in the order given, and stand the copies side by side. A stage the map does not
-    /// have (a modifier id it does not state, a word no stage answers to) throws.</summary>
+    /// <paramref name="stages"/>, in the order given, and stand the copies side by side; with
+    /// <paramref name="wool"/>, each copy's ground painted by the stage that laid it (<see cref="StageWool"/>). A
+    /// stage the map does not have (a modifier id it does not state, a word no stage answers to) throws.</summary>
     public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages,
-                                    string? placesJson = null) =>
-        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage, placesJson)));
+                                    string? placesJson = null, bool wool = false) =>
+        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage, placesJson, wool)));
 
     /// <summary>Stand <paramref name="buildAt"/>'s world for each of <paramref name="stages"/> side by side along
     /// x, in the order given, each signed with its number and its stage on bedrock blocks past its south edge —
@@ -101,11 +102,16 @@ public static class StagedWorld
     /// <summary>The map built to one stage, with the places a paint rule may be held to: a stage of
     /// <see cref="Stages"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
     /// is the ground of the layout stopped after it (<see cref="SketchSteps.Through(string, string)"/>). A name
-    /// that is neither throws.</summary>
-    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null) =>
-        Stages.Contains(stage)
-            ? WorldBuilder.Build(layoutJson, intent, stage, placesJson)
-            : WorldBuilder.Build(SketchSteps.Through(layoutJson, stage), intent, "ground", placesJson);
+    /// that is neither throws. With <paramref name="wool"/>, the ground is painted by the stage that laid each
+    /// column (<see cref="StageWool"/>).</summary>
+    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null,
+                                     bool wool = false)
+    {
+        var (laid, stopAfter) = Stages.Contains(stage) ? (layoutJson, stage) : (SketchSteps.Through(layoutJson, stage), "ground");
+        var built = WorldBuilder.Build(laid, intent, stopAfter, placesJson);
+        if (wool) StageWool.Paint(built, laid);
+        return built;
+    }
 
     /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: the stages of its
     /// ground's history (<see cref="SketchRasterizer.GroundHistory"/>), then <see cref="Stages"/>.</summary>

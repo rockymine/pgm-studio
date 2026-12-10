@@ -3116,8 +3116,8 @@ has no control for `clearance`, `cover`, `entries`, `added_void`, `no_void`, `op
 and carve switch would turn the shape into a `subtract`.
 
 **An enclosure has one roof and the lower roofs of its rooms.** A roof higher than the enclosure's over part
-of the floor is not stated, and the lining is one theme's wall: a material laid over the courses one ground stage
-wrote is `WE225`.
+of the floor is not stated, and the lining is one theme's wall. Only the debug world of `GET …/stages?wool=true`
+paints by the ground stage that wrote a course.
 
 **`frames`, `sides` and `points` are stated over the API.** The canvas draws a lofted shape's or a mesh's
 outline and has no control for any of the three; an edit of the shape in the browser writes them back as they

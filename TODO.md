@@ -20,12 +20,6 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
   every house. `docs/tools/sketch.md`.
 
 ## Step 5. The stepwise ground, stated in the sketch
-- [ ] **WE225: A debug world painted by the stage that laid each column.** `GET /map/{slug}/stages` builds a map
-  at the stages asked for, side by side. Add a switch that paints every column's ground in one wool per kind of
-  stage (mesh, loft, crest, road, cliff, place, override, modifier, fix), the stage read from the build record,
-  which the artefacts read already names as `LaidBy`. `pgm-studio-mapgen` does this by rewriting a layout's
-  materials (`specs/terrain-lab/lab.py`, `wool()`), and its four `*-stages` boards are rebuilt through the switch
-  and their specs deleted. `docs/tools/sketch.md`.
 - [ ] **WE208: A pgmvox cave is a carve.** `boards/design16.json`'s caves are stated as `tunnel` and `chamber`
   carves. `CarveSpec` gains what a carve cannot state yet: floor waves of 13, 21 and 34 blocks at amplitude 3.5,
   a rise of at most 0.8 a block, a slope of at most 0.45, and a mouth laid with the flats. A cave's roof keeps its

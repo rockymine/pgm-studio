@@ -22,7 +22,7 @@ public static class BuiltWorlds
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The world these documents build — the one already built where they have been asked before. Given
-    /// <paramref name="stage"/>, the world as it stood at that stage of the build (<see cref="StagedWorld.BuildAt(string, MapIntent, string, string?)"/>),
+    /// <paramref name="stage"/>, the world as it stood at that stage of the build (<see cref="StagedWorld.BuildAt(string, MapIntent, string, string?, bool)"/>),
     /// which throws <see cref="ArgumentException"/> for a stage the map does not have. <paramref name="placesJson"/>
     /// is the map's places document, part of the key because a paint rule held to a place reads it.</summary>
     public static BuiltWorld Of(string layoutJson, MapIntent intent, string? stage = null, string? placesJson = null)
