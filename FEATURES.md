@@ -6450,7 +6450,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   image's line; the rule text is served by `GET /api/rules`. (`WE209`)
 - **A carve holds off the courses a stamp holds, not its column (`WE209`)** — `CaveCarver` asks `HeldBy`, the
   record the props are held off with: the courses each stamp stage set and every thing layer's runs. A tunnel runs
-  under a wool room standing on a hill and a cave mouth opens beside a structure holding only the courses over it.
+  under a monument; a wool room's or a spawn's protection holds its whole column, as its region does in a match.
   `GroundClaims` stays per surface cell: it refuses a prop a cell and writes no block. `docs/tools/sketch.md`. (`WE209`)
 - **An enclosure's treads, cheek walls and lower-roof faces are its own (`WE239`)** — a tread past the surround and
   every cheek wall are runs of `enclosure <id>`, and the column over a lower roof from its slab to the hall's roof is

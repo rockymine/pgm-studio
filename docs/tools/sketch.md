@@ -2017,9 +2017,13 @@ areas column by column.
 **A carve cuts the built world, after the paint, and keeps the ground over it.** Tunnel, Chamber and Shaft move no
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
 cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
-cave's walls are the theme's fill, and the relief over it stays. A carve never cuts water, the block under water,
-bedrock or a course a stamp or a thing holds, the record the props are held off with, so a tunnel runs under a
-wool room standing on a hill and its areas fan by the symmetry like any mask's.
+cave's walls are the theme's fill, and the relief over it stays. Its areas fan by the symmetry like any mask's.
+
+**A carve never cuts what is held.** It leaves water, the block under water, bedrock and a course a stamp or a thing
+holds, the record the props are held off with, so a tunnel runs under a monument. A wool room's or a spawn's
+protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
+cross a tunnel there.
+
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
 andesite, clay and cobble, a mushroom here and there, stalactites from the roof that always leave two blocks of
 headroom under them, and coal and iron in the faces,

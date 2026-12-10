@@ -140,7 +140,8 @@ the blocks it replaces and the record says so.
 | Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |
 
 **A carve is held off the courses a stamp or a thing holds, read off the build record, never the whole column.**
-An opening cut beside a wall stays open where the wall holds only the courses over it (`WE209`).
+An opening cut beside a wall stays open where the wall holds only the courses over it, and a wool room's or a
+spawn's protection holds its whole column (`WE209`).
 
 ## One runner, and every walked fault a complaint first
 

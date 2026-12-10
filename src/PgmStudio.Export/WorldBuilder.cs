@@ -502,12 +502,15 @@ public static class WorldBuilder
 
         // ── Carves — the stack's tunnels, chambers and shafts, cut into the finished ground so a cave's walls are
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
-        // through a course a stamp or a thing holds, so a tunnel runs under a room and a mouth opens beside a wall.
+        // through a course a stamp or a thing holds, so a tunnel runs under a monument and a mouth opens beside a
+        // wall. A wool room's or a spawn's protection holds its whole column, as its region does in a match.
         var carveGround = terrain.Ground;
         if (StageBegins(StagedWorld.Carves)) return Stopped();
+        var heldCourse = HeldBy(provenance, columns, thingLayers);
+        var protectedColumn = ProtectedColumns(resolvedWools, resolvedSpawns);
         CaveCarver.Carve(world, options.Carves,
                          (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
-                         HeldBy(provenance, columns, thingLayers),
+                         (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
                          symmetry.Canonical);
 
         // ── The generators' ground — the block each spawner's stack lands on, laid into the course under its
@@ -1204,6 +1207,18 @@ public static class WorldBuilder
     /// <para>The terrain's own maps are left alone. What reads them afterwards asks where the <em>ground</em>
     /// is — the dressing pass seats a tree on it, the walk prices a step over it — and a plinth is ground with
     /// a building on it, which is not a thing to plant on or route across.</para></summary>
+    /// <summary>Every column a wool room's or a spawn's protection covers. Its region runs from the world's bottom to
+    /// its top, so no enemy crosses a tunnel cut under it, and a carve leaves the whole column.</summary>
+    private static HashSet<(int X, int Z)> ProtectedColumns(IEnumerable<WoolIntent> wools, IEnumerable<SpawnIntent> spawns)
+    {
+        var columns = new HashSet<(int X, int Z)>();
+        foreach (var (minX, minZ, maxX, maxZ) in BlockRects(wools.SelectMany(wool => wool.Protection)
+                                                                .Concat(spawns.SelectMany(spawn => spawn.Protection))))
+            for (var x = minX; x < maxX; x++)
+                for (var z = minZ; z < maxZ; z++) columns.Add((x, z));
+        return columns;
+    }
+
     /// <summary>The columns of <paramref name="groundTop"/> that stand on ground reaching down to the void's bottom:
     /// every one but an enclosure's void, which is air from the bottom to the roof over it.</summary>
     private static IReadOnlyDictionary<(int X, int Z), int> GroundOverTheBottom(
