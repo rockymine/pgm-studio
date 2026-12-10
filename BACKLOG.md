@@ -110,6 +110,11 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   block that did not land with its coordinates and what stood there, so an agent decides whether the clip is
   acceptable. A schematic of which half or more did not land stays a `DR-CUT` complaint; buildings and
   boulders stay whole. `docs/world-scan/read-backs.md`.
+- [ ] **WE242 — A tree and a schematic state a turn.** `TreeProp` and `SchematicProp` take `turn`, one of 0, 90,
+  180 or 270 degrees clockwise as the canvas draws it, absent 0. `Decorator` turns the body's cells and their
+  block data by it (`BlockGeometry.Turned`) before `Images` applies the symmetry's turn, so every image of the
+  orbit keeps the same turn relative to its own board half. Any other value is refused at the document. The
+  sketch canvas's prop inspector offers the four turns. `docs/tools/sketch.md`.
 
 ## The configure wizard: a map built from what an author states it is
 
