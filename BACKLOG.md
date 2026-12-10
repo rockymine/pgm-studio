@@ -202,13 +202,18 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 ### Water
 
-- [ ] **WE238 — A map's water and grass stay as built.** The author's ruling: water does not update or freeze, and
-  grass does not spread. `LevelDatWriter` sets only `doDaylightCycle`, `doMobSpawning` and `doWeatherCycle`
-  (`src/PgmStudio.Minecraft/Anvil/LevelDatWriter.cs:23`), and no exported `map.xml` states a `block-physics` rule,
-  which the corpus states 76 times; a cold biome then freezes still water. Read PGM's source for what
-  `block-physics` stops (flow, ice forming, grass spreading) before choosing between a default rule in the
-  exported `map.xml` and a game rule. Evidence: `map-snow-r8` (`pgm-studio-mapgen`), biome 30, its lake freezing
-  in the author's walk of 8 December. `docs/world-export/terrain-painting.md`; `docs/pgm/`.
+- [ ] **WE238 — A map's water and grass stay as built.** *Decision wanted:* which server the maps run on, and
+  whether water should stop flowing during a match too. `block-physics` cannot do this: PGM applies it only to
+  `BlockPhysicsEvent` (`core/…/regions/RegionMatchModule.java:240`). Ice forming and grass spreading arrive as
+  `BlockFormEvent` and `BlockSpreadEvent`, become a `BlockTransformEvent` (`listeners/BlockTransformListener.java:279`),
+  and are judged by `block-place` rules. Flow is cancelled before the match starts and after it ends, and runs
+  during it (`listeners/BlockPhysicsListener.java:16`, `<terrain pre-match-physics>`). PGM writes any `<gamerules>`
+  child onto the world at load (`gamerules/GameRulesMatchModule.java`), `randomTickSpeed` included. So the
+  candidate is `<gamerules><randomTickSpeed>0</randomTickSpeed></gamerules>`, or the same rule in
+  `LevelDatWriter.cs:23`, which stops grass spreading on any server. Whether it also stops ice forming depends on
+  the server version, and vanilla's source is not in PGM. The fallback is `block-place` with
+  `<deny><cause>world</cause></deny>`, which stops flow too. Evidence: `map-snow-r8`, biome 30.
+  `docs/world-export/terrain-painting.md`; `docs/pgm/`.
 
 ### A made thing is a third kind, and it is drawn out of layers
 
