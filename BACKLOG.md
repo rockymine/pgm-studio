@@ -246,13 +246,13 @@ what is gathered here is the parked and dormant slices of the same surface.
   not kept clear, and on every face it runs one column past the building's far side. `RoomStyleScopeTests` pins
   the `PosZ` case and needs the other three faces. Evidence: `map-hybrid-r5`, the spawn's frame x 19..26 and
   its lane x 19..27.
-- [ ] **WE222 — A prop writes only over what the ground stage laid.** `Decorator` writes a boulder's buried
-  cells over any block (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2019`), so a rock bedded on a hall's
-  roof opens its bedrock shell. A material test would miss a shell or a floor of another block that `map.xml`
-  makes unbreakable, so the rule is the build record's: a cell a prop writes into holds air or a block the
-  ground stage laid, never one a structure, a made thing or an earlier prop set (`WorldProvenance`'s stages).
-  The same rule keeps a rock out of a road a stroke paved. Evidence: `map-hybrid-r6` on `claude/hybrid-map`,
-  124 roof bedrock blocks around x −21..−19, y 23..24, z 13..16 turned to stone and cobblestone.
+- [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
+  on routes seats its outer ring on paving (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2211`), and its buried
+  cells there write over the paved course, as they write over a block an earlier prop of the same pass set
+  (`:2017`): the build record holds neither until the props stage closes. The pass keeps the blocks it has laid,
+  and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving
+  rests on the road and leaves its stamp short of those cells, or is declined. `docs/world-export/decoration.md`
+  §2.1.
 - [ ] **WE223 — A build area under a roof gets its marker lines.** The lines stand where they stand on any
   map: redstone at y 1, two blocks out from the build area, round it. `BuildMarkerStamper` decides which sides
   face the void by column against `terrain.Ground` (`src/PgmStudio.Export/WorldBuilder.cs:394`,

@@ -177,7 +177,14 @@ The pass files them (`DressingPlacement.WholeStamps`, `PropStamp`), and the `Wor
 `WorldChecks.PropsStandWhole` raises a `DR-CUT` complaint for every image whose stamp the finished world does not
 hold block for block — whatever took the block, a rock's cell that met the ground, a tree or a boulder written
 into a wall, a score box cleared through a roof. The finding names the prop, how many blocks of its stamp are
-missing and the first. For a building or a boulder the allowance is nought; what follows is the allowance every
+missing and the first.
+
+**A buried cell takes the ground's own blocks and nothing built.** A cell of a prop under the surface writes over
+what the ground laid, never over a course a stamp stage set — `structures`, `gameplay`, `spawner pads`
+(`StagedWorld.Stamps`), read off the build record — nor over a made layer's run (`DressingContext.Held`). A rock
+bedded in the cover over an enclosure's roof therefore leaves the slab bedrock and is named by `DR-CUT` for the
+blocks it could not write: a round boulder of size 7 over a cover of 1 at (0, 26) misses 82 of its 1,320, first at
+(-5, 21, 28). For a building or a boulder the allowance is nought; what follows is the allowance every
 other prop is held to.
 
 A prop written into whatever air is left comes out in one of two states, and only one of them is a fault.

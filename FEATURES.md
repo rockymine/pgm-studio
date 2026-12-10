@@ -6667,6 +6667,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   claimed as ground and the `snow` stage lays on it, and an `enclose` shape is no paint scope on the layer it is
   drawn on (`SketchRasterizer.ShapeScopeOwners`), so land as high as the hall's floor keeps its own theme over the
   roof instead of the lining's. `docs/world-export/terrain-painting.md` §3.1d, §3.2b. (`WE236`, `WE237`)
+- **A buried cell writes over nothing built (`WE222`)** — a prop's cells under the surface write over the ground's
+  own blocks and never over a course a stamp stage set (`StagedWorld.Stamps`, read off the build record) or a made
+  layer's run (`DressingContext.Held`), so a rock bedded in the cover over an enclosure's roof leaves the slab
+  bedrock and `DR-CUT` names the blocks it could not write. `docs/world-export/decoration.md` §2.1. (`WE222`)
 - **Two kinds of bedrock are checked on every build (`WE186`)** — three `World` complaints, each with coordinates:
   `EZ6` a patch of columns holding bedrock from y 0 up with nothing over it, a floor under void
   (`WorldChecks.BedrockLiesUnderGround`, an approach wall's own columns left out); `EZ7` per layer, the columns of
