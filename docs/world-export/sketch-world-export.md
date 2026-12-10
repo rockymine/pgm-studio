@@ -46,10 +46,8 @@ lines, the build-region outline, the goals, the capture points, the flags and th
 the **carves**; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
 paths, the houses the dressing places); the **snow** a theme states; the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
-biome field, which `BuildOptions.OfSketch` reads off the layout. A ground made by anything other than the
-sketch is built on the same way, by handing `BuildOn` a `BuildGround` of its own: `BuildGround.OfSteps` is the
-second source, a ground made in steps and handed over as one box of blocks per step
-(`docs/world-export/stepwise-ground.md`).
+biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
+source.
 
 **The build keeps a record of which stage wrote which courses.** Beside the column claims (which pass took a
 column last, and which stamp; `WorldProvenance.HeldAt` answers every identified claim the column held, in
@@ -108,9 +106,7 @@ The query word's description in the schema names each kind's colour.
 
 **The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
 answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
-over `StagedWorld.BuildAt(layout, intent, stage)`. A stepwise ground passes `StagedWorld.BuildAt(steps, spaces,
-intent, options, stage)` instead, so its steps stand in the same row ahead of `ground` and the stages of `BuildOn`,
-each signed the same way (`StagedWorld.StagesOf(steps)` lists them).
+over `StagedWorld.BuildAt(layout, intent, stage)`.
 
 **The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
 intent, layoutJson?)` asks the `World` station of the world, projects the resolved intent, asks the `Xml` station of

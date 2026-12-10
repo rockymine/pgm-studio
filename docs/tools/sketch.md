@@ -129,8 +129,7 @@ has to say about a place is the thread of a note on it. `area` is the ground the
 what is drawn. `verdict` is where the places stand with the author — `proposed`, `changes` or `approved`, absent
 being `proposed` — and an agent builds on places the author approved; nothing the studio stores is refused for it.
 
-**A place may state what it is for, as a `kind`.** The kinds are the inputs of a stepwise board's ground, and each
-is drawn as the shape the step reading it takes: `road`, `crest` and `path` (a painted path, laid onto the
+**A place may state what it is for, as a `kind`.** Each kind is drawn as the shape the ground it marks takes: `road`, `crest` and `path` (a painted path, laid onto the
 surface and never cut) are lines; `room` is a box; `flat`, `hall`, `lane` and `stair` are a box or a ring. A point
 takes no kind: what a point marks is the play piece it holds. A place stating no kind is a mark and nothing more.
 
@@ -142,9 +141,8 @@ frames, a space's headroom and cover, its openings and the tuning are a step's p
 script under the place's id.
 
 **On a sketch board places make no terrain of themselves**, whatever kind and height they state: the rasterizer
-reads the layout and never the places. The stepwise ground reads a place's kind and height and builds ground from it
-(`StepwiseBoard.Places`, `docs/world-export/stepwise-ground.md`): a `road` line is laid by `Road.Lay`, and the other
-kinds' steps are `WE199` to `WE211`. What a place does reach is the paint: a paint rule held to a
+reads the layout and never the places. A place becomes ground when it is taken over as a shape. What a place
+does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds, whatever
 its verdict.
 
@@ -307,12 +305,8 @@ each at the point an image cell came from.
 
 That is the main road of pgmvox's `feat-roads` board, whose knots stand at 10 to 18 at the centres of their
 blocks, and its two branches are stated the same way. Laid on a half-turn board over a floor at course 4 the three
-roads cover 693 columns, every one of them a column `Stepwise/Road` lays, which lays 958. The other 265 are
-`Road`'s outer columns: it lays every block a point of its 3-wide ribbon falls in, 4 columns across most of its
-length, where the band holds the cells whose centres lie within its `radius`, 3 across. Of the 693 shared
-columns 573 stand at the same course, 108 one higher in the sketch and 12 one lower: `Road` runs a natural spline
-through the heights, which dips under a run of level knots and swells between climbing ones, and the band grades
-straight along its arc. The band is not made to match either.
+roads cover 693 columns. The band holds the cells whose centres lie within its `radius`, 3 across, and grades
+straight along its arc between the knots' heights.
 
 **A flat is a polygon standing level, and a tilted one states a height at every corner.** A plain flat states
 `height_mode: level` with its `floor` and `height`, so its top is cut at one course whatever ground stands

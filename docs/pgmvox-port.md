@@ -64,8 +64,8 @@ cells, stack water, biome), so a ground source fills it or leaves it empty (`WE1
 **The sketch is the one ground source, and the lofted ground is stated in it (`D38`).** `BuildGround.OfSketch` lays
 the sketch's layers and runs its modifier stack. The lofted ground — road, flats, lofts, crests, mesh, caves,
 underground sections and water — becomes sketch shapes, two new fields and one new operation, as `WE224`
-and `WE199` to `WE227`. `BuildGround.OfSteps` and the hand-over it reads serve three boards built by a script
-until `WE211` deletes them.
+and `WE199` to `WE227`. A board is a stored sketch map; no hand-over, script route or stepwise Python stands
+beside it (`WE211`).
 
 **Three concerns have three owners.** The world build places blocks and records them. The XML composition projects
 the resolved intent and never reads blocks. A stamper builds one thing (a room, a house, a tree) and returns the
@@ -86,9 +86,9 @@ studio's own `Place`, which sits in `Vocabulary` so that `Pgm`, `Api` and the cl
 **No whole built world is ever turned.** The studio turns every element at its source — coordinates through
 `PgmStudio.Geom.Symmetry`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
 `SketchRasterizer`, props and houses through `DressingSymmetry`, single blocks through `BlockGeometry.Turned` — and
-`VoxelWorld` has no whole-world turn. The stepwise ground stores the drawn part only and folds every read and write
-onto it through `Symmetry.Cell`, and `BuildGround.OfSteps` fans its columns to each image; raw ground has no facing, and everything with a
-facing is placed after the seam by code that already turns it.
+`VoxelWorld` has no whole-world turn. The sketch copies ground columns to each image through
+`Symmetry.ApplyCell`; raw ground has no facing, and everything with a facing is placed after the seam by code that
+already turns it.
 
 **An uploaded world is never built on: it gets XML only.** A world uploaded with its `map.xml` has the `map.xml`
 composed and the world returned as it came, with nothing stamped, painted or dressed (`TC23`, parked). A map the
@@ -236,9 +236,9 @@ does is not ported again.
 
 | Item | Studio | What is ported, and from where | Task |
 |---|---|---|---|
-| The stepwise loft ground | the frame (`StepwiseGround.Run`, `GroundVolume`, the record) and the floor and road steps (`WE195`) | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE201`, `WE202` |
+| The stepwise loft ground | the loft, mesh and standing polyline shapes of the sketch | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE201`, `WE202` |
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
-| Undersides of floating land | `Geom/Relief/Underside` | nothing; the stepwise ground feeds the existing one | — |
+| Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
 | Boulders | four lobe forms and the Arceon form (`Geom.ArceonBoulder`), all placed by `Decorator`; the Arceon rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
 | Snow | the `snow` stage (`SnowCover`) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
@@ -260,11 +260,9 @@ studio work that helps the sketch boards at once; step 5 is the large one, and i
 stepwise pipeline is about 3,200 lines of Python leaning on numpy and scipy for distance fields, masks and noise,
 and where `PgmStudio.Geom` has no equivalent one is written.
 
-**Three maps were made over a hand-over, on the author's call, and no more route is built on it.**
-`map-hybrid-r5`, `-r6` and `-r7` stand on branch `claude/hybrid-map` of `pgm-studio-mapgen` with their ground
-from pgmvox. The first map whose ground is all the studio's is `map-snow-r8`, a stored sketch map built by the export,
+**Every board's ground is the studio's.** The first was `map-snow-r8`, a stored sketch map built by the export,
 and `map-hybrid-r5` is restated the same way, its underground section six polygons that enclose
-(`docs/world-export/sketch-world-export.md`); `-r6` and `-r7` are not restated.
+(`docs/world-export/sketch-world-export.md`).
 
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
@@ -272,7 +270,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, `DR-INSIDE` (`WE184`) | a path's end exempt from stand-offs, claims per span (`WE209`) | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`–`WE188` | nothing |
-| 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Symmetry.ApplyCell`; boards as stored sketch maps | this document (`RP138`); a run frame, a floor and a road step that `WE211` deletes | places with a kind and a height (`TS239`); the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`); the one way in (`WE211`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
+| 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Symmetry.ApplyCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the Arceon boulder, the jettied storey and the chimney | the Arceon boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |
 | 7. Archive | nothing | — | — | the rest of pgmvox — `play`, `read`, `core/provenance.py`, `document` and the seven scripts in `data/` — tagged and frozen with `freeform/lib/boards` |
 

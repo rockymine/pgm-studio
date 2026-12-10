@@ -6409,6 +6409,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   repaints each copy's ground in one wool per kind of stage (`StageWool`, `GroundLayings`): drawn shapes, mesh,
   loft, crest, road, cliff, place, override, modifier, fix, room and enclosure, the stage read off the build
   record. `docs/world-export/sketch-world-export.md`. (`WE225`)
+- **The sketch is the one way a ground is made (`WE211`)** — `StepwiseHandover`, `StepwiseGround`, `StepwiseBoard`,
+  `GroundRecord`, `Pgm/Stepwise/`, `BuildGround.OfSteps`, `GroundSpace` and the stepwise overloads of `StagedWorld`
+  are deleted with `docs/world-export/stepwise-ground.md`; every board is a stored sketch map built by
+  `BuildGround.OfSketch`. `docs/pgmvox-port.md`. (`WE211`)
 - **An entry's flight, its flat place and its cheek walls (`WE206`)** — an entry of an enclosing polygon states
   `rise`, at most 7 up or down. `Enclosure` derives a straight flight the entry's width: the first cell past the
   face level with the floor, treads 2 long a block apart, the passage's floor under the roof and columns open to

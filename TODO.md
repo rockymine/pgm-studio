@@ -31,9 +31,3 @@ Board rules live in `CLAUDE.md` (§ "Status & task board").
 - [ ] **WE210: An island board is a layer with an underside.** `boards/map-isles-r4.json` is stated with the
   layer's `underside` (`Relief/Underside.Floors`) and compared once with its Python world.
   `docs/tools/sketch.md`.
-- [ ] **WE211: One way in: the hand-over, the script route and the stepwise Python are deleted.** Rocks go to
-  the layout's props as `WE191`'s boulders. Deleted: `StepwiseHandover`, `StepwiseGround` and `Pgm/Stepwise/`,
-  `BuildGround.OfSteps`, `GroundSpace`, the stepwise overloads of `StagedWorld`; in `pgm-studio-mapgen`,
-  `specs/map-hybrid-r5/build.cs`, each `finish.json`, the hand-over directories, `pgmvox/ground/stepwise/`,
-  `arceon.py`, `sym.py`, their tests and `studies/dtm-plot/scripts/`. The hybrid maps r6 and r7 on branch
-  `claude/hybrid-map` are built over the hand-over and go with it; r5 is a stored sketch map. `docs/pgmvox-port.md`.

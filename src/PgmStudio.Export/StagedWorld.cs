@@ -14,8 +14,7 @@ namespace PgmStudio.Export;
 /// or modifier), <c>shape &lt;id&gt;</c> (the ground once that standing shape settled), <c>modifier &lt;id&gt;</c>
 /// (the ground after that modifier), <c>ground</c>, or a stage of
 /// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>). Each copy is a build of its own, stopped at
-/// its stage, so it stands exactly as the full build stood at that point. A stepwise ground's stages are its
-/// steps, each the box as that step left it, then the same stages of <see cref="WorldBuilder.BuildOn"/>.</para></summary>
+/// its stage, so it stands exactly as the full build stood at that point.</para></summary>
 public static class StagedWorld
 {
     /// <summary>One copy: the stage it shows and how far along x it was moved.</summary>
@@ -75,29 +74,6 @@ public static class StagedWorld
         var (sx, sy, sz) = spawn ?? (0, 1, 0);
         return new Staged(world, sx, sy, sz, copies);
     }
-
-    /// <summary>A stepwise ground built to one stage: a step's name answers the box as that step left it, and a
-    /// stage of <see cref="Stages"/> answers <see cref="WorldBuilder.BuildOn"/> over the ground
-    /// (<see cref="BuildGround.OfSteps"/>) stopped there. A name that is neither throws.</summary>
-    public static Stood BuildAt(StepwiseGround steps, IReadOnlyList<GroundSpace> spaces, MapIntent intent,
-                                BuildOptions options, string stage)
-    {
-        if (steps.Steps.FirstOrDefault(step => step.Name == stage) is { } named)
-        {
-            var world = steps.World(named);
-            var (x, z) = (steps.Origin.X + steps.Size.X / 2, steps.Origin.Z + steps.Size.Z / 2);
-            var y = steps.Origin.Y + steps.Size.Y - 1;
-            while (y > 0 && world.GetBlock(x, y - 1, z).Id == 0) y--;
-            return new Stood(world, x, y, z);
-        }
-        if (!Stages.Contains(stage)) throw new ArgumentException($"no step or stage is named '{stage}'", nameof(stage));
-        return Stood.Of(WorldBuilder.BuildOn(BuildGround.OfSteps(steps, spaces), intent, options with { StopAfter = stage }));
-    }
-
-    /// <summary>Every stage a stepwise ground can be built to, in order: each of its steps, then
-    /// <see cref="Stages"/>.</summary>
-    public static IReadOnlyList<string> StagesOf(StepwiseGround steps) =>
-        [.. steps.Steps.Select(step => step.Name), .. Stages];
 
     /// <summary>The map built to one stage, with the places a paint rule may be held to: a stage of
     /// <see cref="Stages"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
