@@ -645,7 +645,7 @@ public static class Glossary
             "A half-height slab; a double slab is a full block and is not one.",
             [], []),
         new("size band",
-            "The player count a map is built for: nano 6–13 players a team, micro 14–21, milli 22–31, centi 32 and up.",
+            "The player count a map is built for: nano 6 to 13 players a team, micro 14 to 21, milli 22 to 31, centi 32 and up.",
             [], ["lane"]),
         new("sketch",
             "The detailed description of a map's ground: every outline and height, its palettes, and what stands on it, drawn in the Sketch tool.",

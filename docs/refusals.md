@@ -829,7 +829,8 @@ the family names, the term labels and the ladder's five questions (`RuleWords`).
 **The same meaning is written the same way in every rule.** A reader comparing two fixes, or an agent turning
 one into an edit, reads a different spelling as a different edit, so each thing a text says has exactly one
 form. `RuleTextTests` holds every rule `GET /api/rules` serves to every form below; a form a new rule needs is
-added there before the rule uses it.
+added there before the rule uses it. The word budget, the forbidden marks, the hedges and the retired names are
+the rule-text surface in `PgmStudio.Vocabulary.Writing`, shared with the glossary, the screens and the documents.
 
 **Each text is at most 35 words, in the glossary's words.** A rule never explains a term and never uses a name
 the glossary lists as another name for one; "usual", "typical", "too", "enough" and their kin stand where a

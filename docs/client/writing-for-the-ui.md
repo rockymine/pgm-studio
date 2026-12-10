@@ -7,6 +7,10 @@ copy is held to: **where** each kind of text goes, and **how** it is written. `C
 out of the client's source and holds it to the rules below, the way `RuleTextTests` holds every rule's two
 texts to `docs/refusals.md`; a form a new screen needs is added here and there before the screen uses it.
 
+**Each channel's budget and forbidden marks are code.** `TextSurfaces` in `PgmStudio.Vocabulary` states them, the
+same structure the rule texts, the glossary and the documents read theirs from, and `dotnet run
+tools/text-check.cs --rules` prints them. Where the table below and that code disagree, the code holds.
+
 The documents under `docs/` are written in a different voice on purpose. They argue for a design and are read
 start to finish, so they can afford long sentences, defined terms and the codebase's own vocabulary. The
 interface is scanned in a second, by someone in the middle of a task. Copy that reads like the docs is the

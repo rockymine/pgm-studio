@@ -152,6 +152,13 @@ worse than a gap; the whole `WoolApproachShape`/`FamilyDock`/`ComposeTargets` cl
 that. Mark unbuilt things with their task id, or leave them out.
 
 ## How a document is written
+**The writing rules are code, and `dotnet run tools/text-check.cs` is how a document is checked.**
+`PgmStudio.Vocabulary.Writing` holds every rule and `TextSurfaces` every budget: a rule text, a glossary definition,
+each kind of screen text, a route summary and a document paragraph. The tests hold the rule texts, the glossary
+and the screens to it; the tool reports a markdown file's faults, and `--rules` prints the rules and budgets. A doc
+uses no dashes or arrows, says what a thing is and leaves out what it is not, and names no existing map or built
+board, because the studio describes code and the maps belong to `pgm-studio-mapgen`.
+
 `model.md` is a paper, not a reference card — and the rest follow it. **Prose carries the claim; a table
 supports one already made.** A table gives structure but never says how things connect, so it may not be the
 first statement of an idea. Take one topic, explain it to its end, then take the next — in **pipeline order**,
@@ -245,6 +252,14 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   which `dotnet build` therefore never touches. Run it after renaming or moving anything in `src/` that a
   script names: without it a rename leaves a script uncompilable while the solution stays green, which is how
   35 of the then-51 came to be broken at once (`B227`).
+- **`dotnet run tools/text-check.cs [--gate] [--only rule,…] [path …]`** holds markdown to the writing rules in
+  `PgmStudio.Vocabulary.Writing` and reports every fault by line. It reports by default; `--gate` exits non-zero
+  on any fault, and `pgm-studio-mapgen` runs it as its prose gate. `--preserved <before> <after>` names any word
+  a restructuring pass lost.
+- **`dotnet run tools/board-check.cs`** reads the task board: entries per file, their lengths against the
+  board-entry budget, and any id open in two places or a `[x]` left on a board (`--gate` fails on those).
+  `--has <id>` says where an id stands, `--next <prefix>` gives the next unused number, and `--dangling` lists the
+  ids `docs/` cites that resolve to nothing. It reads the branch checked out.
 
 ## Investigation stays local — only the result is committed
 **A script written to answer a question is not an artifact; the answer is.** Measuring a corpus, probing a
@@ -377,8 +392,8 @@ emptied when its ground is settled, not when its entries have each been done in 
    takes nothing new until a phase drains. Anything found while working still lands in `BACKLOG.md`.
 4. **Ids are a prefix + number, GLOBALLY unique + stable across all three files.** Moving a task between
    files **never** changes its id; never renumber or reuse — commits and memory cite ids, so
-   `grep <id> TODO.md BACKLOG.md docs/*/ideas.md` must hit exactly once. The glob is every idea pool rather
-   than one named file, because a pool the check does not read is a pool that can mint a duplicate — and an
+   `dotnet run tools/board-check.cs --has <id>` must find it open exactly once. The check reads every idea pool under
+   `docs/`, because a pool the check does not read is a pool that can mint a duplicate, and an
    id addressing two tasks is a handle that addresses neither. The prefix names the
    **document the task is obliged to leave correct** (catalogued below). It is not a section name and does not
    move when the board is regrouped, which is the whole reason it can be stable.
