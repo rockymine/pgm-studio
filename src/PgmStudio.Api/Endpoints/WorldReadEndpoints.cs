@@ -1218,6 +1218,69 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
+/// <summary>GET /api/map/{slug}/goals: how each monument and core of a built board is found. Every number the
+/// goal checks are judged on, whether or not it crosses its limit, with the build step whose blocks roof or hide
+/// each goal.</summary>
+[Queued]
+[Operation(Area.World, "Measure how each monument and core is found from the spawns")]
+internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : EndpointWithoutRequest<List<GoalReadDto>>
+{
+    public override void Configure()
+    {
+        Get("/map/{slug}/goals");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
+        Description(b => b.Refuses(404, 422).AlsoText());
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { Doc: { } doc } read)
+        {
+            await Refusals.WriteAsync(HttpContext, 404, "no world to read",
+                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                    "the map has no stored sketch layout")], ct);
+            return;
+        }
+
+        var walk = MapWalk.Built(read.Built, doc);
+        var eyes = walk.Eyes!;
+        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
+            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var reads = eyes.Goals.Select(goal => GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns)).ToList();
+
+        if (TextAnswer.Wanted(HttpContext))
+        {
+            var lines = new List<string>();
+            if (reads.Count == 0) lines.Add("the board has no monument or core");
+            foreach (var goalRead in reads) lines.AddRange(GoalSight.Describe(goalRead, walk.Ground, eyes.CauseAt));
+            await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
+            return;
+        }
+
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, walk.Ground, eyes.CauseAt))], ct);
+    }
+
+    private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
+    {
+        var box = read.Goal.Box;
+        var roof = read.Roof(ground);
+        return new GoalReadDto(read.Goal.Kind, read.Goal.Name, read.Goal.Owner,
+            [box.MinX, box.MinY, box.MinZ, box.MaxX, box.MaxY, box.MaxZ],
+            read.Seat is { } seat ? [seat.X, seat.Y, seat.Z] : null, read.SkyWalk,
+            roof is { } at ? [at.X, at.Y, at.Z] : null,
+            roof is { } over ? causeAt(over.X, over.Y, over.Z) : null,
+            read.Around, Math.Round(read.SeenFrom, 3), GoalSight.MostlyBy(causeAt, read.Hiders)?.Step,
+            [.. read.Journeys.Select(journey => new GoalJourneyDto(journey.Team, journey.Attacks,
+                [journey.From.X, journey.From.Y, journey.From.Z], journey.Length,
+                journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
+                journey.SeenAround is { } around ? Math.Round(around, 3) : null,
+                Math.Round(journey.Roofed, 3), journey.SkySwitches,
+                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))]);
+    }
+}
+
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what
 /// reaching it costs from `from`, with the route to `to` over the top. `field` picks which of the walk's
 /// answers is shaded, because a picture ramps one number at a time.</summary>

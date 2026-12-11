@@ -143,6 +143,40 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
     int Rises, int Falls, int WorstStep, IReadOnlyList<WalkNeighbourDto> Beside);
 
+/// <summary>How one monument or core is found (<c>GET /api/map/{slug}/goals</c>).</summary>
+/// <param name="Kind"><c>monument</c> or <c>core</c>.</param>
+/// <param name="Name">The goal's own name.</param>
+/// <param name="Owner">The team that defends it.</param>
+/// <param name="Box">The box an eye looks for, as <c>[minX, minY, minZ, maxX, maxY, maxZ]</c>.</param>
+/// <param name="Seat">The location the way to the goal ends at, as <c>[x, y, z]</c>, or null where no ground
+/// stands within 4 blocks of the box; then nothing else is measured.</param>
+/// <param name="SkyWalk">Blocks of walking distance to the nearest location under open sky, or null where none
+/// is reachable.</param>
+/// <param name="Roof">The block over the seat, as <c>[x, y, z]</c>, or null where the seat is under open sky.</param>
+/// <param name="RoofBy">The build step that laid the roof block, or null where none is recorded.</param>
+/// <param name="Locations">How many locations lie within 48 blocks of walking distance.</param>
+/// <param name="SeenFrom">The share of those locations whose eye sees the goal, 0 to 1.</param>
+/// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal from those
+/// locations, or null.</param>
+/// <param name="Journeys">Every spawn's way to the goal, attackers first.</param>
+public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
+    int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
+    IReadOnlyList<GoalJourneyDto> Journeys);
+
+/// <summary>One team's way from its spawn to a goal.</summary>
+/// <param name="Team">The team whose spawn it starts at.</param>
+/// <param name="Attacks">Whether the team attacks the goal; false where it defends it.</param>
+/// <param name="From">The start, as <c>[x, y, z]</c>.</param>
+/// <param name="Length">Blocks of walking distance.</param>
+/// <param name="SeenAhead">The share of the way behind the player when an eye facing the way ahead first sees
+/// the goal, or null where it never does.</param>
+/// <param name="SeenTurningRound">The same for an eye looking in every direction, or null.</param>
+/// <param name="Roofed">The share of the way's locations with something solid over them.</param>
+/// <param name="SkySwitches">How many times the way passes between open sky and a roof.</param>
+/// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal on the way, or null.</param>
+public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
+    double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy);
+
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
 /// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>
 /// <param name="Id">The view's id — <c>view-N</c> for one an author kept, a word naming the thing for one

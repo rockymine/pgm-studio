@@ -179,6 +179,17 @@ public static class WorldReadCatalog
             + "coordinates are a block in a room rather than a cell of terrain. A journey between two "
             + "markers deep inside walls is measured between the cells outside them."),
 
+        new("goals", null,
+            "How each monument and core of a built board is found, as numbers: the location the way to it ends "
+            + "at, how many blocks of walking distance lie between it and open sky and what roofs it, the share "
+            + "of the locations within 48 blocks whose eye sees it, and every spawn's way to it with the share "
+            + "of the way behind a player when the goal is first seen looking ahead and turning round, the "
+            + "roofed share and the sky switches. Each roof and each hiding is named by the build step that "
+            + "laid its blocks. These are the numbers the goal checks judge, read whether or not they cross a "
+            + "limit.",
+            "A goal is seen when one line from the eye to the middle of its box is clear, so a goal whose "
+            + "middle sits behind a pillar reads hidden from there even where its edges show."),
+
         new("transect", null,
             "A polyline walked block by block, answered as numbers: `points` is the line as `x,z;x,z[;x,z…]`, "
             + "`every` thins the stations, `beside` lists every distinct claim within that many cells of the "
