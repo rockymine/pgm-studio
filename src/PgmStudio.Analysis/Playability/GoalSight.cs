@@ -81,9 +81,10 @@ public static class GoalSight
     private const int SeatSearch = 4;
 
     /// <summary>Every read of <paramref name="goal"/>. Spawns are the walk's starts: a spawn of the goal's
-    /// owner defends it, every other spawn attacks it.</summary>
+    /// owner defends it, every other spawn attacks it. <paramref name="aim"/> picks which way each spawn
+    /// walks: the shortest, building where it is shorter, or the one placing the fewest blocks.</summary>
     public static GoalRead Read(GoalTarget goal, WalkGround ground, Func<int, int, int, bool> stopsSight,
-        IEnumerable<NavPoint> spawns)
+        IEnumerable<NavPoint> spawns, WalkAim aim = WalkAim.Travel)
     {
         if (SeatOf(goal.Box, ground) is not { } seat)
             return new GoalRead(goal, null, null, 0, 0, [], [], []);
@@ -105,7 +106,7 @@ public static class GoalSight
 
         var journeys = new List<GoalJourney>();
         foreach (var spawn in spawns.Where(point => point.Kind == "spawn"))
-            if (spawn.Seat(ground) is { } start && Walk.Between(start, seat, ground) is { } path)
+            if (spawn.Seat(ground) is { } start && Walk.Between(start, seat, ground, aim) is { } path)
                 journeys.Add(Journey(goal, spawn.Owner != goal.Owner, spawn.Owner, path, ground, stopsSight));
 
         return new GoalRead(goal, seat, skyWalk, around, around == 0 ? 0 : (double)seen / around,

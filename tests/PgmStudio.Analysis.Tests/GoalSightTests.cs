@@ -67,6 +67,28 @@ public sealed class GoalSightTests
     }
 
     [Test]
+    public async Task The_way_placing_the_fewest_blocks_takes_the_ramp_where_the_shortest_builds_up_a_cliff()
+    {
+        int Height(int x, int z) => z <= 2 ? (x <= 30 ? Floor : Floor + 6)
+            : z >= 10 ? Floor + Math.Clamp(x - 25, 0, 6)
+            : x <= 2 ? Floor : Floor + 6;
+        var cells = from x in Enumerable.Range(0, 61) from z in Enumerable.Range(0, 13)
+                    where z <= 2 || z >= 10 || x <= 2 || x >= 58 select (x, z);
+        var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Height(cell.x, cell.z))).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(),
+            Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()), Clear: new Dictionary<WalkPlace, int>());
+        var goal = Monument with { Box = new BlockBox(60, Floor + 8, 1, 60, Floor + 9, 1) };
+
+        static int Steepest(GoalJourney journey) =>
+            journey.Steps.Zip(journey.Steps.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
+        var shortest = GoalSight.Read(goal, ground, Nothing, [Red]).Journeys.Single();
+        var fewest = GoalSight.Read(goal, ground, Nothing, [Red], WalkAim.Reach).Journeys.Single();
+        await Assert.That(Steepest(shortest)).IsEqualTo(6);
+        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Walk.FreeRise);
+        await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);
+    }
+
+    [Test]
     public async Task A_roof_over_the_goal_end_is_walked_out_of_and_counted()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);

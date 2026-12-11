@@ -1232,7 +1232,11 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
         Description(b => b.Refuses(404, 422).AlsoText().Reads(
             new QueryWord("steps", "`1` lists every location of each way in, with what its eye sees there. "
-                + "Absent answers the way's numbers alone.", ["0", "1"])));
+                + "Absent answers the way's numbers alone.", ["0", "1"]),
+            new QueryWord("aim", "Which way each spawn walks. `travel` is the shortest, building up where that "
+                + "is shorter, and is the way the goal checks judge; `reach` places the fewest blocks, taking "
+                + $"stairs and ways round; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
+                + "the shortest. Absent is `travel`.", ["travel", "reach", "comfort"])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1251,8 +1255,9 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
         var reads = eyes.Goals.Concat(eyes.Rooms)
-            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, spawns)).ToList();
+            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, spawns, aim)).ToList();
         IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.MaxX,
                 goalRead.Goal.Box.MaxZ, eyes.IsVoid)
