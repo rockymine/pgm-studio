@@ -250,7 +250,7 @@ public partial class SketchDressingInspector
     // ── boulders ───────────────────────────────────────────────────────────────
     /// <summary>A boulder's recipe is its shape, size, rock and moss, tuned here and pulled into the registry
     /// the way a tuned tree is.</summary>
-    private double? sizeDraft;
+    private double? sizeDraft, widthDraft, heightShareDraft;
 
     private JsonObject BoulderRecipe => WornRecipe is { } held && held["kind"]?.GetValue<string>() == PropKinds.Boulder
         ? (JsonObject)held.DeepClone()
@@ -258,6 +258,9 @@ public partial class SketchDressingInspector
 
     private string BoulderForm => BoulderRecipe[BoulderFields.Form]?.GetValue<string>() ?? "round";
     private double BoulderSize => BoulderRecipe[BoulderFields.Size] is { } size && double.TryParse(size.ToString(), out var value) ? value : 4;
+    private double BoulderWidth => Share(BoulderFields.Width);
+    private double BoulderHeight => Share(BoulderFields.Height);
+    private double Share(string field) => BoulderRecipe[field] is { } share && double.TryParse(share.ToString(), out var value) ? value : 1;
     private bool BoulderMossy => BoulderRecipe[BoulderFields.Mossy]?.GetValue<bool>() ?? true;
     private JsonObject? Rock => BoulderRecipe[BoulderFields.Rock] as JsonObject;
     private string? RockSpec => Rock?.ToJsonString();
@@ -270,7 +273,7 @@ public partial class SketchDressingInspector
     private async Task SetBoulder(Action<JsonObject> tune)
     {
         if (Handle is null) return;
-        sizeDraft = null;
+        (sizeDraft, widthDraft, heightShareDraft) = (null, null, null);
         var recipe = BoulderRecipe;
         tune(recipe);
         var name = boulderForms.FirstOrDefault(option => option.Key == recipe[BoulderFields.Form]?.GetValue<string>())?.Label.ToLowerInvariant()
@@ -280,6 +283,8 @@ public partial class SketchDressingInspector
     }
 
     private Task SetBoulderSize(double size) => SetBoulder(recipe => recipe[BoulderFields.Size] = size);
+    private Task SetBoulderWidth(double width) => SetBoulder(recipe => recipe[BoulderFields.Width] = width);
+    private Task SetBoulderHeight(double height) => SetBoulder(recipe => recipe[BoulderFields.Height] = height);
 
     private async Task FillRock(SlotFill fill)
     {
@@ -587,6 +592,8 @@ public static class BoulderFields
 {
     public const string Form = "form";
     public const string Size = "size";
+    public const string Width = "width";
+    public const string Height = "height";
     public const string Mossy = "mossy";
     public const string Rock = "rock";
 }

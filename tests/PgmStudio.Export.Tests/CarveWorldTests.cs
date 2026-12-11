@@ -76,6 +76,29 @@ public sealed class CarveWorldTests
     }
 
     [Test]
+    public async Task Each_carve_is_a_step_of_its_own_named_by_its_id_or_its_place()
+    {
+        const string unnamed = """
+            { "id": "", "op": "shaft", "floor": 4,
+              "mask": { "areas": [ { "kind": "ellipse", "at": [-24.5, 24.5], "rx": 2, "rz": 2 } ], "mirror": false } }
+            """;
+        var layout = Board(Tunnel + "," + unnamed);
+        var built = BuiltWorlds.Of(layout, Intent());
+        var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
+        var tunnel = built.Provenance.Steps.Single(step => step.Stage == "carve tunnel").Spans;
+        var shaft = built.Provenance.Steps.Single(step => step.Stage == "carve 2").Spans;
+
+        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("carve tunnel"));
+        await Assert.That(stages.IndexOf("carve tunnel")).IsLessThan(stages.IndexOf("carve 2"));
+        await Assert.That(stages.IndexOf("carve 2")).IsLessThan(stages.IndexOf("spawner pads"));
+        await Assert.That(tunnel.ContainsKey((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
+        await Assert.That(tunnel.ContainsKey((-25, 24))).IsFalse();
+        await Assert.That(shaft.ContainsKey((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
+        await Assert.That(shaft.ContainsKey((0, 0))).IsFalse();
+        await Assert.That(StagedWorld.BuildStagesOf(layout).ToList()).Contains("carve 2");
+    }
+
+    [Test]
     public async Task A_shaft_opens_to_the_sky_with_a_ladder_up_its_wall()
     {
         var built = BuiltWorlds.Of(Board("""

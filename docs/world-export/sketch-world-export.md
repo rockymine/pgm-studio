@@ -43,7 +43,7 @@ this order: the **structures** (the houses the spawn and wool rooms are, their f
 iron cubes); the **gameplay** a match is played with, into the structures standing (each room's contents — the
 wool pad, chests and entrance line, the team's spawn pad and its monuments — the defence chests and entrance
 lines, the build-region outline, the goals, the capture points, the flags and the sky markers); the **paint**;
-the **carves**; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
+each **carve**, one step to a carve; the **spawner pads**, laid into the painted surface; the **props** (trees, boulders, flora,
 paths, the houses the dressing places); the **snow** a theme states; the **score boxes**; the biome; and the **observer** platform. `BuildOn` reads the map besides its intent only through `BuildOptions`: the room
 shells, the symmetry, the paint resolver, the carves, the props, the cells kept clear, the stack's water and the
 biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
@@ -58,8 +58,9 @@ modifier, then `shape <id>` for each shape stating a `height_mode`, in the order
 its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
 or cut, then `rooms` and `fix <name>` for each run of the ground's fixes, counted where a fix runs again (`fix corners #2`), with the columns it moved, and the parts of each
 enclosure (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
-stages `BuildOn` runs — `structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes`,
-`observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
+stages `BuildOn` runs — `structures`, `gameplay`, `paint`, a `carve <id>` for each carve, named by the id of the
+modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
+`score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
 read back with them.
 

@@ -103,7 +103,7 @@ public partial class PropRecipeEditor
         seeded = rockDetail.Seeded;
         rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid(1);
         boulder = new BoulderStyleSaveRequest(
-            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Mossy, rockDetail.Rock);
+            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Mossy, rockDetail.Rock, rockDetail.Width, rockDetail.Height);
     }
 
     private Task Choose(string part) { selected = part; return Task.CompletedTask; }

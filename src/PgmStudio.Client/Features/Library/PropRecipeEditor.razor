@@ -68,6 +68,12 @@
       <Field Label="Size"><LabelEnd><strong>@($"{boulder.Size:0.0} blocks")</strong></LabelEnd>
         <ChildContent><RangeField Min="20" Max="100" Value="@((int)(boulder.Size * 10))"
                ValueChanged="value => Boulder(b => b with { Size = value / 10 })" /></ChildContent></Field>
+      <Field Label="Width" Note="Against the shape's own. Lower makes a slab or a blade."><LabelEnd><strong>@($"{boulder.Width:0%}")</strong></LabelEnd>
+        <ChildContent><RangeField Min="25" Max="100" Step="5" Value="@(Math.Round(boulder.Width * 100))"
+               ValueChanged="value => Boulder(b => b with { Width = value / 100 })" /></ChildContent></Field>
+      <Field Label="Height" Note="Against the shape's own. Lower makes a slab, higher a standing stone."><LabelEnd><strong>@($"{boulder.Height:0%}")</strong></LabelEnd>
+        <ChildContent><RangeField Min="25" Max="300" Step="5" Value="@(Math.Round(boulder.Height * 100))"
+               ValueChanged="value => Boulder(b => b with { Height = value / 100 })" /></ChildContent></Field>
       <Field Label="Moss" Note="@(boulder.Mossy ? "Moss grows on the faces open to the sky." : null)">
         <div class="chip-row">
           <Chip Active="@(!boulder.Mossy)" OnClick="() => Boulder(b => b with { Mossy = false })">Bare</Chip>

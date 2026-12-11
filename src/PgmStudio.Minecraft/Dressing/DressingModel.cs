@@ -121,13 +121,26 @@ public sealed record TreeSpecies(
 /// (<see cref="Boulder"/>), so a form is a list of parts and not a code path.</summary>
 public static class BoulderShapes
 {
-    /// <summary>The blocks of a boulder of the given form at <paramref name="size"/> blocks of reach, as offsets
-    /// from its anchor with the first course over the ground at <c>y = 0</c>, laid on ground rising
-    /// <paramref name="rise"/> blocks per block (<see cref="Boulder.Laid(IReadOnlyList{BoulderPart}, uint, ValueTuple{double, double})"/>).
-    /// Only the largest piece joined face to face is answered.</summary>
-    public static List<(int X, int Y, int Z, bool Buried)> Body(BoulderForm form, double size, uint seed,
-                                                                (double X, double Z) rise) =>
-        Boulder.Laid(Of(form, size, seed), seed, rise);
+    /// <summary>The blocks of a boulder of <paramref name="style"/>: its form at its reach, every part narrowed by
+    /// its width and raised by its height (<see cref="Proportioned"/>), as offsets from its anchor with the first
+    /// course over the ground at <c>y = 0</c>, laid on ground rising <paramref name="rise"/> blocks per block
+    /// (<see cref="Boulder.Laid(IReadOnlyList{BoulderPart}, uint, ValueTuple{double, double})"/>). Only the largest
+    /// piece joined face to face is answered.</summary>
+    public static List<(int X, int Y, int Z, bool Buried)> Body(BoulderStyle style, uint seed, (double X, double Z) rise) =>
+        Boulder.Laid(Proportioned(Of(style.Form, style.Reach, seed), style.Proportion), seed, rise);
+
+    /// <summary><paramref name="parts"/> with each part's width taken by <paramref name="proportion"/>'s width, and
+    /// its height and the height its centre stands at taken by its height.</summary>
+    public static IReadOnlyList<BoulderPart> Proportioned(IReadOnlyList<BoulderPart> parts, (double Width, double Height) proportion) =>
+        [.. parts.Select(part =>
+        {
+            var stretch = part.Stretch ?? new Geom.Vec3(1, 1, 1);
+            return part with
+            {
+                Stretch = new Geom.Vec3(stretch.X * proportion.Width, stretch.Y * proportion.Height, stretch.Z),
+                Offset = new Geom.Vec3(part.Offset.X, part.Offset.Y * proportion.Height, part.Offset.Z),
+            };
+        })];
 
     /// <summary>The parts of a boulder of the given form at <paramref name="size"/> blocks of reach, each set from
     /// the anchor on the ground course.
@@ -360,8 +373,8 @@ public sealed record TreeStyle : PropStyle
     [JsonIgnore] public TreeWood Timber => DressingPalette.SpeciesNamed(Species).Wood;
 }
 
-/// <summary>One boulder, as a recipe: a glacial erratic's form, its reach, what it is cut from and whether moss
-/// takes its sky-lit faces.</summary>
+/// <summary>One boulder, as a recipe: a glacial erratic's form, its reach, its width and height against the form's
+/// own, what it is cut from and whether moss takes its sky-lit faces.</summary>
 public sealed record BoulderStyle : PropStyle
 {
     public BoulderForm Form { get; init; } = BoulderForm.Round;
@@ -374,6 +387,25 @@ public sealed record BoulderStyle : PropStyle
     /// <summary>That reach held to the range the editor offers, for the reason <see cref="TreeStyle.Reach"/>
     /// holds a tree's: it sizes both the lobes built and the sample patch a preview cuts.</summary>
     [JsonIgnore] public double Reach => Math.Clamp(Size, 2, 10);
+
+    /// <summary>How wide the rock is against the form's own width, 1 the form's own: under 1 a slab or a blade,
+    /// as long as <see cref="Size"/> and narrower. Each rock lies on a heading of its own.</summary>
+    public double Width { get; init; } = 1;
+
+    /// <summary>How tall the rock is against the form's own height, 1 the form's own: under 1 a slab, over 1 a
+    /// standing stone. It raises every part and where it stands, so a cairn stays stacked and an erratic stays
+    /// bedded by the same share.</summary>
+    public double Height { get; init; } = 1;
+
+    /// <summary>The narrowest and widest <see cref="Width"/> a rock is built at.</summary>
+    public const double MinWidth = 0.25, MaxWidth = 1;
+
+    /// <summary>The lowest and tallest <see cref="Height"/> a rock is built at.</summary>
+    public const double MinHeight = 0.25, MaxHeight = 3;
+
+    /// <summary><see cref="Width"/> and <see cref="Height"/> held to the range the editor offers.</summary>
+    [JsonIgnore] public (double Width, double Height) Proportion =>
+        (Math.Clamp(Width, MinWidth, MaxWidth), Math.Clamp(Height, MinHeight, MaxHeight));
 
     /// <summary>What the rock is cut from — a full terrain material, resolved in the boulder's <em>own</em>
     /// frame rather than the map's, so a mottled rock carries the same mottling to every image of its orbit

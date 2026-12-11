@@ -53,7 +53,7 @@ public sealed class StagedWorldTests
 
         await Assert.That(history.Count).IsEqualTo(4 + Pgm.Sketch.GroundFixes.Count);
         await Assert.That(history[1]).IsEqualTo("shape mesa");
-        await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.Stages).ToList());
+        await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.BuildStagesOf(Stood)).ToList());
     }
 
     [Test]

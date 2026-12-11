@@ -14,7 +14,51 @@ public sealed class BoulderShapesTests
 {
     /// <summary>The blocks a rock of this form and size fills, in its own frame with the ground at y = 0.</summary>
     private static HashSet<(int X, int Y, int Z)> Rock(BoulderForm form, double size, uint seed) =>
-        [.. BoulderShapes.Body(form, size, seed, (0, 0)).Select(block => (block.X, block.Y, block.Z))];
+        Rock(new BoulderStyle { Form = form, Size = size }, seed);
+
+    /// <summary>The blocks a rock of this recipe fills, in its own frame with the ground at y = 0.</summary>
+    private static HashSet<(int X, int Y, int Z)> Rock(BoulderStyle style, uint seed) =>
+        [.. BoulderShapes.Body(style, seed, (0, 0)).Select(block => (block.X, block.Y, block.Z))];
+
+    /// <summary>How many courses a rock stands over the ground, and the most blocks it spans across in plan.</summary>
+    private static (int Stands, int Across) Extent(HashSet<(int X, int Y, int Z)> rock) =>
+        (rock.Max(cell => cell.Y) + 1,
+         Math.Max(rock.Max(cell => cell.X) - rock.Min(cell => cell.X), rock.Max(cell => cell.Z) - rock.Min(cell => cell.Z)) + 1);
+
+    [Test]
+    public async Task A_low_wide_erratic_is_a_slab_and_a_tall_narrow_one_a_standing_stone()
+    {
+        foreach (var seed in new uint[] { 3, 11, 29 })
+        {
+            var slab = Extent(Rock(new BoulderStyle { Size = 6.5, Width = 0.85, Height = 0.25 }, seed));
+            var stone = Extent(Rock(new BoulderStyle { Size = 2, Width = 0.75, Height = 3 }, seed));
+
+            await Assert.That(slab.Stands * 3).IsLessThanOrEqualTo(slab.Across).Because("a slab is at least three times as long as it is tall");
+            await Assert.That(stone.Stands * 2).IsGreaterThanOrEqualTo(stone.Across * 3).Because("a standing stone is at least half again as tall as it is across");
+        }
+    }
+
+    [Test]
+    public async Task Proportions_of_one_change_nothing()
+    {
+        foreach (var form in Enum.GetValues<BoulderForm>())
+            await Assert.That(Rock(new BoulderStyle { Form = form, Size = 5, Width = 1, Height = 1 }, 7).SetEquals(Rock(form, 5, 7)))
+                .IsTrue();
+    }
+
+    [Test]
+    public async Task Narrow_rocks_lie_on_headings_of_their_own()
+    {
+        var headings = new HashSet<bool>();
+        for (uint seed = 1; seed <= 12; seed++)
+        {
+            var rock = Rock(new BoulderStyle { Size = 6, Width = 0.4, Height = 0.6 }, seed);
+            var alongX = rock.Max(cell => cell.X) - rock.Min(cell => cell.X);
+            var alongZ = rock.Max(cell => cell.Z) - rock.Min(cell => cell.Z);
+            headings.Add(alongX > alongZ);
+        }
+        await Assert.That(headings.Count).IsEqualTo(2).Because("some lie longer along x and some along z");
+    }
 
     [Test]
     public async Task An_erratic_stands_on_the_ground_and_is_only_bedded_into_it()

@@ -314,7 +314,7 @@ public sealed class WorldChecksTests
     }
 
     // A house over x and z 0..4, a wool room's column at (20, 0), a cave mouth at (0, 20) over ground whose first air
-    // course is 8 and a tunnel under (10, 20) that stays covered, and one road image per line given, each claiming
+    // course is 8, cut by the first of two carves, and a tunnel under (10, 20) that stays covered, cut by the second, and one road image per line given, each claiming
     // the columns of its line after the structures as the dressing does.
     private static BuiltWorld Roads(params (int X, int Z)[][] lines)
     {
@@ -323,11 +323,8 @@ public sealed class WorldChecksTests
         provenance.ClaimRect(0, 0, 4, 4, ProvenancePass.Structure, House);
         provenance.Claim(20, 0, ProvenancePass.Structure, new StampId("wool", "red", 0));
         provenance.Claim(-20, 0, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.AddStep(StagedWorld.Carves, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
-        {
-            [(0, 20)] = (4, 7),
-            [(10, 20)] = (2, 4),
-        });
+        provenance.AddStep("carve mouth", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) });
+        provenance.AddStep("carve tunnel", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) });
         for (var at = 0; at < lines.Length; at++)
         {
             var road = new StampId(PropKinds.Stroke, $"road{at}", 0);

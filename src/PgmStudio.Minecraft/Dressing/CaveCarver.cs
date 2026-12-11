@@ -22,35 +22,30 @@ public static class CaveCarver
     private static readonly (int Id, int Data)[] Floors =
         [(Blocks.Gravel, 0), (Blocks.Gravel, 0), (Blocks.Stone, 5), (Blocks.Clay, 0), (Blocks.Cobblestone, 0)];
 
-    /// <summary>Cuts every carve in order and dresses those that ask, answering how many blocks were emptied.
+    /// <summary>Cuts one carve and dresses it where it asks, answering how many blocks were emptied.
     /// <paramref name="groundTop"/> is the first course of air over the terrain at a column;
     /// <paramref name="held"/> says a course holds what a stamp or a thing laid; <paramref name="fold"/> takes a
     /// cell to the member of its orbit the board's draws are made at.</summary>
-    public static int Carve(VoxelWorld world, IReadOnlyList<CarveSpec> carves, Func<int, int, int?> groundTop,
+    public static int Carve(VoxelWorld world, CarveSpec carve, Func<int, int, int?> groundTop,
                             Func<int, int, int, bool> held, Func<int, int, (int X, int Z)> fold)
     {
-        var emptied = 0;
-        foreach (var carve in carves)
+        var cut = Carves.Cut(carve, groundTop);
+        var opened = new List<(int X, int Y, int Z)>();
+        foreach (var (x, y, z) in cut.Air)
         {
-            var cut = Carves.Cut(carve, groundTop);
-            var opened = new List<(int X, int Y, int Z)>();
-            foreach (var (x, y, z) in cut.Air)
-            {
-                if (y <= 0 || held(x, y, z)) continue;
-                var (id, _) = world.GetBlock(x, y, z);
-                if (id is Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater
-                       or Blocks.Lava or Blocks.StationaryLava) continue;
-                if (world.GetBlock(x, y + 1, z).Id is Blocks.Water or Blocks.StationaryWater) continue;
-                world.SetBlock(x, y, z, Blocks.Air);
-                opened.Add((x, y, z));
-            }
-            emptied += opened.Count;
-            if (carve.Dress) Dress(world, opened, carve.Seed, fold);
-            foreach (var (x, y, z, data) in cut.Ladders)
-                if (!held(x, y, z) && world.GetBlock(x, y, z).Id == Blocks.Air && world.GetBlock(x, y, z + 1).Id != Blocks.Air)
-                    world.SetBlock(x, y, z, Blocks.Ladder, data);
+            if (y <= 0 || held(x, y, z)) continue;
+            var (id, _) = world.GetBlock(x, y, z);
+            if (id is Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater
+                   or Blocks.Lava or Blocks.StationaryLava) continue;
+            if (world.GetBlock(x, y + 1, z).Id is Blocks.Water or Blocks.StationaryWater) continue;
+            world.SetBlock(x, y, z, Blocks.Air);
+            opened.Add((x, y, z));
         }
-        return emptied;
+        if (carve.Dress) Dress(world, opened, carve.Seed, fold);
+        foreach (var (x, y, z, data) in cut.Ladders)
+            if (!held(x, y, z) && world.GetBlock(x, y, z).Id == Blocks.Air && world.GetBlock(x, y, z + 1).Id != Blocks.Air)
+                world.SetBlock(x, y, z, Blocks.Ladder, data);
+        return opened.Count;
     }
 
     private static void Dress(VoxelWorld world, List<(int X, int Y, int Z)> opened, int seed, Func<int, int, (int X, int Z)> fold)

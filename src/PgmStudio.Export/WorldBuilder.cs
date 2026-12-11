@@ -504,14 +504,18 @@ public static class WorldBuilder
         // the theme's fill and the relief over it stays. Before the dressing, which plants on what is left; never
         // through a course a stamp or a thing holds, so a tunnel runs under a monument and a mouth opens beside a
         // wall. A wool room's or a spawn's protection holds its whole column, as its region does in a match.
+        // Each carve is a step of its own, so the record says which carve emptied a block.
         var carveGround = terrain.Ground;
-        if (StageBegins(StagedWorld.Carves)) return Stopped();
         var heldCourse = HeldBy(provenance, columns, thingLayers);
         var protectedColumn = ProtectedColumns(resolvedWools, resolvedSpawns);
-        CaveCarver.Carve(world, options.Carves,
-                         (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
-                         (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
-                         symmetry.Canonical);
+        foreach (var carve in options.Carves)
+        {
+            if (StageBegins(carve.Stage)) return Stopped();
+            CaveCarver.Carve(world, carve.Cut,
+                             (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
+                             (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
+                             symmetry.Canonical);
+        }
 
         // ── The generators' ground — the block each spawner's stack lands on, laid into the course under its
         // drop. After the finish for the reason a room's pad is stamped after its shell: the pad is the floor
