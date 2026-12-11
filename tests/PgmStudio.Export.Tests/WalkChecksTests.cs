@@ -41,6 +41,7 @@ public sealed class WalkChecksTests
         await Assert.That(Checks.At(CheckStation.Walk)).IsEquivalentTo(new[]
         {
             "WalkChecks.Traversable", "WalkChecks.KitPaysForTheBridge", "WalkChecks.NoDeadGround",
+            "WalkChecks.GoalsAreFound",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -52,5 +53,32 @@ public sealed class WalkChecksTests
         await Assert.That(Checks.FirstRefusing(asked)?.Gate).IsEqualTo("not traversable");
         await Assert.That(asked.Where(entry => entry.Gate != "not traversable")
             .SelectMany(entry => entry.Findings).Any(finding => finding.Rule == ExportRules.NotTraversable)).IsFalse();
+    }
+
+    /// <summary>One plate eighty blocks across, open to the sky.</summary>
+    private const string OnePlate =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":1}],
+         "groups":[]} }]}
+        """;
+
+    [Test]
+    public async Task A_monument_in_the_open_is_found_and_its_box_is_what_the_eye_looks_for()
+    {
+        var intent = Intent() with
+        {
+            Wools = [],
+            Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(30, 0, 0) }],
+        };
+        var built = WorldBuilder.Build(OnePlate, intent);
+        var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        var walk = MapWalk.Built(built, doc);
+
+        await Assert.That(walk.Eyes!.Goals.Single().Box).IsEqualTo(built.ResolvedIntent.Destroyables!.Single().Box!.Value);
+        var found = Checks.Each(CheckStation.Walk, walk).Single(entry => entry.Gate == "goals are found").Findings;
+        await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
+        await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);
     }
 }

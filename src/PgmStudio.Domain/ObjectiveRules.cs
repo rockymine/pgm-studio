@@ -179,4 +179,30 @@ public static class ObjectiveRules
     /// finding names.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolBeyondTheKit = "OB39";
+
+    /// <summary>A monument or core is more than 20 blocks of walking distance from the nearest ground under open
+    /// sky.</summary>
+    /// <remarks>Either delete the roof over the monument or core from <c>layers</c> or
+    /// <c>dressing.props</c>, or move the monument or core in
+    /// <c>placements.destroyables</c> or <c>placements.cores</c> until it is at most 20 blocks from open
+    /// ground.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    public const string GoalBuried = "OB40";
+
+    /// <summary>A monument or core is seen from less than 15 percent of the ground within 48 blocks of walking
+    /// distance of it.</summary>
+    /// <remarks>Either delete the walls or roofs around the monument or core from <c>layers</c> or
+    /// <c>dressing.props</c>, or move the monument or core in
+    /// <c>placements.destroyables</c> or <c>placements.cores</c> into more open ground.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    public const string GoalHidden = "OB41";
+
+    /// <summary>A team attacking a monument or core first sees it after more than 60 percent of the walking
+    /// distance from its spawn.</summary>
+    /// <remarks>Either delete the walls or roofs between the spawn and the monument or core from
+    /// <c>layers</c> or <c>dressing.props</c>, or move the monument
+    /// or core in <c>placements.destroyables</c> or <c>placements.cores</c> where the team sees it
+    /// sooner.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    public const string GoalFoundLate = "OB42";
 }

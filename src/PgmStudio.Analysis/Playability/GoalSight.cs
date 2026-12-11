@@ -1,0 +1,230 @@
+using PgmStudio.Domain;
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Analysis.Playability;
+
+/// <summary>A goal as an eye looks for it: what it is, who defends it, and the box of blocks a player has to
+/// see. For a destroyable or a core that is the box it was stamped into.</summary>
+/// <param name="Kind">What it is, as a player meets it: <c>monument</c> or <c>core</c>.</param>
+/// <param name="Name">The goal's own name.</param>
+/// <param name="Owner">The team that defends it.</param>
+/// <param name="Box">The blocks an eye has to reach.</param>
+public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox Box);
+
+/// <summary>One team's walk from a spawn to a goal and what the eye meets on it.</summary>
+/// <param name="Team">The team whose spawn the walk starts at.</param>
+/// <param name="Attacks">Whether the team attacks the goal; false where it defends it.</param>
+/// <param name="From">The place the walk starts at.</param>
+/// <param name="Length">How far the walk is, in blocks.</param>
+/// <param name="SeenAhead">How far along the walk, as a share of its length, an eye looking where it walks
+/// first sees the goal; null where it never does.</param>
+/// <param name="SeenAround">How far along the walk an eye turning round first sees the goal, the earliest a
+/// player who looks for it can; null where no place on the walk sees it.</param>
+/// <param name="Roofed">The share of the walk's places with something solid over them.</param>
+/// <param name="SkySwitches">How many times the walk passes between open sky and a roof.</param>
+/// <param name="Hiders">The first block in the way of each eye on the walk before the goal is seen ahead.</param>
+public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
+    double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders);
+
+/// <summary>What the eye and the walk say about one goal.</summary>
+/// <param name="Goal">The goal read.</param>
+/// <param name="Seat">The place the walk reaches the goal at, or null where no ground stands by it.</param>
+/// <param name="SkyWalk">How far a player walks from the goal to the nearest place under open sky, in blocks;
+/// null where no such place is reachable.</param>
+/// <param name="Around">How many places lie within <see cref="GoalSight.Reach"/> blocks' walk of the goal.</param>
+/// <param name="SeenFrom">The share of those places whose eye sees the goal.</param>
+/// <param name="Journeys">Every spawn's walk to the goal, attackers first.</param>
+/// <param name="Hiders">The first block in the way of each eye around the goal that does not see it.</param>
+public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, int Around, double SeenFrom,
+    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders)
+{
+    /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
+    public (int X, int Y, int Z)? Roof(WalkGround ground) =>
+        Seat is { } seat && ground.ClearAbove(seat) is var clear && clear != int.MaxValue
+            ? (seat.X, seat.Y + clear, seat.Z) : null;
+}
+
+/// <summary>
+/// The reads of how a goal is found: the walk from it to open sky, the share of the ground around it that sees
+/// it, and each team's walk to it from its spawn with the point the goal first comes into sight. Every read
+/// takes the walk's ground and a predicate naming the blocks that stop an eye, so the same answer comes off a
+/// built world, a scanned one and a test board.
+///
+/// <para>Sight is a straight line from a player's eye to the middle of the goal's box (<see cref="Sight"/>).
+/// An eye looking ahead faces the place a few steps further on its walk and sees within the game's field of
+/// view; an eye turning round sees in every direction. The two differ where a goal stands to one side of the
+/// way to it, behind glass or across a gap.</para>
+/// </summary>
+public static class GoalSight
+{
+    /// <summary>How far round a goal the ground that should see it reaches, in blocks of walk.</summary>
+    public const int Reach = 48;
+
+    /// <summary>How many steps ahead on its walk a walking player looks.</summary>
+    public const int LookAhead = 4;
+
+    /// <summary>How far from a goal's box its seat is looked for, in blocks.</summary>
+    private const int SeatSearch = 4;
+
+    /// <summary>Every read of <paramref name="goal"/>. Spawns are the walk's starts: a spawn of the goal's
+    /// owner defends it, every other spawn attacks it.</summary>
+    public static GoalRead Read(GoalTarget goal, WalkGround ground, Func<int, int, int, bool> stopsSight,
+        IEnumerable<NavPoint> spawns)
+    {
+        if (SeatOf(goal.Box, ground) is not { } seat)
+            return new GoalRead(goal, null, null, 0, 0, [], []);
+
+        var field = Walk.Field(seat, ground);
+        int? skyWalk = null;
+        var around = 0;
+        var seen = 0;
+        var hiders = new List<(int X, int Y, int Z)>();
+        foreach (var (place, cost) in field)
+        {
+            var blocks = cost.Distance;
+            if (ground.ClearAbove(place) == int.MaxValue && (skyWalk is null || blocks < skyWalk)) skyWalk = blocks;
+            if (blocks > Reach) continue;
+            around++;
+            if (Sight.FirstBlocker(Eye(place), goal.Box, stopsSight) is { } hider) hiders.Add(hider);
+            else seen++;
+        }
+
+        var journeys = new List<GoalJourney>();
+        foreach (var spawn in spawns.Where(point => point.Kind == "spawn"))
+            if (spawn.Seat(ground) is { } start && Walk.Between(start, seat, ground) is { } path)
+                journeys.Add(Journey(goal, spawn.Owner != goal.Owner, spawn.Owner, path, ground, stopsSight));
+
+        return new GoalRead(goal, seat, skyWalk, around, around == 0 ? 0 : (double)seen / around,
+            [.. journeys.OrderByDescending(journey => journey.Attacks).ThenBy(journey => journey.Team, StringComparer.Ordinal)],
+            hiders);
+    }
+
+    /// <summary>The longest walk from a goal to open sky before the goal reads as buried, in blocks.</summary>
+    public const int SkyWalkMost = 20;
+
+    /// <summary>The least share of the ground around a goal that sees it before the goal reads as hidden.</summary>
+    public const double SeenFromLeast = 0.15;
+
+    /// <summary>The latest share of an attacking walk by which the goal is first seen ahead.</summary>
+    public const double SeenAheadBy = 0.6;
+
+    /// <summary>The findings of one goal's read: <see cref="ObjectiveRules.GoalBuried"/>,
+    /// <see cref="ObjectiveRules.GoalHidden"/> and <see cref="ObjectiveRules.GoalFoundLate"/>, each a complaint
+    /// naming the build step whose blocks roof or hide the goal most (<paramref name="causeAt"/>).</summary>
+    public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
+    {
+        var goal = read.Goal;
+        var named = $"the {goal.Kind} '{goal.Name}' at ({goal.Box.MinX}, {goal.Box.MinY}, {goal.Box.MinZ})";
+        if (read.Seat is null) yield break;
+
+        if (read.SkyWalk is not { } sky || sky > SkyWalkMost)
+        {
+            var roof = read.Roof(ground);
+            var by = roof is { } at ? Cause(causeAt, [at]) : "";
+            yield return new Finding(ObjectiveRules.GoalBuried,
+                $"{named} is {(read.SkyWalk is { } walked ? $"{walked} blocks' walk" : "no walk")} from open sky"
+                + (roof is { } over ? $", roofed at ({over.X}, {over.Y}, {over.Z}){by}" : ""),
+                Severity.Complaint, Subjects: [goal.Name],
+                Measured: read.SkyWalk is { } measured ? new Measurement(measured, High: SkyWalkMost) : null);
+        }
+
+        if (read.Around > 0 && read.SeenFrom < SeenFromLeast)
+            yield return new Finding(ObjectiveRules.GoalHidden,
+                $"{named} is seen from {Percent(read.SeenFrom)} of the ground within {Reach} blocks' walk"
+                + Cause(causeAt, read.Hiders),
+                Severity.Complaint, Subjects: [goal.Name],
+                Measured: new Measurement(Math.Round(read.SeenFrom, 3), Low: SeenFromLeast));
+
+        foreach (var journey in read.Journeys.Where(journey => journey.Attacks))
+        {
+            if (journey.SeenAhead is { } ahead && ahead <= SeenAheadBy) continue;
+            yield return new Finding(ObjectiveRules.GoalFoundLate,
+                $"team '{journey.Team}' walking {journey.Length} blocks from ({journey.From.X}, {journey.From.Y}, "
+                + $"{journey.From.Z}) first sees {named} "
+                + (journey.SeenAhead is { } late ? $"after {Percent(late)} of the walk" : "nowhere on the walk")
+                + Cause(causeAt, journey.Hiders),
+                Severity.Complaint, Subjects: [goal.Name, journey.Team],
+                Measured: new Measurement(Math.Round(journey.SeenAhead ?? 1, 3), High: SeenAheadBy));
+        }
+    }
+
+    private static string Percent(double share) => $"{Math.Round(share * 100)} percent";
+
+    /// <summary>The build step that laid most of <paramref name="blocks"/>, as a clause, or empty where none
+    /// is recorded.</summary>
+    private static string Cause(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks)
+    {
+        var tally = blocks.Select(block => (Block: block, Step: causeAt(block.X, block.Y, block.Z)))
+            .Where(entry => entry.Step is not null)
+            .GroupBy(entry => entry.Step!, StringComparer.Ordinal)
+            .OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (tally is null) return "";
+        var first = tally.First().Block;
+        return $", mostly by blocks of {tally.Key} such as ({first.X}, {first.Y}, {first.Z})";
+    }
+
+    /// <summary>The eye of a player standing at <paramref name="place"/>.</summary>
+    public static Vec3 Eye(WalkPlace place) => Sight.EyeAt(place.X, place.Y, place.Z);
+
+    /// <summary>The place a player stands at to reach a goal: the place under or beside its box nearest the
+    /// box's middle, looked for up to a few blocks out from the box and no higher than its top. Null where
+    /// no ground stands that near.</summary>
+    public static WalkPlace? SeatOf(BlockBox box, WalkGround ground)
+    {
+        var middle = Sight.Middle(box);
+        WalkPlace? best = null;
+        var bestDistance = double.MaxValue;
+        for (var x = box.MinX - SeatSearch; x <= box.MaxX + SeatSearch; x++)
+            for (var z = box.MinZ - SeatSearch; z <= box.MaxZ + SeatSearch; z++)
+            {
+                if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
+                foreach (var place in places)
+                {
+                    if (place.Y > box.MaxY + 1) continue;
+                    var distance = Math.Pow(place.X + 0.5 - middle.X, 2) + Math.Pow(place.Y - middle.Y, 2)
+                                   + Math.Pow(place.Z + 0.5 - middle.Z, 2);
+                    if (distance < bestDistance) (best, bestDistance) = (place, distance);
+                }
+            }
+        return best;
+    }
+
+    private static GoalJourney Journey(GoalTarget goal, bool attacks, string team, WalkPath path, WalkGround ground,
+        Func<int, int, int, bool> stopsSight)
+    {
+        var places = path.Places;
+        var along = new double[places.Count];
+        for (var i = 1; i < places.Count; i++)
+        {
+            var step = places[i].X != places[i - 1].X && places[i].Z != places[i - 1].Z ? Walk.Diagonal : Walk.Straight;
+            along[i] = along[i - 1] + step;
+        }
+        var total = Math.Max(along[^1], 1);
+        var target = Sight.Middle(goal.Box);
+
+        double? ahead = null, turned = null;
+        var hiders = new List<(int X, int Y, int Z)>();
+        var roofed = 0;
+        var switches = 0;
+        for (var i = 0; i < places.Count; i++)
+        {
+            var covered = ground.ClearAbove(places[i]) != int.MaxValue;
+            if (covered) roofed++;
+            if (i > 0 && covered != (ground.ClearAbove(places[i - 1]) != int.MaxValue)) switches++;
+            if (ahead is not null) continue;
+
+            var eye = Eye(places[i]);
+            if (Sight.FirstBlocker(eye, goal.Box, stopsSight) is { } hider) { hiders.Add(hider); continue; }
+            turned ??= along[i] / total;
+            var next = places[Math.Min(i + LookAhead, places.Count - 1)];
+            var facing = next == places[i] ? Heading.YawTo(eye.X, eye.Z, target.X, target.Z)
+                : Heading.YawTo(eye.X, eye.Z, next.X + 0.5, next.Z + 0.5);
+            if (Sight.InView(eye, target, facing)) ahead = along[i] / total;
+        }
+
+        return new GoalJourney(team, attacks, places[0], (int)Math.Round(total / Walk.Straight), ahead, turned,
+            (double)roofed / places.Count, switches, hiders);
+    }
+}
