@@ -1230,7 +1230,9 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     {
         Get("/map/{slug}/goals");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
-        Description(b => b.Refuses(404, 422).AlsoText());
+        Description(b => b.Refuses(404, 422).AlsoText().Reads(
+            new QueryWord("steps", "`1` lists every location of each way in, with what its eye sees there. "
+                + "Absent answers the way's numbers alone.", ["0", "1"])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1271,11 +1273,12 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead)))], ct);
+        var steps = Query<string?>("steps", isRequired: false) is "1" or "true";
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead), steps))], ct);
     }
 
     private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        IReadOnlyList<RoomFace>? faces)
+        IReadOnlyList<RoomFace>? faces, bool steps)
     {
         var box = read.Goal.Box;
         var roof = read.Roof(ground);
@@ -1290,7 +1293,10 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
-                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))],
+                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
+                steps ? [.. journey.Steps.Select(step => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
+                    Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround,
+                    step.Roofed))] : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
             faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList());
     }

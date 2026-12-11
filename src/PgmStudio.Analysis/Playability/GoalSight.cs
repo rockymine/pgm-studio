@@ -24,8 +24,20 @@ public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox
 /// <param name="Roofed">The share of the walk's places with something solid over them.</param>
 /// <param name="SkySwitches">How many times the walk passes between open sky and a roof.</param>
 /// <param name="Hiders">The first block in the way of each eye on the walk before the goal is seen ahead.</param>
+/// <param name="Steps">Every place of the walk in order, with what its eye sees.</param>
 public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
-    double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders);
+    double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders,
+    IReadOnlyList<JourneyStep> Steps);
+
+/// <summary>One place of a walk to a goal and what a player standing there sees of it.</summary>
+/// <param name="Place">Where the player stands.</param>
+/// <param name="Along">How far along the walk the place is, as a share of its length.</param>
+/// <param name="Facing">The yaw an eye looking where it walks faces, in the game's degrees.</param>
+/// <param name="SeenAhead">Whether that eye sees the goal.</param>
+/// <param name="SeenAround">Whether an eye turning round sees it: nothing stands between the eye and the goal.</param>
+/// <param name="Roofed">Whether something solid stands over the place.</param>
+public sealed record JourneyStep(WalkPlace Place, double Along, double Facing, bool SeenAhead, bool SeenAround,
+    bool Roofed);
 
 /// <summary>What the eye and the walk say about one goal.</summary>
 /// <param name="Goal">The goal read.</param>
@@ -290,6 +302,7 @@ public static class GoalSight
 
         double? ahead = null, turned = null;
         var hiders = new List<(int X, int Y, int Z)>();
+        var steps = new List<JourneyStep>(places.Count);
         var roofed = 0;
         var switches = 0;
         for (var i = 0; i < places.Count; i++)
@@ -297,18 +310,22 @@ public static class GoalSight
             var covered = ground.ClearAbove(places[i]) != int.MaxValue;
             if (covered) roofed++;
             if (i > 0 && covered != (ground.ClearAbove(places[i - 1]) != int.MaxValue)) switches++;
-            if (ahead is not null) continue;
 
             var eye = Eye(places[i]);
-            if (Sight.FirstBlocker(eye, goal.Box, stopsSight) is { } hider) { hiders.Add(hider); continue; }
-            turned ??= along[i] / total;
             var next = places[Math.Min(i + LookAhead, places.Count - 1)];
             var facing = next == places[i] ? Heading.YawTo(eye.X, eye.Z, target.X, target.Z)
                 : Heading.YawTo(eye.X, eye.Z, next.X + 0.5, next.Z + 0.5);
-            if (Sight.InView(eye, target, facing)) ahead = along[i] / total;
+            var hider = Sight.FirstBlocker(eye, goal.Box, stopsSight);
+            var inView = hider is null && Sight.InView(eye, target, facing);
+            steps.Add(new JourneyStep(places[i], along[i] / total, facing, inView, hider is null, covered));
+            if (ahead is not null) continue;
+
+            if (hider is { } blocker) { hiders.Add(blocker); continue; }
+            turned ??= along[i] / total;
+            if (inView) ahead = along[i] / total;
         }
 
         return new GoalJourney(team, attacks, places[0], (int)Math.Round(total / Walk.Straight), ahead, turned,
-            (double)roofed / places.Count, switches, hiders);
+            (double)roofed / places.Count, switches, hiders, steps);
     }
 }

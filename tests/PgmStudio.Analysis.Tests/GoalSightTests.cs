@@ -50,6 +50,23 @@ public sealed class GoalSightTests
     }
 
     [Test]
+    public async Task The_steps_of_a_walk_agree_with_its_numbers()
+    {
+        bool Wall(int x, int y, int z) => x == 30 && z == 0;
+        var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
+        var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
+        var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, [Red with { Z = 0 }]);
+        var attack = read.Journeys.Single();
+        var steps = attack.Steps;
+        await Assert.That(steps[0].Place).IsEqualTo(attack.From);
+        await Assert.That(steps[^1].Along).IsEqualTo(1.0);
+        await Assert.That(steps.First(step => step.SeenAhead).Along).IsEqualTo(attack.SeenAhead!.Value);
+        await Assert.That(steps.First(step => step.SeenAround).Along).IsEqualTo(attack.SeenAround!.Value);
+        await Assert.That((double)steps.Count(step => step.Roofed) / steps.Count).IsEqualTo(attack.Roofed);
+        await Assert.That(steps.Where(step => step.SeenAhead).All(step => step.SeenAround)).IsTrue();
+    }
+
+    [Test]
     public async Task A_roof_over_the_goal_end_is_walked_out_of_and_counted()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);

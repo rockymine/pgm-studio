@@ -189,8 +189,21 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="Roofed">The share of the way's locations with something solid over them.</param>
 /// <param name="SkySwitches">How many times the way passes between open sky and a roof.</param>
 /// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal on the way, or null.</param>
+/// <param name="Steps">Every location of the way in order, with what its eye sees; null unless asked for with
+/// <c>steps</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
-    double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy);
+    double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy,
+    IReadOnlyList<GoalStepDto>? Steps = null);
+
+/// <summary>One location on a team's way to a goal.</summary>
+/// <param name="At">Where the player stands, as <c>[x, y, z]</c>, the block the feet are in.</param>
+/// <param name="Along">How far along the way, as a share of its length.</param>
+/// <param name="Facing">The yaw of an eye facing the way ahead, in the game's degrees.</param>
+/// <param name="SeenAhead">Whether that eye sees the goal.</param>
+/// <param name="SeenTurningRound">Whether an eye looking in any direction sees it.</param>
+/// <param name="Roofed">Whether something solid stands over the location.</param>
+public sealed record GoalStepDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
+    bool Roofed);
 
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
 /// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>
