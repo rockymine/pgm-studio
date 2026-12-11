@@ -108,4 +108,16 @@ public sealed class GoalSightTests
         var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, [Red, Blue]);
         await Assert.That(GoalSight.Check(read, Board(Strip(60)), Hall)).IsEmpty();
     }
+
+    [Test]
+    public async Task The_text_names_every_number_and_the_step_that_roofs_the_goal()
+    {
+        var ground = Board(Strip(60), place => place.X >= 30);
+        var read = GoalSight.Read(Monument, ground, Nothing, [Red, Blue]);
+        var text = string.Join('\n', GoalSight.Describe(read, ground, Hall));
+        await Assert.That(text).Contains("open sky: 31 blocks away; roofed at (60, 67, 1) by enclose hall (hall roof)");
+        await Assert.That(text).Contains("locations within 48 blocks");
+        await Assert.That(text).Contains("team 'red' attacks");
+        await Assert.That(text).Contains("team 'blue' defends");
+    }
 }

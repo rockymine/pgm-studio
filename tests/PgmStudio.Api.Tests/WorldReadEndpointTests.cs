@@ -300,6 +300,23 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_goals_read_answers_a_board_with_no_goals_as_empty_and_explains_its_words()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var json = await client.GetAsync($"/api/map/{slug}/goals");
+        await Assert.That(json.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await json.Content.ReadAsStringAsync());
+        await Assert.That((await json.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength()).IsEqualTo(0);
+
+        var text = await client.GetAsync($"/api/map/{slug}/goals?format=text");
+        var body = await text.Content.ReadAsStringAsync();
+        await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        await Assert.That(body).Contains("A location is a block a player stands on");
+        await Assert.That(body).Contains("the board has no monument or core");
+    }
+
+    [Test]
     public async Task A_transect_with_one_point_is_refused()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

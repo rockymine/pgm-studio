@@ -155,17 +155,73 @@ public static class GoalSight
 
     /// <summary>The build step that laid most of <paramref name="blocks"/>, as a clause, or empty where none
     /// is recorded.</summary>
-    private static string Cause(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks)
+    private static string Cause(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks) =>
+        MostlyBy(causeAt, blocks) is { } most
+            ? $", mostly by blocks of {most.Step} such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
+            : "";
+
+    /// <summary>The build step that laid most of <paramref name="blocks"/>, with one of its blocks to check in
+    /// game, or null where no step is recorded for any of them.</summary>
+    public static (string Step, (int X, int Y, int Z) Block)? MostlyBy(Func<int, int, int, string?> causeAt,
+        IEnumerable<(int X, int Y, int Z)> blocks)
     {
         var tally = blocks.Select(block => (Block: block, Step: causeAt(block.X, block.Y, block.Z)))
             .Where(entry => entry.Step is not null)
             .GroupBy(entry => entry.Step!, StringComparer.Ordinal)
             .OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
             .FirstOrDefault();
-        if (tally is null) return "";
-        var first = tally.First().Block;
-        return $", mostly by blocks of {tally.Key} such as ({first.X}, {first.Y}, {first.Z})";
+        return tally is null ? null : (tally.Key, tally.First().Block);
     }
+
+    /// <summary>What the text read says before the goals: what its words mean.</summary>
+    public static readonly IReadOnlyList<string> Legend =
+    [
+        "A location is a block a player stands on. Distances are blocks of walking distance.",
+        $"Seen ahead: the eye faces the location {LookAhead} steps further on the way, within a {Sight.FieldOfView} degree view.",
+        "Seen turning round: the eye looks in every direction, the earliest a player who looks for the goal sees it.",
+        "A share along the way is how much of the walking distance from the spawn lies behind the player.",
+    ];
+
+    /// <summary>One goal's read as lines of text: the goal, the way out to open sky, the share of its locations
+    /// that see it, and every team's way to it, each with the build step whose blocks roof or hide it.</summary>
+    public static IEnumerable<string> Describe(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
+    {
+        var goal = read.Goal;
+        var box = goal.Box;
+        yield return $"{goal.Kind} '{goal.Name}' of team '{goal.Owner}', box ({box.MinX}, {box.MinY}, {box.MinZ}) "
+                     + $"to ({box.MaxX}, {box.MaxY}, {box.MaxZ})";
+        if (read.Seat is not { } seat)
+        {
+            yield return "  no location within 4 blocks of the box: nothing measured";
+            yield break;
+        }
+        yield return $"  reached at ({seat.X}, {seat.Y}, {seat.Z})";
+
+        var roof = read.Roof(ground);
+        yield return "  open sky: " + (read.SkyWalk is { } sky ? $"{sky} blocks away" : "none reachable")
+                     + (roof is { } over ? $"; roofed at ({over.X}, {over.Y}, {over.Z})" + By(causeAt, [over]) : "; open over it");
+        yield return $"  seen from {Percent(read.SeenFrom)} of {read.Around} locations within {Reach} blocks"
+                     + Hidden(causeAt, read.Hiders);
+
+        foreach (var journey in read.Journeys)
+        {
+            var from = journey.From;
+            yield return $"  team '{journey.Team}' {(journey.Attacks ? "attacks" : "defends")}, {journey.Length} blocks "
+                         + $"from ({from.X}, {from.Y}, {from.Z}): seen turning round {Along(journey.SeenAround)}, "
+                         + $"seen ahead {Along(journey.SeenAhead)}; roofed {Percent(journey.Roofed)} of the way, "
+                         + $"{journey.SkySwitches} sky switches" + Hidden(causeAt, journey.Hiders);
+        }
+    }
+
+    private static string Along(double? share) => share is { } at ? $"at {Percent(at)}" : "never";
+
+    private static string By(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks) =>
+        MostlyBy(causeAt, blocks) is { } most ? $" by {most.Step}" : "";
+
+    private static string Hidden(Func<int, int, int, string?> causeAt, IReadOnlyList<(int X, int Y, int Z)> hiders) =>
+        MostlyBy(causeAt, hiders) is { } most
+            ? $"; hidden mostly by {most.Step}, such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
+            : "";
 
     /// <summary>The eye of a player standing at <paramref name="place"/>.</summary>
     public static Vec3 Eye(WalkPlace place) => Sight.EyeAt(place.X, place.Y, place.Z);
