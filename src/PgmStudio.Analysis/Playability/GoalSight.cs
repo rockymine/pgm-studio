@@ -36,8 +36,9 @@ public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int 
 /// <param name="SeenFrom">The share of those places whose eye sees the goal.</param>
 /// <param name="Journeys">Every spawn's walk to the goal, attackers first.</param>
 /// <param name="Hiders">The first block in the way of each eye around the goal that does not see it.</param>
+/// <param name="Ways">The ways into the ground round the goal (<see cref="GoalWays"/>), widest first.</param>
 public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, int Around, double SeenFrom,
-    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders)
+    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders, IReadOnlyList<GoalWay> Ways)
 {
     /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
     public (int X, int Y, int Z)? Roof(WalkGround ground) =>
@@ -73,7 +74,7 @@ public static class GoalSight
         IEnumerable<NavPoint> spawns)
     {
         if (SeatOf(goal.Box, ground) is not { } seat)
-            return new GoalRead(goal, null, null, 0, 0, [], []);
+            return new GoalRead(goal, null, null, 0, 0, [], [], []);
 
         var field = Walk.Field(seat, ground);
         int? skyWalk = null;
@@ -97,7 +98,7 @@ public static class GoalSight
 
         return new GoalRead(goal, seat, skyWalk, around, around == 0 ? 0 : (double)seen / around,
             [.. journeys.OrderByDescending(journey => journey.Attacks).ThenBy(journey => journey.Team, StringComparer.Ordinal)],
-            hiders);
+            hiders, GoalWays.Of(goal.Box, seat, ground));
     }
 
     /// <summary>The longest walk from a goal to open sky before the goal reads as buried, in blocks.</summary>
@@ -191,6 +192,9 @@ public static class GoalSight
         var roof = read.Roof(ground);
         yield return "  open sky: " + (read.SkyWalk is { } sky ? $"{sky} blocks away" : "none reachable")
                      + (roof is { } over ? $"; roofed at ({over.X}, {over.Y}, {over.Z})" + By(causeAt, [over]) : "; open over it");
+        yield return $"  ways in within {GoalWays.Margin} blocks of the box: {read.Ways.Count}"
+                     + (read.Ways.Count == 0 ? "" : ", " + string.Join(", ", read.Ways.Select(way =>
+                         $"{way.Width} wide at ({way.Middle.X}, {way.Middle.Y}, {way.Middle.Z}){(way.Bridged ? " built across" : "")}")));
         yield return $"  seen from {Percent(read.SeenFrom)} of {read.Around} locations within {Reach} blocks"
                      + Hidden(causeAt, read.Hiders);
 
