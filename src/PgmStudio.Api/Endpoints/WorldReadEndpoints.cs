@@ -1252,7 +1252,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            var lines = new List<string>(GoalSight.Legend) { "" };
+            var lines = new List<string>();
             if (reads.Count == 0) lines.Add("the board has no monument or core");
             foreach (var goalRead in reads) lines.AddRange(GoalSight.Describe(goalRead, walk.Ground, eyes.CauseAt));
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);

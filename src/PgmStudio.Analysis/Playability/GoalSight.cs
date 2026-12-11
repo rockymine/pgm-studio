@@ -173,15 +173,6 @@ public static class GoalSight
         return tally is null ? null : (tally.Key, tally.First().Block);
     }
 
-    /// <summary>What the text read says before the goals: what its words mean.</summary>
-    public static readonly IReadOnlyList<string> Legend =
-    [
-        "A location is a block a player stands on. Distances are blocks of walking distance.",
-        $"Seen ahead: the eye faces the location {LookAhead} steps further on the way, within a {Sight.FieldOfView} degree view.",
-        "Seen turning round: the eye looks in every direction, the earliest a player who looks for the goal sees it.",
-        "A share along the way is how much of the walking distance from the spawn lies behind the player.",
-    ];
-
     /// <summary>One goal's read as lines of text: the goal, the way out to open sky, the share of its locations
     /// that see it, and every team's way to it, each with the build step whose blocks roof or hide it.</summary>
     public static IEnumerable<string> Describe(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
