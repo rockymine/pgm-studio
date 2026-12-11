@@ -218,13 +218,31 @@ public static class GoalSight
             ? $"; hidden mostly by {most.Step}, such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
             : "";
 
+    /// <summary>The same ground with every place whose only roof is a thing held aloft (a goal's sky marker, a
+    /// cloud) read as under open sky. <paramref name="aloft"/> is each column's floating span.</summary>
+    public static WalkGround UnderSky(WalkGround ground,
+        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> aloft)
+    {
+        if (ground.Clear is not { } clear || aloft.Count == 0) return ground;
+        var kept = clear.Where(entry => !(aloft.TryGetValue(entry.Key.Cell, out var span)
+                                          && entry.Key.Y + entry.Value == span.Floor))
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
+        return ground with { Clear = kept };
+    }
+
     /// <summary>The eye of a player standing at <paramref name="place"/>.</summary>
     public static Vec3 Eye(WalkPlace place) => Sight.EyeAt(place.X, place.Y, place.Z);
 
     /// <summary>The place a player stands at to reach a goal: the place under or beside its box nearest the
-    /// box's middle, looked for up to a few blocks out from the box and no higher than its top. Null where
-    /// no ground stands that near.</summary>
-    public static WalkPlace? SeatOf(BlockBox box, WalkGround ground)
+    /// box's middle, looked for up to a few blocks out from the box and with the feet no higher than a block over
+    /// the box's bottom, so the top of the goal itself is never its seat. Null where no ground stands that
+    /// near.</summary>
+    public static WalkPlace? SeatOf(BlockBox box, WalkGround ground) =>
+        SeatOf(box, ground, beside: true) ?? SeatOf(box, ground, beside: false);
+
+    /// <summary>The seat looked for beside the box only, where <paramref name="beside"/>, so the goal's own blocks
+    /// do not roof it; else under it too.</summary>
+    private static WalkPlace? SeatOf(BlockBox box, WalkGround ground, bool beside)
     {
         var middle = Sight.Middle(box);
         WalkPlace? best = null;
@@ -232,10 +250,11 @@ public static class GoalSight
         for (var x = box.MinX - SeatSearch; x <= box.MaxX + SeatSearch; x++)
             for (var z = box.MinZ - SeatSearch; z <= box.MaxZ + SeatSearch; z++)
             {
+                if (beside && x >= box.MinX && x <= box.MaxX && z >= box.MinZ && z <= box.MaxZ) continue;
                 if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
                 foreach (var place in places)
                 {
-                    if (place.Y > box.MaxY + 1) continue;
+                    if (place.Y > box.MinY + 1) continue;
                     var distance = Math.Pow(place.X + 0.5 - middle.X, 2) + Math.Pow(place.Y - middle.Y, 2)
                                    + Math.Pow(place.Z + 0.5 - middle.Z, 2);
                     if (distance < bestDistance) (best, bestDistance) = (place, distance);
