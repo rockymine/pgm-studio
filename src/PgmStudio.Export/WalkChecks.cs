@@ -1,6 +1,7 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -31,7 +32,8 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 
 /// <summary>What the goal reads need from a built world: the goals as boxes of blocks, which blocks stop an
 /// eye, and which build step laid a block.</summary>
-/// <param name="Goals">Every monument and core as the box it was stamped into.</param>
+/// <param name="Goals">Every monument and core as the box it was stamped into, owned by the team id the map
+/// document names, which is the id a spawn carries.</param>
 /// <param name="StopsSight">Whether the block at a position stops an eye (<see cref="BlockRoles.StopsSight"/>).</param>
 /// <param name="CauseAt">The build step that laid the block at a position, named as the history names it, or
 /// null where no step is recorded.</param>
@@ -51,16 +53,16 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var goals = new List<GoalTarget>();
         foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                goals.Add(new GoalTarget("monument", destroyable.GoalName, destroyable.Owner, box));
+                goals.Add(new GoalTarget("monument", destroyable.GoalName, IntentNaming.TeamId(destroyable.Owner), box));
         foreach (var core in built.ResolvedIntent.Cores ?? [])
             if (core.Box is { } box)
-                goals.Add(new GoalTarget("core", core.GoalName, core.Owner, box));
+                goals.Add(new GoalTarget("core", core.GoalName, IntentNaming.TeamId(core.Owner), box));
         var rooms = new List<GoalTarget>();
         foreach (var wool in built.ResolvedIntent.Wools ?? [])
         {
             var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
             var floor = (int)Math.Floor(wool.Spawn.Y);
-            rooms.Add(new GoalTarget("wool room", wool.Id, wool.Owner,
+            rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
                 new BlockBox(frame.MinX, floor, frame.MinZ, frame.MaxX, floor + 2, frame.MaxZ)));
         }
         var world = built.World;

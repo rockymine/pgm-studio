@@ -53,10 +53,10 @@ public static class WoolRooms
         ];
     }
 
-    /// <summary>The findings of one wool room: <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than
+    /// <summary>The findings of one wool room outside an enclosure (one inside is played as the enclosure was
+    /// built): <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than
     /// <see cref="FacesOnVoidLeast"/> faces are on the void, and <see cref="LayoutRules.WoolRoomBuried"/> where it
-    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky and the step that roofs it is no
-    /// enclosure.</summary>
+    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky.</summary>
     public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces, WalkGround ground,
         Func<int, int, int, string?> causeAt)
     {
@@ -65,8 +65,12 @@ public static class WoolRooms
         var named = $"the wool room of team '{room.Owner}' from ({box.MinX}, {box.MinY}, {box.MinZ}) to "
                     + $"({box.MaxX}, {box.MaxY}, {box.MaxZ})";
 
+        var roof = read.Seat is null ? null : read.Roof(ground);
+        var by = roof is { } at ? causeAt(at.X, at.Y, at.Z) : null;
+        var enclosed = by is not null && Enclosed(by);
+
         var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
-        if (onVoid.Count < FacesOnVoidLeast)
+        if (!enclosed && onVoid.Count < FacesOnVoidLeast)
             yield return new Finding(LayoutRules.WoolRoomOnGround,
                 $"{named} has {onVoid.Count} faces on the void"
                 + (onVoid.Count == 0 ? "" : $" ({string.Join(", ", onVoid)})")
@@ -75,10 +79,7 @@ public static class WoolRooms
                 Severity.Complaint, Subjects: [room.Name],
                 Measured: new Measurement(onVoid.Count, Low: FacesOnVoidLeast));
 
-        if (read.Seat is null || (read.SkyWalk is { } sky && sky <= GoalSight.SkyWalkMost)) yield break;
-        var roof = read.Roof(ground);
-        var by = roof is { } at ? causeAt(at.X, at.Y, at.Z) : null;
-        if (by is not null && Enclosed(by)) yield break;
+        if (enclosed || read.Seat is null || (read.SkyWalk is { } sky && sky <= GoalSight.SkyWalkMost)) yield break;
         yield return new Finding(LayoutRules.WoolRoomBuried,
             (read.SkyWalk is { } walked
                 ? $"{named} is {walked} blocks of walking distance from open sky"
