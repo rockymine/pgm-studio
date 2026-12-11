@@ -146,12 +146,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*
 
-- [ ] **WS93 — The column read says what chose each block.** The build record files the stage that laid each course
-  (`WorldProvenance.Steps`) and one paint choice per column, the surface's (`ProvenancePaint`: theme, band, rule).
-  Widen `ProvenancePaint` to the courses the paint laid, each with its theme, band and pattern entry, and print beside
-  each block of `GET …/column?format=text` the stage from `Steps` and the paint from that record. The column read
-  prints neither today. `docs/world-scan/read-backs.md`.
-
 ### The finished sketch's scan
 
 ### Water
@@ -310,12 +304,6 @@ thing is drawn several ways, and the order the move to the studio's own glyphs t
 
 **What the UX review of a recorded build found open.** Each entry was read off the recording and checked against
 the client source.
-
-- [ ] **TS218 — A paint rule says how much ground it takes.** Palette's rule cards show no result: nothing tells one
-  rule's columns from the ground before it, or says an earlier rule shadows it. Count the columns each rule wins in
-  the paint read (`sketch/paint`), off `TerrainPainter.Decide`'s rule per column through the one tally the record
-  read prints per rule, and show it in each card's header (*claims 1,240 columns*, or *claims none: an earlier
-  rule wins* in the warning colour); tint that rule's columns while its card is hovered. `docs/tools/sketch.md`.
 
 - [ ] **TS219 — A paint rule row says what it does.** Rules are one row each, empty conditions read *Any*, and
   Coverage % replaced Bare share. Left: each row's summary built from what the rule sets (material · slope · y range

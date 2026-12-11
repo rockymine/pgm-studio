@@ -23,10 +23,17 @@
           var id = SketchPaintRuleSet.IdOf(rule);
           var off = SketchPaintRuleSet.IsOff(rule);
           var at = index;
+          var claim = off ? null : SketchPaintRuleSet.Claim(ClaimsJson, id);
           <div class="geo-row stack-row @(id == SelectedId ? "geo-row--selected" : null) @(off ? "stack-row--off" : null)"
-               @key="id" role="option" aria-selected="@(id == SelectedId)" @onclick="() => OnSelect.InvokeAsync(id)">
+               @key="id" role="option" aria-selected="@(id == SelectedId)" @onclick="() => OnSelect.InvokeAsync(id)"
+               @onmouseenter="() => Tint(id)" @onmouseleave="() => Tint(null)">
             <span class="geo-type-icon"><i data-lucide="paintbrush"></i></span>
-            <span class="geo-label">@SketchPaintRuleSet.NameOf(rule)</span>
+            <span class="geo-label">@SketchPaintRuleSet.NameOf(rule)
+              @if (claim is { } claimed)
+              {
+                <span class="stack-row__claim @(claimed.Columns == 0 ? "stack-row__claim--none" : null)">@SketchPaintRuleSet.ClaimText(claimed)</span>
+              }
+            </span>
             <StackRowTools Index="at" Count="Rules.Count" OnMove="step => Move(id, step)"
                            Off="off" OnToggle="on => Toggle(id, !on)" />
           </div>
@@ -41,6 +48,8 @@
     [Parameter] public IJSObjectReference? Handle { get; set; }
     /// <summary>The rules as the bridge last announced them, JSON array text.</summary>
     [Parameter] public string PaintJson { get; set; } = "[]";
+    /// <summary>The ground each rule took in the last paint, JSON array text, as the bridge announced it.</summary>
+    [Parameter] public string ClaimsJson { get; set; } = "[]";
     /// <summary>The rule open in the inspector, by id.</summary>
     [Parameter] public string? SelectedId { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -59,6 +68,12 @@
         var (id, refused) = await SketchPaintRuleSet.AddAsync(Handle, PaintJson);
         error = refused;
         if (refused is null) await OnSelect.InvokeAsync(id);
+    }
+
+    /// <summary>Tint the columns a hovered rule took on the canvas, or none.</summary>
+    private async Task Tint(string? id)
+    {
+        if (Handle is not null) await Handle.InvokeVoidAsync("tintPaintRule", id);
     }
 
     private async Task Move(string id, int by) => error = await SketchPaintRuleSet.MoveAsync(Handle, PaintJson, id, by);

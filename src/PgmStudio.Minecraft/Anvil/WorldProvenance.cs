@@ -43,11 +43,67 @@ public static class ProvenancePasses
 /// stamp at once.</param>
 /// <param name="Part">The part of <paramref name="Thing"/> the stage laid, or null where it laid the whole.</param>
 public sealed record BuildStage(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans,
-                                string? Thing = null, string? Part = null);
+                                string? Thing = null, string? Part = null)
+{
+    /// <summary>The stage with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
+    public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
+}
+
+/// <summary>One run of courses the paint stage laid in a column: the lowest and the highest course, the band they
+/// fell in, and whether the column's paint rule laid them over that band's own material.</summary>
+public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
 /// <summary>What the paint stage decided for one column of one layer: the theme whose band stack painted it, the
-/// band its top course fell in, and the paint rule that laid its surface, or null where no rule met it.</summary>
-public readonly record struct ProvenancePaint(string Theme, TerrainBucket Surface, string? Rule);
+/// paint rule that met it, or null where none did, and the courses it laid, bottom first, each run with its band.
+/// The paint stage's step in the build record (<see cref="BuildStage"/>) holds which of those courses it wrote;
+/// this is what chose them.</summary>
+public sealed record ProvenancePaint(string Theme, string? Rule, IReadOnlyList<PaintedCourses> Courses)
+{
+    /// <summary>The band the column's top course fell in.</summary>
+    public TerrainBucket Surface => Courses[^1].Band;
+
+    /// <summary>Two decisions are one where their theme, rule and every run of courses agree.</summary>
+    public bool Equals(ProvenancePaint? other) =>
+        other is not null && Theme == other.Theme && Rule == other.Rule && Courses.SequenceEqual(other.Courses);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Theme);
+        hash.Add(Rule);
+        foreach (var run in Courses) hash.Add(run);
+        return hash.ToHashCode();
+    }
+
+    /// <summary>The run holding course <paramref name="y"/>, or null where the paint decided none there.</summary>
+    public PaintedCourses? At(int y)
+    {
+        foreach (var run in Courses)
+            if (y >= run.Floor && y <= run.TopCourse) return run;
+        return null;
+    }
+}
+
+/// <summary>What laid one block: the step of the build record whose courses hold it, last in build order, and where
+/// that step is the paint, the layer and the decision that chose the block.</summary>
+/// <param name="Step">The step that laid the block.</param>
+/// <param name="Layer">The layer whose paint chose the block, or null for a step other than the paint.</param>
+/// <param name="Paint">The paint decision for the block's column on <paramref name="Layer"/>.</param>
+/// <param name="Courses">The run of <paramref name="Paint"/> holding the block.</param>
+public sealed record LaidBy(BuildStage Step, string? Layer = null, ProvenancePaint? Paint = null,
+                               PaintedCourses? Courses = null)
+{
+    /// <summary>The step and what chose the block, in one line: the stage, the thing and part that laid it, and
+    /// for the paint the layer, theme, band and rule.</summary>
+    public override string ToString()
+    {
+        var said = Step.Named;
+        if (Paint is not null && Courses is { } courses)
+            said += $": {Layer} {Paint.Theme} {courses.Band.ToString().ToLowerInvariant()}"
+                    + (courses.Ruled && Paint.Rule is { } rule ? $" rule {rule}" : "");
+        return said;
+    }
+}
 
 /// <summary>One image of a stroke as the props stage laid it: the cells its centreline runs through from one end to
 /// the other, and the courses it paved that still carry its block when the stage ends, in order along the
@@ -150,6 +206,29 @@ public sealed class WorldProvenance
     public void AddStep(string stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans,
                         string? thing = null, string? part = null)
         => _steps.Add(new BuildStage(stage, spans, thing, part));
+
+    /// <summary>What laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last step
+    /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
+    /// the paint decided there, read off the first layer painted whose courses hold it. Null where no step set a
+    /// block at that course. A step's courses run from its lowest to its highest in a column, so a course
+    /// between two it set is read as its.</summary>
+    public LaidBy? LaidAt(int x, int y, int z)
+    {
+        for (var index = _steps.Count - 1; index >= 0; index--)
+        {
+            var step = _steps[index];
+            if (!step.Spans.TryGetValue((x, z), out var span) || y < span.Floor || y > span.TopCourse) continue;
+            if (step.Stage != PaintStage) return new LaidBy(step);
+            foreach (var (layer, cells) in _paint)
+                if (cells.TryGetValue((x, z), out var paint) && paint.At(y) is { } courses)
+                    return new LaidBy(step, layer, paint, courses);
+            return new LaidBy(step);
+        }
+        return null;
+    }
+
+    /// <summary>What the build record names the paint stage.</summary>
+    public const string PaintStage = "paint";
 
     /// <summary>Every column one thing claimed last, every image of it, by its owner's family and unit.</summary>
     public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>

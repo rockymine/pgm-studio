@@ -85,6 +85,15 @@
           <span><span class="change-world__swatch change-world__swatch--surface"></span>Surface @world.Surface.Columns</span>
           <span><span class="change-world__swatch change-world__swatch--structure"></span>Structure @world.Structure.Columns</span>
         </div>
+        @if (LaidBy(world) is { Count: > 0 } laid)
+        {
+          <ul class="change-world__steps">
+            @foreach (var step in laid)
+            {
+              <li><span>@step.Step</span><span>@step.Columns</span></li>
+            }
+          </ul>
+        }
       }
       else if (WorldError is not null)
       {

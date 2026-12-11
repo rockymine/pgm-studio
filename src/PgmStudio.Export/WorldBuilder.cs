@@ -493,7 +493,7 @@ public static class WorldBuilder
         // whatever is drawn above. A layer's limit is its own shapes, so that is what it is given.
         var themeAt = options.ThemeAt;
         built.AddRange(TintOverSharedGround(terrain.SurfaceTop.Keys, intent, themeAt));
-        if (StageBegins("paint")) return Stopped();
+        if (StageBegins(WorldProvenance.PaintStage)) return Stopped();
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent, thingLayers, ground.ThingImages),

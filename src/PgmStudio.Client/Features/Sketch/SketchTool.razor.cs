@@ -926,6 +926,12 @@ public partial class SketchTool
     [JSInvokable]
     public void OnDressing(string json) { dressingJson = json; StateHasChanged(); }
 
+    /// <summary>The ground each paint rule took in the last paint, as the bridge announces it, JSON array text.</summary>
+    private string paintClaimsJson = "[]";
+
+    [JSInvokable]
+    public void OnPaintRules(string json) { paintClaimsJson = json; StateHasChanged(); }
+
     /// <summary>The modifier stack and the one picked, as the bridge announces them.</summary>
     private SketchModifierState modifiers = SketchModifierState.Empty;
 

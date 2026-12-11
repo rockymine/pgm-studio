@@ -60,7 +60,14 @@ public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto S
 /// <summary>The columns of one kind of change.</summary>
 /// <param name="Columns">How many columns changed this way.</param>
 /// <param name="Runs">The largest twelve 4-connected runs they form, largest first.</param>
-public sealed record ColumnChangesDto(int Columns, IReadOnlyList<CellRunDto> Runs);
+/// <param name="Steps">The steps of the build record that laid what changed in them, most columns first: a
+/// column is the step's that laid the highest block the two builds disagree on.</param>
+public sealed record ColumnChangesDto(int Columns, IReadOnlyList<CellRunDto> Runs, IReadOnlyList<StepColumnsDto> Steps);
+
+/// <summary>A step of the build record and the changed columns it laid.</summary>
+/// <param name="Step">The step as the build record names it, with the thing and part that laid it where one did.</param>
+/// <param name="Columns">How many changed columns it laid.</param>
+public sealed record StepColumnsDto(string Step, int Columns);
 
 /// <summary>POST /api/map/{slug}/changes/{number}/restore — what to say about the restore.</summary>
 /// <param name="Note">Kept on the change the restore lands as, at most 1,000 characters. Absent says which

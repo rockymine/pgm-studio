@@ -173,7 +173,7 @@ try {
 //
 // The paint itself: the server runs the real painter over the layout, so BOTH themes must appear in what it
 // returns — that is theme scope (each shape's override resolved per cell) plus the painter, end to end.
-const paint = await api(`/map/${slug}/sketch/paint`, { method: "POST", body: saved });
+const { pixels: paint } = await api(`/map/${slug}/sketch/paint`, { method: "POST", body: saved });
 // Both wire forms are palette-indexed; count through whichever came back, the way the canvas decodes it.
 // Runs are [paletteIndex, length, …] row-major over the bounding box, -1 for a cell outside the footprint.
 const cellsOf = (hex) => {

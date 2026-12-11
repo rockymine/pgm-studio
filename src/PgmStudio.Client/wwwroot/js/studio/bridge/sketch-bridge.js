@@ -1256,10 +1256,18 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     onAnswer(data) {
       // Two wire forms, both palette-indexed: row-major runs (what a painted board almost always is), or a
       // per-cell list. The bitmap decoder reads runs directly; the cell list needs its colours expanded.
-      if (!data.runs && data.color_idx) data.colors = data.color_idx.map(i => data.palette[i]);
-      canvas.loadPaintLayer(data);
+      const pixels = data.pixels;
+      if (!pixels.runs && pixels.color_idx) pixels.colors = pixels.color_idx.map(i => pixels.palette[i]);
+      canvas.loadPaintLayer(pixels);
+      // What each rule takes goes to the rule list, and the columns stay here for the tint a hovered row asks for.
+      paintClaims = new Map((data.rules ?? []).map(claim => [claim.rule, claim.runs]));
+      if (tintedRule !== null) canvas.setPaintTint(paintClaims.get(tintedRule));
+      fire("OnPaintRules", JSON.stringify((data.rules ?? []).map(({ rule, columns, shadowed }) => ({ rule, columns, shadowed }))));
     },
   });
+
+  // The columns each paint rule took in the last paint, by rule id, and the rule whose columns are tinted.
+  let paintClaims = new Map(), tintedRule = null;
 
   function refreshPaint({ now = false } = {}) {
     if (!paintWanted() || !slug) return;
@@ -1270,7 +1278,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // either stops, so re-entering can't flash a stale one.
   function syncPaint() {
     if (paintWanted()) refreshPaint({ now: true });
-    else { paintFeed.cancel(); canvas.loadPaintLayer(null); }
+    else { paintFeed.cancel(); canvas.loadPaintLayer(null); canvas.setPaintTint(null); }
   }
 
   // ── the modifier stack ─────────────────────────────────────────────────────
@@ -1700,6 +1708,11 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     setThemeBrush(id) { setThemeBrush(id); },
     /** Draw what a change did over the board: `{before, after, world}` — the two layouts and the diff's world
      *  half, which may be absent — or null to take it away. */
+    /** Tint the columns one paint rule took in the last paint, or none for a null id. */
+    tintPaintRule(id) {
+      tintedRule = id ?? null;
+      canvas.setPaintTint(tintedRule === null ? null : paintClaims.get(tintedRule));
+    },
     setDiff(json) {
       let data = null;
       try { data = json ? JSON.parse(json) : null; } catch { data = null; }

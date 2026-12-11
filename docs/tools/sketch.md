@@ -2147,7 +2147,9 @@ the finish stamped where a room stands.
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
 (`SketchPaintRuleList`) holds the board's `paint[]` in the order a column meets them, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
-picked; *+* adds a rule at the end and opens it, and how a column reads the list is the section's help, behind
+picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the warning colour *claims
+none* and *claims none: an earlier rule wins* where it meets ground a rule above it lays; hovering a row tints its
+columns on the canvas. *+* adds a rule at the end and opens it, and how a column reads the list is the section's help, behind
 the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading. Picking a rule closes any group or shape and opens the rule's inspector
 (`SketchPaintRuleInspector`): its *Name*, with the eye in its header; its *Material*, a block or a library
 pattern, reading *Choose a material* until one is picked; and its *Mask*, which says where and how the material is
@@ -2920,7 +2922,8 @@ boxed in the colours `docs/world-scan/read-backs.md` names.
 linked to the commit and folder where the writer stated an origin, and the earlier changes it dropped where it
 was a source that named some; then a legend naming the four shape colours, and every edit it made to the four
 documents, one a line, the thing it is about beside the change in words; then how many columns it moved of
-each kind. The edits come first and the columns when both boards are built, which on a large board is seconds.
+each kind, and the steps of the build that laid what moved, most columns first: a modifier, a shape, an enclosure's
+part, the paint, the props. The edits come first and the columns when both boards are built, which on a large board is seconds.
 For a caller who may read notes, the threads with a message written in the span are listed under it — the
 replies a change answered with, and the notes written on its board — and each opens its thread in Review's Notes.
 Leaving History and coming back draws the span it showed again.
@@ -3085,7 +3088,8 @@ drawing, and which answer in a raster it can actually open.
 
 **Three read the sketch itself.** `POST .../sketch/paint` runs the real painter and answers the surface as
 palette-indexed runs — the exact colour of every footprint cell, which is how a Voronoi reads as its cells
-rather than as an average. `POST .../sketch/relief[?interval=][&step=]` answers the traced contour lines per group
+rather than as an average — and beside them the columns each paint rule lays and the columns it meets where a rule
+before it lays. `POST .../sketch/relief[?interval=][&step=]` answers the traced contour lines per group
 over the built columns, with every modifier run, as flat `[x, z, x, z, …]` runs. The terrain in **numbers** is
 read off the stored board: `slopes`, `transect` and `column` (`docs/world-scan/read-backs.md`).
 `POST .../sketch/columns` answers the whole built world as per-column runs; it is the heaviest of the three (it builds the map, and the answer is kept with the built

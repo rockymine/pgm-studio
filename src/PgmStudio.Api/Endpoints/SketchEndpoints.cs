@@ -180,14 +180,15 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
 }
 
 /// <summary>POST /api/map/{slug}/sketch/paint — the sketch's terrain paint as a palette-indexed block-pixel
-/// payload (<c>xs</c>/<c>zs</c>/<c>palette</c>/<c>color_idx</c> + bounds), which the client expands into the
-/// <c>colors</c> array the block-overlay bitmap path already decodes. The body is the <em>live</em> layout — the
+/// payload under <c>pixels</c> (<c>xs</c>/<c>zs</c>/<c>palette</c>/<c>color_idx</c> + bounds), which the client expands into the
+/// <c>colors</c> array the block-overlay bitmap path already decodes, and under <c>rules</c> the columns each paint
+/// rule lays and the columns it meets where an earlier rule lays (<see cref="PgmStudio.Minecraft.Painting.PaintRuleClaims"/>). The body is the <em>live</em> layout — the
 /// bridge's <c>getState()</c>, not the stored blob — so the overlay tracks unsaved edits; the stored intent
 /// supplies team ownership, which is what a team-tinted material reads. Empty payload when nothing is
 /// drawn; 400 on unparseable JSON.</summary>
 [CostlyRead]
 [Operation(Area.Sketch, "Paint the posted layout as block pixels")]
-public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<BlockPixelsDto>
+public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<SketchPaintDto>
 {
     public override void Configure()
     {
@@ -213,10 +214,11 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
 
         // Grass, leaves and water take the colour of the ground they stand on, so the swatch is the block's
         // and the column's biome together — which is what makes a painted biome visible in the studio at all.
-        await Send.OkAsync(painted.Cells.Count == 0
+        await Send.OkAsync(new SketchPaintDto(painted.Cells.Count == 0
             ? BlockPixels.EmptyPixels()
             : BlockPixels.PalettePixels(painted.Cells, cell => BlockPalette.Hex(
-                  cell.BlockId, cell.BlockData, painted.BiomeAt(cell.X, cell.Z), cell.X, cell.Z)), ct);
+                  cell.BlockId, cell.BlockData, painted.BiomeAt(cell.X, cell.Z), cell.X, cell.Z)),
+            [.. painted.Rules.Select(claim => new PaintRuleClaimDto(claim.Rule, claim.Columns, claim.Shadowed, claim.Runs))]), ct);
     }
 }
 
