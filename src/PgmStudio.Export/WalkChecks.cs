@@ -1,6 +1,7 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
@@ -14,14 +15,42 @@ using Dict = Dictionary<string, object?>;
 /// (<see cref="BuiltWalk"/>), the scan's on a map that ships its own world (<see cref="WorldWalk.Ground"/>).</param>
 /// <param name="Zones">The edit pass over the same world, or null where there is none to read.</param>
 /// <param name="Declared">Goals the document cannot carry yet (<see cref="NavPoints.Of"/>), or null.</param>
+/// <param name="Eyes">The world's blocks as an eye meets them, or null where the walk has no blocks to look
+/// through.</param>
 public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zones = null,
-    IReadOnlyList<NavPoint>? Declared = null)
+    IReadOnlyList<NavPoint>? Declared = null, GoalEyes? Eyes = null)
 {
-    /// <summary>The walk over a board the studio has built, with the edit pass its bridges are read off.</summary>
+    /// <summary>The walk over a board the studio has built, with the edit pass its bridges are read off and the
+    /// built world's blocks to look through.</summary>
     public static MapWalk Built(BuiltWorld built, Dict doc, IReadOnlyList<NavPoint>? declared = null)
     {
         var (ground, zones) = BuiltWalk.GroundAndZones(built, doc);
-        return new MapWalk(doc, ground, zones, declared);
+        return new MapWalk(doc, ground, zones, declared, GoalEyes.Of(built));
+    }
+}
+
+/// <summary>What the goal reads need from a built world: the goals as boxes of blocks, which blocks stop an
+/// eye, and which build step laid a block.</summary>
+/// <param name="Goals">Every monument and core as the box it was stamped into.</param>
+/// <param name="StopsSight">Whether the block at a position stops an eye (<see cref="BlockRoles.StopsSight"/>).</param>
+/// <param name="CauseAt">The build step that laid the block at a position, named as the history names it, or
+/// null where no step is recorded.</param>
+public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
+    Func<int, int, int, string?> CauseAt)
+{
+    /// <summary>The goals and blocks of a built board.</summary>
+    public static GoalEyes Of(BuiltWorld built)
+    {
+        var goals = new List<GoalTarget>();
+        foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
+            if (destroyable.Box is { } box)
+                goals.Add(new GoalTarget("monument", destroyable.GoalName, destroyable.Owner, box));
+        foreach (var core in built.ResolvedIntent.Cores ?? [])
+            if (core.Box is { } box)
+                goals.Add(new GoalTarget("core", core.GoalName, core.Owner, box));
+        var world = built.World;
+        return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
+            (x, y, z) => built.Provenance.LaidAt(x, y, z)?.Step.Named);
     }
 }
 
@@ -47,4 +76,21 @@ public static class WalkChecks
     [Check(CheckStation.Walk, Gate = "dead ground", Order = 2)]
     public static IEnumerable<Finding> NoDeadGround(MapWalk walk) =>
         walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
+
+    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>: a monument or core is found</b>. A player walks out of
+    /// its roof to open sky, the ground around it sees it, and attackers see it before most of their walk is
+    /// done (<see cref="GoalSight"/>). Each finding names the build step whose blocks roof or hide the goal.
+    /// Asked where the walk has a built world's blocks to look through.</summary>
+    [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
+    public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
+    {
+        if (walk.Eyes is not { } eyes || eyes.Goals.Count == 0) return Findings.None;
+        var spawns = NavPoints.Of(walk.Doc, Bounds(walk.Ground), walk.Declared)
+            .Where(point => point.Kind == "spawn").ToList();
+        return eyes.Goals.SelectMany(goal =>
+            GoalSight.Check(GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns), walk.Ground, eyes.CauseAt));
+    }
+
+    private static (double, double, double, double) Bounds(WalkGround ground) =>
+        (ground.Bounds.X, ground.Bounds.Z, ground.Bounds.MaxX, ground.Bounds.MaxZ);
 }

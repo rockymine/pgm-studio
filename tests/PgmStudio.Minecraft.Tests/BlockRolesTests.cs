@@ -164,4 +164,18 @@ public sealed class BlockRolesTests
             foreach (var block in family.Blocks)
                 await Assert.That(BlockRoles.StandsOnGround(block.Id)).IsFalse();
     }
+
+    [Test]
+    public async Task The_eye_passes_glass_bars_webs_plants_and_water()
+    {
+        foreach (var id in new[] { 0, 8, 9, 20, 95, 102, 160, 101, 30, 31, 38, 175, 50, 85, 171 })
+            await Assert.That(BlockRoles.StopsSight(id)).IsFalse();
+    }
+
+    [Test]
+    public async Task Leaves_logs_lava_doors_and_full_blocks_stop_the_eye()
+    {
+        foreach (var id in new[] { 1, 2, 3, 5, 17, 18, 161, 10, 11, 64, 96, 23, 44, 53 })
+            await Assert.That(BlockRoles.StopsSight(id)).IsTrue();
+    }
 }
