@@ -119,5 +119,6 @@ public sealed class GoalSightTests
         await Assert.That(text).Contains("locations within 48 blocks");
         await Assert.That(text).Contains("team 'red' attacks");
         await Assert.That(text).Contains("team 'blue' defends");
+        await Assert.That(text).Contains("ways in within 4 blocks of the box: 1, 3 wide at (55, 64, 1)");
     }
 }
