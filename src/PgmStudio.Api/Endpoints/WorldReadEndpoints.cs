@@ -1248,8 +1248,9 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var eyes = walk.Eyes!;
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
         var reads = eyes.Goals.Concat(eyes.Rooms)
-            .Select(goal => GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns)).ToList();
+            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, spawns)).ToList();
         IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.MaxX,
                 goalRead.Goal.Box.MaxZ, eyes.IsVoid)
@@ -1261,7 +1262,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             if (reads.Count == 0) lines.Add("the board has no monument, core or wool room");
             foreach (var goalRead in reads)
             {
-                lines.AddRange(GoalSight.Describe(goalRead, walk.Ground, eyes.CauseAt));
+                lines.AddRange(GoalSight.Describe(goalRead, ground, eyes.CauseAt));
                 if (FacesOf(goalRead) is { } faces)
                     lines.Add($"  faces on the void within {WoolRooms.Reach} blocks: "
                               + string.Join(", ", faces.Select(face => $"{face.Side} {Math.Round(face.Share * 100)}%")));
@@ -1270,7 +1271,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, walk.Ground, eyes.CauseAt, FacesOf(goalRead)))], ct);
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead)))], ct);
     }
 
     private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
