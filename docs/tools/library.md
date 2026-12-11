@@ -347,7 +347,7 @@ species**: it is made of the blocks it was cut with, so its row stores none and 
 template saved without one is refused `RQ1` at `species`. Each form reads only its own fields, and the editor
 keeps every field while the form is switched: a body survives a look at what the same recipe would be as a
 template, and the species chosen for it is still chosen on the way back; the save keeps only what the form
-reads. A `boulder_style` is four statements — form, size,
+reads. A `boulder_style` is six statements — form, size, width and height against the form's own,
 whether moss specks a tenth of its sky-lit faces, and the material it is cut from, which is a full terrain material and
 so may be any of the fourteen kinds.
 

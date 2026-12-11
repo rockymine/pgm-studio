@@ -13,7 +13,7 @@ namespace PgmStudio.Export;
 /// <para>A stage is named as the build record names it: <c>shapes</c> (the drawn layers before any standing shape
 /// or modifier), <c>shape &lt;id&gt;</c> (the ground once that standing shape settled), <c>modifier &lt;id&gt;</c>
 /// (the ground after that modifier), <c>ground</c>, or a stage of
-/// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>). Each copy is a build of its own, stopped at
+/// <see cref="WorldBuilder.BuildOn"/> (<c>structures</c> … <c>observer</c>, each carve as <c>carve &lt;id&gt;</c>). Each copy is a build of its own, stopped at
 /// its stage, so it stands exactly as the full build stood at that point.</para></summary>
 public static class StagedWorld
 {
@@ -76,31 +76,37 @@ public static class StagedWorld
     }
 
     /// <summary>The map built to one stage, with the places a paint rule may be held to: a stage of
-    /// <see cref="Stages"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
+    /// <see cref="BuildStagesOf"/> stops <see cref="WorldBuilder.BuildOn"/> there, and a stage of the ground's history
     /// is the ground of the layout stopped after it (<see cref="SketchSteps.Through(string, string)"/>). A name
     /// that is neither throws. With <paramref name="wool"/>, the ground is painted by the stage that laid each
     /// column (<see cref="StageWool"/>).</summary>
     public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null,
                                      bool wool = false)
     {
-        var (laid, stopAfter) = Stages.Contains(stage) ? (layoutJson, stage) : (SketchSteps.Through(layoutJson, stage), "ground");
+        var (laid, stopAfter) = BuildStagesOf(layoutJson).Contains(stage)
+            ? (layoutJson, stage)
+            : (SketchSteps.Through(layoutJson, stage), "ground");
         var built = WorldBuilder.Build(laid, intent, stopAfter, placesJson);
         if (wool) StageWool.Paint(built, laid);
         return built;
     }
 
     /// <summary>Every stage <paramref name="layoutJson"/> can be built to, in build order: the stages of its
-    /// ground's history (<see cref="SketchRasterizer.GroundHistory"/>), then <see cref="Stages"/>.</summary>
+    /// ground's history (<see cref="SketchRasterizer.GroundHistory"/>), then <see cref="BuildStagesOf"/>.</summary>
     public static IReadOnlyList<string> StagesOf(string layoutJson) =>
-        [.. SketchRasterizer.GroundHistory(layoutJson).Select(made => made.Stage), .. Stages];
+        [.. SketchRasterizer.GroundHistory(layoutJson).Select(made => made.Stage), .. BuildStagesOf(layoutJson)];
 
-    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after, in build order, with the laid
-    /// ground first.</summary>
-    public static readonly IReadOnlyList<string> Stages =
-        ["ground", "structures", "gameplay", WorldProvenance.PaintStage, Carves, "spawner pads", "props", "snow", "score boxes", "observer"];
+    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> can stop after on <paramref name="layoutJson"/>, in
+    /// build order: <see cref="BeforeCarves"/>, one <c>carve &lt;id&gt;</c> per carve its stack states
+    /// (<see cref="SketchRasterizer.CarvesOf"/>), then <see cref="AfterCarves"/>.</summary>
+    public static IReadOnlyList<string> BuildStagesOf(string layoutJson) =>
+        [.. BeforeCarves, .. SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => carve.Stage), .. AfterCarves];
 
-    /// <summary>The stage that cuts a board's caves into the painted ground.</summary>
-    public const string Carves = "carves";
+    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs before the carves, with the laid ground first.</summary>
+    public static readonly IReadOnlyList<string> BeforeCarves = ["ground", "structures", "gameplay", WorldProvenance.PaintStage];
+
+    /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs after the carves.</summary>
+    public static readonly IReadOnlyList<string> AfterCarves = ["spawner pads", "props", "snow", "score boxes", "observer"];
 
     /// <summary>The stages that stamp what is built rather than lay ground: no prop writes over a course one of
     /// them set (<see cref="WorldBuilder"/>'s dressing pass).</summary>

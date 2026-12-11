@@ -2019,6 +2019,9 @@ column's top, so the stack passes over them — they read no step and count no c
 cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
 cave's walls are the theme's fill, and the relief over it stays. Its areas fan by the symmetry like any mask's.
 
+**Each carve is a step of the build record.** It is filed as `carve <id>` after the modifier's id (`carve 2` for the
+second carve where it states none), so the record and the stage worlds say which carve emptied a block.
+
 **A carve never cuts what is held.** It leaves water, the block under water, bedrock and a course a stamp or a thing
 holds, the record the props are held off with, so a tunnel runs under a monument. A wool room's or a spawn's
 protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
@@ -2349,7 +2352,7 @@ as the beach.
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
 `style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
 a tree's card pulls the library row in under a key read off its name (`docs/tools/library.md`), and moving a
-generated tree's **Height** or a boulder's **Shape**, **Size**, **Rock** or **Moss** pulls the tuned recipe and
+generated tree's **Height** or a boulder's **Shape**, **Size**, **Width**, **Height**, **Rock** or **Moss** pulls the tuned recipe and
 names it on the placement. A pull of a recipe the registry already holds answers that key, so forty oaks of one
 height are forty positions and one recipe.
 
@@ -2371,7 +2374,18 @@ size, a stretch per axis and a lump amount, where no lumps is a clean ball, egg 
 A boulder takes a `form`:
 `round` (one lumpy erratic), `angular` (the same rock twice as lumpy), `outcrop` (two wide flat parts with their
 middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, a `mossy` flag for whether moss specks a tenth of
-the sky-lit faces, and `rock`, a full terrain material like a stroke's paving. All four are the recipe's. A rock's material resolves in the
+the sky-lit faces, and `rock`, a full terrain material like a stroke's paving. All of these are the recipe's.
+
+**A boulder's width and height reshape its form.** `width`, from 0.25 to 1, narrows every part of the form
+against its own width, and `height`, from 0.25 to 3, raises or lowers every part and the height its centre
+stands at, so a cairn stays stacked and an erratic stays bedded by the same share; both default to 1, the form's
+own shape (`BoulderShapes.Proportioned`). The brush stretches each part, then turns it to a heading drawn from the
+placement's seed, so narrow rocks on one board lie every way.
+
+A `round` rock of size 6.5 at width 0.85 and height 0.25 is a slab 16 or 17 blocks across and 3 tall. At size 2,
+width 0.75 and height 3 it is a standing stone 10 or 11 tall over a foot 5 or 6 across.
+
+A rock's material resolves in the
 **boulder's own frame** rather than the map's, so a mottled stone carries the same mottling to every image of
 its orbit instead of sampling whatever the world pattern says where each image happened to land.
 

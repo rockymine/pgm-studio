@@ -76,7 +76,7 @@ public sealed record BuildGround(
 /// <param name="Shells">The building every wool room and every spawn room is finished with.</param>
 /// <param name="Symmetry">The frame every prop is fanned through and every paint cell folded into.</param>
 /// <param name="ThemeAt">The paint a cell of a layer takes.</param>
-/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground.</param>
+/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground, each named as its step.</param>
 /// <param name="Props">Everything placed on the ground by hand: trees, boulders, buildings, strokes.</param>
 /// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly, with no margin.</param>
 /// <param name="StackWater">The water the ground's modifier stack made, filled before any prop is placed; null
@@ -89,7 +89,7 @@ public sealed record BuildOptions(
     RoomShells Shells,
     DressingSymmetry Symmetry,
     Func<string, int, int, CellPaint> ThemeAt,
-    IReadOnlyList<CarveSpec> Carves,
+    IReadOnlyList<StagedCarve> Carves,
     IReadOnlyList<PlacedProp> Props,
     IReadOnlyCollection<(int X, int Z)> KeepClear,
     StackedWater? StackWater,

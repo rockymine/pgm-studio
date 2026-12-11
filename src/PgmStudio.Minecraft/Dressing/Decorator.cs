@@ -1647,8 +1647,7 @@ public static class Decorator
 
         // A rock is the one prop that stands in water: it seats on the bed and writes through what floods it,
         // while the fluid keeps its cells against everything else.
-        var body = BoulderShapes.Body(boulder.Style.Form, boulder.Style.Reach, boulder.Seed,
-            SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
+        var body = BoulderShapes.Body(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
         var cells = Laid(world, ground, boulder, BoulderCells(body, boulder));
         return Fan(world, context, ground, (boulder.X, boulder.Z), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
             edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);

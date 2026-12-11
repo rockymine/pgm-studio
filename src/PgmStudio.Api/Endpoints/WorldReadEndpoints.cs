@@ -176,7 +176,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
     /// <summary>The stage of the build to draw the world at, as the build record names it.</summary>
     protected static QueryWord Stage => new("stage",
         "Draw the world as it stood after this stage of the build: `shapes`, `shape <id>`, `modifier <id>`, `ground`, "
-        + "`structures`, `gameplay`, `paint`, `carves`, `spawner pads`, `props`, `snow`, `score boxes` or `observer`. "
+        + "`structures`, `gameplay`, `paint`, each `carve <id>`, `spawner pads`, `props`, `snow`, `score boxes` or `observer`. "
         + "Absent draws the finished world. `GET …/record` lists the stages a map has.");
 
     protected static QueryWord LayerWord => new("layer",

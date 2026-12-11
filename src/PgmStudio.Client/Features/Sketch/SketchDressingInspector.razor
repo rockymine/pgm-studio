@@ -268,6 +268,12 @@
         <Field Label="Size" Unit="blocks"><LabelEnd><strong>@($"{sizeDraft ?? BoulderSize:0}")</strong></LabelEnd>
           <ChildContent><RangeField Min="2" Max="10" Value="@(sizeDraft ?? BoulderSize)"
                  ValueChanged="value => sizeDraft = value" OnCommit="SetBoulderSize" /></ChildContent></Field>
+        <Field Label="Width" Note="Against the shape's own. Lower makes a slab or a blade."><LabelEnd><strong>@($"{widthDraft ?? BoulderWidth:0%}")</strong></LabelEnd>
+          <ChildContent><RangeField Min="0.25" Max="1" Step="0.05" Value="@(widthDraft ?? BoulderWidth)"
+                 ValueChanged="value => widthDraft = value" OnCommit="SetBoulderWidth" /></ChildContent></Field>
+        <Field Label="Height" Note="Against the shape's own. Lower makes a slab, higher a standing stone."><LabelEnd><strong>@($"{heightShareDraft ?? BoulderHeight:0%}")</strong></LabelEnd>
+          <ChildContent><RangeField Min="0.25" Max="3" Step="0.05" Value="@(heightShareDraft ?? BoulderHeight)"
+                 ValueChanged="value => heightShareDraft = value" OnCommit="SetBoulderHeight" /></ChildContent></Field>
         <Field Label="Stone">
           <SlotSelect Styles="styles" Blocks="blocks" Value="@RockSlot.StyleId" Block="@RockSlot.Block"
                       Unbound="@(RockIsCustom ? "Custom" : "Default stone")" ValueChanged="FillRock" />

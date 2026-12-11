@@ -11,9 +11,9 @@ public readonly record struct BoulderPart(double Size, double Lumps = 1, Vec3? S
 /// laid at the ground's angle, and filled from its surface to its centre. Deterministic from a seed.
 ///
 /// <para>The body is twelve icosahedron points, each non-zero coordinate scaled by its own random factor within a
-/// quarter of the lump amount either side of one, and the whole turned by one random angle about the vertical,
-/// then every triangle split in four <see cref="Smoothness"/> times with each new midpoint pushed out to its two
-/// ends' mean distance and, by the lump amount, a little past it. Each triangle is swept from one edge to its third
+/// quarter of the lump amount either side of one, then every triangle split in four <see cref="Smoothness"/> times with each new midpoint pushed out to its two
+/// ends' mean distance and, by the lump amount, a little past it. The body is stretched, then turned by one random
+/// angle about the vertical, so a long rock lies on a heading of its own. Each triangle is swept from one edge to its third
 /// corner at two steps a block and five points a block, and every surface point is joined to the centre by a line of five points a block; every point rounds
 /// to the block it falls in.</para>
 /// </summary>
@@ -48,12 +48,15 @@ public static class Boulder
     public static HashSet<(int X, int Y, int Z)> Body(BoulderPart part, uint seed, (double X, double Z) rise)
     {
         var rng = new Rng(seed);
+        var turn = rng.NextDouble() * 2 * Math.PI;
+        var (cosTurn, sinTurn) = (Math.Cos(turn), Math.Sin(turn));
         var (points, faces) = IcoSphere(Smoothness, rng, part.Lumps);
         var half = Math.Max(0.5, part.Size / 2);
         var stretch = part.Stretch ?? new Vec3(1, 1, 1);
         var tilt = Tilt(rise);
+        Vec3 Turned(Vec3 point) => new(point.X * cosTurn - point.Z * sinTurn, point.Y, point.Z * cosTurn + point.X * sinTurn);
         var vertices = points
-            .Select(point => tilt(new Vec3(point.X * stretch.X, point.Y * stretch.Y, point.Z * stretch.Z) * half) + part.Offset)
+            .Select(point => tilt(Turned(new Vec3(point.X * stretch.X, point.Y * stretch.Y, point.Z * stretch.Z)) * half) + part.Offset)
             .ToArray();
         var centre = part.Offset;
 
@@ -137,15 +140,10 @@ public static class Boulder
             (-minor, 1, 0), (minor, 1, 0), (-minor, -1, 0), (minor, -1, 0), (0, -minor, 1), (0, minor, 1),
             (0, -minor, -1), (0, minor, -1), (1, 0, -minor), (1, 0, minor), (-1, 0, -minor), (-1, 0, minor),
         ];
-        var turn = rng.NextDouble() * 2 * Math.PI;
-        var (cosTurn, sinTurn) = (Math.Cos(turn), Math.Sin(turn));
         double Lump(double coordinate) => coordinate == 0 ? 0 : coordinate * (1 + lumps * (rng.NextDouble() - 0.5) / 2);
         var points = new List<Vec3>();
         foreach (var (cornerX, cornerY, cornerZ) in corners)
-        {
-            var (x, y, z) = (Lump(cornerX), Lump(cornerY), Lump(cornerZ));
-            points.Add(new Vec3(x * cosTurn - z * sinTurn, y, z * cosTurn + x * sinTurn));
-        }
+            points.Add(new Vec3(Lump(cornerX), Lump(cornerY), Lump(cornerZ)));
 
         var faces = Faces.ToList();
         var push = 2.0 + iterations * iterations;

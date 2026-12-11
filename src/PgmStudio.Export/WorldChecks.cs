@@ -366,9 +366,10 @@ public static class WorldChecks
     {
         var provenance = built.Provenance;
         var roads = provenance.Routes.Where(route => route.ClaimsGround).ToList();
-        var carved = provenance.Steps.LastOrDefault(step => step.Stage == StagedWorld.Carves)?.Spans;
-        bool Mouth((int X, int Z) cell) => carved is not null && carved.TryGetValue(cell, out var span)
-                                           && built.Surface.TryGetValue(cell, out var top) && span.TopCourse >= top - 1;
+        var carved = provenance.Steps.Where(step => step.Stage.StartsWith(StagedCarve.Prefix, StringComparison.Ordinal))
+            .Select(step => step.Spans).ToList();
+        bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
+                                           && carved.Any(spans => spans.TryGetValue(cell, out var span) && span.TopCourse >= top - 1);
         bool Place((int X, int Z) cell, ProvenanceRoute from) =>
             provenance.HeldAt(cell.X, cell.Z).Any(claim => claim.Pass == ProvenancePass.Structure
                                                            && Destinations.Contains(claim.Owner.Kind))

@@ -418,11 +418,11 @@ public sealed record BoulderStyleSummary(long Id, string Name, string Preview);
 /// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
 /// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
 public sealed record BoulderStyleDetail(
-    long Id, string Name, string Form, double Size, bool Mossy, string Rock, bool Seeded = false)
-    : BoulderStyleSaveRequest(Name, Form, Size, Mossy, Rock);
+    long Id, string Name, string Form, double Size, bool Mossy, string Rock, double Width, double Height, bool Seeded = false)
+    : BoulderStyleSaveRequest(Name, Form, Size, Mossy, Rock, Width, Height);
 
-/// <summary>Create or replace a boulder recipe — a glacial erratic's form, its reach, what it is cut from and
-/// whether moss takes its sky-lit faces.</summary>
+/// <summary>Create or replace a boulder recipe — a glacial erratic's form, its reach, its width and height against
+/// the form's own, what it is cut from and whether moss takes its sky-lit faces.</summary>
 /// <param name="Name">What the library lists it under.</param>
 /// <param name="Form">The erratic's shape, from <see cref="BoulderForms"/>.</param>
 /// <param name="Size">How far the rock reaches from its centre, held to 2–10 blocks — a rock a player takes
@@ -431,10 +431,14 @@ public sealed record BoulderStyleDetail(
 /// <param name="Rock">What the rock is cut from, as a terrain material's own JSON — any of the fourteen kinds
 /// a style may be. Resolved in the boulder's own frame, so a mottled rock carries the same mottling to every
 /// image of its orbit.</param>
+/// <param name="Width">How wide the rock is against the form's own width, held to 0.25–1: 1 the form's own, under
+/// it a slab or a blade as long as <c>Size</c> and narrower. Each rock lies on a heading of its own.</param>
+/// <param name="Height">How tall the rock is against the form's own height, held to 0.25–3: 1 the form's own,
+/// under it a slab, over it a standing stone.</param>
 public record BoulderStyleSaveRequest(
     string Name,
     [property: WordSet(typeof(BoulderForms))] string Form,
-    double Size, bool Mossy, string Rock);
+    double Size, bool Mossy, string Rock, double Width = 1, double Height = 1);
 
 /// <summary>One storey of a house: which storey style fills it, and the clear it takes <em>here</em> —
 /// 0 for the storey style's own. The position in the list is the position in the building, ground first, so

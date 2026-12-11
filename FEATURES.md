@@ -6671,6 +6671,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `?stage=<name>` (`BuiltWorlds.Of` keys the stage; an unknown one is 400 naming the map's stages,
   `StagedWorld.StagesOf`), and `GET /api/map/{slug}/record` answers each step's columns, courses and reach as a
   table (`BuildRecordText`). `docs/world-export/sketch-world-export.md`, `docs/world-scan/read-backs.md`. (`WE194`)
+- **Each carve is a step of the build record** — a Tunnel, Chamber or Shaft is filed and replayed as `carve <id>`, its
+  modifier's id or its place among the carves, so the record, the renders and the stage worlds say which carve emptied
+  a block (`StagedCarve`, `StagedWorld.BuildStagesOf`). `docs/world-export/sketch-world-export.md`.
 - **A boulder may rest its edge on a road (`WE184`)** — a boulder keeps no distance from a route and may set the
   outer ring of its footprint on the paving, one block deep, and no deeper (`PlacedProp.RestsItsEdgeOnRoutes`; the
   author's ruling); deeper is `DR-ROAD`, whose catalogue sentence says so. The seat read (`ClaimRaster.Seat`) asks
@@ -13375,3 +13378,7 @@ these are the ones that shipped a map that could not be played as intended, and 
   and laid at the ground's angle. `round`, `angular`, `outcrop` and `cairn` are lists of its parts
   (`BoulderShapes.Of`), the `arceon` form is `round` and a Tunnel's `brush` defaults to `boulder` (`M0104`).
   `Blob` is the clouds' plain ellipsoids.
+- **A boulder recipe states its width and height** — `width` (0.25 to 1) and `height` (0.25 to 3) reshape a form
+  against its own proportions, so a recipe draws a slab or a standing stone; each part is turned to a heading of its
+  own after it is stretched. The library row carries both (`M0106`), and the library editor and the sketch inspector
+  offer them. `docs/tools/sketch.md`, `docs/tools/library.md`.
