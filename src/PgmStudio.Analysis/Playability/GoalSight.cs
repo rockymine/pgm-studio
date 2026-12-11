@@ -123,7 +123,9 @@ public static class GoalSight
             var roof = read.Roof(ground);
             var by = roof is { } at ? Cause(causeAt, [at]) : "";
             yield return new Finding(ObjectiveRules.GoalBuried,
-                $"{named} is {(read.SkyWalk is { } walked ? $"{walked} blocks' walk" : "no walk")} from open sky"
+                (read.SkyWalk is { } walked
+                    ? $"{named} is {walked} blocks of walking distance from open sky"
+                    : $"{named} has no open sky within walking distance")
                 + (roof is { } over ? $", roofed at ({over.X}, {over.Y}, {over.Z}){by}" : ""),
                 Severity.Complaint, Subjects: [goal.Name],
                 Measured: read.SkyWalk is { } measured ? new Measurement(measured, High: SkyWalkMost) : null);
@@ -131,7 +133,7 @@ public static class GoalSight
 
         if (read.Around > 0 && read.SeenFrom < SeenFromLeast)
             yield return new Finding(ObjectiveRules.GoalHidden,
-                $"{named} is seen from {Percent(read.SeenFrom)} of the ground within {Reach} blocks' walk"
+                $"{named} is seen from {Percent(read.SeenFrom)} of the ground within {Reach} blocks of walking distance"
                 + Cause(causeAt, read.Hiders),
                 Severity.Complaint, Subjects: [goal.Name],
                 Measured: new Measurement(Math.Round(read.SeenFrom, 3), Low: SeenFromLeast));
@@ -140,9 +142,9 @@ public static class GoalSight
         {
             if (journey.SeenAhead is { } ahead && ahead <= SeenAheadBy) continue;
             yield return new Finding(ObjectiveRules.GoalFoundLate,
-                $"team '{journey.Team}' walking {journey.Length} blocks from ({journey.From.X}, {journey.From.Y}, "
-                + $"{journey.From.Z}) first sees {named} "
-                + (journey.SeenAhead is { } late ? $"after {Percent(late)} of the walk" : "nowhere on the walk")
+                $"team '{journey.Team}' starting at ({journey.From.X}, {journey.From.Y}, {journey.From.Z}), "
+                + $"{journey.Length} blocks of walking distance away, first sees {named} "
+                + (journey.SeenAhead is { } late ? $"after {Percent(late)} of the walking distance" : "nowhere on the way")
                 + Cause(causeAt, journey.Hiders),
                 Severity.Complaint, Subjects: [goal.Name, journey.Team],
                 Measured: new Measurement(Math.Round(journey.SeenAhead ?? 1, 3), High: SeenAheadBy));
