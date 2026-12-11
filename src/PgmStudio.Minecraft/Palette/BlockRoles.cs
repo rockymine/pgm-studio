@@ -221,6 +221,20 @@ public static class BlockRoles
     public static bool SeenThrough(int blockId) =>
         BlockFamilies.IsLeaf(blockId) || Growing.Contains(blockId) || Placed.Contains(blockId);
 
+    /// <summary>The placed blocks that hide what is behind them although they do not fill their cube: a closed
+    /// door or trapdoor fills the opening it sits in.</summary>
+    private static readonly HashSet<int> Shutters = [64, 71, 193, 194, 195, 196, 197, 96, 167];
+
+    /// <summary>Whether a player's eye stops at this block: the one answer a sight line reads. A player sees
+    /// through air and water, glass and panes of every colour, iron bars and a cobweb, everything that grows on
+    /// the ground, and every placed block that does not fill its cube except a closed door or trapdoor. Leaves,
+    /// logs, lava and every full block stop the eye.</summary>
+    public static bool StopsSight(int blockId) => !(
+        blockId == 0 || blockId == Blocks.Water || blockId == Blocks.StationaryWater
+        || blockId == Blocks.Glass || blockId == Blocks.StainedGlass || BlockFamilies.Panes.Contains(blockId)
+        || Growing.Contains(blockId)
+        || (Placed.Contains(blockId) && !FullDecorations.Contains(blockId) && !Shutters.Contains(blockId)));
+
     /// <summary>Blocks a world does not put on its own surface — the material signature of something built.
     /// Deliberately excludes stone, cobblestone, andesite, gravel, sand and clay: all of those generate
     /// naturally in the open, so including them would classify every outcrop and river bank as architecture.
