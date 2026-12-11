@@ -143,8 +143,8 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
     int Rises, int Falls, int WorstStep, IReadOnlyList<WalkNeighbourDto> Beside);
 
-/// <summary>How one monument or core is found (<c>GET /api/map/{slug}/goals</c>).</summary>
-/// <param name="Kind"><c>monument</c> or <c>core</c>.</param>
+/// <summary>How one monument, core or wool room is found (<c>GET /api/map/{slug}/goals</c>).</summary>
+/// <param name="Kind"><c>monument</c>, <c>core</c> or <c>wool room</c>.</param>
 /// <param name="Name">The goal's own name.</param>
 /// <param name="Owner">The team that defends it.</param>
 /// <param name="Box">The box an eye looks for, as <c>[minX, minY, minZ, maxX, maxY, maxZ]</c>.</param>
@@ -160,9 +160,17 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// locations, or null.</param>
 /// <param name="Journeys">Every spawn's way to the goal, attackers first.</param>
 /// <param name="Ways">The ways into the ground within 4 blocks of the box, widest first.</param>
+/// <param name="Faces">For a wool room, its four faces and how much of each meets the void; null for a monument
+/// or core.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
-    IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways);
+    IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces);
+
+/// <summary>One face of a wool room.</summary>
+/// <param name="Side"><c>north</c>, <c>east</c>, <c>south</c> or <c>west</c>.</param>
+/// <param name="Share">The share of the columns along it that meet the void within 3 blocks straight out.</param>
+/// <param name="OnVoid">Whether half or more of them do.</param>
+public sealed record RoomFaceDto(string Side, double Share, bool OnVoid);
 
 /// <summary>One way into the ground round a goal.</summary>
 /// <param name="Width">How many blocks across it is.</param>

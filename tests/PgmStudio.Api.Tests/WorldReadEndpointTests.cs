@@ -312,7 +312,7 @@ public sealed class WorldReadEndpointTests
         var text = await client.GetAsync($"/api/map/{slug}/goals?format=text");
         var body = await text.Content.ReadAsStringAsync();
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        await Assert.That(body).Contains("the board has no monument or core");
+        await Assert.That(body).Contains("the board has no monument, core or wool room");
     }
 
     [Test]
