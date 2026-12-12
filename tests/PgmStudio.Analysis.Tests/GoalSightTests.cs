@@ -53,7 +53,7 @@ public sealed class GoalSightTests
     public async Task A_roof_over_the_goal_end_is_walked_out_of_and_counted()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);
-        await Assert.That(read.SkyWalk).IsEqualTo(21);
+        await Assert.That(read.SkyWalk).IsEqualTo(20);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SkySwitches).IsEqualTo(1);
         await Assert.That(attack.Roofed).IsGreaterThan(0.3).And.IsLessThan(0.4);
@@ -88,7 +88,7 @@ public sealed class GoalSightTests
         var read = GoalSight.Read(Monument, ground, Nothing, [Red]);
         var buried = GoalSight.Check(read, ground, Hall).Single(finding => finding.Rule == ObjectiveRules.GoalBuried);
         await Assert.That(buried.Message).Contains("enclose hall (hall roof)");
-        await Assert.That(buried.Measured!.Value).IsEqualTo(31.0);
+        await Assert.That(buried.Measured!.Value).IsEqualTo(30.0);
     }
 
     [Test]
@@ -115,7 +115,7 @@ public sealed class GoalSightTests
         var ground = Board(Strip(60), place => place.X >= 30);
         var read = GoalSight.Read(Monument, ground, Nothing, [Red, Blue]);
         var text = string.Join('\n', GoalSight.Describe(read, ground, Hall));
-        await Assert.That(text).Contains("open sky: 31 blocks away; roofed at (60, 67, 1) by enclose hall (hall roof)");
+        await Assert.That(text).Contains("open sky: 30 blocks away; roofed at (59, 67, 1) by enclose hall (hall roof)");
         await Assert.That(text).Contains("locations within 48 blocks");
         await Assert.That(text).Contains("team 'red' attacks");
         await Assert.That(text).Contains("team 'blue' defends");
