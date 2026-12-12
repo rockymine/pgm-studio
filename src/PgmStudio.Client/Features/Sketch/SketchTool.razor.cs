@@ -1112,7 +1112,12 @@ public partial class SketchTool
     /// <summary>Save the drawing, build its world if the map has none yet, and hand the export to the browser.
     /// A world built once follows later edits on its own, so the build runs only the first time; a caller who
     /// may not edit the map downloads it as it is stored.</summary>
-    private async Task DownloadMap()
+    private Task DownloadMap() => DownloadMap(anyway: false);
+
+    /// <summary>Download the map though its rules refuse it: the refusals ride on the export as complaints.</summary>
+    private Task DownloadAnyway() => DownloadMap(anyway: true);
+
+    private async Task DownloadMap(bool anyway)
     {
         if (downloading || finishing) return;
         downloading = true;
@@ -1124,7 +1129,7 @@ public partial class SketchTool
                 downloadRefusal = refused;
                 return;
             }
-            downloadRefusal = await MapDownload.SaveAsync(Http, JS, Slug);
+            downloadRefusal = await MapDownload.SaveAsync(Http, JS, Slug, anyway);
             exportRefused = downloadRefusal is not null;
         }
         finally

@@ -12,11 +12,12 @@ public static class MapDownload
     public const string Unreachable = "Couldn't reach the studio. Check your connection and try again.";
 
     /// <summary>Download <paramref name="slug"/>'s export. Answers null when the file was handed to the browser,
-    /// or the refusal saying why not.</summary>
-    public static async Task<RefusalDto?> SaveAsync(HttpClient http, IJSRuntime js, string slug)
+    /// or the refusal saying why not. With <paramref name="anyway"/> the studio exports the map though its rules
+    /// refuse it, and says so in the complaints it answers.</summary>
+    public static async Task<RefusalDto?> SaveAsync(HttpClient http, IJSRuntime js, string slug, bool anyway = false)
     {
         HttpResponseMessage response;
-        try { response = await http.GetAsync($"api/map/{slug}/export"); }
+        try { response = await http.GetAsync(anyway ? $"api/map/{slug}/export?anyway=true" : $"api/map/{slug}/export"); }
         catch (HttpRequestException) { return ServerRefusal.Unanswered(Unreachable); }
 
         if (!response.IsSuccessStatusCode) return await RefusalAsync(response);

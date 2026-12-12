@@ -168,7 +168,8 @@ public static class TeamsGenerator
     // ── spawns + protection ────────────────────────────────────────────────────────────
     private static void GenerateSpawns(Dict doc, MapIntent intent)
     {
-        foreach (var sp in intent.Spawns) RemoveSpawn(doc, IntentNaming.Slug(sp.Team));   // clear-then-build (idempotent)
+        foreach (var team in intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)).Distinct())
+            RemoveSpawns(doc, team);   // clear-then-build (idempotent)
         // The shared spawn-protection region + its block rule are rebuilt below; drop any prior copy.
         DocAccess.Regions(doc).Remove("spawns");
         DocAccess.Regions(doc).Remove("spawn-areas");
@@ -179,10 +180,12 @@ public static class TeamsGenerator
             kits.RemoveAll(k => k is Dict d && d.GetValueOrDefault("id") as string == "reset-resistance-kit");
 
         var protIds = new List<string>();
+        var stated = new Dictionary<string, int>();
         foreach (var sp in intent.Spawns)
         {
             var slug = IntentNaming.Slug(sp.Team);
-            var pointId = $"{slug}-spawn-point";
+            var stem = Stem(slug, stated[slug] = stated.GetValueOrDefault(slug) + 1);
+            var pointId = $"{stem}-point";
             RegionEditor.CreateRegion(doc, new Dict
             {
                 ["type"] = "point", ["id"] = pointId, ["category"] = "spawn",
@@ -196,7 +199,7 @@ public static class TeamsGenerator
             if (sp.Protection.Count > 0)
             {
                 // One protection rect is the region itself; several union into it (the buildable-area pattern).
-                var protId = $"{slug}-spawn";
+                var protId = stem;
                 ZoneWriter.Region(doc, protId, "spawn", sp.Protection);
                 // Keep enemies out, per team: a team id is itself the filter matching its members. The block
                 // protection is shared, on the spawns region.
@@ -246,10 +249,36 @@ public static class TeamsGenerator
     }
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────
-    private static void RemoveSpawn(Dict doc, string slug)
+
+    /// <summary>The id a team's <paramref name="ordinal"/>-th spawn's regions are named from: its protection is
+    /// the stem and its point the stem with <c>-point</c>. A team's first spawn is <c>{team}-spawn</c>, and every
+    /// further one numbers the stem (<c>{team}-spawn2</c>), because <c>{team}-spawn-N</c> names the rectangles
+    /// of the first one's protection.</summary>
+    private static string Stem(string slug, int ordinal) => ordinal == 1 ? $"{slug}-spawn" : $"{slug}-spawn{ordinal}";
+
+    /// <summary>Clear every spawn a team's earlier generation wrote, however many it stated.</summary>
+    private static void RemoveSpawns(Dict doc, string slug)
     {
-        var pointId = $"{slug}-spawn-point";
-        var protId = $"{slug}-spawn";
+        var regions = DocAccess.Regions(doc);
+        var stems = regions.Keys
+            .Where(id => id.StartsWith($"{slug}-spawn") && id.EndsWith("-point"))
+            .Select(id => id[..^"-point".Length])
+            .Where(stem => stem == Stem(slug, 1) || IsNumberedStem(slug, stem))
+            .Append(Stem(slug, 1)).Distinct().ToList();
+        foreach (var stem in stems) RemoveSpawn(doc, slug, stem);
+    }
+
+    /// <summary>True for <c>{team}-spawnN</c>, N all digits: a team's second spawn on.</summary>
+    private static bool IsNumberedStem(string slug, string stem)
+    {
+        var tail = stem[$"{slug}-spawn".Length..];
+        return tail.Length > 0 && tail.All(char.IsDigit);
+    }
+
+    private static void RemoveSpawn(Dict doc, string slug, string stem)
+    {
+        var pointId = $"{stem}-point";
+        var protId = stem;
         var regions = DocAccess.Regions(doc);
         regions.Remove(pointId);
         regions.Remove(protId);

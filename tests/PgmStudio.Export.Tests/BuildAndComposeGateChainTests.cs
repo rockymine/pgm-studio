@@ -79,6 +79,34 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
+    /// <summary>Asked to go ahead anyway, the board cut in two is exported: its world and its map file are
+    /// written, the refusal rides on them as a complaint under its own rule, and <c>EX10</c> names it.</summary>
+    [Test]
+    public async Task A_board_cut_in_two_exports_when_asked_to_go_ahead_anyway()
+    {
+        var result = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, Intent(), anyway: true);
+
+        await Assert.That(result.Refusal).IsNull()
+            .Because($"it answered {result.Refusal?.Message}");
+        await Assert.That(result.Xml).IsNotNull();
+        await Assert.That(result.World).IsNotNull();
+        var remarks = result.Remarks!;
+        await Assert.That(remarks.Any(finding => finding.Refuses)).IsFalse();
+        await Assert.That(remarks[0].Rule).IsEqualTo(ExportRules.ExportedAnyway);
+        await Assert.That(remarks[0].Message).Contains(ExportRules.NotTraversable);
+        await Assert.That(remarks.Any(finding => finding.Rule == ExportRules.NotTraversable)).IsTrue();
+    }
+
+    /// <summary>A map nothing refuses says nothing of going ahead anyway, so <c>EX10</c> means a rule refused.</summary>
+    [Test]
+    public async Task A_map_nothing_refuses_carries_no_exported_anyway()
+    {
+        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, Intent(), anyway: true);
+
+        await Assert.That(result.Refusal).IsNull();
+        await Assert.That(result.Remarks!.Any(finding => finding.Rule == ExportRules.ExportedAnyway)).IsFalse();
+    }
+
     /// <summary>And the same map on ground that joins is composed. Asserted because a traversability gate
     /// that refused every board would satisfy the test above while making the export useless.</summary>
     [Test]

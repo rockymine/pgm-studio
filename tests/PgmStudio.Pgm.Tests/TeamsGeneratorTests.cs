@@ -104,6 +104,45 @@ public sealed class TeamsGeneratorTests
         await Assert.That(facets["blue-spawn"].Subtype).IsEqualTo("protection");
     }
 
+    /// <summary>A team with two spawns, each protected: both are written under their own ids, and a second
+    /// generation from one spawn leaves none of the other behind.</summary>
+    private static MapIntent TwoRedSpawns() => new()
+    {
+        Spawns =
+        [
+            new SpawnIntent { Team = "red-team", Point = new(0, 98, 0), Protection = [new(-4, -4, 4, 4)] },
+            new SpawnIntent { Team = "red-team", Point = new(0, 21, 40), Protection = [new(-4, 36, 4, 44)] },
+        ],
+    };
+
+    [Test]
+    public async Task A_team_with_two_spawns_has_both_written()
+    {
+        var doc = Map();
+        TeamsGenerator.Apply(doc, TwoRedSpawns());
+
+        await Assert.That(Regions(doc).ContainsKey("red-spawn-point")).IsTrue();
+        await Assert.That(Regions(doc).ContainsKey("red-spawn")).IsTrue();
+        await Assert.That(Regions(doc).ContainsKey("red-spawn2-point")).IsTrue();
+        await Assert.That(Regions(doc).ContainsKey("red-spawn2")).IsTrue();
+        var linked = Spawns(doc).OfType<Dict>().Select(s => OnlyLink(s)["region"] as string ?? "").ToList();
+        await Assert.That(linked).IsEquivalentTo(new[] { "red-spawn-point", "red-spawn2-point" });
+        var facets = RegionCategorizer.DeriveFacets(doc);
+        await Assert.That(facets["red-spawn2-point"].Subtype).IsEqualTo("point");
+        await Assert.That(facets["red-spawn2"].Subtype).IsEqualTo("protection");
+    }
+
+    [Test]
+    public async Task Dropping_a_teams_second_spawn_leaves_nothing_of_it()
+    {
+        var doc = Map();
+        TeamsGenerator.Apply(doc, TwoRedSpawns());
+        TeamsGenerator.Apply(doc, TwoRedSpawns() with { Spawns = [TwoRedSpawns().Spawns[0]] });
+
+        await Assert.That(Regions(doc).Keys.Any(id => id.StartsWith("red-spawn2"))).IsFalse();
+        await Assert.That(Spawns(doc).Count).IsEqualTo(1);
+    }
+
     [Test]
     public async Task Reapplying_is_idempotent()
     {
