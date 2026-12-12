@@ -12,15 +12,6 @@ public sealed record Crowd(int Space, IReadOnlyList<(int X, int Y, int Z)> Block
     public double Share => Space == 0 ? 0 : (double)Blocks.Count / Space;
 }
 
-/// <summary>How crowded one team's way to a goal is.</summary>
-/// <param name="Team">The team whose way it is.</param>
-/// <param name="Mean">The crowded share of each location's space, averaged over the way.</param>
-/// <param name="Most">The location whose space is the most crowded.</param>
-/// <param name="MostShare">That location's crowded share.</param>
-/// <param name="Steps">The crowded share at every location of the way, in order.</param>
-public sealed record WayCrowding(string Team, double Mean, WalkPlace Most, double MostShare,
-    IReadOnlyList<double> Steps);
-
 /// <summary>
 /// The space round a location or a goal, and what stands in it. The space round a location is a box
 /// <see cref="Radius"/> blocks out on every side and <see cref="Height"/> blocks high from the player's feet,
@@ -47,8 +38,7 @@ public static class Crowding
         for (var y = space.MinY; y <= space.MaxY; y++)
         for (var z = space.MinZ; z <= space.MaxZ; z++)
         {
-            if (hollow is { } kept && x >= kept.MinX && x <= kept.MaxX && y >= kept.MinY && y <= kept.MaxY
-                && z >= kept.MinZ && z <= kept.MaxZ) continue;
+            if (hollow is { } kept && kept.Contains(x, y, z)) continue;
             count++;
             if (stands(x, y, z)) blocks.Add((x, y, z));
         }
@@ -64,37 +54,22 @@ public static class Crowding
         new(box.MinX - Radius, Math.Min(seat.Y, box.MinY), box.MinZ - Radius, box.MaxX + Radius,
             Math.Max(box.MaxY, seat.Y + Height - 1), box.MaxZ + Radius);
 
-    /// <summary>What stands round the goal of <paramref name="read"/>, or null where it has no seat.</summary>
-    public static Crowd? OfGoal(GoalRead read, Func<int, int, int, bool> stands) =>
-        read.Seat is { } seat ? In(Round(read.Goal.Box, seat), stands, read.Goal.Box) : null;
-
-    /// <summary>How crowded each team's way to the goal of <paramref name="read"/> is, in the read's order.</summary>
-    public static IReadOnlyList<WayCrowding> OfWays(GoalRead read, Func<int, int, int, bool> stands) =>
-        [.. read.Journeys.Where(journey => journey.Steps.Count > 0).Select(journey => OfWay(journey, stands))];
-
-    private static WayCrowding OfWay(GoalJourney journey, Func<int, int, int, bool> stands)
-    {
-        var shares = journey.Steps.Select(step => In(Round(step.Place), stands).Share).ToList();
-        var most = 0;
-        for (var i = 1; i < shares.Count; i++)
-            if (shares[i] > shares[most]) most = i;
-        return new WayCrowding(journey.Team, shares.Average(), journey.Steps[most].Place, shares[most], shares);
-    }
-
     /// <summary>The crowding of a goal and of every way to it as lines of text, each naming the build step whose
     /// blocks crowd the goal most.</summary>
-    public static IEnumerable<string> Describe(Crowd? goal, IReadOnlyList<WayCrowding> ways,
-        Func<int, int, int, string?> causeAt)
+    public static IEnumerable<string> Describe(GoalRead read, Func<int, int, int, string?> causeAt)
     {
-        if (goal is not null)
+        if (read.Crowd is { } goal)
             yield return $"  within {Radius} blocks of the box: {Percent(goal.Share)} of {goal.Space} blocks of space "
                          + "hold a block"
                          + (GoalSight.MostlyBy(causeAt, goal.Blocks) is { } most
                              ? $", mostly by {most.Step}, such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
                              : "");
-        foreach (var way in ways)
-            yield return $"  team '{way.Team}' way crowded {Percent(way.Mean)} on average, most at "
-                         + $"({way.Most.X}, {way.Most.Y}, {way.Most.Z}) with {Percent(way.MostShare)}";
+        foreach (var way in read.Journeys)
+        {
+            var worst = way.MostCrowded;
+            yield return $"  team '{way.Team}' way crowded {Percent(way.Crowded)} on average, most at "
+                         + $"({worst.Place.X}, {worst.Place.Y}, {worst.Place.Z}) with {Percent(worst.Crowded)}";
+        }
     }
 
     private static string Percent(double share) => $"{Math.Round(share * 100)} percent";

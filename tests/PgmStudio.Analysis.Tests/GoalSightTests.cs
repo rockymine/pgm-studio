@@ -29,7 +29,7 @@ public sealed class GoalSightTests
     [Test]
     public async Task An_open_goal_is_seen_from_the_start_and_from_all_round()
     {
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, [Red, Blue]);
+        var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, Nothing, [Red, Blue]);
         await Assert.That(read.SkyWalk).IsEqualTo(0);
         await Assert.That(read.SeenFrom).IsEqualTo(1.0);
         var attack = read.Journeys[0];
@@ -43,27 +43,27 @@ public sealed class GoalSightTests
     public async Task A_wall_half_way_hides_the_goal_until_the_walk_is_through_it()
     {
         bool Wall(int x, int y, int z) => x == 30;
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, [Red]);
+        var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, Nothing, [Red]);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SeenAround!.Value).IsGreaterThan(0.45).And.IsLessThan(0.55);
         await Assert.That(read.SeenFrom).IsLessThan(1.0);
     }
 
     [Test]
-    public async Task The_steps_of_a_walk_agree_with_its_numbers()
+    public async Task The_stations_of_a_walk_agree_with_its_numbers()
     {
         bool Wall(int x, int y, int z) => x == 30 && z == 0;
         var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
         var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
-        var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, [Red with { Z = 0 }]);
+        var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();
-        var steps = attack.Steps;
-        await Assert.That(steps[0].Place).IsEqualTo(attack.From);
-        await Assert.That(steps[^1].Along).IsEqualTo(1.0);
-        await Assert.That(steps.First(step => step.SeenAhead).Along).IsEqualTo(attack.SeenAhead!.Value);
-        await Assert.That(steps.First(step => step.SeenAround).Along).IsEqualTo(attack.SeenAround!.Value);
-        await Assert.That((double)steps.Count(step => step.Roofed) / steps.Count).IsEqualTo(attack.Roofed);
-        await Assert.That(steps.Where(step => step.SeenAhead).All(step => step.SeenAround)).IsTrue();
+        var stations = attack.Stations;
+        await Assert.That(stations[0].Place).IsEqualTo(attack.From);
+        await Assert.That(stations[^1].Along).IsEqualTo(1.0);
+        await Assert.That(stations.First(station => station.SeenAhead).Along).IsEqualTo(attack.SeenAhead!.Value);
+        await Assert.That(stations.First(station => station.SeenAround).Along).IsEqualTo(attack.SeenAround!.Value);
+        await Assert.That((double)stations.Count(station => station.Roofed) / stations.Count).IsEqualTo(attack.Roofed);
+        await Assert.That(stations.Where(station => station.SeenAhead).All(station => station.SeenAround)).IsTrue();
     }
 
     [Test]
@@ -80,9 +80,9 @@ public sealed class GoalSightTests
         var goal = Monument with { Box = new BlockBox(60, Floor + 8, 1, 60, Floor + 9, 1) };
 
         static int Steepest(GoalJourney journey) =>
-            journey.Steps.Zip(journey.Steps.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
-        var shortest = GoalSight.Read(goal, ground, Nothing, [Red], WalkAim.Travel).Journeys.Single();
-        var fewest = GoalSight.Read(goal, ground, Nothing, [Red]).Journeys.Single();
+            journey.Stations.Zip(journey.Stations.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
+        var shortest = GoalSight.Read(goal, ground, Nothing, Nothing, [Red], WalkAim.Travel).Journeys.Single();
+        var fewest = GoalSight.Read(goal, ground, Nothing, Nothing, [Red]).Journeys.Single();
         await Assert.That(Steepest(shortest)).IsEqualTo(6);
         await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Walk.FreeRise);
         await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);
@@ -91,11 +91,11 @@ public sealed class GoalSightTests
     [Test]
     public async Task A_roof_over_the_goal_end_is_walked_out_of_and_counted()
     {
-        var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);
+        var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, Nothing, [Red]);
         await Assert.That(read.SkyWalk).IsEqualTo(20);
         await Assert.That(read.SkyWay![0].Place).IsEqualTo(read.Seat!.Value);
         await Assert.That(read.SkyWay[^1].Roofed).IsFalse();
-        await Assert.That(read.SkyWay.Take(read.SkyWay.Count - 1).All(step => step.Roofed)).IsTrue();
+        await Assert.That(read.SkyWay.Take(read.SkyWay.Count - 1).All(station => station.Roofed)).IsTrue();
         await Assert.That(read.SkyWay.Count - 1).IsEqualTo(20);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SkySwitches).IsEqualTo(1);
@@ -107,7 +107,7 @@ public sealed class GoalSightTests
     {
         var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
         var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
-        var read = GoalSight.Read(goal, Board(corner), Nothing, [Red with { Z = 0 }]);
+        var read = GoalSight.Read(goal, Board(corner), Nothing, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SeenAround).IsEqualTo(0.0);
         await Assert.That(attack.SeenAhead!.Value).IsGreaterThan(0.4);
@@ -117,7 +117,7 @@ public sealed class GoalSightTests
     public async Task No_ground_by_the_goal_reads_nothing()
     {
         var far = Monument with { Box = new BlockBox(200, 66, 1, 200, 67, 1) };
-        var read = GoalSight.Read(far, Board(Strip(60)), Nothing, [Red]);
+        var read = GoalSight.Read(far, Board(Strip(60)), Nothing, Nothing, [Red]);
         await Assert.That(read.Seat).IsNull();
         await Assert.That(read.Journeys).IsEmpty();
     }
@@ -128,7 +128,7 @@ public sealed class GoalSightTests
     public async Task A_goal_deep_under_a_roof_is_buried_and_names_the_step_that_roofed_it()
     {
         var ground = Board(Strip(60), place => place.X >= 30);
-        var read = GoalSight.Read(Monument, ground, Nothing, [Red]);
+        var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red]);
         var buried = GoalSight.Check(read, ground, Hall).Single(finding => finding.Rule == ObjectiveRules.GoalBuried);
         await Assert.That(buried.Message).Contains("enclose hall (hall roof)");
         await Assert.That(buried.Measured!.Value).IsEqualTo(30.0);
@@ -138,7 +138,7 @@ public sealed class GoalSightTests
     public async Task A_goal_walled_off_from_most_of_its_ground_is_hidden_and_found_late()
     {
         bool Wall(int x, int y, int z) => x == 57;
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, [Red]);
+        var read = GoalSight.Read(Monument, Board(Strip(60)), Wall, Nothing, [Red]);
         var rules = GoalSight.Check(read, Board(Strip(60)), Hall).Select(finding => finding.Rule).ToList();
         await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
         await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
@@ -148,7 +148,7 @@ public sealed class GoalSightTests
     [Test]
     public async Task An_open_goal_raises_nothing()
     {
-        var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, [Red, Blue]);
+        var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, Nothing, [Red, Blue]);
         await Assert.That(GoalSight.Check(read, Board(Strip(60)), Hall)).IsEmpty();
     }
 
@@ -156,7 +156,7 @@ public sealed class GoalSightTests
     public async Task The_text_names_every_number_and_the_step_that_roofs_the_goal()
     {
         var ground = Board(Strip(60), place => place.X >= 30);
-        var read = GoalSight.Read(Monument, ground, Nothing, [Red, Blue]);
+        var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red, Blue]);
         var text = string.Join('\n', GoalSight.Describe(read, ground, Hall));
         await Assert.That(text).Contains("open sky: 30 blocks away; roofed at (59, 67, 1) by enclose hall (hall roof)");
         await Assert.That(text).Contains("locations within 48 blocks");
