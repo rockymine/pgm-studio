@@ -31,10 +31,8 @@ public static class WoolDoors
     /// the most of <paramref name="ground"/>, the one facing <paramref name="centre"/> most on a tie.</summary>
     public static RoomEdge Side(IReadOnlyList<Rect> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
     {
-        int minX = (int)regions.Min(r => r.MinX), minZ = (int)regions.Min(r => r.MinZ);
-        int maxX = (int)regions.Max(r => r.MaxX), maxZ = (int)regions.Max(r => r.MaxZ);
-        bool Inside((int X, int Z) cell) => regions.Any(r =>
-            cell.X + 0.5 > r.MinX && cell.X + 0.5 < r.MaxX && cell.Z + 0.5 > r.MinZ && cell.Z + 0.5 < r.MaxZ);
+        var (minX, minZ, maxX, maxZ) = RegionSpan.Around(regions);
+        bool Inside((int X, int Z) cell) => regions.Any(r => RegionSpan.HoldsBlock(r, cell.X, cell.Z));
         IEnumerable<(int, int)> Outside(RoomEdge edge) => edge switch
         {
             RoomEdge.NegZ => Enumerable.Range(minX, maxX - minX).Select(x => (x, minZ - 1)),
@@ -55,9 +53,7 @@ public static class WoolDoors
     {
         var cells = SketchRasterizer.Rasterize(layoutJson).ToHashSet();
         foreach (var area in intent.Build?.Areas ?? [])
-            for (var x = (int)Math.Floor(area.MinX); x < (int)Math.Ceiling(area.MaxX); x++)
-                for (var z = (int)Math.Floor(area.MinZ); z < (int)Math.Ceiling(area.MaxZ); z++)
-                    cells.Add((x, z));
+            cells.UnionWith(RegionSpan.Cells(area.Rect));
         return cells.Contains;
     }
 }

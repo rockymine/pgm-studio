@@ -84,7 +84,7 @@ public static class WorldViews
         {
             var team = TeamName(intent, spawn.Team);
             var name = $"{team} spawn";
-            if ((spawn.House?.Bounds ?? Bounds(spawn.Protection)) is { } room)
+            if (Held(spawn.House?.Bounds ?? Bounds(spawn.Protection)) is { } room)
             {
                 var (dx, dz) = Step(spawn.Yaw);
                 var (centreX, centreZ) = Centre(room);
@@ -98,7 +98,7 @@ public static class WorldViews
         {
             var colour = wool.Color.Length > 0 ? wool.Color.Replace('_', ' ') : TeamName(intent, wool.Owner).ToLowerInvariant();
             var name = $"The {colour} wool";
-            views.Add((wool.House?.Bounds ?? Bounds(wool.Protection)) is { } room
+            views.Add(Held(wool.House?.Bounds ?? Bounds(wool.Protection)) is { } room
                 ? Framed($"wool-{index}", name, built, room, middle)
                 : At($"wool-{index}", name, wool.Spawn));
         }
@@ -273,6 +273,11 @@ public static class WorldViews
         rects.Count == 0 ? null
             : new Rect(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
                        rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
+
+    // A region's bounds as the first and last block it holds on each axis, the corners every view here frames.
+    private static Rect? Held(Rect? bounds) => bounds is { } region && RegionSpan.Blocks(region) is var blocks
+        ? new Rect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1)
+        : null;
 
     private static Rect Bounds(IReadOnlyList<(int X, int Z)> cells) =>
         new(cells.Min(cell => cell.X), cells.Min(cell => cell.Z), cells.Max(cell => cell.X), cells.Max(cell => cell.Z));

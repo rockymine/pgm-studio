@@ -115,7 +115,7 @@ public partial class ProtectionStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         // the authored spawn is fixed once set; before that the rect must cover a spawn to pick it
-        var key = authoredSpawn ?? spawns.FirstOrDefault(s => Covers(r, s.X, s.Z))?.Key;
+        var key = authoredSpawn ?? spawns.FirstOrDefault(s => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(s.X, s.Z))?.Key;
         if (key is null) return;
         authoredSpawn = key;
         stored.Remove(key);
@@ -185,13 +185,10 @@ public partial class ProtectionStep
         var list = authored.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
         var spawn = SpawnOf(key);
         if (spawn is null) return list;
-        var i = list.FindIndex(r => Covers((r.MinX, r.MinZ, r.MaxX, r.MaxZ), spawn.X, spawn.Z));
+        var i = list.FindIndex(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(spawn.X, spawn.Z));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
-
-    private static bool Covers((double MinX, double MinZ, double MaxX, double MaxZ) r, double x, double z)
-        => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ;
 
     private void WriteProtection()
     {

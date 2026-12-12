@@ -731,8 +731,7 @@ public sealed record RoomHouse
     public static RoomHouse? Default(IReadOnlyList<Rect> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker)
     {
         if (region.Count == 0) return null;
-        var ground = new BlockRect((int)region.Min(r => r.MinX), (int)region.Min(r => r.MinZ),
-            (int)region.Max(r => r.MaxX), (int)region.Max(r => r.MaxZ));
+        var ground = RegionSpan.Around(region);
         var footprint = RoomFrames.DefaultFootprint(ground, doorEdges, marker.X, marker.Z, walled: true);
         return Over(new Rect(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
     }

@@ -133,9 +133,8 @@ public static class SketchGround
     private static IEnumerable<(int, int)> Cells(IEnumerable<Rect> rects)
     {
         foreach (var rect in rects)
-            for (var x = (int)Math.Floor(rect.MinX); x < (int)Math.Ceiling(rect.MaxX); x++)
-                for (var z = (int)Math.Floor(rect.MinZ); z < (int)Math.Ceiling(rect.MaxZ); z++)
-                    yield return (x, z);
+            foreach (var cell in RegionSpan.Cells(rect))
+                yield return cell;
     }
 
     private static double Distance(double x1, double z1, double x2, double z2) =>

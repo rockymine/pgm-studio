@@ -846,11 +846,9 @@ public static class WorldBuilder
         }
     }
 
-    // Intent footprints are a fractional corner pair over whole world blocks (max exclusive); the stampers
-    // work in integers.
+    // The blocks each intent footprint holds, max exclusive, which is what the stampers take.
     private static IEnumerable<(int MinX, int MinZ, int MaxX, int MaxZ)> BlockRects(IEnumerable<Rect> rects)
-        => rects.Select(r => ((int)Math.Floor(r.MinX), (int)Math.Floor(r.MinZ),
-                              (int)Math.Ceiling(r.MaxX), (int)Math.Ceiling(r.MaxZ)));
+        => rects.Select(RegionSpan.Blocks).Select(blocks => (blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
 
     // Stamp each destroyable's structure and return the intent with every box resolved. One DestroyableBox
     // call per objective feeds both the blocks and (via the returned intent) the emitted region — the box is
@@ -1412,14 +1410,12 @@ public static class WorldBuilder
     /// <summary>The ground a room stands on: what the region encloses, as one block rect, or null where the
     /// intent states no region. A plan-compiled room owns exactly its piece and this is that rectangle; an
     /// author who drew a complex zone gets the rectangle around it, since a room is framed on one.</summary>
-    private static BlockRect? Ground(IReadOnlyList<Rect> region) => region.Count == 0 ? null
-        : new BlockRect(
-            (int)region.Min(r => r.MinX), (int)region.Min(r => r.MinZ),
-            (int)region.Max(r => r.MaxX), (int)region.Max(r => r.MaxZ));
+    private static BlockRect? Ground(IReadOnlyList<Rect> region) =>
+        region.Count == 0 ? null : RegionSpan.Around(region);
 
     /// <summary>An intent rect as the block rect the resolver takes, or null where none was stated.</summary>
     private static BlockRect? StatedFootprint(Rect? rect) => rect is { } r
-        ? new BlockRect((int)r.MinX, (int)r.MinZ, (int)r.MaxX, (int)r.MaxZ)
+        ? RegionSpan.Blocks(r)
         : null;
 
     // The legacy default: the room a 10×10 piece centred on the integer-snapped marker resolves to — the
