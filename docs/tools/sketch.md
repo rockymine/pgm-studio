@@ -79,6 +79,12 @@ sees every phase read-only: the canvas pans, selects and measures and changes no
 are greyed, and nothing is saved or discarded (`docs/client/ui-conventions.md`). The bridge enforces it below the
 greying: every handle verb that edits the document is refused while the page is read-only (`docs/client/canvas-interaction.md` §6).
 
+**Override and export downloads the map though its rules refuse it.** Where a download was refused, the problem
+list offers it beside *Open Configure*, and it asks `GET …/export?override=true`. That writes the world and its
+`map.xml` as far as anything can be written, each refusal riding on the export as a complaint behind one `EX10`
+naming the rules that refused. A board too large to build (`SK2`), a dressing document that does not parse and an
+export that cannot be written past what a refusal found are still refused, the last by the refusal it overrode.
+
 **The geometry follows the drawing after the first build, too.** The scan the finish writes records the layout and intent
 revisions it was rasterized from, since a room holds the ground under it and lives in the intent, so a layout
 written later (a vertex moved, a coast bent, a shape redrawn) or an intent that moves a room is rasterized

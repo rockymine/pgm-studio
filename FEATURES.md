@@ -6685,6 +6685,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
+  `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
+  naming the rules that refused, and an export that cannot be written past what a refusal found answers that
+  refusal rather than failing. `SK2` and a dressing document that does not parse still refuse. Configure's Review
+  step and the Sketch tool's problem list offer *Override and export*. `docs/refusals.md`, `docs/tools/sketch.md`,
+  `docs/tools/configure.md`. (`RP154`)
 - **Every build asks a monument for its plate and a team for its spawn (`WE187`, `ST6`, `EX9`)** — the `World` check
   `WorldChecks.MonumentsHavePlatforms` reads the bedrock plate the stamper lays under each destroyable
   (`StructureStamper.Platform`, the one box the stamper and the check share) back off the built world and complains
