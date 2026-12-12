@@ -413,7 +413,7 @@ height over the same terrain.
 A destroyable is named on the way in, because PGM rejects a nameless one and a refusal three phases later is
 a worse way to learn it.
 
-**A monument the attackers break into to reach a wool is an entrance.** The intent states `entrance: true` on
+**A monument players break into to reach a wool is a seal.** The intent states `seal: true` on
 that destroyable, and the walk the reachability check takes passes its blocks; any other monument is a wall to
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.

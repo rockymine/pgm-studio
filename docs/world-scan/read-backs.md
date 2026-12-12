@@ -152,8 +152,8 @@ It is the rule a scanned map's door runs open by (`docs/tools/configure.md`); th
 blocks exactly rather than finding them by material. A room under a low roof with no space over its walls is
 reached through its door, where the walk would otherwise have priced a climb over the wall.
 
-**An entrance monument's blocks are open to the built walk too.** A destroyable the intent states as an
-`entrance` stands in the way into a wool room, and the attackers break part of it to reach the wool, so the walk
+**A seal's blocks are open to the built walk too.** A destroyable the intent states as a `seal` is a barricade
+in the way to a wool room, and players break part of it to get past, so the walk
 passes every block of its box (`BuiltWalk.Monuments`). Every other monument is a wall the walk stops at, since
 the attackers break it to win it and never walk through it.
 
