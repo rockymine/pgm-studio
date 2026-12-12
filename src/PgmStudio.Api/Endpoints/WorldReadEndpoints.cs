@@ -1319,10 +1319,13 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             crowd is null ? null : GoalSight.MostlyBy(causeAt, crowd.Blocks)?.Step);
     }
 
-    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps, IReadOnlyList<double>? crowded) =>
-        [.. steps.Select((step, i) => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
+    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps, IReadOnlyList<double>? crowded)
+    {
+        var grades = WalkGrade.Along([.. steps.Select(step => step.Place)]);
+        return [.. steps.Select((step, i) => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
             Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround, step.Roofed,
-            crowded is null ? null : Math.Round(crowded[i], 3)))];
+            grades[i], crowded is null ? null : Math.Round(crowded[i], 3)))];
+    }
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what

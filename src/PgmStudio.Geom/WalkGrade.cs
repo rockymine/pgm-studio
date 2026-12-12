@@ -25,27 +25,49 @@ public static class WalkGrade
     public static WalkClimb? Steepest(IReadOnlyList<WalkPlace> places, int span = Span)
     {
         if (places.Count == 0) return null;
+        var best = new WalkClimb(0, places[0], places[0]);
+        var bestRatio = 0.0;
+        foreach (var (start, end, ratio) in Stretches(places, span))
+        {
+            if (ratio <= bestRatio) continue;
+            bestRatio = ratio;
+            best = new WalkClimb(Degrees(ratio), places[start], places[end]);
+        }
+        return best;
+    }
+
+    /// <summary>The grade at each place of <paramref name="places"/>: the rise over the <paramref name="span"/>
+    /// blocks of route that start there, in whole degrees from level, negative where the stretch falls. The
+    /// largest of them is <see cref="Steepest"/>'s climb, and the last place reads 0.</summary>
+    public static int[] Along(IReadOnlyList<WalkPlace> places, int span = Span)
+    {
+        var grades = new int[places.Count];
+        foreach (var (start, _, ratio) in Stretches(places, span)) grades[start] = Degrees(ratio);
+        return grades;
+    }
+
+    private static int Degrees(double ratio) => (int)Math.Round(Math.Atan(ratio) * 180 / Math.PI);
+
+    /// <summary>Each place with a run ahead of it, the place <paramref name="span"/> blocks of run further on
+    /// (or the route's last), and the rise between them against the run, a short run read over the full
+    /// span.</summary>
+    private static IEnumerable<(int Start, int End, double Ratio)> Stretches(IReadOnlyList<WalkPlace> places,
+        int span)
+    {
         var along = new int[places.Count];
         for (var i = 1; i < places.Count; i++)
             along[i] = along[i - 1] + (places[i].X != places[i - 1].X && places[i].Z != places[i - 1].Z
                 ? Walk.Diagonal : Walk.Straight);
 
         var reach = span * Walk.Straight;
-        var best = new WalkClimb(0, places[0], places[0]);
-        var bestRatio = 0.0;
         var end = 0;
         for (var start = 0; start < places.Count; start++)
         {
             if (end < start) end = start;
             while (end < places.Count - 1 && along[end] - along[start] < reach) end++;
             var run = (along[end] - along[start]) / (double)Walk.Straight;
-            var rise = places[end].Y - places[start].Y;
-            if (run <= 0 || rise <= 0) continue;
-            var ratio = rise / Math.Max(run, span);
-            if (ratio <= bestRatio) continue;
-            bestRatio = ratio;
-            best = new WalkClimb((int)Math.Round(Math.Atan(ratio) * 180 / Math.PI), places[start], places[end]);
+            if (run <= 0) continue;
+            yield return (start, end, (places[end].Y - places[start].Y) / Math.Max(run, span));
         }
-        return best;
     }
 }
