@@ -180,12 +180,10 @@ public static class TeamsGenerator
             kits.RemoveAll(k => k is Dict d && d.GetValueOrDefault("id") as string == "reset-resistance-kit");
 
         var protIds = new List<string>();
-        var stated = new Dictionary<string, int>();
-        foreach (var sp in intent.Spawns)
+        var stems = SpawnNames.Stems(intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)));
+        foreach (var (sp, stem) in intent.Spawns.Zip(stems))
         {
-            var slug = IntentNaming.Slug(sp.Team);
-            var stem = Stem(slug, stated[slug] = stated.GetValueOrDefault(slug) + 1);
-            var pointId = $"{stem}-point";
+            var pointId = SpawnNames.Point(stem);
             RegionEditor.CreateRegion(doc, new Dict
             {
                 ["type"] = "point", ["id"] = pointId, ["category"] = "spawn",
@@ -250,34 +248,20 @@ public static class TeamsGenerator
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>The id a team's <paramref name="ordinal"/>-th spawn's regions are named from: its protection is
-    /// the stem and its point the stem with <c>-point</c>. A team's first spawn is <c>{team}-spawn</c>, and every
-    /// further one numbers the stem (<c>{team}-spawn2</c>), because <c>{team}-spawn-N</c> names the rectangles
-    /// of the first one's protection.</summary>
-    private static string Stem(string slug, int ordinal) => ordinal == 1 ? $"{slug}-spawn" : $"{slug}-spawn{ordinal}";
-
     /// <summary>Clear every spawn a team's earlier generation wrote, however many it stated.</summary>
     private static void RemoveSpawns(Dict doc, string slug)
     {
         var regions = DocAccess.Regions(doc);
         var stems = regions.Keys
-            .Where(id => id.StartsWith($"{slug}-spawn") && id.EndsWith("-point"))
-            .Select(id => id[..^"-point".Length])
-            .Where(stem => stem == Stem(slug, 1) || IsNumberedStem(slug, stem))
-            .Append(Stem(slug, 1)).Distinct().ToList();
+            .Select(SpawnNames.StemOf).OfType<string>()
+            .Where(stem => SpawnNames.IsStem(slug, stem))
+            .Append(SpawnNames.Stem(slug, 1)).Distinct().ToList();
         foreach (var stem in stems) RemoveSpawn(doc, slug, stem);
-    }
-
-    /// <summary>True for <c>{team}-spawnN</c>, N all digits: a team's second spawn on.</summary>
-    private static bool IsNumberedStem(string slug, string stem)
-    {
-        var tail = stem[$"{slug}-spawn".Length..];
-        return tail.Length > 0 && tail.All(char.IsDigit);
     }
 
     private static void RemoveSpawn(Dict doc, string slug, string stem)
     {
-        var pointId = $"{stem}-point";
+        var pointId = SpawnNames.Point(stem);
         var protId = stem;
         var regions = DocAccess.Regions(doc);
         regions.Remove(pointId);

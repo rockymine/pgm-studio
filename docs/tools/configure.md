@@ -76,13 +76,19 @@ as matching that team's members, so the spawn's `enter`, the wool room's `not-re
 the team directly rather than through a `<team>` filter restating it. The spawn kit's damage immunity lasts
 five seconds, the time a life spends leaving its spawn, and runs out by itself.
 
-**A team may have several spawns.** Its first is written as `<team>-spawn-point` and `<team>-spawn`, and each
-further one numbers the stem, `<team>-spawn2-point` and `<team>-spawn2`, because `<team>-spawn-N` names the
-rectangles of the first one's protection.
-
 Posted to a map with no scanned world, that intent passes *Map file* and *Regions*, skips *Solid ground* and
 fails *Reachability*, so its export gate stays shut — which is the tool's shape rather than a fault in the example,
 and the rules it cites are in `GET /api/rules`.
+
+**A team may have several spawns.** Its first is written as `<team>-spawn-point` and `<team>-spawn`, and each
+further one numbers the stem, `<team>-spawn2-point` and `<team>-spawn2`, because `<team>-spawn-N` names the
+rectangles of the first one's protection. `SpawnNames` holds the ids, and the generator, the XML writer and the Spawn
+and Protection steps each read them there.
+
+**A team's further spawn is its own in every step.** The Spawn step lists it as *Red spawn 2*, selects and moves
+it by its own id, and the point tool still places one spawn per team with its symmetry copies. The Protection
+step keeps each spawn's zone apart, and a spawn no symmetry copy reaches keeps the zone it was stored with. A
+score box's portal sends its scorer to the team's first spawn.
 
 ## Phases
 

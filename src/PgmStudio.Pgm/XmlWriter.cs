@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm;
 
@@ -1110,10 +1111,10 @@ public static partial class XmlWriter
     };
 
     // Secondary ordering inside <regions>: group same-type regions by semantic role (from the id
-    // pattern — `red-spawn-point`, `red-spawn`, `red-wool-spawn`, `red-wool`, `red-blue-team-monument`, …) so
+    // pattern — `red-spawn-point`, `red-spawn2-point`, `red-spawn`, `red-wool-spawn`, `red-wool`, `red-blue-team-monument`, …) so
     // the roles cluster instead of interleaving. Most-specific patterns first.
     private static int RoleRank(string id) =>
-        id.Contains("spawn-point") ? 0 :
+        SpawnNames.IsPoint(id)     ? 0 :
         id.Contains("wool-spawn")  ? 1 :
         id.Contains("spawn")       ? 2 :   // spawn regions / protection (incl observer-spawn, *-spawn-N)
         id.Contains("monument")    ? 3 :

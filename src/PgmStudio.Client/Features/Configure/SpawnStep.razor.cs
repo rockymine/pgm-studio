@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -27,7 +28,8 @@ public partial class SpawnStep
     [Inject] private HttpClient Http { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    private sealed class Spawn { public string Team = ""; public double X, Y, Z, Yaw; public bool Authored; }
+    // Key is the spawn's stem (SpawnNames), which tells a team's spawns apart; the observer's is ObserverId.
+    private sealed class Spawn { public string Team = "", Key = ""; public double X, Y, Z, Yaw; public bool Authored; }
 
     private readonly List<Ctx.Team> teams = new();
     private readonly Dictionary<string, string> islandTeams = new();   // island id → team id
@@ -35,7 +37,7 @@ public partial class SpawnStep
     private List<IslandDto> islands = new();
     private readonly List<Spawn> spawns = new();
     private Spawn? observer;        // the <default> (observer/spectator) spawn — always present, editable like a team spawn
-    private string? selectedTeamId;
+    private string? selectedKey;
     private WorldCanvas? canvas;
 
     // Sentinel "team" id for the observer so it reuses the team-spawn selection/marker/inspector path.
@@ -43,7 +45,7 @@ public partial class SpawnStep
     private const string ObserverHex = "#e2e8f0";   // neutral (spectator) marker colour
 
     private string Slug => Wizard.Slug;
-    private Spawn? Selected => selectedTeamId == ObserverId ? observer : spawns.FirstOrDefault(s => s.Team == selectedTeamId);
+    private Spawn? Selected => selectedKey == ObserverId ? observer : spawns.FirstOrDefault(s => s.Key == selectedKey);
     private static bool IsObserver(Spawn s) => s.Team == ObserverId;
     private Ctx.Team? TeamOf(string id) => teams.FirstOrDefault(t => t.Id == id);
     private string Hex(string teamId) => teamId == ObserverId ? ObserverHex : GameColors.ChatHex(TeamOf(teamId)?.Color ?? "");
@@ -78,11 +80,18 @@ public partial class SpawnStep
                 var pt = s["point"] as JsonObject;
                 spawns.Add(new Spawn { Team = S(s, "team"), X = D(pt, "x"), Y = D(pt, "y"), Z = D(pt, "z"), Yaw = D(s, "yaw") });
             }
+        Rekey();
         if (spawns.Count > 0) spawns[0].Authored = true;   // the placed one (heuristic on reload)
         observer = null;
         if (Wizard.Intent["observer"] is JsonObject ob && ob["point"] is JsonObject opt)
-            observer = new Spawn { Team = ObserverId, X = D(opt, "x"), Y = D(opt, "y"), Z = D(opt, "z"), Yaw = D(ob, "yaw") };
-        selectedTeamId = spawns.FirstOrDefault()?.Team ?? teams.FirstOrDefault()?.Id;
+            observer = new Spawn { Team = ObserverId, Key = ObserverId, X = D(opt, "x"), Y = D(opt, "y"), Z = D(opt, "z"), Yaw = D(ob, "yaw") };
+        selectedKey = spawns.FirstOrDefault()?.Key;
+    }
+
+    // Each spawn's stem, a team's spawns numbered in the order they are listed.
+    private void Rekey()
+    {
+        foreach (var (spawn, stem) in spawns.Zip(SpawnNames.Stems(spawns.Select(s => s.Team)))) spawn.Key = stem;
     }
 
     // Every PGM map needs a <default> spawn; show one immediately (defaulting to the map middle) so the
@@ -95,7 +104,7 @@ public partial class SpawnStep
         // Seat the default observer on the terrain at the map middle (falling back to the first team spawn's
         // height, else world-bottom) instead of dropping it at Y=0.
         double y = await StandingYAsync(x, z) is { } f ? f : (spawns.FirstOrDefault()?.Y ?? 0);
-        observer = new Spawn { Team = ObserverId, X = x, Y = y, Z = z };
+        observer = new Spawn { Team = ObserverId, Key = ObserverId, X = x, Y = y, Z = z };
         RecomputeObserverYaw();
     }
 
@@ -115,34 +124,26 @@ public partial class SpawnStep
     {
         double x = Snap(p.X), z = Snap(p.Z);
         // With the observer selected, the point tool relocates it (it has no orbit) rather than placing a team.
-        if (selectedTeamId == ObserverId && observer is not null)
+        if (selectedKey == ObserverId && observer is not null)
         {
             observer.X = x; observer.Z = z;
             if (await StandingYAsync(x, z) is { } oy) observer.Y = oy;   // seat on terrain, not world-bottom
             RecomputeObserverYaw();
             WriteIntent(); await PaintSpawns(); return;
         }
-        var team0 = IslandTeamAt(x, z) ?? selectedTeamId ?? teams.FirstOrDefault()?.Id;
+        var team0 = IslandTeamAt(x, z) ?? Selected?.Team ?? teams.FirstOrDefault()?.Id;
         if (team0 is null) return;
         // Stand the spawn on the clicked column's terrain; the orbit shares it (symmetric terrain).
         var y = await StandingYAsync(x, z) ?? 0;
         PlaceAndOrbit(team0, x, z, y);
-        selectedTeamId = team0;
+        selectedKey = spawns.FirstOrDefault(s => s.Authored)?.Key;
         WriteIntent();
         await PaintSpawns();
     }
 
-    // Select tool → pick the spawn point dummy region (id "{team}-spawn"); clicking empty (null) deselects.
-    private void OnCanvasSelect(string? id) => selectedTeamId = TeamFromSpawnId(id);
-
-    private string? TeamFromSpawnId(string? id)
-    {
-        const string suffix = "-spawn";
-        if (id is null || !id.EndsWith(suffix)) return null;
-        var team = id[..^suffix.Length];
-        if (team == ObserverId && observer is not null) return ObserverId;
-        return spawns.Any(s => s.Team == team) ? team : null;
-    }
+    // Select tool → pick a spawn marker, whose id is the spawn's key; clicking empty (null) deselects.
+    private void OnCanvasSelect(string? id) =>
+        selectedKey = id == ObserverId && observer is not null ? ObserverId : spawns.FirstOrDefault(s => s.Key == id)?.Key;
 
     // Rebuild the spawn list from team0's authored point: drop it at (x,y,z) and orbit-fill the rest by the
     // confirmed symmetry, each orbit spawn reassigned by the island it lands in. The orbit sits on symmetric
@@ -159,6 +160,7 @@ public partial class SpawnStep
             var tk = IslandTeamAt(ox, oz) ?? teams[(i0 + k) % teams.Count].Id;
             if (spawns.All(s => s.Team != tk)) spawns.Add(new Spawn { Team = tk, X = ox, Y = y, Z = oz });
         }
+        Rekey();
         RecomputeTeamYaws();       // each team looks at the map middle
         RecomputeObserverYaw();    // the observer re-aims at the (new) team-0 spawn
     }
@@ -208,13 +210,21 @@ public partial class SpawnStep
     // below the level it is leaving, so a spawn inside a building keeps its own storey.
     private Task<int?> SeatedYAsync(double x, double z, int refY) => ColumnFloor.RestingYAsync(Http, Slug, x, z, refY);
 
-    private void SelectTeam(string id) => selectedTeamId = id;
+    private void SelectSpawn(string key) => selectedKey = key;
+
+    // A spawn's name in the list: its team's spawn, numbered from the team's second on.
+    private string SpawnName(Spawn s)
+    {
+        if (IsObserver(s)) return "Observer spawn";
+        var ordinal = spawns.Where(other => other.Team == s.Team).ToList().IndexOf(s) + 1;
+        return ordinal <= 1 ? $"{TeamName(s.Team)} spawn" : $"{TeamName(s.Team)} spawn {ordinal}";
+    }
 
     // A point RegionNode for the SliceView mini side-view — it reads x/y/z + Type.
     // The id carries x/z so moving the spawn re-points the slice at its new column (Y drags don't, by design).
     private RegionNode SpawnNode(Spawn s) => new()
     {
-        Id = $"{s.Team}-spawn@{s.X},{s.Z}", Type = "point",
+        Id = $"{s.Key}@{s.X},{s.Z}", Type = "point",
         Coords = new() { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z },
     };
 
@@ -264,7 +274,7 @@ public partial class SpawnStep
             foreach (var sp in spawns) sp.Y = seated;
         // Moving the authored spawn re-derives the symmetric orbit (and all yaws); an orbit spawn nudged on
         // its own just re-aims itself + the observer. A manual yaw edit is left untouched.
-        if (s.Authored && axis is "x" or "z") PlaceAndOrbit(s.Team, s.X, s.Z, s.Y);
+        if (s.Authored && axis is "x" or "z") { PlaceAndOrbit(s.Team, s.X, s.Z, s.Y); selectedKey = s.Key; }
         else if (axis is "x" or "z")
         {
             var (mx, mz) = MapMiddle();
@@ -279,12 +289,12 @@ public partial class SpawnStep
     {
         // This step owns a spawn's point and yaw and nothing else. Its protection rects belong to the
         // Protection step, and its `piece` / `iron` to the plan compiler — so each spawn is rewritten onto the
-        // entry it replaces rather than built from scratch (IntentSlice).
-        var carry = IntentSlice.Carrier(Wizard.Intent, "spawns", s => s["team"]?.GetValue<string>());
+        // entry it replaces rather than built from scratch (IntentSlice), a team's n-th spawn onto its n-th entry.
+        var carry = IntentSlice.SpawnCarrier(Wizard.Intent);
 
         Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
         {
-            var o = carry(s.Team);
+            var o = carry(s.Key);
             o["team"] = s.Team;
             o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
             o["yaw"] = s.Yaw;
@@ -300,7 +310,7 @@ public partial class SpawnStep
     }
 
     // Render the spawns as point dummy regions (a marker each — authored brighter), selectable by the
-    // normal canvas hit-test (id "{team}-spawn"); a 1-block footprint at the spawn point.
+    // normal canvas hit-test (id the spawn's key); a 1-block footprint at the spawn point.
     private async Task PaintSpawns()
     {
         if (canvas is null) return;
@@ -311,12 +321,12 @@ public partial class SpawnStep
 
     private object Marker(Spawn s, bool primary) => new
     {
-        id = $"{s.Team}-spawn",
+        id = s.Key,
         type = "point",
         marker = true,
         primary,
         color = Hex(s.Team),
-        label = IsObserver(s) ? "Observer spawn" : $"{TeamName(s.Team)} spawn",
+        label = SpawnName(s),
         bounds = new { min_x = s.X - 0.5, min_z = s.Z - 0.5, max_x = s.X + 0.5, max_z = s.Z + 0.5 },
     };
 

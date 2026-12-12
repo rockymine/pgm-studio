@@ -518,6 +518,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   scan's occupied columns, so an empty void column, with nothing in it to break, reads `sealed` where the break
   exception made the whole void past the map read `filtered`. A wool is not asked: PGM's wool module decides a
   monument last. `docs/pgm/filter-region-wiring.md` states the sequence PGM decides a block change in.
+- **A team may have several spawns, and every step tells them apart (`TC30`).** A team's first spawn is
+  `<team>-spawn`, each further one `<team>-spawn2` and on, with `-point` for its point; `SpawnNames` in
+  `PgmStudio.Vocabulary` holds the ids, and `TeamsGenerator`, the XML writer's region order, the score box's home
+  portal (the team's first spawn) and Configure's Spawn and Protection steps all read them there. No stored shape
+  changes. `docs/tools/configure.md`. (`TC30`)
 - **The build-zone gap is asked of a drawn map and raised only where the author would (`TC27`, `EZ2`).** The
   pre-flight reads the gap off the scan the zones come from, which on a drawn map is the layout rasterized as it
   stands, so a coast reshaped back from a zone's edge is named before export. A patch is not raised when ground

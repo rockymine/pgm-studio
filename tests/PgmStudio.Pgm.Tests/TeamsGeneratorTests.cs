@@ -104,8 +104,7 @@ public sealed class TeamsGeneratorTests
         await Assert.That(facets["blue-spawn"].Subtype).IsEqualTo("protection");
     }
 
-    /// <summary>A team with two spawns, each protected: both are written under their own ids, and a second
-    /// generation from one spawn leaves none of the other behind.</summary>
+    /// <summary>A team with two spawns, each protected.</summary>
     private static MapIntent TwoRedSpawns() => new()
     {
         Spawns =
@@ -115,6 +114,7 @@ public sealed class TeamsGeneratorTests
         ],
     };
 
+    /// <summary>Both of a team's spawns are written under their own ids, and each reads back as a spawn.</summary>
     [Test]
     public async Task A_team_with_two_spawns_has_both_written()
     {
@@ -132,6 +132,7 @@ public sealed class TeamsGeneratorTests
         await Assert.That(facets["red-spawn2"].Subtype).IsEqualTo("protection");
     }
 
+    /// <summary>A second generation from one of the two spawns leaves none of the other behind.</summary>
     [Test]
     public async Task Dropping_a_teams_second_spawn_leaves_nothing_of_it()
     {
