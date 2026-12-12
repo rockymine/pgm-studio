@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Authoring;
 
@@ -47,7 +48,7 @@ public static class ScoreGenerator
     }
 
     // Each box is a cuboid region filtered to its team — a team id is itself the filter matching its members —
-    // and, sending its scorer home, a portal on the same region landing on the team's spawn point at its yaw.
+    // and, sending its scorer home, a portal on the same region landing on the team's first spawn at its yaw.
     private static List<object?> Boxes(Dict doc, MapIntent intent, List<ScoreBoxIntent> boxes)
     {
         var written = new List<object?>();
@@ -63,7 +64,7 @@ public static class ScoreGenerator
             portals.Add(new Dict
             {
                 ["region"] = regionId,
-                ["destination"] = $"{IntentNaming.Slug(spawn.Team)}-spawn-point",
+                ["destination"] = SpawnNames.Point(SpawnNames.Stem(IntentNaming.Slug(spawn.Team), 1)),
                 ["yaw"] = "@" + spawn.Yaw.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["filter"] = team,
             });

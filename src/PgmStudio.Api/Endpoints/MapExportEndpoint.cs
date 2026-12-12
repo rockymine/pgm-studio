@@ -38,7 +38,9 @@ public sealed class MapExportEndpoint(
     public override void Configure()
     {
         Get("/map/{slug}/export");
-        Description(b => b.WorldZipOrMapXml().Refuses(404, 409, 422));
+        Description(b => b.Reads(new QueryWord("override",
+                "Export the map though its rules refuse it, carrying each refusal as a complaint.",
+                Value: QueryValue.Flag)).WorldZipOrMapXml().Refuses(404, 409, 422));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -48,7 +50,8 @@ public sealed class MapExportEndpoint(
 
         var doc = await reader.ReadDocAsync(map, ct);
         var layoutBytes = await artifacts.LoadLayoutAsync(map.Id, ct);
-        var result = await MapExportLoader.ComposeAsync(map.Id, doc, layoutBytes, feature, artifacts, players, ct);
+        var overrideRefusals = Query<bool>("override", isRequired: false);
+        var result = await MapExportLoader.ComposeAsync(map.Id, doc, layoutBytes, feature, artifacts, players, ct, overrideRefusals);
         if (result.Refusal is { } refusal)
         {
             await Refusals.WriteAsync(HttpContext, refusal, ct);

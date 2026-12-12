@@ -39,6 +39,10 @@
                     {
                       <Button Href="@($"maps/{Slug}/configure")" Icon="settings-2">Open Configure</Button>
                     }
+                    @if (exportRefused && downloadRefusal is { Findings.Count: > 0 })
+                    {
+                      <Button Icon="download" Busy="downloading" Builds OnClick="DownloadOverriding">Override and export</Button>
+                    }
                   </Head>
                 </ProblemList>
               </div>

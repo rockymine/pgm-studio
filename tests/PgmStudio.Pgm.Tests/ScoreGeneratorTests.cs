@@ -113,6 +113,21 @@ public sealed class ScoreGeneratorTests
         await Assert.That(map.Portals.Single(p => p.RegionId == blue.RegionId).DestinationId).IsEqualTo("blue-spawn-point");
     }
 
+    /// <summary>A team with several spawns is sent home to its first, the one its spawns are listed from.</summary>
+    [Test]
+    public async Task A_team_with_two_spawns_is_sent_home_to_its_first()
+    {
+        var twoSpawns = BoxBoard() with
+        {
+            Spawns = [.. BoxBoard().Spawns, new SpawnIntent { Team = "red-team", Point = new Pt(-10.5, 10, 20.5), Yaw = 0 }],
+        };
+        var map = Written(twoSpawns);
+
+        var red = map.Score!.Boxes.Single(box => box.FilterId == "red-team");
+        await Assert.That(map.Regions.ContainsKey("red-spawn2-point")).IsTrue();
+        await Assert.That(map.Portals.Single(p => p.RegionId == red.RegionId).DestinationId).IsEqualTo("red-spawn-point");
+    }
+
     [Test]
     public async Task A_box_board_is_a_scorebox_board_with_no_limit_it_did_not_state()
     {

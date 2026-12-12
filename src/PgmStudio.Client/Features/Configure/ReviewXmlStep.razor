@@ -46,6 +46,8 @@
           <div class="panel-warning">
             <strong>Export is blocked.</strong> @blocked. The <strong>Checks</strong> step shows what to fix.
           </div>
+          <Button Icon="download" Builds OnClick="DownloadOverridingAsync">Override and export</Button>
+          @if (downloadError is not null) { <p class="panel-warning panel-warning--spaced">@downloadError</p> }
         </Section>
       }
       else if (error is not null)
