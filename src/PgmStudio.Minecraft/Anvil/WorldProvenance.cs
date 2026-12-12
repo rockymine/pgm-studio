@@ -211,33 +211,20 @@ public sealed class WorldProvenance
     /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
     /// the paint decided there, read off the first layer painted whose courses hold it. Null where no step set a
     /// block at that course. A step's courses run from its lowest to its highest in a column, so a course
-    /// between two it set is read as its.</summary>
-    public LaidBy? LaidAt(int x, int y, int z)
+    /// between two it set is read as its. <paramref name="pastPaint"/> leaves the paint out and answers the step
+    /// that made the block's shape, which the paint only finishes; null then where only the paint set it.</summary>
+    public LaidBy? LaidAt(int x, int y, int z, bool pastPaint = false)
     {
         for (var index = _steps.Count - 1; index >= 0; index--)
         {
             var step = _steps[index];
+            if (pastPaint && step.Stage == PaintStage) continue;
             if (!step.Spans.TryGetValue((x, z), out var span) || y < span.Floor || y > span.TopCourse) continue;
             if (step.Stage != PaintStage) return new LaidBy(step);
             foreach (var (layer, cells) in _paint)
                 if (cells.TryGetValue((x, z), out var paint) && paint.At(y) is { } courses)
                     return new LaidBy(step, layer, paint, courses);
             return new LaidBy(step);
-        }
-        return null;
-    }
-
-    /// <summary>What made the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last
-    /// step in build order other than the paint whose courses at the column hold <paramref name="y"/>. The paint
-    /// finishes a block another step laid, so the step a block's shape comes from is this one. Null where only the
-    /// paint, or no step, set a block at that course.</summary>
-    public BuildStage? MadeAt(int x, int y, int z)
-    {
-        for (var index = _steps.Count - 1; index >= 0; index--)
-        {
-            var step = _steps[index];
-            if (step.Stage == PaintStage) continue;
-            if (step.Spans.TryGetValue((x, z), out var span) && y >= span.Floor && y <= span.TopCourse) return step;
         }
         return null;
     }
