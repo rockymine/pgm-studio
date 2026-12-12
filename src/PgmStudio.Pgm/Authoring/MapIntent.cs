@@ -856,10 +856,10 @@ public sealed record DestroyableIntent
     /// picks up, and a monument rebuilt as fast as it is broken is not a goal.</summary>
     public bool Repairable { get; init; } = ObjectiveDefaults.Repairable;
 
-    /// <summary>Whether the monument is an entrance: it stands in the way into a wool room, and the attackers
-    /// break part of it to reach the wool behind. The walk over the built board passes an entrance's blocks and
-    /// stops at every other monument's, so absent is closed.</summary>
-    public bool Entrance { get; init; }
+    /// <summary>Whether the monument is a seal: a barricade in the way to a wool room that players break part of
+    /// to get past. The walk over the built board passes a seal's blocks and stops at every other monument's,
+    /// so absent is closed.</summary>
+    public bool Seal { get; init; }
 
     /// <summary>The marker column. The structure is centred on it and floats above the terrain, so no Y is
     /// authored.</summary>

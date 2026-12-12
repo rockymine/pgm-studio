@@ -489,12 +489,12 @@ structure than a human wrote.
 
 ---
 
-### An entrance monument
+### A seal
 
-**A monument is closed to the walk unless the intent states it as an entrance.** A destroyable's `entrance`
-(`DestroyableIntent.Entrance`) says the monument stands in the way into a wool room and the attackers break part
-of it to reach the wool behind. The built walk passes an entrance's blocks and stops at every other monument's,
-so the reach checks read a wool behind an entrance as reached. The field is the intent's alone and never reaches
+**A monument is closed to the walk unless the intent states it as a seal.** A destroyable's `seal`
+(`DestroyableIntent.Seal`) says the monument is a barricade in the way to a wool room, and players break part of
+it to get past. The built walk passes a seal's blocks for every team and stops at every other monument's, so the
+reach checks read a wool behind a seal as reached. The field is the intent's alone and never reaches
 `map.xml`: PGM has no such attribute, and an absent field is closed.
 
 ## 6. Modes
