@@ -110,14 +110,14 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Client` | 292 | 33,041 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,025 | flat |
 | `Data` | 26 | 4,410 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
-| `Domain` | 34 | 4,642 | flat |
-| `Export` | 35 | 7,201 | flat |
+| `Domain` | 34 | 4,662 | flat |
+| `Export` | 35 | 7,233 | flat |
 | `Geom` | 89 | 10,597 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 31 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 108 | 8,014 | `Migrations/` 106 · 2 at root |
 | `Minecraft` | 125 | 26,456 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,627 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
-| `Vocabulary` | 59 | 4,085 | flat |
+| `Pgm` | 200 | 40,651 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Vocabulary` | 59 | 4,088 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest

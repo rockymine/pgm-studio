@@ -34,9 +34,17 @@ public static class DestroyableStyles
         ["column-plus"] = DestroyableStyle.ColumnPlus,
     };
 
-    /// <summary>Every style slug, in enum order — the authoring vocabulary.</summary>
+    /// <summary>Every stamped form's slug, in enum order — the forms a picker offers.</summary>
     public static IReadOnlyList<string> All { get; } =
         ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "column-plus"];
+
+    /// <summary>The form of a monument the board's own ground lays: the studio stamps nothing for it, and the
+    /// intent states its box. It names no <see cref="DestroyableStyle"/>, because there is no structure to
+    /// build.</summary>
+    public const string Laid = "laid";
+
+    /// <summary>True when <paramref name="slug"/> is <see cref="Laid"/>.</summary>
+    public static bool IsLaid(string? slug) => string.Equals(slug, Laid, StringComparison.OrdinalIgnoreCase);
 
     public static string Slug(DestroyableStyle style) => All[(int)style];
 
@@ -48,6 +56,6 @@ public static class DestroyableStyles
         return !string.IsNullOrEmpty(slug) && BySlug.TryGetValue(slug, out style);
     }
 
-    /// <summary>True when <paramref name="slug"/> names a style.</summary>
-    public static bool IsKnown(string? slug) => TryParse(slug, out _);
+    /// <summary>True when <paramref name="slug"/> names a stamped form or is <see cref="Laid"/>.</summary>
+    public static bool IsKnown(string? slug) => TryParse(slug, out _) || IsLaid(slug);
 }

@@ -224,7 +224,7 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, "destroyable", index) }).ToList();
+        var seeded = authored.Select((d, index) => (d with { Stamp = Seed(d.Stamp, "destroyable", index) }).Seated()).ToList();
         var result = new List<DestroyableIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(d => d.Owner));
         foreach (var src in seeded)
@@ -235,7 +235,7 @@ public static class SymmetryExpander
             {
                 var owner = teams[(index + k) % teams.Count];
                 if (!have.Add(owner.Id)) continue;
-                result.Add(src with
+                result.Add((src with
                 {
                     Owner = owner.Id,
                     Id = "", Stamp = src.Stamp.At(k),
@@ -244,7 +244,7 @@ public static class SymmetryExpander
                     Name = $"{owner.Name} Monument",
                     Anchor = TransformAnchor(src.Anchor, sym, k, DestroyableFootprint(src.Style)),
                     Box = TransformBox(src.Box, sym, k),
-                });
+                }).Seated());
             }
         }
         return result;

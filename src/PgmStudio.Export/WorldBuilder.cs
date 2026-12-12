@@ -856,7 +856,8 @@ public static class WorldBuilder
     // call per objective feeds both the blocks and (via the returned intent) the emitted region — the box is
     // never derived twice (OB8). An unknown style is dropped rather than defaulted: the plan validator
     // already errors on it, so reaching here means something upstream skipped the gate, and stamping the
-    // wrong structure would hide that.
+    // wrong structure would hide that. A laid monument is the ground's blocks: it keeps its stated box, takes
+    // its marker and nothing else, and one with no box is dropped the same way (OB44).
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, GoalMarkerShape Shape)> markers,
@@ -867,7 +868,16 @@ public static class WorldBuilder
         var resolved = new List<DestroyableIntent>(destroyables.Count);
         for (var i = 0; i < destroyables.Count; i++)
         {
-            var b = destroyables[i];
+            var b = destroyables[i].Seated();
+            if (b.Laid)
+            {
+                if (b.Box is null) continue;
+                var (cellX, cellZ) = ObjectiveFootprint.AnchorCell(b.Anchor.X, b.Anchor.Z);
+                if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
+                    markers.Add((cellX, cellZ, WoolDataForTeam(b.Owner, teams), GoalMarkerShape.Cross));
+                resolved.Add(b);
+                continue;
+            }
             if (!DestroyableStyles.TryParse(b.Style, out var style)) continue;
             var owner = b.Stamp;
             // The same anchor→cell rule the compiler fanned this anchor with, so the stamp lands on the
@@ -907,11 +917,7 @@ public static class WorldBuilder
                 markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), GoalMarkerShape.Cross));
             provenance.Claim(ax, az, ProvenancePass.Structure, owner);
 
-            resolved.Add(new DestroyableIntent
-            {
-                Owner = b.Owner, Name = b.Name, Style = b.Style, Materials = materials,
-                Anchor = b.Anchor, Float = b.Float, Box = box,
-            });
+            resolved.Add(b with { Materials = materials, Box = box });
         }
         return resolved;
     }
