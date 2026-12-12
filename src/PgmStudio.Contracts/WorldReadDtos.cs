@@ -223,8 +223,10 @@ public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int L
 /// <param name="SeenTurningRound">Whether an eye looking in any direction sees it.</param>
 /// <param name="Roofed">Whether something solid stands over the location.</param>
 /// <param name="Crowded">The crowded share of the space round the station.</param>
+/// <param name="Grade">The grade of the stretch of way ahead, in degrees from level, negative where it falls; the
+/// largest along a way is its <c>climb</c>.</param>
 public sealed record GoalStationDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
-    bool Roofed, double Crowded);
+    bool Roofed, double Crowded, int Grade);
 
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
 /// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>

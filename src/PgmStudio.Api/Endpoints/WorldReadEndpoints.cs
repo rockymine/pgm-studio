@@ -1320,7 +1320,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     private static List<GoalStationDto> StationsOf(IReadOnlyList<JourneyStation> stations) =>
         [.. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Place),
             Math.Round(station.Along, 4), Math.Round(station.Facing, 1), station.SeenAhead, station.SeenAround,
-            station.Roofed, Math.Round(station.Crowded, 3)))];
+            station.Roofed, Math.Round(station.Crowded, 3), station.Grade))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what

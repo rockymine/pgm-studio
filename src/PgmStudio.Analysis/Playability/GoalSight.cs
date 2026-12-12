@@ -47,8 +47,10 @@ public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int 
 /// <param name="SeenAround">Whether an eye turning round sees it: nothing stands between the eye and the goal.</param>
 /// <param name="Roofed">Whether something solid stands over the place.</param>
 /// <param name="Crowded">The crowded share of the space round the place (<see cref="Crowding.Round(WalkPlace)"/>).</param>
+/// <param name="Grade">The grade of the stretch of walk ahead of the place, in degrees from level, negative where
+/// it falls (<see cref="WalkGrade.Grades"/>).</param>
 public sealed record JourneyStation(WalkPlace Place, double Along, double Facing, bool SeenAhead, bool SeenAround,
-    bool Roofed, double Crowded);
+    bool Roofed, double Crowded, int Grade);
 
 /// <summary>What the eye and the walk say about one goal.</summary>
 /// <param name="Goal">The goal read.</param>
@@ -315,6 +317,7 @@ public static class GoalSight
     {
         var places = path.Places;
         var along = Walk.Run(places, ground.BlocksPerCell);
+        var grades = WalkGrade.Grades(places, ground.BlocksPerCell);
         var total = Math.Max(along[^1], 0.01);
         var target = Sight.Middle(goal.Box);
 
@@ -336,7 +339,7 @@ public static class GoalSight
             var hider = Sight.FirstBlocker(eye, goal.Box, stopsSight);
             var inView = hider is null && Sight.InView(eye, target, facing);
             stations.Add(new JourneyStation(places[i], along[i] / total, facing, inView, hider is null, covered,
-                Crowding.In(Crowding.Round(places[i]), stands).Share));
+                Crowding.In(Crowding.Round(places[i]), stands).Share, grades[i]));
             if (ahead is not null) continue;
 
             if (hider is { } blocker) { hiders.Add(blocker); continue; }

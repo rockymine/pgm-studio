@@ -41,4 +41,17 @@ public sealed class WalkGradeTests
         await Assert.That(WalkGrade.Steepest(route, 1)!.Value.Degrees).IsEqualTo(45);
         await Assert.That(WalkGrade.Steepest(route, 4)!.Value.Degrees).IsEqualTo(14);
     }
+
+    [Test]
+    public async Task The_grade_along_a_route_rises_on_the_climb_falls_on_the_descent_and_peaks_at_the_steepest()
+    {
+        // up one block a block for 10, level for 10, down one a block for 10
+        var route = Route(x => 64 + Math.Min(x, 10) - Math.Clamp(x - 20, 0, 10), 30);
+        var grades = WalkGrade.Grades(route, 1);
+        await Assert.That(grades.Length).IsEqualTo(route.Count);
+        await Assert.That(grades[0]).IsEqualTo(45);
+        await Assert.That(grades[12]).IsEqualTo(0);
+        await Assert.That(grades[20]).IsEqualTo(-45);
+        await Assert.That(grades.Max()).IsEqualTo(WalkGrade.Steepest(route, 1)!.Value.Degrees);
+    }
 }

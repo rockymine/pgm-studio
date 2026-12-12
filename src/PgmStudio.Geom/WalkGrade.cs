@@ -55,6 +55,17 @@ public static class WalkGrade
         return best;
     }
 
+    /// <summary>The grade at each place of <paramref name="places"/>: the rise over the stretch that starts
+    /// there, in whole degrees from level, negative where it falls, a short stretch read over the full span. The
+    /// largest of them is <see cref="Steepest"/>'s climb, and the last place reads 0.</summary>
+    public static int[] Grades(IReadOnlyList<WalkPlace> places, int blocksPerCell)
+    {
+        var grades = new int[places.Count];
+        foreach (var (start, end, run) in Stretches(places, blocksPerCell))
+            grades[start] = SurfaceGradient.Angle(Ratio(places, start, end, run));
+        return grades;
+    }
+
     /// <summary>A steepest climb as a line of text, every place as <c>(x, y, z)</c>.</summary>
     public static string Describe(WalkClimb? climb) => climb is { Degrees: > 0 } steepest
         ? $"steepest climb {steepest.Degrees} degrees over {Span} blocks from "

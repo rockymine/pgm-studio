@@ -3229,6 +3229,9 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   answer `climb`, the steepest rise over 8 blocks of a route's run as `{degrees, from, to}`, so single steps up that
   add up to a cliff read as one (`WalkGrade.Steepest`, the run measured by `Walk.Run` in blocks whatever a cell is
   across, the angle by `SurfaceGradient.Angle`); both text answers print it.
+- **Every station of a way to a goal reads the grade of the way ahead (WS101).** Each station of the goal read
+  answers `grade`, the degrees the 8 blocks of way ahead rise or fall, negative on a descent; the largest along a
+  way is its `climb` (`WalkGrade.Grades`, `JourneyStation.Grade`).
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
