@@ -3229,6 +3229,9 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   answer `climb`, the steepest rise over 8 blocks of a route's run as `{degrees, from, to}`, so single steps up that
   add up to a cliff read as one (`WalkGrade.Steepest`, the run measured by `Walk.Run` in blocks whatever a cell is
   across, the angle by `SurfaceGradient.Angle`); both text answers print it.
+- **The built walk passes a destroyable's blocks (WS102).** A monument set in the only wall into a wool room is
+  the door the attackers open by breaking it, so the walk over a built board passes every block of each
+  destroyable's box (`BuiltWalk.Monuments`) and reaches the wool behind it.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
