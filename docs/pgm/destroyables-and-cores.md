@@ -293,6 +293,7 @@ blocks in total. The cube is real but is the minority form. Pillars are 98% obsi
 | `cube-3` | 3×3×3, optional bedrock centre (DT2) | emerald / gold | 43 (8%) |
 | `cube-4` | 4×4×4 | ender stone / emerald | 12 (2%) |
 | `column-plus` | 3×3 plus-section column, 3 tall (DT4) | ender stone | see DT4 |
+| `block` | one solid cuboid of the stated `size`, at most 4 on a side unless a seal | any | not measured |
 
 The one-block `pillar-1` is not a degenerate case to guard against — it is **the single most common
 destroyable in the corpus** (riverbank's monuments are literally `<block>-4,9,30</block>`). The pillar family
@@ -497,28 +498,45 @@ it to get past. The built walk passes a seal's blocks for every team and stops a
 reach checks read a wool behind a seal as reached. The field is the intent's alone and never reaches
 `map.xml`: PGM has no such attribute, and an absent field is closed.
 
-### A laid monument
+**A seal is one solid block of its material in the way, and it is stamped as the `block` form.** One cuboid,
+the size the intent states; the studio builds no other shape of seal. The stamper places it, as it places every
+monument, so the studio never reads a world's existing blocks and declares them a goal.
 
-**A monument whose blocks the layout's own ground lays has the form `laid`, and the studio stamps nothing for
-it.** The intent states its `box`, inclusive at both ends, and its `materials`; the world build keeps the box as
-stated, and the generator writes it as the destroyable's region, so OB8 holds with the ground as the stamper. A
-laid monument takes no structure, no bedrock plate, no defence chest and no float, and its anchor is the box's
-centre column at the box's floor. Its marker hangs as any monument's does unless `stampsOff` names `marker`.
+### The block form
 
-**A laid monument with no box is refused when the intent is checked (`OB44`).** Nothing else states where its
-blocks are, and a guessed region is the zero-health goal OB3 describes.
+**A `block` is one solid cuboid of the destroyable's `materials`, of the `size` the intent states.** `size` is
+`{ "x", "y", "z" }` in blocks, and the box follows from it and the anchor as every form's does: the footprint
+is centred on the anchor's cell, with `minX = x - (size.x - 1) / 2` in integer division, `maxX = minX +
+size.x - 1`, and the same along `z`. An even side therefore leans one block toward `+x` or `+z`.
 
-**A laid box holding no block of its materials in the world as built is refused (`OB45`).** PGM builds the goal
-from the matching blocks inside the region and loads one with none at zero health, with nothing louder than a
-log warning. The check counts the blocks of the box whose material the match names, so a box over air or over
-the wrong block is heard at export. Neither rule asks how much of the box is the material: a seal of end stone
-round a wool room is mostly air inside.
+**A spec wanting the box `x0..x1` sets the anchor's `x` to `x0 + (x1 - x0) / 2`, and the same along `z`.** The
+material correction of DC3 applies to a block as to any form: more than 3 blocks of obsidian are built in ender
+stone.
 
-A destroy-to-enter seal states both words: a `laid` form and `seal: true`.
+**A `block` states its size, and no other form states one.** A block with no size, or with a side under one
+block, is refused (`OB46`), and a size on any other form is refused (`OB47`).
+
+**A `block` longer than 4 on any side stands only as a seal (`OB48`).** Four is the longest side of any form
+the stamper builds to its own size, the `cube-4`, so the stamped forms are the cap on what a goal may be.
+Any other goal that large is refused, so a large body of one material cannot stand as a goal, and only a
+barricade players break into to get past is wanted that large.
+
+### A grounded monument
+
+**A `grounded` monument stands on or in the ground, at the height the intent states.** Its anchor's `y` is the
+box's lowest course, so the inclusive box runs `y` to `y + height - 1` whatever the ground there is, and it
+floats nothing. The stamper lays the structure over whatever ground is inside the box, and lays no bedrock plate
+and no defence chest, which would stand inside the box. An absent `grounded` is false and keeps the float.
+
+**The float check (`OB37`) and the plate check (`ST6`) do not ask a grounded monument.** The void rule
+(`OB38`) still does, and the region is still the box the stamper filled (OB8).
+
+A seal of end stone 10 by 11 by 6 with its floor at y 14 and its centre on x −55, z 0 is stated so, and its box
+runs from (−59, 14, −2) to (−50, 24, 3):
 
 ```json
-{ "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "laid", "materials": "end stone",
-  "seal": true, "box": { "minX": -60, "minY": 14, "minZ": -8, "maxX": -50, "maxY": 20, "maxZ": 8 } }
+{ "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
+  "seal": true, "grounded": true, "size": { "x": 10, "y": 11, "z": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
 ```
 
 ## 6. Modes

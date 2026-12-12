@@ -75,33 +75,50 @@ public sealed class IntentCheckTests
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
     }
 
-    [Test]
-    public async Task A_laid_monument_stands_on_its_stated_box_and_is_refused_without_one()
+    private static Findings OneGoal(DestroyableIntent goal) => IntentCheck.Check(Clean() with
     {
-        MapIntent Laid(BlockBox? box) => Clean() with
-        {
-            Destroyables = [new DestroyableIntent { Id = "seal-1", Stamp = Stamp("destroyable", 0), Style = DestroyableStyles.Laid, Box = box }],
-        };
+        Destroyables = [goal with { Id = "seal-1", Stamp = Stamp("destroyable", 0) }],
+    });
 
-        await Assert.That(IntentCheck.Check(Laid(new BlockBox(0, 5, 0, 4, 8, 4)))).IsEmpty();
-        var refused = IntentCheck.Check(Laid(null)).Single();
-        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.LaidWithoutBox);
-        await Assert.That(refused.Message).IsEqualTo("monument 'seal-1' is laid and states no box");
+    [Test]
+    public async Task A_block_larger_than_every_stamped_form_stands_only_as_a_seal()
+    {
+        var block = new DestroyableIntent { Style = "block", Materials = "end stone", Size = new BlockSize(10, 11, 6), Grounded = true };
+
+        await Assert.That(OneGoal(block with { Seal = true })).IsEmpty();
+        var refused = OneGoal(block).Single();
+        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.BlockBeyondTheForms);
+        await Assert.That(refused.Message).IsEqualTo(
+            "monument 'seal-1' is a block of 10 by 11 by 6, more than 4 blocks along a side, and is not a seal");
+        await Assert.That(OneGoal(block with { Size = new BlockSize(4, 4, 4) })).IsEmpty();
     }
 
     [Test]
-    public async Task The_laid_seal_the_destroyables_document_shows_reads_as_laid_with_its_box()
+    public async Task A_block_states_its_size_and_no_other_form_states_one()
+    {
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "block" }).Single().Message)
+            .IsEqualTo("monument 'seal-1' is a block and states no size");
+        await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "block", Size = new BlockSize(3, 0, 3) })))
+            .IsEquivalentTo(new[] { ObjectiveRules.BlockWithoutSize });
+        var stray = OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(3, 3, 3) }).Single();
+        await Assert.That(stray.Rule).IsEqualTo(ObjectiveRules.SizeWithoutBlock);
+        await Assert.That(stray.Message).IsEqualTo("monument 'seal-1' states a size and is a cube-3");
+    }
+
+    [Test]
+    public async Task The_grounded_seal_the_destroyables_document_shows_reads_as_stated()
     {
         const string stated = """
-            { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "laid", "materials": "end stone",
-              "seal": true, "box": { "minX": -60, "minY": 14, "minZ": -8, "maxX": -50, "maxY": 20, "maxZ": 8 } }
+            { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
+              "seal": true, "grounded": true, "size": { "x": 10, "y": 11, "z": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
             """;
         var goal = System.Text.Json.JsonSerializer.Deserialize<DestroyableIntent>(stated,
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
 
-        await Assert.That(goal.Laid && goal.Seal).IsTrue();
-        await Assert.That(goal.Box).IsEqualTo(new BlockBox(-60, 14, -8, -50, 20, 8));
-        await Assert.That(goal.Seated().Anchor).IsEqualTo(new Pt(-55, 14, 0));
+        await Assert.That(goal.Seal && goal.Grounded).IsTrue();
+        await Assert.That(goal.Size).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(goal.Extent).IsEqualTo((10, 11, 6));
+        await Assert.That(OneGoal(goal)).IsEmpty();
     }
 
     /// <summary>The cap is what a goal may float, so a goal at it stands, and one block more is refused for

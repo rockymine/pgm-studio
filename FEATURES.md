@@ -3238,12 +3238,12 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   `voidShare` and the `platform` columns within a step (`GoalFooting.Rise`); every station its `breadth`, the
   ground across the way square to its heading (`GoalFooting.Breadth`); and every way its `narrowest` stretch
   (`WalkGrade.Narrowest`, the window `Steepest` reads).
-- **A monument the ground lays is a goal the studio stamps nothing for (PG42).** A destroyable of the form `laid`
-  (`DestroyableStyles.Laid`) states its `box` and `materials`; the world build keeps the box, lays no structure,
-  plate or chest, seats the anchor on the box's centre column, and the generator writes the box as its region.
-  It is refused without a box (`OB44`) and when the built world holds no block of its material in the box
-  (`OB45`). The resolved intent now carries every field a destroyable states, so a seal's `seal` and a goal's
-  `stampsOff` and `repairable` reach the walk, the checks and `map.xml`. `docs/pgm/destroyables-and-cores.md`.
+- **A seal is one solid block the stamper builds, and a grounded monument stands in the ground (PG43).** The
+  `block` form (`DestroyableStyle.Block`) is one cuboid of the goal's `materials`, of the `size` its intent states,
+  centred on the anchor as every form is; it is refused without a size (`OB46`), a size on another form is refused
+  (`OB47`), and one longer than 4 on a side stands only as a seal (`OB48`). `grounded` puts the box's floor at the
+  anchor's `y` with no float, plate or chest, and the float and plate checks do not ask it. The resolved goal keeps
+  every field its intent states. `docs/pgm/destroyables-and-cores.md` §5.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it

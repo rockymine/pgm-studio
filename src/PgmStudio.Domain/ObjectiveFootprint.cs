@@ -17,8 +17,11 @@ namespace PgmStudio.Domain;
 /// </summary>
 public static class ObjectiveFootprint
 {
-    /// <summary>A destroyable's block extent for its style — the same table the stamper fills.</summary>
-    public static (int Width, int Height, int Depth) Destroyable(DestroyableStyle style, int columnHeight = 3) => style switch
+    /// <summary>A destroyable's block extent for its style — the same table the stamper fills. A
+    /// <see cref="DestroyableStyle.Block"/> is the <paramref name="size"/> the goal states, and one block while
+    /// it states none.</summary>
+    public static (int Width, int Height, int Depth) Destroyable(
+        DestroyableStyle style, BlockSize? size = null, int columnHeight = 3) => style switch
     {
         DestroyableStyle.Pillar1 => (1, 1, 1),
         DestroyableStyle.Pillar2 => (1, 2, 1),
@@ -26,16 +29,23 @@ public static class ObjectiveFootprint
         DestroyableStyle.Cube3 => (3, 3, 3),
         DestroyableStyle.Cube4 => (4, 4, 4),
         DestroyableStyle.ColumnPlus => (3, columnHeight, 3),
+        DestroyableStyle.Block when size is { IsSolid: true } stated => (stated.X, stated.Y, stated.Z),
         _ => (1, 1, 1),
     };
+
+    /// <summary>The longest side of any style the stamper builds to its own size: the most a
+    /// <see cref="DestroyableStyle.Block"/> may measure along any axis unless it is a seal.</summary>
+    public static int LargestStampedSide { get; } = Enum.GetValues<DestroyableStyle>()
+        .Where(style => style != DestroyableStyle.Block)
+        .Max(style => Destroyable(style) is var (width, height, depth) ? Math.Max(width, Math.Max(height, depth)) : 0);
 
     /// <summary>How many blocks a destroyable of this style is made of — the number PGM counts its health in,
     /// and what decides which materials it may be built from. A plus-section column is five blocks a layer
     /// rather than its footprint filled, which is the whole difference between it and a cube.</summary>
-    public static int BlockCount(DestroyableStyle style, int columnHeight = 3)
+    public static int BlockCount(DestroyableStyle style, BlockSize? size = null, int columnHeight = 3)
     {
         if (style == DestroyableStyle.ColumnPlus) return 5 * Math.Max(0, columnHeight);
-        var (width, height, depth) = Destroyable(style, columnHeight);
+        var (width, height, depth) = Destroyable(style, size, columnHeight);
         return width * height * depth;
     }
 

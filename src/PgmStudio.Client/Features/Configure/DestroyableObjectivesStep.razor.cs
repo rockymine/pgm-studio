@@ -194,6 +194,7 @@ public partial class DestroyableObjectivesStep
         "cube-3" => "Cube of 3",
         "cube-4" => "Cube of 4",
         "column-plus" => "Plus column",
+        "block" => "Block of a stated size",
         _ => style,
     };
 

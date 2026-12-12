@@ -30,41 +30,16 @@ public static class WorldChecks
     public static IEnumerable<Finding> ObjectivesFloat(BuiltWorld built) =>
         MapExportComposer.CheckGoalsFloat(built.World, built.ResolvedIntent);
 
-    /// <summary><b><c>OB45</c> — every laid monument's box holds its material</b>: the blocks the ground lays for
-    /// a <see cref="DestroyableStyles.Laid"/> monument, read off the world as built. A box holding none is a goal
-    /// PGM loads at zero health, so it is refused.</summary>
-    [Check(CheckStation.World, Gate = "a laid monument holds its material", Order = 2)]
-    public static IEnumerable<Finding> LaidMonumentsHoldTheirMaterial(BuiltWorld built)
-    {
-        foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
-        {
-            if (!goal.Laid || goal.Box is not { } box) continue;
-            var material = MaterialIds.Resolve(goal.Materials);
-            var held = 0;
-            for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var y = box.MinY; y <= box.MaxY; y++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
-                if (material.Contains(built.World.GetBlock(x, y, z).Id)) held++;
-            if (held > 0) continue;
-
-            var name = goal.GoalName;
-            yield return new Finding(ObjectiveRules.LaidBoxEmpty,
-                $"monument '{name}' is laid from ({box.MinX}, {box.MinY}, {box.MinZ}) to ({box.MaxX}, {box.MaxY}, "
-                + $"{box.MaxZ}) and the world holds no block of '{goal.Materials}' there",
-                Field: "destroyables", Subjects: [name], Measured: new Measurement(0, Low: 1));
-        }
-    }
-
     /// <summary><b><c>ST6</c> — every monument has its plate</b>: the bedrock square the stamper lays under each
     /// destroyable (<see cref="StructureStamper.Platform"/>), read back off the world as built, so a carve cutting it
-    /// or ground too shallow to bury it under is heard. A core and a laid monument take no plate and are not
+    /// or ground too shallow to bury it under is heard. A core and a grounded monument take no plate and are not
     /// asked.</summary>
     [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]
     public static IEnumerable<Finding> MonumentsHavePlatforms(BuiltWorld built)
     {
         foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
         {
-            if (goal.Laid || goal.Box is not { } box) continue;
+            if (goal.Grounded || goal.Box is not { } box) continue;
             var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z);
             var plate = StructureStamper.Platform(anchorX, anchorZ, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();

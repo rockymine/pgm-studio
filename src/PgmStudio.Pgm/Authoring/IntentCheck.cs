@@ -41,12 +41,21 @@ public static class IntentCheck
         {
             if (!string.IsNullOrEmpty(goal.Style) && !DestroyableStyles.IsKnown(goal.Style))
                 findings.Add(new Finding(ObjectiveRules.UnknownStyle,
-                    $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of "
-                    + $"{string.Join(", ", DestroyableStyles.All)} or {DestroyableStyles.Laid}",
+                    $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
-            if (goal.Laid && goal.Box is null)
-                findings.Add(new Finding(ObjectiveRules.LaidWithoutBox,
-                    $"monument '{goal.Id}' is laid and states no box", Subjects: [goal.Id]));
+            var block = DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;
+            if (block && goal.Size is not { IsSolid: true })
+                findings.Add(new Finding(ObjectiveRules.BlockWithoutSize, goal.Size is { } thin
+                    ? $"monument '{goal.Id}' is a block of {thin.X} by {thin.Y} by {thin.Z}, with a side under 1 block"
+                    : $"monument '{goal.Id}' is a block and states no size", Subjects: [goal.Id]));
+            if (!block && goal.Size is not null)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutBlock,
+                    $"monument '{goal.Id}' states a size and is a {goal.Style}", Subjects: [goal.Id]));
+            if (block && !goal.Seal && goal.Size is { IsSolid: true } large && large.Longest > ObjectiveFootprint.LargestStampedSide)
+                findings.Add(new Finding(ObjectiveRules.BlockBeyondTheForms,
+                    $"monument '{goal.Id}' is a block of {large.X} by {large.Y} by {large.Z}, more than "
+                    + $"{ObjectiveFootprint.LargestStampedSide} blocks along a side, and is not a seal",
+                    Subjects: [goal.Id], Measured: new Measurement(large.Longest, High: ObjectiveFootprint.LargestStampedSide)));
             if (goal.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"monument '{goal.Id}' has a float of {goal.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",

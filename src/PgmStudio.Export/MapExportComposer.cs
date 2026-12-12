@@ -344,12 +344,12 @@ public static class MapExportComposer
     /// least its <c>float</c> of air before whatever stands below; and every one of those columns has a block at y 0,
     /// or PGM's void rule refuses breaking the goal's block and placing the lava it lets out. Asked of the world as
     /// built, so a tree, a house or a wall standing under a goal is seen, and skipped for a goal switching its
-    /// <c>floatCheck</c> off. The defence chest the build stands on the ground under every goal is the goal's own
+    /// <c>floatCheck</c> off. A grounded monument stands on the ground by statement, so only its void is asked. The defence chest the build stands on the ground under every goal is the goal's own
     /// supply, reached through the gap, so it counts as the gap.</summary>
     public static Findings CheckGoalsFloat(VoxelWorld world, MapIntent goals)
     {
         var findings = new List<Finding>();
-        void Ask(string kind, string name, BlockBox? structure, int floats, string[]? off)
+        void Ask(string kind, string name, BlockBox? structure, int? floats, string[]? off)
         {
             if (structure is not { } box || !StampSwitches.On(off, StampSwitches.FloatCheck)) return;
             var shortest = int.MaxValue;
@@ -365,10 +365,10 @@ public static class MapExportComposer
                 shortest = Math.Min(shortest, air);
                 if (WorldChecks.OverTheVoid(world, x, z)) bare.Add((x, z));
             }
-            if (shortest < floats)
+            if (floats is { } wanted && shortest < wanted)
                 findings.Add(new Finding(ObjectiveRules.FloatShort,
                     $"{kind} '{name}' at ({box.MinX}, {box.MinY}, {box.MinZ}) has {shortest} blocks of air under it, "
-                    + $"less than its float of {floats}", Subjects: [name], Measured: new Measurement(shortest, Low: floats)));
+                    + $"less than its float of {wanted}", Subjects: [name], Measured: new Measurement(shortest, Low: wanted)));
             if (bare.Count > 0)
                 findings.Add(new Finding(ObjectiveRules.VoidUnderGoal,
                     $"{kind} '{name}' has {bare.Count} of its columns with nothing at y 0, first at ({bare[0].X}, 0, {bare[0].Z})",
@@ -376,7 +376,7 @@ public static class MapExportComposer
         }
         static bool Clear(int block) => block is Blocks.Air or Blocks.Chest;
         foreach (var goal in goals.Destroyables ?? [])
-            Ask("monument", goal.GoalName, goal.Box, goal.Float, goal.StampsOff);
+            Ask("monument", goal.GoalName, goal.Box, goal.Grounded ? null : goal.Float, goal.StampsOff);
         foreach (var core in goals.Cores ?? [])
             Ask("core", core.GoalName, core.Box, core.Float, core.StampsOff);
         return findings;

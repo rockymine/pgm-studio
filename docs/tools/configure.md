@@ -418,10 +418,10 @@ that destroyable, and the walk the reachability check takes passes its blocks; a
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.
 
-**A monument the layout's own ground lays has the form `laid`.** The intent states its `box` and `materials`,
-the export stamps nothing for it and writes the box as its region, and it is refused without a box (`OB44`) and
-when the built world holds none of its material in the box (`OB45`). The step offers the six stamped forms
-only, so a laid monument is stated in the intent document too.
+**A seal is one solid block of its material, stated as the `block` form with its `size`.** The form picker
+offers `block`, and the step has no control for its `size` or for `grounded`, so both are stated in the intent
+document. A block longer than 4 on a side is refused unless it is a seal (`OB48`), and a `grounded` monument
+stands at its anchor's `y` with no float (`docs/pgm/destroyables-and-cores.md` §5).
 
 ### Cores — Objectives · Casing
 

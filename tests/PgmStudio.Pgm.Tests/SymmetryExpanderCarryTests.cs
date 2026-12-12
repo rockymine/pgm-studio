@@ -254,24 +254,23 @@ public sealed class SymmetryExpanderCarryTests
     }
 
     [Test]
-    public async Task A_laid_monument_carries_its_box_and_seats_each_image_on_its_own_box()
+    public async Task A_grounded_block_carries_its_floor_and_a_diagonal_image_turns_its_size()
     {
-        var box = new BlockBox(20, 6, -2, 24, 9, 1);
-        var expanded = SymmetryExpander.Expand(Full() with
+        var block = new DestroyableIntent
         {
-            Destroyables = [new DestroyableIntent
-            {
-                Owner = "red-team", Name = "Red Seal", Style = DestroyableStyles.Laid, Materials = "end stone",
-                Seal = true, Box = box, Anchor = new Pt(99, 99, 99), Float = 4,
-            }],
-        });
+            Owner = "red-team", Name = "Red Seal", Style = "block", Materials = "end stone", Seal = true,
+            Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(20, 5, -4),
+        };
+        var rotated = SymmetryExpander.Expand(Full() with { Destroyables = [block] }).Destroyables!.Single(goal => goal.Owner == "blue-team");
+        var diagonal = SymmetryExpander.Expand(Full() with
+        {
+            Symmetry = new SymmetryIntent { Mode = "mirror_d1", CenterX = 0, CenterZ = 0 },
+            Destroyables = [block],
+        }).Destroyables!.Single(goal => goal.Owner == "blue-team");
 
-        var red = expanded.Destroyables!.Single(goal => goal.Owner == "red-team");
-        var blue = expanded.Destroyables!.Single(goal => goal.Owner == "blue-team");
-        await Assert.That(red.Anchor).IsEqualTo(new Pt(22, 6, -1));
-        await Assert.That(red.Float).IsEqualTo(0);
-        await Assert.That(blue.Box).IsEqualTo(CellImage(box));
-        await Assert.That(blue.Anchor).IsEqualTo(new Pt(-23, 6, -1));
-        await Assert.That(blue.Seal && blue.Laid).IsTrue();
+        await Assert.That(rotated.Size).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(rotated.Anchor.Y).IsEqualTo(5);
+        await Assert.That(rotated.Grounded && rotated.Seal).IsTrue();
+        await Assert.That(diagonal.Size).IsEqualTo(new BlockSize(6, 11, 10));
     }
 }

@@ -224,7 +224,7 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((d, index) => (d with { Stamp = Seed(d.Stamp, "destroyable", index) }).Seated()).ToList();
+        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, "destroyable", index) }).ToList();
         var result = new List<DestroyableIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(d => d.Owner));
         foreach (var src in seeded)
@@ -235,16 +235,17 @@ public static class SymmetryExpander
             {
                 var owner = teams[(index + k) % teams.Count];
                 if (!have.Add(owner.Id)) continue;
-                result.Add((src with
+                result.Add(src with
                 {
                     Owner = owner.Id,
                     Id = "", Stamp = src.Stamp.At(k),
                     // PGM rejects a nameless destroyable, and one name for both teams reads as one goal —
                     // so the copy takes its new owner's, the same form the plan compiler mints.
                     Name = $"{owner.Name} Monument",
-                    Anchor = TransformAnchor(src.Anchor, sym, k, DestroyableFootprint(src.Style)),
+                    Anchor = TransformAnchor(src.Anchor, sym, k, (src.Extent.Width, src.Extent.Depth)),
+                    Size = TransformSize(src.Size, sym, k),
                     Box = TransformBox(src.Box, sym, k),
-                }).Seated());
+                });
             }
         }
         return result;
@@ -502,11 +503,13 @@ public static class SymmetryExpander
         return new Pt(x, anchor.Y, z);
     }
 
-    private static (int Width, int Depth) DestroyableFootprint(string style)
+    /// <summary>The size of a cuboid's image: a turn or a diagonal mirror that swaps the axes swaps its width and
+    /// depth.</summary>
+    private static BlockSize? TransformSize(BlockSize? size, SymmetryIntent sym, int k)
     {
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(
-            DestroyableStyles.TryParse(style, out var parsed) ? parsed : ObjectiveDefaults.Style);
-        return (width, depth);
+        if (size is not { } stated) return null;
+        var (minX, _, maxX, _) = Symmetry.CellRect(0, 0, stated.X - 1, stated.Z - 1, sym.Mode, sym.CenterX, sym.CenterZ, k);
+        return maxX - minX + 1 == stated.X ? stated : stated with { X = stated.Z, Z = stated.X };
     }
 
     /// <summary>The image of a coordinate naming a block. A whole number is the block's index and lands on the
