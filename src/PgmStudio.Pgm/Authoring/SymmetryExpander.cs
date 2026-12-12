@@ -242,7 +242,9 @@ public static class SymmetryExpander
                     // PGM rejects a nameless destroyable, and one name for both teams reads as one goal —
                     // so the copy takes its new owner's, the same form the plan compiler mints.
                     Name = $"{owner.Name} Monument",
-                    Anchor = TransformAnchor(src.Anchor, sym, k, DestroyableFootprint(src.Style)),
+                    Anchor = TransformAnchor(src.Anchor, sym, k, (src.Extent.Width, src.Extent.Depth)),
+                    Size = TransformSize(src.Size, sym, k),
+                    Core = TransformSize(src.Core, sym, k),
                     Box = TransformBox(src.Box, sym, k),
                 });
             }
@@ -502,11 +504,13 @@ public static class SymmetryExpander
         return new Pt(x, anchor.Y, z);
     }
 
-    private static (int Width, int Depth) DestroyableFootprint(string style)
+    /// <summary>The size of a cuboid's image: a turn or a diagonal mirror that swaps the axes swaps its width and
+    /// depth.</summary>
+    private static BlockSize? TransformSize(BlockSize? size, SymmetryIntent sym, int k)
     {
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(
-            DestroyableStyles.TryParse(style, out var parsed) ? parsed : ObjectiveDefaults.Style);
-        return (width, depth);
+        if (size is not { } stated) return null;
+        var (minX, _, maxX, _) = Symmetry.CellRect(0, 0, stated.Width - 1, stated.Depth - 1, sym.Mode, sym.CenterX, sym.CenterZ, k);
+        return maxX - minX + 1 == stated.Width ? stated : stated with { Width = stated.Depth, Depth = stated.Width };
     }
 
     /// <summary>The image of a coordinate naming a block. A whole number is the block's index and lands on the

@@ -56,28 +56,21 @@ public static class RegionBoxes
         }
     }
 
-    // PGM cuboid bounds are [min, max) on every axis, so the last block is one inside max. A component that is
-    // absent (a template variable) or infinite makes the box unstatable.
+    // A component that is absent (a template variable) or infinite makes the box unstatable.
     private static BlockBox? Box(double? minX, double? minY, double? minZ, double? maxX, double? maxY, double? maxZ)
     {
         double?[] parts = [minX, minY, minZ, maxX, maxY, maxZ];
         if (parts.Any(p => p is null || double.IsInfinity(p.Value) || double.IsNaN(p.Value))) return null;
 
-        var (loX, hiX) = Span(minX!.Value, maxX!.Value);
-        var (loY, hiY) = Span(minY!.Value, maxY!.Value);
-        var (loZ, hiZ) = Span(minZ!.Value, maxZ!.Value);
+        var (loX, hiX) = RegionSpan.Blocks(minX!.Value, maxX!.Value);
+        var (loY, hiY) = RegionSpan.Blocks(minY!.Value, maxY!.Value);
+        var (loZ, hiZ) = RegionSpan.Blocks(minZ!.Value, maxZ!.Value);
         return hiX < loX || hiY < loY || hiZ < loZ ? null : new BlockBox(loX, loY, loZ, hiX, hiY, hiZ);
     }
 
-    /// <summary>The XZ-only footprint a region covers, height ignored — the reduction <c>Of</c>
-    /// cannot give a <c>rectangle</c> region, since a rectangle carries no Y bounds to begin with (it is
-    /// unbounded on that axis by construction, "cuboid / rectangle" in <see cref="Region"/>'s own field
-    /// comment). Every leaf collapses to its XZ span here — a <c>cuboid</c>'s Y range along with it — so a
-    /// caller asking only "which columns does this region touch" (a buildable footprint, not a volume to
-    /// fill) gets an answer neither the full <see cref="BlockBox"/> reduction nor a rectangle's absent Y
-    /// bounds can supply. Same additive-children convention as <c>Of</c>: a union or intersect
-    /// contributes every child, a complement or negative only its first (the part being subtracted from,
-    /// not the subtraction), and a shape that does not reduce contributes nothing rather than a guess.</summary>
+    /// <summary>The block columns a region covers, height ignored and every box's Y set to 0: the one reduction
+    /// that answers a <c>rectangle</c>, which has no Y bounds. Composites and unreducible shapes as in
+    /// <c>Of</c>.</summary>
     public static IReadOnlyList<BlockBox> FootprintXZ(IReadOnlyDictionary<string, Region> registry, string regionId) =>
         registry.TryGetValue(regionId, out var region) ? [.. WalkXZ(registry, region, [])] : [];
 
@@ -116,11 +109,8 @@ public static class RegionBoxes
         double?[] parts = [minX, minZ, maxX, maxZ];
         if (parts.Any(p => p is null || double.IsInfinity(p.Value) || double.IsNaN(p.Value))) return null;
 
-        var (loX, hiX) = Span(minX!.Value, maxX!.Value);
-        var (loZ, hiZ) = Span(minZ!.Value, maxZ!.Value);
+        var (loX, hiX) = RegionSpan.Blocks(minX!.Value, maxX!.Value);
+        var (loZ, hiZ) = RegionSpan.Blocks(minZ!.Value, maxZ!.Value);
         return hiX < loX || hiZ < loZ ? null : new BlockBox(loX, 0, loZ, hiX, 0, hiZ);
     }
-
-    private static (int Lo, int Hi) Span(double a, double b)
-        => ((int)Math.Floor(Math.Min(a, b)), (int)Math.Ceiling(Math.Max(a, b)) - 1);
 }

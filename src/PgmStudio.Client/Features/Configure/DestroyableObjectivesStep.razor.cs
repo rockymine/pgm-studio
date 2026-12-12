@@ -123,10 +123,7 @@ public partial class DestroyableObjectivesStep
     // footprint, which is how a goal the detector missed — or one on a map with no scan at all — is authored.
     private async Task OnBoxDrawn((double MinX, double MinZ, double MaxX, double MaxZ) rect)
     {
-        int minX = (int)Math.Floor(rect.MinX), minZ = (int)Math.Floor(rect.MinZ);
-        int maxX = (int)Math.Ceiling(rect.MaxX) - 1, maxZ = (int)Math.Ceiling(rect.MaxZ) - 1;
-        if (maxX < minX) maxX = minX;
-        if (maxZ < minZ) maxZ = minZ;
+        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
         await LoadSuggestionsAsync((minX, minZ, maxX, maxZ));
         var fresh = Unconfirmed.ToList();
@@ -193,7 +190,7 @@ public partial class DestroyableObjectivesStep
         "pillar-3" => "Pillar of 3",
         "cube-3" => "Cube of 3",
         "cube-4" => "Cube of 4",
-        "column-plus" => "Plus column",
+        "block" => "Block of a stated size",
         _ => style,
     };
 

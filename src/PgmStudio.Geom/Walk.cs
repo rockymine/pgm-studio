@@ -744,6 +744,19 @@ public static class Walk
             : [];
     }
 
+    /// <summary>How far along <paramref name="route"/> each of its places lies, in blocks of run on the plan: a
+    /// straight step is <see cref="Straight"/> and a diagonal one <see cref="Diagonal"/> hundredths of a cell,
+    /// a cell <paramref name="blocksPerCell"/> blocks across. The climb is not in it, so a stretch's rise over
+    /// its run is its grade.</summary>
+    public static double[] Run(IReadOnlyList<WalkPlace> route, int blocksPerCell)
+    {
+        var along = new double[route.Count];
+        for (var i = 1; i < route.Count; i++)
+            along[i] = along[i - 1] + (route[i].X != route[i - 1].X && route[i].Z != route[i - 1].Z
+                ? Diagonal : Straight) * blocksPerCell / 100.0;
+        return along;
+    }
+
     /// <summary>What a journey along <paramref name="route"/> costs. The one place the four answers are
     /// defined: the solve orders routes, and this says what the ordered one is worth, so a route read back
     /// from a picture and a route the solver chose are priced by the same code.</summary>

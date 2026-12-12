@@ -846,17 +846,16 @@ public static class WorldBuilder
         }
     }
 
-    // Intent footprints are a fractional corner pair over whole world blocks (max exclusive); the stampers
-    // work in integers.
+    // The blocks each intent footprint holds, max exclusive, which is what the stampers take.
     private static IEnumerable<(int MinX, int MinZ, int MaxX, int MaxZ)> BlockRects(IEnumerable<Rect> rects)
-        => rects.Select(r => ((int)Math.Floor(r.MinX), (int)Math.Floor(r.MinZ),
-                              (int)Math.Ceiling(r.MaxX), (int)Math.Ceiling(r.MaxZ)));
+        => rects.Select(RegionSpan.Blocks).Select(blocks => (blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
 
     // Stamp each destroyable's structure and return the intent with every box resolved. One DestroyableBox
     // call per objective feeds both the blocks and (via the returned intent) the emitted region — the box is
     // never derived twice (OB8). An unknown style is dropped rather than defaulted: the plan validator
     // already errors on it, so reaching here means something upstream skipped the gate, and stamping the
-    // wrong structure would hide that.
+    // wrong structure would hide that. A size with a side under one block, or a block stating none, is dropped the
+    // same way (OB46), and so is a core touching the goal's face (OB49).
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, GoalMarkerShape Shape)> markers,
@@ -869,23 +868,28 @@ public static class WorldBuilder
         {
             var b = destroyables[i];
             if (!DestroyableStyles.TryParse(b.Style, out var style)) continue;
+            if (b.Size is { IsSolid: false } || (style == DestroyableStyle.Block && b.Size is null)) continue;
+            if (b.BedrockCore is { } core && !core.StrictlyInside(b.Extent)) continue;
             var owner = b.Stamp;
             // The same anchor→cell rule the compiler fanned this anchor with, so the stamp lands on the
             // block the plan validator measured and on the mirror of its own orbit image.
             var (ax, az) = ObjectiveFootprint.AnchorCell(b.Anchor.X, b.Anchor.Z);
-            var box = ObjectiveStamper.DestroyableBox(terrain.SurfaceFor(b.Layer), ax, az, style, b.Float);
+            // A grounded goal's floor is its anchor's own course, whatever the ground there is.
+            int? floor = b.Grounded ? (int)Math.Floor(b.Anchor.Y) : null;
+            var box = ObjectiveStamper.DestroyableBox(
+                terrain.SurfaceFor(b.Layer), ax, az, style, b.Float, size: b.Size, floor: floor);
 
             // What the goal is actually built in. A material its size is wrong for, or one this studio does
             // not build at all, is corrected rather than refused — and the correction rides into the resolved
             // intent, so the map.xml declares what was laid instead of a name matching nothing in its own
             // region (OB3).
-            var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials);
+            var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials, b.Size, b.Core);
             if (correction is not null)
                 complaints.Add(new Finding(ObjectiveRules.StyleMaterial,
                     $"monument '{b.GoalName}' {correction}",
                     Severity.Complaint, Subjects: [owner.Unit]));
 
-            ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials));
+            ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials), b.Core);
             provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
             ceiling.Add(("monument", b.GoalName, owner, box));
 
@@ -897,21 +901,22 @@ public static class WorldBuilder
             // and the goal did not choose it, so on a goal near a lip it overhangs ground that is not the
             // goal's, and a plate reading that square takes its tallest column: one read per objective, used
             // by both, is what stops the two from disagreeing about which ground this goal stands on.
-            var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
-            StructureStamper.StampPlatform(world, plate);
-            StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ);
-            provenance.ClaimRect(plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ, ProvenancePass.Structure, owner);
+            // A grounded goal stands in the ground it was laid over, so it takes neither: the plate and the chest
+            // would stand inside its own box.
+            if (!b.Grounded)
+            {
+                var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
+                StructureStamper.StampPlatform(world, plate);
+                StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ);
+                provenance.ClaimRect(plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ, ProvenancePass.Structure, owner);
+            }
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
                 markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), GoalMarkerShape.Cross));
             provenance.Claim(ax, az, ProvenancePass.Structure, owner);
 
-            resolved.Add(new DestroyableIntent
-            {
-                Owner = b.Owner, Name = b.Name, Style = b.Style, Materials = materials,
-                Anchor = b.Anchor, Float = b.Float, Box = box,
-            });
+            resolved.Add(b with { Materials = materials, Box = box, Float = b.Grounded ? 0 : b.Float });
         }
         return resolved;
     }
@@ -1405,14 +1410,12 @@ public static class WorldBuilder
     /// <summary>The ground a room stands on: what the region encloses, as one block rect, or null where the
     /// intent states no region. A plan-compiled room owns exactly its piece and this is that rectangle; an
     /// author who drew a complex zone gets the rectangle around it, since a room is framed on one.</summary>
-    private static BlockRect? Ground(IReadOnlyList<Rect> region) => region.Count == 0 ? null
-        : new BlockRect(
-            (int)region.Min(r => r.MinX), (int)region.Min(r => r.MinZ),
-            (int)region.Max(r => r.MaxX), (int)region.Max(r => r.MaxZ));
+    private static BlockRect? Ground(IReadOnlyList<Rect> region) =>
+        region.Count == 0 ? null : RegionSpan.Around(region);
 
     /// <summary>An intent rect as the block rect the resolver takes, or null where none was stated.</summary>
     private static BlockRect? StatedFootprint(Rect? rect) => rect is { } r
-        ? new BlockRect((int)r.MinX, (int)r.MinZ, (int)r.MaxX, (int)r.MaxZ)
+        ? RegionSpan.Blocks(r)
         : null;
 
     // The legacy default: the room a 10×10 piece centred on the integer-snapped marker resolves to — the

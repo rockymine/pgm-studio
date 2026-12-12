@@ -524,8 +524,12 @@ public sealed class DestroyableMarker : IBoardMarker
     /// meant. Carried straight through to the intent the compiler writes.</summary>
     [JsonPropertyName("layer")]    public string? Layer { get; set; }
 
-    /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus; empty = pillar-3.</summary>
+    /// <summary>The preset: pillar-1|2|3 · cube-3 · cube-4 · block; empty = pillar-3.</summary>
     [JsonPropertyName("style")]     public string? Style { get; set; }
+    /// <summary>The monument's size in blocks; null = its preset's. A <c>block</c> states one.</summary>
+    [JsonPropertyName("size")]      public BlockSize? Size { get; set; }
+    /// <summary>Its bedrock core in blocks; null = its preset's, and 0 on a side = solid.</summary>
+    [JsonPropertyName("core")]      public BlockSize? Core { get; set; }
     /// <summary>A PGM material match; empty = obsidian, over half the corpus.</summary>
     [JsonPropertyName("materials")] public string? Materials { get; set; }
     /// <summary>Blocks of air between the ground built under this column and the structure's

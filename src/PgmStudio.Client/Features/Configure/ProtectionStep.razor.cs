@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -13,7 +14,7 @@ using Ctx = AuthoringContext;
 // Teams · protection step: draw the rectangle(s) over a spawn — a protection zone is a union of rectangles,
 // listed flat (one row per rectangle, with the generated region name + an authored/orbit badge, like the
 // Spawn-points step) and edited one at a time (the Build · Buildable-layer pattern). The first rect over a
-// spawn fixes the authored team; further rects add to its zone. Authored rects carry a stable id and resize
+// spawn fixes the authored spawn; further rects add to its zone. Authored rects carry a stable id and resize
 // on the canvas; the confirmed symmetry orbits them onto the other teams as non-editable copies — those are
 // also listed (read-only, "orbit" badge) so the union reads coherently. Writes each spawn's `protection` slice.
 public partial class ProtectionStep
@@ -21,17 +22,19 @@ public partial class ProtectionStep
     [CascadingParameter] public ConfigureTool Wizard { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    private sealed class Spawn { public string Team = ""; public double X, Y, Z; }
+    // Key is the spawn's stem (SpawnNames), which tells a team's spawns apart.
+    private sealed class Spawn { public string Team = "", Key = ""; public double X, Y, Z; }
     private sealed class ProtRect { public int Id; public double MinX, MinZ, MaxX, MaxZ; }   // an authored rect (stable id)
-    // A list row: a rectangle (authored or orbit), its canvas region id, owning team, and the generated name.
+    // A list row: a rectangle (authored or orbit), its canvas region id, owning spawn's team, and the generated name.
     private sealed record Row(string RegionId, string Team, bool Authored, double MinX, double MinZ, double MaxX, double MaxZ, string Name);
 
     private readonly List<Ctx.Team> teams = new();
     private string? symMode; private double symCx, symCz;
     private readonly List<Spawn> spawns = new();
-    private readonly List<ProtRect> authored = new();               // the authored team's rects (stable ids, editable)
-    private readonly Dictionary<string, List<Rect>> ghosts = new(); // orbit copies per partner team
-    private string? authoredTeam;
+    private readonly List<ProtRect> authored = new();               // the authored spawn's rects (stable ids, editable)
+    private readonly Dictionary<string, List<Rect>> ghosts = new(); // orbit copies per partner spawn key
+    private readonly Dictionary<string, List<Rect>> stored = new(); // each other spawn's protection as loaded
+    private string? authoredSpawn;
     private int nextId = 1;
     private string? selectedRegionId;
     private WorldCanvas? canvas;
@@ -40,29 +43,42 @@ public partial class ProtectionStep
     private Ctx.Team? TeamOf(string id) => teams.FirstOrDefault(t => t.Id == id);
     private string Hex(string teamId) => GameColors.ChatHex(TeamOf(teamId)?.Color ?? "");
     private string TeamName(string id) => TeamOf(id)?.Name ?? id;
+    private Spawn? SpawnOf(string? key) => spawns.FirstOrDefault(s => s.Key == key);
+    private string? AuthoredTeam => SpawnOf(authoredSpawn)?.Team;
 
-    // The flat list: the authored team's rects (editable) then each partner team's orbit copies (read-only).
+    // A spawn's name: its team's spawn, numbered from the team's second on.
+    private string SpawnName(Spawn s)
+    {
+        var ordinal = spawns.Where(other => other.Team == s.Team).ToList().IndexOf(s) + 1;
+        return ordinal <= 1 ? $"{TeamName(s.Team)} spawn" : $"{TeamName(s.Team)} spawn {ordinal}";
+    }
+
+    // The flat list: the authored spawn's rects (editable) then each other spawn's copies (read-only).
     private List<Row> Rows()
     {
         var rows = new List<Row>();
         for (var i = 0; i < authored.Count; i++)
         {
             var r = authored[i];
-            rows.Add(new Row(RegionId(r.Id), authoredTeam ?? "", true, r.MinX, r.MinZ, r.MaxX, r.MaxZ, ZoneName(authoredTeam ?? "", i, authored.Count)));
+            rows.Add(new Row(RegionId(r.Id), AuthoredTeam ?? "", true, r.MinX, r.MinZ, r.MaxX, r.MaxZ, ZoneName(authoredSpawn, i, authored.Count)));
         }
         foreach (var kv in ghosts)
             for (var i = 0; i < kv.Value.Count; i++)
             {
                 var r = kv.Value[i];
-                rows.Add(new Row(GhostId(kv.Key, i), kv.Key, false, r.MinX, r.MinZ, r.MaxX, r.MaxZ, ZoneName(kv.Key, i, kv.Value.Count)));
+                rows.Add(new Row(GhostId(kv.Key, i), SpawnOf(kv.Key)?.Team ?? "", false, r.MinX, r.MinZ, r.MaxX, r.MaxZ, ZoneName(kv.Key, i, kv.Value.Count)));
             }
         return rows;
     }
 
     private Row? Selected => selectedRegionId is { } id ? Rows().FirstOrDefault(r => r.RegionId == id) : null;
 
-    // A rectangle's name in the list: its team's protection, numbered where the zone has several.
-    private string ZoneName(string team, int i, int count) => count <= 1 ? $"{TeamName(team)} protection" : $"{TeamName(team)} protection {i + 1}";
+    // A rectangle's name in the list: its spawn's protection, numbered where the zone has several.
+    private string ZoneName(string? key, int i, int count)
+    {
+        var zone = SpawnOf(key) is { } spawn ? $"{SpawnName(spawn)} protection" : "Protection";
+        return count <= 1 ? zone : $"{zone} {i + 1}";
+    }
 
     protected override void OnInitialized() => LoadFromIntent();
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
@@ -76,32 +92,33 @@ public partial class ProtectionStep
             symMode = sym["mode"]?.GetValue<string>();
             symCx = D(sym, "centerX"); symCz = D(sym, "centerZ");
         }
-        spawns.Clear(); authored.Clear(); ghosts.Clear(); authoredTeam = null; nextId = 1; selectedRegionId = null;
-        if (Wizard.Intent["spawns"] is JsonArray sp)
-            foreach (var s in sp.OfType<JsonObject>())
+        spawns.Clear(); authored.Clear(); ghosts.Clear(); stored.Clear(); authoredSpawn = null; nextId = 1; selectedRegionId = null;
+        var entries = (Wizard.Intent["spawns"] as JsonArray)?.OfType<JsonObject>().ToList() ?? [];
+        var stems = SpawnNames.Stems(entries.Select(entry => S(entry, "team")));
+        foreach (var (s, key) in entries.Zip(stems))
+        {
+            var pt = s["point"] as JsonObject;
+            spawns.Add(new Spawn { Team = S(s, "team"), Key = key, X = D(pt, "x"), Y = D(pt, "y"), Z = D(pt, "z") });
+            var rects = ParseRects(s["protection"]).ToList();
+            if (rects.Count == 0) continue;
+            if (authoredSpawn is null)   // first spawn with protection = the authored side; its rects are editable
             {
-                var pt = s["point"] as JsonObject;
-                var team = S(s, "team");
-                spawns.Add(new Spawn { Team = team, X = D(pt, "x"), Y = D(pt, "y"), Z = D(pt, "z") });
-                var rects = ParseRects(s["protection"]).ToList();
-                if (rects.Count == 0) continue;
-                if (authoredTeam is null)   // first team with protection = the authored side; its rects are editable
-                {
-                    authoredTeam = team;
-                    foreach (var r in rects) authored.Add(new ProtRect { Id = nextId++, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ });
-                }
-                else ghosts[team] = rects;   // the rest are orbit copies
+                authoredSpawn = key;
+                foreach (var r in rects) authored.Add(new ProtRect { Id = nextId++, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ });
             }
+            else ghosts[key] = stored[key] = rects;   // the rest are orbit copies, or a spawn of its own
+        }
     }
 
     private Task OnCanvasReady() => PaintProtection();
 
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
-        // the authored team is fixed once set; before that the rect must cover a spawn to pick it
-        var team = authoredTeam ?? spawns.FirstOrDefault(s => Covers(r, s.X, s.Z))?.Team;
-        if (team is null) return;
-        authoredTeam = team;
+        // the authored spawn is fixed once set; before that the rect must cover a spawn to pick it
+        var key = authoredSpawn ?? spawns.FirstOrDefault(s => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(s.X, s.Z))?.Key;
+        if (key is null) return;
+        authoredSpawn = key;
+        stored.Remove(key);
         var b = new ProtRect { Id = nextId++, MinX = Math.Round(r.MinX), MinZ = Math.Round(r.MinZ), MaxX = Math.Round(r.MaxX), MaxZ = Math.Round(r.MaxZ) };
         authored.Add(b);
         selectedRegionId = RegionId(b.Id);
@@ -139,57 +156,56 @@ public partial class ProtectionStep
         if (AuthoredFromRegion(regionId) is not { } b) return;   // only authored rects are removable
         authored.Remove(b);
         if (selectedRegionId == regionId) selectedRegionId = null;
-        if (authored.Count == 0) authoredTeam = null;
+        if (authored.Count == 0) authoredSpawn = null;
         DeriveAndWrite();
         await PaintProtection();
     }
 
-    // Recompute the orbit copies from the authored rects (point-aware) and persist every team's protection slice.
+    // Recompute the orbit copies from the authored rects (point-aware) and persist every spawn's protection slice.
+    // A spawn no copy reaches keeps the protection it was loaded with, so a team's further spawn keeps its own.
     private void DeriveAndWrite()
     {
         ghosts.Clear();
-        if (authoredTeam is not null && authored.Count > 0)
+        if (authoredSpawn is not null && authored.Count > 0)
         {
-            var primary = CoveringFirst(authoredTeam);
-            var anchors = spawns.Select(s => new OrbitAssignment.Anchor(s.Team, s.X, s.Z)).ToList();
+            var primary = CoveringFirst(authoredSpawn);
+            var anchors = spawns.Select(s => new OrbitAssignment.Anchor(s.Key, s.X, s.Z)).ToList();
             foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, symMode, symCx, symCz, anchors))
-                if (set.Id != authoredTeam)
+                if (set.Id != authoredSpawn)
                     ghosts[set.Id] = set.Rects.Select(z => new Rect(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
         }
+        foreach (var (key, rects) in stored)
+            if (key != authoredSpawn) ghosts.TryAdd(key, rects);
         WriteProtection();
     }
 
-    // The authored rects as bound tuples, with one covering the authored team's spawn first (the orbit key).
-    private List<(double MinX, double MinZ, double MaxX, double MaxZ)> CoveringFirst(string team)
+    // The authored rects as bound tuples, with one covering the authored spawn first (the orbit key).
+    private List<(double MinX, double MinZ, double MaxX, double MaxZ)> CoveringFirst(string key)
     {
         var list = authored.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
-        var spawn = spawns.FirstOrDefault(s => s.Team == team);
+        var spawn = SpawnOf(key);
         if (spawn is null) return list;
-        var i = list.FindIndex(r => Covers((r.MinX, r.MinZ, r.MaxX, r.MaxZ), spawn.X, spawn.Z));
+        var i = list.FindIndex(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(spawn.X, spawn.Z));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
-
-    private static bool Covers((double MinX, double MinZ, double MaxX, double MaxZ) r, double x, double z)
-        => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ;
 
     private void WriteProtection()
     {
         // Only the protection union is this step's; the point, the yaw and the plan's `piece` / `iron` ride
         // through on the entry each spawn is rewritten onto (IntentSlice).
-        var carry = IntentSlice.Carrier(Wizard.Intent, "spawns", s => s["team"]?.GetValue<string>());
+        var carry = IntentSlice.SpawnCarrier(Wizard.Intent);
 
         Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
         {
             IEnumerable<Rect> rects =
-                s.Team == authoredTeam ? authored.Select(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ))
-                : ghosts.TryGetValue(s.Team, out var g) ? g
+                s.Key == authoredSpawn ? authored.Select(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ))
+                : ghosts.TryGetValue(s.Key, out var g) ? g
                 : Enumerable.Empty<Rect>();
-            var o = carry(s.Team);
+            var o = carry(s.Key);
             o["team"] = s.Team;
             o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
             o["protection"] = new JsonArray(rects.Select(RectNode).ToArray());
-            o["yaw"] = SpawnYaw(s.Team);
             return (JsonNode)o;
         }).ToArray());
         Wizard.MarkDirty();
@@ -197,35 +213,26 @@ public partial class ProtectionStep
 
     private static JsonNode RectNode(Rect r) => new JsonObject { ["minX"] = r.MinX, ["minZ"] = r.MinZ, ["maxX"] = r.MaxX, ["maxZ"] = r.MaxZ };
 
-    // Preserve the yaw the spawn step wrote (this step only edits protection).
-    private double SpawnYaw(string team)
-    {
-        if (Wizard.Intent["spawns"] is JsonArray sp)
-            foreach (var s in sp.OfType<JsonObject>())
-                if (S(s, "team") == team) return D(s, "yaw");
-        return 0;
-    }
-
-    // Spawn point markers (authored team brighter) + the authored rects (editable) + the orbit copies (ghosts).
+    // Spawn point markers (authored spawn brighter) + the authored rects (editable) + the orbit copies (ghosts).
     private async Task PaintProtection()
     {
         if (canvas is null) return;
         var markers = spawns.Select(s => (object)new
         {
-            id = $"{s.Team}-spawn", type = "point", marker = true, primary = s.Team == authoredTeam,
-            color = Hex(s.Team), label = $"{TeamName(s.Team)} spawn",
+            id = s.Key, type = "point", marker = true, primary = s.Key == authoredSpawn,
+            color = Hex(s.Team), label = SpawnName(s),
             bounds = new { min_x = s.X - 0.5, min_z = s.Z - 0.5, max_x = s.X + 0.5, max_z = s.Z + 0.5 },
         });
         var authoredNodes = authored.Select(r => (object)new
         {
-            id = RegionId(r.Id), type = "rectangle", label = $"{TeamName(authoredTeam ?? "")} spawn protection",
-            color = Hex(authoredTeam ?? ""),
+            id = RegionId(r.Id), type = "rectangle", label = ZoneName(authoredSpawn, 0, 1),
+            color = Hex(AuthoredTeam ?? ""),
             bounds = new { min_x = r.MinX, min_z = r.MinZ, max_x = r.MaxX, max_z = r.MaxZ },
         });
         var ghostNodes = ghosts.SelectMany(kv => kv.Value.Select((r, i) => (object)new
         {
             id = GhostId(kv.Key, i), type = "rectangle", ghost = true,
-            label = $"{TeamName(kv.Key)} spawn protection", color = Hex(kv.Key),
+            label = ZoneName(kv.Key, 0, 1), color = Hex(SpawnOf(kv.Key)?.Team ?? ""),
             bounds = new { min_x = r.MinX, min_z = r.MinZ, max_x = r.MaxX, max_z = r.MaxZ },
         }));
         await canvas.SetAuthorRegionsAsync(markers.Concat(authoredNodes).Concat(ghostNodes));

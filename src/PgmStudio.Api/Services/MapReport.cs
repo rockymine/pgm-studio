@@ -327,8 +327,11 @@ internal sealed class MapReport(
         : new Rect(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
                    rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(Rect rect) =>
-        ((int)Math.Floor(rect.MinX), (int)Math.Floor(rect.MinZ), (int)Math.Floor(rect.MaxX), (int)Math.Floor(rect.MaxZ));
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(Rect rect)
+    {
+        var blocks = RegionSpan.Blocks(rect);
+        return (blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1);
+    }
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(BlockBox box) => (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
@@ -385,7 +388,7 @@ internal sealed class MapReport(
                         WalkProfile.RenderUnreachable(from, to, "travel"), null), null);
                     continue;
                 }
-                var profile = WalkProfile.Of(path, read.Built.Provenance);
+                var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
                 var beside = WalkProfile.Beside(path, read.Built.Provenance, Beside);
                 yield return (new MapReportReadDto(name, route,
                     WalkProfile.Render(from, to, "travel", path, profile, beside, read.Built.Provenance), null),

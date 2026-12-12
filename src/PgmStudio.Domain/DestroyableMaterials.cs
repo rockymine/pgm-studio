@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Domain;
 
 /// <summary>
@@ -49,7 +51,8 @@ public static class DestroyableMaterials
     public const string Bulk = "ender stone";
 
     /// <summary>
-    /// The material a destroyable of <paramref name="style"/> is <b>actually</b> built in, and the sentence
+    /// The material a destroyable of <paramref name="style"/>, <paramref name="size"/> and <paramref name="core"/> is
+    /// <b>actually</b> built in, and the sentence
     /// saying why that is not what it asked for — null where nothing was corrected.
     ///
     /// <para>Two faults, one correction, because they compound. A name outside <see cref="All"/> stamps
@@ -64,7 +67,7 @@ public static class DestroyableMaterials
     /// a sentence rather than a bool.</para>
     /// </summary>
     public static (string Materials, string? Correction) Resolve(
-        DestroyableStyle style, string? materials, int columnHeight = 3)
+        DestroyableStyle style, string? materials, BlockSize? size = null, BlockSize? core = null)
     {
         var asked = string.IsNullOrWhiteSpace(materials) ? All[0] : materials;
         var unknown = !IsBuildable(materials);
@@ -73,7 +76,7 @@ public static class DestroyableMaterials
         // Asked of the block that would actually be laid rather than of the names in the match: a compound
         // `gold block;obsidian` builds gold, and correcting it would be correcting something that never
         // happened.
-        var blocks = ObjectiveFootprint.BlockCount(style, columnHeight);
+        var blocks = ObjectiveFootprint.BlockCount(style, size, core);
         var overweight = blocks > ObsidianLimit && BlockId(built) == Obsidian;
         if (overweight) built = Bulk;
 

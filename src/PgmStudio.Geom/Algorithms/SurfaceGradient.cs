@@ -40,9 +40,13 @@ public static class SurfaceGradient
     {
         var (riseX, riseZ) = Rise(topAt, window);
         if (riseX == 0 && riseZ == 0) return 0;
-        var rise = Math.Sqrt(riseX * riseX + riseZ * riseZ);
-        return Math.Min(Steepest, (int)Math.Round(Math.Atan(rise) * 180.0 / Math.PI));
+        return Angle(Math.Sqrt(riseX * riseX + riseZ * riseZ));
     }
+
+    /// <summary>The angle of a climb of <paramref name="rise"/> blocks per block of run, in whole degrees from
+    /// level, negative where it falls, and no steeper than <see cref="Steepest"/> either way.</summary>
+    public static int Angle(double rise) =>
+        Math.Clamp((int)Math.Round(Math.Atan(rise) * 180.0 / Math.PI), -Steepest, Steepest);
 
     /// <summary>Which way and how fast the surface climbs at one cell: blocks of rise per block of run along +x
     /// and +z, the plane <see cref="Degrees(Func{int, int, int}, int)"/> takes its angle from.</summary>

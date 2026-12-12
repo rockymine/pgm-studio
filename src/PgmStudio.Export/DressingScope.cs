@@ -93,8 +93,10 @@ public static class DressingScope
         }
 
         void KeepArea(Rect rect, KeepOut why)
-            => KeepRect((int)Math.Floor(rect.MinX), (int)Math.Floor(rect.MinZ),
-                        (int)Math.Ceiling(rect.MaxX), (int)Math.Ceiling(rect.MaxZ), why);
+        {
+            var blocks = RegionSpan.Blocks(rect);
+            KeepRect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1, why);
+        }
 
         foreach (var spawn in intent.Spawns)
         {
@@ -187,8 +189,7 @@ public static class DressingScope
 
         foreach (var destroyable in intent.Destroyables ?? [])
         {
-            DestroyableStyles.TryParse(destroyable.Style, out var style);
-            var (width, _, depth) = ObjectiveFootprint.Destroyable(style);
+            var (width, _, depth) = destroyable.Extent;
             rects.Add(Ground(destroyable.Box, destroyable.Anchor, width, depth));
         }
         foreach (var core in intent.Cores ?? [])

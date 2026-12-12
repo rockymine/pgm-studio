@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
+using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 
@@ -104,8 +105,7 @@ public partial class WoolSpawnStep
                 .GroupBy(source => (source.X, source.Y, source.Z))
                 .Select(slots => slots.First() with { Count = slots.Sum(slot => slot.Count) });
             return w.HasRoom
-                ? held.Where(source => w.Rooms.Any(r => r.MinX <= source.X + 0.5 && source.X + 0.5 <= r.MaxX
-                                                     && r.MinZ <= source.Z + 0.5 && source.Z + 0.5 <= r.MaxZ))
+                ? held.Where(source => w.Rooms.Any(r => RegionSpan.HoldsBlock(r, source.X, source.Z)))
                       .OrderByDescending(source => source.Count).FirstOrDefault()
                 : held.OrderBy(source => Math.Pow(source.X + 0.5 - w.SpawnX, 2) + Math.Pow(source.Z + 0.5 - w.SpawnZ, 2))
                       .FirstOrDefault();

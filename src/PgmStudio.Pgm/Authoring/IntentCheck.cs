@@ -43,6 +43,23 @@ public static class IntentCheck
                 findings.Add(new Finding(ObjectiveRules.UnknownStyle,
                     $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
+            var block = DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;
+            if (goal.Size is { IsSolid: false } thin)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
+                    $"monument '{goal.Id}' is {Spoken(thin)}, with a side under 1 block", Subjects: [goal.Id]));
+            else if (block && goal.Size is null)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
+                    $"monument '{goal.Id}' is a block and states no size", Subjects: [goal.Id]));
+            var extent = goal.Extent;
+            if (!goal.Seal && extent.Longest > ObjectiveFootprint.LargestStampedSide)
+                findings.Add(new Finding(ObjectiveRules.LargerThanThePresets,
+                    $"monument '{goal.Id}' is {Spoken(extent)}, more than "
+                    + $"{ObjectiveFootprint.LargestStampedSide} blocks along a side, and is not a seal",
+                    Subjects: [goal.Id], Measured: new Measurement(extent.Longest, High: ObjectiveFootprint.LargestStampedSide)));
+            if (goal.BedrockCore is { } core && !core.StrictlyInside(extent))
+                findings.Add(new Finding(ObjectiveRules.CoreOnTheFace,
+                    $"monument '{goal.Id}' is {Spoken(extent)} around a bedrock core of {core.Width} by {core.Height} by "
+                    + $"{core.Depth}, which touches its face", Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"monument '{goal.Id}' has a float of {goal.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
@@ -134,4 +151,6 @@ public static class IntentCheck
         inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 
     private static string Span(Rect r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
+
+    private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

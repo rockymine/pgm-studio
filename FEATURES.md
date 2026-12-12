@@ -518,6 +518,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   scan's occupied columns, so an empty void column, with nothing in it to break, reads `sealed` where the break
   exception made the whole void past the map read `filtered`. A wool is not asked: PGM's wool module decides a
   monument last. `docs/pgm/filter-region-wiring.md` states the sequence PGM decides a block change in.
+- **A team may have several spawns, and every step tells them apart (`TC30`).** A team's first spawn is
+  `<team>-spawn`, each further one `<team>-spawn2` and on, with `-point` for its point; `SpawnNames` in
+  `PgmStudio.Vocabulary` holds the ids, and `TeamsGenerator`, the XML writer's region order, the score box's home
+  portal (the team's first spawn) and Configure's Spawn and Protection steps all read them there. No stored shape
+  changes. `docs/tools/configure.md`. (`TC30`)
 - **The build-zone gap is asked of a drawn map and raised only where the author would (`TC27`, `EZ2`).** The
   pre-flight reads the gap off the scan the zones come from, which on a drawn map is the layout rasterized as it
   stands, so a coast reshaped back from a zone's edge is named before export. A patch is not raised when ground
@@ -3222,6 +3227,44 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
 - **A change names the steps that laid what it moved (WS96).** `GET /map/{slug}/diff?world=true` answers, for
   each kind of changed column, the steps of the build record that laid the highest block the two builds disagree
   on (`WorldDiff.Steps`), and History's inspector lists them under the World counts.
+- **The goal read lists every station of a way in, and walks out to open sky (WS97).** `GET /map/{slug}/goals`
+  with `stations=1` answers every station of each spawn's way in and of `skyWay`, the walk from the seat to the
+  nearest place under open sky: its `at` as `[x, y, z]`, the shape the walk read's `places` take, how far along
+  it is, the yaw its eye faces, whether it sees the goal ahead and turning round, and whether it is roofed
+  (`GoalSight.Read`, `JourneyStation`). `aim` picks the way each spawn walks.
+- **Goal checks judge the way placing the fewest blocks, and every way reads how crowded it is (WS98).** The goal
+  checks and the goal read walk each spawn's way, the walk out to open sky and the ground round a goal by the aim
+  placing the fewest blocks (`GoalSight.Judged`). Every station carries the crowded share of the space round it,
+  every way its average and most crowded station, and every goal the share round its box with the step that laid
+  most of it (`Crowding`, `BlockRoles.InTheWay`).
+- **A wool room inside an enclosure is exempt from the room checks, and a goal's causes skip the paint (WS99).**
+  `WL23` and `WL24` pass a room where an enclosure's courses reach from its floor to its top in its seat's column
+  or a column of its footprint (`GoalEyes.Enclosures`). Every step a goal check or the goal read names is the one
+  that made the block, the paint over it left aside (`WorldProvenance.LaidAt` with `pastPaint`).
+- **Every route reads its steepest climb in degrees (WS100).** The walk read and every way of the goal read
+  answer `climb`, the steepest rise over 8 blocks of a route's run as `{degrees, from, to}`, so single steps up that
+  add up to a cliff read as one (`WalkGrade.Steepest`, the run measured by `Walk.Run` in blocks whatever a cell is
+  across, the angle by `SurfaceGradient.Angle`); both text answers print it.
+- **Every station of a way to a goal reads the grade of the way ahead (WS101).** Each station of the goal read
+  answers `grade`, the degrees the 8 blocks of way ahead rise or fall, negative on a descent; the largest along a
+  way is its `climb` (`WalkGrade.Grades`, `JourneyStation.Grade`).
+- **The built walk passes a seal's blocks (WS102).** A destroyable the intent states as a `seal` is a barricade
+  in the way to a wool room, and players break part of it to get past, so the walk
+  over a built board passes every block of its box (`BuiltWalk.Monuments`) and reaches the wool behind it. Every
+  other monument is a wall to the walk; absent is closed (`DestroyableIntent.Seal`).
+- **Goals read how high a goal stands and how narrow its way is (WS103).** The goal read answers per goal the
+  median `rise` of the ground round the box under the seat, the `fallenShare` more than a scramble under it, the
+  `voidShare` and the `platform` columns within a step (`GoalFooting.Rise`); every station its `breadth`, the
+  ground across the way square to its heading (`GoalFooting.Breadth`); and every way its `narrowest` stretch
+  (`WalkGrade.Narrowest`, the window `Steepest` reads).
+- **A monument is a size and a material, and its styles are presets; a grounded monument stands in the ground
+  (PG43).** Every destroyable may state `size` (`BlockSize`, `{width, height, depth}`) and a bedrock `core`, and
+  absent is its preset's: `pillar-1|2|3`, `cube-3` and `cube-4` with their DT2 cores, and `block` with no size of
+  its own. A size with a side under one block, or a block stating none, is refused (`OB46`), a monument longer
+  than 4 on a side stands only as a seal (`OB48`), and a core touching the monument's face is refused (`OB49`);
+  a core of 0 is solid. `column-plus` is no preset, and stored ones are blocks of 3×3×3 (`M0107`). `grounded`
+  puts the box's floor at the anchor's `y` with no float, plate or chest, and the float and plate checks do not
+  ask it. The resolved goal keeps every field its intent states. `docs/pgm/destroyables-and-cores.md` §5.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
@@ -3771,9 +3814,8 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   **world-measured** corpus families rather than to the XML (a hand-authored region is a loose box drawn
   around the structure and says nothing about its size). Destroyables: `pillar-1|2|3` (a 1×N column — 56%
   of the corpus and the simplest stamp in the system), `cube-3`/`cube-4` with an optional concentric
-  **bedrock centre** that is invisible to the goal because `materials` names only the outer block (DT2), and
-  `column-plus`, dynamite's 3×3 cross — 5 blocks a layer, corners open, which is the family's signature
-  (DT4). Cores: a casing enclosing lava, **5×5×5 / shell 1 / 3×3×3 lava / capped top** by default, open-top
+  **bedrock centre** that is invisible to the goal because `materials` names only the outer block (DT2).
+  Cores: a casing enclosing lava, **5×5×5 / shell 1 / 3×3×3 lava / capped top** by default, open-top
   a flag (DC1). Both **float** (DT3/DC2), so no carve, void or negative-space primitive is needed, and the
   base clears the highest ground the *footprint* spans — not the anchor column, which is a grid line whose
   one-sided sample would not survive the symmetry orbit. `DigDepth` makes DC2 explicit: leak and float are
@@ -6696,6 +6738,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
+  `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
+  naming the rules that refused, and an export that cannot be written past what a refusal found answers that
+  refusal rather than failing. `SK2` and a dressing document that does not parse still refuse. Configure's Review
+  step and the Sketch tool's problem list offer *Override and export*. `docs/refusals.md`, `docs/tools/sketch.md`,
+  `docs/tools/configure.md`. (`RP154`)
 - **Every build asks a monument for its plate and a team for its spawn (`WE187`, `ST6`, `EX9`)** — the `World` check
   `WorldChecks.MonumentsHavePlatforms` reads the bedrock plate the stamper lays under each destroyable
   (`StructureStamper.Platform`, the one box the stamper and the check share) back off the built world and complains

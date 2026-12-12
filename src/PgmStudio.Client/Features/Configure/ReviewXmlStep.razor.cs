@@ -73,6 +73,13 @@ public partial class ReviewXmlStep : IDisposable
         StateHasChanged();
     }
 
+    // Save the export though the checks refuse it; the refusals ride on it as complaints.
+    private async Task DownloadOverridingAsync()
+    {
+        downloadError = (await MapDownload.SaveAsync(Http, JS, Wizard.Slug, overrideRefusals: true))?.Message;
+        StateHasChanged();
+    }
+
     private string SelectedXml => containers.FirstOrDefault(c => c.Key == selected)?.Xml ?? xml ?? "";
     private void Select(string key) => selected = key;
 

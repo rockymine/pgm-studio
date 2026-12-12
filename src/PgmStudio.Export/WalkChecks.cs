@@ -1,6 +1,7 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -31,12 +32,25 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 
 /// <summary>What the goal reads need from a built world: the goals as boxes of blocks, which blocks stop an
 /// eye, and which build step laid a block.</summary>
-/// <param name="Goals">Every monument and core as the box it was stamped into.</param>
+/// <param name="Goals">Every monument and core as the box it was stamped into, owned by the team id the map
+/// document names, which is the id a spawn carries.</param>
 /// <param name="StopsSight">Whether the block at a position stops an eye (<see cref="BlockRoles.StopsSight"/>).</param>
-/// <param name="CauseAt">The build step that laid the block at a position, named as the history names it, or
+/// <param name="CauseAt">The build step that made the block at a position, the paint over it left aside, named as
+/// the history names it, or
 /// null where no step is recorded.</param>
+/// <param name="Rooms">Every wool room as the box a player enters: its footprint, from its floor up three
+/// blocks.</param>
+/// <param name="IsVoid">Whether a column holds no block a player stands on, from two blocks over the bottom of
+/// the world up.</param>
+/// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
+/// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
+/// <param name="Stands">Whether the block at a position stands in a player's way (<see cref="BlockRoles.InTheWay"/>).</param>
+/// <param name="Enclosures">Each column's span of the courses an enclosure's build steps laid, from the lowest
+/// to the highest.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
-    Func<int, int, int, string?> CauseAt)
+    Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Enclosures)
 {
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
@@ -44,13 +58,30 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var goals = new List<GoalTarget>();
         foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
             if (destroyable.Box is { } box)
-                goals.Add(new GoalTarget("monument", destroyable.GoalName, destroyable.Owner, box));
+                goals.Add(new GoalTarget("monument", destroyable.GoalName, IntentNaming.TeamId(destroyable.Owner), box));
         foreach (var core in built.ResolvedIntent.Cores ?? [])
             if (core.Box is { } box)
-                goals.Add(new GoalTarget("core", core.GoalName, core.Owner, box));
+                goals.Add(new GoalTarget("core", core.GoalName, IntentNaming.TeamId(core.Owner), box));
+        var rooms = new List<GoalTarget>();
+        foreach (var wool in built.ResolvedIntent.Wools ?? [])
+        {
+            var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
+            var floor = (int)Math.Floor(wool.Spawn.Y);
+            rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
+                new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
+        }
         var world = built.World;
+        var enclosures = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        foreach (var step in built.Provenance.Steps.Where(step => WoolRooms.Enclosed(step.Named)))
+            foreach (var (column, span) in step.Spans)
+                enclosures[column] = enclosures.TryGetValue(column, out var known)
+                    ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
+                    : span;
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
-            (x, y, z) => built.Provenance.LaidAt(x, y, z)?.Step.Named);
+            (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
+            (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
+            built.Provenance.Aloft,
+            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id), enclosures);
     }
 }
 
@@ -79,16 +110,22 @@ public static class WalkChecks
 
     /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>: a monument or core is found</b>. A player walks out of
     /// its roof to open sky, the ground around it sees it, and attackers see it before most of their walk is
-    /// done (<see cref="GoalSight"/>). Each finding names the build step whose blocks roof or hide the goal.
-    /// Asked where the walk has a built world's blocks to look through.</summary>
+    /// done (<see cref="GoalSight"/>). <b><c>WL23</c>, <c>WL24</c>: a wool room stands at a corner of the void and
+    /// is buried only inside an enclosure</b> (<see cref="WoolRooms"/>). Each finding names the build step whose
+    /// blocks roof or hide the goal. Asked where the walk has a built world's blocks to look through.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
-        if (walk.Eyes is not { } eyes || eyes.Goals.Count == 0) return Findings.None;
+        if (walk.Eyes is not { } eyes || eyes.Goals.Count + eyes.Rooms.Count == 0) return Findings.None;
         var spawns = NavPoints.Of(walk.Doc, Bounds(walk.Ground), walk.Declared)
             .Where(point => point.Kind == "spawn").ToList();
-        return eyes.Goals.SelectMany(goal =>
-            GoalSight.Check(GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns), walk.Ground, eyes.CauseAt));
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var goals = eyes.Goals.SelectMany(goal =>
+            GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns), ground, eyes.CauseAt));
+        var rooms = eyes.Rooms.SelectMany(room => WoolRooms.Check(
+            GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
+                room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt, eyes.Enclosures));
+        return [.. goals, .. rooms];
     }
 
     private static (double, double, double, double) Bounds(WalkGround ground) =>

@@ -252,4 +252,25 @@ public sealed class SymmetryExpanderCarryTests
         await Assert.That(wool.House?.Room).IsEqualTo(new Rect(-29, -9, -21, -1));
         await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(RoomEdge.NegX, -30, -4));
     }
+
+    [Test]
+    public async Task A_grounded_block_carries_its_floor_and_a_diagonal_image_turns_its_size()
+    {
+        var block = new DestroyableIntent
+        {
+            Owner = "red-team", Name = "Red Seal", Style = "block", Materials = "end stone", Seal = true,
+            Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(20, 5, -4),
+        };
+        var rotated = SymmetryExpander.Expand(Full() with { Destroyables = [block] }).Destroyables!.Single(goal => goal.Owner == "blue-team");
+        var diagonal = SymmetryExpander.Expand(Full() with
+        {
+            Symmetry = new SymmetryIntent { Mode = "mirror_d1", CenterX = 0, CenterZ = 0 },
+            Destroyables = [block],
+        }).Destroyables!.Single(goal => goal.Owner == "blue-team");
+
+        await Assert.That(rotated.Size).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(rotated.Anchor.Y).IsEqualTo(5);
+        await Assert.That(rotated.Grounded && rotated.Seal).IsTrue();
+        await Assert.That(diagonal.Size).IsEqualTo(new BlockSize(6, 11, 10));
+    }
 }

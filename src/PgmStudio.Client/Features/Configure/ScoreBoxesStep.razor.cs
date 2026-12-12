@@ -114,11 +114,9 @@ public partial class ScoreBoxesStep
 
     private Task OnCanvasReady() => Paint();
 
-    // A rectangle's edges are block edges, so the box holds the blocks from its min up to just short of its max.
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
-        var (minX, minZ) = ((int)Math.Floor(r.MinX), (int)Math.Floor(r.MinZ));
-        var (maxX, maxZ) = (Math.Max(minX, (int)Math.Ceiling(r.MaxX) - 1), Math.Max(minZ, (int)Math.Ceiling(r.MaxZ) - 1));
+        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
         if (await ColumnFloor.RestingYAsync(Http, Slug, (minX + maxX + 1) / 2.0, (minZ + maxZ + 1) / 2.0, playLevel) is not { } y) return;
         var box = new Box
         {
@@ -134,8 +132,7 @@ public partial class ScoreBoxesStep
     private async Task OnGeometrySaved((string Id, double MinX, double MinZ, double MaxX, double MaxZ) e)
     {
         if (BoxFromRegion(e.Id) is not { Authored: true } box) return;
-        box.MinX = (int)Math.Floor(e.MinX); box.MinZ = (int)Math.Floor(e.MinZ);
-        box.MaxX = Math.Max(box.MinX, (int)Math.Ceiling(e.MaxX) - 1); box.MaxZ = Math.Max(box.MinZ, (int)Math.Ceiling(e.MaxZ) - 1);
+        (box.MinX, box.MinZ, box.MaxX, box.MaxZ) = Ctx.DrawnBlocks(e.MinX, e.MinZ, e.MaxX, e.MaxZ);
         Write();
         await Paint();
     }

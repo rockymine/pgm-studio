@@ -12,10 +12,7 @@ namespace PgmStudio.Geom.Tests;
 /// </summary>
 public sealed class RectTests
 {
-    /// <summary>A footprint covers both its edges. This is the whole difference from
-    /// <see cref="CellRect.Contains"/>, which is half-open, and it is why the two do not share a verb: a block
-    /// on the far edge of a protection region is inside it, where a cell at <c>MaxX</c> is the first one past.
-    /// </summary>
+    /// <summary>A footprint covers both its edges, where <see cref="CellRect.Contains"/> is half-open.</summary>
     [Test]
     public async Task A_footprint_covers_both_of_its_edges()
     {

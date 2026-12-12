@@ -169,8 +169,7 @@ public static class SketchSeamCheck
     {
         foreach (var region in regions)
         {
-            int minX = (int)Math.Floor(region.MinX), minZ = (int)Math.Floor(region.MinZ);
-            int maxX = (int)Math.Ceiling(region.MaxX), maxZ = (int)Math.Ceiling(region.MaxZ);
+            var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(region);
             yield return new Side(RoomEdge.NegZ, minX, minZ, maxX, minZ,
                 [.. Enumerable.Range(minX, maxX - minX).Select(x => ((x, minZ), (x, minZ - 1)))]);
             yield return new Side(RoomEdge.PosZ, minX, maxZ, maxX, maxZ,
@@ -330,12 +329,7 @@ public static class SketchSeamCheck
         return acrossX >= 0 && acrossZ >= 0 && !(acrossX == 0 && acrossZ == 0);
     }
 
-    private static IEnumerable<(int, int)> Cells(Rect rect)
-    {
-        for (var x = (int)Math.Floor(rect.MinX); x < (int)Math.Ceiling(rect.MaxX); x++)
-            for (var z = (int)Math.Floor(rect.MinZ); z < (int)Math.Ceiling(rect.MaxZ); z++)
-                yield return (x, z);
-    }
+    private static IEnumerable<(int, int)> Cells(Rect rect) => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z));
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];
