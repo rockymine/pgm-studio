@@ -807,6 +807,9 @@ public sealed record MonumentIntent
 /// <summary>
 /// One destroyable (DTM) objective: the <see cref="Materials"/> blocks of a <see cref="Style"/> structure
 /// standing over <see cref="Anchor"/>, defended by <see cref="Owner"/> and broken by every other team.
+/// <para>A <see cref="DestroyableStyles.Laid"/> monument is blocks the board's own ground lays: the intent
+/// states its <see cref="Box"/>, the studio stamps nothing for it, and its anchor is the box's centre column
+/// (<see cref="Seated"/>).</para>
 /// <para>The structure parameters are already resolved here — the plan's optional fields are defaulted by the
 /// compiler, so a consumer never re-decides them. <see cref="Anchor"/> is the marker column, not the
 /// structure's corner: the box is centred on it and floats <see cref="Float"/> blocks above the surface its
@@ -846,8 +849,11 @@ public sealed record DestroyableIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus.</summary>
+    /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus, or laid for blocks the ground lays.</summary>
     public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
+
+    /// <summary>Whether the ground lays this monument's blocks (<see cref="DestroyableStyles.Laid"/>).</summary>
+    [JsonIgnore] public bool Laid => DestroyableStyles.IsLaid(Style);
     /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
     public string Materials { get; init; } = ObjectiveDefaults.Materials;
 
@@ -871,13 +877,25 @@ public sealed record DestroyableIntent
 
     /// <summary>
     /// The structure's resolved block volume — filled by the world-export path, which is the only place that
-    /// knows the terrain the box floats over. Null on an intent that has not been through it.
+    /// knows the terrain the box floats over. Null on an intent that has not been through it. A laid monument
+    /// states it, inclusive at both ends, and the build keeps it as stated.
     /// <para>The generator emits this box verbatim as the destroyable's <c>&lt;region&gt;</c>, so the goal's
     /// blocks and the region that scopes them come from the one box the stamper used (OB8). Deriving the
     /// region independently is how a region misses its structure and PGM yields a silent zero-health
     /// goal.</para>
     /// </summary>
     public BlockBox? Box { get; init; }
+
+    /// <summary>The goal with a laid monument's anchor on its box's centre column at the box's floor, and no
+    /// float, so every read of the anchor lands on the blocks the ground laid. A stamped one is returned
+    /// unchanged.</summary>
+    public DestroyableIntent Seated() => Laid && Box is { } box
+        ? this with
+        {
+            Anchor = new Pt(box.MinX + (box.Width - 1) / 2, box.MinY, box.MinZ + (box.Depth - 1) / 2),
+            Float = 0,
+        }
+        : this;
 }
 
 /// <summary>

@@ -75,9 +75,11 @@ public static class PlayPieces
             yield return Piece(PlayIds.Observer, PlayPieceKinds.Observer, "", Observer(observer));
     }
 
-    /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks.</summary>
+    /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks, or a laid
+    /// monument's stated box.</summary>
     public static Rect Destroyable(DestroyableIntent goal)
     {
+        if (goal.Laid && goal.Box is { } box) return new Rect(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
         var (width, _, depth) = ObjectiveFootprint.Destroyable(
             DestroyableStyles.TryParse(goal.Style, out var style) ? style : ObjectiveDefaults.Style);
         return Centred(goal.Anchor, width, depth);

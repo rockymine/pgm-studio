@@ -418,6 +418,11 @@ that destroyable, and the walk the reachability check takes passes its blocks; a
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.
 
+**A monument the layout's own ground lays has the form `laid`.** The intent states its `box` and `materials`,
+the export stamps nothing for it and writes the box as its region, and it is refused without a box (`OB44`) and
+when the built world holds none of its material in the box (`OB45`). The step offers the six stamped forms
+only, so a laid monument is stated in the intent document too.
+
 ### Cores — Objectives · Casing
 
 **Objectives** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing
