@@ -526,6 +526,14 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   rim, or at most 9 columns beside the crossing or against a zone over land); a one-row patch measures one block
   wide. Evidence: over the 63 swept maps it raises 183 of 301 patches, the same 183 the author's ruling expects,
   and all 32 maps the author ruled faulty while clearing all 15 ruled clean. `docs/tools/configure.md`. (`TC27`)
+- **The mid build region is held to the front the two teams' coasts offer (`TC29`, `EZ8`, `EZ9`).** The
+  pre-flight's Build areas row reads `BuildZoneFit` beside `EZ2`: rows across the line between the teams' own
+  things, walked out from the centre to the first coast, stepping stones passed, the front the run of facing rows
+  that meets the zone. `EZ8` names 5 or more front rows whose coasts are at most 40 apart with more than half the
+  void between them uncovered; `EZ9` a zone short of the front at both ends by more than 3 blocks or 5 % of it,
+  unless it ends on a mid island's edges. Halves joined over 10 rows and half the front are not asked. Evidence:
+  with `EZ2` it meets 93 of the 95 agent-made worlds the author ruled, and raises none he ruled fine.
+  `docs/tools/configure.md`. (`TC29`)
 - **A sketched map's symmetry is not asked again (`TC26`).** Configure's World phase drops its Symmetry step for a
   map made in Sketch and takes the mode and centre the sketch's setup states into the intent, so the steps that
   turn a spawn or a wool about the centre read it unasked. `docs/tools/configure.md`, *World*.

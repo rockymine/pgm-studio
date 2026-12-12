@@ -294,6 +294,21 @@ shape.
 
 This is the phase the *Checks* step sends an author back to, because an unbridged gap is what breaks the map.
 
+**The mid build region has to close the front the two teams' coasts offer, and `EZ8` and `EZ9` say where it does
+not.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
+there falls. `BuildZoneFit` turns the zone grid so rows run across the line between the teams, whose sides are
+where their spawns, the wools they defend and the goals they own stand.
+
+**The front is read row by row from the centre line.** Each row is walked out to the first coast on either side,
+and a ground piece lying wholly inside the zone's reach is a stepping stone, which the walk passes. The front is
+every run of rows facing each other at about the zone's own gap that meets the zone, and a recess ends it.
+
+**Two complaints come off the front.** `EZ8` names 5 or more rows of the front whose coasts are at most 40 blocks
+apart with more than half of the void between them covered by neither a build region nor a stepping stone.
+`EZ9` names a mid build region whose two ends both stop more than 3 blocks, or 5 % of the front, short of the front's
+ends, unless both ends lie within 3 blocks of a mid island's edges, which a player reads as the zone's limit.
+Halves joined by ground over at least 10 rows and half the front need no zone, and the read stops there.
+
 **The void rule is the buildable region's own edge, and there is exactly one of it.** The generator wires
 `block-place="block-place-void-filter"` with `block-break="block-break-void-filter"` over `not-build-area`,
 the negative of `areas` minus `holes` — `docs/pgm/template.xml`'s shape, down to the two filter ids. A board
@@ -502,7 +517,7 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Dead ground | is there ground a player stands on that nobody may edit — `EZ1` | no |
 | Goals are found | on a board the studio built, is every monument and core within a 20 block walk of open sky (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), and seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`); each finding names the build step whose blocks roof or hide the goal | no |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
-| Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
+| Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); does the mid build region close the front between the teams — `EZ8` per offered crossing, `EZ9` for a zone short of the front at both ends; *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
 | Wool islands | do the wool and each monument stand on the islands of their teams — `OB35` (*Objectives follow the islands*, above) | no |
 
 They are drawn as check rows over a single static top-down picture of the map — real island geometry, the
