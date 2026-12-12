@@ -17,14 +17,14 @@ using Dict = Dictionary<string, object?>;
 /// intent-authored, the walk's segments and edit pass, the stored authoring intent, the world's
 /// block census, spawn-ore renewables and banners for everything else, and the accounts behind the tree builders a
 /// sketch names — and hands them to the pure composer, so the database and the network stay here and the
-/// composition itself stays reachable by a driver that has neither. <c>anyway</c> is the route's
-/// <c>?anyway=true</c>, which exports the map despite what its rules refuse.
+/// composition itself stays reachable by a driver that has neither. <c>overrideRefusals</c> is the route's
+/// <c>?override=true</c>, which exports the map despite what its rules refuse.
 /// </summary>
 public static class MapExportLoader
 {
     public static async Task<ExportComposition> ComposeAsync(
         long mapId, Dict doc, byte[]? layoutBytes, FeatureData feature, MapArtifactStore artifacts,
-        PlayerLookup players, CancellationToken ct, bool anyway = false)
+        PlayerLookup players, CancellationToken ct, bool overrideRefusals = false)
     {
         // A map is intent-authored iff it holds an intent — corpus maps have none, which is what scopes
         // the traversability judgement below to maps the studio itself authored.
@@ -57,7 +57,7 @@ public static class MapExportLoader
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
         var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
         return MapExportComposer.Compose(doc, layoutBytes, isIntent, segments, intent, worldBlocks, resources, accounts, banners,
-                                         zones, places, anyway);
+                                         zones, places, overrideRefusals);
     }
 
     /// <summary>The account behind each builder the layout names (<see cref="BuilderCredits.Named"/>, which

@@ -46,8 +46,8 @@
           <div class="panel-warning">
             <strong>Export is blocked.</strong> @blocked. The <strong>Checks</strong> step shows what to fix.
           </div>
-          <Button Icon="download" Builds OnClick="DownloadAnywayAsync"
-                  Title="Download the map though the checks refuse it">Export anyway</Button>
+          <Button Icon="download" Builds OnClick="DownloadOverridingAsync"
+                  Title="Download the map though the checks refuse it">Override and export</Button>
           @if (downloadError is not null) { <p class="panel-warning panel-warning--spaced">@downloadError</p> }
         </Section>
       }

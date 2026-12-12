@@ -89,8 +89,8 @@ it over whatever the route answered, so a route that ran a gate never drops a co
 `3 DR-CLAIM DR-KEEP`. The export zip and the XML route answer it, and the zip also holds
 `region/dressing-report.json`.
 
-**An export asked to go ahead anyway turns its refusals into complaints.** `GET /map/{slug}/export` and
-`…/xml` take `anyway=true`, and then no station's refusal stops them: each rides on the success as a complaint
+**An export asked to override its refusals turns them into complaints.** `GET /map/{slug}/export` and
+`…/xml` take `override=true`, and then no station's refusal stops them: each rides on the success as a complaint
 under its own rule, behind one `EX10` naming the rules that refused. A refusal that leaves nothing to write,
 such as `SK2`, still stops the export.
 

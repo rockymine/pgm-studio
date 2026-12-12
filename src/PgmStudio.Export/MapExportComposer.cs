@@ -64,13 +64,13 @@ public static class MapExportComposer
     /// <para><b>zones</b> — The edit pass over a non-sketch intent map's scan, for the dead-ground check. Null
     /// where the map was never scanned.</para>
     /// <para><b>placesJson</b> — The map's places document, which a sketch map's paint rules may be held to.</para>
-    /// <para><b>anyway</b> — Export despite what the stations refuse (<see cref="ExportRules.ExportedAnyway"/>).</para></summary>
+    /// <para><b>overrideRefusals</b> — Export despite what the stations refuse (<see cref="ExportRules.RefusalsOverridden"/>).</para></summary>
     public static ExportComposition Compose(
         Dict doc, byte[]? layoutBytes, bool isIntent, SegmentIndex? segments, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
         IReadOnlyCollection<(int X, int Y, int Z)>? banners = null, Editability.Result? zones = null,
-        string? placesJson = null, bool anyway = false)
+        string? placesJson = null, bool overrideRefusals = false)
     {
         try
         {
@@ -80,7 +80,7 @@ public static class MapExportComposer
             // judged by the same chain this route is.
             if (layoutBytes is not null)
                 return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
-                                       placesJson: placesJson, anyway: anyway);
+                                       placesJson: placesJson, overrideRefusals: overrideRefusals);
 
             // Every check of the composed document (Checks, CheckStation.Xml), then, for an authored map, every
             // check of the walk over the world scanned into the store (CheckStation.Walk). A map that ships its own
@@ -88,18 +88,18 @@ public static class MapExportComposer
             var xmlChecks = Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent ? intent : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlComposer.Includes(doc, isIntent)));
-            if (!anyway && Refused(xmlChecks) is { } unloadable) return unloadable;
+            if (!overrideRefusals && Refused(xmlChecks) is { } unloadable) return unloadable;
 
             IReadOnlyList<(string Gate, Findings Findings)> walkChecks = isIntent
                 ? Checks.Each(CheckStation.Walk, new MapWalk(doc, WorldWalk.Ground(doc, segments), zones))
                 : [];
-            if (!anyway && Refused(walkChecks) is { } cutOff) return cutOff;
+            if (!overrideRefusals && Refused(walkChecks) is { } cutOff) return cutOff;
 
             // Other maps get plain XML (they already ship a world). Intent maps additionally get the world's
             // clutter + spawn-ore renewables, both read at scan — never triggering a world scan on export.
             var xml = MapXmlComposer.Compose(doc, isIntent, worldBlocks, resources);
             IReadOnlyList<Finding> asked = [.. xmlChecks.SelectMany(asked => asked.Findings), .. walkChecks.SelectMany(asked => asked.Findings)];
-            return new(null, xml, null, Remarks: isIntent || anyway ? Carried(asked) : null);
+            return new(null, xml, null, Remarks: isIntent || overrideRefusals ? Carried(asked) : null);
         }
         catch (DressingParseException ex)
         {
@@ -126,17 +126,17 @@ public static class MapExportComposer
     public static ExportComposition BuildAndCompose(
         Dict doc, string layoutJson, MapIntent intent, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
-        bool anyway = false)
+        bool overrideRefusals = false)
     {
         // SK2 — a board whose extent is past what the studio will realize is refused before the build, not
         // during it: the cost is paid per column of the extent whether or not ground is drawn there. Asked in
         // the shared leg, so a headless driver is refused by the same measure the HTTP export is, and asked even
-        // of an export that goes ahead anyway, because it guards the machine rather than the map.
+        // of an export that overrides refusals, because it guards the machine rather than the map.
         if (SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized)
             return Refuse("the board cannot be built as drawn", [.. oversized.Refusals], 422);
 
         return ComposeBuilt(doc, BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson), intent, layoutJson, decorate, accounts,
-                            placesJson, anyway);
+                            placesJson, overrideRefusals);
     }
 
     /// <summary>The leg of the export after the build, over a world already built from any ground — a sketch
@@ -146,12 +146,12 @@ public static class MapExportComposer
     /// <paramref name="intent"/> is the intent as authored, which the document checks read;
     /// <paramref name="layoutJson"/> is the sketch layout the world was built from, or null for a ground that is
     /// not one; <paramref name="placesJson"/> is the map's places document, which a paint rule may be held to.
-    /// With <paramref name="anyway"/> no station's refusal stops the export: each rides on it as a complaint,
-    /// and <see cref="ExportRules.ExportedAnyway"/> names the rules that would have stopped it.</summary>
+    /// With <paramref name="overrideRefusals"/> no station's refusal stops the export: each rides on it as a complaint,
+    /// and <see cref="ExportRules.RefusalsOverridden"/> names the rules that would have stopped it.</summary>
     public static ExportComposition ComposeBuilt(
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
-        bool anyway = false)
+        bool overrideRefusals = false)
     {
         var goals = built.ResolvedIntent;
 
@@ -159,7 +159,7 @@ public static class MapExportComposer
         // build stood on (OB17), floating over the world just built (OB37, OB38), and the rest. The first gate
         // that refuses names the refusal; a complaint rides on the composition.
         var worldChecks = Checks.Each(CheckStation.World, built);
-        if (!anyway && Refused(worldChecks) is { } unbuildable) return unbuildable;
+        if (!overrideRefusals && Refused(worldChecks) is { } unbuildable) return unbuildable;
 
         IntentGenerator.Apply(doc, goals);
         decorate?.Invoke(doc);
@@ -170,15 +170,15 @@ public static class MapExportComposer
         // read the spawns, wools and goals the slices emit, so neither can be asked before them.
         var xmlChecks = Checks.Each(CheckStation.Xml, new ComposedMap(doc, goals, Authored: true,
             Includes: MapXmlComposer.Includes(doc, isIntent: true)));
-        if (!anyway && Refused(xmlChecks) is { } unloadable) return unloadable;
+        if (!overrideRefusals && Refused(xmlChecks) is { } unloadable) return unloadable;
         var walkChecks = Checks.Each(CheckStation.Walk, MapWalk.Built(built, doc));
-        if (!anyway && Refused(walkChecks) is { } cutOff) return cutOff;
+        if (!overrideRefusals && Refused(walkChecks) is { } cutOff) return cutOff;
 
         // Every check of the stored documents (Checks, CheckStation.Document), the ones GET /findings answers, so a
         // refusal the sketch shows is the refusal that stops its export. The board's play rules refuse here as they
         // always have; every other document check rides on the export as a complaint, the way a rule is raised first.
         var documentChecks = Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson, placesJson));
-        if (!anyway && documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
+        if (!overrideRefusals && documentChecks.FirstOrDefault(asked => asked.Gate == DocumentChecks.PlayGate) is { Findings.Refuses: true } unplayable)
             return Refuse(unplayable.Gate, [.. unplayable.Findings.Refusals]);
 
         var renewCubes = WorldBuilder.RenewableCubeFootprints(goals, built.Shells);
@@ -192,15 +192,15 @@ public static class MapExportComposer
     }
 
     /// <summary>What an export that went ahead carries: every finding the stations raised, each refusal among
-    /// them as a complaint, and ahead of them one <see cref="ExportRules.ExportedAnyway"/> naming the rules that
-    /// refused, where any did. A refusal reaches here only from an export asked to go ahead anyway.</summary>
+    /// them as a complaint, and ahead of them one <see cref="ExportRules.RefusalsOverridden"/> naming the rules that
+    /// refused, where any did. A refusal reaches here only from an export asked to override them.</summary>
     private static IReadOnlyList<Finding> Carried(IReadOnlyList<Finding> raised)
     {
         var refused = raised.Where(finding => finding.Refuses).Select(finding => finding.Rule).Distinct().ToList();
         if (refused.Count == 0) return raised;
-        var anyway = new Finding(ExportRules.ExportedAnyway,
+        var overridden = new Finding(ExportRules.RefusalsOverridden,
             $"exported though {string.Join(", ", refused)} refuse{(refused.Count == 1 ? "s" : "")} the map", Severity.Complaint);
-        return [anyway, .. raised.Select(finding => finding.AsComplaint())];
+        return [overridden, .. raised.Select(finding => finding.AsComplaint())];
     }
 
     private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status = 409) =>

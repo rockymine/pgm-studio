@@ -533,9 +533,9 @@ same world and cost the same half-second, so both say they are working: the docu
 with *Generating XML…*, and the download reads *Exporting…* with the control disabled, which is also what
 stops a second click starting a second build.
 
-**Export anyway downloads the map though its checks refuse it.** While the gate is shut the step offers it
+**Override and export downloads the map though its checks refuse it.** While the gate is shut the step offers it
 beside the reason, and the Sketch tool's problem list offers it beside the refusals of a download that was
-refused. Both ask `GET /export?anyway=true`, which builds and writes the world and its `map.xml` as far as
+refused. Both ask `GET /export?override=true`, which builds and writes the world and its `map.xml` as far as
 anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
 leads them, naming the rules that would have stopped it. A board too large to build (`SK2`) and a dressing
 document that does not parse are still refused, because no world comes out of either.
@@ -565,7 +565,7 @@ GET  /api/map/voidwatch/monument-suggestions?box=…     → the monument candid
 PUT  /api/map/voidwatch/intent  <the intent document>  → {}
 GET  /api/map/voidwatch/preflight                      → {exportReady, findings[], log[]}
 GET  /api/map/voidwatch/xml                            → the map.xml, or 409
-GET  /api/map/voidwatch/xml?anyway=true                → the map.xml, its refusals as complaints (EX10)
+GET  /api/map/voidwatch/xml?override=true               → the map.xml, its refusals as complaints (EX10)
 ```
 
 **From a map that came through Plan and Sketch**, the intent is already stored: `GET …/intent`, patch the

@@ -74,9 +74,9 @@ public partial class ReviewXmlStep : IDisposable
     }
 
     // Save the export though the checks refuse it; the refusals ride on it as complaints.
-    private async Task DownloadAnywayAsync()
+    private async Task DownloadOverridingAsync()
     {
-        downloadError = (await MapDownload.SaveAsync(Http, JS, Wizard.Slug, anyway: true))?.Message;
+        downloadError = (await MapDownload.SaveAsync(Http, JS, Wizard.Slug, overrideRefusals: true))?.Message;
         StateHasChanged();
     }
 

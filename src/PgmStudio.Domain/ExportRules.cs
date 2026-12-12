@@ -57,10 +57,10 @@ public static class ExportRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn)]
     public const string TeamWithoutSpawn = "EX9";
 
-    /// <summary>The map was exported though a rule refuses it, because the export was asked to go ahead
-    /// anyway.</summary>
+    /// <summary>The map was exported though a rule refuses it, because the export was asked to override its
+    /// refusals.</summary>
     /// <remarks>Read the refusals the export carries as complaints, and fix each one before the map is played.
-    /// The export goes ahead only when asked with <c>anyway=true</c>.</remarks>
+    /// An export overrides its refusals only when asked with <c>override=true</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Studio)]
-    public const string ExportedAnyway = "EX10";
+    public const string RefusalsOverridden = "EX10";
 }
