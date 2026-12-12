@@ -141,6 +141,9 @@ public static class Editability
             };
         }
         if (type == "allow") return Classify(child, filters, next, negated);
+        // A filter that holds only for a cause other than a player, such as blocks the world renews, never
+        // lets a player place, so to a player it is never.
+        if (OnlyAnotherCause(value, filters, [])) return new("never", negated);
         if (type is "any" or "all" or "one")
         {
             var kinds = MapDoc.AsList(filter.GetValueOrDefault("children"))
@@ -173,6 +176,21 @@ public static class Editability
             "all" => children.Any(c => c == false) ? false : children.All(c => c == true) ? true : null,
             "any" => children.Any(c => c == true) ? true : children.All(c => c == false) ? false : null,
             _ => null,
+        };
+    }
+
+    /// <summary>Whether a filter holds only for a cause other than a player's: a cause filter naming another
+    /// cause, an <c>all</c> with such a term, or an <c>any</c> whose every term is one.</summary>
+    private static bool OnlyAnotherCause(string value, Dict filters, HashSet<string> seen)
+    {
+        if (!seen.Add(value) || filters.GetValueOrDefault(value) is not Dict filter) return false;
+        var children = MapDoc.AsList(filter.GetValueOrDefault("children")).Select(c => c as string ?? "").ToList();
+        return (filter.GetValueOrDefault("type") as string) switch
+        {
+            "cause" => (filter.GetValueOrDefault("cause") as string)?.ToLowerInvariant() is not ("player" or "living"),
+            "all" => children.Any(c => OnlyAnotherCause(c, filters, seen)),
+            "any" => children.Count > 0 && children.All(c => OnlyAnotherCause(c, filters, [.. seen])),
+            _ => false,
         };
     }
 

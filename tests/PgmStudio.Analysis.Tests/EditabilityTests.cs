@@ -163,6 +163,27 @@ public sealed class EditabilityTests
 
     /// <summary>Without a scan there is no y=0 layer, so a void filter has nothing to read. The pass says so
     /// rather than answering as if the whole board were solid.</summary>
+    /// <summary>A spawn whose place rule lets only the world renew its iron gives a player nothing to bridge
+    /// from: the rule holds only for another cause, so it denies a player's block.</summary>
+    [Test]
+    public async Task A_place_rule_only_the_world_meets_denies_a_player()
+    {
+        var doc = Doc("""
+            <filters>
+              <all id="iron-by-world"><material>iron block</material><cause>world</cause></all>
+            </filters>
+            <regions>
+              <rectangle id="spawn" min="0,0" max="10,10"/>
+              <apply region="spawn" block-place="iron-by-world"/>
+            </regions>
+            """);
+        var res = Editability.Compute(doc, AllSolid(doc));
+
+        var inside = (5 - res.MinZ) * res.Width + 5 - res.MinX;
+        await Assert.That(res.Places[inside]).IsFalse();
+        await Assert.That(res.Bridges[inside]).IsFalse();
+    }
+
     [Test]
     public async Task No_scanned_layer_is_reported_rather_than_assumed()
     {

@@ -726,7 +726,8 @@ unbounded region — the `negative` of the build area, the way most DTC/M maps w
 redstone line at y 0–1 traces one or two blocks off on the maps that draw one. A `<deny>` answers only
 where its filter matches, so one no player's placement matches (a material, ice forming, an explosion)
 abstains and the next rule decides; one over the `player` cause refuses, and one that turns on who places
-stays conditional. `Export.BridgeableColumns` hands that set to the render, the same
+stays conditional. A filter that holds only for another cause, such as a spawn's `all(iron block, world)` that
+lets the world renew its iron, refuses a player outright. `Export.BridgeableColumns` hands that set to the render, the same
 set a scanned board's walk, coverage and dead-ground reads take, so `reach` and they cannot disagree about it.
 The export's reachability gate is deliberately not bounded this way: there the question is whether anyone
 *can* get somewhere, and a player carrying blocks pays for the climb.
