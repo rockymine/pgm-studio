@@ -179,6 +179,7 @@ try {
   checks.add("Identity lists Details and Symmetry", listed.map(text => text.trim()).join() === "Details,Symmetry", listed.join());
   checks.add("no other phase lists its steps", await page.locator(".nav-rail .nav-steps").count() === 1);
   await page.click(".nav-rail .nav-step >> text=Symmetry");
+  await page.waitForURL(/step=symmetry/, { timeout: 10000 }).catch(() => {});
   checks.add("a step picked in the rail opens it", /step=symmetry/.test(page.url()), page.url());
   const openWidth = (await page.locator(".app-body > .nav-rail").boundingBox()).width;
   await page.click(".nav-rail-fold");
