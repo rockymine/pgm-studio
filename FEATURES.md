@@ -532,8 +532,9 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   that meets the zone. `EZ8` names 5 or more front rows whose coasts are at most 40 apart with more than half the
   void between them uncovered; `EZ9` a zone short of the front at both ends by more than 3 blocks or 5 % of it,
   unless it ends on a mid island's edges. Halves joined over 10 rows and half the front are not asked. Evidence:
-  with `EZ2` it meets 93 of the 95 agent-made worlds the author ruled, and raises none he ruled fine.
-  `docs/tools/configure.md`. (`TC29`)
+  with `EZ2` it meets 93 of the 95 agent-made worlds the author ruled.
+  `EZ2` no longer exempts a patch at the zone's corner: a notch open to the outer void beside the zone is a gap,
+  per the author's ruling on five such worlds. `docs/tools/configure.md`. (`TC29`)
 - **A sketched map's symmetry is not asked again (`TC26`).** Configure's World phase drops its Symmetry step for a
   map made in Sketch and takes the mode and centre the sketch's setup states into the intent, so the steps that
   turn a spawn or a wool about the centre read it unasked. `docs/tools/configure.md`, *World*.

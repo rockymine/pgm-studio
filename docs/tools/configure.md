@@ -279,18 +279,18 @@ scan rasterized from the layout as it stands now, on a map read from a world its
 from every column with a block at y=0, up to ten columns out, and gathers the void it crosses on the way to a
 buildable column into 4-connected patches.
 
-**Three kinds of patch are not a gap, and a patch is raised only when it is none of them.** A patch whose every
-column holds a block above y=0 is standing ground with no floor under it, which `EZ1` names. A patch the
-island encloses — its void never reaches the edge of the zone grid without crossing ground or a zone — is a
-bay when it reads as meant: a near-perfect rectangle (its hole fills 90 % of its box) at least 5 blocks on its
-short side, or any hole at least 8. An open patch is the zone's corner when the zone stands at most 4 blocks
-past the flank of the land at the grid's rim, measured across the zone along its edge; or when it has at most 9
-columns and touches the zone only on a side that faces no land across it, or lies against a zone that lies on
-land. A slit one block wide closed by ground at both ends is enclosed, so it is never a corner, and it stays a
-gap. Each raised patch carries its box and its width, measured across each run as the shorter of the run and
-the patch's thickness across it, so a one-row patch along a coast is one block wide. The fix is a build zone
-over the gap, extended or added to overlap the island, and never undoing the coast edit, which is the author's
-shape.
+**Two kinds of patch are not a gap, and a patch is raised only when it is neither.** A patch whose every column
+holds a block above y=0 is standing ground with no floor under it, which `EZ1` names. A patch the island
+encloses, whose void never reaches the edge of the zone grid without crossing ground or a zone, is a bay when it
+reads as meant: a near-perfect rectangle (its hole fills 90 % of its box) at least 5 blocks on its short side,
+or any hole at least 8.
+
+**A patch open to the outer void at the zone's end is a gap too.** A zone standing past the flank of the land,
+or a coast stepping back one block beside the zone's corner, leaves a notch a player walks into, and the smaller
+the notch the less it reads as void. Each raised patch carries its box and its width, measured across each run
+as the shorter of the run and the patch's thickness across it, so a one-row patch along a coast is one block
+wide. The fix is a build zone over the gap, extended or added to overlap the island, or land that meets the
+zone's edge.
 
 This is the phase the *Checks* step sends an author back to, because an unbridged gap is what breaks the map.
 
