@@ -41,12 +41,11 @@ public sealed class CrowdingTests
         bool Corridor(int x, int y, int z) => Math.Abs(z) == 2 && x is > 5 and < 35 && y >= Floor;
         bool Open(int x, int y, int z) => false;
 
-        var read = GoalSight.Read(goal, ground, Open, [red]);
-        var walled = Crowding.OfWays(read, Corridor).Single();
-        var open = Crowding.OfWays(read, Open).Single();
-        await Assert.That(open.Mean).IsEqualTo(0.0);
-        await Assert.That(walled.Mean).IsGreaterThan(0.05);
-        await Assert.That(walled.Most.X).IsGreaterThan(5).And.IsLessThan(35);
-        await Assert.That(walled.Steps.Count).IsEqualTo(read.Journeys.Single().Steps.Count);
+        var walled = GoalSight.Read(goal, ground, Open, Corridor, [red]).Journeys.Single();
+        var open = GoalSight.Read(goal, ground, Open, Open, [red]).Journeys.Single();
+        await Assert.That(open.Crowded).IsEqualTo(0.0);
+        await Assert.That(walled.Crowded).IsGreaterThan(0.05);
+        await Assert.That(walled.MostCrowded.Place.X).IsGreaterThan(5).And.IsLessThan(35);
+        await Assert.That(walled.Crowded).IsEqualTo(walled.Stations.Average(station => station.Crowded));
     }
 }

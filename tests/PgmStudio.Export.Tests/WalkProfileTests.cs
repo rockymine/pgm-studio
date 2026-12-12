@@ -42,7 +42,7 @@ public sealed class WalkProfileTests
         var provenance = new WorldProvenance();
         provenance.Claim(2, 0, ProvenancePass.Structure, new StampId("wall", "0", 0));
 
-        var profile = WalkProfile.Of(path, provenance);
+        var profile = WalkProfile.Of(path, provenance, 1);
 
         await Assert.That(profile.Events.Select(step => step.Word).ToList())
             .IsEquivalentTo(new[] { "scramble", WalkProfile.WallWord, WalkProfile.WallWord });
