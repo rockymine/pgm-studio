@@ -13,16 +13,16 @@
           @if (spawns.Count == 0) { <EmptyState>No spawns yet. Click an island with the point tool.</EmptyState> }
           @foreach (var s in spawns)
           {
-            <ListRow Compact Selected="selectedTeamId == s.Team" @key="s.Team" OnClick="() => SelectTeam(s.Team)">
+            <ListRow Compact Selected="selectedKey == s.Key" @key="s.Key" OnClick="() => SelectSpawn(s.Key)">
               <span class="list-swatch" style="--swatch: @Hex(s.Team)"></span>
               <span class="geo-type-icon"><i data-lucide="@PointIcon"></i></span>
-              <span class="list-label">@TeamName(s.Team) spawn</span>
+              <span class="list-label">@SpawnName(s)</span>
               <Badge Class="@(s.Authored ? "badge--success" : "badge--dim")">@(s.Authored ? "Main" : "Copy")</Badge>
             </ListRow>
           }
           @if (observer is not null)
           {
-            <ListRow Compact Selected="selectedTeamId == ObserverId" @key="ObserverId" OnClick="() => SelectTeam(ObserverId)">
+            <ListRow Compact Selected="selectedKey == ObserverId" @key="ObserverId" OnClick="() => SelectSpawn(ObserverId)">
               <span class="list-swatch" style="--swatch: @ObserverHex"></span>
               <span class="geo-type-icon"><i data-lucide="@PointIcon"></i></span>
               <span class="list-label">Observer spawn</span>
@@ -46,9 +46,9 @@
   <Inspector>
       @if (Selected is { } sel)
       {
-        <Section @key="sel.Team" Description="@(IsObserver(sel) ? "Where observers wait before the match. Moving it turns it to face a team spawn." : "Every team's spawn shares its height. Moving it turns it to face the mid.")">
+        <Section @key="sel.Key" Description="@(IsObserver(sel) ? "Where observers wait before the match. Moving it turns it to face a team spawn." : "Every team's spawn shares its height. Moving it turns it to face the mid.")">
           <Header>
-            <DetailHeader Icon="@PointIcon" IconMuted Label="@(IsObserver(sel) ? "Observer spawn" : $"{TeamName(sel.Team)} spawn")">
+            <DetailHeader Icon="@PointIcon" IconMuted Label="@SpawnName(sel)">
               @if (IsObserver(sel))
               {
                 <Badge Kind="dim">Default</Badge>

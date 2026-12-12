@@ -21,7 +21,9 @@ using Dict = Dictionary<string, object?>;
 /// <para><b>A wool room's door is open where the map lets a player break blocks in its column</b>
 /// (<see cref="Editability.Result.BreakableAt"/>), the rule a scanned map's door runs are opened by: the build
 /// knows which blocks are the door (<see cref="BuiltWorld.WoolDoors"/>), and the room's block rule is what lets
-/// a player through them. Without a document nothing is opened.</para>
+/// a player through them. <b>A seal's blocks are open too</b>
+/// (<see cref="PgmStudio.Pgm.Authoring.DestroyableIntent.Seal"/>): players break part of it to get past, so it is
+/// a door they open. Every other monument is a wall. Without a document nothing is opened.</para>
 ///
 /// <para><b>Lava over drawn ground is crossed the way void in a build zone is</b>, a block a column: a block
 /// placed into lava replaces it, and on ground at y=0 the map's own void rule lets it be placed. Lava where the
@@ -43,7 +45,7 @@ public static class BuiltWalk
         var doors = zones is null
             ? null
             : (built.WoolDoors ?? new HashSet<(int X, int Y, int Z)>())
-                .Where(block => zones.BreakableAt((block.X, block.Z))).ToHashSet();
+                .Where(block => zones.BreakableAt((block.X, block.Z))).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
             WorldColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
@@ -54,6 +56,18 @@ public static class BuiltWalk
             if (IsLava(built.World.GetBlock(x, top, z).Id) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
         return (WorldWalk.OfBuilt(ground, props, granted, water, lifts), zones);
+    }
+
+    /// <summary>Every block of each seal (<see cref="PgmStudio.Pgm.Authoring.DestroyableIntent.Seal"/>), which
+    /// players break part of to get past, so the walk passes it.</summary>
+    private static IEnumerable<(int X, int Y, int Z)> Monuments(BuiltWorld built)
+    {
+        foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
+            if (destroyable.Seal && destroyable.Box is { } box)
+                for (var x = box.MinX; x <= box.MaxX; x++)
+                for (var y = box.MinY; y <= box.MaxY; y++)
+                for (var z = box.MinZ; z <= box.MaxZ; z++)
+                    if (built.World.GetBlock(x, y, z).Id != 0) yield return (x, y, z);
     }
 
     private static bool IsLava(int blockId) => blockId is Blocks.Lava or Blocks.StationaryLava;

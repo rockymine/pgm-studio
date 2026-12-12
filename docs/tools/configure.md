@@ -80,6 +80,16 @@ Posted to a map with no scanned world, that intent passes *Map file* and *Region
 fails *Reachability*, so its export gate stays shut — which is the tool's shape rather than a fault in the example,
 and the rules it cites are in `GET /api/rules`.
 
+**A team may have several spawns.** Its first is written as `<team>-spawn-point` and `<team>-spawn`, and each
+further one numbers the stem, `<team>-spawn2-point` and `<team>-spawn2`, because `<team>-spawn-N` names the
+rectangles of the first one's protection. `SpawnNames` holds the ids, and the generator, the XML writer and the Spawn
+and Protection steps each read them there.
+
+**A team's further spawn is its own in every step.** The Spawn step lists it as *Red spawn 2*, selects and moves
+it by its own id, and the point tool still places one spawn per team with its symmetry copies. The Protection
+step keeps each spawn's zone apart, and a spawn no symmetry copy reaches keeps the zone it was stored with. A
+score box's portal sends its scorer to the team's first spawn.
+
 ## Phases
 
 Eleven phases on the rail, walked in order. A phase unlocks when the phases before it have their slice; the
@@ -413,6 +423,17 @@ height over the same terrain.
 A destroyable is named on the way in, because PGM rejects a nameless one and a refusal three phases later is
 a worse way to learn it.
 
+**A monument players break into to reach a wool is a seal.** The intent states `seal: true` on
+that destroyable, and the walk the reachability check takes passes its blocks; any other monument is a wall to
+it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
+document.
+
+**A monument's form is a preset of its size and its bedrock core.** The form picker offers the five presets
+and `block`, and the step has no control for `size`, `core` or `grounded`, so they are stated in the intent
+document; a stated `size` or `core` overrides the preset's. A monument longer than 4 on a side is refused unless
+it is a seal (`OB48`), and a `grounded` monument stands at its anchor's `y` with no float
+(`docs/pgm/destroyables-and-cores.md` §5).
+
 ### Cores — Objectives · Casing
 
 **Objectives** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing
@@ -500,7 +521,7 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Reachability | can every spawn and objective — wool, monument, core, capture point, flag post, score box — be reached on foot, across terrain and, where players build, build geometry — `EX1` | yes |
 | Kit reach | does each team's kit pay for the bridge to every wool it captures — `OB39` | no |
 | Dead ground | is there ground a player stands on that nobody may edit — `EZ1` | no |
-| Goals are found | on a board the studio built, is every monument and core within a 20 block walk of open sky (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), and seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`); each finding names the build step whose blocks roof or hide the goal | no |
+| Goals are found | on a board the studio built, is every monument and core within a 20 block walk of open sky (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), and seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`); and is every wool room outside an enclosure (one where an enclosure laid courses from its floor to its top in a column of its footprint) a corner with at least two faces where the void starts within 3 blocks (`WL23`) and within a 20 block walk of open sky (`WL24`); every walk these checks take is the one placing the fewest blocks, so each spawn's way in, the walk out to open sky that `OB40` and `WL24` measure and the 48 block walk that bounds `OB41`'s ground are all measured along the stairs and ways round a player takes before building, and a goal behind a wall reads as far as the way round it; each finding names the build step whose blocks roof or hide the goal | no |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
 | Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
 | Wool islands | do the wool and each monument stand on the islands of their teams — `OB35` (*Objectives follow the islands*, above) | no |
@@ -529,6 +550,16 @@ same world and cost the same half-second, so both say they are working: the docu
 with *Generating XML…*, and the download reads *Exporting…* with the control disabled, which is also what
 stops a second click starting a second build.
 
+**Override and export downloads the map though its checks refuse it.** While the gate is shut the step offers it
+beside the reason, and the Sketch tool's problem list offers it beside the refusals of a download that was
+refused. Both ask `GET /export?override=true`, which builds and writes the world and its `map.xml` as far as
+anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
+leads them, naming the rules that would have stopped it.
+
+**What leaves nothing to write is still refused.** A board too large to build (`SK2`) and a dressing document
+that does not parse are refused, because no world comes out of either. An export that cannot be written past
+what a refusal found answers the first refusal it overrode.
+
 **The XML carries rules no step authors** (`MapStandards`), written at export and never stored: `itemkeep` is
 the spawn kit's loadout, `toolrepair` its tools, hunger is off, and `itemremove` is the kit's armour plus the
 **clutter the world breaks into**. The world scan records every block id the world holds
@@ -554,6 +585,7 @@ GET  /api/map/voidwatch/monument-suggestions?box=…     → the monument candid
 PUT  /api/map/voidwatch/intent  <the intent document>  → {}
 GET  /api/map/voidwatch/preflight                      → {exportReady, findings[], log[]}
 GET  /api/map/voidwatch/xml                            → the map.xml, or 409
+GET  /api/map/voidwatch/xml?override=true               → the map.xml, its refusals as complaints (EX10)
 ```
 
 **From a map that came through Plan and Sketch**, the intent is already stored: `GET …/intent`, patch the

@@ -1,6 +1,7 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
@@ -170,6 +171,59 @@ public sealed class BuiltWalkTests
         NoBreakingIn(doc, 5, -1, 5, 1);
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsFalse()
             .Because("a door nobody may break is a wall");
+    }
+
+    /// <summary>A staggered room: a wool room sealed under a roof whose only wall facing the attackers is the
+    /// blue team's monument, end stone three high across a doorway three wide. Stated as a seal, the
+    /// attackers break it to reach the wool, so the walk passes its blocks; the same monument not stated as one,
+    /// and the same end stone stated as no destroyable, leave the room sealed.</summary>
+    [Test]
+    public async Task The_walk_reaches_a_wool_through_the_monument_that_walls_its_room()
+    {
+        var world = new VoxelWorld();
+        for (var x = -20; x <= 20; x++)
+            for (var z = -10; z <= 10; z++)
+            {
+                world.SetBlock(x, 0, z, Blocks.Bedrock);
+                for (var y = 1; y <= 7; y++) world.SetBlock(x, y, z, Blocks.Stone);
+                var inRoom = x is >= 5 and <= 11 && z is >= -3 and <= 3;
+                var wall = inRoom && (x is 5 or 11 || z is -3 or 3);
+                if (wall) for (var y = 8; y <= 12; y++) world.SetBlock(x, y, z, Blocks.Bedrock);
+                world.SetBlock(x, 13, z, Blocks.Bedrock);
+            }
+        var monument = new BlockBox(5, 8, -1, 5, 10, 1);
+        for (var z = monument.MinZ; z <= monument.MaxZ; z++)
+            for (var y = monument.MinY; y <= monument.MaxY; y++)
+                world.SetBlock(5, y, z, Blocks.EndStone);
+        MapIntent Intent(List<DestroyableIntent> destroyables) => new()
+        {
+            Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-15, 8, 0), Yaw = 0 }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
+            Destroyables = destroyables,
+        };
+        var vault = new DestroyableIntent { Owner = "blue", Name = "Vault", Anchor = new Pt(5, 8, 0), Box = monument, Seal = true };
+        var staggered = Intent([vault]);
+        var doc = Doc();
+        IntentGenerator.Apply(doc, staggered);
+        var built = new BuiltWorld(world, -15, 8, 0, staggered, new WorldProvenance(), RoomShells.BuiltIn);
+
+        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue()
+            .Because("breaking the monument opens the room");
+
+        var closedIntent = Intent([vault with { Seal = false }]);
+        var closedDoc = Doc();
+        IntentGenerator.Apply(closedDoc, closedIntent);
+        var closedRoom = built with { ResolvedIntent = closedIntent };
+        await Assert.That(Traversability.Check(closedDoc, BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
+            .Because("a monument that is no seal is a wall");
+
+        var sealedIntent = Intent([]);
+        var sealedDoc = Doc();
+        IntentGenerator.Apply(sealedDoc, sealedIntent);
+        var sealedRoom = built with { ResolvedIntent = sealedIntent };
+        await Assert.That(Traversability.Check(sealedDoc, BuiltWalk.Ground(sealedRoom, sealedDoc)).Connected).IsFalse()
+            .Because("end stone that is no destroyable is a wall");
     }
 
     /// <summary>A rule over the blocks x0..x1, z0..z1 that forbids breaking anything in them.</summary>

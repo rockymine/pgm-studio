@@ -388,7 +388,7 @@ internal sealed class MapReport(
                         WalkProfile.RenderUnreachable(from, to, "travel"), null), null);
                     continue;
                 }
-                var profile = WalkProfile.Of(path, read.Built.Provenance);
+                var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
                 var beside = WalkProfile.Beside(path, read.Built.Provenance, Beside);
                 yield return (new MapReportReadDto(name, route,
                     WalkProfile.Render(from, to, "travel", path, profile, beside, read.Built.Provenance), null),

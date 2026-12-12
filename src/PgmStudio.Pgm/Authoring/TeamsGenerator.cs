@@ -168,7 +168,8 @@ public static class TeamsGenerator
     // ── spawns + protection ────────────────────────────────────────────────────────────
     private static void GenerateSpawns(Dict doc, MapIntent intent)
     {
-        foreach (var sp in intent.Spawns) RemoveSpawn(doc, IntentNaming.Slug(sp.Team));   // clear-then-build (idempotent)
+        foreach (var team in intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)).Distinct())
+            RemoveSpawns(doc, team);   // clear-then-build (idempotent)
         // The shared spawn-protection region + its block rule are rebuilt below; drop any prior copy.
         DocAccess.Regions(doc).Remove("spawns");
         DocAccess.Regions(doc).Remove("spawn-areas");
@@ -179,10 +180,10 @@ public static class TeamsGenerator
             kits.RemoveAll(k => k is Dict d && d.GetValueOrDefault("id") as string == "reset-resistance-kit");
 
         var protIds = new List<string>();
-        foreach (var sp in intent.Spawns)
+        var stems = SpawnNames.Stems(intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)));
+        foreach (var (sp, stem) in intent.Spawns.Zip(stems))
         {
-            var slug = IntentNaming.Slug(sp.Team);
-            var pointId = $"{slug}-spawn-point";
+            var pointId = SpawnNames.Point(stem);
             RegionEditor.CreateRegion(doc, new Dict
             {
                 ["type"] = "point", ["id"] = pointId, ["category"] = "spawn",
@@ -196,7 +197,7 @@ public static class TeamsGenerator
             if (sp.Protection.Count > 0)
             {
                 // One protection rect is the region itself; several union into it (the buildable-area pattern).
-                var protId = $"{slug}-spawn";
+                var protId = stem;
                 ZoneWriter.Region(doc, protId, "spawn", sp.Protection);
                 // Keep enemies out, per team: a team id is itself the filter matching its members. The block
                 // protection is shared, on the spawns region.
@@ -246,10 +247,22 @@ public static class TeamsGenerator
     }
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────
-    private static void RemoveSpawn(Dict doc, string slug)
+
+    /// <summary>Clear every spawn a team's earlier generation wrote, however many it stated.</summary>
+    private static void RemoveSpawns(Dict doc, string slug)
     {
-        var pointId = $"{slug}-spawn-point";
-        var protId = $"{slug}-spawn";
+        var regions = DocAccess.Regions(doc);
+        var stems = regions.Keys
+            .Select(SpawnNames.StemOf).OfType<string>()
+            .Where(stem => SpawnNames.IsStem(slug, stem))
+            .Append(SpawnNames.Stem(slug, 1)).Distinct().ToList();
+        foreach (var stem in stems) RemoveSpawn(doc, slug, stem);
+    }
+
+    private static void RemoveSpawn(Dict doc, string slug, string stem)
+    {
+        var pointId = SpawnNames.Point(stem);
+        var protId = stem;
         var regions = DocAccess.Regions(doc);
         regions.Remove(pointId);
         regions.Remove(protId);

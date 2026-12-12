@@ -134,39 +134,48 @@ public sealed class ObjectiveStamperTests
         await Assert.That(bedrock).IsEqualTo(8);      // 2×2×2, and 64 − 8 = 56 blocks of goal
     }
 
-    // ── the ender stone column (DT4) ────────────────────────────────────────────────
-    // 5 blocks a layer, corners open — the hollow cross is what separates it from a cube.
+    // ── a stated core ───────────────────────────────────────────────────────────────
+    // A bigger monument may have a bigger core: a cube-4 stated 6 by 6 by 6 around a 4 by 4 by 4 core lays the
+    // core concentric, one block in from every face.
     [Test]
-    public async Task A_column_plus_leaves_its_corners_open()
+    public async Task A_cube_with_a_larger_stated_core_stamps_that_bedrock_core()
     {
         var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.ColumnPlus, columnHeight: 3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.ColumnPlus, Blocks.EndStone);
+        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube4, size: new BlockSize(6, 6, 6));
+        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube4, Blocks.EndStone, new BlockSize(4, 4, 4));
 
-        var perLayer = 0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-            if (world.GetBlock(x, box.MinY, z).Id == Blocks.EndStone) perLayer++;
-        await Assert.That(perLayer).IsEqualTo(5);
-
-        await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.Air);   // a corner
-        await Assert.That(world.GetBlock(box.MaxX, box.MinY, box.MaxZ).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(world.GetBlock(box.MinX + 1, box.MinY, box.MinZ + 1).Id).IsEqualTo(Blocks.EndStone);
-    }
-
-    [Test]
-    public async Task A_column_plus_repeats_its_layer_over_the_given_height()
-    {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.ColumnPlus, columnHeight: 3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.ColumnPlus, Blocks.EndStone);
-
-        var total = 0;
+        var (bedrock, endStone) = (0, 0);
         for (var x = box.MinX; x <= box.MaxX; x++)
         for (var y = box.MinY; y <= box.MaxY; y++)
         for (var z = box.MinZ; z <= box.MaxZ; z++)
-            if (world.GetBlock(x, y, z).Id == Blocks.EndStone) total++;
-        await Assert.That(total).IsEqualTo(15);   // dynamite's 3x3 column: 5 a layer, 3 tall
+        {
+            var id = world.GetBlock(x, y, z).Id;
+            if (id == Blocks.Bedrock) bedrock++;
+            if (id == Blocks.EndStone) endStone++;
+        }
+        await Assert.That(bedrock).IsEqualTo(64);
+        await Assert.That(endStone).IsEqualTo(216 - 64);
+        await Assert.That(world.GetBlock(box.MinX + 1, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(world.GetBlock(box.MinX, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.EndStone);
+    }
+
+    /// <summary>A core of no size is the way a cube preset says solid.</summary>
+    [Test]
+    public async Task A_cube_stating_a_core_of_no_size_is_solid()
+    {
+        var world = World();
+        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube3);
+        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube3, Blocks.EmeraldBlock, new BlockSize(0, 0, 0));
+
+        await Assert.That(world.GetBlock(box.MinX + 1, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.EmeraldBlock);
+    }
+
+    /// <summary>A stated size overrides the preset's: a pillar-3 stated 1 by 5 by 1 stands five tall.</summary>
+    [Test]
+    public async Task A_stated_size_overrides_the_presets()
+    {
+        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3, size: new BlockSize(1, 5, 1));
+        await Assert.That(box.Size).IsEqualTo(new BlockSize(1, 5, 1));
     }
 
     // ── the core (DC1) ──────────────────────────────────────────────────────────────

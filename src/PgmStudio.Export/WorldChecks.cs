@@ -32,13 +32,14 @@ public static class WorldChecks
 
     /// <summary><b><c>ST6</c> — every monument has its plate</b>: the bedrock square the stamper lays under each
     /// destroyable (<see cref="StructureStamper.Platform"/>), read back off the world as built, so a carve cutting it
-    /// or ground too shallow to bury it under is heard. A core takes no plate and is not asked.</summary>
+    /// or ground too shallow to bury it under is heard. A core and a grounded monument take no plate and are not
+    /// asked.</summary>
     [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]
     public static IEnumerable<Finding> MonumentsHavePlatforms(BuiltWorld built)
     {
         foreach (var goal in built.ResolvedIntent.Destroyables ?? [])
         {
-            if (goal.Box is not { } box) continue;
+            if (goal.Grounded || goal.Box is not { } box) continue;
             var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z);
             var plate = StructureStamper.Platform(anchorX, anchorZ, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();

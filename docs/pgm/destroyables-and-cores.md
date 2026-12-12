@@ -290,14 +290,17 @@ blocks in total. The cube is real but is the minority form. Pillars are 98% obsi
 | `pillar-1` | 1×1×1 — a single block | obsidian | 134 (26%) |
 | `pillar-3` | 1×3×1 | obsidian | 90 (18%) |
 | `pillar-2` | 1×2×1 | obsidian | 62 (12%) |
-| `cube-3` | 3×3×3, optional bedrock centre (DT2) | emerald / gold | 43 (8%) |
-| `cube-4` | 4×4×4 | ender stone / emerald | 12 (2%) |
-| `column-plus` | 3×3 plus-section column, 3 tall (DT4) | ender stone | see DT4 |
+| `cube-3` | 3×3×3 around a 1×1×1 bedrock core (DT2) | emerald / gold | 43 (8%) |
+| `cube-4` | 4×4×4 around a 2×2×2 bedrock core (DT2) | ender stone / emerald | 12 (2%) |
+| `block` | no size of its own: one solid cuboid of the `size` the goal states | any | not measured |
+
+**A monument is a size, a material, whether it floats or is grounded, and whether it is repairable, and a
+style is a preset of the first.** Each style names a size and, for a cube, a bedrock core; a goal stating its own
+`size` or `core` keeps its preset's other values and overrides that one (§5).
 
 The one-block `pillar-1` is not a degenerate case to guard against — it is **the single most common
 destroyable in the corpus** (riverbank's monuments are literally `<block>-4,9,30</block>`). The pillar family
-is the default; `cube-3` and `column-plus` are the alternatives. Bespoke sculpture above 4³ (DT4) is not
-reproduced.
+is the default and the cubes are the alternatives. Bespoke sculpture above 4³ (DT4) is not reproduced.
 
 **DC3 — obsidian is worth three blocks, and the studio will not build more.** The table's material column is
 a rule rather than a tally. Obsidian is the slowest block in the game to break, which is exactly what makes it
@@ -361,15 +364,8 @@ The maps name themselves: `blocks_destroy_the_dynamite`, `boombox`, `boomboxxxx`
 cannon fire**, and it presupposes a TNT kit, block-drops, and the open sightlines a cannon needs. That is a
 whole map archetype, not a stamp.
 
-Which is why the generator stamps the family's **small end** and stops: dynamite's 3×3 column with a
-plus/cross section, 5 blocks per layer, height parameterised (default 3 → 15 blocks). It reads as an obelisk
-at plan scale and is breakable by hand.
-
-```
-   ·  E  ·        E = ender stone; one layer of `column-plus`, repeated `height` times.
-   E  E  E        The corners are left open — that hollow cross is the family's signature,
-   ·  E  ·        and what separates it from `cube-3`. dynamite fences the corners for looks.
-```
+The studio stamps no column. An ender stone monument is a preset or a `block` of the size it states, in ender
+stone, and a hollow cross is not among the presets: it was built on no board the studio made.
 
 A true towering obelisk stays out of the generator: emitting one without the TNT economy around it would
 produce a map that is technically valid and unplayable — a monument no one can break. If the studio ever grows
@@ -377,15 +373,13 @@ a TNT/cannon archetype, DT5 is the rule that says the obelisk comes *with* it.
 
 ### DT2 — the bedrock core is inert by construction
 
-The cubes take a concentric bedrock centre (1×1×1 inside `cube-3`, 2×2×2 inside `cube-4`) so players cannot
-hollow one out and hide inside. It costs nothing to model: `materials` names only the emerald/gold, so **the
+The cube presets take a concentric bedrock core (1×1×1 inside `cube-3`, 2×2×2 inside `cube-4`) so players
+cannot hollow one out and hide inside. It costs nothing to model: `materials` names only the emerald/gold, so **the
 bedrock is invisible to the goal** — neither counted in `maxHealth` nor breakable. The corpus confirms it is
 real and common: a 26-block `cube-3` (27 − 1) is the modal non-pillar block count.
 
-**It follows the style and is not a knob** (author). As a defaulted stamper parameter it was reachable from no
-authoring path at all and no caller ever passed it, so every generated cube came out solid — a flag whose only
-possible value was the one nobody set. Both cube families take it now because both cube families are what it
-is for; a pillar has no inside to hollow.
+**The preset supplies the core, and its size is free** (author). A cube stating no `core` takes its preset's, a
+bigger monument may state a bigger one, and a pillar or a `block` is solid unless it states one (§5).
 
 ```
    y=B+2   E E E
@@ -488,6 +482,62 @@ an artifact the generator does not reproduce, per the standing rule that it may 
 structure than a human wrote.
 
 ---
+
+### A seal
+
+**A monument is closed to the walk unless the intent states it as a seal.** A destroyable's `seal`
+(`DestroyableIntent.Seal`) says the monument is a barricade in the way to a wool room, and players break part of
+it to get past. The built walk passes a seal's blocks for every team and stops at every other monument's, so the
+reach checks read a wool behind a seal as reached. The field is the intent's alone and never reaches
+`map.xml`: PGM has no such attribute, and an absent field is closed.
+
+**A seal is a monument in the way, and it may be any size.** It is the one monument longer than 4 on a side
+(`OB48`). The stamper places it, as it places every monument, so the studio never reads a world's existing
+blocks and declares them a goal.
+
+### Size and core
+
+**Every monument may state its `size`, and absent is its preset's.** `size` is `{ "width", "height", "depth" }`
+in blocks along x, y and z. A `block` has no size of its own, so a block stating none is refused, and so is a
+size with a side under one block (`OB46`). A stated size on any preset overrides the preset's: a `pillar-3`
+stated `{ "width": 1, "height": 2, "depth": 1 }` stands two tall.
+
+**The box follows from the size and the anchor as every monument's does.** The footprint is centred on the
+anchor's cell, with `minX = x - (width - 1) / 2` in integer division and `maxX = minX + width - 1`, and the same
+along `z`, so an even side leans one block toward `+x` or `+z`. A spec wanting the box `x0..x1` sets the anchor's
+`x` to `x0 + (x1 - x0) / 2`.
+
+**A monument longer than 4 on any side stands only as a seal (`OB48`).** Four is the longest side of any preset,
+the `cube-4`, so the presets are the cap on what a goal may be, whatever its style. Only a barricade players
+break into to get past is wanted that large.
+
+**A monument may state a bedrock `core`, centred on the block its box is centred on.** Absent is its preset's: a
+cube's DT2 core, and solid for a pillar or a `block`. A core with a side of 0 says solid, so a `cube-3` stating
+`"core": { "width": 0, "height": 0, "depth": 0 }` is 27 blocks of its material. A core must leave at least one
+block of the monument on both sides along every axis, or it is refused (`OB49`); a cube preset stated smaller
+than 3 on a side is refused the same way unless it states a core of 0.
+
+**The stamper fills the box with the material and then the core with bedrock.** `materials` names the outer
+block only, so the bedrock is neither counted in the goal's health nor breakable, and the material correction of
+DC3 counts the blocks of material: more than 3 of obsidian are built in ender stone.
+
+### A grounded monument
+
+**A `grounded` monument stands on or in the ground, at the height the intent states.** Its anchor's `y` is the
+box's lowest course, so the inclusive box runs `y` to `y + height - 1` whatever the ground there is, and it
+floats nothing. The stamper lays the structure over whatever ground is inside the box, and lays no bedrock plate
+and no defence chest, which would stand inside the box. An absent `grounded` is false and keeps the float.
+
+**The float check (`OB37`) and the plate check (`ST6`) do not ask a grounded monument.** The void rule
+(`OB38`) still does, and the region is still the box the stamper filled (OB8).
+
+A seal of end stone 10 by 11 by 6 with its floor at y 14 and its centre on x −55, z 0 is stated so, and its box
+runs from (−59, 14, −2) to (−50, 24, 3):
+
+```json
+{ "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
+  "seal": true, "grounded": true, "size": { "width": 10, "height": 11, "depth": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
+```
 
 ## 6. Modes
 

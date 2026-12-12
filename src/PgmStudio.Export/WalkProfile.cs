@@ -22,17 +22,18 @@ public static class WalkProfile
 
     /// <summary>The steps of a route that are not a plain walk, and their totals: how many climbed, how
     /// many fell, and the largest in either direction that is not a stated wall — zero where the route never
-    /// left a walk.</summary>
-    public sealed record Profile(IReadOnlyList<Event> Events, int Rises, int Falls, int WorstStep);
+    /// left a walk — and the steepest climb over a stretch of the route (<see cref="WalkGrade.Steepest"/>).</summary>
+    public sealed record Profile(IReadOnlyList<Event> Events, int Rises, int Falls, int WorstStep, WalkClimb? Climb);
 
     /// <summary>The profile of <paramref name="path"/> over the world <paramref name="provenance"/> records:
-    /// its events and their totals.</summary>
-    public static Profile Of(WalkPath path, WorldProvenance provenance)
+    /// its events and their totals, a cell <paramref name="blocksPerCell"/> blocks across.</summary>
+    public static Profile Of(WalkPath path, WorldProvenance provenance, int blocksPerCell)
     {
         var events = Events(path, provenance);
         var ground = events.Where(step => step.Word != WallWord).ToList();
         return new Profile(events, events.Count(step => step.Rise > 0), events.Count(step => step.Rise < 0),
-            ground.Count == 0 ? 0 : ground.Max(step => Math.Abs(step.Rise)));
+            ground.Count == 0 ? 0 : ground.Max(step => Math.Abs(step.Rise)),
+            WalkGrade.Steepest(path.Places, blocksPerCell));
     }
 
     /// <summary>Every step of <paramref name="path"/> that is not a plain walk, in route order.</summary>
@@ -142,6 +143,7 @@ public static class WalkProfile
             ? "walked end to end"
             : string.Join("; ", profile.Events.Select(step => $"{step.Word} {Signed(step.Rise)} at ({step.X}, {step.Z})")));
         text.Append('\n');
+        text.Append(WalkGrade.Describe(profile.Climb)).Append('\n');
 
         if (beside.Count > 0)
             text.Append("beside: ").Append(string.Join(", ",

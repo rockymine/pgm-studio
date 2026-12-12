@@ -164,6 +164,11 @@ public static class BlockRoles
         (Growing.Contains(blockId) && blockId != 81) || Underfoot.Contains(blockId)
         || Climbable.Contains(blockId) || Openable.Contains(blockId);
 
+    /// <summary>Whether this block stands in a player's way: anything but air that the body does not pass
+    /// through on foot (<see cref="WalkedThrough"/>). A liquid stands in the way, since a body in it swims
+    /// rather than stands, so water over the ground is no headroom and water beside a way is no room on it.</summary>
+    public static bool InTheWay(int blockId) => blockId != 0 && !WalkedThrough(blockId);
+
     /// <summary>The materials that do not fill their cube: the three families that are thinner than their
     /// block, composed rather than relisted (<see cref="BlockFamilies"/>). Only the single slabs are in it —
     /// a double slab is a whole block and keeps its own id, which is why <see cref="BlockFamilies.DoubleSlabs"/>

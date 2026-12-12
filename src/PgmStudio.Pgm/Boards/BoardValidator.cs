@@ -1146,7 +1146,7 @@ public static class BoardValidator
         {
             // An unknown style is its own error; size it as the default rather than reporting twice.
             DestroyableStyles.TryParse(string.IsNullOrEmpty(b.Style) ? null : b.Style, out var style);
-            var (width, _, depth) = ObjectiveFootprint.Destroyable(style);
+            var (width, _, depth) = ObjectiveFootprint.Destroyable(style, b.Size);
             if (Footprint(d, b.Piece, b.At, width, depth) is { } rect)
                 yield return new PlacedGoal("monument", b.Id, rect, b.Piece);
         }

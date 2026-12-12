@@ -291,7 +291,7 @@ public static class BoardCompiler
                 // mirrors exactly, and fanning the anchor alone carries an even-sided structure's lean into
                 // an image that should reverse it.
                 var style = DestroyableStyles.TryParse(b.Style, out var parsed) ? parsed : ObjectiveDefaults.Style;
-                var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style);
+                var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style, b.Size);
                 var (px, pz) = ObjectiveFootprint.ImageAnchor(
                     anchor.X, anchor.Z, d.Mode, 0, 0, k, styleWidth, styleDepth);
                 destroyables.Add(new DestroyableIntent
@@ -300,6 +300,8 @@ public static class BoardCompiler
                     Stamp = Stamp("destroyable", b.Id, i, k),
                     Name = !string.IsNullOrEmpty(b.Name) ? b.Name : PieceDefaults.MonumentName(teams[k].Name, i),
                     Style = !string.IsNullOrEmpty(b.Style) ? b.Style : DestroyableStyles.Slug(ObjectiveDefaults.Style),
+                    Size = b.Size,
+                    Core = b.Core,
                     Materials = !string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials,
                     Anchor = new Pt(px, anchor.Surface, pz),
                     Layer = b.Layer,

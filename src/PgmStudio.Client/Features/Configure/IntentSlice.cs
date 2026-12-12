@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -35,5 +36,15 @@ internal static class IntentSlice
                 if (identity(entry) is { Length: > 0 } id)
                     prior.TryAdd(id, entry);
         return id => prior.TryGetValue(id, out var kept) ? (JsonObject)kept.DeepClone() : new JsonObject();
+    }
+
+    /// <summary>The <see cref="Carrier"/> of the <c>spawns</c> slice, keyed by each entry's stem
+    /// (<see cref="SpawnNames.Stems"/>), so a team's second spawn is rewritten onto its own entry and not its first.</summary>
+    public static Func<string, JsonObject> SpawnCarrier(JsonObject intent)
+    {
+        var entries = (intent["spawns"] as JsonArray)?.OfType<JsonObject>().ToList() ?? [];
+        var stems = SpawnNames.Stems(entries.Select(entry => entry["team"]?.GetValue<string>() ?? ""));
+        var byStem = entries.Zip(stems).ToDictionary(pair => pair.Second, pair => pair.First);
+        return stem => byStem.TryGetValue(stem, out var kept) ? (JsonObject)kept.DeepClone() : new JsonObject();
     }
 }

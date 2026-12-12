@@ -30,55 +30,39 @@ public static class ObjectiveStamper
 
     // ── destroyables ────────────────────────────────────────────────────────────────
 
-    /// <summary>The footprint and height of a style, as (width, height, depth) in blocks.</summary>
-
     /// <summary>
     /// The box a destroyable occupies: its footprint centred on the anchor, floating
     /// <paramref name="floatBlocks"/> above the highest surface the footprint spans. Sampling the whole
     /// footprint rather than the anchor column keeps the structure level and survives the symmetry orbit,
-    /// which sampling one side of a grid line does not.
+    /// which sampling one side of a grid line does not. A <paramref name="floor"/> puts the box's lowest course
+    /// there instead, wherever the ground is, and the float is not read.
     /// </summary>
     public static BlockBox DestroyableBox(
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ,
-        DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, int columnHeight = 3)
+        DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, BlockSize? size = null, int? floor = null)
     {
-        var (w, h, d) = ObjectiveFootprint.Destroyable(style, columnHeight);
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, w, d);
-        var baseY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return new BlockBox(minX, baseY, minZ, maxX, baseY + h - 1, maxZ);
+        var (width, height, depth) = ObjectiveFootprint.Destroyable(style, size);
+        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
+        var baseY = floor ?? PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
+        return new BlockBox(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
     }
 
     /// <summary>
-    /// Place a destroyable's blocks inside <paramref name="box"/>.
+    /// Place a destroyable's blocks inside <paramref name="box"/>: the box filled with its material, over whatever
+    /// stood there, then its bedrock core filled concentric inside it.
     ///
-    /// <para><b>A cube is hollowed by its style, not by a flag</b> (author, DT2). Both cube families take a
-    /// concentric bedrock centre — 1×1×1 inside a <c>cube-3</c>, 2×2×2 inside a <c>cube-4</c> — so players
-    /// cannot mine one out and stand inside their own goal. It costs nothing to model because
-    /// <c>materials</c> names only the outer block, leaving the bedrock invisible to the goal: neither
-    /// counted in its health nor breakable. Deciding it by style is what makes it happen at all — as a
-    /// defaulted parameter it was reachable from no authoring path and no caller ever passed it.</para>
+    /// <para><b>The core is the preset's unless the goal states one</b> (author, DT2). A cube takes a bedrock
+    /// centre, 1×1×1 inside a <c>cube-3</c> and 2×2×2 inside a <c>cube-4</c>, so players cannot mine one out and
+    /// stand inside their own goal; a stated <paramref name="core"/> replaces it, and one with a side under one
+    /// block leaves the goal solid. <c>materials</c> names only the outer block, so the bedrock is neither
+    /// counted in the goal's health nor breakable.</para>
     /// </summary>
-    public static void StampDestroyable(VoxelWorld world, BlockBox box, DestroyableStyle style, int material)
+    public static void StampDestroyable(
+        VoxelWorld world, BlockBox box, DestroyableStyle style, int material, BlockSize? core = null)
     {
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        {
-            if (style == DestroyableStyle.ColumnPlus && !InPlusSection(box, x, z)) continue;
-            world.SetBlock(x, y, z, material);
-        }
-
-        if (style is DestroyableStyle.Cube3 or DestroyableStyle.Cube4)
-            FillBox(world, Inset(box, 1), Blocks.Bedrock);
-    }
-
-    // The plus/cross section: the corners of the 3×3 are left open, which is the family's signature and
-    // what separates it from a cube.
-    private static bool InPlusSection(BlockBox box, int x, int z)
-    {
-        var onCentreX = x == box.MinX + box.Width / 2;
-        var onCentreZ = z == box.MinZ + box.Depth / 2;
-        return onCentreX || onCentreZ;
+        FillBox(world, box, material);
+        if (ObjectiveFootprint.BedrockCore(style, core) is { } bedrock && bedrock.StrictlyInside(box.Size))
+            FillBox(world, box.Centred(bedrock), Blocks.Bedrock);
     }
 
     // ── cores ───────────────────────────────────────────────────────────────────────

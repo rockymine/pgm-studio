@@ -15,6 +15,10 @@ public readonly record struct BlockRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public double CenterX => (MinX + MaxX) / 2.0;
     public double CenterZ => (MinZ + MaxZ) / 2.0;
 
+    /// <summary>The blocks of this rect from <paramref name="minY"/> to <paramref name="maxY"/>, both included, as
+    /// a <see cref="BlockBox"/>, whose max is its last block.</summary>
+    public BlockBox Box(int minY, int maxY) => new(MinX, minY, MinZ, MaxX - 1, maxY, MaxZ - 1);
+
     /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which must not be empty —
     /// the footprint a read of a world's columns is drawn over.</summary>
     public static BlockRect Around(IEnumerable<(int X, int Z)> columns)

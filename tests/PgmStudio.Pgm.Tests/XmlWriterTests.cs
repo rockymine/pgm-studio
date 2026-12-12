@@ -240,6 +240,24 @@ public sealed class XmlWriterTests
         await Assert.That(MapParser.ParseXmlString(xml).Destroyables.Single().Completion).IsEqualTo(0.8);
     }
 
+    // Every spawn point of a team leads the points, a team's second one with its first, ahead of the observer's.
+    [Test]
+    public async Task A_teams_second_spawn_point_is_ordered_with_its_first()
+    {
+        var source = """
+            <?xml version="1.0"?><map proto="1.5.0"><name>m</name><version>1</version><objective>o</objective>
+            <regions><point id="observer-spawn">0,5,0</point><point id="red-spawn2-point">10,5,0</point>
+            <point id="red-spawn-point">-10,5,0</point></regions>
+            </map>
+            """;
+        var xml = XmlWriter.ToXml(MapParser.ParseXmlString(source));
+
+        await Assert.That(xml.IndexOf("\"red-spawn2-point\"", StringComparison.Ordinal))
+            .IsLessThan(xml.IndexOf("\"observer-spawn\"", StringComparison.Ordinal));
+        await Assert.That(xml.IndexOf("\"red-spawn-point\"", StringComparison.Ordinal))
+            .IsLessThan(xml.IndexOf("\"observer-spawn\"", StringComparison.Ordinal));
+    }
+
     // A destroyable whose region was authored inline has no id to reference, so the geometry goes back inline.
     [Test]
     public async Task An_inline_region_is_written_back_inline()
