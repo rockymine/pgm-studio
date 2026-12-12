@@ -441,7 +441,7 @@ public static class Glossary
             "An objective of a destroy map: a small block structure one team defends and the other wins by breaking.",
             ["destroyable"], ["core", "float", "mode ladder", "destroy map"]),
         new("seal",
-            "A monument barricading the way to a wool: the walk passes through it, and only a seal may be longer than 4 blocks on a side.",
+            "A monument barricading the way to a wool: a route passes through it, and only a seal may be longer than 4 blocks on a side.",
             [], ["monument", "wool room", "grounded monument"]),
         new("grounded monument",
             "A monument that stands on or in the ground at the height the map states: it floats nothing, takes no plate, and the float check does not ask it.",
