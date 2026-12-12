@@ -518,6 +518,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   scan's occupied columns, so an empty void column, with nothing in it to break, reads `sealed` where the break
   exception made the whole void past the map read `filtered`. A wool is not asked: PGM's wool module decides a
   monument last. `docs/pgm/filter-region-wiring.md` states the sequence PGM decides a block change in.
+- **A team may have several spawns, and every step tells them apart (`TC30`).** A team's first spawn is
+  `<team>-spawn`, each further one `<team>-spawn2` and on, with `-point` for its point; `SpawnNames` in
+  `PgmStudio.Vocabulary` holds the ids, and `TeamsGenerator`, the XML writer's region order, the score box's home
+  portal (the team's first spawn) and Configure's Spawn and Protection steps all read them there. No stored shape
+  changes. `docs/tools/configure.md`. (`TC30`)
 - **The build-zone gap is asked of a drawn map and raised only where the author would (`TC27`, `EZ2`).** The
   pre-flight reads the gap off the scan the zones come from, which on a drawn map is the layout rasterized as it
   stands, so a coast reshaped back from a zone's edge is named before export. A patch is not raised when ground
@@ -6706,6 +6711,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
   complains of every pair that shares or face-touches a block, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
+  `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
+  naming the rules that refused, and an export that cannot be written past what a refusal found answers that
+  refusal rather than failing. `SK2` and a dressing document that does not parse still refuse. Configure's Review
+  step and the Sketch tool's problem list offer *Override and export*. `docs/refusals.md`, `docs/tools/sketch.md`,
+  `docs/tools/configure.md`. (`RP154`)
 - **Every build asks a monument for its plate and a team for its spawn (`WE187`, `ST6`, `EX9`)** — the `World` check
   `WorldChecks.MonumentsHavePlatforms` reads the bedrock plate the stamper lays under each destroyable
   (`StructureStamper.Platform`, the one box the stamper and the check share) back off the built world and complains

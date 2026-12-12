@@ -56,4 +56,11 @@ public static class ExportRules
     /// <remarks>Add a spawn for the team to the <c>spawns</c> of the game settings.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn)]
     public const string TeamWithoutSpawn = "EX9";
+
+    /// <summary>A map was exported though a rule found a problem with it, and the export was asked to override
+    /// its problems.</summary>
+    /// <remarks>Change the map until no rule finds a problem with it, then send the request again without
+    /// <c>override</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Studio)]
+    public const string RefusalsOverridden = "EX10";
 }
