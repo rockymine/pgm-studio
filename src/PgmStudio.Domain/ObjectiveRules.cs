@@ -205,4 +205,11 @@ public static class ObjectiveRules
     /// sooner.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
+
+    /// <summary>A monument or core has a roof over it and one way in.</summary>
+    /// <remarks>Either delete the roof over the monument or core from <c>layers</c> or <c>dressing.props</c>, or
+    /// move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> onto ground with two
+    /// ways in.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    public const string GoalAtDeadEnd = "OB43";
 }

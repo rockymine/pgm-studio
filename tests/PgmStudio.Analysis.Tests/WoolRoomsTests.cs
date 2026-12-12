@@ -60,4 +60,14 @@ public sealed class WoolRoomsTests
         await Assert.That(underHill.Single(finding => finding.Rule == LayoutRules.WoolRoomBuried).Message).Contains("shape hill");
         await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolRoomBuried);
     }
+
+    [Test]
+    public async Task A_room_inside_an_enclosure_raises_neither_complaint()
+    {
+        var ground = Land(place => true);
+        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground,
+            (_, _, _) => "enclose lane (lane roof)").ToList();
+        await Assert.That(found).IsEmpty();
+    }
 }

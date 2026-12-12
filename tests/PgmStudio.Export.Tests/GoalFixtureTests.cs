@@ -30,7 +30,11 @@ public sealed class GoalFixtureTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 13, -10), Yaw = 0 }],
+            Spawns =
+            [
+                new SpawnIntent { Team = "red", Point = new Pt(0, 13, -10), Yaw = 0 },
+                new SpawnIntent { Team = "blue", Point = new Pt(20, 13, 80), Yaw = 180 },
+            ],
             Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, monumentZ) }],
         };
         var built = WorldBuilder.Build(board, intent);
@@ -42,7 +46,7 @@ public sealed class GoalFixtureTests
     /// <summary>The monument floats over the enclosure's roof with its sky marker over it: neither its own
     /// blocks nor the marker roof it, and it is reached from beside it.</summary>
     [Test]
-    public async Task A_monument_on_an_enclosure_roof_is_under_open_sky_and_reached_from_beside_it()
+    public async Task A_monument_on_an_enclosure_roof_is_under_open_sky_reached_from_beside_it_and_defended_by_its_owner()
     {
         var (walk, _) = Walked(Lane(50), 35);
         var eyes = walk.Eyes!;
@@ -55,7 +59,8 @@ public sealed class GoalFixtureTests
         await Assert.That(read.Seat!.Value.Y).IsLessThanOrEqualTo(monument.Box.MinY);
         await Assert.That(monument.Box.Contains(read.Seat.Value.X, monument.Box.MinY, read.Seat.Value.Z)).IsFalse();
         await Assert.That(read.SkyWalk).IsEqualTo(0);
-        await Assert.That(read.Journeys.Single().Attacks).IsTrue();
+        await Assert.That(read.Journeys.Select(journey => (journey.Team, journey.Attacks)))
+            .IsEquivalentTo([("red-team", true), ("blue-team", false)]);
         await Assert.That(GoalSight.Check(read, ground, eyes.CauseAt).Select(finding => finding.Rule))
             .DoesNotContain(ObjectiveRules.GoalBuried);
     }
