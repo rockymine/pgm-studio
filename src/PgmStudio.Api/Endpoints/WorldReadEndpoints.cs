@@ -1321,7 +1321,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             steps ? StepsOf(read.SkyWay ?? [], null) : null,
             crowd is null ? null : Math.Round(crowd.Share, 3),
             crowd is null ? null : GoalSight.MostlyBy(causeAt, crowd.Blocks)?.Step,
-            rise?.Rise, rise is null ? null : Math.Round(rise.Falls, 3), rise is null ? null : Math.Round(rise.Void, 3));
+            rise?.Rise, rise is null ? null : Math.Round(rise.Falls, 3), rise is null ? null : Math.Round(rise.Void, 3), rise?.Platform);
     }
 
     private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps, WayCrowding? way) =>

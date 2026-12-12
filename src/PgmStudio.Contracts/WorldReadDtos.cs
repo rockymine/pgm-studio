@@ -172,11 +172,12 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// <param name="Falls">The share of those columns whose ground lies 3 or more under the seat, the void among
 /// them.</param>
 /// <param name="Void">The share of those columns with no ground.</param>
+/// <param name="Platform">How many of those columns hold ground within a block of the seat's height.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
     IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces,
     IReadOnlyList<GoalStepDto>? SkyWay = null, double? Crowded = null, string? CrowdedBy = null, int? Rise = null,
-    double? Falls = null, double? Void = null);
+    double? Falls = null, double? Void = null, int? Platform = null);
 
 /// <summary>One face of a wool room.</summary>
 /// <param name="Side"><c>north</c>, <c>east</c>, <c>south</c> or <c>west</c>.</param>

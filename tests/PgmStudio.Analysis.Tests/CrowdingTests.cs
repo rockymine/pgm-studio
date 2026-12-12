@@ -72,6 +72,7 @@ public sealed class CrowdingTests
         await Assert.That(raised.Rise).IsEqualTo(12);
         await Assert.That(raised.Falls).IsEqualTo(56.0 / 80);
         await Assert.That(raised.Void).IsEqualTo(0.0);
+        await Assert.That(raised.Platform).IsEqualTo(24).Because("the pillar's top is 5 by 5, the box's column left out");
 
         var flat = GroundOf(from x in Enumerable.Range(-20, 41) from z in Enumerable.Range(-20, 41)
             select new WalkPlace(x, z, Floor));

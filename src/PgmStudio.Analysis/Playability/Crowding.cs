@@ -37,7 +37,9 @@ public sealed record WayNarrow(int Width, WalkPlace From, WalkPlace To);
 /// more blocks under the seat, the void among them.</param>
 /// <param name="Void">The share of those columns with no ground at all.</param>
 /// <param name="Columns">How many columns round the goal were read.</param>
-public sealed record GoalRise(int Rise, double Falls, double Void, int Columns);
+/// <param name="Platform">How many of them hold ground within a step (<see cref="Walk.FreeRise"/>) of the seat:
+/// the ground a player stands on beside the goal.</param>
+public sealed record GoalRise(int Rise, double Falls, double Void, int Columns, int Platform);
 
 /// <summary>
 /// The space round a location or a goal, and what stands in it. The space round a location is a box
@@ -99,7 +101,7 @@ public static class Crowding
         if (read.Seat is not { } seat) return null;
         var box = read.Goal.Box;
         var drops = new List<int>();
-        int columns = 0, falls = 0, empty = 0;
+        int columns = 0, falls = 0, empty = 0, platform = 0;
         for (var x = box.MinX - Radius; x <= box.MaxX + Radius; x++)
         for (var z = box.MinZ - Radius; z <= box.MaxZ + Radius; z++)
         {
@@ -111,6 +113,7 @@ public static class Crowding
                 falls++;
                 continue;
             }
+            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Walk.FreeRise)) platform++;
             var under = floors.Where(place => place.Y <= seat.Y + 1).Select(place => place.Y).DefaultIfEmpty(seat.Y).Max();
             var drop = Math.Max(0, seat.Y - under);
             drops.Add(drop);
@@ -118,7 +121,7 @@ public static class Crowding
         }
         drops.Sort();
         return new GoalRise(drops.Count == 0 ? 0 : drops[drops.Count / 2], columns == 0 ? 0 : (double)falls / columns,
-            columns == 0 ? 0 : (double)empty / columns, columns);
+            columns == 0 ? 0 : (double)empty / columns, columns, platform);
     }
 
     /// <summary>How crowded each team's way to the goal of <paramref name="read"/> is, in the read's order.</summary>
@@ -190,7 +193,7 @@ public static class Crowding
         if (rise is not null)
             yield return $"  ground within {Radius} blocks of the box lies {rise.Rise} under the seat (median), "
                          + $"{Percent(rise.Falls)} of {rise.Columns} columns {Fall} or more under it, "
-                         + $"{Percent(rise.Void)} void";
+                         + $"{Percent(rise.Void)} void, {rise.Platform} columns within a step of it";
         if (goal is not null)
             yield return $"  within {Radius} blocks of the box: {Percent(goal.Share)} of {goal.Space} blocks of space "
                          + "hold a block"
