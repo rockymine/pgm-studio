@@ -423,6 +423,17 @@ height over the same terrain.
 A destroyable is named on the way in, because PGM rejects a nameless one and a refusal three phases later is
 a worse way to learn it.
 
+**A monument players break into to reach a wool is a seal.** The intent states `seal: true` on
+that destroyable, and the walk the reachability check takes passes its blocks; any other monument is a wall to
+it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
+document.
+
+**A monument's form is a preset of its size and its bedrock core.** The form picker offers the five presets
+and `block`, and the step has no control for `size`, `core` or `grounded`, so they are stated in the intent
+document; a stated `size` or `core` overrides the preset's. A monument longer than 4 on a side is refused unless
+it is a seal (`OB48`), and a `grounded` monument stands at its anchor's `y` with no float
+(`docs/pgm/destroyables-and-cores.md` §5).
+
 ### Cores — Objectives · Casing
 
 **Objectives** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing

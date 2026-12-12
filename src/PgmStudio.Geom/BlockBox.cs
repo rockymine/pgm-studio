@@ -38,6 +38,21 @@ public readonly record struct BlockBox(int MinX, int MinY, int MinZ, int MaxX, i
     /// <summary>How many blocks it spans north–south.</summary>
     public int Depth => MaxZ - MinZ + 1;
 
+    /// <summary>Its extent along all three axes.</summary>
+    [JsonIgnore]
+    public BlockSize Size => new(Width, Height, Depth);
+
+    /// <summary>The box of <paramref name="inner"/> centred on the block this one is centred on, the
+    /// <c>(n−1)/2</c>-th along each axis, so an even inner side leans one block toward +X, +Y or +Z as every
+    /// centred structure does.</summary>
+    public BlockBox Centred(BlockSize inner)
+    {
+        int minX = MinX + (Width - 1) / 2 - (inner.Width - 1) / 2;
+        int minY = MinY + (Height - 1) / 2 - (inner.Height - 1) / 2;
+        int minZ = MinZ + (Depth - 1) / 2 - (inner.Depth - 1) / 2;
+        return new BlockBox(minX, minY, minZ, minX + inner.Width - 1, minY + inner.Height - 1, minZ + inner.Depth - 1);
+    }
+
     /// <summary>The centre of the volume's footprint, on the block lattice's half-steps — a 5-wide casing
     /// starting at x=0 is centred on 2.5, not on 2. What an objective's marker is placed at.</summary>
     public double CentreX => (MinX + MaxX + 1) / 2.0;

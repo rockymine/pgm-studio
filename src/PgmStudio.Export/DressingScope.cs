@@ -187,8 +187,7 @@ public static class DressingScope
 
         foreach (var destroyable in intent.Destroyables ?? [])
         {
-            DestroyableStyles.TryParse(destroyable.Style, out var style);
-            var (width, _, depth) = ObjectiveFootprint.Destroyable(style);
+            var (width, _, depth) = destroyable.Extent;
             rects.Add(Ground(destroyable.Box, destroyable.Anchor, width, depth));
         }
         foreach (var core in intent.Cores ?? [])

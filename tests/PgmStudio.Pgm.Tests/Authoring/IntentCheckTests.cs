@@ -75,6 +75,106 @@ public sealed class IntentCheckTests
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
     }
 
+    private static Findings OneGoal(DestroyableIntent goal) => IntentCheck.Check(Clean() with
+    {
+        Destroyables = [goal with { Id = "seal-1", Stamp = Stamp("destroyable", 0) }],
+    });
+
+    [Test]
+    public async Task A_monument_larger_than_every_preset_stands_only_as_a_seal()
+    {
+        var block = new DestroyableIntent { Style = "block", Materials = "end stone", Size = new BlockSize(10, 11, 6), Grounded = true };
+
+        await Assert.That(OneGoal(block with { Seal = true })).IsEmpty();
+        var refused = OneGoal(block).Single();
+        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.LargerThanThePresets);
+        await Assert.That(refused.Message).IsEqualTo(
+            "monument 'seal-1' is 10 by 11 by 6, more than 4 blocks along a side, and is not a seal");
+        await Assert.That(OneGoal(block with { Size = new BlockSize(4, 4, 4) })).IsEmpty();
+    }
+
+    /// <summary>The cap is on the size a monument resolves to, whatever its preset.</summary>
+    [Test]
+    [Arguments("pillar-3", 1, 5, 1)]
+    [Arguments("cube-4", 6, 6, 6)]
+    [Arguments("cube-3", 3, 3, 5)]
+    public async Task A_preset_stated_larger_than_4_on_a_side_stands_only_as_a_seal(string style, int width, int height, int depth)
+    {
+        var goal = new DestroyableIntent { Style = style, Materials = "end stone", Size = new BlockSize(width, height, depth) };
+
+        await Assert.That(Rules(OneGoal(goal))).IsEquivalentTo(new[] { ObjectiveRules.LargerThanThePresets });
+        await Assert.That(OneGoal(goal with { Seal = true })).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_block_states_its_size_and_every_stated_size_has_a_side_of_1_block()
+    {
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "block" }).Single().Message)
+            .IsEqualTo("monument 'seal-1' is a block and states no size");
+        await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "block", Size = new BlockSize(3, 0, 3) })))
+            .IsEquivalentTo(new[] { ObjectiveRules.SizeWithoutSide });
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "pillar-2", Size = new BlockSize(1, 0, 1) }).Single().Message)
+            .IsEqualTo("monument 'seal-1' is 1 by 0 by 1, with a side under 1 block");
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(3, 4, 3) })).IsEmpty();
+    }
+
+    [Test]
+    public async Task Each_preset_resolves_to_its_size_and_its_core()
+    {
+        var presets = new (string Style, BlockSize Size, BlockSize? Core)[]
+        {
+            ("pillar-1", new(1, 1, 1), null), ("pillar-2", new(1, 2, 1), null), ("pillar-3", new(1, 3, 1), null),
+            ("cube-3", new(3, 3, 3), new BlockSize(1, 1, 1)), ("cube-4", new(4, 4, 4), new BlockSize(2, 2, 2)),
+        };
+        foreach (var (style, size, core) in presets)
+        {
+            var goal = new DestroyableIntent { Style = style };
+            await Assert.That(goal.Extent).IsEqualTo(size);
+            await Assert.That(goal.BedrockCore).IsEqualTo(core);
+        }
+        var stated = new DestroyableIntent { Style = "pillar-3", Size = new BlockSize(1, 2, 1) };
+        await Assert.That(stated.Extent).IsEqualTo(new BlockSize(1, 2, 1));
+        await Assert.That(new DestroyableIntent { Style = "cube-4", Core = new BlockSize(0, 0, 0) }.BedrockCore).IsNull();
+    }
+
+    [Test]
+    public async Task A_core_touching_the_monuments_face_is_refused()
+    {
+        var refused = OneGoal(new DestroyableIntent { Style = "cube-4", Materials = "end stone", Core = new BlockSize(3, 2, 2) }).Single();
+        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.CoreOnTheFace);
+        await Assert.That(refused.Message).IsEqualTo(
+            "monument 'seal-1' is 4 by 4 by 4 around a bedrock core of 3 by 2 by 2, which touches its face");
+        await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2) })))
+            .IsEquivalentTo(new[] { ObjectiveRules.CoreOnTheFace });
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2), Core = new BlockSize(0, 0, 0) }))
+            .IsEmpty();
+    }
+
+    [Test]
+    public async Task A_plus_section_column_is_an_unknown_form()
+    {
+        await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "column-plus" })))
+            .IsEquivalentTo(new[] { ObjectiveRules.UnknownStyle });
+    }
+
+    [Test]
+    public async Task The_grounded_seal_the_destroyables_document_shows_reads_as_stated()
+    {
+        const string stated = """
+            { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
+              "seal": true, "grounded": true, "size": { "width": 10, "height": 11, "depth": 6 },
+              "anchor": { "x": -55, "y": 14, "z": 0 } }
+            """;
+        var goal = System.Text.Json.JsonSerializer.Deserialize<DestroyableIntent>(stated,
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+
+        await Assert.That(goal.Seal && goal.Grounded).IsTrue();
+        await Assert.That(goal.Size).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(goal.Extent).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(goal.BedrockCore).IsNull();
+        await Assert.That(OneGoal(goal)).IsEmpty();
+    }
+
     /// <summary>The cap is what a goal may float, so a goal at it stands, and one block more is refused for
     /// a monument and a core alike.</summary>
     [Test]

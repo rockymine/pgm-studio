@@ -817,6 +817,8 @@ public sealed record MonumentIntent
 /// <c>WorldBuilder</c> from the terrain actually built under the column, plus
 /// <see cref="Float"/> — and the only place a compiled-but-unbuilt intent's height claim should be trusted at
 /// all is that it names the right ground column (Anchor.X/Z), not the right ground level.</para>
+/// <para>A <see cref="Grounded"/> goal states its height instead: Anchor.Y is its box's floor, and the stamper
+/// reads it.</para>
 /// </summary>
 public sealed record DestroyableIntent
 {
@@ -846,8 +848,28 @@ public sealed record DestroyableIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus.</summary>
+    /// <summary>The preset: pillar-1|2|3 · cube-3 · cube-4 · block.</summary>
     public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
+
+    /// <summary>The cuboid the monument is, in blocks along each axis, centred on <see cref="Anchor"/>. Absent is
+    /// its preset's size, and a <c>block</c> has none of its own, so a block states one.</summary>
+    public BlockSize? Size { get; init; }
+
+    /// <summary>The bedrock core inside it, centred as the monument is, which <see cref="Materials"/> does not
+    /// name. Absent is its preset's, a cube's DT2 core or solid for every other preset; a size of 0 is
+    /// solid.</summary>
+    public BlockSize? Core { get; init; }
+
+    /// <summary>The monument's extent in blocks: the stated <see cref="Size"/>, or the preset's, and the default
+    /// preset's for a style the studio does not know, which is refused on its own.</summary>
+    [JsonIgnore]
+    public BlockSize Extent => ObjectiveFootprint.Destroyable(Preset, Size);
+
+    /// <summary>The bedrock core the stamper fills, or null for a solid monument.</summary>
+    [JsonIgnore]
+    public BlockSize? BedrockCore => ObjectiveFootprint.BedrockCore(Preset, Core);
+
+    private DestroyableStyle Preset => DestroyableStyles.TryParse(Style, out var style) ? style : ObjectiveDefaults.Style;
     /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
     public string Materials { get; init; } = ObjectiveDefaults.Materials;
 
@@ -856,8 +878,18 @@ public sealed record DestroyableIntent
     /// picks up, and a monument rebuilt as fast as it is broken is not a goal.</summary>
     public bool Repairable { get; init; } = ObjectiveDefaults.Repairable;
 
+    /// <summary>Whether the monument is a seal: a barricade in the way to a wool room that players break part of
+    /// to get past. The walk over the built board passes a seal's blocks and stops at every other monument's,
+    /// so absent is closed.</summary>
+    public bool Seal { get; init; }
+
+    /// <summary>Whether the monument stands on or in the ground: its lowest course is <see cref="Anchor"/>.Y,
+    /// whatever ground is there, and it floats nothing. The stamper lays it over the ground inside its box, with
+    /// no plate or chest, and the float check does not ask it.</summary>
+    public bool Grounded { get; init; }
+
     /// <summary>The marker column. The structure is centred on it and floats above the terrain, so no Y is
-    /// authored.</summary>
+    /// authored, except on a <see cref="Grounded"/> goal, whose Y is its lowest course.</summary>
     public Pt Anchor { get; init; }
     /// <summary>Blocks of air between the ground the world build solves under <see cref="Anchor"/>'s column and
     /// the structure's underside — an offset over the ground as built, not the plan's flat nominal

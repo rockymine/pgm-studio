@@ -78,8 +78,7 @@ public static class PlayPieces
     /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks.</summary>
     public static Rect Destroyable(DestroyableIntent goal)
     {
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(
-            DestroyableStyles.TryParse(goal.Style, out var style) ? style : ObjectiveDefaults.Style);
+        var (width, _, depth) = goal.Extent;
         return Centred(goal.Anchor, width, depth);
     }
 

@@ -42,6 +42,21 @@ public sealed class WalkGradeTests
         await Assert.That(WalkGrade.Steepest(route, 4)!.Value.Degrees).IsEqualTo(14);
     }
 
+    /// <summary>One doorway a block wide on a way across a plain does not make the way narrow: the narrowest
+    /// stretch is the broadest point of the narrowest stretch of run.</summary>
+    [Test]
+    public async Task One_narrow_doorway_does_not_make_a_route_narrow_and_a_long_ledge_does()
+    {
+        var route = Route(_ => 64, 30);
+        var doorway = route.Select(place => place.X == 10 ? 1 : 9).ToList();
+        var ledge = route.Select(place => place.X is >= 12 and <= 24 ? 1 : 9).ToList();
+        await Assert.That(WalkGrade.Narrowest(route, doorway, 1)!.Value.Breadth).IsEqualTo(9);
+        var narrow = WalkGrade.Narrowest(route, ledge, 1)!.Value;
+        await Assert.That(narrow.Breadth).IsEqualTo(1);
+        await Assert.That(narrow.From.X).IsGreaterThanOrEqualTo(12);
+        await Assert.That(narrow.To.X).IsLessThanOrEqualTo(24);
+    }
+
     [Test]
     public async Task The_grade_along_a_route_rises_on_the_climb_falls_on_the_descent_and_peaks_at_the_steepest()
     {

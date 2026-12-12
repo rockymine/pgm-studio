@@ -1279,6 +1279,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             {
                 lines.AddRange(GoalSight.Describe(goalRead, ground, eyes.CauseAt));
                 lines.AddRange(Crowding.Describe(goalRead, eyes.CauseAt));
+                lines.AddRange(GoalFooting.Describe(goalRead));
                 if (FacesOf(goalRead) is { } faces)
                     lines.Add($"  faces on the void within {WoolRooms.Reach} blocks: "
                               + string.Join(", ", faces.Select(face => $"{face.Side} {Math.Round(face.Share * 100)}%")));
@@ -1309,18 +1310,23 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
                 GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
                 Math.Round(journey.Crowded, 3), WalkReads.Spot(journey.MostCrowded.Place),
-                WalkReads.Climb(journey.Climb), stations ? StationsOf(journey.Stations) : null))],
+                WalkReads.Climb(journey.Climb),
+                journey.Narrowest is { } narrow
+                    ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
+                stations ? StationsOf(journey.Stations) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
             faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
             stations ? StationsOf(read.SkyWay ?? []) : null,
             read.Crowd is { } crowd ? Math.Round(crowd.Share, 3) : null,
-            read.Crowd is { } crowded ? GoalSight.MostlyBy(causeAt, crowded.Blocks)?.Step : null);
+            read.Crowd is { } crowded ? GoalSight.MostlyBy(causeAt, crowded.Blocks)?.Step : null,
+            read.Rise?.Rise, read.Rise is { } fallen ? Math.Round(fallen.FallenShare, 3) : null,
+            read.Rise is { } empty ? Math.Round(empty.VoidShare, 3) : null, read.Rise?.Platform);
     }
 
     private static List<GoalStationDto> StationsOf(IReadOnlyList<JourneyStation> stations) =>
         [.. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Place),
             Math.Round(station.Along, 4), Math.Round(station.Facing, 1), station.SeenAhead, station.SeenAround,
-            station.Roofed, Math.Round(station.Crowded, 3), station.Grade))];
+            station.Roofed, Math.Round(station.Crowded, 3), station.Grade, station.Breadth))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what

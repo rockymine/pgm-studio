@@ -9,6 +9,13 @@ namespace PgmStudio.Geom;
 /// <param name="To">Where it ends.</param>
 public readonly record struct WalkClimb(int Degrees, WalkPlace From, WalkPlace To);
 
+/// <summary>The narrowest stretch of a route: the stretch whose broadest point is the narrowest, so one doorway
+/// does not make a route narrow and a long ledge does.</summary>
+/// <param name="Breadth">The most ground across the route anywhere in the stretch, in blocks.</param>
+/// <param name="From">Where the stretch starts.</param>
+/// <param name="To">Where it ends.</param>
+public readonly record struct WalkNarrow(int Breadth, WalkPlace From, WalkPlace To);
+
 /// <summary>
 /// A route read stretch by stretch rather than column by column. Every step a walk takes may be a walk on its
 /// own, one block up at a time, and still add up to a cliff a player scrambles up; the grade over a stretch is
@@ -53,6 +60,23 @@ public static class WalkGrade
             best = new WalkClimb(SurfaceGradient.Angle(ratio), places[start], places[end]);
         }
         return best;
+    }
+
+    /// <summary>The narrowest stretch of <paramref name="places"/>, given how much ground stands across the route
+    /// at each of them (<paramref name="breadths"/>): the stretch whose broadest point is the narrowest. A route
+    /// with no run is one stretch. Null for an empty route.</summary>
+    public static WalkNarrow? Narrowest(IReadOnlyList<WalkPlace> places, IReadOnlyList<int> breadths, int blocksPerCell)
+    {
+        if (places.Count == 0) return null;
+        WalkNarrow? best = null;
+        foreach (var (start, end, _) in Stretches(places, blocksPerCell))
+        {
+            var broadest = 0;
+            for (var i = start; i <= end; i++) broadest = Math.Max(broadest, breadths[i]);
+            if (best is not { } known || broadest < known.Breadth)
+                best = new WalkNarrow(broadest, places[start], places[end]);
+        }
+        return best ?? new WalkNarrow(breadths.Max(), places[0], places[^1]);
     }
 
     /// <summary>The grade at each place of <paramref name="places"/>: the rise over the stretch that starts

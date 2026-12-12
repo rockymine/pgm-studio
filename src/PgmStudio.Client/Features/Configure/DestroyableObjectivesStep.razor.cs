@@ -193,7 +193,7 @@ public partial class DestroyableObjectivesStep
         "pillar-3" => "Pillar of 3",
         "cube-3" => "Cube of 3",
         "cube-4" => "Cube of 4",
-        "column-plus" => "Plus column",
+        "block" => "Block of a stated size",
         _ => style,
     };
 

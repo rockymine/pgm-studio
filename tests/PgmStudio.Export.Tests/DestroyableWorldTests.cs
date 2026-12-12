@@ -1,6 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
@@ -69,7 +70,7 @@ public sealed class DestroyableWorldTests
         var complaints = built.Declines.Where(f => f.Rule == ObjectiveRules.StyleMaterial).ToList();
         await Assert.That(complaints.Count).IsEqualTo(2);          // one per orbit image
         await Assert.That(complaints.All(f => f.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(complaints[0].Message).Contains("27 blocks");
+        await Assert.That(complaints[0].Message).Contains("26 blocks");
 
         // The correction rides into the resolved intent, so the XML declares the blocks that were laid.
         await Assert.That(built.ResolvedIntent.Destroyables!.All(
@@ -379,6 +380,114 @@ public sealed class DestroyableWorldTests
 
         await Assert.That(spanned).IsEqualTo(goals.Count)
             .Because("both images stand two blocks from the seam, which is what makes the two readings differ");
+    }
+
+    // ── an intent stated straight onto a flat board ──────────────────────────────────────────────
+    private const string FlatLayout =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":8}],"groups":[]} }]}
+        """;
+
+    private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-20, 9, 0) }, new SpawnIntent { Team = "blue", Point = new Pt(20, 9, 0), Yaw = 180 }],
+        Destroyables = [.. destroyables],
+    };
+
+    [Test]
+    public async Task The_resolved_goal_keeps_every_field_the_intent_states()
+    {
+        var stated = new DestroyableIntent
+        {
+            Id = "red-gate", Owner = "red", Name = "Red Gate", Style = "pillar-2", Materials = "obsidian",
+            Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new StampId("destroyable", "red-gate", 0),
+            Anchor = new Pt(0, 9, 0),
+        };
+        var goal = WorldBuilder.Build(FlatLayout, OnFlat(stated)).ResolvedIntent.Destroyables!.Single();
+
+        await Assert.That(goal with { Box = null }).IsEqualTo(stated);
+        await Assert.That(goal.Box).IsNotNull();
+    }
+
+    // ── a block of a stated size, grounded ─────────────────────────────────────────────────────────
+    // An end-stone seal 10 by 11 by 6 whose floor is y 5, three courses under the flat board's surface: the box
+    // runs x -4..5 (the even width leans one block toward +x), y 5..15 and z -2..3.
+    private static readonly BlockBox SealBox = new(-4, 5, -2, 5, 15, 3);
+
+    private static DestroyableIntent GroundedSeal() => new()
+    {
+        Id = "red-seal", Owner = "red", Name = "Red Seal", Style = "block", Materials = "end stone",
+        Seal = true, Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(0, 5, 0),
+        Stamp = new StampId("destroyable", "red-seal", 0),
+    };
+
+    [Test]
+    public async Task A_grounded_seal_block_is_its_stated_box_of_its_material_over_the_ground_and_its_region()
+    {
+        var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal()));
+
+        var goal = built.ResolvedIntent.Destroyables!.Single();
+        await Assert.That(goal.Box).IsEqualTo(SealBox);
+        await Assert.That(goal.Float).IsEqualTo(0);
+        await Assert.That(goal.Materials).IsEqualTo("end stone");
+        var laid = 0;
+        for (var x = SealBox.MinX - 1; x <= SealBox.MaxX + 1; x++)
+        for (var y = SealBox.MinY; y <= SealBox.MaxY; y++)
+        for (var z = SealBox.MinZ - 1; z <= SealBox.MaxZ + 1; z++)
+            if (built.World.GetBlock(x, y, z).Id == Blocks.EndStone) laid++;
+        await Assert.That(laid).IsEqualTo(10 * 11 * 6);
+
+        var doc = new Dict();
+        IntentGenerator.Apply(doc, built.ResolvedIntent);
+        var entry = ((List<object?>)doc["destroyables"]!).Cast<Dict>().Single();
+        var region = (Dict)((Dict)doc["regions"]!)[(string)entry["region"]!]!;
+        var min = (Dict)region["min"]!;
+        var max = (Dict)region["max"]!;
+        await Assert.That(new[] { (double)min["x"]!, (double)min["y"]!, (double)min["z"]! }).IsEquivalentTo(new[] { -4.0, 5.0, -2.0 });
+        await Assert.That(new[] { (double)max["x"]!, (double)max["y"]!, (double)max["z"]! }).IsEquivalentTo(new[] { 6.0, 16.0, 4.0 });
+    }
+
+    /// <summary>A stated size and core reach the world: a grounded cube-4 of 6 around a core of 4 lays 64 bedrock and
+    /// 152 blocks of its material, and the material is judged on those 152.</summary>
+    [Test]
+    public async Task A_stated_size_and_core_are_what_the_world_build_stamps()
+    {
+        var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal() with
+        {
+            Style = "cube-4", Seal = true, Size = new BlockSize(6, 6, 6), Core = new BlockSize(4, 4, 4),
+        }));
+
+        var box = built.ResolvedIntent.Destroyables!.Single().Box!.Value;
+        await Assert.That(box.Size).IsEqualTo(new BlockSize(6, 6, 6));
+        var (bedrock, endStone) = (0, 0);
+        for (var x = box.MinX; x <= box.MaxX; x++)
+        for (var y = box.MinY; y <= box.MaxY; y++)
+        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        {
+            var id = built.World.GetBlock(x, y, z).Id;
+            if (id == Blocks.Bedrock) bedrock++;
+            if (id == Blocks.EndStone) endStone++;
+        }
+        await Assert.That(bedrock).IsEqualTo(64);
+        await Assert.That(endStone).IsEqualTo(152);
+    }
+
+    [Test]
+    public async Task A_grounded_monument_is_asked_no_float_and_no_plate()
+    {
+        var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal(),
+            new DestroyableIntent
+            {
+                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Grounded = true,
+                Anchor = new Pt(20, 8, 20), Stamp = new StampId("destroyable", "blue-pillar", 0),
+            }));
+
+        var findings = Checks.Run(CheckStation.World, built).ToList();
+        await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort or ObjectiveRules.VoidUnderGoal
+                                                    or LayoutRules.MonumentPlatform)).IsFalse();
+        await Assert.That(built.ResolvedIntent.Destroyables!.Single(goal => goal.Owner == "blue").Box)
+            .IsEqualTo(new BlockBox(20, 8, 20, 20, 8, 20));
     }
 
     private static int Top(VoxelWorld world, int x, int z, int ymax)

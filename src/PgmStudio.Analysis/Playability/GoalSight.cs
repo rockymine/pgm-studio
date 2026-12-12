@@ -27,9 +27,11 @@ public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox
 /// <param name="Stations">Every place of the walk in order, with what its eye sees and how crowded it is.</param>
 /// <param name="Climb">The walk's steepest climb over a stretch of <see cref="WalkGrade.Span"/> blocks
 /// (<see cref="WalkGrade.Steepest"/>).</param>
+/// <param name="Narrowest">The walk's narrowest stretch, read off its stations' breadths
+/// (<see cref="WalkGrade.Narrowest"/>).</param>
 public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
     double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders,
-    IReadOnlyList<JourneyStation> Stations, WalkClimb? Climb)
+    IReadOnlyList<JourneyStation> Stations, WalkClimb? Climb, WalkNarrow? Narrowest)
 {
     /// <summary>The crowded share of each station's space (<see cref="Crowding"/>), averaged over the walk.</summary>
     public double Crowded => Stations.Average(station => station.Crowded);
@@ -49,8 +51,9 @@ public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int 
 /// <param name="Crowded">The crowded share of the space round the place (<see cref="Crowding.Round(WalkPlace)"/>).</param>
 /// <param name="Grade">The grade of the stretch of walk ahead of the place, in degrees from level, negative where
 /// it falls (<see cref="WalkGrade.Grades"/>).</param>
+/// <param name="Breadth">How much ground stands across the walk at the place, in blocks (<see cref="GoalFooting.Breadth"/>).</param>
 public sealed record JourneyStation(WalkPlace Place, double Along, double Facing, bool SeenAhead, bool SeenAround,
-    bool Roofed, double Crowded, int Grade);
+    bool Roofed, double Crowded, int Grade, int Breadth);
 
 /// <summary>What the eye and the walk say about one goal.</summary>
 /// <param name="Goal">The goal read.</param>
@@ -66,9 +69,11 @@ public sealed record JourneyStation(WalkPlace Place, double Along, double Facing
 /// eye sees of the goal; empty where no such place is reachable.</param>
 /// <param name="Crowd">What stands in the space round the goal's box (<see cref="Crowding.Round(BlockBox, WalkPlace)"/>),
 /// the box itself left out; null where the goal has no seat.</param>
+/// <param name="Rise">How high the seat stands over the ground round the goal (<see cref="GoalFooting.Rise"/>); null
+/// where the goal has no seat.</param>
 public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, int Around, double SeenFrom,
     IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders, IReadOnlyList<GoalWay> Ways,
-    IReadOnlyList<JourneyStation>? SkyWay = null, Crowd? Crowd = null)
+    IReadOnlyList<JourneyStation>? SkyWay = null, Crowd? Crowd = null, GoalRise? Rise = null)
 {
     /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
     public (int X, int Y, int Z)? Roof(WalkGround ground) =>
@@ -142,7 +147,7 @@ public static class GoalSight
         return new GoalRead(goal, seat, skyWalk, around, around == 0 ? 0 : (double)seen / around,
             [.. journeys.OrderByDescending(journey => journey.Attacks).ThenBy(journey => journey.Team, StringComparer.Ordinal)],
             hiders, GoalWays.Of(goal.Box, seat, ground), skyWay,
-            Crowding.In(Crowding.Round(goal.Box, seat), stands, goal.Box));
+            Crowding.In(Crowding.Round(goal.Box, seat), stands, goal.Box), GoalFooting.Rise(goal.Box, seat, ground));
     }
 
     private static bool Nearer(WalkCost cost, WalkCost best, WalkAim aim) =>
@@ -318,6 +323,7 @@ public static class GoalSight
         var places = path.Places;
         var along = Walk.Run(places, ground.BlocksPerCell);
         var grades = WalkGrade.Grades(places, ground.BlocksPerCell);
+        var breadths = places.Select((_, i) => GoalFooting.Breadth(places, i, ground)).ToList();
         var total = Math.Max(along[^1], 0.01);
         var target = Sight.Middle(goal.Box);
 
@@ -339,7 +345,7 @@ public static class GoalSight
             var hider = Sight.FirstBlocker(eye, goal.Box, stopsSight);
             var inView = hider is null && Sight.InView(eye, target, facing);
             stations.Add(new JourneyStation(places[i], along[i] / total, facing, inView, hider is null, covered,
-                Crowding.In(Crowding.Round(places[i]), stands).Share, grades[i]));
+                Crowding.In(Crowding.Round(places[i]), stands).Share, grades[i], breadths[i]));
             if (ahead is not null) continue;
 
             if (hider is { } blocker) { hiders.Add(blocker); continue; }
@@ -348,6 +354,7 @@ public static class GoalSight
         }
 
         return new GoalJourney(team, attacks, places[0], (int)Math.Round(total), ahead, turned,
-            (double)roofed / places.Count, switches, hiders, stations, WalkGrade.Steepest(places, ground.BlocksPerCell));
+            (double)roofed / places.Count, switches, hiders, stations, WalkGrade.Steepest(places, ground.BlocksPerCell),
+            WalkGrade.Narrowest(places, breadths, ground.BlocksPerCell));
     }
 }

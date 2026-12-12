@@ -103,9 +103,8 @@ public sealed class DestroyableMaterialsTests
     }
 
     [Test]
-    [Arguments(DestroyableStyle.Cube3, 27)]
-    [Arguments(DestroyableStyle.Cube4, 64)]
-    [Arguments(DestroyableStyle.ColumnPlus, 15)]
+    [Arguments(DestroyableStyle.Cube3, 26)]
+    [Arguments(DestroyableStyle.Cube4, 56)]
     public async Task A_goal_bigger_than_obsidian_is_worth_is_built_in_ender_stone(
         DestroyableStyle style, int blocks)
     {
@@ -140,12 +139,12 @@ public sealed class DestroyableMaterialsTests
     [Test]
     public async Task An_unbuildable_name_on_a_cube_takes_both_corrections_at_once()
     {
-        // Correcting the first fault produces the second — obsidian on a 27-block cube — so one resolve
+        // Correcting the first fault produces the second — obsidian on a cube of 26 blocks of goal — so one resolve
         // answers both and the caller writes one complaint.
         var (materials, correction) = DestroyableMaterials.Resolve(DestroyableStyle.Cube3, "diamond block");
         await Assert.That(materials).IsEqualTo(DestroyableMaterials.Bulk);
         await Assert.That(correction!).Contains("diamond block");
-        await Assert.That(correction!).Contains("27 blocks");
+        await Assert.That(correction!).Contains("26 blocks");
     }
 
     [Test]

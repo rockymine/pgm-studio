@@ -1,6 +1,8 @@
 namespace PgmStudio.Domain;
 
-/// <summary>The destroyable structure families worth generating. The pillar is the default.</summary>
+/// <summary>The monument presets: each names a size and, for a cube, a bedrock core, and a goal stating its own
+/// <c>size</c> or <c>core</c> overrides the preset's. The pillar is the default, and the block is the one preset
+/// with no size of its own.</summary>
 public enum DestroyableStyle
 {
     /// <summary>1×1×1 — a single block, and the single most common destroyable in the corpus.</summary>
@@ -9,12 +11,12 @@ public enum DestroyableStyle
     Pillar2,
     /// <summary>1×3×1.</summary>
     Pillar3,
-    /// <summary>3×3×3, optionally hollowed by a 1×1×1 bedrock centre.</summary>
+    /// <summary>3×3×3 around a 1×1×1 bedrock core.</summary>
     Cube3,
-    /// <summary>4×4×4, optionally hollowed by a 2×2×2 bedrock centre.</summary>
+    /// <summary>4×4×4 around a 2×2×2 bedrock core.</summary>
     Cube4,
-    /// <summary>A 3×3 plus-section column: 5 blocks a layer, corners left open.</summary>
-    ColumnPlus,
+    /// <summary>One solid cuboid of the size the goal states, with no core unless it states one.</summary>
+    Block,
 }
 
 /// <summary>
@@ -31,12 +33,12 @@ public static class DestroyableStyles
         ["pillar-3"] = DestroyableStyle.Pillar3,
         ["cube-3"] = DestroyableStyle.Cube3,
         ["cube-4"] = DestroyableStyle.Cube4,
-        ["column-plus"] = DestroyableStyle.ColumnPlus,
+        ["block"] = DestroyableStyle.Block,
     };
 
     /// <summary>Every style slug, in enum order — the authoring vocabulary.</summary>
     public static IReadOnlyList<string> All { get; } =
-        ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "column-plus"];
+        ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "block"];
 
     public static string Slug(DestroyableStyle style) => All[(int)style];
 

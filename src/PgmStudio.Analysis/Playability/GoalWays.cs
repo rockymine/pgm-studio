@@ -4,7 +4,8 @@ namespace PgmStudio.Analysis.Playability;
 
 /// <summary>One way into the ground round a goal: a run of locations just outside it that a player steps in
 /// from.</summary>
-/// <param name="Width">How many blocks across the run is.</param>
+/// <param name="Width">How many columns the run holds, counted along the edge of the goal's ground; a station's
+/// breadth (<see cref="GoalFooting.Breadth"/>) measures the ground across a way instead.</param>
 /// <param name="Middle">The location in the middle of the run.</param>
 /// <param name="Bridged">Whether a player has to build to cross it: every location of the run is over the
 /// void.</param>
