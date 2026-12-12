@@ -83,39 +83,38 @@ public static class GoalSight
     /// <summary>How far from a goal's box its seat is looked for, in blocks.</summary>
     private const int SeatSearch = 4;
 
+    /// <summary>The way every check judges a goal by: the one placing the fewest blocks, since a player takes
+    /// the stairs and the way round before building through a wall.</summary>
+    public const WalkAim Judged = WalkAim.Reach;
+
     /// <summary>Every read of <paramref name="goal"/>. Spawns are the walk's starts: a spawn of the goal's
     /// owner defends it, every other spawn attacks it. <paramref name="aim"/> picks which way each spawn
-    /// walks: the shortest, building where it is shorter, or the one placing the fewest blocks.</summary>
+    /// walks, and the walk out to open sky and the ground around the goal are taken by the same aim.</summary>
     public static GoalRead Read(GoalTarget goal, WalkGround ground, Func<int, int, int, bool> stopsSight,
-        IEnumerable<NavPoint> spawns, WalkAim aim = WalkAim.Travel)
+        IEnumerable<NavPoint> spawns, WalkAim aim = Judged)
     {
         if (SeatOf(goal.Box, ground) is not { } seat)
             return new GoalRead(goal, null, null, 0, 0, [], [], []);
 
-        var field = Walk.Field(seat, ground);
-        int? skyWalk = null;
+        var fieldAim = aim == WalkAim.Comfort ? WalkAim.Travel : aim;
+        var field = Walk.Field(seat, ground, fieldAim);
+        WalkCost? skyCost = null;
         WalkPlace? sky = null;
         var around = 0;
         var seen = 0;
         var hiders = new List<(int X, int Y, int Z)>();
         foreach (var (place, cost) in field)
         {
-            var blocks = cost.Distance;
-            if (ground.ClearAbove(place) == int.MaxValue && (skyWalk is null || blocks < skyWalk))
-                (skyWalk, sky) = (blocks, place);
-            if (blocks > Reach) continue;
+            if (ground.ClearAbove(place) == int.MaxValue && (skyCost is not { } best || Nearer(cost, best, fieldAim)))
+                (skyCost, sky) = (cost, place);
+            if (cost.Distance > Reach) continue;
             around++;
             if (Sight.FirstBlocker(Eye(place), goal.Box, stopsSight) is { } hider) hiders.Add(hider);
             else seen++;
         }
+        int? skyWalk = skyCost?.Distance;
 
-        // the walk out to open sky is taken by the same aim as the walks in; the checks judge the shortest
-        if (aim == WalkAim.Reach)
-            (skyWalk, sky) = Walk.Field(seat, ground, aim)
-                .Where(entry => ground.ClearAbove(entry.Key) == int.MaxValue)
-                .OrderBy(entry => entry.Value.Blocks).ThenBy(entry => entry.Value.Distance)
-                .Select(entry => ((int?)entry.Value.Distance, (WalkPlace?)entry.Key)).FirstOrDefault();
-        var skyWay = sky is { } open && Walk.Between(seat, open, ground, aim == WalkAim.Comfort ? WalkAim.Travel : aim)
+        var skyWay = sky is { } open && Walk.Between(seat, open, ground, fieldAim)
             is { } outward ? Journey(goal, false, "", outward, ground, stopsSight).Steps : [];
 
         var journeys = new List<GoalJourney>();
@@ -127,6 +126,9 @@ public static class GoalSight
             [.. journeys.OrderByDescending(journey => journey.Attacks).ThenBy(journey => journey.Team, StringComparer.Ordinal)],
             hiders, GoalWays.Of(goal.Box, seat, ground), skyWay);
     }
+
+    private static bool Nearer(WalkCost cost, WalkCost best, WalkAim aim) =>
+        aim == WalkAim.Reach && cost.Blocks != best.Blocks ? cost.Blocks < best.Blocks : cost.Distance < best.Distance;
 
     /// <summary>The longest walk from a goal to open sky before the goal reads as buried, in blocks.</summary>
     public const int SkyWalkMost = 20;
