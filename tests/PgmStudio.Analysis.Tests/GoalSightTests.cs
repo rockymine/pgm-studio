@@ -50,10 +50,53 @@ public sealed class GoalSightTests
     }
 
     [Test]
+    public async Task The_stations_of_a_walk_agree_with_its_numbers()
+    {
+        bool Wall(int x, int y, int z) => x == 30 && z == 0;
+        var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
+        var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
+        var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, [Red with { Z = 0 }]);
+        var attack = read.Journeys.Single();
+        var stations = attack.Stations;
+        await Assert.That(stations[0].Place).IsEqualTo(attack.From);
+        await Assert.That(stations[^1].Along).IsEqualTo(1.0);
+        await Assert.That(stations.First(station => station.SeenAhead).Along).IsEqualTo(attack.SeenAhead!.Value);
+        await Assert.That(stations.First(station => station.SeenAround).Along).IsEqualTo(attack.SeenAround!.Value);
+        await Assert.That((double)stations.Count(station => station.Roofed) / stations.Count).IsEqualTo(attack.Roofed);
+        await Assert.That(stations.Where(station => station.SeenAhead).All(station => station.SeenAround)).IsTrue();
+    }
+
+    [Test]
+    public async Task The_way_placing_the_fewest_blocks_takes_the_ramp_where_the_shortest_builds_up_a_cliff()
+    {
+        int Height(int x, int z) => z <= 2 ? (x <= 30 ? Floor : Floor + 6)
+            : z >= 10 ? Floor + Math.Clamp(x - 25, 0, 6)
+            : x <= 2 ? Floor : Floor + 6;
+        var cells = from x in Enumerable.Range(0, 61) from z in Enumerable.Range(0, 13)
+                    where z <= 2 || z >= 10 || x <= 2 || x >= 58 select (x, z);
+        var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Height(cell.x, cell.z))).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(),
+            Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()), Clear: new Dictionary<WalkPlace, int>());
+        var goal = Monument with { Box = new BlockBox(60, Floor + 8, 1, 60, Floor + 9, 1) };
+
+        static int Steepest(GoalJourney journey) =>
+            journey.Stations.Zip(journey.Stations.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
+        var shortest = GoalSight.Read(goal, ground, Nothing, [Red]).Journeys.Single();
+        var fewest = GoalSight.Read(goal, ground, Nothing, [Red], WalkAim.Reach).Journeys.Single();
+        await Assert.That(Steepest(shortest)).IsEqualTo(6);
+        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Walk.FreeRise);
+        await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);
+    }
+
+    [Test]
     public async Task A_roof_over_the_goal_end_is_walked_out_of_and_counted()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);
         await Assert.That(read.SkyWalk).IsEqualTo(20);
+        await Assert.That(read.SkyWay![0].Place).IsEqualTo(read.Seat!.Value);
+        await Assert.That(read.SkyWay[^1].Roofed).IsFalse();
+        await Assert.That(read.SkyWay.Take(read.SkyWay.Count - 1).All(station => station.Roofed)).IsTrue();
+        await Assert.That(read.SkyWay.Count - 1).IsEqualTo(20);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SkySwitches).IsEqualTo(1);
         await Assert.That(attack.Roofed).IsGreaterThan(0.3).And.IsLessThan(0.4);
