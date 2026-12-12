@@ -159,9 +159,16 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal from those
 /// locations, or null.</param>
 /// <param name="Journeys">Every spawn's way to the goal, attackers first.</param>
+/// <param name="Ways">The ways into the ground within 4 blocks of the box, widest first.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
-    IReadOnlyList<GoalJourneyDto> Journeys);
+    IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways);
+
+/// <summary>One way into the ground round a goal.</summary>
+/// <param name="Width">How many blocks across it is.</param>
+/// <param name="Middle">The location in its middle, as <c>[x, y, z]</c>.</param>
+/// <param name="Bridged">Whether a player has to build to cross it.</param>
+public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 
 /// <summary>One team's way from its spawn to a goal.</summary>
 /// <param name="Team">The team whose spawn it starts at.</param>

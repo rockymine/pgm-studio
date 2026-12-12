@@ -1277,7 +1277,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
-                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))]);
+                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))],
+            [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))]);
     }
 }
 
