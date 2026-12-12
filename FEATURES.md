@@ -3221,6 +3221,10 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   placing the fewest blocks (`GoalSight.Judged`). Every station carries the crowded share of the space round it,
   every way its average and most crowded station, and every goal the share round its box with the step that laid
   most of it (`Crowding`, `BlockRoles.InTheWay`).
+- **A wool room inside an enclosure is exempt from the room checks, and a goal's causes skip the paint (WS99).**
+  `WL23` and `WL24` pass a room where an enclosure's courses reach from its floor to its top in its seat's column
+  or a column of its footprint (`GoalEyes.Enclosures`). Every step a goal check or the goal read names is the one
+  that made the block, the paint over it left aside (`WorldProvenance.LaidAt` with `pastPaint`).
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
