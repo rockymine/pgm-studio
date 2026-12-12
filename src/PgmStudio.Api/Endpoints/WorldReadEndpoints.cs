@@ -1271,7 +1271,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             {
                 lines.AddRange(GoalSight.Describe(goalRead, ground, eyes.CauseAt));
                 lines.AddRange(Crowding.Describe(Crowding.OfGoal(goalRead, eyes.Stands),
-                    Crowding.OfWays(goalRead, eyes.Stands), eyes.CauseAt));
+                    Crowding.RiseOf(goalRead, ground), Crowding.OfWays(goalRead, eyes.Stands, ground), eyes.CauseAt));
                 if (FacesOf(goalRead) is { } faces)
                     lines.Add($"  faces on the void within {WoolRooms.Reach} blocks: "
                               + string.Join(", ", faces.Select(face => $"{face.Side} {Math.Round(face.Share * 100)}%")));
@@ -1290,7 +1290,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var causeAt = eyes.CauseAt;
         var box = read.Goal.Box;
         var crowd = Crowding.OfGoal(read, eyes.Stands);
-        var ways = Crowding.OfWays(read, eyes.Stands);
+        var ways = Crowding.OfWays(read, eyes.Stands, ground);
+        var rise = Crowding.RiseOf(read, ground);
         WayCrowding? CrowdingOf(GoalJourney journey) =>
             ways.FirstOrDefault(way => way.Team == journey.Team);
         var roof = read.Roof(ground);
@@ -1311,18 +1312,22 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.Climb?.Degrees ?? 0,
                 journey.Climb is { Degrees: > 0 } up ? [up.From.X, up.From.Y, up.From.Z] : null,
                 journey.Climb is { Degrees: > 0 } top ? [top.To.X, top.To.Y, top.To.Z] : null,
-                steps ? StepsOf(journey.Steps, CrowdingOf(journey)?.Steps) : null))],
+                CrowdingOf(journey)?.Narrow.Width,
+                CrowdingOf(journey) is { } narrow ? [narrow.Narrow.From.X, narrow.Narrow.From.Y, narrow.Narrow.From.Z] : null,
+                CrowdingOf(journey) is { } narrowTo ? [narrowTo.Narrow.To.X, narrowTo.Narrow.To.Y, narrowTo.Narrow.To.Z] : null,
+                steps ? StepsOf(journey.Steps, CrowdingOf(journey)) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
             faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
             steps ? StepsOf(read.SkyWay ?? [], null) : null,
             crowd is null ? null : Math.Round(crowd.Share, 3),
-            crowd is null ? null : GoalSight.MostlyBy(causeAt, crowd.Blocks)?.Step);
+            crowd is null ? null : GoalSight.MostlyBy(causeAt, crowd.Blocks)?.Step,
+            rise?.Rise, rise is null ? null : Math.Round(rise.Falls, 3), rise is null ? null : Math.Round(rise.Void, 3));
     }
 
-    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps, IReadOnlyList<double>? crowded) =>
+    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps, WayCrowding? way) =>
         [.. steps.Select((step, i) => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
             Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround, step.Roofed,
-            crowded is null ? null : Math.Round(crowded[i], 3)))];
+            way is null ? null : Math.Round(way.Steps[i], 3), way?.Widths[i]))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what
