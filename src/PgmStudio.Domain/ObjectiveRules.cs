@@ -215,7 +215,7 @@ public static class ObjectiveRules
 
     /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
     /// <remarks>Either set the <c>size</c> of the monument in <c>destroyables</c> to at most 4 blocks on each
-    /// side, or set its <c>seal</c> to <c>true</c> where players break into it to get past.</remarks>
+    /// side, or set its <c>seal</c> to <c>true</c> where it barricades the way to a wool.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string LargerThanThePresets = "OB48";
 
