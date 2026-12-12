@@ -164,10 +164,13 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// or core.</param>
 /// <param name="SkyWay">The walk from the seat out to open sky, every location with what its eye sees of the
 /// goal; null unless asked for with <c>steps</c>.</param>
+/// <param name="Crowded">The crowded share of the space within 4 blocks of the box, the box itself left out; null
+/// where the goal has no seat.</param>
+/// <param name="CrowdedBy">The build step that laid most of the blocks in that space, or null.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
     IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces,
-    IReadOnlyList<GoalStepDto>? SkyWay = null);
+    IReadOnlyList<GoalStepDto>? SkyWay = null, double? Crowded = null, string? CrowdedBy = null);
 
 /// <summary>One face of a wool room.</summary>
 /// <param name="Side"><c>north</c>, <c>east</c>, <c>south</c> or <c>west</c>.</param>
@@ -194,9 +197,11 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal on the way, or null.</param>
 /// <param name="Steps">Every location of the way in order, with what its eye sees; null unless asked for with
 /// <c>steps</c>.</param>
+/// <param name="Crowded">The crowded share of each location's space, averaged over the way.</param>
+/// <param name="MostCrowded">The location whose space is the most crowded, as <c>[x, y, z]</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
-    double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy,
-    IReadOnlyList<GoalStepDto>? Steps = null);
+    double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy, double? Crowded,
+    int[]? MostCrowded, IReadOnlyList<GoalStepDto>? Steps = null);
 
 /// <summary>One location on a team's way to a goal.</summary>
 /// <param name="At">Where the player stands, as <c>[x, y, z]</c>, the block the feet are in.</param>
@@ -205,8 +210,9 @@ public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int L
 /// <param name="SeenAhead">Whether that eye sees the goal.</param>
 /// <param name="SeenTurningRound">Whether an eye looking in any direction sees it.</param>
 /// <param name="Roofed">Whether something solid stands over the location.</param>
+/// <param name="Crowded">The crowded share of the location's space; null on the way out to open sky.</param>
 public sealed record GoalStepDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
-    bool Roofed);
+    bool Roofed, double? Crowded = null);
 
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
 /// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>

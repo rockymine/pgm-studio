@@ -67,7 +67,7 @@ public sealed class GoalSightTests
     }
 
     [Test]
-    public async Task The_way_placing_the_fewest_blocks_takes_the_ramp_where_the_shortest_builds_up_a_cliff()
+    public async Task The_judged_way_places_the_fewest_blocks_and_takes_the_ramp_where_the_shortest_builds_up_a_cliff()
     {
         int Height(int x, int z) => z <= 2 ? (x <= 30 ? Floor : Floor + 6)
             : z >= 10 ? Floor + Math.Clamp(x - 25, 0, 6)
@@ -81,8 +81,8 @@ public sealed class GoalSightTests
 
         static int Steepest(GoalJourney journey) =>
             journey.Steps.Zip(journey.Steps.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
-        var shortest = GoalSight.Read(goal, ground, Nothing, [Red]).Journeys.Single();
-        var fewest = GoalSight.Read(goal, ground, Nothing, [Red], WalkAim.Reach).Journeys.Single();
+        var shortest = GoalSight.Read(goal, ground, Nothing, [Red], WalkAim.Travel).Journeys.Single();
+        var fewest = GoalSight.Read(goal, ground, Nothing, [Red]).Journeys.Single();
         await Assert.That(Steepest(shortest)).IsEqualTo(6);
         await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Walk.FreeRise);
         await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);

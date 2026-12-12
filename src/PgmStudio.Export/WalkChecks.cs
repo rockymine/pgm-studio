@@ -43,9 +43,11 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// the world up.</param>
 /// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
 /// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
+/// <param name="Stands">Whether the block at a position stands in a player's way: anything a body does not
+/// walk through (<see cref="BlockRoles.WalkedThrough"/>).</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft)
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands)
 {
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
@@ -69,7 +71,8 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
             (x, y, z) => built.Provenance.LaidAt(x, y, z)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
-            built.Provenance.Aloft);
+            built.Provenance.Aloft,
+            (x, y, z) => world.GetBlock(x, y, z).Id is var id && id != 0 && !BlockRoles.WalkedThrough(id));
     }
 }
 
