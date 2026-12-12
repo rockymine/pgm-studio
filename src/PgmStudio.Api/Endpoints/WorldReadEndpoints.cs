@@ -1085,6 +1085,10 @@ internal static class WalkReads
     /// projected document grants building.</summary>
     public static WalkGround Ground(BuiltRead read) => BuiltWalk.Ground(read.Built, read.Doc);
 
+    /// <summary>A place a walk stands on as every walk and goal read answers one: <c>[x, y, z]</c>, the block
+    /// the feet are in.</summary>
+    public static int[] Spot(WalkPlace place) => [place.X, place.Y, place.Z];
+
     /// <summary>The team a walk is measured for, checked against the ones the map spawns so a misspelling
     /// answers as itself rather than silently as everybody. Null where none was asked for.</summary>
     public static string? Team(string? asked, BuiltRead read)
@@ -1210,7 +1214,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         await Send.OkAsync(new WalkReadDto(true, path.Cost.Distance, path.Cost.Blocks, path.Cost.Drops,
             path.Cost.WorstDrop, name, [.. path.Cells.Select(cell => new[] { cell.X, cell.Z })],
-            [.. path.Places.Select(place => new[] { place.X, place.Z, place.Y })],
+            [.. path.Places.Select(WalkReads.Spot)],
             [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Rise, step.Word))],
             profile.Rises, profile.Falls, profile.WorstStep,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
@@ -1231,7 +1235,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         Get("/map/{slug}/goals");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
         Description(b => b.Refuses(404, 422).AlsoText().Reads(
-            new QueryWord("steps", "`1` lists every location of each way in and of the way out to open sky, "
+            new QueryWord("stations", "`1` lists every station of each way in and of the way out to open sky, "
                 + "with what its eye sees there. Absent answers the ways' numbers alone.", ["0", "1"]),
             new QueryWord("aim", "Which way each spawn walks. `travel` is the shortest, building up where that "
                 + "is shorter, and is the way the goal checks judge; `reach` places the fewest blocks, taking "
@@ -1278,36 +1282,37 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var steps = Query<string?>("steps", isRequired: false) is "1" or "true";
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead), steps))], ct);
+        var stations = Query<string?>("stations", isRequired: false) is "1" or "true";
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead), stations))], ct);
     }
 
     private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        IReadOnlyList<RoomFace>? faces, bool steps)
+        IReadOnlyList<RoomFace>? faces, bool stations)
     {
         var box = read.Goal.Box;
         var roof = read.Roof(ground);
         return new GoalReadDto(read.Goal.Kind, read.Goal.Name, read.Goal.Owner,
             [box.MinX, box.MinY, box.MinZ, box.MaxX, box.MaxY, box.MaxZ],
-            read.Seat is { } seat ? [seat.X, seat.Y, seat.Z] : null, read.SkyWalk,
+            read.Seat is { } seat ? WalkReads.Spot(seat) : null, read.SkyWalk,
             roof is { } at ? [at.X, at.Y, at.Z] : null,
             roof is { } over ? causeAt(over.X, over.Y, over.Z) : null,
             read.Around, Math.Round(read.SeenFrom, 3), GoalSight.MostlyBy(causeAt, read.Hiders)?.Step,
             [.. read.Journeys.Select(journey => new GoalJourneyDto(journey.Team, journey.Attacks,
-                [journey.From.X, journey.From.Y, journey.From.Z], journey.Length,
+                WalkReads.Spot(journey.From), journey.Length,
                 journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
                 GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
-                steps ? StepsOf(journey.Steps) : null))],
-            [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
+                stations ? StationsOf(journey.Stations) : null))],
+            [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
             faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
-            steps ? StepsOf(read.SkyWay ?? []) : null);
+            stations ? StationsOf(read.SkyWay ?? []) : null);
     }
 
-    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps) =>
-        [.. steps.Select(step => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
-            Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround, step.Roofed))];
+    private static List<GoalStationDto> StationsOf(IReadOnlyList<JourneyStation> stations) =>
+        [.. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Place),
+            Math.Round(station.Along, 4), Math.Round(station.Facing, 1), station.SeenAhead, station.SeenAround,
+            station.Roofed))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what

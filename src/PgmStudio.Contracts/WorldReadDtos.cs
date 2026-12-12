@@ -130,8 +130,8 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// <param name="WorstDrop">The deepest of them, in blocks.</param>
 /// <param name="Aim">Which question was asked — <c>travel</c> for the short way, <c>reach</c> for the cheap one.</param>
 /// <param name="Cells">The route itself, as <c>[x, z]</c> pairs.</param>
-/// <param name="Places">The same route with the storey the walk stood on at every cell — <c>[x, z, y]</c> —
-/// rather than the ground under whatever roofs it.</param>
+/// <param name="Places">The same route with the storey the walk stood on at every cell, as <c>[x, y, z]</c>, the
+/// block the feet are in, rather than the ground under whatever roofs it.</param>
 /// <param name="Steps">Every step between consecutive places that is not a plain walk, in route order.</param>
 /// <param name="Rises">How many of those steps climb.</param>
 /// <param name="Falls">How many drop.</param>
@@ -162,12 +162,12 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// <param name="Ways">The ways into the ground within 4 blocks of the box, widest first.</param>
 /// <param name="Faces">For a wool room, its four faces and how much of each meets the void; null for a monument
 /// or core.</param>
-/// <param name="SkyWay">The walk from the seat out to open sky, every location with what its eye sees of the
-/// goal; null unless asked for with <c>steps</c>.</param>
+/// <param name="SkyWay">The walk from the seat out to open sky, every station with what its eye sees of the
+/// goal; null unless asked for with <c>stations</c>.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
     IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces,
-    IReadOnlyList<GoalStepDto>? SkyWay = null);
+    IReadOnlyList<GoalStationDto>? SkyWay = null);
 
 /// <summary>One face of a wool room.</summary>
 /// <param name="Side"><c>north</c>, <c>east</c>, <c>south</c> or <c>west</c>.</param>
@@ -192,20 +192,21 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="Roofed">The share of the way's locations with something solid over them.</param>
 /// <param name="SkySwitches">How many times the way passes between open sky and a roof.</param>
 /// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal on the way, or null.</param>
-/// <param name="Steps">Every location of the way in order, with what its eye sees; null unless asked for with
-/// <c>steps</c>.</param>
+/// <param name="Stations">Every station of the way in order, with what its eye sees; null unless asked for with
+/// <c>stations</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
     double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy,
-    IReadOnlyList<GoalStepDto>? Steps = null);
+    IReadOnlyList<GoalStationDto>? Stations = null);
 
-/// <summary>One location on a team's way to a goal.</summary>
+/// <summary>One station of a team's way to a goal: a place the way stands on, in the shape the walk read's
+/// <c>places</c> take.</summary>
 /// <param name="At">Where the player stands, as <c>[x, y, z]</c>, the block the feet are in.</param>
 /// <param name="Along">How far along the way, as a share of its length.</param>
 /// <param name="Facing">The yaw of an eye facing the way ahead, in the game's degrees.</param>
 /// <param name="SeenAhead">Whether that eye sees the goal.</param>
 /// <param name="SeenTurningRound">Whether an eye looking in any direction sees it.</param>
 /// <param name="Roofed">Whether something solid stands over the location.</param>
-public sealed record GoalStepDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
+public sealed record GoalStationDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
     bool Roofed);
 
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
