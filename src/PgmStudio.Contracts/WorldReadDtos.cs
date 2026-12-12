@@ -199,9 +199,12 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <c>steps</c>.</param>
 /// <param name="Crowded">The crowded share of each location's space, averaged over the way.</param>
 /// <param name="MostCrowded">The location whose space is the most crowded, as <c>[x, y, z]</c>.</param>
+/// <param name="Climb">The steepest climb over 8 blocks of the way, in degrees from level.</param>
+/// <param name="ClimbFrom">Where that climb starts, as <c>[x, y, z]</c>.</param>
+/// <param name="ClimbTo">Where it ends, as <c>[x, y, z]</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
     double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy, double? Crowded,
-    int[]? MostCrowded, IReadOnlyList<GoalStepDto>? Steps = null);
+    int[]? MostCrowded, int Climb, int[]? ClimbFrom, int[]? ClimbTo, IReadOnlyList<GoalStepDto>? Steps = null);
 
 /// <summary>One location on a team's way to a goal.</summary>
 /// <param name="At">Where the player stands, as <c>[x, y, z]</c>, the block the feet are in.</param>
