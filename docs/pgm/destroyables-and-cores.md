@@ -497,30 +497,6 @@ it to get past. The built walk passes a seal's blocks for every team and stops a
 reach checks read a wool behind a seal as reached. The field is the intent's alone and never reaches
 `map.xml`: PGM has no such attribute, and an absent field is closed.
 
-### A laid monument
-
-**A monument whose blocks the layout's own ground lays has the form `laid`, and the studio stamps nothing for
-it.** The intent states its `box`, inclusive at both ends, and its `materials`; the world build keeps the box as
-stated, and the generator writes it as the destroyable's region, so OB8 holds with the ground as the stamper. A
-laid monument takes no structure, no bedrock plate, no defence chest and no float, and its anchor is the box's
-centre column at the box's floor. Its marker hangs as any monument's does unless `stampsOff` names `marker`.
-
-**A laid monument with no box is refused when the intent is checked (`OB44`).** Nothing else states where its
-blocks are, and a guessed region is the zero-health goal OB3 describes.
-
-**A laid box holding no block of its materials in the world as built is refused (`OB45`).** PGM builds the goal
-from the matching blocks inside the region and loads one with none at zero health, with nothing louder than a
-log warning. The check counts the blocks of the box whose material the match names, so a box over air or over
-the wrong block is heard at export. Neither rule asks how much of the box is the material: a seal of end stone
-round a wool room is mostly air inside.
-
-A destroy-to-enter seal states both words: a `laid` form and `seal: true`.
-
-```json
-{ "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "laid", "materials": "end stone",
-  "seal": true, "box": { "minX": -60, "minY": 14, "minZ": -8, "maxX": -50, "maxY": 20, "maxZ": 8 } }
-```
-
 ## 6. Modes
 
 **A mode ladder is what makes a destroy map end**, and it is not decoration. A monument or a core is obsidian

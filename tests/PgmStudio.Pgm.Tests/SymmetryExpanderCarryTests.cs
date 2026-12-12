@@ -252,26 +252,4 @@ public sealed class SymmetryExpanderCarryTests
         await Assert.That(wool.House?.Room).IsEqualTo(new Rect(-29, -9, -21, -1));
         await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(RoomEdge.NegX, -30, -4));
     }
-
-    [Test]
-    public async Task A_laid_monument_carries_its_box_and_seats_each_image_on_its_own_box()
-    {
-        var box = new BlockBox(20, 6, -2, 24, 9, 1);
-        var expanded = SymmetryExpander.Expand(Full() with
-        {
-            Destroyables = [new DestroyableIntent
-            {
-                Owner = "red-team", Name = "Red Seal", Style = DestroyableStyles.Laid, Materials = "end stone",
-                Seal = true, Box = box, Anchor = new Pt(99, 99, 99), Float = 4,
-            }],
-        });
-
-        var red = expanded.Destroyables!.Single(goal => goal.Owner == "red-team");
-        var blue = expanded.Destroyables!.Single(goal => goal.Owner == "blue-team");
-        await Assert.That(red.Anchor).IsEqualTo(new Pt(22, 6, -1));
-        await Assert.That(red.Float).IsEqualTo(0);
-        await Assert.That(blue.Box).IsEqualTo(CellImage(box));
-        await Assert.That(blue.Anchor).IsEqualTo(new Pt(-23, 6, -1));
-        await Assert.That(blue.Seal && blue.Laid).IsTrue();
-    }
 }

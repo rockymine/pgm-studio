@@ -17,9 +17,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string NoObjective = "PL3";
 
-    /// <summary>A monument's form is not one of the six monument forms or <c>laid</c>.</summary>
+    /// <summary>A monument's form is not one of the six monument forms.</summary>
     /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
-    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c>, <c>column-plus</c> or <c>laid</c>.</remarks>
+    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>column-plus</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string UnknownStyle = "PL10";
 
@@ -205,16 +205,4 @@ public static class ObjectiveRules
     /// sooner.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
-
-    /// <summary>A laid monument states no box.</summary>
-    /// <remarks>Set the <c>box</c> of the monument in <c>destroyables</c> to the blocks the ground lays for
-    /// it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
-    public const string LaidWithoutBox = "OB44";
-
-    /// <summary>The box of a laid monument holds no block of its materials in the world as built.</summary>
-    /// <remarks>Either change the <c>box</c> of the monument in <c>destroyables</c> to the blocks the ground
-    /// lays, or change its <c>materials</c> to the block the ground lays there.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World, RuleConcern.Material)]
-    public const string LaidBoxEmpty = "OB45";
 }

@@ -75,35 +75,6 @@ public sealed class IntentCheckTests
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? [])).DoesNotContain("monument-2");
     }
 
-    [Test]
-    public async Task A_laid_monument_stands_on_its_stated_box_and_is_refused_without_one()
-    {
-        MapIntent Laid(BlockBox? box) => Clean() with
-        {
-            Destroyables = [new DestroyableIntent { Id = "seal-1", Stamp = Stamp("destroyable", 0), Style = DestroyableStyles.Laid, Box = box }],
-        };
-
-        await Assert.That(IntentCheck.Check(Laid(new BlockBox(0, 5, 0, 4, 8, 4)))).IsEmpty();
-        var refused = IntentCheck.Check(Laid(null)).Single();
-        await Assert.That(refused.Rule).IsEqualTo(ObjectiveRules.LaidWithoutBox);
-        await Assert.That(refused.Message).IsEqualTo("monument 'seal-1' is laid and states no box");
-    }
-
-    [Test]
-    public async Task The_laid_seal_the_destroyables_document_shows_reads_as_laid_with_its_box()
-    {
-        const string stated = """
-            { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "laid", "materials": "end stone",
-              "seal": true, "box": { "minX": -60, "minY": 14, "minZ": -8, "maxX": -50, "maxY": 20, "maxZ": 8 } }
-            """;
-        var goal = System.Text.Json.JsonSerializer.Deserialize<DestroyableIntent>(stated,
-            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
-
-        await Assert.That(goal.Laid && goal.Seal).IsTrue();
-        await Assert.That(goal.Box).IsEqualTo(new BlockBox(-60, 14, -8, -50, 20, 8));
-        await Assert.That(goal.Seated().Anchor).IsEqualTo(new Pt(-55, 14, 0));
-    }
-
     /// <summary>The cap is what a goal may float, so a goal at it stands, and one block more is refused for
     /// a monument and a core alike.</summary>
     [Test]

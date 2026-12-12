@@ -41,12 +41,8 @@ public static class IntentCheck
         {
             if (!string.IsNullOrEmpty(goal.Style) && !DestroyableStyles.IsKnown(goal.Style))
                 findings.Add(new Finding(ObjectiveRules.UnknownStyle,
-                    $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of "
-                    + $"{string.Join(", ", DestroyableStyles.All)} or {DestroyableStyles.Laid}",
+                    $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
-            if (goal.Laid && goal.Box is null)
-                findings.Add(new Finding(ObjectiveRules.LaidWithoutBox,
-                    $"monument '{goal.Id}' is laid and states no box", Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"monument '{goal.Id}' has a float of {goal.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
