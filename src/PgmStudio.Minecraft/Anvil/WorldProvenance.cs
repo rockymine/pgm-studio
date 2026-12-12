@@ -227,6 +227,21 @@ public sealed class WorldProvenance
         return null;
     }
 
+    /// <summary>What made the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last
+    /// step in build order other than the paint whose courses at the column hold <paramref name="y"/>. The paint
+    /// finishes a block another step laid, so the step a block's shape comes from is this one. Null where only the
+    /// paint, or no step, set a block at that course.</summary>
+    public BuildStage? MadeAt(int x, int y, int z)
+    {
+        for (var index = _steps.Count - 1; index >= 0; index--)
+        {
+            var step = _steps[index];
+            if (step.Stage == PaintStage) continue;
+            if (step.Spans.TryGetValue((x, z), out var span) && y >= span.Floor && y <= span.TopCourse) return step;
+        }
+        return null;
+    }
+
     /// <summary>What the build record names the paint stage.</summary>
     public const string PaintStage = "paint";
 

@@ -8,6 +8,19 @@ namespace PgmStudio.Minecraft.Tests;
 public sealed class WorldProvenanceTests
 {
     [Test]
+    public async Task A_block_is_made_by_the_last_step_other_than_the_paint_over_it()
+    {
+        var provenance = new WorldProvenance();
+        provenance.AddStep("enclose lane", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 20) });
+        provenance.AddStep("structures", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (24, 24) });
+        provenance.AddStep(WorldProvenance.PaintStage, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 30) });
+        await Assert.That(provenance.LaidAt(5, 24, 5)!.Step.Stage).IsEqualTo(WorldProvenance.PaintStage);
+        await Assert.That(provenance.MadeAt(5, 24, 5)!.Stage).IsEqualTo("structures");
+        await Assert.That(provenance.MadeAt(5, 15, 5)!.Stage).IsEqualTo("enclose lane");
+        await Assert.That(provenance.MadeAt(5, 28, 5)).IsNull();
+    }
+
+    [Test]
     public async Task An_unclaimed_column_answers_null()
     {
         var provenance = new WorldProvenance();

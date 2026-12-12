@@ -35,7 +35,8 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// <param name="Goals">Every monument and core as the box it was stamped into, owned by the team id the map
 /// document names, which is the id a spawn carries.</param>
 /// <param name="StopsSight">Whether the block at a position stops an eye (<see cref="BlockRoles.StopsSight"/>).</param>
-/// <param name="CauseAt">The build step that laid the block at a position, named as the history names it, or
+/// <param name="CauseAt">The build step that made the block at a position, the paint over it left aside, named as
+/// the history names it, or
 /// null where no step is recorded.</param>
 /// <param name="Rooms">Every wool room as the box a player enters: its footprint, from its floor up three
 /// blocks.</param>
@@ -45,9 +46,11 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way: anything a body does not
 /// walk through (<see cref="BlockRoles.WalkedThrough"/>).</param>
+/// <param name="Enclosed">Whether an enclosure's build step laid courses in a column.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands)
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
+    Func<int, int, bool> Enclosed)
 {
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)
@@ -68,11 +71,14 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new BlockBox(frame.MinX, floor, frame.MinZ, frame.MaxX, floor + 2, frame.MaxZ)));
         }
         var world = built.World;
+        var enclosed = built.Provenance.Steps.Where(step => WoolRooms.Enclosed(step.Named))
+            .SelectMany(step => step.Spans.Keys).ToHashSet();
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
-            (x, y, z) => built.Provenance.LaidAt(x, y, z)?.Step.Named, rooms,
+            (x, y, z) => built.Provenance.MadeAt(x, y, z)?.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             built.Provenance.Aloft,
-            (x, y, z) => world.GetBlock(x, y, z).Id is var id && id != 0 && !BlockRoles.WalkedThrough(id));
+            (x, y, z) => world.GetBlock(x, y, z).Id is var id && id != 0 && !BlockRoles.WalkedThrough(id),
+            (x, z) => enclosed.Contains((x, z)));
     }
 }
 
@@ -115,7 +121,7 @@ public static class WalkChecks
             GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, spawns), ground, eyes.CauseAt));
         var rooms = eyes.Rooms.SelectMany(room => WoolRooms.Check(
             GoalSight.Read(room, ground, eyes.StopsSight, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
-                room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt));
+                room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt, eyes.Enclosed));
         return [.. goals, .. rooms];
     }
 

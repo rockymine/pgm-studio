@@ -43,25 +43,4 @@ public sealed class GoalWaysTests
         var ways = GoalWays.Of(Goal, new WalkPlace(10, 10, Floor), Plate((x, z) => !Wall(x, z)));
         await Assert.That(ways).IsEmpty();
     }
-
-    [Test]
-    public async Task A_roofed_goal_with_one_way_in_is_at_a_dead_end_and_one_with_two_is_not()
-    {
-        bool OneDoor(int x, int z) => x == 5 && z is >= 9 and <= 11;
-        bool TwoDoors(int x, int z) => OneDoor(x, z) || (x == 15 && z is >= 9 and <= 11);
-        static WalkGround Roofed(WalkGround ground) => ground with
-        {
-            Clear = ground.Ground.ToDictionary(place => place, _ => 4),
-        };
-        var goal = new GoalTarget("monument", "east", "blue-team", Goal);
-
-        var deadEnd = Roofed(Plate((x, z) => !Wall(x, z) || OneDoor(x, z)));
-        var lane = Roofed(Plate((x, z) => !Wall(x, z) || TwoDoors(x, z)));
-        static IEnumerable<string> Rules(GoalTarget goal, WalkGround ground) => GoalSight.Check(
-            GoalSight.Read(goal, ground, (_, _, _) => false, []), ground, (_, _, _) => "enclose hall (hall roof)")
-            .Select(finding => finding.Rule);
-
-        await Assert.That(Rules(goal, deadEnd)).Contains(PgmStudio.Domain.ObjectiveRules.GoalAtDeadEnd);
-        await Assert.That(Rules(goal, lane)).DoesNotContain(PgmStudio.Domain.ObjectiveRules.GoalAtDeadEnd);
-    }
 }

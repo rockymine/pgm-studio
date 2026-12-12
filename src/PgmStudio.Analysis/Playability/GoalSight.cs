@@ -140,7 +140,7 @@ public static class GoalSight
     public const double SeenAheadBy = 0.6;
 
     /// <summary>The findings of one goal's read: <see cref="ObjectiveRules.GoalBuried"/>,
-    /// <see cref="ObjectiveRules.GoalAtDeadEnd"/>, <see cref="ObjectiveRules.GoalHidden"/> and
+    /// <see cref="ObjectiveRules.GoalHidden"/> and
     /// <see cref="ObjectiveRules.GoalFoundLate"/>, each a complaint
     /// naming the build step whose blocks roof or hide the goal most (<paramref name="causeAt"/>).</summary>
     public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
@@ -160,17 +160,6 @@ public static class GoalSight
                 + (roof is { } over ? $", roofed at ({over.X}, {over.Y}, {over.Z}){by}" : ""),
                 Severity.Complaint, Subjects: [goal.Name],
                 Measured: read.SkyWalk is { } measured ? new Measurement(measured, High: SkyWalkMost) : null);
-        }
-
-        if (read.Roof(ground) is { } shelter && read.Ways.Count == 1)
-        {
-            var way = read.Ways[0].Middle;
-            yield return new Finding(ObjectiveRules.GoalAtDeadEnd,
-                $"{named} is roofed at ({shelter.X}, {shelter.Y}, {shelter.Z})"
-                + (causeAt(shelter.X, shelter.Y, shelter.Z) is { } roofBy ? $" by {roofBy}" : "")
-                + $" and its ground within {GoalWays.Margin} blocks has one way in, {read.Ways[0].Width} wide at "
-                + $"({way.X}, {way.Y}, {way.Z})",
-                Severity.Complaint, Subjects: [goal.Name], Measured: new Measurement(1, Low: 2));
         }
 
         if (read.Around > 0 && read.SeenFrom < SeenFromLeast)
