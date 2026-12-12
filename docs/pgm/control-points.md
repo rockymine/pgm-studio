@@ -345,7 +345,8 @@ and five banners: the flag over the hill.
 **A cuboid's two corners are unordered, and its upper bound is exclusive at integer coordinates.**
 `CuboidRegion` normalises the pair through `Vector.getMinimum`/`getMaximum`, which is why `rafiki` can write
 the larger corner as `min`. Given the normalised span `−3 … 4`, the blocks are `−3 … 3`: membership is tested
-at block centres, and `3.5 ≤ 4 < 4.5`. A 7-wide pad is written as a span of 7, not of 6.
+at block centres, and `3.5 ≤ 4 < 4.5`. A 7-wide pad is written as a span of 7, not of 6. The rule for every
+region, and the helper that computes it, is `new-map-authoring.md` §4.
 
 ## 7. The conventional hill, in one block
 

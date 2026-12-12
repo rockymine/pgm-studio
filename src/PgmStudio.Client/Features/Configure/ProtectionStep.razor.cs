@@ -99,7 +99,7 @@ public partial class ProtectionStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         // the authored team is fixed once set; before that the rect must cover a spawn to pick it
-        var team = authoredTeam ?? spawns.FirstOrDefault(s => Covers(r, s.X, s.Z))?.Team;
+        var team = authoredTeam ?? spawns.FirstOrDefault(s => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(s.X, s.Z))?.Team;
         if (team is null) return;
         authoredTeam = team;
         var b = new ProtRect { Id = nextId++, MinX = Math.Round(r.MinX), MinZ = Math.Round(r.MinZ), MaxX = Math.Round(r.MaxX), MaxZ = Math.Round(r.MaxZ) };
@@ -165,13 +165,10 @@ public partial class ProtectionStep
         var list = authored.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
         var spawn = spawns.FirstOrDefault(s => s.Team == team);
         if (spawn is null) return list;
-        var i = list.FindIndex(r => Covers((r.MinX, r.MinZ, r.MaxX, r.MaxZ), spawn.X, spawn.Z));
+        var i = list.FindIndex(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(spawn.X, spawn.Z));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
-
-    private static bool Covers((double MinX, double MinZ, double MaxX, double MaxZ) r, double x, double z)
-        => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ;
 
     private void WriteProtection()
     {

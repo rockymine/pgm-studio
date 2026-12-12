@@ -517,9 +517,6 @@ console error, which the smoke sweep turns into a failed page; a silent blank is
 - **Coordinate flooring is per-field, not global.** The wool `<location>` is floored and the monument
   `<block>` is not, because PGM floors one itself and never the other. The rule and the PGM sources are in
   `docs/pgm/new-map-authoring.md` §4.
-- **A region's `max` is one past its last block, and nothing parses it by hand.** PGM tests a block by its
-  centre, so `<rectangle min="-10,-10" max="15,10"/>` covers blocks x −10..14, z −10..9. `RegionBoxes`
-  (`FootprintXZ` for a rectangle) is the one reduction, held by `RegionBoxesTests`, and `GET …/editability`
-  serves the columns a player may build. A scratch script, a page or a picture that needs a region's blocks
-  takes them from one of those two, because a hand parse that keeps `max` draws every build zone one block too
-  wide and long, and nothing fails.
+- **A region's `max` is one past its last block, and its blocks come from `PgmStudio.Geom.RegionSpan`.** A hand
+  floor or ceiling that keeps `max` draws a zone one block too wide and nothing fails. The rule is
+  `docs/pgm/new-map-authoring.md` §4; a script or picture outside the studio reads `GET …/editability`.

@@ -91,7 +91,7 @@ public partial class WoolRoomStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         // drawing over an authored wool's source starts/targets that wool; otherwise it joins the selected rect's wool
-        var color = wools.FirstOrDefault(w => IsAuthored(w) && Covers(r, w.SpawnX, w.SpawnZ))?.Color
+        var color = wools.FirstOrDefault(w => IsAuthored(w) && new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(w.SpawnX, w.SpawnZ))?.Color
                     ?? (AuthoredFromRegion(selectedRegionId)?.Color);
         if (color is null) return;
         var b = new RoomRect { Id = nextId++, Color = color, MinX = Math.Round(r.MinX), MinZ = Math.Round(r.MinZ), MaxX = Math.Round(r.MaxX), MaxZ = Math.Round(r.MaxZ) };
@@ -156,13 +156,10 @@ public partial class WoolRoomStep
     private List<(double MinX, double MinZ, double MaxX, double MaxZ)> CoveringFirst(List<RoomRect> rects, double sx, double sz)
     {
         var list = rects.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
-        var i = list.FindIndex(r => Covers((r.MinX, r.MinZ, r.MaxX, r.MaxZ), sx, sz));
+        var i = list.FindIndex(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(sx, sz));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
-
-    private static bool Covers((double MinX, double MinZ, double MaxX, double MaxZ) r, double x, double z)
-        => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ;
 
     private void Write()
     {

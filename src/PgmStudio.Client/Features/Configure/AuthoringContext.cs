@@ -106,6 +106,15 @@ public static class AuthoringContext
         catch { return []; }
     }
 
+    /// <summary>The blocks a rectangle drawn on the canvas covers, first and last on each axis, and at least
+    /// one block where the drag was narrower than a block.</summary>
+    public static (int MinX, int MinZ, int MaxX, int MaxZ) DrawnBlocks(double minX, double minZ, double maxX, double maxZ)
+    {
+        var (firstX, lastX) = RegionSpan.Blocks(minX, maxX);
+        var (firstZ, lastZ) = RegionSpan.Blocks(minZ, maxZ);
+        return (firstX, firstZ, Math.Max(firstX, lastX), Math.Max(firstZ, lastZ));
+    }
+
     /// <summary>Map XZ bounding box from the islands, padded — the area to scan for objectives.</summary>
     public static (int minX, int minZ, int maxX, int maxZ) MapBox(List<IslandDto> islands, int pad = 16)
     {

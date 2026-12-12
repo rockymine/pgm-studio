@@ -27,6 +27,20 @@ public sealed class RegionBoxesTests
         await Assert.That(boxes[0].MaxZ).IsEqualTo(21);
     }
 
+    /// <summary>A fractional bound holds the blocks whose centres it holds: a cuboid over x 0.7 to 3.3 starts at
+    /// block 1 and stops at block 2, leaving out block 0 (centre 0.5) and block 3 (centre 3.5).</summary>
+    [Test]
+    public async Task A_fractional_bound_holds_the_blocks_whose_centres_it_holds()
+    {
+        var cuboid = new Region { Id = "c", Type = "cuboid", MinX = 0.7, MinY = 0, MinZ = 0, MaxX = 3.3, MaxY = 1, MaxZ = 1 };
+
+        var boxes = RegionBoxes.Of(new Dictionary<string, Region> { ["c"] = cuboid }, "c");
+
+        await Assert.That(boxes.Count).IsEqualTo(1);
+        await Assert.That(boxes[0].MinX).IsEqualTo(1);
+        await Assert.That(boxes[0].MaxX).IsEqualTo(2);
+    }
+
     [Test]
     public async Task Of_gives_nothing_for_a_rectangle_because_it_has_no_Y_bounds()
     {

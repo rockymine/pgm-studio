@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 
 using PgmStudio.Client.Components;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -113,8 +114,7 @@ public partial class SliceView : IAsyncDisposable
 
         if (D("min_x") is not { } mnx || D("max_x") is not { } mxx || D("min_z") is not { } mnz || D("max_z") is not { } mxz)
             return null;
-        int x0 = (int)Math.Floor(Math.Min(mnx, mxx)), x1 = (int)Math.Floor(Math.Max(mnx, mxx));
-        int z0 = (int)Math.Floor(Math.Min(mnz, mxz)), z1 = (int)Math.Floor(Math.Max(mnz, mxz));
+        var ((x0, x1), (z0, z1)) = (RegionSpan.Blocks(mnx, mxx), RegionSpan.Blocks(mnz, mxz));
         return new() { ["axis"] = axis, ["xmin"] = x0, ["xmax"] = x1, ["zmin"] = z0, ["zmax"] = z1, ["markerY"] = (int?)null, ["markerP"] = (int?)null, ["markerMy"] = (int?)null };
     }
 

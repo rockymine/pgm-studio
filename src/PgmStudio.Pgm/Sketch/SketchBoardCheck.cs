@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Evaluate.Terms;
@@ -30,9 +31,8 @@ public static class SketchBoardCheck
         var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent, board) == 2;
         var zoneOf = new Dictionary<(int X, int Z), string>();
         foreach (var area in SketchGround.AuthoredAreas(intent, board))
-            for (var x = (int)Math.Floor(area.MinX); x < (int)Math.Ceiling(area.MaxX); x++)
-                for (var z = (int)Math.Floor(area.MinZ); z < (int)Math.Ceiling(area.MaxZ); z++)
-                    zoneOf.TryAdd((x, z), area.Id);
+            foreach (var cell in RegionSpan.Cells(area.Rect))
+                zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardValidator.BoardEdges(structure, rooms, strait), .. BoardValidator.ZoneReach(structure, zoneOf), .. Hops(structure),
             .. Routes(ground, intent),
@@ -83,10 +83,7 @@ public static class SketchBoardCheck
 
     /// <summary>The cells a region of rectangles covers.</summary>
     private static IEnumerable<(int, int)> Region(IEnumerable<Geom.Rect> rects) =>
-        rects.SelectMany(rect =>
-            from x in Enumerable.Range((int)Math.Floor(rect.MinX), Math.Max(0, (int)Math.Ceiling(rect.MaxX) - (int)Math.Floor(rect.MinX)))
-            from z in Enumerable.Range((int)Math.Floor(rect.MinZ), Math.Max(0, (int)Math.Ceiling(rect.MaxZ) - (int)Math.Floor(rect.MinZ)))
-            select (x, z));
+        rects.SelectMany(rect => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z)));
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between
     // their nearest cells, where that span runs inside the region and through no third landmass. A pair is asked

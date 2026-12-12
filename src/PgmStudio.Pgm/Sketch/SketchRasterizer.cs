@@ -234,15 +234,9 @@ public static class SketchRasterizer
         return all;
     }
 
-    // The blocks a room's rectangle covers, max-exclusive.
-    private static List<(int X, int Z)> RoomCells(SketchShape room)
-    {
-        var cells = new List<(int X, int Z)>();
-        for (var x = (int)Math.Floor(room.MinX ?? 0); x < (int)Math.Ceiling(room.MaxX ?? 0); x++)
-            for (var z = (int)Math.Floor(room.MinZ ?? 0); z < (int)Math.Ceiling(room.MaxZ ?? 0); z++)
-                cells.Add((x, z));
-        return cells;
-    }
+    // The blocks a room's rectangle covers.
+    private static List<(int X, int Z)> RoomCells(SketchShape room) =>
+        [.. RegionSpan.Cells(new Rect(room.MinX ?? 0, room.MinZ ?? 0, room.MaxX ?? 0, room.MaxZ ?? 0))];
 
     /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
     /// they are laid.</summary>

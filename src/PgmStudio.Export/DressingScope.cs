@@ -93,8 +93,10 @@ public static class DressingScope
         }
 
         void KeepArea(Rect rect, KeepOut why)
-            => KeepRect((int)Math.Floor(rect.MinX), (int)Math.Floor(rect.MinZ),
-                        (int)Math.Ceiling(rect.MaxX), (int)Math.Ceiling(rect.MaxZ), why);
+        {
+            var blocks = RegionSpan.Blocks(rect);
+            KeepRect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1, why);
+        }
 
         foreach (var spawn in intent.Spawns)
         {

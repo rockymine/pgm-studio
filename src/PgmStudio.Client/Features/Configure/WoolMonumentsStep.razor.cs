@@ -145,7 +145,10 @@ public partial class WoolMonumentsStep
     }
 
     private async Task OnBoxDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
-        => await DetectInBox((int)Math.Floor(r.MinX), (int)Math.Floor(r.MinZ), (int)Math.Ceiling(r.MaxX), (int)Math.Ceiling(r.MaxZ));
+    {
+        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
+        await DetectInBox(minX, minZ, maxX, maxZ);
+    }
 
     // Box → monument-suggestions; each hit is routed to its colour's wool (capturing team = its island).
     // A box that finds nothing drops one manual monument at its centre for the selected wool.
