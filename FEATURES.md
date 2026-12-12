@@ -3216,6 +3216,11 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   nearest place under open sky: its `at` as `[x, y, z]`, the shape the walk read's `places` take, how far along
   it is, the yaw its eye faces, whether it sees the goal ahead and turning round, and whether it is roofed
   (`GoalSight.Read`, `JourneyStation`). `aim` picks the way each spawn walks.
+- **Goal checks judge the way placing the fewest blocks, and every way reads how crowded it is (WS98).** The goal
+  checks and the goal read walk each spawn's way, the walk out to open sky and the ground round a goal by the aim
+  placing the fewest blocks (`GoalSight.Judged`). Every station carries the crowded share of the space round it,
+  every way its average and most crowded station, and every goal the share round its box with the step that laid
+  most of it (`Crowding`, `BlockRoles.InTheWay`).
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it

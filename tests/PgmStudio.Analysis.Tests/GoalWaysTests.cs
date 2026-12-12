@@ -58,7 +58,7 @@ public sealed class GoalWaysTests
         var deadEnd = Roofed(Plate((x, z) => !Wall(x, z) || OneDoor(x, z)));
         var lane = Roofed(Plate((x, z) => !Wall(x, z) || TwoDoors(x, z)));
         static IEnumerable<string> Rules(GoalTarget goal, WalkGround ground) => GoalSight.Check(
-            GoalSight.Read(goal, ground, (_, _, _) => false, []), ground, (_, _, _) => "enclose hall (hall roof)")
+            GoalSight.Read(goal, ground, (_, _, _) => false, (_, _, _) => false, []), ground, (_, _, _) => "enclose hall (hall roof)")
             .Select(finding => finding.Rule);
 
         await Assert.That(Rules(goal, deadEnd)).Contains(PgmStudio.Domain.ObjectiveRules.GoalAtDeadEnd);
