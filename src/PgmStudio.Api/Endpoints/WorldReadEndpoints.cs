@@ -1218,7 +1218,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
-/// <summary>GET /api/map/{slug}/goals: how each monument and core of a built board is found. Every number the
+/// <summary>GET /api/map/{slug}/goals: how each monument, core and wool room of a built board is found. Every number the
 /// goal checks are judged on, whether or not it crosses its limit, with the build step whose blocks roof or hide
 /// each goal.</summary>
 [Queued]
@@ -1248,21 +1248,33 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var eyes = walk.Eyes!;
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
-        var reads = eyes.Goals.Select(goal => GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns)).ToList();
+        var reads = eyes.Goals.Concat(eyes.Rooms)
+            .Select(goal => GoalSight.Read(goal, walk.Ground, eyes.StopsSight, spawns)).ToList();
+        IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
+            ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.MaxX,
+                goalRead.Goal.Box.MaxZ, eyes.IsVoid)
+            : null;
 
         if (TextAnswer.Wanted(HttpContext))
         {
             var lines = new List<string>();
-            if (reads.Count == 0) lines.Add("the board has no monument or core");
-            foreach (var goalRead in reads) lines.AddRange(GoalSight.Describe(goalRead, walk.Ground, eyes.CauseAt));
+            if (reads.Count == 0) lines.Add("the board has no monument, core or wool room");
+            foreach (var goalRead in reads)
+            {
+                lines.AddRange(GoalSight.Describe(goalRead, walk.Ground, eyes.CauseAt));
+                if (FacesOf(goalRead) is { } faces)
+                    lines.Add($"  faces on the void within {WoolRooms.Reach} blocks: "
+                              + string.Join(", ", faces.Select(face => $"{face.Side} {Math.Round(face.Share * 100)}%")));
+            }
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
             return;
         }
 
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, walk.Ground, eyes.CauseAt))], ct);
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, walk.Ground, eyes.CauseAt, FacesOf(goalRead)))], ct);
     }
 
-    private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
+    private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
+        IReadOnlyList<RoomFace>? faces)
     {
         var box = read.Goal.Box;
         var roof = read.Roof(ground);
@@ -1278,7 +1290,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
                 GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))],
-            [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))]);
+            [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
+            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList());
     }
 }
 
