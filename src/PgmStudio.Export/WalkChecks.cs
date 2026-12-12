@@ -64,7 +64,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
             var floor = (int)Math.Floor(wool.Spawn.Y);
             rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
-                new BlockBox(frame.MinX, floor, frame.MinZ, frame.MaxX, floor + 2, frame.MaxZ)));
+                new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
