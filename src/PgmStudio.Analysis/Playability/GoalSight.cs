@@ -25,9 +25,10 @@ public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox
 /// <param name="SkySwitches">How many times the walk passes between open sky and a roof.</param>
 /// <param name="Hiders">The first block in the way of each eye on the walk before the goal is seen ahead.</param>
 /// <param name="Steps">Every place of the walk in order, with what its eye sees.</param>
+/// <param name="Climb">The walk's steepest climb over <see cref="WalkGrade.Span"/> blocks (<see cref="WalkGrade"/>).</param>
 public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
     double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders,
-    IReadOnlyList<JourneyStep> Steps);
+    IReadOnlyList<JourneyStep> Steps, WalkClimb? Climb);
 
 /// <summary>One place of a walk to a goal and what a player standing there sees of it.</summary>
 /// <param name="Place">Where the player stands.</param>
@@ -234,9 +235,15 @@ public static class GoalSight
             yield return $"  team '{journey.Team}' {(journey.Attacks ? "attacks" : "defends")}, {journey.Length} blocks "
                          + $"from ({from.X}, {from.Y}, {from.Z}): seen turning round {Along(journey.SeenAround)}, "
                          + $"seen ahead {Along(journey.SeenAhead)}; roofed {Percent(journey.Roofed)} of the way, "
-                         + $"{journey.SkySwitches} sky switches" + Hidden(causeAt, journey.Hiders);
+                         + $"{journey.SkySwitches} sky switches" + Climbed(journey.Climb)
+                         + Hidden(causeAt, journey.Hiders);
         }
     }
+
+    private static string Climbed(WalkClimb? climb) => climb is { Degrees: > 0 } steepest
+        ? $"; steepest climb {steepest.Degrees} degrees over {WalkGrade.Span} blocks from "
+          + $"({steepest.From.X}, {steepest.From.Y}, {steepest.From.Z}) to ({steepest.To.X}, {steepest.To.Y}, {steepest.To.Z})"
+        : "; no climb";
 
     private static string Along(double? share) => share is { } at ? $"at {Percent(at)}" : "never";
 
@@ -332,6 +339,6 @@ public static class GoalSight
         }
 
         return new GoalJourney(team, attacks, places[0], (int)Math.Round(total / Walk.Straight), ahead, turned,
-            (double)roofed / places.Count, switches, hiders, steps);
+            (double)roofed / places.Count, switches, hiders, steps, WalkGrade.Steepest(places));
     }
 }
