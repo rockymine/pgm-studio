@@ -162,9 +162,12 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int D
 /// <param name="Ways">The ways into the ground within 4 blocks of the box, widest first.</param>
 /// <param name="Faces">For a wool room, its four faces and how much of each meets the void; null for a monument
 /// or core.</param>
+/// <param name="SkyWay">The walk from the seat out to open sky, every location with what its eye sees of the
+/// goal; null unless asked for with <c>steps</c>.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
-    IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces);
+    IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces,
+    IReadOnlyList<GoalStepDto>? SkyWay = null);
 
 /// <summary>One face of a wool room.</summary>
 /// <param name="Side"><c>north</c>, <c>east</c>, <c>south</c> or <c>west</c>.</param>

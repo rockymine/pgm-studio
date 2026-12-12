@@ -93,6 +93,10 @@ public sealed class GoalSightTests
     {
         var read = GoalSight.Read(Monument, Board(Strip(60), place => place.X >= 40), Nothing, [Red]);
         await Assert.That(read.SkyWalk).IsEqualTo(20);
+        await Assert.That(read.SkyWay![0].Place).IsEqualTo(read.Seat!.Value);
+        await Assert.That(read.SkyWay[^1].Roofed).IsFalse();
+        await Assert.That(read.SkyWay.Take(read.SkyWay.Count - 1).All(step => step.Roofed)).IsTrue();
+        await Assert.That(read.SkyWay.Count - 1).IsEqualTo(20);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SkySwitches).IsEqualTo(1);
         await Assert.That(attack.Roofed).IsGreaterThan(0.3).And.IsLessThan(0.4);

@@ -49,8 +49,11 @@ public sealed record JourneyStep(WalkPlace Place, double Along, double Facing, b
 /// <param name="Journeys">Every spawn's walk to the goal, attackers first.</param>
 /// <param name="Hiders">The first block in the way of each eye around the goal that does not see it.</param>
 /// <param name="Ways">The ways into the ground round the goal (<see cref="GoalWays"/>), widest first.</param>
+/// <param name="SkyWay">The walk from the seat to the nearest place under open sky, every place with what its
+/// eye sees of the goal; empty where no such place is reachable.</param>
 public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, int Around, double SeenFrom,
-    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders, IReadOnlyList<GoalWay> Ways)
+    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders, IReadOnlyList<GoalWay> Ways,
+    IReadOnlyList<JourneyStep>? SkyWay = null)
 {
     /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
     public (int X, int Y, int Z)? Roof(WalkGround ground) =>
@@ -91,18 +94,29 @@ public static class GoalSight
 
         var field = Walk.Field(seat, ground);
         int? skyWalk = null;
+        WalkPlace? sky = null;
         var around = 0;
         var seen = 0;
         var hiders = new List<(int X, int Y, int Z)>();
         foreach (var (place, cost) in field)
         {
             var blocks = cost.Distance;
-            if (ground.ClearAbove(place) == int.MaxValue && (skyWalk is null || blocks < skyWalk)) skyWalk = blocks;
+            if (ground.ClearAbove(place) == int.MaxValue && (skyWalk is null || blocks < skyWalk))
+                (skyWalk, sky) = (blocks, place);
             if (blocks > Reach) continue;
             around++;
             if (Sight.FirstBlocker(Eye(place), goal.Box, stopsSight) is { } hider) hiders.Add(hider);
             else seen++;
         }
+
+        // the walk out to open sky is taken by the same aim as the walks in; the checks judge the shortest
+        if (aim == WalkAim.Reach)
+            (skyWalk, sky) = Walk.Field(seat, ground, aim)
+                .Where(entry => ground.ClearAbove(entry.Key) == int.MaxValue)
+                .OrderBy(entry => entry.Value.Blocks).ThenBy(entry => entry.Value.Distance)
+                .Select(entry => ((int?)entry.Value.Distance, (WalkPlace?)entry.Key)).FirstOrDefault();
+        var skyWay = sky is { } open && Walk.Between(seat, open, ground, aim == WalkAim.Comfort ? WalkAim.Travel : aim)
+            is { } outward ? Journey(goal, false, "", outward, ground, stopsSight).Steps : [];
 
         var journeys = new List<GoalJourney>();
         foreach (var spawn in spawns.Where(point => point.Kind == "spawn"))
@@ -111,7 +125,7 @@ public static class GoalSight
 
         return new GoalRead(goal, seat, skyWalk, around, around == 0 ? 0 : (double)seen / around,
             [.. journeys.OrderByDescending(journey => journey.Attacks).ThenBy(journey => journey.Team, StringComparer.Ordinal)],
-            hiders, GoalWays.Of(goal.Box, seat, ground));
+            hiders, GoalWays.Of(goal.Box, seat, ground), skyWay);
     }
 
     /// <summary>The longest walk from a goal to open sky before the goal reads as buried, in blocks.</summary>

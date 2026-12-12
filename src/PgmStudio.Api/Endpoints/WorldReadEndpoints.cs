@@ -1231,8 +1231,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         Get("/map/{slug}/goals");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
         Description(b => b.Refuses(404, 422).AlsoText().Reads(
-            new QueryWord("steps", "`1` lists every location of each way in, with what its eye sees there. "
-                + "Absent answers the way's numbers alone.", ["0", "1"]),
+            new QueryWord("steps", "`1` lists every location of each way in and of the way out to open sky, "
+                + "with what its eye sees there. Absent answers the ways' numbers alone.", ["0", "1"]),
             new QueryWord("aim", "Which way each spawn walks. `travel` is the shortest, building up where that "
                 + "is shorter, and is the way the goal checks judge; `reach` places the fewest blocks, taking "
                 + $"stairs and ways round; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
@@ -1299,12 +1299,15 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
                 GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
-                steps ? [.. journey.Steps.Select(step => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
-                    Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround,
-                    step.Roofed))] : null))],
+                steps ? StepsOf(journey.Steps) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
-            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList());
+            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
+            steps ? StepsOf(read.SkyWay ?? []) : null);
     }
+
+    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps) =>
+        [.. steps.Select(step => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
+            Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround, step.Roofed))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what
