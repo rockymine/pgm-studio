@@ -139,9 +139,18 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// direction it ran — zero where the route never left a walk.</param>
 /// <param name="Beside">Every distinct thing the provenance record names within the asked distance of the
 /// route (<c>?beside=N</c>), or empty where none was asked for.</param>
+/// <param name="Climb">The route's steepest climb over a stretch of its run, or null where it never
+/// climbs.</param>
 public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Drops, int WorstDrop,
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
-    int Rises, int Falls, int WorstStep, IReadOnlyList<WalkNeighbourDto> Beside);
+    int Rises, int Falls, int WorstStep, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb);
+
+/// <summary>The steepest climb of a route, read over a stretch of its run rather than step by step, so single
+/// steps up that add up to a cliff read as one. The walk read and every way of the goal read answer it.</summary>
+/// <param name="Degrees">The stretch's rise against its run, in whole degrees from level.</param>
+/// <param name="From">Where the stretch starts, as <c>[x, y, z]</c>.</param>
+/// <param name="To">Where it ends, as <c>[x, y, z]</c>.</param>
+public sealed record WalkClimbDto(int Degrees, int[] From, int[] To);
 
 /// <summary>How one monument, core or wool room is found (<c>GET /api/map/{slug}/goals</c>).</summary>
 /// <param name="Kind"><c>monument</c>, <c>core</c> or <c>wool room</c>.</param>
@@ -197,11 +206,13 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="HiddenBy">The build step that laid most of the blocks hiding the goal on the way, or null.</param>
 /// <param name="Crowded">The crowded share of each station's space, averaged over the way.</param>
 /// <param name="MostCrowded">The station whose space is the most crowded, as <c>[x, y, z]</c>.</param>
+/// <param name="Climb">The way's steepest climb, as the walk read answers a route's; null where it never
+/// climbs.</param>
 /// <param name="Stations">Every station of the way in order, with what its eye sees; null unless asked for with
 /// <c>stations</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
     double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy, double Crowded,
-    int[] MostCrowded, IReadOnlyList<GoalStationDto>? Stations = null);
+    int[] MostCrowded, WalkClimbDto? Climb, IReadOnlyList<GoalStationDto>? Stations = null);
 
 /// <summary>One station of a team's way to a goal: a place the way stands on, in the shape the walk read's
 /// <c>places</c> take.</summary>

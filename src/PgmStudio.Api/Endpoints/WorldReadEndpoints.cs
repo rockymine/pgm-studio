@@ -1089,6 +1089,10 @@ internal static class WalkReads
     /// the feet are in.</summary>
     public static int[] Spot(WalkPlace place) => [place.X, place.Y, place.Z];
 
+    /// <summary>A route's steepest climb on the wire, or null where the route never climbs.</summary>
+    public static WalkClimbDto? Climb(WalkClimb? climb) =>
+        climb is { Degrees: > 0 } steepest ? new WalkClimbDto(steepest.Degrees, Spot(steepest.From), Spot(steepest.To)) : null;
+
     /// <summary>The team a walk is measured for, checked against the ones the map spawns so a misspelling
     /// answers as itself rather than silently as everybody. Null where none was asked for.</summary>
     public static string? Team(string? asked, BuiltRead read)
@@ -1192,7 +1196,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         if (path is null)
         {
-            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, []);
+            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, [], null);
             if (TextAnswer.Wanted(HttpContext))
             {
                 await TextAnswer.WriteAsync(HttpContext, WalkProfile.RenderUnreachable(from.Value, to.Value, name), ct);
@@ -1202,7 +1206,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             return;
         }
 
-        var profile = WalkProfile.Of(path, read.Built.Provenance);
+        var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
         var beside = WalkProfile.Beside(path, read.Built.Provenance, besideRadius);
 
         if (TextAnswer.Wanted(HttpContext))
@@ -1218,7 +1222,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Rise, step.Word))],
             profile.Rises, profile.Falls, profile.WorstStep,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
-                near.X, near.Z, near.Distance))]), ct);
+                near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)), ct);
     }
 }
 
@@ -1305,7 +1309,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
                 GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
                 Math.Round(journey.Crowded, 3), WalkReads.Spot(journey.MostCrowded.Place),
-                stations ? StationsOf(journey.Stations) : null))],
+                WalkReads.Climb(journey.Climb), stations ? StationsOf(journey.Stations) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
             faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
             stations ? StationsOf(read.SkyWay ?? []) : null,

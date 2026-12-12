@@ -25,9 +25,11 @@ public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox
 /// <param name="SkySwitches">How many times the walk passes between open sky and a roof.</param>
 /// <param name="Hiders">The first block in the way of each eye on the walk before the goal is seen ahead.</param>
 /// <param name="Stations">Every place of the walk in order, with what its eye sees and how crowded it is.</param>
+/// <param name="Climb">The walk's steepest climb over a stretch of <see cref="WalkGrade.Span"/> blocks
+/// (<see cref="WalkGrade.Steepest"/>).</param>
 public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
     double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders,
-    IReadOnlyList<JourneyStation> Stations)
+    IReadOnlyList<JourneyStation> Stations, WalkClimb? Climb)
 {
     /// <summary>The crowded share of each station's space (<see cref="Crowding"/>), averaged over the walk.</summary>
     public double Crowded => Stations.Average(station => station.Crowded);
@@ -248,7 +250,8 @@ public static class GoalSight
             yield return $"  team '{journey.Team}' {(journey.Attacks ? "attacks" : "defends")}, {journey.Length} blocks "
                          + $"from ({from.X}, {from.Y}, {from.Z}): seen turning round {Along(journey.SeenAround)}, "
                          + $"seen ahead {Along(journey.SeenAhead)}; roofed {Percent(journey.Roofed)} of the way, "
-                         + $"{journey.SkySwitches} sky switches" + Hidden(causeAt, journey.Hiders);
+                         + $"{journey.SkySwitches} sky switches" + "; " + WalkGrade.Describe(journey.Climb)
+                         + Hidden(causeAt, journey.Hiders);
         }
     }
 
@@ -311,13 +314,8 @@ public static class GoalSight
         Func<int, int, int, bool> stopsSight, Func<int, int, int, bool> stands)
     {
         var places = path.Places;
-        var along = new double[places.Count];
-        for (var i = 1; i < places.Count; i++)
-        {
-            var step = places[i].X != places[i - 1].X && places[i].Z != places[i - 1].Z ? Walk.Diagonal : Walk.Straight;
-            along[i] = along[i - 1] + step;
-        }
-        var total = Math.Max(along[^1], 1);
+        var along = Walk.Run(places, ground.BlocksPerCell);
+        var total = Math.Max(along[^1], 0.01);
         var target = Sight.Middle(goal.Box);
 
         double? ahead = null, turned = null;
@@ -346,7 +344,7 @@ public static class GoalSight
             if (inView) ahead = along[i] / total;
         }
 
-        return new GoalJourney(team, attacks, places[0], (int)Math.Round(total / Walk.Straight), ahead, turned,
-            (double)roofed / places.Count, switches, hiders, stations);
+        return new GoalJourney(team, attacks, places[0], (int)Math.Round(total), ahead, turned,
+            (double)roofed / places.Count, switches, hiders, stations, WalkGrade.Steepest(places, ground.BlocksPerCell));
     }
 }

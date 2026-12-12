@@ -3225,6 +3225,10 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   `WL23` and `WL24` pass a room where an enclosure's courses reach from its floor to its top in its seat's column
   or a column of its footprint (`GoalEyes.Enclosures`). Every step a goal check or the goal read names is the one
   that made the block, the paint over it left aside (`WorldProvenance.LaidAt` with `pastPaint`).
+- **Every route reads its steepest climb in degrees (WS100).** The walk read and every way of the goal read
+  answer `climb`, the steepest rise over 8 blocks of a route's run as `{degrees, from, to}`, so single steps up that
+  add up to a cliff read as one (`WalkGrade.Steepest`, the run measured by `Walk.Run` in blocks whatever a cell is
+  across, the angle by `SurfaceGradient.Angle`); both text answers print it.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
