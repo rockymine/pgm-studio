@@ -11,12 +11,12 @@ namespace PgmStudio.Geom;
 /// </summary>
 /// <param name="MinX">Lower bound on the x axis.</param>
 /// <param name="MinZ">Lower bound on the z axis.</param>
-/// <param name="MaxX">Upper bound on the x axis, exclusive as PGM reads it.</param>
-/// <param name="MaxZ">Upper bound on the z axis, exclusive as PGM reads it.</param>
+/// <param name="MaxX">Upper bound on the x axis; at whole blocks one past the last block.</param>
+/// <param name="MaxZ">Upper bound on the z axis; at whole blocks one past the last block.</param>
 public readonly record struct Rect(double MinX, double MinZ, double MaxX, double MaxZ)
 {
-    /// <summary>Whether the point lies on or inside the footprint, <b>inclusive on both edges</b>. PGM's region
-    /// holds a point at <c>MaxX</c> outside; <see cref="RegionSpan.HoldsPoint"/> is that test.</summary>
+    /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds
+    /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(Rect, int, int)"/>.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
     /// <summary>Whether the two footprints touch or share ground, inclusive on both edges like

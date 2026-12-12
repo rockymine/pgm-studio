@@ -1,8 +1,8 @@
 namespace PgmStudio.Geom.Tests;
 
 /// <summary>
-/// <see cref="RegionSpan"/> holds a block when PGM's region holds its centre: bounds in either order, the upper
-/// one exclusive.
+/// <see cref="RegionSpan"/> holds a block when PGM's region holds its centre: bounds in either order, both
+/// edges included.
 /// </summary>
 public sealed class RegionSpanTests
 {
@@ -18,7 +18,7 @@ public sealed class RegionSpanTests
     {
         await Assert.That(RegionSpan.Blocks(15, -10)).IsEqualTo(RegionSpan.Blocks(-10, 15));
         await Assert.That(RegionSpan.HoldsPoint(15, -10, -10)).IsTrue();
-        await Assert.That(RegionSpan.HoldsPoint(15, -10, 15)).IsFalse();
+        await Assert.That(RegionSpan.HoldsPoint(15, -10, 15.5)).IsFalse();
     }
 
     /// <summary>Every block the span names has its centre inside, and the blocks either side of it do not.</summary>
@@ -33,21 +33,22 @@ public sealed class RegionSpanTests
                 for (var block = first - 2; block <= last + 2; block++)
                 {
                     var centre = block + 0.5;
-                    await Assert.That(block >= first && block <= last).IsEqualTo(min <= centre && centre < max)
-                        .Because($"block {block} of [{min}, {max})");
+                    await Assert.That(block >= first && block <= last).IsEqualTo(min <= centre && centre <= max)
+                        .Because($"block {block} of [{min}, {max}]");
                     await Assert.That(RegionSpan.HoldsBlock(min, max, block)).IsEqualTo(block >= first && block <= last);
                 }
             }
         await Assert.That(RegionSpan.Blocks(0, 3.3)).IsEqualTo((0, 2));
-        await Assert.That(RegionSpan.Blocks(0.5, 8.5)).IsEqualTo((0, 7));
+        await Assert.That(RegionSpan.Blocks(0.5, 8.5)).IsEqualTo((0, 8));
     }
 
     [Test]
-    public async Task A_point_at_max_is_outside_and_at_min_inside()
+    public async Task A_point_on_either_edge_is_inside()
     {
         await Assert.That(RegionSpan.HoldsPoint(0, 5, 0)).IsTrue();
         await Assert.That(RegionSpan.HoldsPoint(0, 5, 4.999)).IsTrue();
-        await Assert.That(RegionSpan.HoldsPoint(0, 5, 5)).IsFalse();
+        await Assert.That(RegionSpan.HoldsPoint(0, 5, 5)).IsTrue();
+        await Assert.That(RegionSpan.HoldsPoint(0, 5, 5.001)).IsFalse();
     }
 
     [Test]

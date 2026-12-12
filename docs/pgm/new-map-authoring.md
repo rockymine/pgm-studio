@@ -165,17 +165,17 @@ reference that names no block at all resolves to **nothing**, which the caller r
 document cannot answer; it must never become a monument at `0,0,0`, because the origin is a real block
 somewhere and every check downstream then measures it.
 
-**A region's bounds hold a block when they hold its centre, and the upper bound is exclusive.** PGM puts a
-cuboid's or rectangle's two corners in order and holds a point when `min ≤ p < max` on every axis, so a block
-`b` is inside when `min ≤ b + 0.5 < max`. At integer bounds that is blocks `min` through `max − 1`:
+**A region's bounds hold a block when they hold its centre.** PGM puts a cuboid's or rectangle's two corners in
+order and holds a point when `min ≤ p ≤ max` on every axis (`RectangleRegion.contains`, `Vector.isInAABB`), and
+tests a block at `BlockVectors.center`, so a block `b` is inside when `min ≤ b + 0.5 ≤ max`. At integer bounds that is blocks `min` through `max − 1`:
 `<rectangle min="-10,-10" max="15,10"/>` covers x −10..14 and z −10..9. At fractional bounds the first block is
-`⌈min − 0.5⌉` and the last `⌈max − 0.5⌉ − 1`, so a bound of 3.3 stops at block 2.
+`⌈min − 0.5⌉` and the last `⌊max − 0.5⌋`, so a bound of 3.3 stops at block 2 and one of 3.5 holds block 3.
 
 **`PgmStudio.Geom.RegionSpan` is the one place that rule is computed.** Every reader of a region's blocks takes
 them from it: `RegionBoxes` reduces a parsed region through it, and a Configure step, a sketch check, the world
 build and a report each ask it for the blocks of a `Rect`. A `Rect` carries a region's bounds as PGM reads them
-and is written out unchanged, so its `MaxX` is one past its last block. `Rect.Covers` is the one exception, a
-test of the closed footprint that holds a point on the upper edge.
+and is written out unchanged, so at whole blocks its `MaxX` is one past its last block. `Rect.Covers` is the
+same point test, both edges included.
 
 The rule: **floor a coordinate iff PGM will not.** A `<block>` or `<point>` region is already block-snapped by
 its region constructor; a bare proximity `Vector` is not. Verified by static read of `wool/WoolModule`,

@@ -2,8 +2,8 @@ namespace PgmStudio.Geom;
 
 /// <summary>
 /// The blocks a PGM region's bounds hold, on one axis or over a <see cref="Rect"/>. PGM puts the two corners in
-/// order and holds a point inside when <c>min ≤ p &lt; max</c>, so a block is inside when its centre is: a span
-/// covers blocks <c>⌈min − ½⌉</c> through <c>⌈max − ½⌉ − 1</c>, which at integer bounds is <c>min</c> through
+/// order and holds a point inside when <c>min ≤ p ≤ max</c>, so a block is inside when its centre is: a span
+/// covers blocks <c>⌈min − ½⌉</c> through <c>⌊max − ½⌋</c>, which at integer bounds is <c>min</c> through
 /// <c>max − 1</c>. The rule is <c>docs/pgm/new-map-authoring.md</c> §4.
 /// </summary>
 public static class RegionSpan
@@ -13,14 +13,14 @@ public static class RegionSpan
     public static (int First, int Last) Blocks(double corner, double other)
     {
         var (min, max) = Ordered(corner, other);
-        return ((int)Math.Ceiling(min - 0.5), (int)Math.Ceiling(max - 0.5) - 1);
+        return ((int)Math.Ceiling(min - 0.5), (int)Math.Floor(max - 0.5));
     }
 
-    /// <summary>Whether a point lies inside the bounds: on or past the lower, short of the upper.</summary>
+    /// <summary>Whether a point lies inside the bounds: on or between the two, both edges included.</summary>
     public static bool HoldsPoint(double corner, double other, double point)
     {
         var (min, max) = Ordered(corner, other);
-        return min <= point && point < max;
+        return min <= point && point <= max;
     }
 
     /// <summary>Whether the block at <paramref name="block"/> is inside the bounds, tested at its centre.</summary>
