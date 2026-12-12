@@ -1230,7 +1230,13 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     {
         Get("/map/{slug}/goals");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("goals"));
-        Description(b => b.Refuses(404, 422).AlsoText());
+        Description(b => b.Refuses(404, 422).AlsoText().Reads(
+            new QueryWord("steps", "`1` lists every location of each way in and of the way out to open sky, "
+                + "with what its eye sees there. Absent answers the ways' numbers alone.", ["0", "1"]),
+            new QueryWord("aim", "Which way each spawn walks. `travel` is the shortest, building up where that "
+                + "is shorter, and is the way the goal checks judge; `reach` places the fewest blocks, taking "
+                + $"stairs and ways round; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
+                + "the shortest. Absent is `travel`.", ["travel", "reach", "comfort"])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1249,8 +1255,9 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
         var reads = eyes.Goals.Concat(eyes.Rooms)
-            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, spawns)).ToList();
+            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, spawns, aim)).ToList();
         IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
             ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.MaxX,
                 goalRead.Goal.Box.MaxZ, eyes.IsVoid)
@@ -1271,11 +1278,12 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead)))], ct);
+        var steps = Query<string?>("steps", isRequired: false) is "1" or "true";
+        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead), steps))], ct);
     }
 
     private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        IReadOnlyList<RoomFace>? faces)
+        IReadOnlyList<RoomFace>? faces, bool steps)
     {
         var box = read.Goal.Box;
         var roof = read.Roof(ground);
@@ -1290,10 +1298,16 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
                 journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
                 journey.SeenAround is { } around ? Math.Round(around, 3) : null,
                 Math.Round(journey.Roofed, 3), journey.SkySwitches,
-                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step))],
+                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
+                steps ? StepsOf(journey.Steps) : null))],
             [.. read.Ways.Select(way => new GoalWayDto(way.Width, [way.Middle.X, way.Middle.Y, way.Middle.Z], way.Bridged))],
-            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList());
+            faces?.Select(face => new RoomFaceDto(face.Side, face.Share, face.OnVoid)).ToList(),
+            steps ? StepsOf(read.SkyWay ?? []) : null);
     }
+
+    private static List<GoalStepDto> StepsOf(IReadOnlyList<JourneyStep> steps) =>
+        [.. steps.Select(step => new GoalStepDto([step.Place.X, step.Place.Y, step.Place.Z],
+            Math.Round(step.Along, 4), Math.Round(step.Facing, 1), step.SeenAhead, step.SeenAround, step.Roofed))];
 }
 
 /// <summary>GET /api/map/{slug}/render/walk — the same walk, drawn. Every passable cell shaded by what
