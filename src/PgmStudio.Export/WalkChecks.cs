@@ -43,8 +43,7 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// the world up.</param>
 /// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
 /// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
-/// <param name="Stands">Whether the block at a position stands in a player's way: anything a body does not
-/// walk through (<see cref="BlockRoles.WalkedThrough"/>).</param>
+/// <param name="Stands">Whether the block at a position stands in a player's way (<see cref="BlockRoles.InTheWay"/>).</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
     IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands)
@@ -72,7 +71,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             (x, y, z) => built.Provenance.LaidAt(x, y, z)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             built.Provenance.Aloft,
-            (x, y, z) => world.GetBlock(x, y, z).Id is var id && id != 0 && !BlockRoles.WalkedThrough(id));
+            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id));
     }
 }
 
@@ -112,9 +111,9 @@ public static class WalkChecks
             .Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
         var goals = eyes.Goals.SelectMany(goal =>
-            GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, spawns), ground, eyes.CauseAt));
+            GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns), ground, eyes.CauseAt));
         var rooms = eyes.Rooms.SelectMany(room => WoolRooms.Check(
-            GoalSight.Read(room, ground, eyes.StopsSight, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
+            GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
                 room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt));
         return [.. goals, .. rooms];
     }

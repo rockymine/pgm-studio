@@ -42,7 +42,7 @@ public sealed class WoolRoomsTests
     public async Task A_room_on_open_ground_raises_ground_on_too_many_sides()
     {
         var ground = Land();
-        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
+        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
         var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground, (_, _, _) => null).ToList();
         await Assert.That(found.Select(finding => finding.Rule)).IsEquivalentTo([LayoutRules.WoolRoomOnGround]);
     }
@@ -51,7 +51,7 @@ public sealed class WoolRoomsTests
     public async Task A_buried_room_is_a_fault_unless_an_enclosure_roofs_it()
     {
         var ground = Land(place => true);
-        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
+        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
         var faces = WoolRooms.Faces(36, 36, 38, 38, Void);
 
         var underHill = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill").ToList();
@@ -65,7 +65,7 @@ public sealed class WoolRoomsTests
     public async Task A_room_inside_an_enclosure_raises_neither_complaint()
     {
         var ground = Land(place => true);
-        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
+        var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
         var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground,
             (_, _, _) => "enclose lane (lane roof)").ToList();
         await Assert.That(found).IsEmpty();
