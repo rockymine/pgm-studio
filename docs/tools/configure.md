@@ -418,6 +418,11 @@ that destroyable, and the walk the reachability check takes passes its blocks; a
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.
 
+**A seal is one solid block of its material, stated as the `block` form with its `size`.** The form picker
+offers `block`, and the step has no control for its `size` or for `grounded`, so both are stated in the intent
+document. A block longer than 4 on a side is refused unless it is a seal (`OB48`), and a `grounded` monument
+stands at its anchor's `y` with no float (`docs/pgm/destroyables-and-cores.md` §5).
+
 ### Cores — Objectives · Casing
 
 **Objectives** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing

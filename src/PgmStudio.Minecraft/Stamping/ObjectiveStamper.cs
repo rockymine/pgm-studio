@@ -30,22 +30,22 @@ public static class ObjectiveStamper
 
     // ── destroyables ────────────────────────────────────────────────────────────────
 
-    /// <summary>The footprint and height of a style, as (width, height, depth) in blocks.</summary>
-
     /// <summary>
     /// The box a destroyable occupies: its footprint centred on the anchor, floating
     /// <paramref name="floatBlocks"/> above the highest surface the footprint spans. Sampling the whole
     /// footprint rather than the anchor column keeps the structure level and survives the symmetry orbit,
-    /// which sampling one side of a grid line does not.
+    /// which sampling one side of a grid line does not. A <paramref name="floor"/> puts the box's lowest course
+    /// there instead, wherever the ground is, and the float is not read.
     /// </summary>
     public static BlockBox DestroyableBox(
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ,
-        DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, int columnHeight = 3)
+        DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, int columnHeight = 3,
+        BlockSize? size = null, int? floor = null)
     {
-        var (w, h, d) = ObjectiveFootprint.Destroyable(style, columnHeight);
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, w, d);
-        var baseY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return new BlockBox(minX, baseY, minZ, maxX, baseY + h - 1, maxZ);
+        var (width, height, depth) = ObjectiveFootprint.Destroyable(style, size, columnHeight);
+        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
+        var baseY = floor ?? PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
+        return new BlockBox(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
     }
 
     /// <summary>
@@ -57,6 +57,7 @@ public static class ObjectiveStamper
     /// <c>materials</c> names only the outer block, leaving the bedrock invisible to the goal: neither
     /// counted in its health nor breakable. Deciding it by style is what makes it happen at all — as a
     /// defaulted parameter it was reachable from no authoring path and no caller ever passed it.</para>
+    /// <para>A <c>block</c> fills its whole box with the material, over whatever stood there.</para>
     /// </summary>
     public static void StampDestroyable(VoxelWorld world, BlockBox box, DestroyableStyle style, int material)
     {

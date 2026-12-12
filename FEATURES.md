@@ -3233,6 +3233,12 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   in the way to a wool room, and players break part of it to get past, so the walk
   over a built board passes every block of its box (`BuiltWalk.Monuments`) and reaches the wool behind it. Every
   other monument is a wall to the walk; absent is closed (`DestroyableIntent.Seal`).
+- **A seal is one solid block the stamper builds, and a grounded monument stands in the ground (PG43).** The
+  `block` form (`DestroyableStyle.Block`) is one cuboid of the goal's `materials`, of the `size` its intent states,
+  centred on the anchor as every form is; it is refused without a size (`OB46`), a size on another form is refused
+  (`OB47`), and one longer than 4 on a side stands only as a seal (`OB48`). `grounded` puts the box's floor at the
+  anchor's `y` with no float, plate or chest, and the float and plate checks do not ask it. The resolved goal keeps
+  every field its intent states. `docs/pgm/destroyables-and-cores.md` §5.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it

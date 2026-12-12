@@ -1,6 +1,7 @@
 namespace PgmStudio.Domain;
 
-/// <summary>The destroyable structure families worth generating. The pillar is the default.</summary>
+/// <summary>The destroyable structure families worth generating. The pillar is the default, and the block is
+/// the one whose size the goal states rather than the style.</summary>
 public enum DestroyableStyle
 {
     /// <summary>1×1×1 — a single block, and the single most common destroyable in the corpus.</summary>
@@ -15,6 +16,8 @@ public enum DestroyableStyle
     Cube4,
     /// <summary>A 3×3 plus-section column: 5 blocks a layer, corners left open.</summary>
     ColumnPlus,
+    /// <summary>One solid cuboid of the size the goal states, in its material and nothing else.</summary>
+    Block,
 }
 
 /// <summary>
@@ -32,11 +35,12 @@ public static class DestroyableStyles
         ["cube-3"] = DestroyableStyle.Cube3,
         ["cube-4"] = DestroyableStyle.Cube4,
         ["column-plus"] = DestroyableStyle.ColumnPlus,
+        ["block"] = DestroyableStyle.Block,
     };
 
     /// <summary>Every style slug, in enum order — the authoring vocabulary.</summary>
     public static IReadOnlyList<string> All { get; } =
-        ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "column-plus"];
+        ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4", "column-plus", "block"];
 
     public static string Slug(DestroyableStyle style) => All[(int)style];
 
