@@ -56,9 +56,11 @@ public static class WoolRooms
     /// <summary>The findings of one wool room outside an enclosure (one inside is played as the enclosure was
     /// built): <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than
     /// <see cref="FacesOnVoidLeast"/> faces are on the void, and <see cref="LayoutRules.WoolRoomBuried"/> where it
-    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky.</summary>
+    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky. <paramref name="enclosedAt"/> says
+    /// whether an enclosure laid courses in a column; a room is inside one where its seat or any column of its
+    /// footprint is.</summary>
     public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces, WalkGround ground,
-        Func<int, int, int, string?> causeAt)
+        Func<int, int, int, string?> causeAt, Func<int, int, bool> enclosedAt)
     {
         var room = read.Goal;
         var box = room.Box;
@@ -67,7 +69,9 @@ public static class WoolRooms
 
         var roof = read.Seat is null ? null : read.Roof(ground);
         var by = roof is { } at ? causeAt(at.X, at.Y, at.Z) : null;
-        var enclosed = by is not null && Enclosed(by);
+        var enclosed = (read.Seat is { } seat && enclosedAt(seat.X, seat.Z))
+                       || Enumerable.Range(box.MinX, box.Width).Any(x =>
+                           Enumerable.Range(box.MinZ, box.Depth).Any(z => enclosedAt(x, z)));
 
         var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
         if (!enclosed && onVoid.Count < FacesOnVoidLeast)

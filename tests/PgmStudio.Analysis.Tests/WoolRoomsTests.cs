@@ -38,36 +38,38 @@ public sealed class WoolRoomsTests
 
     private static readonly GoalTarget Middle = new("wool room", "red-room", "red", new BlockBox(18, Floor, 18, 22, Floor + 2, 22));
 
+    private static readonly Func<int, int, bool> Nowhere = (_, _) => false;
+
     [Test]
     public async Task A_room_on_open_ground_raises_ground_on_too_many_sides()
     {
         var ground = Land();
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground, (_, _, _) => null).ToList();
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground, (_, _, _) => null, Nowhere).ToList();
         await Assert.That(found.Select(finding => finding.Rule)).IsEquivalentTo([LayoutRules.WoolRoomOnGround]);
     }
 
     [Test]
-    public async Task A_buried_room_is_a_fault_unless_an_enclosure_roofs_it()
+    public async Task A_buried_room_is_a_fault_unless_it_stands_in_an_enclosure()
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
         var faces = WoolRooms.Faces(36, 36, 38, 38, Void);
 
-        var underHill = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill").ToList();
-        var enclosed = WoolRooms.Check(read, faces, ground, (_, _, _) => "enclose hall (hall roof)").ToList();
+        var underHill = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill", Nowhere).ToList();
+        var enclosed = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill", (x, z) => x == 20 && z == 20).ToList();
         await Assert.That(underHill.Select(finding => finding.Rule)).Contains(LayoutRules.WoolRoomBuried);
         await Assert.That(underHill.Single(finding => finding.Rule == LayoutRules.WoolRoomBuried).Message).Contains("shape hill");
         await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolRoomBuried);
     }
 
     [Test]
-    public async Task A_room_inside_an_enclosure_raises_neither_complaint()
+    public async Task A_room_inside_an_enclosure_raises_neither_complaint_whatever_step_roofs_it()
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, []);
         var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground,
-            (_, _, _) => "enclose lane (lane roof)").ToList();
+            (_, _, _) => "structures", (_, _) => true).ToList();
         await Assert.That(found).IsEmpty();
     }
 }
