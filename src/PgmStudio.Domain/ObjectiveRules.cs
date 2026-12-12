@@ -17,9 +17,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string NoObjective = "PL3";
 
-    /// <summary>A monument's form is not one of the seven monument forms.</summary>
+    /// <summary>A monument's form is not one of the six monument presets.</summary>
     /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
-    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c>, <c>column-plus</c> or <c>block</c>.</remarks>
+    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>block</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string UnknownStyle = "PL10";
 
@@ -206,22 +206,23 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
 
-    /// <summary>A monument of the form <c>block</c> states no size, or a side of it under 1 block.</summary>
+    /// <summary>A monument's size has a side under 1 block, or a monument of the form <c>block</c> states no
+    /// size.</summary>
     /// <remarks>Set the <c>size</c> of the monument in <c>destroyables</c> to at least 1 block on each of its
-    /// <c>x</c>, <c>y</c> and <c>z</c>.</remarks>
+    /// <c>width</c>, <c>height</c> and <c>depth</c>.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
-    public const string BlockWithoutSize = "OB46";
+    public const string SizeWithoutSide = "OB46";
 
-    /// <summary>A monument states a size, and its form is not <c>block</c>.</summary>
-    /// <remarks>Either set the <c>style</c> of the monument in <c>destroyables</c> to <c>block</c>, or set its
-    /// <c>size</c> to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
-    public const string SizeWithoutBlock = "OB47";
-
-    /// <summary>A monument of the form <c>block</c> is more than 4 blocks along a side, and is not a
-    /// seal.</summary>
+    /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
     /// <remarks>Either set the <c>size</c> of the monument in <c>destroyables</c> to at most 4 blocks on each
     /// side, or set its <c>seal</c> to <c>true</c> where players break into it to get past.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
-    public const string BlockBeyondTheForms = "OB48";
+    public const string LargerThanThePresets = "OB48";
+
+    /// <summary>A monument's bedrock core touches a face of the monument.</summary>
+    /// <remarks>Either set the <c>core</c> of the monument in <c>destroyables</c> at least 2 blocks smaller than
+    /// its <c>size</c> on every side, or set its <c>core</c> to 0 blocks on each side for a solid
+    /// monument.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
+    public const string CoreOnTheFace = "OB49";
 }

@@ -44,18 +44,22 @@ public static class IntentCheck
                     $"monument '{goal.Id}' names the form '{goal.Style}', which is not one of {string.Join(", ", DestroyableStyles.All)}",
                     Subjects: [goal.Id]));
             var block = DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;
-            if (block && goal.Size is not { IsSolid: true })
-                findings.Add(new Finding(ObjectiveRules.BlockWithoutSize, goal.Size is { } thin
-                    ? $"monument '{goal.Id}' is a block of {thin.X} by {thin.Y} by {thin.Z}, with a side under 1 block"
-                    : $"monument '{goal.Id}' is a block and states no size", Subjects: [goal.Id]));
-            if (!block && goal.Size is not null)
-                findings.Add(new Finding(ObjectiveRules.SizeWithoutBlock,
-                    $"monument '{goal.Id}' states a size and is a {goal.Style}", Subjects: [goal.Id]));
-            if (block && !goal.Seal && goal.Size is { IsSolid: true } large && large.Longest > ObjectiveFootprint.LargestStampedSide)
-                findings.Add(new Finding(ObjectiveRules.BlockBeyondTheForms,
-                    $"monument '{goal.Id}' is a block of {large.X} by {large.Y} by {large.Z}, more than "
+            if (goal.Size is { IsSolid: false } thin)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
+                    $"monument '{goal.Id}' is {Spoken(thin)}, with a side under 1 block", Subjects: [goal.Id]));
+            else if (block && goal.Size is null)
+                findings.Add(new Finding(ObjectiveRules.SizeWithoutSide,
+                    $"monument '{goal.Id}' is a block and states no size", Subjects: [goal.Id]));
+            var extent = goal.Extent;
+            if (!goal.Seal && extent.Longest > ObjectiveFootprint.LargestStampedSide)
+                findings.Add(new Finding(ObjectiveRules.LargerThanThePresets,
+                    $"monument '{goal.Id}' is {Spoken(extent)}, more than "
                     + $"{ObjectiveFootprint.LargestStampedSide} blocks along a side, and is not a seal",
-                    Subjects: [goal.Id], Measured: new Measurement(large.Longest, High: ObjectiveFootprint.LargestStampedSide)));
+                    Subjects: [goal.Id], Measured: new Measurement(extent.Longest, High: ObjectiveFootprint.LargestStampedSide)));
+            if (goal.BedrockCore is { } core && !core.StrictlyInside(extent))
+                findings.Add(new Finding(ObjectiveRules.CoreOnTheFace,
+                    $"monument '{goal.Id}' is {Spoken(extent)} around a bedrock core of {core.Width} by {core.Height} by "
+                    + $"{core.Depth}, which touches its face", Subjects: [goal.Id]));
             if (goal.Float > ObjectiveDefaults.MaxFloat)
                 findings.Add(new Finding(ObjectiveRules.FloatCap,
                     $"monument '{goal.Id}' has a float of {goal.Float} blocks, more than {ObjectiveDefaults.MaxFloat} blocks",
@@ -147,4 +151,6 @@ public static class IntentCheck
         inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 
     private static string Span(Rect r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
+
+    private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

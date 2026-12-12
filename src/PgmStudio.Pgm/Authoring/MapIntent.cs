@@ -848,18 +848,28 @@ public sealed record DestroyableIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>pillar-1|2|3 · cube-3 · cube-4 · column-plus · block.</summary>
+    /// <summary>The preset: pillar-1|2|3 · cube-3 · cube-4 · block.</summary>
     public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
 
-    /// <summary>The cuboid a <c>block</c> is, in blocks along each axis, centred on <see cref="Anchor"/> as every
-    /// style is. Required for a block and refused on any other style.</summary>
+    /// <summary>The cuboid the monument is, in blocks along each axis, centred on <see cref="Anchor"/>. Absent is
+    /// its preset's size, and a <c>block</c> has none of its own, so a block states one.</summary>
     public BlockSize? Size { get; init; }
 
-    /// <summary>The style's extent in blocks — the stated <see cref="Size"/> for a block, and the default
-    /// style's for a style the studio does not know, which is refused on its own.</summary>
+    /// <summary>The bedrock core inside it, centred as the monument is, which <see cref="Materials"/> does not
+    /// name. Absent is its preset's, a cube's DT2 core or solid for every other preset; a size of 0 is
+    /// solid.</summary>
+    public BlockSize? Core { get; init; }
+
+    /// <summary>The monument's extent in blocks: the stated <see cref="Size"/>, or the preset's, and the default
+    /// preset's for a style the studio does not know, which is refused on its own.</summary>
     [JsonIgnore]
-    public (int Width, int Height, int Depth) Extent => ObjectiveFootprint.Destroyable(
-        DestroyableStyles.TryParse(Style, out var style) ? style : ObjectiveDefaults.Style, Size);
+    public BlockSize Extent => ObjectiveFootprint.Destroyable(Preset, Size);
+
+    /// <summary>The bedrock core the stamper fills, or null for a solid monument.</summary>
+    [JsonIgnore]
+    public BlockSize? BedrockCore => ObjectiveFootprint.BedrockCore(Preset, Core);
+
+    private DestroyableStyle Preset => DestroyableStyles.TryParse(Style, out var style) ? style : ObjectiveDefaults.Style;
     /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
     public string Materials { get; init; } = ObjectiveDefaults.Materials;
 

@@ -856,7 +856,8 @@ public static class WorldBuilder
     // call per objective feeds both the blocks and (via the returned intent) the emitted region — the box is
     // never derived twice (OB8). An unknown style is dropped rather than defaulted: the plan validator
     // already errors on it, so reaching here means something upstream skipped the gate, and stamping the
-    // wrong structure would hide that. A block with no size is dropped the same way (OB46).
+    // wrong structure would hide that. A size with a side under one block, or a block stating none, is dropped the
+    // same way (OB46), and so is a core touching the goal's face (OB49).
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, GoalMarkerShape Shape)> markers,
@@ -869,7 +870,8 @@ public static class WorldBuilder
         {
             var b = destroyables[i];
             if (!DestroyableStyles.TryParse(b.Style, out var style)) continue;
-            if (style == DestroyableStyle.Block && b.Size is not { IsSolid: true }) continue;
+            if (b.Size is { IsSolid: false } || (style == DestroyableStyle.Block && b.Size is null)) continue;
+            if (b.BedrockCore is { } core && !core.StrictlyInside(b.Extent)) continue;
             var owner = b.Stamp;
             // The same anchor→cell rule the compiler fanned this anchor with, so the stamp lands on the
             // block the plan validator measured and on the mirror of its own orbit image.
@@ -883,13 +885,13 @@ public static class WorldBuilder
             // not build at all, is corrected rather than refused — and the correction rides into the resolved
             // intent, so the map.xml declares what was laid instead of a name matching nothing in its own
             // region (OB3).
-            var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials, b.Size);
+            var (materials, correction) = DestroyableMaterials.Resolve(style, b.Materials, b.Size, b.Core);
             if (correction is not null)
                 complaints.Add(new Finding(ObjectiveRules.StyleMaterial,
                     $"monument '{b.GoalName}' {correction}",
                     Severity.Complaint, Subjects: [owner.Unit]));
 
-            ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials));
+            ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials), b.Core);
             provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
             ceiling.Add(("monument", b.GoalName, owner, box));
 
