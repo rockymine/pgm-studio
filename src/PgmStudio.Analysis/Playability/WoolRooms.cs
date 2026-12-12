@@ -56,11 +56,11 @@ public static class WoolRooms
     /// <summary>The findings of one wool room outside an enclosure (one inside is played as the enclosure was
     /// built): <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than
     /// <see cref="FacesOnVoidLeast"/> faces are on the void, and <see cref="LayoutRules.WoolRoomBuried"/> where it
-    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky. <paramref name="enclosedAt"/> says
-    /// whether an enclosure laid courses in a column; a room is inside one where its seat or any column of its
-    /// footprint is.</summary>
+    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky. <paramref name="enclosures"/> holds
+    /// each column's span of the courses an enclosure laid; a room is inside one where, in its seat's column or
+    /// any column of its footprint, that span reaches from the room's floor to its top.</summary>
     public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces, WalkGround ground,
-        Func<int, int, int, string?> causeAt, Func<int, int, bool> enclosedAt)
+        Func<int, int, int, string?> causeAt, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures)
     {
         var room = read.Goal;
         var box = room.Box;
@@ -69,9 +69,11 @@ public static class WoolRooms
 
         var roof = read.Seat is null ? null : read.Roof(ground);
         var by = roof is { } at ? causeAt(at.X, at.Y, at.Z) : null;
-        var enclosed = (read.Seat is { } seat && enclosedAt(seat.X, seat.Z))
+        bool Encloses(int x, int z) => enclosures.TryGetValue((x, z), out var span)
+                                       && span.Floor <= box.MinY && span.TopCourse >= box.MaxY;
+        var enclosed = (read.Seat is { } seat && Encloses(seat.X, seat.Z))
                        || Enumerable.Range(box.MinX, box.Width).Any(x =>
-                           Enumerable.Range(box.MinZ, box.Depth).Any(z => enclosedAt(x, z)));
+                           Enumerable.Range(box.MinZ, box.Depth).Any(z => Encloses(x, z)));
 
         var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
         if (!enclosed && onVoid.Count < FacesOnVoidLeast)
