@@ -41,8 +41,7 @@
                     }
                     @if (exportRefused && downloadRefusal is { Findings.Count: > 0 })
                     {
-                      <Button Icon="download" Busy="downloading" Builds OnClick="DownloadOverriding"
-                              Title="Download the map though these rules refuse it">Override and export</Button>
+                      <Button Icon="download" Busy="downloading" Builds OnClick="DownloadOverriding">Override and export</Button>
                     }
                   </Head>
                 </ProblemList>
