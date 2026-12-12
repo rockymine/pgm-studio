@@ -152,9 +152,10 @@ It is the rule a scanned map's door runs open by (`docs/tools/configure.md`); th
 blocks exactly rather than finding them by material. A room under a low roof with no space over its walls is
 reached through its door, where the walk would otherwise have priced a climb over the wall.
 
-**A destroyable's blocks are open to the built walk too.** The other team breaks a monument to win it, so a
-monument set in the only wall into a wool room is that room's door: the walk passes every block of each
-destroyable's box (`BuiltWalk.Monuments`), and the wool behind it is reached once the monument is broken.
+**An entrance monument's blocks are open to the built walk too.** A destroyable the intent states as an
+`entrance` stands in the way into a wool room, and the attackers break part of it to reach the wool, so the walk
+passes every block of its box (`BuiltWalk.Monuments`). Every other monument is a wall the walk stops at, since
+the attackers break it to win it and never walk through it.
 
 **A ladder, a vine and a water column are climbed, and the climb is distance, not blocks.** Each is a
 `WalkLift` on its cell: the feet heights a player moves up and down through, a climbed run's own blocks and a

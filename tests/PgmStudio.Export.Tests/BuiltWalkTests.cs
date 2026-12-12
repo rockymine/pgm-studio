@@ -174,9 +174,9 @@ public sealed class BuiltWalkTests
     }
 
     /// <summary>A staggered room: a wool room sealed under a roof whose only wall facing the attackers is the
-    /// blue team's monument, end stone three high across a doorway three wide. The attackers break the monument to
-    /// win it, and only then is the wool reached, so the walk passes the monument's blocks; with the same end
-    /// stone stated as no destroyable, the room is sealed.</summary>
+    /// blue team's monument, end stone three high across a doorway three wide. Stated as an entrance, the
+    /// attackers break it to reach the wool, so the walk passes its blocks; the same monument not stated as one,
+    /// and the same end stone stated as no destroyable, leave the room sealed.</summary>
     [Test]
     public async Task The_walk_reaches_a_wool_through_the_monument_that_walls_its_room()
     {
@@ -202,13 +202,21 @@ public sealed class BuiltWalkTests
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
             Destroyables = destroyables,
         };
-        var staggered = Intent([new DestroyableIntent { Owner = "blue", Name = "Vault", Anchor = new Pt(5, 8, 0), Box = monument }]);
+        var vault = new DestroyableIntent { Owner = "blue", Name = "Vault", Anchor = new Pt(5, 8, 0), Box = monument, Entrance = true };
+        var staggered = Intent([vault]);
         var doc = Doc();
         IntentGenerator.Apply(doc, staggered);
         var built = new BuiltWorld(world, -15, 8, 0, staggered, new WorldProvenance(), RoomShells.BuiltIn);
 
         await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue()
             .Because("breaking the monument opens the room");
+
+        var closedIntent = Intent([vault with { Entrance = false }]);
+        var closedDoc = Doc();
+        IntentGenerator.Apply(closedDoc, closedIntent);
+        var closedRoom = built with { ResolvedIntent = closedIntent };
+        await Assert.That(Traversability.Check(closedDoc, BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
+            .Because("a monument that is no entrance is a wall");
 
         var sealedIntent = Intent([]);
         var sealedDoc = Doc();
