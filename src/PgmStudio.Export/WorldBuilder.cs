@@ -907,11 +907,7 @@ public static class WorldBuilder
                 markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), GoalMarkerShape.Cross));
             provenance.Claim(ax, az, ProvenancePass.Structure, owner);
 
-            resolved.Add(new DestroyableIntent
-            {
-                Owner = b.Owner, Name = b.Name, Style = b.Style, Materials = materials,
-                Anchor = b.Anchor, Float = b.Float, Box = box,
-            });
+            resolved.Add(b with { Materials = materials, Box = box });
         }
         return resolved;
     }

@@ -381,6 +381,34 @@ public sealed class DestroyableWorldTests
             .Because("both images stand two blocks from the seam, which is what makes the two readings differ");
     }
 
+    // ── an intent stated straight onto a flat board ──────────────────────────────────────────────
+    private const string FlatLayout =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":8}],"groups":[]} }]}
+        """;
+
+    private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-20, 9, 0) }, new SpawnIntent { Team = "blue", Point = new Pt(20, 9, 0), Yaw = 180 }],
+        Destroyables = [.. destroyables],
+    };
+
+    [Test]
+    public async Task The_resolved_goal_keeps_every_field_the_intent_states()
+    {
+        var stated = new DestroyableIntent
+        {
+            Id = "red-gate", Owner = "red", Name = "Red Gate", Style = "pillar-2", Materials = "obsidian",
+            Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new StampId("destroyable", "red-gate", 0),
+            Anchor = new Pt(0, 9, 0),
+        };
+        var goal = WorldBuilder.Build(FlatLayout, OnFlat(stated)).ResolvedIntent.Destroyables!.Single();
+
+        await Assert.That(goal with { Box = null }).IsEqualTo(stated);
+        await Assert.That(goal.Box).IsNotNull();
+    }
+
     private static int Top(VoxelWorld world, int x, int z, int ymax)
     {
         for (var y = ymax; y >= 0; y--)
