@@ -244,6 +244,7 @@ public static class SymmetryExpander
                     Name = $"{owner.Name} Monument",
                     Anchor = TransformAnchor(src.Anchor, sym, k, (src.Extent.Width, src.Extent.Depth)),
                     Size = TransformSize(src.Size, sym, k),
+                    Core = TransformSize(src.Core, sym, k),
                     Box = TransformBox(src.Box, sym, k),
                 });
             }
@@ -508,8 +509,8 @@ public static class SymmetryExpander
     private static BlockSize? TransformSize(BlockSize? size, SymmetryIntent sym, int k)
     {
         if (size is not { } stated) return null;
-        var (minX, _, maxX, _) = Symmetry.CellRect(0, 0, stated.X - 1, stated.Z - 1, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return maxX - minX + 1 == stated.X ? stated : stated with { X = stated.Z, Z = stated.X };
+        var (minX, _, maxX, _) = Symmetry.CellRect(0, 0, stated.Width - 1, stated.Depth - 1, sym.Mode, sym.CenterX, sym.CenterZ, k);
+        return maxX - minX + 1 == stated.Width ? stated : stated with { Width = stated.Depth, Depth = stated.Width };
     }
 
     /// <summary>The image of a coordinate naming a block. A whole number is the block's index and lands on the

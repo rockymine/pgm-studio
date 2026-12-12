@@ -70,7 +70,7 @@ public sealed class DestroyableWorldTests
         var complaints = built.Declines.Where(f => f.Rule == ObjectiveRules.StyleMaterial).ToList();
         await Assert.That(complaints.Count).IsEqualTo(2);          // one per orbit image
         await Assert.That(complaints.All(f => f.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(complaints[0].Message).Contains("27 blocks");
+        await Assert.That(complaints[0].Message).Contains("26 blocks");
 
         // The correction rides into the resolved intent, so the XML declares the blocks that were laid.
         await Assert.That(built.ResolvedIntent.Destroyables!.All(
@@ -446,6 +446,31 @@ public sealed class DestroyableWorldTests
         var max = (Dict)region["max"]!;
         await Assert.That(new[] { (double)min["x"]!, (double)min["y"]!, (double)min["z"]! }).IsEquivalentTo(new[] { -4.0, 5.0, -2.0 });
         await Assert.That(new[] { (double)max["x"]!, (double)max["y"]!, (double)max["z"]! }).IsEquivalentTo(new[] { 6.0, 16.0, 4.0 });
+    }
+
+    /// <summary>A stated size and core reach the world: a grounded cube-4 of 6 around a core of 4 lays 64 bedrock and
+    /// 152 blocks of its material, and the material is judged on those 152.</summary>
+    [Test]
+    public async Task A_stated_size_and_core_are_what_the_world_build_stamps()
+    {
+        var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal() with
+        {
+            Style = "cube-4", Seal = true, Size = new BlockSize(6, 6, 6), Core = new BlockSize(4, 4, 4),
+        }));
+
+        var box = built.ResolvedIntent.Destroyables!.Single().Box!.Value;
+        await Assert.That(box.Size).IsEqualTo(new BlockSize(6, 6, 6));
+        var (bedrock, endStone) = (0, 0);
+        for (var x = box.MinX; x <= box.MaxX; x++)
+        for (var y = box.MinY; y <= box.MaxY; y++)
+        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        {
+            var id = built.World.GetBlock(x, y, z).Id;
+            if (id == Blocks.Bedrock) bedrock++;
+            if (id == Blocks.EndStone) endStone++;
+        }
+        await Assert.That(bedrock).IsEqualTo(64);
+        await Assert.That(endStone).IsEqualTo(152);
     }
 
     [Test]

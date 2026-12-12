@@ -3233,12 +3233,14 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   in the way to a wool room, and players break part of it to get past, so the walk
   over a built board passes every block of its box (`BuiltWalk.Monuments`) and reaches the wool behind it. Every
   other monument is a wall to the walk; absent is closed (`DestroyableIntent.Seal`).
-- **A seal is one solid block the stamper builds, and a grounded monument stands in the ground (PG43).** The
-  `block` form (`DestroyableStyle.Block`) is one cuboid of the goal's `materials`, of the `size` its intent states,
-  centred on the anchor as every form is; it is refused without a size (`OB46`), a size on another form is refused
-  (`OB47`), and one longer than 4 on a side stands only as a seal (`OB48`). `grounded` puts the box's floor at the
-  anchor's `y` with no float, plate or chest, and the float and plate checks do not ask it. The resolved goal keeps
-  every field its intent states. `docs/pgm/destroyables-and-cores.md` §5.
+- **A monument is a size and a material, and its styles are presets; a grounded monument stands in the ground
+  (PG43).** Every destroyable may state `size` (`BlockSize`, `{width, height, depth}`) and a bedrock `core`, and
+  absent is its preset's: `pillar-1|2|3`, `cube-3` and `cube-4` with their DT2 cores, and `block` with no size of
+  its own. A size with a side under one block, or a block stating none, is refused (`OB46`), a monument longer
+  than 4 on a side stands only as a seal (`OB48`), and a core touching the monument's face is refused (`OB49`);
+  a core of 0 is solid. `column-plus` is no preset, and stored ones are blocks of 3×3×3 (`M0107`). `grounded`
+  puts the box's floor at the anchor's `y` with no float, plate or chest, and the float and plate checks do not
+  ask it. The resolved goal keeps every field its intent states. `docs/pgm/destroyables-and-cores.md` §5.
 - **A paint rule says how much ground it takes (TS218).** `POST /map/{slug}/sketch/paint` answers beside the
   pixels the columns each rule lays and the columns it meets where an earlier rule lays (`PaintRuleClaims`); each
   row of the paint rule list reads *claims 1,240 columns*, or *claims none* in the warning colour, and hovering it
@@ -3788,9 +3790,8 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   **world-measured** corpus families rather than to the XML (a hand-authored region is a loose box drawn
   around the structure and says nothing about its size). Destroyables: `pillar-1|2|3` (a 1×N column — 56%
   of the corpus and the simplest stamp in the system), `cube-3`/`cube-4` with an optional concentric
-  **bedrock centre** that is invisible to the goal because `materials` names only the outer block (DT2), and
-  `column-plus`, dynamite's 3×3 cross — 5 blocks a layer, corners open, which is the family's signature
-  (DT4). Cores: a casing enclosing lava, **5×5×5 / shell 1 / 3×3×3 lava / capped top** by default, open-top
+  **bedrock centre** that is invisible to the goal because `materials` names only the outer block (DT2).
+  Cores: a casing enclosing lava, **5×5×5 / shell 1 / 3×3×3 lava / capped top** by default, open-top
   a flag (DC1). Both **float** (DT3/DC2), so no carve, void or negative-space primitive is needed, and the
   base clears the highest ground the *footprint* spans — not the anchor column, which is a grid line whose
   one-sided sample would not survive the symmetry orbit. `DigDepth` makes DC2 explicit: leak and float are

@@ -17,36 +17,50 @@ namespace PgmStudio.Domain;
 /// </summary>
 public static class ObjectiveFootprint
 {
-    /// <summary>A destroyable's block extent for its style — the same table the stamper fills. A
-    /// <see cref="DestroyableStyle.Block"/> is the <paramref name="size"/> the goal states, and one block while
-    /// it states none.</summary>
-    public static (int Width, int Height, int Depth) Destroyable(
-        DestroyableStyle style, BlockSize? size = null, int columnHeight = 3) => style switch
+    /// <summary>The size a preset builds, or null for a <see cref="DestroyableStyle.Block"/>, which has none of its
+    /// own.</summary>
+    public static BlockSize? PresetSize(DestroyableStyle style) => style switch
     {
-        DestroyableStyle.Pillar1 => (1, 1, 1),
-        DestroyableStyle.Pillar2 => (1, 2, 1),
-        DestroyableStyle.Pillar3 => (1, 3, 1),
-        DestroyableStyle.Cube3 => (3, 3, 3),
-        DestroyableStyle.Cube4 => (4, 4, 4),
-        DestroyableStyle.ColumnPlus => (3, columnHeight, 3),
-        DestroyableStyle.Block when size is { IsSolid: true } stated => (stated.X, stated.Y, stated.Z),
-        _ => (1, 1, 1),
+        DestroyableStyle.Pillar1 => new(1, 1, 1),
+        DestroyableStyle.Pillar2 => new(1, 2, 1),
+        DestroyableStyle.Pillar3 => new(1, 3, 1),
+        DestroyableStyle.Cube3 => new(3, 3, 3),
+        DestroyableStyle.Cube4 => new(4, 4, 4),
+        _ => null,
     };
 
-    /// <summary>The longest side of any style the stamper builds to its own size: the most a
-    /// <see cref="DestroyableStyle.Block"/> may measure along any axis unless it is a seal.</summary>
-    public static int LargestStampedSide { get; } = Enum.GetValues<DestroyableStyle>()
-        .Where(style => style != DestroyableStyle.Block)
-        .Max(style => Destroyable(style) is var (width, height, depth) ? Math.Max(width, Math.Max(height, depth)) : 0);
-
-    /// <summary>How many blocks a destroyable of this style is made of — the number PGM counts its health in,
-    /// and what decides which materials it may be built from. A plus-section column is five blocks a layer
-    /// rather than its footprint filled, which is the whole difference between it and a cube.</summary>
-    public static int BlockCount(DestroyableStyle style, BlockSize? size = null, int columnHeight = 3)
+    /// <summary>The bedrock core a preset supplies (DT2): a cube's, so players cannot mine it out and stand
+    /// inside their own goal. Every other preset is solid.</summary>
+    public static BlockSize? PresetCore(DestroyableStyle style) => style switch
     {
-        if (style == DestroyableStyle.ColumnPlus) return 5 * Math.Max(0, columnHeight);
-        var (width, height, depth) = Destroyable(style, size, columnHeight);
-        return width * height * depth;
+        DestroyableStyle.Cube3 => new(1, 1, 1),
+        DestroyableStyle.Cube4 => new(2, 2, 2),
+        _ => null,
+    };
+
+    /// <summary>A destroyable's block extent: the <paramref name="size"/> it states, or its preset's, and one block
+    /// for a block stating none, which is refused on its own (OB46).</summary>
+    public static BlockSize Destroyable(DestroyableStyle style, BlockSize? size = null) =>
+        size is { IsSolid: true } stated ? stated : PresetSize(style) ?? new BlockSize(1, 1, 1);
+
+    /// <summary>A destroyable's bedrock core: the <paramref name="core"/> it states, or its preset's where it
+    /// states none, and null for a solid one. A stated core with a side under one block is the way to say
+    /// solid.</summary>
+    public static BlockSize? BedrockCore(DestroyableStyle style, BlockSize? core) =>
+        core is { } stated ? (stated.IsSolid ? stated : null) : PresetCore(style);
+
+    /// <summary>The longest side of any preset: the most a destroyable may measure along any axis unless it is a
+    /// seal.</summary>
+    public static int LargestStampedSide { get; } = Enum.GetValues<DestroyableStyle>()
+        .Select(PresetSize).OfType<BlockSize>().Max(size => size.Longest);
+
+    /// <summary>How many blocks of its material a destroyable is made of: its box less its bedrock core. It is
+    /// the number PGM counts its health in, and what decides which materials it may be built from.</summary>
+    public static int BlockCount(DestroyableStyle style, BlockSize? size = null, BlockSize? core = null)
+    {
+        var outer = Destroyable(style, size);
+        var bedrock = BedrockCore(style, core) is { } inner && inner.StrictlyInside(outer) ? inner.Volume : 0;
+        return outer.Volume - bedrock;
     }
 
     /// <summary>A core's casing is square in plan, so its footprint is its size both ways.</summary>
