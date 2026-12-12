@@ -54,7 +54,7 @@ public sealed class GoalFixtureTests
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
         var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
         var monument = eyes.Goals.Single();
-        var read = GoalSight.Read(monument, ground, eyes.StopsSight, spawns);
+        var read = GoalSight.Read(monument, ground, eyes.StopsSight, eyes.Stands, spawns);
 
         await Assert.That(read.Seat!.Value.Y).IsLessThanOrEqualTo(monument.Box.MinY);
         await Assert.That(monument.Box.Contains(read.Seat.Value.X, monument.Box.MinY, read.Seat.Value.Z)).IsFalse();
