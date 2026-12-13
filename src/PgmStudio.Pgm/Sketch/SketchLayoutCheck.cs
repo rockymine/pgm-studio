@@ -366,21 +366,19 @@ public static class SketchLayoutCheck
         // SK28 — a group that declines the fan while standing wholly inside one orbit image. The orbit is
         // fanned per group, so `mirrors: false` builds the group once. That is correct for a landmark on the
         // symmetry centre, which is already its own image, so the footprint decides rather than the flag: a
-        // group whose bounds meet any of their images straddles the centre and is left alone, and one
-        // disjoint from every image cannot be its own and is built for one team only.
+        // group whose columns touch any of their images, along an edge or at a corner, straddles the centre and
+        // is left alone, and one disjoint from every image cannot be its own and is built for one team only.
         if (Symmetry.OrbitAxes(mode) is { Length: > 0 } orbit)
             foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, at) => (layer, at)))
                 foreach (var (group, at) in layer.Groups.Select((group, at) => (group, at)))
                 {
                     if (group.Mirrors) continue;
                     var listed = new HashSet<string>(group.ShapeIds, StringComparer.Ordinal);
-                    var boxes = layer.Shapes.Where(shape => listed.Contains(shape.Id))
-                                            .Select(Bounds).OfType<(double MinX, double MinZ, double MaxX, double MaxZ)>()
-                                            .ToList();
-                    if (boxes.Count == 0) continue;
-                    var body = (MinX: boxes.Min(b => b.MinX), MinZ: boxes.Min(b => b.MinZ),
-                                MaxX: boxes.Max(b => b.MaxX), MaxZ: boxes.Max(b => b.MaxZ));
-                    if (orbit.Select(axis => Symmetry.ApplyRect(body.MinX, body.MinZ, body.MaxX, body.MaxZ, axis, centerX, centerZ)).Any(image => Meets(body, image)))
+                    var body = layer.Shapes.Where(shape => listed.Contains(shape.Id))
+                                           .Select(SketchRasterizer.CoveredBy)
+                                           .Aggregate(Geom.Columns.Empty, (all, shape) => all.Union(shape));
+                    if (body.IsEmpty) continue;
+                    if (orbit.Any(axis => ShapeRelation.Of(body, body.ImageUnder(axis, centerX, centerZ)).Touches))
                         continue;
                     findings.Add(new Finding(SketchRules.BuiltOnOneImage,
                         $"group '{group.Id}' on layer '{layer.Id}' states "
@@ -655,14 +653,14 @@ public static class SketchLayoutCheck
     private static bool CutsNothing(SketchShape shape, SketchLayer layer)
     {
         if (!string.Equals(shape.Operation, "subtract", StringComparison.Ordinal)) return false;
-        if (Bounds(shape) is not { } cut) return false;
+        var cut = SketchRasterizer.CoveredBy(shape);
+        if (cut.IsEmpty) return false;
 
         foreach (var other in layer.Shapes)
         {
             if (ReferenceEquals(other, shape)) continue;
             if (string.Equals(other.Operation, "subtract", StringComparison.Ordinal)) continue;
-            if (Bounds(other) is not { } add) continue;
-            if (ShapeRelation.Of(Rectangle(cut), Rectangle(add)).Overlaps) return false;
+            if (ShapeRelation.Of(cut, SketchRasterizer.CoveredBy(other)).Overlaps) return false;
         }
         return true;
     }
@@ -679,15 +677,6 @@ public static class SketchLayoutCheck
         _ => SketchSolids.Is(shape) ? SketchSolids.Bounds(shape) : null,
     };
 
-    // Whether two boxes share any ground. Touching along an edge counts: a footprint that meets its own
-    // image at the centre line straddles it, which is the case SK28 leaves alone.
-    private static bool Meets(
-        (double MinX, double MinZ, double MaxX, double MaxZ) a,
-        (double MinX, double MinZ, double MaxX, double MaxZ) b) =>
-        ShapeRelation.Of(Rectangle(a), Rectangle(b)).Touches;
-
-    private static PgmRectangle Rectangle((double MinX, double MinZ, double MaxX, double MaxZ) bounds) =>
-        new(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
 
     /// <summary>Why a stated <c>anchor_heights</c> is not read, or null where it is — the TIN is built over
     /// the shape's own ring, which only a polygon or a lasso has, and only where the array is the length of

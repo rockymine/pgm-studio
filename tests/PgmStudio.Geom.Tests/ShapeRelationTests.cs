@@ -9,7 +9,7 @@ public sealed class ShapeRelationTests
     {
         var relation = ShapeRelation.Of(Home, new ColumnRect(3, 3, 6, 6));
         await Assert.That(relation.Contact).IsEqualTo(ShapeContact.Overlap);
-        await Assert.That((relation.AcrossX, relation.AcrossZ)).IsEqualTo((1, 1));
+        await Assert.That(relation.Reach).IsEqualTo(0);
         await Assert.That(relation.Joins).IsTrue();
         await Assert.That(relation.Gap).IsEqualTo(0);
     }
@@ -40,7 +40,7 @@ public sealed class ShapeRelationTests
     {
         var relation = ShapeRelation.Of(Home, new ColumnRect(7, 9, 9, 10));
         await Assert.That(relation.Contact).IsEqualTo(ShapeContact.Apart);
-        await Assert.That((relation.GapX, relation.GapZ, relation.Gap)).IsEqualTo((3, 5, 5));
+        await Assert.That((relation.Reach, relation.Gap)).IsEqualTo((6, 5));
         await Assert.That(relation.Distance).IsEqualTo(Math.Sqrt(34));
     }
 
@@ -82,5 +82,52 @@ public sealed class ShapeRelationTests
         // max 4 ends one past block 3, so a rectangle starting at 4 shares an edge rather than a block.
         await Assert.That(ShapeRelation.Of(new PgmRectangle(0, 0, 4, 4), new PgmRectangle(4, 0, 8, 4)).Contact)
             .IsEqualTo(ShapeContact.Edge);
+    }
+
+    [Test]
+    public async Task A_rectangle_relates_to_another_as_its_columns_do()
+    {
+        // The rectangle form reads bounds alone; the column form reads every column. Both answer alike for
+        // every placement of a second rectangle round the first, overlapping, abutting, cornering and apart.
+        for (var x = -7; x <= 7; x++)
+            for (var z = -7; z <= 7; z++)
+            {
+                var other = new ColumnRect(x, z, x + 3, z + 2);
+                await Assert.That(ShapeRelation.Of(Columns.Of(Home), Columns.Of(other)))
+                    .IsEqualTo(ShapeRelation.Of(Home, other)).Because($"the rectangle at {x}, {z}");
+            }
+    }
+
+    [Test]
+    public async Task Two_arms_of_an_outline_that_only_their_bounds_overlap_stand_apart()
+    {
+        // An L and a block sitting in its crook: their bounds overlap, their columns are two apart.
+        var ell = Columns.Of(new ColumnRect(0, 0, 2, 8)).Union(Columns.Of(new ColumnRect(0, 6, 8, 8)));
+        var block = Columns.Of(new ColumnRect(4, 0, 6, 4));
+        var relation = ShapeRelation.Of(ell, block);
+        await Assert.That(relation.Contact).IsEqualTo(ShapeContact.Apart);
+        await Assert.That(relation.Gap).IsEqualTo(2);
+        await Assert.That(relation.Distance).IsEqualTo(2d);
+        await Assert.That(ShapeRelation.Of(ell.Bounds, block.Bounds).Overlaps).IsTrue();
+    }
+
+    [Test]
+    public async Task An_edge_counts_every_unit_edge_two_outlines_share()
+    {
+        // A staircase beside a wall: its two upper steps abut it, each along one edge.
+        var stairs = Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]);
+        var wall = Columns.Of(new ColumnRect(3, 0, 4, 3));
+        var relation = ShapeRelation.Of(stairs, wall);
+        await Assert.That(relation.Contact).IsEqualTo(ShapeContact.Edge);
+        await Assert.That(relation.EdgeLength).IsEqualTo(2);
+        await Assert.That(ShapeRelation.Of(stairs, Columns.Of(new ColumnRect(2, 0, 4, 1))).EdgeLength).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Outlines_touching_only_at_corners_do_not_join()
+    {
+        var diagonal = ShapeRelation.Of(Columns.Of([(0, 0), (1, 1)]), Columns.Of([(2, 2)]));
+        await Assert.That(diagonal.Contact).IsEqualTo(ShapeContact.Corner);
+        await Assert.That(diagonal.Joins).IsFalse();
     }
 }

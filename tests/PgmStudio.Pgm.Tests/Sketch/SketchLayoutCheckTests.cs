@@ -121,6 +121,18 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
+    public async Task A_group_whose_outline_stays_clear_of_its_image_is_named_though_their_bounds_overlap()
+    {
+        // A triangle beyond the diagonal x + z = 6: its turned image lies beyond x + z = -6, so the two never
+        // touch, while the rectangles round them overlap from x -17 to 17. The columns decide, not the bounds.
+        var beyondDiagonal =
+            """{"id":"w1","type":"polygon","operation":"add","vertices":[[-17,23],[23,23],[23,-17]],"floor":14,"height":4}""";
+
+        await Assert.That(SketchLayoutCheck.Check(Unmirrored(beyondDiagonal))
+                                           .Count(f => f.Rule == SketchRules.BuiltOnOneImage)).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task A_group_on_the_symmetry_centre_may_decline_the_fan_because_it_is_its_own_image()
     {
         // A landmark seated on the centre is already every one of its images, and fanning it would stamp it
