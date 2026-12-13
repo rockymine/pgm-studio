@@ -13,7 +13,7 @@ public sealed class FannedGraph
     /// <summary>One piece fanned to one orbit image. <see cref="Surface"/> is the piece's own plateau height,
     /// carried because it is half of what decides whether two nodes are one landmass
     /// (<see cref="ContactGraph.Connects"/>).</summary>
-    public readonly record struct Node(int Team, string PieceId, BlockRect Rect, int Surface)
+    public readonly record struct Node(int Team, string PieceId, ColumnRect Rect, int Surface)
     {
         public (int, string) Key => (Team, PieceId);
     }
@@ -105,7 +105,7 @@ public sealed class FannedGraph
         return false;
     }
 
-    private static bool Touches(BlockRect a, BlockRect b)
+    private static bool Touches(ColumnRect a, ColumnRect b)
     {
         int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
         int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);

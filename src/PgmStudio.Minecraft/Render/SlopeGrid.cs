@@ -33,7 +33,7 @@ public static class SlopeGrid
         if (surface.Count == 0) return null;
         every = Math.Clamp(every, 1, 8);
 
-        var extent = BlockRect.Around(surface.Keys);
+        var extent = ColumnRect.Around(surface.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         var width = (maxX - minX) / every + 1;
         var height = (maxZ - minZ) / every + 1;

@@ -270,7 +270,7 @@ public readonly record struct WallStructure(
     public IEnumerable<(int X, int Z)> Cells() => WallLine.Cells(Corners());
 
     /// <summary>The block rectangle those columns span.</summary>
-    public BlockRect Bounds() => WallLine.Bounds(Corners());
+    public ColumnRect Bounds() => WallLine.Bounds(Corners());
 
     /// <summary>Whether <paramref name="other"/> runs through the same corners, either way along.</summary>
     public bool SameLine(WallStructure other) =>

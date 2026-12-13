@@ -113,7 +113,7 @@ public sealed class RoomHouseTests
         RoomFrame Frame(RoomHouse of, (double X, double Z) marker, RoomEdge door, bool reflected)
         {
             var room = of.Room!.Value;
-            var cells = new BlockRect((int)room.MinX, (int)room.MinZ, (int)room.MaxX, (int)room.MaxZ);
+            var cells = new ColumnRect((int)room.MinX, (int)room.MinZ, (int)room.MaxX, (int)room.MaxZ);
             return RoomFrames.Resolve(cells, cells, shellBound: true, marker.X, marker.Z, [new AskedDoor(door)],
                 spawn: true, out _)! with { Reflected = reflected };
         }

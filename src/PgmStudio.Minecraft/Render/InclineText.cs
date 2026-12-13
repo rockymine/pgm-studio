@@ -33,7 +33,7 @@ public static class InclineText
         every = Math.Clamp(every, 1, 8);
         window = Math.Max(1, window);
 
-        var extent = BlockRect.Around(surface.Keys);
+        var extent = ColumnRect.Around(surface.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
 
         var width = (maxX - minX) / every + 1;

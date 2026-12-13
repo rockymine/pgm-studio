@@ -1412,11 +1412,11 @@ public static class WorldBuilder
     /// <summary>The ground a room stands on: what the region encloses, as one block rect, or null where the
     /// intent states no region. A plan-compiled room owns exactly its piece and this is that rectangle; an
     /// author who drew a complex zone gets the rectangle around it, since a room is framed on one.</summary>
-    private static BlockRect? Ground(IReadOnlyList<Rect> region) =>
+    private static ColumnRect? Ground(IReadOnlyList<Rect> region) =>
         region.Count == 0 ? null : RegionSpan.Around(region);
 
     /// <summary>An intent rect as the block rect the resolver takes, or null where none was stated.</summary>
-    private static BlockRect? StatedFootprint(Rect? rect) => rect is { } r
+    private static ColumnRect? StatedFootprint(Rect? rect) => rect is { } r
         ? RegionSpan.Blocks(r)
         : null;
 
@@ -1429,11 +1429,11 @@ public static class WorldBuilder
     {
         var (anchorX, anchorZ) = PositionSnap.SnapXZ(x, z);
         int minX = anchorX - 5, minZ = anchorZ - 5, maxX = anchorX + 5, maxZ = anchorZ + 5;
-        var piece = new BlockRect(minX, minZ, maxX, maxZ);
+        var piece = new ColumnRect(minX, minZ, maxX, maxZ);
         IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new Rect(minX, minZ, maxX, maxZ)]))];
         // The footprint is stated rather than defaulted: this synthetic rect is the room a piece-less marker
         // has always resolved to, so the shell is its own one-block inset and no door gap is taken out of it.
-        return RoomFrames.Resolve(piece, new BlockRect(minX + 1, minZ + 1, maxX - 1, maxZ - 1), style is not null,
+        return RoomFrames.Resolve(piece, new ColumnRect(minX + 1, minZ + 1, maxX - 1, maxZ - 1), style is not null,
             anchorX, anchorZ, doors, spawn: spawnDoors.Count > 0, out _, style?.Doorway.Width)!;
     }
 

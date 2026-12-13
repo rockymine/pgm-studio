@@ -267,13 +267,13 @@ public static class RoomFrames
     /// leaves the marker seated where it already sat, down to the clean ring every side keeps. A piece too
     /// small to give the door its ground still gives the room its ring, and a footprint under the minimum is
     /// <c>WX2</c>'s to report about the room rather than about a default.</para></summary>
-    public static BlockRect DefaultFootprint(
-        BlockRect piece, IReadOnlyList<RoomEdge> doorEdges, double markerX, double markerZ, bool walled)
+    public static ColumnRect DefaultFootprint(
+        ColumnRect piece, IReadOnlyList<RoomEdge> doorEdges, double markerX, double markerZ, bool walled)
     {
-        BlockRect With(int doorGap)
+        ColumnRect With(int doorGap)
         {
             int Gap(RoomEdge side) => doorEdges.Contains(side) ? doorGap : DefaultGap;
-            return new BlockRect(
+            return new ColumnRect(
                 piece.MinX + Gap(RoomEdge.NegX), piece.MinZ + Gap(RoomEdge.NegZ),
                 piece.MaxX - Gap(RoomEdge.PosX), piece.MaxZ - Gap(RoomEdge.PosZ));
         }
@@ -288,10 +288,10 @@ public static class RoomFrames
 
     /// <summary>Whether a footprint holds the pad its marker asks for without clamping it (WX4) — what the
     /// door's gap is held to, so a default never moves a spawn point.</summary>
-    private static bool Seats(BlockRect footprint, double markerX, double markerZ, bool walled)
+    private static bool Seats(ColumnRect footprint, double markerX, double markerZ, bool walled)
     {
         var inset = (walled ? 1 : 0) * (1 + PadWallClearance);
-        var pad = SpawnPad.Fit(markerX, markerZ, new BlockRect(
+        var pad = SpawnPad.Fit(markerX, markerZ, new ColumnRect(
             footprint.MinX + inset, footprint.MinZ + inset, footprint.MaxX - inset, footprint.MaxZ - inset),
             PadUse.Standing);
         return pad is { Shifted: false };
@@ -313,7 +313,7 @@ public static class RoomFrames
     /// <inheritdoc cref="ResolveRoom"/>
     /// <remarks>The frame-only convenience: no iron markers, returns just the frame.</remarks>
     public static RoomFrame? Resolve(
-        BlockRect piece, BlockRect? footprint, bool shellBound,
+        ColumnRect piece, ColumnRect? footprint, bool shellBound,
         double markerX, double markerZ, IReadOnlyList<AskedDoor> doors, bool spawn,
         out Finding? refusal, int? doorWidth = null)
         => ResolveRoom(piece, footprint, shellBound, markerX, markerZ, doors, spawn, [], out refusal, doorWidth)?.Frame;
@@ -321,7 +321,7 @@ public static class RoomFrames
     /// <summary>The doors a set of entry segments asks for: one per degenerate rect lying on an edge of
     /// <paramref name="piece"/>, centred on the segment; a segment on no edge asks for none.</summary>
     public static List<AskedDoor> EntryDoors(
-        IEnumerable<(double MinX, double MinZ, double MaxX, double MaxZ)> entries, BlockRect piece)
+        IEnumerable<(double MinX, double MinZ, double MaxX, double MaxZ)> entries, ColumnRect piece)
     {
         var doors = new List<AskedDoor>();
         foreach (var entry in entries)
@@ -361,7 +361,7 @@ public static class RoomFrames
     /// <param name="refusal">The <see cref="RoomFrameRules"/> finding that refused, where the result is null.</param>
     /// <param name="doorWidth">The door width the room's house states, or null for the wall's own (WX7).</param>
     public static ResolvedRoom? ResolveRoom(
-        BlockRect piece, BlockRect? footprint, bool shellBound,
+        ColumnRect piece, ColumnRect? footprint, bool shellBound,
         double markerX, double markerZ,
         IReadOnlyList<AskedDoor> doors, bool spawn,
         IReadOnlyList<(double X, double Z)> ironMarkers,
@@ -405,12 +405,12 @@ public static class RoomFrames
         // footprint it was given; a marker with no room for its cube resolves unplaceable (WX9).
         var iron = new List<IronResolution>();
         foreach (var (ironX, ironZ) in ironMarkers)
-            iron.Add(PlaceIron(ironX, ironZ, piece, new BlockRect(minX, minZ, maxX, maxZ)));
+            iron.Add(PlaceIron(ironX, ironZ, piece, new ColumnRect(minX, minZ, maxX, maxZ)));
 
         // The pad's allowed region is the interior inset by the wall clearance (WX4) — the whole footprint
         // where no wall stands, since there is nothing to clear.
         var padInset = wall * (1 + PadWallClearance);
-        var pad = SpawnPad.Fit(markerX, markerZ, new BlockRect(
+        var pad = SpawnPad.Fit(markerX, markerZ, new ColumnRect(
             minX + padInset, minZ + padInset, maxX - padInset, maxZ - padInset), PadUse.Standing);
         if (pad is null)
         {
@@ -492,7 +492,7 @@ public static class RoomFrames
     /// <param name="ironZ">The same marker's z.</param>
     /// <param name="piece">The ground the marker rides — what the cube must lie inside.</param>
     /// <param name="room">The room's footprint, or null where the piece carries none.</param>
-    public static IronResolution PlaceIron(double ironX, double ironZ, BlockRect piece, BlockRect? room = null)
+    public static IronResolution PlaceIron(double ironX, double ironZ, ColumnRect piece, ColumnRect? room = null)
     {
         int cubeMinX = IronCorner(ironX), cubeMinZ = IronCorner(ironZ);
         int cubeMaxX = cubeMinX + IronSpan, cubeMaxZ = cubeMinZ + IronSpan;

@@ -27,18 +27,18 @@ public static class RegionSpan
     public static bool HoldsBlock(double corner, double other, int block) => HoldsPoint(corner, other, block + 0.5);
 
     /// <summary>The blocks a rectangle holds, max exclusive.</summary>
-    public static BlockRect Blocks(Rect rect)
+    public static ColumnRect Blocks(Rect rect)
     {
         var (firstX, lastX) = Blocks(rect.MinX, rect.MaxX);
         var (firstZ, lastZ) = Blocks(rect.MinZ, rect.MaxZ);
-        return new BlockRect(firstX, firstZ, lastX + 1, lastZ + 1);
+        return new ColumnRect(firstX, firstZ, lastX + 1, lastZ + 1);
     }
 
     /// <summary>The blocks round every rectangle of a region, max exclusive; the region must not be empty.</summary>
-    public static BlockRect Around(IReadOnlyList<Rect> region)
+    public static ColumnRect Around(IReadOnlyList<Rect> region)
     {
         var blocks = region.Select(Blocks).ToList();
-        return new BlockRect(blocks.Min(rect => rect.MinX), blocks.Min(rect => rect.MinZ),
+        return new ColumnRect(blocks.Min(rect => rect.MinX), blocks.Min(rect => rect.MinZ),
                              blocks.Max(rect => rect.MaxX), blocks.Max(rect => rect.MaxZ));
     }
 

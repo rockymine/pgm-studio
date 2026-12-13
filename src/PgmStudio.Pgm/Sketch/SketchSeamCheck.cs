@@ -153,7 +153,7 @@ public static class SketchSeamCheck
         {
             if (members.Count < 2) continue;
             var covered = members.SelectMany(area => Cells(area.Rect)).ToHashSet();
-            var bounds = BlockRect.Around(covered);
+            var bounds = ColumnRect.Around(covered);
             if (covered.Count != (bounds.MaxX - bounds.MinX) * (bounds.MaxZ - bounds.MinZ)) continue;
             var ids = members.Select(area => area.Id).ToList();
             yield return Complaint(LayoutRules.StitchedZones,

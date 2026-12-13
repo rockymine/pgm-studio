@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class ContactGraphTests
 {
     private static DerivedPiece P(string id, int minX, int minZ, int maxX, int maxZ, int surface = 9) =>
-        new(id, "lane", new BlockRect(minX, minZ, maxX, maxZ), surface, true);
+        new(id, "lane", new ColumnRect(minX, minZ, maxX, maxZ), surface, true);
 
     [Test]
     public async Task Exact_ten_block_shared_border_is_a_land_interface()
@@ -211,7 +211,7 @@ public sealed class ContactGraphTests
         """)!;
         var d = ContactGraph.Build(plan);
         await Assert.That(d.BuildRegions.Count).IsEqualTo(2);
-        await Assert.That(ContactGraph.RegionsMerge(new BlockRect(0, 0, 10, 10), new BlockRect(10, 10, 20, 20))).IsFalse();
+        await Assert.That(ContactGraph.RegionsMerge(new ColumnRect(0, 0, 10, 10), new ColumnRect(10, 10, 20, 20))).IsFalse();
     }
 
     [Test]
@@ -262,14 +262,14 @@ public sealed class ContactGraphTests
     public async Task Border_segment_of_an_x_abutting_pair_runs_along_the_shared_edge()
     {
         // a: [0,0]-[10,10], b: [10,0]-[20,10] touch on the vertical line x=10 over z∈[0,10].
-        var seg = ContactGraph.BorderSegment(new BlockRect(0, 0, 10, 10), new BlockRect(10, 0, 20, 10));
+        var seg = ContactGraph.BorderSegment(new ColumnRect(0, 0, 10, 10), new ColumnRect(10, 0, 20, 10));
         await Assert.That(seg).IsEqualTo((10, 0, 10, 10));
     }
 
     [Test]
     public async Task Border_segment_of_a_corner_touch_is_the_single_point()
     {
-        var seg = ContactGraph.BorderSegment(new BlockRect(0, 0, 10, 10), new BlockRect(10, 10, 20, 20));
+        var seg = ContactGraph.BorderSegment(new ColumnRect(0, 0, 10, 10), new ColumnRect(10, 10, 20, 20));
         await Assert.That(seg).IsEqualTo((10, 10, 10, 10));
     }
 
@@ -378,7 +378,7 @@ public sealed class ContactGraphTests
     public async Task Nearest_segment_connects_the_confronting_edges_across_a_gap()
     {
         // a right edge at x=10, b left edge at x=20; they share z∈[0,10] → mid z = 5 on both ends.
-        var seg = ContactGraph.NearestSegment(new BlockRect(0, 0, 10, 10), new BlockRect(20, 0, 30, 10));
+        var seg = ContactGraph.NearestSegment(new ColumnRect(0, 0, 10, 10), new ColumnRect(20, 0, 30, 10));
         await Assert.That(seg).IsEqualTo((10, 5, 20, 5));
     }
 

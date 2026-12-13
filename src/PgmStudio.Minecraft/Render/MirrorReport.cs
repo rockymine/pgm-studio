@@ -147,7 +147,7 @@ public static class MirrorReport
             return true;
         }
 
-        var extent = BlockRect.Around(spans.Keys);
+        var extent = ColumnRect.Around(spans.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         int blocksWide = extent.Width, blocksHigh = extent.Depth;
 

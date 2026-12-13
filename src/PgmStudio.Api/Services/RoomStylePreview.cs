@@ -39,7 +39,7 @@ public static class RoomStylePreview
         var (width, depth) = HouseFootprints.PieceOf(footprint);
         // A whole-number marker in both axes: the pad is square, so a piece whose axes differ in parity is
         // refused outright where the marker is taken as the piece centre (WX3).
-        var piece = new BlockRect(0, 0, width, depth);
+        var piece = new ColumnRect(0, 0, width, depth);
         return RoomFrames.Resolve(piece, footprint: null, shellBound: true,
                 width / 2, depth / 2, RoomFrames.EntryDoors([(0, 0, width, 0)], piece), spawn: false, out _,
                 style.Doorway.Width)

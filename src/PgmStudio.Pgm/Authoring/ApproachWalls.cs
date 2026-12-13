@@ -18,7 +18,7 @@ public static class ApproachWalls
     /// less, and its chests on the low-coordinate face where <paramref name="chestOnMinFace"/> and the high one
     /// where not, the <c>i</c>th stamped <paramref name="chestStamp"/>(<c>i</c>).</summary>
     public static (WallStructure Wall, List<ChestMarker> Chests) OverSeam(
-        BlockRect box, int topY, bool chestOnMinFace, StampId wallStamp, Func<int, StampId> chestStamp)
+        ColumnRect box, int topY, bool chestOnMinFace, StampId wallStamp, Func<int, StampId> chestStamp)
     {
         var thinAlongX = box.Width <= box.Depth;
         var wall = thinAlongX

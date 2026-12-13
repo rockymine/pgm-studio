@@ -14,7 +14,7 @@ namespace PgmStudio.Geom;
 /// compiles too.</para>
 ///
 /// <para><b>Not <see cref="Rect"/></b>, its neighbour in this namespace, which is the opposite convention
-/// throughout: world <b>blocks</b>, fractional, and an inclusive corner pair. Nor <see cref="BlockRect"/>,
+/// throughout: world <b>blocks</b>, fractional, and an inclusive corner pair. Nor <see cref="ColumnRect"/>,
 /// which shares this arithmetic exactly — integer, exclusive far edge — and differs only in reading world
 /// blocks where this reads grid cells. A cell is several blocks wide, so one standing in for the other is off
 /// by that factor and compiles.</para>

@@ -12,7 +12,7 @@ public sealed class WallLineTests
         var box = Enumerable.Range(10, 2).SelectMany(x => Enumerable.Range(0, 20).Select(z => (x, z))).ToHashSet();
 
         await Assert.That(cells.SetEquals(box)).IsTrue();
-        await Assert.That(WallLine.Bounds([(11, 0), (11, 20)])).IsEqualTo(new BlockRect(10, 0, 12, 20));
+        await Assert.That(WallLine.Bounds([(11, 0), (11, 20)])).IsEqualTo(new ColumnRect(10, 0, 12, 20));
     }
 
     [Test]

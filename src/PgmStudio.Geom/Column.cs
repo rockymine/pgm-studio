@@ -1,0 +1,48 @@
+namespace PgmStudio.Geom;
+
+/// <summary>One block column of the world: every block at <see cref="X"/>, <see cref="Z"/> whatever its height.
+/// It is the unit a footprint, a hole, a zone and a walk are counted in, and the unit square <c>[X, X+1) ×
+/// [Z, Z+1)</c> a PGM region tests at its centre <c>(X + ½, Z + ½)</c>.</summary>
+/// <param name="X">The column's block on the x axis.</param>
+/// <param name="Z">The column's block on the z axis.</param>
+public readonly record struct Column(int X, int Z)
+{
+    /// <summary>The four columns that share an edge with this one.</summary>
+    public IEnumerable<Column> Beside(Neighbours neighbours = Neighbours.Four)
+    {
+        foreach (var (dx, dz) in Steps(neighbours)) yield return new Column(X + dx, Z + dz);
+    }
+
+    /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
+    public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
+
+    /// <summary>The straight-line distance between the two columns' centres, in blocks.</summary>
+    public double DistanceTo(Column other)
+    {
+        double dx = other.X - X, dz = other.Z - Z;
+        return Math.Sqrt(dx * dx + dz * dz);
+    }
+
+    /// <summary>The offsets a step to a neighbour takes: edges first, then corners.</summary>
+    public static IReadOnlyList<(int Dx, int Dz)> Steps(Neighbours neighbours) =>
+        neighbours == Neighbours.Eight ? EightSteps : FourSteps;
+
+    private static readonly (int Dx, int Dz)[] FourSteps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly (int Dx, int Dz)[] EightSteps =
+        [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+
+    public static implicit operator Column((int X, int Z) column) => new(column.X, column.Z);
+
+    public static implicit operator (int X, int Z)(Column column) => (column.X, column.Z);
+}
+
+/// <summary>Which columns count as touching: those that share an edge, or those that share an edge or a
+/// corner.</summary>
+public enum Neighbours
+{
+    /// <summary>The four columns that share an edge.</summary>
+    Four,
+
+    /// <summary>The eight columns that share an edge or a corner.</summary>
+    Eight,
+}

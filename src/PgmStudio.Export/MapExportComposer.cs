@@ -502,18 +502,18 @@ public static class MapExportComposer
         foreach (var spawn in goals.Spawns)
         {
             var frame = WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame;
-            keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
+            keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         foreach (var wool in goals.Wools ?? [])
         {
             var frame = WorldBuilder.WoolFrame(wool, shells.Wool);
-            keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
+            keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         return keepOuts;
     }
 
-    // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; BlockRect's max is
+    // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; ColumnRect's max is
     // exclusive (the same conversion BoardValidator's compile-time reading makes).
-    private static BlockRect Rect(BlockBox box) => new(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
+    private static ColumnRect Rect(BlockBox box) => new(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
 
 }

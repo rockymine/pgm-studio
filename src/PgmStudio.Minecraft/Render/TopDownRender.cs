@@ -259,7 +259,7 @@ public static class TopDownRender
         DropFloorMarkers(columns);
         if (columns.Count == 0) return null;
 
-        var extent = BlockRect.Around(columns.Keys);
+        var extent = ColumnRect.Around(columns.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         int blocksWide = extent.Width, blocksHigh = extent.Depth;
 
