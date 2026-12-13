@@ -691,7 +691,7 @@ public sealed record Enclosure(
         return most + 1;
     }
 
-    private static readonly (int, int)[] Beside4 = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int, int)> Beside4 = Column.Steps(Neighbours.Four);
 
     /// <summary>The cells within square distance <paramref name="by"/> of <paramref name="cells"/>, themselves
     /// among them.</summary>

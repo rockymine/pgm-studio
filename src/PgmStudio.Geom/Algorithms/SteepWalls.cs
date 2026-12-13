@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>
@@ -25,7 +26,7 @@ public static class SteepWalls
     /// <summary>The most passes the ground settles over.</summary>
     public const int Passes = 6;
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. The walls are
     /// found on the tops as given; every pass reads the tops the pass before left and moves each column a block at

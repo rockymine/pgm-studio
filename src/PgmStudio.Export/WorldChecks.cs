@@ -246,7 +246,7 @@ public static class WorldChecks
     }
 
     /// <summary>The four steps from a cell to the cells sharing a side with it.</summary>
-    private static readonly (int X, int Z)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Sides = Column.Steps(Neighbours.Four);
 
     /// <summary><b><c>ST13</c> — an underground section is enclosed in bedrock</b>: every block of each
     /// enclosure's bedrock ring over the height of its hall and every block of its roof's slab is bedrock, and
@@ -379,7 +379,7 @@ public static class WorldChecks
             || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));
         bool Void((int X, int Z) cell) =>
             built.Surface.ContainsKey(cell)
-            && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => !built.Surface.ContainsKey((cell.X + step.Item1, cell.Z + step.Item2)));
+            && Column.Steps(Neighbours.Four).Any(step => !built.Surface.ContainsKey((cell.X + step.Item1, cell.Z + step.Item2)));
 
         foreach (var road in roads)
             foreach (var end in new[] { road.From, road.To }.Distinct())

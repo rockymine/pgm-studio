@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>
@@ -18,7 +19,7 @@ public static class EdgeStrips
     /// half of it.</summary>
     public const int LongStep = 4;
 
-    private static readonly (int X, int Z)[] Outward = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Outward = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns of <paramref name="tops"/> that are lowered, each with the top it is given. Every riser is
     /// found on the tops as given, and a column drops only where it may move.</summary>

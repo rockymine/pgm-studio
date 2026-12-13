@@ -80,6 +80,34 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Ring_k_holds_the_columns_k_corner_steps_out()
+    {
+        var rings = Columns.Of([new Column(0, 0)]).Rings(2);
+        await Assert.That(rings.Select(ring => ring.Count).ToList()).IsEquivalentTo([1, 8, 16]);
+        await Assert.That(rings[2].Contains(2, -2)).IsTrue();
+        await Assert.That(rings[2].Contains(1, 1)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_set_of_rectangles_holds_every_column_of_each_and_none_between()
+    {
+        var set = Columns.Of([new ColumnRect(0, 0, 2, 2), new ColumnRect(5, 0, 6, 1)]);
+        await Assert.That(set.Count).IsEqualTo(5);
+        await Assert.That(set.Contains(3, 0)).IsFalse();
+        await Assert.That(set.Bounds).IsEqualTo(new ColumnRect(0, 0, 6, 2));
+    }
+
+    [Test]
+    public async Task The_nearest_held_column_is_found_ring_by_ring_with_ties_in_z_then_x_order()
+    {
+        var held = Columns.Of([new Column(2, 0), new Column(0, -2), new Column(1, 1)]);
+        await Assert.That(new Column(0, 0).NearestWithin(2, held.Contains)).IsEqualTo(new Column(1, 1));
+        await Assert.That(new Column(0, 0).NearestWithin(0, held.Contains)).IsNull();
+        var tied = Columns.Of([new Column(2, 0), new Column(0, -2)]);
+        await Assert.That(new Column(0, 0).NearestWithin(2, tied.Contains)).IsEqualTo(new Column(0, -2));
+    }
+
+    [Test]
     public async Task A_ring_has_one_hole_of_its_inner_size_and_an_open_bay_has_none()
     {
         var ring = Drawn(

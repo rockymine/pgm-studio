@@ -291,7 +291,7 @@ public static class SurfaceReport
             var share = cells.Count / (double)ground.Count;
             var same = 0;
             foreach (var cell in cells)
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
             var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
@@ -323,7 +323,7 @@ public static class SurfaceReport
             foreach (var entry in group)
             {
                 var steepest = 0;
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (height.TryGetValue((entry.Key.X + dx, entry.Key.Z + dz), out var other))
                         steepest = Math.Max(steepest, Math.Abs(other - entry.Value.GroundY));
                 slopes.Add(steepest);
@@ -379,7 +379,7 @@ public static class SurfaceReport
 
             var same = 0;
             foreach (var cell in cells)
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
 

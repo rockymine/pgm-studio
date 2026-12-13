@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>
@@ -17,7 +18,7 @@ public static class SingleBlocks
     /// second pass takes it.</summary>
     public const int Passes = 2;
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns of <paramref name="tops"/> that are evened, each with the top it is given. Every pass
     /// reads the tops the pass before it left and moves its columns together, so the answer does not depend on

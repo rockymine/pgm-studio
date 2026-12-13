@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>
@@ -19,7 +20,7 @@ public static class StepEdges
     /// <summary>The longest piece of an edge that moves.</summary>
     public const int LongestPiece = 5;
 
-    private static readonly (int X, int Z)[] Downhill = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Downhill = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. Every edge is
     /// found on the tops as given; a column two pieces move takes the higher rise, or the lower cut. Only a column

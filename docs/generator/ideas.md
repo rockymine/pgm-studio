@@ -295,8 +295,8 @@ changing several at once made the boards worse.
 
 The author ruled on how each distance a rule checks is read (*Rule text audit*, *Declarations and geometry* tab,
 2026-10-04). Each ruling moves which findings fire, so each lands with its `--goldens` re-recorded and the skerry
-layout as the board that shows the over-warning is gone. `G289` — one measure per question in `PgmStudio.Geom`,
-the same numbers first — is the refactor these build on, and stays on `BACKLOG.md`.
+layout as the board that shows the over-warning is gone. They build on
+`PgmStudio.Geom`'s one measure per question: `ShapeRelation` between two shapes and `Columns` for one.
 
 - **G285 — A crossing is a straight bridge from the nearest land.** A player walks the land the shortest way and
   bridges straight across the void; nobody routes around inside it. `G5` (rectangle gap, `ContactGraph.cs:312`),

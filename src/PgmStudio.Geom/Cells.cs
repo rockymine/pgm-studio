@@ -207,19 +207,9 @@ public static class Cells
     /// neighbour is found at the same ring a cardinal one is. Ties within a ring break deterministically by
     /// increasing Z then increasing X. Returns null when nothing in <paramref name="within"/> falls within
     /// <paramref name="radius"/> rings.</summary>
-    public static (int X, int Z)? SnapToWalkable((int X, int Z) cell, IReadOnlySet<(int X, int Z)> within, int radius)
-    {
-        if (within.Contains(cell)) return cell;
-        for (var ring = 1; ring <= radius; ring++)
-            for (var dz = -ring; dz <= ring; dz++)
-                for (var dx = -ring; dx <= ring; dx++)
-                {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != ring) continue;
-                    var candidate = (cell.X + dx, cell.Z + dz);
-                    if (within.Contains(candidate)) return candidate;
-                }
-        return null;
-    }
+    public static (int X, int Z)? SnapToWalkable((int X, int Z) cell, IReadOnlySet<(int X, int Z)> within, int radius) =>
+        ((Column)cell).NearestWithin(radius, column => within.Contains((column.X, column.Z))) is { } found
+            ? (found.X, found.Z) : null;
 
     /// <summary>The number of reflex (concave) corners of a cell set's outline — the bend count, read
     /// width-independently (a lane and the same lane widened uniformly turn the same number of times).</summary>

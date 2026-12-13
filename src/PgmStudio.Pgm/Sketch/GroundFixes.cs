@@ -90,7 +90,7 @@ public static class GroundFixes
         return ran;
     }
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>Whether giving <paramref name="cell"/> the top <paramref name="top"/> makes its step to a neighbour
     /// the fix may not move taller than a block and taller than it was: a fix never steepens ground against what it

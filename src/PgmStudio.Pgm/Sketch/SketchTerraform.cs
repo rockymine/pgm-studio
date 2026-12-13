@@ -268,7 +268,7 @@ internal static class SketchTerraform
         Array.Copy(raised, heights, heights.Length);
     }
 
-    private static readonly (int Dx, int Dz)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns, by position in the moving set, that a modifier naming <paramref name="leaves"/>
     /// leaves alone; null where it names none that stand on moving ground.</summary>
