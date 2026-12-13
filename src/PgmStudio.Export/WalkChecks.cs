@@ -49,12 +49,27 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// to the highest.</param>
 /// <param name="ThingAt">The thing that laid the block at a position, named, or null where the ground, an enclosure
 /// or a goal laid it (<see cref="ThingOf"/>).</param>
+/// <param name="EnclosureAt">Whether an enclosure laid the block at a position (<see cref="EnclosureOf"/>).</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
     IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
     IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Enclosures,
-    Func<int, int, int, string?>? ThingAt = null)
+    Func<int, int, int, string?>? ThingAt = null, Func<int, int, int, bool>? EnclosureAt = null)
 {
+    /// <summary>Whether an enclosure laid the block at <paramref name="x"/>, <paramref name="y"/>,
+    /// <paramref name="z"/> of <paramref name="built"/>: one of its own build steps, its bedrock the structures stage
+    /// stamped in its columns, or a run of one of its layers.</summary>
+    public static bool EnclosureOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
+        IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
+    {
+        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
+        if (step is null) return false;
+        if (WoolRooms.Enclosed(step.Named)) return true;
+        if (step.Stage == "structures") return enclosed.Contains((x, z));
+        var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
+        return run.Layer is { } layer && enclosureLayers.Contains(layer);
+    }
+
     /// <summary>The thing that laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/> of
     /// <paramref name="built"/>, named: a layer drawn for a thing that is not an enclosure, a room's shell the
     /// structures stage stamped outside every enclosure, or a prop the dressing placed. Null where the ground laid
@@ -106,7 +121,8 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             built.Provenance.Aloft,
             (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id), enclosures,
-            (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z));
+            (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z),
+            (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
     }
 }
 

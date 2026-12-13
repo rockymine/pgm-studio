@@ -64,4 +64,18 @@ public sealed class GoalFixtureTests
         await Assert.That(GoalSight.Check(read, ground, eyes.CauseAt).Select(finding => finding.Rule))
             .DoesNotContain(ObjectiveRules.GoalBuried);
     }
+    /// <summary>The roof over an enclosure's lane is the enclosure's, and the land beside it is not.</summary>
+    [Test]
+    public async Task The_roof_over_an_enclosed_lane_is_laid_by_the_enclosure()
+    {
+        var (walk, built) = Walked(Lane(50), 80);
+        var eyes = walk.Eyes!;
+        var air = Enumerable.Range(1, 40).First(y => !eyes.StopsSight(0, y, 35));
+        var roof = Enumerable.Range(air, 40).First(y => eyes.StopsSight(0, y, 35));
+        var land = Enumerable.Range(1, 40).Last(y => eyes.StopsSight(20, y, 35));
+
+        await Assert.That(eyes.EnclosureAt!(0, roof, 35)).IsTrue();
+        await Assert.That(eyes.EnclosureAt!(20, land, 35)).IsFalse();
+        await Assert.That(eyes.ThingAt!(0, roof, 35)).IsNull();
+    }
 }

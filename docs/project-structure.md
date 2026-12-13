@@ -111,7 +111,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Contracts` | 34 | 4,027 | flat |
 | `Data` | 26 | 4,410 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,704 | flat |
-| `Export` | 35 | 7,299 | flat |
+| `Export` | 35 | 7,315 | flat |
 | `Geom` | 91 | 10,702 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 33 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 109 | 8,055 | `Migrations/` 107 · 2 at root |
