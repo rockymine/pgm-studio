@@ -219,6 +219,29 @@ public static class Symmetry
         double minX, double minZ, double maxX, double maxZ, string axis, double cx, double cz)
         => RectUnder(minX, minZ, maxX, maxZ, (x, z) => Apply(x, z, axis, cx, cz));
 
+    /// <summary>The <c>k</c>-th orbit image of a PGM rectangle's bounds, raw like <see cref="Rect"/>; a caller
+    /// that stores the image rounds it with <see cref="PgmRectangle.Rounded"/>.</summary>
+    public static PgmRectangle Image(PgmRectangle rect, string? mode, double cx, double cz, int k)
+    {
+        var (minX, minZ, maxX, maxZ) = Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ, mode, cx, cz, k);
+        return new PgmRectangle(minX, minZ, maxX, maxZ);
+    }
+
+    /// <summary>The <c>k</c>-th orbit image of a rectangle of block columns, column by column as
+    /// <see cref="CellRect"/> takes it, so the image holds as many columns as the source.</summary>
+    public static ColumnRect Image(ColumnRect rect, string? mode, double cx, double cz, int k)
+    {
+        var (minX, minZ, lastX, lastZ) = CellRect(rect.MinX, rect.MinZ, rect.MaxX - 1, rect.MaxZ - 1, mode, cx, cz, k);
+        return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
+    }
+
+    /// <summary>The <c>k</c>-th orbit image of a block volume: its footprint's image at the same heights.</summary>
+    public static BlockCuboid Image(BlockCuboid box, string? mode, double cx, double cz, int k)
+    {
+        var footprint = Image(box.Footprint, mode, cx, cz, k);
+        return new BlockCuboid(footprint.MinX, box.MinY, footprint.MinZ, footprint.MaxX, box.MaxY, footprint.MaxZ);
+    }
+
     private static (double MinX, double MinZ, double MaxX, double MaxZ) RectUnder(
         double minX, double minZ, double maxX, double maxZ, Func<double, double, (double X, double Z)> turn)
     {

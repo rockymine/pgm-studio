@@ -106,11 +106,7 @@ public static class PlayPieceHouse
         var (ax, az) = Symmetry.Point(1, 0, symmetry.Mode, 0, 0, step);
         var swaps = Math.Abs(az) > Math.Abs(ax);
         var carried = house.Mapped(cells =>
-        {
-            var (minX, minZ, maxX, maxZ) = Symmetry.Rect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ,
-                symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-            return new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
-        });
+            Symmetry.Image(cells, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded());
         if (!swaps) return carried;
         return carried with
         {

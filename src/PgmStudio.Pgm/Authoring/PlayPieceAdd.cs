@@ -290,9 +290,7 @@ public static class PlayPieceAdd
         if (symmetry is null) return images;
         for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
         {
-            var (minX, minZ, maxX, maxZ) = Symmetry.Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ,
-                symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-            var image = new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
+            var image = Symmetry.Image(rect, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded();
             if (!images.Contains(image)) images.Add(image);
         }
         return images;

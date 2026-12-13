@@ -13333,6 +13333,10 @@ these are the ones that shipped a map that could not be played as intended, and 
   through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
   against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
   `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
+- **A rectangle's and a box's orbit image is taken once (RP153).** `Symmetry.Image` turns a `PgmRectangle`'s
+  bounds, a `ColumnRect` column by column and a `BlockCuboid` by its footprint at the same heights, and
+  `PgmRectangle.Rounded` is how a stored image is rounded. The symmetry expander's regions, houses, goal boxes and
+  sizes and the play-piece add, house and move images ask it.
 - **How wide a set is is asked once (RP153).** `Columns.WidthAt` is the shorter unbroken run through a column
   along x and z, and `Columns.Squares` the ground a square of a size fits in. The shape classifier reads a lane's
   width (`ShapeClassifier.LaneWidth`, clamped to the vocabulary's two to six) and its corridor through them, the

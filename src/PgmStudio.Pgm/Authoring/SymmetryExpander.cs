@@ -485,13 +485,8 @@ public static class SymmetryExpander
     }
 
     /// <summary>Orbit a resolved block volume: its cells reflect/rotate, its height does not.</summary>
-    private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryIntent sym, int k)
-    {
-        if (box is not { } source) return null;
-        var (minX, minZ, maxX, maxZ) =
-            Symmetry.CellRect(source.MinX, source.MinZ, source.LastX, source.LastZ, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return BlockCuboid.FromLast(minX, source.MinY, minZ, maxX, source.LastY, maxZ);
-    }
+    private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryIntent sym, int k) =>
+        box is { } source ? Symmetry.Image(source, sym.Mode, sym.CenterX, sym.CenterZ, k) : null;
 
     /// <summary>The anchor of a goal's image: its footprint turned cell by cell and the anchor read back off it,
     /// as the plan compiler fans one, so an even-sided structure reverses its lean.</summary>
@@ -507,8 +502,8 @@ public static class SymmetryExpander
     private static BlockSize? TransformSize(BlockSize? size, SymmetryIntent sym, int k)
     {
         if (size is not { } stated) return null;
-        var (minX, _, maxX, _) = Symmetry.CellRect(0, 0, stated.Width - 1, stated.Depth - 1, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return maxX - minX + 1 == stated.Width ? stated : stated with { Width = stated.Depth, Depth = stated.Width };
+        var turned = Symmetry.Image(new ColumnRect(0, 0, stated.Width, stated.Depth), sym.Mode, sym.CenterX, sym.CenterZ, k);
+        return turned.Width == stated.Width ? stated : stated with { Width = stated.Depth, Depth = stated.Width };
     }
 
     /// <summary>The image of a coordinate naming a block. A whole number is the block's index and lands on the
@@ -536,11 +531,8 @@ public static class SymmetryExpander
         return new Pt(x, p.Y, z);
     }
 
-    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryIntent sym, int k)
-    {
-        var (nx, nz, xx, xz) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return new PgmRectangle(Math.Round(nx), Math.Round(nz), Math.Round(xx), Math.Round(xz));
-    }
+    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryIntent sym, int k) =>
+        Symmetry.Image(r, sym.Mode, sym.CenterX, sym.CenterZ, k).Rounded();
 
     // Transform a Minecraft yaw by running its facing vector through the linear part of the symmetry op
     // (origin 0). Yaw 0 faces +Z (south); facing = (-sin, cos), inverse yaw = atan2(-x, z). Unlike the

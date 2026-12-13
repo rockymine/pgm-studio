@@ -109,4 +109,23 @@ public sealed class SymmetryTests
         await Assert.That(Symmetry.Reverses(aside, "rot_180", 0, 0)).IsFalse();
         await Assert.That(Symmetry.Reverses(across, "rot_90", 0, 0)).IsFalse();
     }
+
+    [Test]
+    public async Task A_quarter_turn_of_a_column_rectangle_swaps_its_sides_and_keeps_its_columns()
+    {
+        var turned = Symmetry.Image(new ColumnRect(0, 0, 4, 2), "rot_90", 0, 0, 1);
+        await Assert.That((turned.Width, turned.Depth)).IsEqualTo((2, 4));
+        var halfTurn = Symmetry.Image(new ColumnRect(0, 0, 4, 2), "rot_180", 0, 0, 1);
+        await Assert.That(halfTurn).IsEqualTo(new ColumnRect(-4, -2, 0, 0));
+    }
+
+    [Test]
+    public async Task A_volume_turns_its_footprint_and_keeps_its_heights()
+    {
+        var box = new BlockCuboid(1, 10, 1, 3, 14, 2);
+        var image = Symmetry.Image(box, "rot_180", 0, 0, 1);
+        await Assert.That(image).IsEqualTo(new BlockCuboid(-3, 10, -2, -1, 14, -1));
+        await Assert.That(Symmetry.Image(new PgmRectangle(1, 1, 3, 2), "rot_180", 0, 0, 1).Rounded())
+            .IsEqualTo(new PgmRectangle(-3, -2, -1, -1));
+    }
 }
