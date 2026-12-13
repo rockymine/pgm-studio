@@ -108,6 +108,30 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task The_width_across_a_column_is_its_shorter_run()
+    {
+        var set = Drawn(
+            "#####",
+            "#####",
+            "#....");
+        await Assert.That(set.WidthAt(new Column(2, 0))).IsEqualTo(2);
+        await Assert.That(set.WidthAt(new Column(0, 2))).IsEqualTo(1);
+        await Assert.That(set.WidthAt(new Column(0, 0))).IsEqualTo(3);
+    }
+
+    [Test]
+    public async Task Squares_keep_only_ground_a_square_of_that_size_fits_in()
+    {
+        var set = Drawn(
+            "###.",
+            "###.",
+            "####");
+        var squares = set.Squares(2);
+        await Assert.That(squares).IsEqualTo(Columns.Of(new ColumnRect(0, 0, 3, 3)));
+        await Assert.That(set.Squares(4).IsEmpty).IsTrue();
+    }
+
+    [Test]
     public async Task A_ring_has_one_hole_of_its_inner_size_and_an_open_bay_has_none()
     {
         var ring = Drawn(

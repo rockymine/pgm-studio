@@ -224,6 +224,35 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return shrunk;
     }
 
+    /// <summary>How wide the set is across <paramref name="column"/>: the shorter of the unbroken runs of held
+    /// columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.</summary>
+    public int WidthAt(Column column)
+    {
+        int Run(int stepX, int stepZ)
+        {
+            var run = 1;
+            for (var next = column.Shifted(-stepX, -stepZ); Contains(next); next = next.Shifted(-stepX, -stepZ)) run++;
+            for (var next = column.Shifted(stepX, stepZ); Contains(next); next = next.Shifted(stepX, stepZ)) run++;
+            return run;
+        }
+        return Math.Min(Run(1, 0), Run(0, 1));
+    }
+
+    /// <summary>The columns of the set that a <paramref name="size"/> by <paramref name="size"/> square lying
+    /// wholly inside it covers: where the set is at least that wide both ways at once.</summary>
+    public Columns Squares(int size)
+    {
+        if (size <= 0) return this;
+        var origins = this.Where(origin =>
+        {
+            for (var dz = 0; dz < size; dz++)
+                for (var dx = 0; dx < size; dx++)
+                    if (!Contains(origin.X + dx, origin.Z + dz)) return false;
+            return true;
+        }).ToList();
+        return Of(origins.Select(origin => new ColumnRect(origin.X, origin.Z, origin.X + size, origin.Z + size)).ToList());
+    }
+
     /// <summary>The set and the rings round it, out to <paramref name="count"/> steps: entry <c>k</c> holds the
     /// columns whose fewest <paramref name="neighbours"/> steps to the set number exactly <c>k</c>, so entry 0 is
     /// the set itself. Corner steps are the default, so ring <c>k</c> is the square shell a column <c>k</c>
