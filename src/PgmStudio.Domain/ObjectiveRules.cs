@@ -182,24 +182,24 @@ public static class ObjectiveRules
 
     /// <summary>A monument, core or wool room outside an enclosure is more than 20 blocks of walking distance
     /// from the nearest ground under open sky.</summary>
-    /// <remarks>Either delete the roof over the goal from <c>layers</c> or <c>dressing.props</c>, move the goal in
-    /// <c>placements.destroyables</c>, <c>placements.cores</c> or <c>placements.wools</c> until it is at most 20
-    /// blocks from open ground, or add an enclosure over a wool room to <c>layers</c>.</remarks>
+    /// <remarks>Either delete the roof over it from <c>layers</c> or <c>dressing.props</c>, move it in
+    /// <c>placements</c> until it is at most 20 blocks from open ground, or add an enclosure over a wool room to
+    /// <c>layers</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalBuried = "OB40";
 
     /// <summary>A monument, core or wool room is seen from less than 15 percent of the ground within 48 blocks of
     /// walking distance of it.</summary>
-    /// <remarks>Either delete the walls or roofs around the goal from <c>layers</c> or <c>dressing.props</c>, or
-    /// move the goal in <c>placements.destroyables</c>, <c>placements.cores</c> or <c>placements.wools</c> into
-    /// more open ground.</remarks>
+    /// <remarks>Either delete the walls or roofs around it from <c>layers</c> or <c>dressing.props</c>, or move it
+    /// in <c>placements.destroyables</c>, <c>placements.cores</c> or <c>placements.wools</c> into more open
+    /// ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalHidden = "OB41";
 
     /// <summary>A team attacking a monument, core or wool room first sees it after more than 60 percent of the
     /// walking distance from its spawn.</summary>
-    /// <remarks>Either delete the walls or roofs between the spawn and the goal from <c>layers</c> or
-    /// <c>dressing.props</c>, or move the goal in <c>placements.destroyables</c>, <c>placements.cores</c> or
+    /// <remarks>Either delete the walls or roofs between the spawn and it from <c>layers</c> or
+    /// <c>dressing.props</c>, or move it in <c>placements.destroyables</c>, <c>placements.cores</c> or
     /// <c>placements.wools</c> where the team sees it sooner.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
