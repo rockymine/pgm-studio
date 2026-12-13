@@ -44,7 +44,7 @@ public sealed record WaterLane(
     WaterLaneForm Form,
     string RegionId,
     string Trigger,
-    IReadOnlyList<Rect> Footprint,
+    IReadOnlyList<PgmRectangle> Footprint,
     string Evidence);
 
 /// <summary>
@@ -235,16 +235,16 @@ public static class WaterLaneDetector
     /// <summary>The <c>y=0</c> rectangles under a region: every cuboid leaf in its tree whose Y range covers
     /// the void layer, plus every flat rectangle (a rectangle is unbounded in Y, so it always covers it).
     /// Empty means the region cannot open a route — which is the whole test.</summary>
-    public static IReadOnlyList<Rect> VoidLayerRects(IReadOnlyDictionary<string, Region> registry, Region root) =>
+    public static IReadOnlyList<PgmRectangle> VoidLayerRects(IReadOnlyDictionary<string, Region> registry, Region root) =>
         Walk(registry, root, 0, []);
 
     // `shiftY` accumulates the Y shift of enclosing translates, so a translated cuboid is tested where it
     // actually sits. `path` guards a cyclic reference without collapsing a legitimate second visit: a mirrored
     // lane names the same source as the lane it reflects, and the two are different places.
-    private static List<Rect> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
+    private static List<PgmRectangle> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
                                    double shiftY, HashSet<string> path)
     {
-        var rects = new List<Rect>();
+        var rects = new List<PgmRectangle>();
         if (region.Id.Length > 0 && !path.Add(region.Id)) return rects;
 
         switch (region.Type)
@@ -289,15 +289,15 @@ public static class WaterLaneDetector
     }
 
     // Shared area, not a shared edge — two lanes meeting along a border are still two lanes.
-    private static bool Overlaps(Rect a, Rect b) =>
+    private static bool Overlaps(PgmRectangle a, PgmRectangle b) =>
         Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
         && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
 
-    private static Rect RectOf(Region region)
+    private static PgmRectangle RectOf(Region region)
     {
         var bounds = region.Bounds2d;
-        if (bounds is not null) return new Rect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
+        if (bounds is not null) return new PgmRectangle(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
         double minX = region.MinX ?? 0, minZ = region.MinZ ?? 0, maxX = region.MaxX ?? 0, maxZ = region.MaxZ ?? 0;
-        return new Rect(Math.Min(minX, maxX), Math.Min(minZ, maxZ), Math.Max(minX, maxX), Math.Max(minZ, maxZ));
+        return new PgmRectangle(Math.Min(minX, maxX), Math.Min(minZ, maxZ), Math.Max(minX, maxX), Math.Max(minZ, maxZ));
     }
 }

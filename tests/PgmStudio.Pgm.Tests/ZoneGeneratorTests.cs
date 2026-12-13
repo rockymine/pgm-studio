@@ -29,7 +29,7 @@ public sealed class ZoneGeneratorTests
         return MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(doc)));
     }
 
-    private static ZoneIntent Lobby => new() { Id = "lobby", Area = [new Rect(-4, -4, 4, 4)] };
+    private static ZoneIntent Lobby => new() { Id = "lobby", Area = [new PgmRectangle(-4, -4, 4, 4)] };
 
     private static List<ApplyRule> RulesOver(MapXml map, string region) => [.. map.ApplyRules.Where(rule => rule.RegionId == region)];
 
@@ -49,7 +49,7 @@ public sealed class ZoneGeneratorTests
         {
             Teams = [.. Teams],
             Symmetry = new SymmetryIntent { Mode = "rot_180" },
-            Zones = [Lobby with { Team = "red-team", Enter = ZoneEntries.Team, Area = [new Rect(20, -4, 28, 4)] }],
+            Zones = [Lobby with { Team = "red-team", Enter = ZoneEntries.Team, Area = [new PgmRectangle(20, -4, 28, 4)] }],
         });
 
         await Assert.That(RulesOver(map, "zone-lobby-red").Single().EnterFilter).IsEqualTo("red-team");
@@ -65,7 +65,7 @@ public sealed class ZoneGeneratorTests
         {
             Teams = [.. Teams],
             Zones = [Lobby with { Place = false, Break = false }],
-            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rect(-20, -20, 20, 20)] },
+            Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PgmRectangle(-20, -20, 20, 20)] },
         });
 
         var zone = RulesOver(map, "zone-lobby").Single();

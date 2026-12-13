@@ -14,40 +14,40 @@ public sealed class RoomHouseTests
     [Test]
     public async Task A_house_over_a_rectangle_is_one_wing_of_its_first_and_last_cells()
     {
-        var house = RoomHouse.Over(new Rect(2, 3, 8, 9));
+        var house = RoomHouse.Over(new PgmRectangle(2, 3, 8, 9));
 
         await Assert.That(house.Wings.Single().Corners.Select(corner => (corner[0], corner[1])))
             .IsEquivalentTo(new[] { (2.0, 3.0), (7.0, 8.0) });
-        await Assert.That(house.Room).IsEqualTo(new Rect(2, 3, 8, 9));
-        await Assert.That(house.Bounds).IsEqualTo(new Rect(2, 3, 8, 9));
+        await Assert.That(house.Room).IsEqualTo(new PgmRectangle(2, 3, 8, 9));
+        await Assert.That(house.Bounds).IsEqualTo(new PgmRectangle(2, 3, 8, 9));
     }
 
     [Test]
     public async Task The_room_is_the_first_wing_and_the_bounds_run_round_them_all()
     {
-        var house = new RoomHouse { Wings = [.. RoomHouse.Over(new Rect(0, 0, 6, 6)).Wings, .. RoomHouse.Over(new Rect(6, 2, 10, 6)).Wings] };
+        var house = new RoomHouse { Wings = [.. RoomHouse.Over(new PgmRectangle(0, 0, 6, 6)).Wings, .. RoomHouse.Over(new PgmRectangle(6, 2, 10, 6)).Wings] };
 
-        await Assert.That(house.Room).IsEqualTo(new Rect(0, 0, 6, 6));
-        await Assert.That(house.Bounds).IsEqualTo(new Rect(0, 0, 10, 6));
+        await Assert.That(house.Room).IsEqualTo(new PgmRectangle(0, 0, 6, 6));
+        await Assert.That(house.Bounds).IsEqualTo(new PgmRectangle(0, 0, 10, 6));
         await Assert.That(new RoomHouse().Room).IsNull();
     }
 
     [Test]
     public async Task A_mapping_moves_every_wing_and_keeps_its_spec()
     {
-        var tall = RoomHouse.Over(new Rect(0, 0, 6, 6)).Wings[0] with { Spec = new WingSpec(StoreysHigh: 2) };
+        var tall = RoomHouse.Over(new PgmRectangle(0, 0, 6, 6)).Wings[0] with { Spec = new WingSpec(StoreysHigh: 2) };
         var house = new RoomHouse { Wings = [tall] };
 
-        var moved = house.Mapped(rect => new Rect(rect.MinX + 3, rect.MinZ - 1, rect.MaxX + 3, rect.MaxZ - 1));
+        var moved = house.Mapped(rect => new PgmRectangle(rect.MinX + 3, rect.MinZ - 1, rect.MaxX + 3, rect.MaxZ - 1));
 
-        await Assert.That(moved.Room).IsEqualTo(new Rect(3, -1, 9, 5));
+        await Assert.That(moved.Room).IsEqualTo(new PgmRectangle(3, -1, 9, 5));
         await Assert.That(moved.Wings[0].Spec.StoreysHigh).IsEqualTo(2);
     }
 
     [Test]
     public async Task A_wings_words_are_written_as_words_whatever_the_options()
     {
-        var wing = RoomHouse.Over(new Rect(0, 0, 6, 6)).Wings[0]
+        var wing = RoomHouse.Over(new PgmRectangle(0, 0, 6, 6)).Wings[0]
             with { Spec = new WingSpec(Form: RoofForm.Hip, Ridge: RidgeAxis.AlongX) };
         var json = System.Text.Json.JsonSerializer.Serialize(new RoomHouse { Wings = [wing] },
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
@@ -73,11 +73,11 @@ public sealed class RoomHouseTests
     [Test]
     public async Task A_mapping_states_each_cell_again_from_the_mapped_rooms_corner()
     {
-        var house = RoomHouse.Over(new Rect(0, 0, 6, 8)) with { Chests = [[1, 1], [4, 6]] };
+        var house = RoomHouse.Over(new PgmRectangle(0, 0, 6, 8)) with { Chests = [[1, 1], [4, 6]] };
 
-        var mirrored = house.Mapped(rect => new Rect(-rect.MaxX, rect.MinZ, -rect.MinX, rect.MaxZ));
+        var mirrored = house.Mapped(rect => new PgmRectangle(-rect.MaxX, rect.MinZ, -rect.MinX, rect.MaxZ));
 
-        await Assert.That(mirrored.Room).IsEqualTo(new Rect(-6, 0, 0, 8));
+        await Assert.That(mirrored.Room).IsEqualTo(new PgmRectangle(-6, 0, 0, 8));
         await Assert.That(mirrored.Chests!.Select(cell => (cell[0], cell[1]))).IsEquivalentTo(new[] { (4, 1), (1, 6) })
             .Because("board cell 1 mirrors onto cell -2, which is cell 4 from the mirrored room's corner at -6");
         await Assert.That(mirrored.Monuments).IsNull();
@@ -94,7 +94,7 @@ public sealed class RoomHouseTests
     {
         // A walled 12 by 13 room, its marker on a grid line and its door on -z, stating chests and seats at
         // ties and off them; its image is the house carried the way the orbit fill carries it.
-        var house = RoomHouse.Over(new Rect(-14, -20, -2, -7)) with
+        var house = RoomHouse.Over(new PgmRectangle(-14, -20, -2, -7)) with
         {
             Chests = [[1, 1], [5, 11], [10, 6], [1, 6]],
             Monuments = [[10, 6], [1, 1], [5, 11], [3, 4], [6, 2]],
@@ -102,7 +102,7 @@ public sealed class RoomHouseTests
         var image = house.Mapped(rect =>
         {
             var (minX, minZ, maxX, maxZ) = Symmetry.Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ, mode, 0, 0, step);
-            return new Rect(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
+            return new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
         });
         RoomEdge Turned(RoomEdge edge)
         {

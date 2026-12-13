@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Dressing;
@@ -370,7 +370,7 @@ public static class WorldBuilder
                 Point = new Pt(frame.Pad.CenterX, fy + 1, frame.Pad.CenterZ),
                 // Encase the auto-placed spawn room (unless the author drew their own protection).
                 Protection = s.Protection.Count > 0 ? s.Protection
-                    : [new Rect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)],
+                    : [new PgmRectangle(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)],
             });
         }
 
@@ -404,7 +404,7 @@ public static class WorldBuilder
             {
                 // Encase the auto-placed wool room (unless the author drew their own region).
                 Protection = w.Protection.Count > 0
-                    ? w.Protection : [new Rect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)],
+                    ? w.Protection : [new PgmRectangle(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)],
                 // The wool dispenses from the pad — the exported point follows it (WX5).
                 Spawn = new Pt(frame.Pad.CenterX, woolFloor[i], frame.Pad.CenterZ),
                 // Only teams that actually got a spawn room have a placement cell; a capturer without a
@@ -849,7 +849,7 @@ public static class WorldBuilder
     }
 
     // The blocks each intent footprint holds, max exclusive, which is what the stampers take.
-    private static IEnumerable<(int MinX, int MinZ, int MaxX, int MaxZ)> BlockRects(IEnumerable<Rect> rects)
+    private static IEnumerable<(int MinX, int MinZ, int MaxX, int MaxZ)> BlockRects(IEnumerable<PgmRectangle> rects)
         => rects.Select(RegionSpan.Blocks).Select(blocks => (blocks.MinX, blocks.MinZ, blocks.MaxX, blocks.MaxZ));
 
     // Stamp each destroyable's structure and return the intent with every box resolved. One DestroyableBox
@@ -1334,7 +1334,7 @@ public static class WorldBuilder
         w.Doors.Count > 0 ? StatedDoor.Asked(w.Doors) : [new AskedDoor(Toward(w.Protection))];
 
     // The side of a region facing the board's centre, with no ground to read.
-    private static RoomEdge Toward(IReadOnlyList<Rect> regions) =>
+    private static RoomEdge Toward(IReadOnlyList<PgmRectangle> regions) =>
         PgmStudio.Pgm.Sketch.WoolDoors.Side(regions, _ => false, (0, 0));
 
     /// <inheritdoc cref="WoolFrame"/>
@@ -1412,11 +1412,11 @@ public static class WorldBuilder
     /// <summary>The ground a room stands on: what the region encloses, as one block rect, or null where the
     /// intent states no region. A plan-compiled room owns exactly its piece and this is that rectangle; an
     /// author who drew a complex zone gets the rectangle around it, since a room is framed on one.</summary>
-    private static ColumnRect? Ground(IReadOnlyList<Rect> region) =>
+    private static ColumnRect? Ground(IReadOnlyList<PgmRectangle> region) =>
         region.Count == 0 ? null : RegionSpan.Around(region);
 
     /// <summary>An intent rect as the block rect the resolver takes, or null where none was stated.</summary>
-    private static ColumnRect? StatedFootprint(Rect? rect) => rect is { } r
+    private static ColumnRect? StatedFootprint(PgmRectangle? rect) => rect is { } r
         ? RegionSpan.Blocks(r)
         : null;
 
@@ -1430,7 +1430,7 @@ public static class WorldBuilder
         var (anchorX, anchorZ) = PositionSnap.SnapXZ(x, z);
         int minX = anchorX - 5, minZ = anchorZ - 5, maxX = anchorX + 5, maxZ = anchorZ + 5;
         var piece = new ColumnRect(minX, minZ, maxX, maxZ);
-        IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new Rect(minX, minZ, maxX, maxZ)]))];
+        IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new PgmRectangle(minX, minZ, maxX, maxZ)]))];
         // The footprint is stated rather than defaulted: this synthetic rect is the room a piece-less marker
         // has always resolved to, so the shell is its own one-block inset and no door gap is taken out of it.
         return RoomFrames.Resolve(piece, new ColumnRect(minX + 1, minZ + 1, maxX - 1, maxZ - 1), style is not null,

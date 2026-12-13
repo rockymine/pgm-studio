@@ -22,7 +22,7 @@ public sealed class WaterLaneGeneratorTests
         ["regions"] = new Dict(), ["filters"] = new Dict(), ["apply_rules"] = new List<object?>(),
     };
 
-    private static MapIntent Intent(params Rect[] rects) => new()
+    private static MapIntent Intent(params PgmRectangle[] rects) => new()
     {
         WaterLanes = new WaterLaneIntent { Rects = [.. rects] },
     };
@@ -33,7 +33,7 @@ public sealed class WaterLaneGeneratorTests
     public async Task Emits_a_union_of_void_layer_cuboids_under_the_agreed_id()
     {
         var doc = Map();
-        WaterLaneGenerator.Apply(doc, Intent(new Rect(20, 10, 40, 25), new Rect(20, -25, 40, -10)));
+        WaterLaneGenerator.Apply(doc, Intent(new PgmRectangle(20, 10, 40, 25), new PgmRectangle(20, -25, 40, -10)));
 
         var union = (Dict)Regions(doc)["water-lanes"]!;
         await Assert.That(union["type"]).IsEqualTo("union");
@@ -51,7 +51,7 @@ public sealed class WaterLaneGeneratorTests
     {
         // The fragment resolves an id, not a type, so one lane needs no union to wrap it.
         var doc = Map();
-        WaterLaneGenerator.Apply(doc, Intent(new Rect(0, 0, 10, 10)));
+        WaterLaneGenerator.Apply(doc, Intent(new PgmRectangle(0, 0, 10, 10)));
 
         var lane = (Dict)Regions(doc)["water-lanes"]!;
         await Assert.That(lane["type"]).IsEqualTo("cuboid");
@@ -71,8 +71,8 @@ public sealed class WaterLaneGeneratorTests
     public async Task Re_applying_replaces_rather_than_accumulates()
     {
         var doc = Map();
-        WaterLaneGenerator.Apply(doc, Intent(new Rect(0, 0, 10, 10), new Rect(20, 20, 30, 30)));
-        WaterLaneGenerator.Apply(doc, Intent(new Rect(0, 0, 10, 10)));
+        WaterLaneGenerator.Apply(doc, Intent(new PgmRectangle(0, 0, 10, 10), new PgmRectangle(20, 20, 30, 30)));
+        WaterLaneGenerator.Apply(doc, Intent(new PgmRectangle(0, 0, 10, 10)));
 
         // Two lanes down to one: the numbered cuboids and the union that grouped them are both gone, leaving
         // the lone lane under the bare id.
@@ -103,8 +103,8 @@ public sealed class WaterLaneGeneratorTests
         var doc = Map();
         var intent = new MapIntent
         {
-            Build = new BuildIntent { Mode = BuildModes.Void, MaxHeight = 24, Areas = [new Rect(-10, -10, 10, 10)] },
-            WaterLanes = new WaterLaneIntent { Rects = [new Rect(40, 40, 60, 60)] },
+            Build = new BuildIntent { Mode = BuildModes.Void, MaxHeight = 24, Areas = [new PgmRectangle(-10, -10, 10, 10)] },
+            WaterLanes = new WaterLaneIntent { Rects = [new PgmRectangle(40, 40, 60, 60)] },
         };
         WaterLaneGenerator.Apply(doc, intent);
         BuildGenerator.Apply(doc, intent);
@@ -122,7 +122,7 @@ public sealed class WaterLaneGeneratorTests
     public async Task What_the_generator_emits_reads_back_as_the_newest_form()
     {
         var doc = Map();
-        WaterLaneGenerator.Apply(doc, Intent(new Rect(20, 10, 40, 25), new Rect(20, -25, 40, -10)));
+        WaterLaneGenerator.Apply(doc, Intent(new PgmRectangle(20, 10, 40, 25), new PgmRectangle(20, -25, 40, -10)));
 
         var map = Deserializer.FromDict(doc);
         WaterLaneGenerator.EnsureInclude(map);

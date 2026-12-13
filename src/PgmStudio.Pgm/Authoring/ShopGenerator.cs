@@ -205,17 +205,17 @@ public static class ShopGenerator
         return Math.Max(1, Math.Floor(limit));
     }
 
-    private static Rect? Room(SpawnIntent spawn)
+    private static PgmRectangle? Room(SpawnIntent spawn)
     {
         if (spawn.House?.Room is { } footprint) return Inset(footprint, 1);
         if (spawn.Protection.Count == 0) return null;
-        var bounds = new Rect(
+        var bounds = new PgmRectangle(
             spawn.Protection.Min(rect => rect.MinX), spawn.Protection.Min(rect => rect.MinZ),
             spawn.Protection.Max(rect => rect.MaxX), spawn.Protection.Max(rect => rect.MaxZ));
         return Inset(bounds, 2);
     }
 
-    private static Rect Inset(Rect rect, double by) =>
+    private static PgmRectangle Inset(PgmRectangle rect, double by) =>
         new(rect.MinX + by, rect.MinZ + by, rect.MaxX - by, rect.MaxZ - by);
 
     /// <summary>The unit facing a yaw states, snapped to the nearest of the four compass directions. A hall

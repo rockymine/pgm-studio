@@ -29,7 +29,7 @@ public partial class WoolRoomStep
     private string? symMode; private double symCx, symCz;
     private string anchorTeam = "";
     private readonly List<RoomRect> authored = new();                 // authored wools' rects (stable ids, editable)
-    private readonly Dictionary<string, List<Rect>> ghosts = new(); // orbit copies per partner wool colour
+    private readonly Dictionary<string, List<PgmRectangle>> ghosts = new(); // orbit copies per partner wool colour
     private int nextId = 1;
     private string? selectedRegionId;
     private WorldCanvas? canvas;
@@ -91,7 +91,7 @@ public partial class WoolRoomStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         // drawing over an authored wool's source starts/targets that wool; otherwise it joins the selected rect's wool
-        var color = wools.FirstOrDefault(w => IsAuthored(w) && new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(w.SpawnX, w.SpawnZ))?.Color
+        var color = wools.FirstOrDefault(w => IsAuthored(w) && new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(w.SpawnX, w.SpawnZ))?.Color
                     ?? (AuthoredFromRegion(selectedRegionId)?.Color);
         if (color is null) return;
         var b = new RoomRect { Id = nextId++, Color = color, MinX = Math.Round(r.MinX), MinZ = Math.Round(r.MinZ), MaxX = Math.Round(r.MaxX), MaxZ = Math.Round(r.MaxZ) };
@@ -147,7 +147,7 @@ public partial class WoolRoomStep
             var primary = CoveringFirst(grp.ToList(), wool.SpawnX, wool.SpawnZ);
             foreach (var set in OrbitAssignment.ByCoveredAnchorSet(primary, symMode, symCx, symCz, anchors))
                 if (set.Id != grp.Key)
-                    ghosts[set.Id] = set.Rects.Select(z => new Rect(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
+                    ghosts[set.Id] = set.Rects.Select(z => new PgmRectangle(z.MinX, z.MinZ, z.MaxX, z.MaxZ)).ToList();
         }
         Write();
     }
@@ -156,7 +156,7 @@ public partial class WoolRoomStep
     private List<(double MinX, double MinZ, double MaxX, double MaxZ)> CoveringFirst(List<RoomRect> rects, double sx, double sz)
     {
         var list = rects.Select(r => (r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList();
-        var i = list.FindIndex(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(sx, sz));
+        var i = list.FindIndex(r => new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ).Covers(sx, sz));
         if (i > 0) { var p = list[i]; list.RemoveAt(i); list.Insert(0, p); }
         return list;
     }
@@ -165,7 +165,7 @@ public partial class WoolRoomStep
     {
         foreach (var w in wools)
             w.Rooms = IsAuthored(w)
-                ? authored.Where(r => r.Color == w.Color).Select(r => new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList()
+                ? authored.Where(r => r.Color == w.Color).Select(r => new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ)).ToList()
                 : ghosts.TryGetValue(w.Color, out var g) ? g.ToList() : new();
         W.WriteWools(Wizard.Intent, wools);
         Wizard.MarkDirty();

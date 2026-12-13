@@ -67,5 +67,5 @@ internal static class BoardTestSupport
 
     public static (double X, double Y, double Z) T(Pt p) => (Math.Round(p.X), Math.Round(p.Y), Math.Round(p.Z));
 
-    public static (double, double, double, double) R(Rect r) => (r.MinX, r.MinZ, r.MaxX, r.MaxZ);
+    public static (double, double, double, double) R(PgmRectangle r) => (r.MinX, r.MinZ, r.MaxX, r.MaxZ);
 }

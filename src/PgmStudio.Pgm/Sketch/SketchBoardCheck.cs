@@ -82,7 +82,7 @@ public static class SketchBoardCheck
     }
 
     /// <summary>The cells a region of rectangles covers.</summary>
-    private static IEnumerable<(int, int)> Region(IEnumerable<Geom.Rect> rects) =>
+    private static IEnumerable<(int, int)> Region(IEnumerable<Geom.PgmRectangle> rects) =>
         rects.SelectMany(rect => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z)));
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between

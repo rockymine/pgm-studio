@@ -120,11 +120,11 @@ public static class SymmetryExpander
         return outp;
     }
 
-    private static List<Rect> OrbitRects(List<Rect> rects, SymmetryIntent sym, int order)
+    private static List<PgmRectangle> OrbitRects(List<PgmRectangle> rects, SymmetryIntent sym, int order)
     {
         var seen = new HashSet<(double, double, double, double)>();
-        var outp = new List<Rect>();
-        void Add(Rect r) { if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) outp.Add(r); }
+        var outp = new List<PgmRectangle>();
+        void Add(PgmRectangle r) { if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) outp.Add(r); }
         foreach (var r in rects)
         {
             Add(r);
@@ -538,10 +538,10 @@ public static class SymmetryExpander
         return new Pt(x, p.Y, z);
     }
 
-    private static Rect TransformRect(Rect r, SymmetryIntent sym, int k)
+    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryIntent sym, int k)
     {
         var (nx, nz, xx, xz) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return new Rect(Math.Round(nx), Math.Round(nz), Math.Round(xx), Math.Round(xz));
+        return new PgmRectangle(Math.Round(nx), Math.Round(nz), Math.Round(xx), Math.Round(xz));
     }
 
     // Transform a Minecraft yaw by running its facing vector through the linear part of the symmetry op

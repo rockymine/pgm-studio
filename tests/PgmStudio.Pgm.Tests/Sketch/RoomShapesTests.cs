@@ -30,10 +30,10 @@ public sealed class RoomShapesTests
         [
             new SpawnIntent
             {
-                Id = "spawn-red", Team = "red", Protection = [new Rect(10, 10, 20, 20)], House = RoomHouse.Over(new Rect(12, 12, 18, 18)),
+                Id = "spawn-red", Team = "red", Protection = [new PgmRectangle(10, 10, 20, 20)], House = RoomHouse.Over(new PgmRectangle(12, 12, 18, 18)),
             },
         ],
-        Wools = [new WoolIntent { Id = "wool-red-lime", Owner = "red", Color = "lime", Protection = [new Rect(30, 10, 40, 20)] }],
+        Wools = [new WoolIntent { Id = "wool-red-lime", Owner = "red", Color = "lime", Protection = [new PgmRectangle(30, 10, 40, 20)] }],
     };
 
     private static List<SketchShape> Rooms(string layoutJson) =>
@@ -100,7 +100,7 @@ public sealed class RoomShapesTests
         var intent = Intent();
         intent = intent with
         {
-            Spawns = [intent.Spawns[0] with { Protection = [new Rect(10, 10, 20, 20), new Rect(20, 10, 30, 20)] }],
+            Spawns = [intent.Spawns[0] with { Protection = [new PgmRectangle(10, 10, 20, 20), new PgmRectangle(20, 10, 30, 20)] }],
         };
 
         await Assert.That(Rooms(RoomShapes.Project(Stored, intent)).Select(room => room.Id))

@@ -17,8 +17,8 @@ public sealed class PlayPieceDoorsTests
         Symmetry = new SymmetryIntent { Mode = "rot_180" },
         Wools =
         [
-            new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId("wool", "0", 0), Protection = [new Rect(20, 0, 30, 10)] },
-            new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId("wool", "0", 1), Protection = [new Rect(-30, -10, -20, 0)] },
+            new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId("wool", "0", 0), Protection = [new PgmRectangle(20, 0, 30, 10)] },
+            new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId("wool", "0", 1), Protection = [new PgmRectangle(-30, -10, -20, 0)] },
         ],
     };
 

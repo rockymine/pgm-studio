@@ -18,7 +18,7 @@ public static class RoomHouses
     /// the findings that left the joined ones out. Empty where the frame raises no building or the house has
     /// one wing, which stamps the frame alone.</summary>
     public static (IReadOnlyList<Wing> Wings, IReadOnlyList<Finding> Refused) Of(
-        RoomHouse? house, RoomFrame frame, IReadOnlyList<Rect> region, string owner)
+        RoomHouse? house, RoomFrame frame, IReadOnlyList<PgmRectangle> region, string owner)
     {
         if (house is not { Wings.Count: > 1 } || frame.Wall == 0) return ([], []);
         var wings = new List<Wing> { new(frame.MinX, frame.MinZ, frame.MaxX - 1, frame.MaxZ - 1, house.Wings[0].Spec) };
@@ -43,7 +43,7 @@ public static class RoomHouses
 
     /// <summary>Whether every cell of <paramref name="wing"/> lies in one of the rectangles of
     /// <paramref name="region"/>.</summary>
-    private static bool Inside(Wing wing, IReadOnlyList<Rect> region)
+    private static bool Inside(Wing wing, IReadOnlyList<PgmRectangle> region)
     {
         for (var x = wing.MinX; x <= wing.MaxX; x++)
             for (var z = wing.MinZ; z <= wing.MaxZ; z++)

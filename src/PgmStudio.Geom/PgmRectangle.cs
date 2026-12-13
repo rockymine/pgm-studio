@@ -13,14 +13,14 @@ namespace PgmStudio.Geom;
 /// <param name="MinZ">Lower bound on the z axis.</param>
 /// <param name="MaxX">Upper bound on the x axis; at whole blocks one past the last block.</param>
 /// <param name="MaxZ">Upper bound on the z axis; at whole blocks one past the last block.</param>
-public readonly record struct Rect(double MinX, double MinZ, double MaxX, double MaxZ)
+public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX, double MaxZ)
 {
     /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds
-    /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(Rect, int, int)"/>.</summary>
+    /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(PgmRectangle, int, int)"/>.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
     /// <summary>Whether the two footprints touch or share ground, inclusive on both edges like
     /// <see cref="Covers"/>.</summary>
-    public bool Overlaps(Rect other) =>
+    public bool Overlaps(PgmRectangle other) =>
         MinX <= other.MaxX && other.MinX <= MaxX && MinZ <= other.MaxZ && other.MinZ <= MaxZ;
 }

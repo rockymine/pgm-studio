@@ -29,7 +29,7 @@ public static class PlayPieceAdd
     /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Apply(
-        MapIntent intent, string kind, Rect placed, string? team = null, SymmetryIntent? board = null)
+        MapIntent intent, string kind, PgmRectangle placed, string? team = null, SymmetryIntent? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         var order = Symmetry.Order(symmetry?.Mode);
@@ -153,7 +153,7 @@ public static class PlayPieceAdd
                 stamp = new StampId("chest", Unit(structures.Chests.Select(chest => chest.Stamp), "chest"), 0);
                 var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
                 var (fx, fz) = AwayFromWall(structures.Walls, x, z);
-                var chests = Images(new Rect(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
+                var chests = Images(new PgmRectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
                 {
                     var (ix, iz) = k == 0 || symmetry is null ? (fx, fz) : Symmetry.Point(fx, fz, symmetry.Mode, 0, 0, k);
                     var facing = RoomEdges.Nearest(((int)Math.Round(ix), (int)Math.Round(iz)), RoomEdges.All)!.Value.Word();
@@ -284,21 +284,21 @@ public static class PlayPieceAdd
 
     /// <summary>The rectangle and each image the symmetry carries it onto that is not the same rectangle, the
     /// authored one first.</summary>
-    private static List<Rect> Images(Rect rect, SymmetryIntent? symmetry)
+    private static List<PgmRectangle> Images(PgmRectangle rect, SymmetryIntent? symmetry)
     {
-        var images = new List<Rect> { rect };
+        var images = new List<PgmRectangle> { rect };
         if (symmetry is null) return images;
         for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
         {
             var (minX, minZ, maxX, maxZ) = Symmetry.Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ,
                 symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-            var image = new Rect(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
+            var image = new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
             if (!images.Contains(image)) images.Add(image);
         }
         return images;
     }
 
-    private static IEnumerable<PieceArea> Areas(Rect placed, SymmetryIntent? symmetry) =>
+    private static IEnumerable<PieceArea> Areas(PgmRectangle placed, SymmetryIntent? symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
 
     /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
@@ -328,7 +328,7 @@ public static class PlayPieceAdd
     }
 
     /// <summary>The block a point-placed piece stands on: the middle of the placed rectangle's block.</summary>
-    private static Pt Block(Rect placed) =>
+    private static Pt Block(PgmRectangle placed) =>
         new(Math.Floor((placed.MinX + placed.MaxX) / 2) + 0.5, 0, Math.Floor((placed.MinZ + placed.MaxZ) / 2) + 0.5);
 
     /// <summary>The side of a room at (<paramref name="x"/>, <paramref name="z"/>) that faces the middle of the

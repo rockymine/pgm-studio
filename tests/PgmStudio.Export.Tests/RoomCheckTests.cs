@@ -16,13 +16,13 @@ public sealed class RoomCheckTests
     private static SpawnIntent Spawn() => new()
     {
         Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Doors = [new StatedDoor("+x")],
-        Point = new Pt(10.5, 12, 10.5), Protection = [new Rect(0, 0, 20, 20)], House = RoomHouse.Over(new Rect(4, 4, 16, 16)),
+        Point = new Pt(10.5, 12, 10.5), Protection = [new PgmRectangle(0, 0, 20, 20)], House = RoomHouse.Over(new PgmRectangle(4, 4, 16, 16)),
     };
 
     private static WoolIntent Wool(string id, int image = 0) => new()
     {
         Id = id, Owner = "blue", Stamp = new StampId("wool", id, image), Spawn = new Pt(40.5, 12, 10.5),
-        Protection = [new Rect(32, 2, 50, 18)], House = RoomHouse.Over(new Rect(35, 5, 47, 15)),
+        Protection = [new PgmRectangle(32, 2, 50, 18)], House = RoomHouse.Over(new PgmRectangle(35, 5, 47, 15)),
         Monuments = [new MonumentIntent { Team = "red", Location = new Pt(10, 12, 10) }],
     };
 
@@ -56,7 +56,7 @@ public sealed class RoomCheckTests
     [Test]
     public async Task A_house_reaching_off_its_region_is_refused_and_named_by_its_room()
     {
-        var off = Clean() with { Spawns = [Spawn() with { House = RoomHouse.Over(new Rect(12, 4, 24, 16)) }] };
+        var off = Clean() with { Spawns = [Spawn() with { House = RoomHouse.Over(new PgmRectangle(12, 4, 24, 16)) }] };
 
         var found = RoomCheck.Check(off, RoomShells.BuiltIn).Single();
 

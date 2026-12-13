@@ -33,8 +33,8 @@ public sealed class PlayIdsTests
     {
         var assigned = PlayIds.Assign(new MapIntent
         {
-            Build = new BuildIntent { Areas = [new Rect(0, 0, 4, 4), new PieceArea(8, 0, 12, 4, "bridge")] },
-            WaterLanes = new WaterLaneIntent { Rects = [new Rect(0, 8, 4, 12)] },
+            Build = new BuildIntent { Areas = [new PgmRectangle(0, 0, 4, 4), new PieceArea(8, 0, 12, 4, "bridge")] },
+            WaterLanes = new WaterLaneIntent { Rects = [new PgmRectangle(0, 8, 4, 12)] },
             Structures = new StructureIntent
             {
                 IronCubes = [new IronCube(1, 1, true)],

@@ -20,15 +20,15 @@ public sealed class IntentCheckTests
     private static SpawnIntent Spawn(int image, double minX, double pointX) => new()
     {
         Id = image == 0 ? "spawn-red" : "spawn-blue", Team = image == 0 ? "red" : "blue", Stamp = Stamp("spawn", image),
-        Protection = [new Rect(minX, 25, minX + 24, 35)], Point = new Pt(pointX, 12, 30),
-        House = RoomHouse.Over(new Rect(minX + 2, 26, minX + 12, 34)),
+        Protection = [new PgmRectangle(minX, 25, minX + 24, 35)], Point = new Pt(pointX, 12, 30),
+        House = RoomHouse.Over(new PgmRectangle(minX + 2, 26, minX + 12, 34)),
     };
 
     private static MapIntent Clean() => new()
     {
         Symmetry = MirrorX,
         Spawns = [Spawn(0, 0, 4), Spawn(1, 76, 96)],
-        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp("wool", 0), Protection = [new Rect(20, 0, 30, 10)] }],
+        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp("wool", 0), Protection = [new PgmRectangle(20, 0, 30, 10)] }],
         Destroyables =
         [
             new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0) },
@@ -232,8 +232,8 @@ public sealed class IntentCheckTests
         var red = Spawn(0, 0, 4);
         var wide = red with
         {
-            Protection = [new Rect(0, 20, 31, 40)],
-            House = new RoomHouse { Wings = [.. red.House!.Wings, .. RoomHouse.Over(new Rect(12, 26, 23, 30)).Wings] },
+            Protection = [new PgmRectangle(0, 20, 31, 40)],
+            House = new RoomHouse { Wings = [.. red.House!.Wings, .. RoomHouse.Over(new PgmRectangle(12, 26, 23, 30)).Wings] },
         };
 
         var found = IntentCheck.Check(Clean() with { Spawns = [wide, Spawn(1, 76, 96)] });

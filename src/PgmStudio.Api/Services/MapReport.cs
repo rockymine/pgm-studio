@@ -323,11 +323,11 @@ internal sealed class MapReport(
                  thing.Max(segment => segment.X), thing.Max(segment => segment.Z)));
     }
 
-    private static Rect? Bounds(IReadOnlyList<Rect> rects) => rects.Count == 0 ? null
-        : new Rect(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
+    private static PgmRectangle? Bounds(IReadOnlyList<PgmRectangle> rects) => rects.Count == 0 ? null
+        : new PgmRectangle(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
                    rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(Rect rect)
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(PgmRectangle rect)
     {
         var blocks = RegionSpan.Blocks(rect);
         return (blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1);
