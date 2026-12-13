@@ -596,6 +596,9 @@ public static class SketchRasterizer
         return IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
     }
 
+    /// <summary>The columns one shape covers as drawn, without its symmetry images.</summary>
+    internal static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
+
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
         => SketchSolids.Is(shape) ? SketchSolids.Surface(shape).Select(run => (run.X, run.Z))
          : shape.Image is { } image ? image.Cells()

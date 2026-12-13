@@ -13326,6 +13326,10 @@ these are the ones that shipped a map that could not be played as intended, and 
   `ColumnRect`, `CellRect` and the blocks a `PgmRectangle` covers. The contact graph, the board and seam
   checks, seat spacing, part adjacency, water lanes, goal footprints, ore in a spawn, control point images and
   the sketch layout check all ask it.
+- **A polygon, a lasso and a circle are related by the columns they cover (G289).** `ShapeRelation.Of` takes two
+  `Columns` and answers by the same rule as two rectangles. The sketch layout check asks it of the columns a
+  shape covers (`SketchRasterizer.CoveredBy`), not of its bounding rectangle, for a cut over nothing (SK17)
+  and a group built on one image (SK28). A ring's self-intersection is `Polygon.SelfIntersects` alone.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the

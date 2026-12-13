@@ -81,15 +81,7 @@ public static class RingRounding
     // ── self-intersection check on the sampled (Bézier where handled, straight otherwise) closed ring ──
     private static bool SelfIntersects(IReadOnlyList<double[]> ring, Dictionary<int, Handles> handles, int per)
     {
-        var pts = Sample(ring, handles, per);
-        int m = pts.Count;
-        for (var i = 0; i < m; i++)
-            for (var j = i + 2; j < m; j++)
-            {
-                if (i == 0 && j == m - 1) continue;   // the wrap-around adjacency
-                if (SegmentsCross(pts[i], pts[(i + 1) % m], pts[j], pts[(j + 1) % m])) return true;
-            }
-        return false;
+        return Polygon.SelfIntersects(Sample(ring, handles, per));
     }
 
     private static List<double[]> Sample(IReadOnlyList<double[]> ring, Dictionary<int, Handles> handles, int per)
@@ -118,12 +110,6 @@ public static class RingRounding
         double w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
         return [w0 * p0[0] + w1 * c1[0] + w2 * c2[0] + w3 * p3[0], w0 * p0[1] + w1 * c1[1] + w2 * c2[1] + w3 * p3[1]];
     }
-
-    private static bool SegmentsCross(double[] a, double[] b, double[] c, double[] d) =>
-        Ccw(c, d, a) > 0 != Ccw(c, d, b) > 0 && Ccw(a, b, c) > 0 != Ccw(a, b, d) > 0;
-
-    private static double Ccw(double[] p, double[] q, double[] r) =>
-        (r[1] - p[1]) * (q[0] - p[0]) - (q[1] - p[1]) * (r[0] - p[0]);
 
     /// <summary>Turn angle (degrees) at <paramref name="b"/> along a→b→c: 0 = straight, 90 = a right angle,
     /// 180 = a reversal. Degenerate (zero-length) edges report 0.</summary>
