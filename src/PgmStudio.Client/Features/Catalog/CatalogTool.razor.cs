@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Catalog;
 
@@ -138,7 +139,7 @@ public partial class CatalogTool
     // The half a gallery cannot be: emit one combination live and show what the emitter said — including
     // when it refuses, which is the only place the studio surfaces the fill guards at all.
 
-    private static readonly string[] Edges = ["Top", "Bottom", "Left", "Right"];
+    private static readonly string[] Edges = [EdgeWords.North, EdgeWords.South, EdgeWords.West, EdgeWords.East];
 
     private IReadOnlyList<ShapeFamilyDto> schemaFamilies = [];
     private ShapeProbeResult? probe;
@@ -146,7 +147,7 @@ public partial class CatalogTool
 
     private string probeFamily = "i";
     private int probeW = 8, probeH = 8, probeLaneWidth = 2, probeAttachW;
-    private string probeMouth = "Top";
+    private string probeMouth = EdgeWords.North;
     private bool probeFlip, probeSideTuck, probeWoolAtEnd;
 
     /// <summary>Serialized so a fast drag cannot land results out of order — a later request always wins,
@@ -174,7 +175,7 @@ public partial class CatalogTool
         probeW = shape.BoxW;
         probeH = shape.BoxH;
         probeLaneWidth = shape.LaneWidth;
-        probeMouth = "Top";
+        probeMouth = EdgeWords.North;
         probeFlip = shape.Knobs.Contains("flipped");
         probeSideTuck = shape.Knobs.Contains("side-tuck");
         probeWoolAtEnd = shape.Knobs.Any(k => k.Contains("wool at end") || k.Contains("corner wool"));
