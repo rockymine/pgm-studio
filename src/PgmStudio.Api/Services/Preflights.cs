@@ -154,7 +154,29 @@ public static class Preflights
         }
         var gaps = BuildZoneGap.Check(zones, occupied);
         if (gaps.Count == 0) log.Add("Build areas: every build area reaches the coast beside it.");
-        return gaps;
+        var fit = BuildZoneFitOf(zones, intent);
+        if (fit.Count == 0) log.Add("Build areas: the middle build area closes the front between the teams.");
+        return [.. gaps, .. fit];
+    }
+
+    // The middle build zone against the front the two teams' coasts offer (EZ8, EZ9). Each team stands where its
+    // own things stand: its spawns, the wools it defends and the destroyables and cores it owns, read over the
+    // expanded intent so a symmetric map's copies count on the side they land.
+    private static Findings BuildZoneFitOf(Editability.Result zones, MapIntent intent)
+    {
+        var expanded = SymmetryExpander.Expand(intent);
+        var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
+        if (teams.Count != 2) return Findings.None;
+        List<(double X, double Z)> Things(string team) =>
+        [
+            .. expanded.Spawns.Where(spawn => Same(spawn.Team, team)).Select(spawn => (spawn.Point.X, spawn.Point.Z)),
+            .. (expanded.Wools ?? []).Where(wool => Same(wool.Owner, team)).Select(wool => (wool.Spawn.X, wool.Spawn.Z)),
+            .. (expanded.Destroyables ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
+            .. (expanded.Cores ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
+        ];
+        return BuildZoneFit.Check(zones, Things(teams[0]), Things(teams[1]));
+
+        static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
     }
 
     private static int ListCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as List<object?>)?.Count ?? 0;

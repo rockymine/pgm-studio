@@ -12,12 +12,10 @@ namespace PgmStudio.Analysis.Playability;
 /// between islands, which is the board's shape rather than this fault. The gap columns are grouped into
 /// 4-connected patches.</para>
 ///
-/// <para><b>Three kinds of patch are not a gap.</b> A patch whose every column holds a block above y=0 is
+/// <para><b>Two kinds of patch are not a gap.</b> A patch whose every column holds a block above y=0 is
 /// standing ground with no floor, which <see cref="EditZoneRules.DeadGround"/> names. A patch the island encloses
-/// as a hole that reads as meant is a bay (<see cref="IsBay"/>). A patch open to the outer void at the end of the
-/// zone, where the zone stands a few blocks past the flank of the land or a small patch lies beside it, is the
-/// zone's corner (<see cref="IsCorner"/>). A slit closed by ground at both ends is enclosed,
-/// so it is never a corner, and it is a gap unless it is as wide as a bay.</para>
+/// as a hole that reads as meant is a bay (<see cref="IsBay"/>). Every other patch is a gap, the one open to the
+/// outer void at the end of the zone too, since a player walking off the zone's corner falls through it.</para>
 ///
 /// <para>Findings come one per raised patch, largest first, each with its box and its width: across each run,
 /// the shorter of the run and the patch's thickness across it, so a one-row patch a run crosses lengthwise is
@@ -38,14 +36,6 @@ public static class BuildZoneGap
 
     /// <summary>The short side, in blocks, from which any enclosed hole reads as meant.</summary>
     public const int BaySide = 8;
-
-    /// <summary>How far, in blocks across the zone, a zone's edge may stand past the flank of the land at the
-    /// grid's rim for the patch beside it to be the zone's corner.</summary>
-    public const int RimOverhang = 4;
-
-    /// <summary>The most columns an open patch beside the crossing, or against a zone lying on land, may have and
-    /// still be the zone's corner.</summary>
-    public const int CornerColumns = 9;
 
     /// <summary>The most patches reported before the rest are summarised.</summary>
     private const int MostReported = 8;
@@ -87,7 +77,7 @@ public static class BuildZoneGap
         var patches = GridComponents.Label(runs.Keys, connectivity: 4)
             .Where(patch => !patch.All(occupied.Contains))
             .Select(patch => new Patch(patch))
-            .Where(patch => !IsBay(grid.HoleOf(patch)) && !IsCorner(grid, patch))
+            .Where(patch => !IsBay(grid.HoleOf(patch)))
             .OrderByDescending(patch => patch.Cells.Count)
             .ToList();
 
@@ -119,17 +109,6 @@ public static class BuildZoneGap
         if (hole is not { } enclosed) return false;
         var side = Math.Min(enclosed.Wide, enclosed.Deep);
         return (enclosed.Fill >= BayRectangleFill && side >= BayRectangleSide) || side >= BaySide;
-    }
-
-    /// <summary>Whether an open patch is the zone's corner rather than a strip in the crossing: at the rim with
-    /// the zone overhanging the land by at most <see cref="RimOverhang"/>, or at most
-    /// <see cref="CornerColumns"/> columns lying beside the crossing or against a zone over ground.</summary>
-    private static bool IsCorner(Grid grid, Patch patch)
-    {
-        if (grid.HoleOf(patch) is not null) return false;
-        var face = grid.FaceOf(patch);
-        return (face.Overhang is { } overhang && overhang <= RimOverhang)
-               || ((face.BesideCrossing || face.OverGround) && patch.Cells.Count <= CornerColumns);
     }
 
     /// <summary>The width a column measures: across each axis a run crosses it on, the shorter of the run and
@@ -164,17 +143,11 @@ public static class BuildZoneGap
     /// build zone on every side, as its bounding box and the share of it the hole fills.</summary>
     private readonly record struct Hole(int Wide, int Deep, double Fill);
 
-    /// <summary>The build-zone face a patch lies against, and the three ways it can be the zone's end. The
-    /// overhang is null where the patch is not at the rim.</summary>
-    private readonly record struct Face(bool BesideCrossing, int? Overhang, bool OverGround);
-
     /// <summary>The zone grid, read in world cells, with the void and the zones labelled once.</summary>
     private sealed class Grid(Editability.Result zones)
     {
         private Dictionary<(int X, int Z), int>? holeIds;
         private List<Hole?>? holes;
-        private Dictionary<(int X, int Z), int>? zoneIds;
-        private List<int[]>? zoneLand;
 
         public bool Inside((int X, int Z) cell) =>
             cell.X >= zones.MinX && cell.Z >= zones.MinZ && cell.X < zones.MinX + zones.Width && cell.Z < zones.MinZ + zones.Height;
@@ -184,8 +157,6 @@ public static class BuildZoneGap
         public bool Void((int X, int Z) cell) => zones.IsVoid[Index(cell)];
 
         public bool Bridgeable((int X, int Z) cell) => Inside(cell) && zones.Bridgeable(Index(cell));
-
-        private bool Land((int X, int Z) cell) => Inside(cell) && !Void(cell);
 
         private IEnumerable<(int X, int Z)> Cells() =>
             Enumerable.Range(0, zones.Height).SelectMany(iz => Enumerable.Range(0, zones.Width)
@@ -209,102 +180,6 @@ public static class BuildZoneGap
                 }
             }
             return holes[holeIds[patch.Cells[0]]];
-        }
-
-        /// <summary>The build zone a zone cell belongs to, and the land it touches per axis direction: how many
-        /// of its edge columns on that side have ground beyond them.</summary>
-        private (int Id, int[] Land) ZoneOf((int X, int Z) zoneCell)
-        {
-            if (zoneIds is null || zoneLand is null)
-            {
-                zoneIds = [];
-                zoneLand = [];
-                foreach (var zone in GridComponents.Label(Cells().Where(Bridgeable)))
-                {
-                    var members = zone.ToHashSet();
-                    var land = new int[Axes.Length];
-                    for (var direction = 0; direction < Axes.Length; direction++)
-                    {
-                        var (dx, dz) = Axes[direction];
-                        land[direction] = zone.Count(cell => !members.Contains((cell.X + dx, cell.Z + dz))
-                                                              && Land((cell.X + dx, cell.Z + dz)));
-                    }
-                    foreach (var cell in zone) zoneIds[cell] = zoneLand.Count;
-                    zoneLand.Add(land);
-                }
-            }
-            var id = zoneIds[zoneCell];
-            return (id, zoneLand[id]);
-        }
-
-        /// <summary>The face a patch lies against — the side of the zone it touches most that most of its
-        /// contacts take — and whether it is the zone's end: a face parallel to the axis the zone crosses on, a
-        /// face whose end opens along it to the edge of the grid, or a zone lying over ground there.</summary>
-        public Face FaceOf(Patch patch)
-        {
-            var contacts = new List<((int X, int Z) Outward, (int X, int Z) Zone, int ZoneId)>();
-            foreach (var cell in patch.Cells)
-                foreach (var (dx, dz) in Axes)
-                    if (Bridgeable((cell.X + dx, cell.Z + dz)))
-                        contacts.Add(((-dx, -dz), (cell.X + dx, cell.Z + dz), ZoneOf((cell.X + dx, cell.Z + dz)).Id));
-            var zoneId = contacts.GroupBy(contact => contact.ZoneId)
-                .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
-            var outward = contacts.Where(contact => contact.ZoneId == zoneId).GroupBy(contact => contact.Outward)
-                .OrderByDescending(group => group.Count()).ThenBy(group => Array.IndexOf(Axes, group.Key)).First().Key;
-            var touched = contacts.Where(contact => contact.ZoneId == zoneId && contact.Outward == outward)
-                .Select(contact => contact.Zone).ToList();
-
-            var overGround = touched.Count(Void) * 2 < touched.Count;
-
-            // The zone crosses on the axis whose weaker side still touches more land.
-            var land = ZoneOf(touched[0]).Land;
-            var crossesAlongX = Math.Min(land[0], land[1]) > Math.Min(land[2], land[3]);
-            var besideCrossing = crossesAlongX ? outward.X == 0 : outward.Z == 0;
-
-            return new Face(besideCrossing, RimOverhangOf(patch, outward, touched), overGround);
-        }
-
-        /// <summary>How far the zone's edge stands past the flank of the land at the grid's rim, or null where
-        /// the patch is not at the rim. The patch is at the rim when its contact reaches within one block of an
-        /// end of the face line and, from that end, a straight line along the face runs through void nobody may
-        /// build across to the edge of the grid. The overhang counts the face cells from an end the contact
-        /// reaches, inward, up to the first with ground beyond it; the larger of the two ends.</summary>
-        private int? RimOverhangOf(Patch patch, (int X, int Z) outward, List<(int X, int Z)> touched)
-        {
-            var normalX = outward.X != 0;
-            (int X, int Z) At(int line, int along) => normalX ? (line, along) : (along, line);
-            var lineOf = (Func<(int X, int Z), int>)(cell => normalX ? cell.X : cell.Z);
-            var alongOf = (Func<(int X, int Z), int>)(cell => normalX ? cell.Z : cell.X);
-
-            var line = touched.GroupBy(lineOf).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
-            var onLine = touched.Where(cell => lineOf(cell) == line).Select(alongOf).ToList();
-            int first = onLine.Min(), last = onLine.Max();
-            var step = outward.X + outward.Z;
-            bool IsFace(int along) => Bridgeable(At(line, along)) && !Bridgeable(At(line + step, along));
-            int low = first, high = last;
-            while (IsFace(low - 1)) low--;
-            while (IsFace(high + 1)) high++;
-
-            var atRim = false;
-            int? overhang = null;
-            foreach (var sign in new[] { -1, 1 })
-            {
-                if (sign < 0 ? first - low > 1 : high - last > 1) continue;
-                var end = sign < 0 ? low : high;
-                var past = 0;
-                while (past <= high - low && !Land(At(line + step, end - sign * past))) past++;
-                overhang = Math.Max(overhang ?? 0, past);
-
-                var edge = sign < 0 ? (normalX ? patch.MinZ : patch.MinX) : (normalX ? patch.MaxZ : patch.MaxX);
-                var direction = normalX ? (X: 0, Z: sign) : (X: sign, Z: 0);
-                foreach (var start in patch.Cells.Where(cell => alongOf(cell) == edge))
-                {
-                    var ray = (X: start.X + direction.X, Z: start.Z + direction.Z);
-                    while (Inside(ray) && Void(ray) && !Bridgeable(ray)) ray = (ray.X + direction.X, ray.Z + direction.Z);
-                    atRim |= !Inside(ray);
-                }
-            }
-            return atRim ? overhang : null;
         }
     }
 }

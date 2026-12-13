@@ -15,7 +15,7 @@ public static class EditZoneRules
     public const string DeadGround = "EZ1";
 
     /// <summary>The void between a coast and a build region is less than 10 blocks wide, has no ground standing over
-    /// it, and is neither a hole the island encloses nor a corner of the region.</summary>
+    /// it, and is not a bay the island encloses.</summary>
     /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> over the void, or add a build
     /// region to <c>zones</c> across the void.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
@@ -51,4 +51,18 @@ public static class EditZoneRules
     /// island.</remarks>
     [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World)]
     public const string UnmarkedIsland = "EZ7";
+
+    /// <summary>Two teams' coasts face each other at most 40 blocks apart over 5 or more rows of the front, and no
+    /// build region spans more than half of the void between them.</summary>
+    /// <remarks>Either widen the <c>rect</c> of the mid build region in <c>zones</c> over the rows, or add a build
+    /// region to <c>zones</c> across the rows, or add a shape to <c>shapes</c> that joins the coasts.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
+    public const string CrossingWithoutZone = "EZ8";
+
+    /// <summary>The mid build region ends more than 3 blocks, or more than 5 percent of the front, short of the
+    /// front at both ends, and not within 3 blocks of a mid island's edges.</summary>
+    /// <remarks>Either widen the <c>rect</c> of the mid build region in <c>zones</c> until its ends meet the front's
+    /// ends, or shrink the <c>rect</c> until its ends meet the mid island's edges.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
+    public const string ZoneShortOfFront = "EZ9";
 }
