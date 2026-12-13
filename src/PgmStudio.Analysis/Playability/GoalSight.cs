@@ -170,9 +170,12 @@ public static class GoalSight
 
     /// <summary>The findings of one goal's read: <see cref="ObjectiveRules.GoalBuried"/>,
     /// <see cref="ObjectiveRules.GoalHidden"/> and
-    /// <see cref="ObjectiveRules.GoalFoundLate"/> and <see cref="ObjectiveRules.GoalRaised"/>, each a complaint
-    /// naming the build step whose blocks roof or hide the goal most (<paramref name="causeAt"/>).</summary>
-    public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
+    /// <see cref="ObjectiveRules.GoalFoundLate"/>, <see cref="ObjectiveRules.GoalRaised"/> and
+    /// <see cref="ObjectiveRules.GoalUnderAThing"/>, each a complaint naming the build step whose blocks roof or hide
+    /// the goal most (<paramref name="causeAt"/>). <paramref name="thingAt"/> names the thing that laid a block, or
+    /// null where the ground or an enclosure laid it; without it no roof is judged by its maker.</summary>
+    public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
+        Func<int, int, int, string?>? thingAt = null)
     {
         var goal = read.Goal;
         var named = $"the {goal.Kind} '{goal.Name}' at ({goal.Box.MinX}, {goal.Box.MinY}, {goal.Box.MinZ})";
@@ -197,6 +200,11 @@ public static class GoalSight
                 + Cause(causeAt, read.Hiders),
                 Severity.Complaint, Subjects: [goal.Name],
                 Measured: new Measurement(Math.Round(read.SeenFrom, 3), Low: SeenFromLeast));
+
+        if (thingAt is not null && read.Roof(ground) is { } cover && thingAt(cover.X, cover.Y, cover.Z) is { } thing)
+            yield return new Finding(ObjectiveRules.GoalUnderAThing,
+                $"{named} is roofed at ({cover.X}, {cover.Y}, {cover.Z}) by {thing}",
+                Severity.Complaint, Subjects: [goal.Name]);
 
         if (read.Rise is { } rise && read.Seat is { } stood && rise.Rise >= RaisedFrom && rise.Platform < PlatformLeast)
             yield return new Finding(ObjectiveRules.GoalRaised,

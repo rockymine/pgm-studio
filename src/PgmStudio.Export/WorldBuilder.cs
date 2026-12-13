@@ -467,7 +467,9 @@ public static class WorldBuilder
             intent.Teams, provenance);
 
         // A marker floats over its goal as a cloud does, so the record keeps it aloft and every read takes it the
-        // way it takes a cloud: no column's surface, never stood on.
+        // way it takes a cloud: no column's surface, never stood on. Its stage is its own, so the courses between a
+        // goal and the marker over it stay the stages' that laid them.
+        if (StageBegins("markers")) return Stopped();
         foreach (var (mx, mz, data, shape) in pendingMarkers)
         {
             GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
