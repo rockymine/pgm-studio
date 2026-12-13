@@ -99,17 +99,6 @@ public sealed class CellsTests
     }
 
     [Test]
-    public async Task MinRunWidth_is_the_clamped_cross_section()
-    {
-        // a 3×3 block seeded at its centre: both runs are 3 → 3
-        await Assert.That(Cells.MinRunWidth(Rect(0, 0, 3, 3), new[] { (1, 1) })).IsEqualTo(3);
-        // a 1-wide corridor clamps up to the floor of 2
-        await Assert.That(Cells.MinRunWidth(Rect(0, 0, 1, 5), new[] { (0, 2) })).IsEqualTo(2);
-        // an 8×8 block clamps down to the ceiling of 6
-        await Assert.That(Cells.MinRunWidth(Rect(0, 0, 8, 8), new[] { (4, 4) })).IsEqualTo(6);
-    }
-
-    [Test]
     public async Task SnapToWalkable_returns_the_cell_itself_when_already_walkable()
     {
         var within = Rect(0, 0, 3, 3);

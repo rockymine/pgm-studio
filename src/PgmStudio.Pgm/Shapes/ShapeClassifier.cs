@@ -61,7 +61,7 @@ public static class ShapeClassifier
         // reported width from the room terrain cross-section (lane convention), orthogonal to the family.
         var seeds = new List<(int, int)>();
         foreach (var r in room) foreach (var n in Cells.N4(r)) if (terr.Contains(n)) seeds.Add(n);
-        int width = Cells.MinRunWidth(terr, seeds);
+        int width = LaneWidth(Columns.Of(terr), seeds);
 
         // 1. donut — terrain encloses a void. The strongest signal (a loop can carry a locally thick corner).
         if (Columns.Of(comp).Holes().Count > 0) return (CompoundForm.Donut, width);
@@ -116,20 +116,20 @@ public static class ShapeClassifier
         foreach (var r in room) foreach (var nb in Cells.N4(r)) if (filled.Contains(nb) && !room.Contains(nb)) seeds.Add(nb);
         if (seeds.Count == 0) return (LaneRead.None, 0);
 
-        int w = Cells.MinRunWidth(filled, seeds), k = w + 1;
-        bool Blk((int, int) o) { for (var dx = 0; dx < k; dx++) for (var dz = 0; dz < k; dz++) if (!filled.Contains((o.Item1 + dx, o.Item2 + dz))) return false; return true; }
-        bool Thick((int, int) c) { for (var x = c.Item1 - k + 1; x <= c.Item1; x++) for (var z = c.Item2 - k + 1; z <= c.Item2; z++) if (Blk((x, z))) return true; return false; }
-        bool Narrow((int, int) c) => filled.Contains(c) && !room.Contains(c) && !Thick(c);
-
-        var lane = new HashSet<(int, int)>();
-        var q = new Queue<(int, int)>();
-        foreach (var s in seeds) if (Narrow(s) && lane.Add(s)) q.Enqueue(s);
-        while (q.Count > 0) { var cur = q.Dequeue(); foreach (var nb in Cells.N4(cur)) if (Narrow(nb) && lane.Add(nb)) q.Enqueue(nb); }
+        var terrain = Columns.Of(filled);
+        int w = LaneWidth(terrain, seeds);
+        var narrow = terrain.Except(Columns.Of(room)).Except(terrain.Squares(w + 1));
+        var lane = narrow.Reached(seeds.Select(seed => (Column)seed)).Select(column => (column.X, column.Z)).ToHashSet();
         if (lane.Count == 0) return (LaneRead.Plaza, w);
 
         int reflex = Cells.ReflexCorners(lane);
         return (reflex == 0 ? LaneRead.I : reflex == 1 ? LaneRead.L : reflex == 2 ? LaneRead.Z : LaneRead.Complex, w);
     }
+
+    /// <summary>The lane width a compound is read at: the narrowest of <paramref name="seeds"/>' widths across
+    /// <paramref name="terrain"/>, clamped to [2, 6], the range of lane widths the vocabulary has.</summary>
+    public static int LaneWidth(Columns terrain, IEnumerable<(int, int)> seeds) =>
+        Math.Clamp(seeds.Min(seed => terrain.WidthAt(seed)), 2, 6);
 
     /// <summary>Read a <b>room-free compound</b> (a <see cref="Compound"/>'s cells) back to its
     /// <see cref="CompoundForm"/> — the derive side of the compound mirror, by topology alone (§4 axes: void · branch ·

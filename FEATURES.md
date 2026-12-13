@@ -13333,6 +13333,10 @@ these are the ones that shipped a map that could not be played as intended, and 
   through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
   against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
   `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
+- **How wide a set is is asked once (RP153).** `Columns.WidthAt` is the shorter unbroken run through a column
+  along x and z, and `Columns.Squares` the ground a square of a size fits in. The shape classifier reads a lane's
+  width (`ShapeClassifier.LaneWidth`, clamped to the vocabulary's two to six) and its corridor through them, the
+  box-too-narrow check and the plan flow's split and merge widths through `WidthAt`.
 - **"Nearer than N" is asked once, over columns (G289).** `Columns.Rings` gives the columns each step out from a
   set and `Grown` the whole margin, so the route standoff of the seat raster and the things beside a walk read the
   same rings; the dressing's goal clearance, goal discs and door approaches are `Columns` of their rectangles.

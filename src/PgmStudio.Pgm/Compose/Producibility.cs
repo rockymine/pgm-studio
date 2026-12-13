@@ -67,7 +67,7 @@ public sealed record PlanProducibility(
 ///
 /// <para>The <b>why</b> comes from three sources, all of them existing: the emitters' own
 /// <see cref="FillRejection"/> reasons; a measurement of the mask against the same constants the emitters read
-/// (<see cref="Cells.MinRunWidthRaw"/> vs <see cref="FillProfiles.HubLaneWidthFloor"/> /
+/// (<see cref="Columns.WidthAt"/> vs <see cref="FillProfiles.HubLaneWidthFloor"/> /
 /// <see cref="UnitTuning.WoolLaneWidthFloor"/>); and the <b>nearest miss</b>, which the enumeration produces
 /// for free.</para>
 ///
@@ -253,7 +253,8 @@ public static class Producibility
         // The measurement, against the same constant the emitter reads. Independent of the search: a corridor
         // narrower than any lane the vocabulary has is worth saying even when a nearest miss also fires.
         var laneWidthFloor = box.Kind == BoardBoxKinds.Wool ? UnitTuning.WoolLaneWidthFloor : FillProfiles.HubLaneWidthFloor;
-        var measured = Cells.MinRunWidthRaw(all, all);
+        var ground = Columns.Of(all);
+        var measured = ground.Min(ground.WidthAt);
         if (measured < laneWidthFloor)
             findings.Add(new Finding(BoxRules.BoxTooNarrow,
                 $"box '{box.Id}' is {Wording.Count(measured, "cell")} across at its narrowest, less than {Wording.Count(laneWidthFloor, "cell")}",
