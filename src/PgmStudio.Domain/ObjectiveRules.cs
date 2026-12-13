@@ -206,6 +206,14 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
 
+    /// <summary>A monument or core stands 8 or more blocks over the ground round it, with fewer than 40 columns
+    /// of ground within a step of where a player stands at it.</summary>
+    /// <remarks>Either move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c>
+    /// to under 8 blocks over the ground round it, or add ground at its height to <c>layers</c> until 40
+    /// columns round it stand level.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
+    public const string GoalRaised = "OB50";
+
     /// <summary>A monument's size has a side under 1 block, or a monument of the form <c>block</c> states no
     /// size.</summary>
     /// <remarks>Set the <c>size</c> of the monument in <c>destroyables</c> to at least 1 block on each of its

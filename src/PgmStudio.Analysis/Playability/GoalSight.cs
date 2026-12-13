@@ -162,9 +162,15 @@ public static class GoalSight
     /// <summary>The latest share of an attacking walk by which the goal is first seen ahead.</summary>
     public const double SeenAheadBy = 0.6;
 
+    /// <summary>The least rise over the ground round a goal at which a small platform makes the goal raised.</summary>
+    public const int RaisedFrom = 8;
+
+    /// <summary>The fewest columns of ground level with a raised goal's seat that keep it from reading as raised.</summary>
+    public const int PlatformLeast = 40;
+
     /// <summary>The findings of one goal's read: <see cref="ObjectiveRules.GoalBuried"/>,
     /// <see cref="ObjectiveRules.GoalHidden"/> and
-    /// <see cref="ObjectiveRules.GoalFoundLate"/>, each a complaint
+    /// <see cref="ObjectiveRules.GoalFoundLate"/> and <see cref="ObjectiveRules.GoalRaised"/>, each a complaint
     /// naming the build step whose blocks roof or hide the goal most (<paramref name="causeAt"/>).</summary>
     public static IEnumerable<Finding> Check(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt)
     {
@@ -191,6 +197,14 @@ public static class GoalSight
                 + Cause(causeAt, read.Hiders),
                 Severity.Complaint, Subjects: [goal.Name],
                 Measured: new Measurement(Math.Round(read.SeenFrom, 3), Low: SeenFromLeast));
+
+        if (read.Rise is { } rise && read.Seat is { } stood && rise.Rise >= RaisedFrom && rise.Platform < PlatformLeast)
+            yield return new Finding(ObjectiveRules.GoalRaised,
+                $"{named} stands {rise.Rise} blocks over the ground round it, with {rise.Platform} columns of ground "
+                + $"within {GoalWays.Margin} blocks level with where a player stands at it"
+                + Cause(causeAt, [(stood.X, stood.Y - 1, stood.Z)]),
+                Severity.Complaint, Subjects: [goal.Name],
+                Measured: new Measurement(rise.Platform, Low: PlatformLeast));
 
         foreach (var journey in read.Journeys.Where(journey => journey.Attacks))
         {
