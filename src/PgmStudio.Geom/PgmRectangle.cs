@@ -28,4 +28,7 @@ public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX
     public static PgmRectangle Around(IReadOnlyCollection<PgmRectangle> region) =>
         new(region.Min(rect => rect.MinX), region.Min(rect => rect.MinZ),
             region.Max(rect => rect.MaxX), region.Max(rect => rect.MaxZ));
+
+    /// <summary>The bounds rounded to whole numbers, as an orbit image is stored.</summary>
+    public PgmRectangle Rounded() => new(Math.Round(MinX), Math.Round(MinZ), Math.Round(MaxX), Math.Round(MaxZ));
 }

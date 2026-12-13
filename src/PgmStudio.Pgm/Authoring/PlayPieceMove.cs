@@ -577,9 +577,7 @@ public static class PlayPieceMove
     private static PgmRectangle ImageOf(PgmRectangle placed, SymmetryIntent? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return placed;
-        var (minX, minZ, maxX, maxZ) = Symmetry.Rect(placed.MinX, placed.MinZ, placed.MaxX, placed.MaxZ,
-            symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-        return new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
+        return Symmetry.Image(placed, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded();
     }
 
     /// <summary>The areas with the one at <paramref name="at"/> made <paramref name="placed"/>, and unless
