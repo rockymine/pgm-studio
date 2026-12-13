@@ -159,6 +159,17 @@ public sealed class GoalSightTests
     }
 
     [Test]
+    public async Task A_walled_off_wool_room_is_hidden_and_found_late_as_a_monument_is()
+    {
+        bool Wall(int x, int y, int z) => x == 57;
+        var room = new GoalTarget("wool room", "blue-wool", "blue", new BlockBox(58, Floor, 0, 60, Floor + 2, 2));
+        var read = GoalSight.Read(room, Board(Strip(60)), Wall, Nothing, [Red]);
+        var rules = GoalSight.Check(read, Board(Strip(60)), Hall).Select(finding => finding.Rule).ToList();
+        await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);
+        await Assert.That(rules).Contains(ObjectiveRules.GoalFoundLate);
+    }
+
+    [Test]
     public async Task An_open_goal_raises_nothing()
     {
         var read = GoalSight.Read(Monument, Board(Strip(60)), Nothing, Nothing, [Red, Blue]);

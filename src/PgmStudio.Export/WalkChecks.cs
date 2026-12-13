@@ -133,12 +133,14 @@ public static class WalkChecks
     public static IEnumerable<Finding> NoDeadGround(MapWalk walk) =>
         walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
 
-    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: a monument or core is found and stood
-    /// at</b>. A player walks out of its roof to open sky, the ground around it sees it, attackers see it before
-    /// most of their walk is done, and it is not raised high over the ground round it on a small platform
-    /// (<see cref="GoalSight"/>). <b><c>WL23</c>, <c>WL24</c>: a wool room stands at a corner of the void and
-    /// is buried only inside an enclosure</b> (<see cref="WoolRooms"/>). Each finding names the build step whose
-    /// blocks roof or hide the goal. Asked where the walk has a built world's blocks to look through.</summary>
+    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: every goal is found and stood at</b>, a
+    /// monument, a core and a wool room alike. A player walks out of its roof to open sky unless an enclosure
+    /// holds it, the ground around it sees it, attackers see it before most of their walk is done, and it is not
+    /// raised high over the ground round it on a small platform (<see cref="GoalSight"/>). <b><c>WL23</c>: a wool
+    /// room outside an enclosure stands at a corner of the void</b> (<see cref="WoolRooms"/>). Each finding names
+    /// the build step whose blocks roof or hide the goal. Asked where the walk has a built world's blocks to look
+    /// through. <b><c>OB51</c></b>: a monument or core has no roof laid by a thing; a wool room's shell is its
+    /// own roof, so rooms are not asked.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
@@ -149,9 +151,13 @@ public static class WalkChecks
         var goals = eyes.Goals.SelectMany(goal =>
             GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns), ground, eyes.CauseAt,
                 eyes.ThingAt));
-        var rooms = eyes.Rooms.SelectMany(room => WoolRooms.Check(
-            GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
-                room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt, eyes.Enclosures));
+        var rooms = eyes.Rooms.SelectMany(room =>
+        {
+            var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
+            var faces = WoolRooms.Faces(room.Box.MinX, room.Box.MinZ, room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid);
+            return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: WoolRooms.InEnclosure(read, eyes.Enclosures))
+                .Concat(WoolRooms.Check(read, faces, eyes.Enclosures));
+        });
         return [.. goals, .. rooms];
     }
 

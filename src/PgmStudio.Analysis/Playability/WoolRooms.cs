@@ -16,9 +16,9 @@ public sealed record RoomFace(string Side, double Share)
 
 /// <summary>
 /// What a wool room is judged on beyond what every goal is: how many of its faces are on the void, and whether
-/// ground buries it outside an enclosure. A room with two faces on the void is a corner a defence holds; a room
-/// with ground on three or four sides is reached from everywhere. A room under the ground is played only inside
-/// an enclosure, whose ways in are built for it.
+/// it stands inside an enclosure. A room with two faces on the void is a corner a defence holds; a room with
+/// ground on three or four sides is reached from everywhere. A room under the ground is played only inside an
+/// enclosure, whose ways in are built for it.
 /// </summary>
 public static class WoolRooms
 {
@@ -53,46 +53,37 @@ public static class WoolRooms
         ];
     }
 
-    /// <summary>The findings of one wool room outside an enclosure (one inside is played as the enclosure was
-    /// built): <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than
-    /// <see cref="FacesOnVoidLeast"/> faces are on the void, and <see cref="LayoutRules.WoolRoomBuried"/> where it
-    /// is more than <see cref="GoalSight.SkyWalkMost"/> blocks from open sky. <paramref name="enclosures"/> holds
-    /// each column's span of the courses an enclosure laid; a room is inside one where, in its seat's column or
-    /// any column of its footprint, that span reaches from the room's floor to its top.</summary>
-    public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces, WalkGround ground,
-        Func<int, int, int, string?> causeAt, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures)
+    /// <summary>The finding of one wool room outside an enclosure (one inside is played as the enclosure was
+    /// built): <see cref="LayoutRules.WoolRoomOnGround"/> where fewer than <see cref="FacesOnVoidLeast"/> faces
+    /// are on the void. What every goal is judged on, a room included, is <see cref="GoalSight.Check"/>'s.</summary>
+    public static IEnumerable<Finding> Check(GoalRead read, IReadOnlyList<RoomFace> faces,
+        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures)
     {
         var room = read.Goal;
         var box = room.Box;
-        var named = $"the wool room of team '{room.Owner}' from ({box.MinX}, {box.MinY}, {box.MinZ}) to "
-                    + $"({box.MaxX}, {box.MaxY}, {box.MaxZ})";
+        var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
+        if (InEnclosure(read, enclosures) || onVoid.Count >= FacesOnVoidLeast) yield break;
+        yield return new Finding(LayoutRules.WoolRoomOnGround,
+            $"the wool room of team '{room.Owner}' from ({box.MinX}, {box.MinY}, {box.MinZ}) to "
+            + $"({box.MaxX}, {box.MaxY}, {box.MaxZ}) has {onVoid.Count} faces on the void"
+            + (onVoid.Count == 0 ? "" : $" ({string.Join(", ", onVoid)})")
+            + $", and ground lies within {Reach} blocks of the "
+            + string.Join(", ", faces.Where(face => !face.OnVoid).Select(face => face.Side)) + " faces",
+            Severity.Complaint, Subjects: [room.Name],
+            Measured: new Measurement(onVoid.Count, Low: FacesOnVoidLeast));
+    }
 
-        var roof = read.Seat is null ? null : read.Roof(ground);
-        var by = roof is { } at ? causeAt(at.X, at.Y, at.Z) : null;
+    /// <summary>Whether the room of <paramref name="read"/> stands inside an enclosure. <paramref name="enclosures"/>
+    /// holds each column's span of the courses an enclosure laid; a room is inside one where, in its seat's column
+    /// or any column of its footprint, that span reaches from the room's floor to its top.</summary>
+    public static bool InEnclosure(GoalRead read, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures)
+    {
+        var box = read.Goal.Box;
         bool Encloses(int x, int z) => enclosures.TryGetValue((x, z), out var span)
                                        && span.Floor <= box.MinY && span.TopCourse >= box.MaxY;
-        var enclosed = (read.Seat is { } seat && Encloses(seat.X, seat.Z))
-                       || Enumerable.Range(box.MinX, box.Width).Any(x =>
-                           Enumerable.Range(box.MinZ, box.Depth).Any(z => Encloses(x, z)));
-
-        var onVoid = faces.Where(face => face.OnVoid).Select(face => face.Side).ToList();
-        if (!enclosed && onVoid.Count < FacesOnVoidLeast)
-            yield return new Finding(LayoutRules.WoolRoomOnGround,
-                $"{named} has {onVoid.Count} faces on the void"
-                + (onVoid.Count == 0 ? "" : $" ({string.Join(", ", onVoid)})")
-                + $", and ground lies within {Reach} blocks of the "
-                + string.Join(", ", faces.Where(face => !face.OnVoid).Select(face => face.Side)) + " faces",
-                Severity.Complaint, Subjects: [room.Name],
-                Measured: new Measurement(onVoid.Count, Low: FacesOnVoidLeast));
-
-        if (enclosed || read.Seat is null || (read.SkyWalk is { } sky && sky <= GoalSight.SkyWalkMost)) yield break;
-        yield return new Finding(LayoutRules.WoolRoomBuried,
-            (read.SkyWalk is { } walked
-                ? $"{named} is {walked} blocks of walking distance from open sky"
-                : $"{named} has no open sky within walking distance")
-            + (roof is { } over ? $", roofed at ({over.X}, {over.Y}, {over.Z})" + (by is null ? "" : $" by {by}") : ""),
-            Severity.Complaint, Subjects: [room.Name],
-            Measured: read.SkyWalk is { } measured ? new Measurement(measured, High: GoalSight.SkyWalkMost) : null);
+        return (read.Seat is { } seat && Encloses(seat.X, seat.Z))
+               || Enumerable.Range(box.MinX, box.Width).Any(x =>
+                   Enumerable.Range(box.MinZ, box.Depth).Any(z => Encloses(x, z)));
     }
 
     /// <summary>Whether a build step is part of an enclosure: the steps an enclosure lays are named

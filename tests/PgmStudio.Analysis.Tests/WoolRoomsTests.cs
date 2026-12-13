@@ -1,11 +1,12 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Tests;
 
-/// <summary>A wool room's faces on the void, and the two complaints of a room: ground on too many sides, and
-/// buried outside an enclosure.</summary>
+/// <summary>A wool room's faces on the void, its complaint of ground on too many sides, and the goal complaints it
+/// is judged by as every goal is, buried only outside an enclosure.</summary>
 public sealed class WoolRoomsTests
 {
     private const int Floor = 64;
@@ -50,7 +51,7 @@ public sealed class WoolRoomsTests
     {
         var ground = Land();
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground, (_, _, _) => null, Nowhere).ToList();
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), Nowhere).ToList();
         await Assert.That(found.Select(finding => finding.Rule)).IsEquivalentTo([LayoutRules.WoolRoomOnGround]);
     }
 
@@ -59,25 +60,25 @@ public sealed class WoolRoomsTests
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var faces = WoolRooms.Faces(36, 36, 38, 38, Void);
+        IEnumerable<Finding> Judged(Dictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures) =>
+            GoalSight.Check(read, ground, (_, _, _) => "shape hill", inEnclosure: WoolRooms.InEnclosure(read, enclosures));
 
-        var underHill = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill", Nowhere).ToList();
-        var enclosed = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill", Enclosure(Floor - 1, Floor + 4)).ToList();
-        var floorBelow = WoolRooms.Check(read, faces, ground, (_, _, _) => "shape hill", Enclosure(Floor - 20, Floor - 10)).ToList();
-        await Assert.That(underHill.Select(finding => finding.Rule)).Contains(LayoutRules.WoolRoomBuried);
-        await Assert.That(underHill.Single(finding => finding.Rule == LayoutRules.WoolRoomBuried).Message).Contains("shape hill");
-        await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolRoomBuried);
-        await Assert.That(floorBelow.Select(finding => finding.Rule)).Contains(LayoutRules.WoolRoomBuried)
+        var underHill = Judged(Nowhere).ToList();
+        var enclosed = Judged(Enclosure(Floor - 1, Floor + 4)).ToList();
+        var floorBelow = Judged(Enclosure(Floor - 20, Floor - 10)).ToList();
+        await Assert.That(underHill.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalBuried);
+        await Assert.That(underHill.Single(finding => finding.Rule == ObjectiveRules.GoalBuried).Message).Contains("shape hill");
+        await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
+        await Assert.That(floorBelow.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalBuried)
             .Because("an enclosure's floor far under the room does not stand round it");
     }
 
     [Test]
-    public async Task A_room_inside_an_enclosure_raises_neither_complaint_whatever_step_roofs_it()
+    public async Task A_room_inside_an_enclosure_raises_no_wool_room_complaint()
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), ground,
-            (_, _, _) => "structures", Enclosure(Floor - 1, Floor + 4)).ToList();
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), Enclosure(Floor - 1, Floor + 4)).ToList();
         await Assert.That(found).IsEmpty();
     }
 }
