@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
@@ -268,23 +269,18 @@ public static class ClaimRaster
         Tree => "tree", Boulder => "boulder", Flora => "flora", _ => "",
     }) ?? int.MinValue;
 
-    /// <summary>Which cells stand nearer a route than the standoff allows — one sweep out from every route
-    /// cell rather than a ring walk per anchor, which is the same answer at a hundredth of the work.</summary>
+    /// <summary>Which cells stand nearer a route than the standoff allows: the route's columns grown by one
+    /// step fewer than the standoff, corner steps included, so a cell exactly the standoff away stands.</summary>
     private static bool[] NearRoute(Grid grid, int standoff)
     {
         var near = new bool[grid.Width * grid.Height];
         if (standoff <= 0) return near;
+        var route = new List<(int X, int Z)>();
         for (var row = 0; row < grid.Height; row++)
             for (var column = 0; column < grid.Width; column++)
-            {
-                if (At(grid.Rows[row][column]) != Route) continue;
-                for (var dz = -(standoff - 1); dz <= standoff - 1; dz++)
-                    for (var dx = -(standoff - 1); dx <= standoff - 1; dx++)
-                    {
-                        int x = column + dx, z = row + dz;
-                        if (x >= 0 && x < grid.Width && z >= 0 && z < grid.Height) near[z * grid.Width + x] = true;
-                    }
-            }
+                if (At(grid.Rows[row][column]) == Route) route.Add((column, row));
+        foreach (var cell in Columns.Of(route).Grown(standoff - 1, Neighbours.Eight))
+            if (cell.X >= 0 && cell.X < grid.Width && cell.Z >= 0 && cell.Z < grid.Height) near[cell.Z * grid.Width + cell.X] = true;
         return near;
     }
 

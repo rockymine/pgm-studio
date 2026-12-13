@@ -44,7 +44,7 @@ public static class SlopeGrid
 
         var classes = new SlopeClass?[width * height];
         int walked = 0, scrambled = 0, barrier = 0;
-        var offsets = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+        var offsets = Column.Steps(Neighbours.Four);
         for (var row = 0; row < height; row++)
             for (var col = 0; col < width; col++)
             {

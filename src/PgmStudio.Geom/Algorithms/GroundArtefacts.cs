@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>The small-scale shapes a built ground is read for: things a single block wide or a single block
@@ -153,7 +154,7 @@ public static class GroundArtefacts
         IReadOnlyDictionary<(int X, int Z), int> surface)
     {
         var runs = new Dictionary<(string Upper, string Lower, int Step), Dictionary<(int X, int Z), int>>();
-        (int X, int Z)[] beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        IReadOnlyList<(int X, int Z)> beside = Column.Steps(Neighbours.Four);
         for (var z = 0; z < grid.Depth; z++)
             for (var x = 0; x < grid.Width; x++)
             {

@@ -53,8 +53,7 @@ public static class RegionSpan
 
     /// <summary>Every block column the rectangles of a region hold, as one set: the way a PGM region becomes
     /// <see cref="Geom.Columns"/>.</summary>
-    public static Columns Columns(IEnumerable<PgmRectangle> region) =>
-        region.Select(rect => Geom.Columns.Of(Blocks(rect))).Aggregate(Geom.Columns.Empty, (all, rect) => all.Union(rect));
+    public static Columns Columns(IEnumerable<PgmRectangle> region) => Geom.Columns.Of(region.Select(Blocks).ToList());
 
     /// <summary>Whether the block column at <paramref name="x"/>, <paramref name="z"/> is inside a rectangle.</summary>
     public static bool HoldsBlock(PgmRectangle rect, int x, int z) =>

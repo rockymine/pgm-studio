@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>The shape a vanilla canopy takes. Each is a radius per course rather than a code path — see
@@ -101,7 +102,7 @@ public static class TreeTemplate
         var widest = 0;
         for (var course = 1; course < radii.Count; course++) if (radii[course] > radii[widest]) widest = course;
         var reach = Math.Max(1, (int)Math.Round(radii[widest] * 0.4));
-        foreach (var (dx, dz) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+        foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
             for (var step = 1; step <= reach; step++)
             {
                 var arm = (dx * step, trunkTop - 1 + (step - 1), dz * step);

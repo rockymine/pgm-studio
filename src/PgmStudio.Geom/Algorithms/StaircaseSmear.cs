@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Geom.Algorithms;
 
 /// <summary>
@@ -19,7 +20,7 @@ public static class StaircaseSmear
     /// of a wide staircase slide.</summary>
     public const double Threshold = 0.5;
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     /// <summary>The columns of <paramref name="tops"/> that are raised, each with the top it is given: the foot of a
     /// riser one block high, inside a wide staircase, where the noise field allows. Every column is judged on the tops

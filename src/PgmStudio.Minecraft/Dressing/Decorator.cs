@@ -876,7 +876,7 @@ public static class Decorator
             Severity.Complaint, Subjects: [fluid.Id]));
     }
 
-    private static readonly (int Dx, int Dz)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
 
     /// <summary>DR-FACE — a block of a copied body naming a face it has nothing to cling to.
     ///

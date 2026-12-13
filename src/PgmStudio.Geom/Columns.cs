@@ -60,6 +60,15 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     /// <summary>Every column of <paramref name="rect"/>.</summary>
     public static Columns Of(ColumnRect rect) => Where(rect, _ => true);
 
+    /// <summary>Every column of any of <paramref name="rects"/>.</summary>
+    public static Columns Of(IReadOnlyCollection<ColumnRect> rects)
+    {
+        var filled = rects.Where(rect => !rect.IsEmpty).ToList();
+        if (filled.Count == 0) return Empty;
+        var frame = filled.Aggregate((all, rect) => all.Around(rect));
+        return Where(frame, column => filled.Any(rect => rect.Contains(column)));
+    }
+
     /// <summary>The columns of <paramref name="frame"/> for which <paramref name="holds"/> answers true.</summary>
     public static Columns Where(ColumnRect frame, Func<Column, bool> holds)
     {
@@ -213,6 +222,23 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
                 column => current.Contains(column) && column.Beside(neighbours).All(current.Contains));
         }
         return shrunk;
+    }
+
+    /// <summary>The set and the rings round it, out to <paramref name="count"/> steps: entry <c>k</c> holds the
+    /// columns whose fewest <paramref name="neighbours"/> steps to the set number exactly <c>k</c>, so entry 0 is
+    /// the set itself. Corner steps are the default, so ring <c>k</c> is the square shell a column <c>k</c>
+    /// blocks out in either axis stands on.</summary>
+    public IReadOnlyList<Columns> Rings(int count, Neighbours neighbours = Neighbours.Eight)
+    {
+        var rings = new List<Columns> { this };
+        var reached = this;
+        for (var step = 1; step <= count && !reached.IsEmpty; step++)
+        {
+            var grown = reached.Grown(1, neighbours);
+            rings.Add(grown.Except(reached));
+            reached = grown;
+        }
+        return rings;
     }
 
     /// <summary>The straight-line distance from <paramref name="column"/> to the nearest held column, between

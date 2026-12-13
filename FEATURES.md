@@ -13333,6 +13333,12 @@ these are the ones that shipped a map that could not be played as intended, and 
   through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
   against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
   `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
+- **"Nearer than N" is asked once, over columns (G289).** `Columns.Rings` gives the columns each step out from a
+  set and `Grown` the whole margin, so the route standoff of the seat raster and the things beside a walk read the
+  same rings; the dressing's goal clearance, goal discs and door approaches are `Columns` of their rectangles.
+  The nearest column a predicate holds within a number of rings is `Column.NearestWithin`, ties taken in z then x
+  order, and both the dressing's road standoff and the snap onto walkable ground ask it. Every four or eight step
+  table is `Column.Steps`.
 - **A set's parts and holes are found by one flood (RP153).** `Columns.Components` takes an optional join rule
   (equal height, a step a walker takes) and `Columns.Reached` answers the parts holding given seeds; the cell
   lists `GridComponents.Label` and `Cells.Flood` answer are those parts in raster order. The shape classifier,

@@ -23,6 +23,23 @@ public readonly record struct Column(int X, int Z)
         return Math.Sqrt(dx * dx + dz * dz);
     }
 
+    /// <summary>The nearest column <paramref name="holds"/> answers true for, searched outward in square rings
+    /// from this one (ring 0 is the column itself) up to <paramref name="rings"/>; null where none within holds.
+    /// Within a ring the first in z, then x order is taken, so the column named is the same however the caller
+    /// stores what it asks about.</summary>
+    public Column? NearestWithin(int rings, Func<Column, bool> holds)
+    {
+        for (var ring = 0; ring <= rings; ring++)
+            for (var dz = -ring; dz <= ring; dz++)
+                for (var dx = -ring; dx <= ring; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != ring) continue;
+                    var candidate = new Column(X + dx, Z + dz);
+                    if (holds(candidate)) return candidate;
+                }
+        return null;
+    }
+
     /// <summary>The offsets a step to a neighbour takes: edges first, then corners.</summary>
     public static IReadOnlyList<(int Dx, int Dz)> Steps(Neighbours neighbours) =>
         neighbours == Neighbours.Eight ? EightSteps : FourSteps;

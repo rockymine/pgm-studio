@@ -205,9 +205,7 @@ public static class DressingScope
         foreach (var post in FlagPosts(intent))
             rects.Add(Ground(post.BannerBox, post.At, 1, 1));
 
-        // Held as rects rather than expanded into a cell set: a goal's clearance is a handful of boxes, and the
-        // question is asked once per candidate cell rather than per block of ground.
-        return (x, z) => rects.Any(r => r.Contains(x, z));
+        return Columns.Of(rects).Contains;
 
         ColumnRect Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
         {
@@ -252,7 +250,7 @@ public static class DressingScope
         foreach (var wool in intent.Wools ?? [])
             AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool), WoolApproach);
 
-        return (x, z) => rects.Any(r => r.Contains(x, z));
+        return Columns.Of(rects).Contains;
     }
 
     // One frontage rect per doored face: the face's full width, `reach` blocks outward. Per face rather than
@@ -291,7 +289,7 @@ public static class DressingScope
             rects.Add(Disc(point.Anchor));
         foreach (var post in FlagPosts(intent))
             rects.Add(Disc(post.At));
-        return (x, z) => rects.Any(r => r.Contains(x, z));
+        return Columns.Of(rects).Contains;
 
         static ColumnRect Disc(Pt anchor)
         {

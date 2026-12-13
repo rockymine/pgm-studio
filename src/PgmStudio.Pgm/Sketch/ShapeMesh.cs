@@ -147,7 +147,7 @@ public static class ShapeMesh
         return courses;
     }
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
     private static int Mod(int value) => ((value % PointSpacing) + PointSpacing) % PointSpacing;
 

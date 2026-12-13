@@ -75,8 +75,6 @@ public static class WalkProfile
         "house", "tree", "boulder", "chest", "fluid",
     ];
 
-    private static readonly (int Dx, int Dz)[] EightNeighbours =
-        [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     /// <summary>Every distinct thing the provenance record names within <paramref name="radius"/> cells
     /// (Chebyshev) of any cell <paramref name="path"/> passes through — the nearest such cell for each one,
@@ -85,25 +83,9 @@ public static class WalkProfile
     {
         if (radius <= 0) return [];
 
-        // A multi-source flood over the eight-neighbourhood, one ring at a time: a cell reached for the
-        // first time at ring d is exactly its Chebyshev distance to the nearest route cell.
         var distance = new Dictionary<(int X, int Z), int>();
-        var frontier = new Queue<(int X, int Z)>();
-        foreach (var cell in path.Cells)
-            if (distance.TryAdd(cell, 0)) frontier.Enqueue(cell);
-        while (frontier.Count > 0)
-        {
-            var cell = frontier.Dequeue();
-            var here = distance[cell];
-            if (here >= radius) continue;
-            foreach (var (dx, dz) in EightNeighbours)
-            {
-                var next = (cell.X + dx, cell.Z + dz);
-                if (distance.ContainsKey(next)) continue;
-                distance[next] = here + 1;
-                frontier.Enqueue(next);
-            }
-        }
+        foreach (var (ring, near) in Columns.Of(path.Cells).Rings(radius).Select((ring, near) => (ring, near)))
+            foreach (var column in ring) distance[(column.X, column.Z)] = near;
 
         var found = new Dictionary<StampId, Neighbour>();
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)

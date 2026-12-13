@@ -1476,7 +1476,7 @@ public static class SketchRasterizer
         return reach;
     }
 
-    private static readonly (int X, int Z)[] Neighbours4 = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Neighbours4 = Column.Steps(Neighbours.Four);
 
     /// <summary>Every pair of override adds on one layer where one shape's theme lands on none of the ground
     /// it is stated over. Two override adds over a column is not a fault in itself — the taller wins it, which
@@ -1717,7 +1717,7 @@ public static class SketchRasterizer
             if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
             stack.Add(run.YTop);
         }
-        (int X, int Z)[] beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        IReadOnlyList<(int X, int Z)> beside = Column.Steps(Neighbours.Four);
         foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
         {
             var touched = enclosure.Touched.ToHashSet();

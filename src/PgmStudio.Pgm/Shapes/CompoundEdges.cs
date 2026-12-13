@@ -184,7 +184,7 @@ public static class CompoundEdges
                 }
                 var enclosed = comp.All(c => c.Item1 > minX && c.Item1 < maxX && c.Item2 > minZ && c.Item2 < maxZ);
                 var walled = new List<(int Dx, int Dz)>();
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
                     if (comp.Any(c => cells.Contains((c.Item1 + dx, c.Item2 + dz)))) walled.Add((dx, dz));
                 var kind = NegativeSpaceKinds.Of(walled.Count, enclosed);
                 var mouths = Mouths(comp, walled, minX, minZ, maxX, maxZ);

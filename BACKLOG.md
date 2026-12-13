@@ -425,11 +425,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   and its sub-intervals, so they are correct and should stay, which is exactly why the deriver's misuse
   is worth removing rather than tolerating.
 
-- [~] **G289 — One measure per question, in `PgmStudio.Geom`.** One "nearer than N" over a set of columns
-  with the edge stated (a thing exactly at the limit stands), on `Columns`, replacing `GroundClaims.NearerThan`,
-  `ClaimRaster.NearRoute` and `DressingScope`'s rect lambdas. It moves no number; the rulings
-  that would (`G285`–`G288`) wait in `docs/generator/ideas.md`. `docs/generator/`.
-
 - [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
   `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
   which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`

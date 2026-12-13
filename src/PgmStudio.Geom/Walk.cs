@@ -71,8 +71,7 @@ public sealed record WalkGround(
     public IReadOnlySet<WalkPlace> Rims => _rims ??= [.. Passable.Where(place =>
         Around.Any(side => !HasFloorFrom((place.X + side.X, place.Z + side.Z), place.Y - 1)))];
 
-    private static readonly (int X, int Z)[] Around =
-        [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Eight);
 
     /// <summary>Whether a cell holds ground at <paramref name="y"/> or above (<see cref="Floors"/>) — ground a
     /// player at that height walks onto rather than jumps across.</summary>
@@ -384,8 +383,7 @@ public static class Walk
         }
     }
 
-    private static readonly (int X, int Z)[] Sides =
-        [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+    private static readonly IReadOnlyList<(int X, int Z)> Sides = Column.Steps(Neighbours.Eight);
 
     /// <summary>One step and what it costs: the distance in hundredths of a block, and the height gained and
     /// lost crossing from one cell to the next. <see cref="Rise"/> and <see cref="Fall"/> are measured

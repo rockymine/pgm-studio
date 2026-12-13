@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Minecraft.Dressing;
 
@@ -306,19 +307,14 @@ public sealed class GroundClaims
 
         /// <summary>The nearest cell of <paramref name="kind"/> strictly nearer than
         /// <paramref name="standoff"/> blocks (Chebyshev) of the given cell, or null where the standoff is
-        /// kept. Walked in growing square rings so the cell named in a refusal is the closest offender,
-        /// deterministically.</summary>
+        /// kept: <see cref="Column.NearestWithin"/>, so the cell named in a refusal is the closest offender.</summary>
         public (int X, int Z)? NearerThan(int x, int z, ClaimKind kind, int standoff)
         {
-            for (var ring = 0; ring < standoff; ring++)
-                for (var dx = -ring; dx <= ring; dx++)
-                    for (var dz = -ring; dz <= ring; dz++)
-                    {
-                        if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != ring) continue;
-                        if (Book.cells.TryGetValue((Layer, x + dx, z + dz), out var held) && held.Kind == kind)
-                            return (x + dx, z + dz);
-                    }
-            return null;
+            if (standoff <= 0) return null;
+            var (cells, layer) = (Book.cells, Layer);
+            return new Column(x, z).NearestWithin(standoff - 1, column =>
+                cells.TryGetValue((layer, column.X, column.Z), out var held) && held.Kind == kind) is { } found
+                ? (found.X, found.Z) : null;
         }
     }
 }
