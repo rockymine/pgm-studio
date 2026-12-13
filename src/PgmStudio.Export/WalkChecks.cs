@@ -45,15 +45,12 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
 /// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way (<see cref="BlockRoles.InTheWay"/>).</param>
-/// <param name="Enclosures">Each column's span of the courses an enclosure's build steps laid, from the lowest
-/// to the highest.</param>
 /// <param name="ThingAt">The thing that laid the block at a position, named, or null where the ground, an enclosure
 /// or a goal laid it (<see cref="ThingOf"/>).</param>
 /// <param name="EnclosureAt">Whether an enclosure laid the block at a position (<see cref="EnclosureOf"/>).</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
     IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Enclosures,
     Func<int, int, int, string?>? ThingAt = null, Func<int, int, int, bool>? EnclosureAt = null)
 {
     /// <summary>Whether an enclosure laid the block at <paramref name="x"/>, <paramref name="y"/>,
@@ -120,7 +117,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             built.Provenance.Aloft,
-            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id), enclosures,
+            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),
             (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z),
             (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
     }
@@ -149,12 +146,14 @@ public static class WalkChecks
     public static IEnumerable<Finding> NoDeadGround(MapWalk walk) =>
         walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
 
-    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: a monument or core is found and stood
-    /// at</b>. A player walks out of its roof to open sky, the ground around it sees it, attackers see it before
-    /// most of their walk is done, and it is not raised high over the ground round it on a small platform
-    /// (<see cref="GoalSight"/>). <b><c>WL23</c>, <c>WL24</c>: a wool room stands at a corner of the void and
-    /// is buried only inside an enclosure</b> (<see cref="WoolRooms"/>). Each finding names the build step whose
-    /// blocks roof or hide the goal. Asked where the walk has a built world's blocks to look through.</summary>
+    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: every goal is found and stood at</b>, a
+    /// monument, a core and a wool room alike. A player walks out of its roof to open sky, unless it is a wool
+    /// room whose roof an enclosure laid (<see cref="GoalEyes.EnclosureAt"/>), the ground around it sees it, attackers see it before most of their walk is done, and it is not
+    /// raised high over the ground round it on a small platform (<see cref="GoalSight"/>). <b><c>WL23</c>: a wool
+    /// room no enclosure roofs stands at a corner of the void</b> (<see cref="WoolRooms"/>). Each finding names
+    /// the build step whose blocks roof or hide the goal. Asked where the walk has a built world's blocks to look
+    /// through. <b><c>OB51</c></b>: a monument or core has no roof laid by a thing; a wool room's shell is its
+    /// own roof, so rooms are not asked.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
     public static IEnumerable<Finding> GoalsAreFound(MapWalk walk)
     {
@@ -165,9 +164,15 @@ public static class WalkChecks
         var goals = eyes.Goals.SelectMany(goal =>
             GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns), ground, eyes.CauseAt,
                 eyes.ThingAt));
-        var rooms = eyes.Rooms.SelectMany(room => WoolRooms.Check(
-            GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns), WoolRooms.Faces(room.Box.MinX, room.Box.MinZ,
-                room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid), ground, eyes.CauseAt, eyes.Enclosures));
+        var rooms = eyes.Rooms.SelectMany(room =>
+        {
+            var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
+            var faces = WoolRooms.Faces(room.Box.MinX, room.Box.MinZ, room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid);
+            var inEnclosure = read.Seat is not null && read.Roof(ground) is { } roof
+                              && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
+            return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: inEnclosure)
+                .Concat(WoolRooms.Check(read, faces, inEnclosure));
+        });
         return [.. goals, .. rooms];
     }
 

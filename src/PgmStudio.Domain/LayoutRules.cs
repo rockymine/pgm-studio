@@ -214,13 +214,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]
     public const string WoolRoomOnGround = "WL23";
 
-    /// <summary>A wool room is more than 20 blocks of walking distance from open sky, and no enclosure roofs
-    /// it.</summary>
-    /// <remarks>Either delete the roof over the wool room from <c>layers</c> or <c>dressing.props</c>, or add an
-    /// enclosure over the wool room to <c>layers</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
-    public const string WoolRoomBuried = "WL24";
-
     /// <summary>The walking distance from a spawn to its team's nearest wool is not between 29 and 176
     /// blocks.</summary>
     /// <remarks>Move the <c>rect</c> of the nearest wool's room piece in <c>pieces</c> until its walking distance
