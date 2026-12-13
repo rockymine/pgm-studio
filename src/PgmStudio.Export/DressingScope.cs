@@ -185,7 +185,7 @@ public static class DressingScope
     /// crosses it freely and only cover is turned away.</para></summary>
     public static Func<int, int, bool> GoalGroundAt(MapIntent intent, int clearance = GoalClearance)
     {
-        var rects = new List<(int MinX, int MinZ, int MaxX, int MaxZ)>();
+        var rects = new List<ColumnRect>();
 
         foreach (var destroyable in intent.Destroyables ?? [])
         {
@@ -207,14 +207,12 @@ public static class DressingScope
 
         // Held as rects rather than expanded into a cell set: a goal's clearance is a handful of boxes, and the
         // question is asked once per candidate cell rather than per block of ground.
-        return (x, z) => rects.Any(r => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ);
+        return (x, z) => rects.Any(r => r.Contains(x, z));
 
-        (int, int, int, int) Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
+        ColumnRect Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
         {
-            var (minX, minZ, maxX, maxZ) = stamped is { } box
-                ? (box.MinX, box.MinZ, box.LastX, box.LastZ)
-                : ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-            return (minX - clearance, minZ - clearance, maxX + clearance, maxZ + clearance);
+            var footprint = stamped is { } box ? box.Footprint : Centred(anchor, width, depth);
+            return footprint.Grown(clearance);
         }
     }
 
@@ -247,30 +245,28 @@ public static class DressingScope
     /// a boulder is tall enough that the low-cover sightline argument does not hold for it.</para></summary>
     public static Func<int, int, bool> ApproachAt(MapIntent intent, RoomShells shells)
     {
-        var rects = new List<(int MinX, int MinZ, int MaxX, int MaxZ)>();
+        var rects = new List<ColumnRect>();
 
         foreach (var spawn in intent.Spawns)
             AddFrontages(rects, WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame, SpawnApproach);
         foreach (var wool in intent.Wools ?? [])
             AddFrontages(rects, WorldBuilder.WoolFrame(wool, shells.Wool), WoolApproach);
 
-        return (x, z) => rects.Any(r => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ);
+        return (x, z) => rects.Any(r => r.Contains(x, z));
     }
 
     // One frontage rect per doored face: the face's full width, `reach` blocks outward. Per face rather than
     // per door, because the approach is the lane in front of the wall, not a corridor the width of the cut.
-    // The frame's max bounds are exclusive and the rects here inclusive, so the first column past a +x or +z
-    // wall is the frame's MaxX or MaxZ itself.
-    private static void AddFrontages(
-        List<(int MinX, int MinZ, int MaxX, int MaxZ)> rects, RoomFrame frame, int reach)
+    // The frame's max bounds are exclusive, so the first column past a +x or +z wall is its MaxX or MaxZ.
+    private static void AddFrontages(List<ColumnRect> rects, RoomFrame frame, int reach)
     {
         foreach (var edge in frame.Doors.Select(door => door.Edge).Distinct())
             rects.Add(edge switch
             {
-                RoomEdge.PosX => (frame.MaxX, frame.MinZ, frame.MaxX + reach - 1, frame.MaxZ - 1),
-                RoomEdge.NegX => (frame.MinX - reach, frame.MinZ, frame.MinX - 1, frame.MaxZ - 1),
-                RoomEdge.PosZ => (frame.MinX, frame.MaxZ, frame.MaxX - 1, frame.MaxZ + reach - 1),
-                _ => (frame.MinX, frame.MinZ - reach, frame.MaxX - 1, frame.MinZ - 1),
+                RoomEdge.PosX => new ColumnRect(frame.MaxX, frame.MinZ, frame.MaxX + reach, frame.MaxZ),
+                RoomEdge.NegX => new ColumnRect(frame.MinX - reach, frame.MinZ, frame.MinX, frame.MaxZ),
+                RoomEdge.PosZ => new ColumnRect(frame.MinX, frame.MaxZ, frame.MaxX, frame.MaxZ + reach),
+                _ => new ColumnRect(frame.MinX, frame.MinZ - reach, frame.MaxX, frame.MinZ),
             });
     }
 
@@ -286,7 +282,7 @@ public static class DressingScope
     // prop exactly GoalStandoff away stands.
     private static Func<int, int, bool> GoalDiscsAt(MapIntent intent)
     {
-        var rects = new List<(int MinX, int MinZ, int MaxX, int MaxZ)>();
+        var rects = new List<ColumnRect>();
         foreach (var destroyable in intent.Destroyables ?? [])
             rects.Add(Disc(destroyable.Anchor));
         foreach (var core in intent.Cores ?? [])
@@ -295,14 +291,20 @@ public static class DressingScope
             rects.Add(Disc(point.Anchor));
         foreach (var post in FlagPosts(intent))
             rects.Add(Disc(post.At));
-        return (x, z) => rects.Any(r => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ);
+        return (x, z) => rects.Any(r => r.Contains(x, z));
 
-        static (int, int, int, int) Disc(Pt anchor)
+        static ColumnRect Disc(Pt anchor)
         {
             int anchorX = (int)Math.Floor(anchor.X), anchorZ = (int)Math.Floor(anchor.Z);
-            const int reach = GoalStandoff - 1;
-            return (anchorX - reach, anchorZ - reach, anchorX + reach, anchorZ + reach);
+            return new ColumnRect(anchorX, anchorZ, anchorX + 1, anchorZ + 1).Grown(GoalStandoff - 1);
         }
+    }
+
+    // The columns a goal of this footprint covers about its anchor, as the stamper centres it.
+    private static ColumnRect Centred(Pt anchor, int width, int depth)
+    {
+        var (minX, minZ, lastX, lastZ) = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
+        return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
 
     // Every place a flag stands: a post is a goal as a capture point is, held by whoever stands at it.

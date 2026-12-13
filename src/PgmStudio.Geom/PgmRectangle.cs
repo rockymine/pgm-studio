@@ -18,4 +18,8 @@ public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX
     /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds
     /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(PgmRectangle, int, int)"/>.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
+
+    /// <summary>Whether <paramref name="inner"/>'s bounds lie within these, edges included.</summary>
+    public bool Holds(PgmRectangle inner) =>
+        inner.MinX >= MinX && inner.MaxX <= MaxX && inner.MinZ >= MinZ && inner.MaxZ <= MaxZ;
 }

@@ -13330,6 +13330,10 @@ these are the ones that shipped a map that could not be played as intended, and 
   `Columns` and answers by the same rule as two rectangles. The sketch layout check asks it of the columns a
   shape covers (`SketchRasterizer.CoveredBy`), not of its bounding rectangle, for a cut over nothing (SK17)
   and a group built on one image (SK28). A ring's self-intersection is `Polygon.SelfIntersects` alone.
+- **Whether a block lies in a region is asked once (RP153).** Every block test against a `PgmRectangle` goes
+  through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
+  against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
+  `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the

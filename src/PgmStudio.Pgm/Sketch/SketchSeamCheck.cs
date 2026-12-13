@@ -263,15 +263,14 @@ public static class SketchSeamCheck
             .Where(owner => !EdgeStep.IsWalked(owner.Item2));
 
     private static bool Within(IReadOnlyList<PgmRectangle> regions, (int X, int Z) cell) =>
-        regions.Any(region => cell.X + 0.5 > region.MinX && cell.X + 0.5 < region.MaxX
-            && cell.Z + 0.5 > region.MinZ && cell.Z + 0.5 < region.MaxZ);
+        regions.Any(region => RegionSpan.HoldsBlock(region, cell.X, cell.Z));
 
     // Steps out of the spawn's own region along its door, then counts ground and buildable cells until bare void.
     private static int Ahead(SpawnIntent spawn, RoomEdge door, BoardGround ground)
     {
         var (dirX, dirZ) = door.Outward();
         var (x, z) = (spawn.Point.X, spawn.Point.Z);
-        bool Inside(PgmRectangle region) => x >= region.MinX && x < region.MaxX && z >= region.MinZ && z < region.MaxZ;
+        bool Inside(PgmRectangle region) => RegionSpan.HoldsBlock(region, (int)Math.Floor(x), (int)Math.Floor(z));
         while (spawn.Protection.Any(Inside)) { x += dirX; z += dirZ; }
         var ahead = 0;
         while (ahead < DoorGroundBlocks)

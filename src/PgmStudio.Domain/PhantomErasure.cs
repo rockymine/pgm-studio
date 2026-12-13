@@ -43,10 +43,7 @@ public sealed class PhantomErasure
     public bool Erases(int x, int y, int z, int blockId)
     {
         foreach (var (box, ids) in _volumes)
-            if (ids.Contains(blockId)
-                && x >= box.MinX && x < box.MaxX
-                && y >= box.MinY && y < box.MaxY
-                && z >= box.MinZ && z < box.MaxZ) return true;
+            if (ids.Contains(blockId) && box.Contains(x, y, z)) return true;
         return false;
     }
 

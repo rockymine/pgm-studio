@@ -328,7 +328,7 @@ public static class GoalSight
         for (var x = box.MinX - SeatSearch; x <= box.LastX + SeatSearch; x++)
             for (var z = box.MinZ - SeatSearch; z <= box.LastZ + SeatSearch; z++)
             {
-                if (beside && x >= box.MinX && x < box.MaxX && z >= box.MinZ && z < box.MaxZ) continue;
+                if (beside && box.Footprint.Contains(x, z)) continue;
                 if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
                 foreach (var place in places)
                 {

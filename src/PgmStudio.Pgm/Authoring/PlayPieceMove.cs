@@ -277,7 +277,7 @@ public static class PlayPieceMove
         foreach (var (id, point, protection, footprint) in rooms)
         {
             PgmRectangle? bound = footprint ?? (protection.Count == 1 ? protection[0] : null);
-            if (bound is { } inside && !Holds(inside, PlayPieces.Marker(point)))
+            if (bound is { } inside && !inside.Holds(PlayPieces.Marker(point)))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its {(footprint is null ? "region" : "building")}",
                     Field: "placed", Subjects: [PlayIds.Marker(id)])));
@@ -668,7 +668,7 @@ public static class PlayPieceMove
         MapIntent intent, IEnumerable<(string Id, List<PgmRectangle> Protection, PgmRectangle? Footprint)> rooms)
     {
         foreach (var (id, protection, footprint) in rooms)
-            if (footprint is { } house && protection.Count == 1 && !Holds(protection[0], house))
+            if (footprint is { } house && protection.Count == 1 && !protection[0].Holds(house))
                 return (null, Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
                     $"the building of '{id}' would reach outside the region of its room", Field: "part",
                     Subjects: [id])));
@@ -744,9 +744,6 @@ public static class PlayPieceMove
     private static (double X, double Z) SpanOf(PgmRectangle r) => (r.MaxX - r.MinX, r.MaxZ - r.MinZ);
     private static string Span(PgmRectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
 
-    private static bool Holds(PgmRectangle outer, PgmRectangle inner) =>
-        inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX
-        && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 
     private static (MapIntent? Intent, Findings Refused) Refuse(
         string rule, string field, string message, string? subject = null) =>
