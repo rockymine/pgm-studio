@@ -104,9 +104,10 @@ public static class PartAssignment
     {
         var mask = new HashSet<(int, int)>();
         foreach (var p in terrain.Append(room)) foreach (var c in CellsOf(p.Rect)) mask.Add(c);
-        var hole = Cells.EnclosedVoid(mask);
-        var hb = Cells.BoundingBox(hole);
-        int hx0 = hb.X, hz0 = hb.Z, hx1 = hb.MaxX - 1, hz1 = hb.MaxZ - 1;   // inclusive far corners
+        var masked = Columns.Of(mask);
+        var hole = masked.Filled().Except(masked);
+        var hb = hole.Bounds;
+        int hx0 = hb.MinX, hz0 = hb.MinZ, hx1 = hb.MaxX - 1, hz1 = hb.MaxZ - 1;   // inclusive far corners
 
         bool Borders(CellRect r)
         {

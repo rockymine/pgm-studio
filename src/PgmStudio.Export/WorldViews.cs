@@ -84,7 +84,7 @@ public static class WorldViews
         {
             var team = TeamName(intent, spawn.Team);
             var name = $"{team} spawn";
-            if (Held(spawn.House?.Bounds ?? Bounds(spawn.Protection)) is { } room)
+            if (Room(spawn.House?.Bounds, spawn.Protection) is { } room)
             {
                 var (dx, dz) = Step(spawn.Yaw);
                 var (centreX, centreZ) = Centre(room);
@@ -98,7 +98,7 @@ public static class WorldViews
         {
             var colour = wool.Color.Length > 0 ? wool.Color.Replace('_', ' ') : TeamName(intent, wool.Owner).ToLowerInvariant();
             var name = $"The {colour} wool";
-            views.Add(Held(wool.House?.Bounds ?? Bounds(wool.Protection)) is { } room
+            views.Add(Room(wool.House?.Bounds, wool.Protection) is { } room
                 ? Framed($"wool-{index}", name, built, room, middle)
                 : At($"wool-{index}", name, wool.Spawn));
         }
@@ -114,7 +114,7 @@ public static class WorldViews
 
         var placements = built.Dressing.Placements.Where(claim => claim.Owner.Image == 0 && claim.Cells.Count > 0).ToList();
         foreach (var (house, index) in placements.Where(claim => claim.Owner.Kind == PropKinds.House).Take(HousesShown).Select((claim, index) => (claim, index)))
-            views.Add(Framed($"house-{index}", $"House {index + 1}", built, Bounds(house.Cells), middle));
+            views.Add(Framed($"house-{index}", $"House {index + 1}", built, ColumnRect.Around(house.Cells), middle));
         foreach (var (boulder, index) in placements.Where(claim => claim.Owner.Kind == PropKinds.Boulder).Take(BouldersShown).Select((claim, index) => (claim, index)))
             views.Add(Over($"boulder-{index}", $"Boulder {index + 1}", boulder.Cells));
         return views;
@@ -123,7 +123,7 @@ public static class WorldViews
     /// <summary>A goal framed on the box it was built in, or left to the eye where the build resolved
     /// none.</summary>
     private static WorldView Goal(string id, string name, BuiltWorld built, BlockCuboid? box, Pt anchor, (double X, double Z) toward) =>
-        box is { } volume ? Framed(id, name, built, new PgmRectangle(volume.MinX, volume.MinZ, volume.LastX, volume.LastZ), toward, volume.LastY)
+        box is { } volume ? Framed(id, name, built, volume.Footprint, toward, volume.LastY)
                          : At(id, name, anchor);
 
     /// <summary>
@@ -136,19 +136,19 @@ public static class WorldViews
     /// to find its own place, as it does for a small thing. <paramref name="stated"/> is the thing's top where
     /// its box states one, in place of the height its columns reach from the ground.
     /// </summary>
-    private static WorldView Framed(string id, string name, BuiltWorld built, PgmRectangle room, (double X, double Z) toward,
+    private static WorldView Framed(string id, string name, BuiltWorld built, ColumnRect room, (double X, double Z) toward,
                                     int? stated = null)
     {
         var (lookX, lookZ) = Centre(room);
-        var cells = Cells(room).ToList();
+        var cells = Columns.Of(room).Select(column => (column.X, column.Z)).ToList();
         var grounds = cells.Where(built.Surface.ContainsKey).Select(cell => built.Surface[cell]).Order().ToList();
         if (grounds.Count == 0) return new WorldView(id, name, lookX, lookZ);
         var ground = grounds[grounds.Count / 2];
         var top = stated ?? cells.Max(cell => Rise(built.World, cell.X, cell.Z, ground));
         var aim = (ground + 1 + top + 1) / 2.0;
 
-        double centreX = (room.MinX + room.MaxX) / 2, centreZ = (room.MinZ + room.MaxZ) / 2;
-        double halfX = (room.MaxX - room.MinX + 1) / 2, halfZ = (room.MaxZ - room.MinZ + 1) / 2;
+        double centreX = (room.MinX + room.MaxX - 1) / 2.0, centreZ = (room.MinZ + room.MaxZ - 1) / 2.0;
+        double halfX = room.Width / 2.0, halfZ = room.Depth / 2.0;
         var facing = Math.Atan2(toward.Z - centreZ, toward.X - centreX);
         foreach (var lift in Lifts)
         foreach (var turn in (int[])[0, 1, -1, 2, -2, 3, -3, 4])
@@ -184,7 +184,7 @@ public static class WorldViews
     /// <summary>Whether the sight from <paramref name="eye"/> to <paramref name="at"/> reaches
     /// <paramref name="room"/> with nothing standing in it but low plants — the eye itself not buried, and
     /// no hill, rock, wall or tree across the way.</summary>
-    private static bool Clear(VoxelWorld world, (double X, double Y, double Z) eye, (double X, double Y, double Z) at, PgmRectangle room)
+    private static bool Clear(VoxelWorld world, (double X, double Y, double Z) eye, (double X, double Y, double Z) at, ColumnRect room)
     {
         double dx = at.X - eye.X, dy = at.Y - eye.Y, dz = at.Z - eye.Z;
         var steps = (int)(Math.Sqrt(dx * dx + dy * dy + dz * dz) * 4);
@@ -192,8 +192,8 @@ public static class WorldViews
         {
             var along = (double)i / steps;
             double x = eye.X + dx * along, y = eye.Y + dy * along, z = eye.Z + dz * along;
-            if (x >= room.MinX - RoofReach && x < room.MaxX + 1 + RoofReach
-                && z >= room.MinZ - RoofReach && z < room.MaxZ + 1 + RoofReach) return true;
+            if (x >= room.MinX - RoofReach && x < room.MaxX + RoofReach
+                && z >= room.MinZ - RoofReach && z < room.MaxZ + RoofReach) return true;
             var block = world.GetBlock((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z)).Id;
             if (block != 0 && !SeenThrough.Contains(block)) return false;
         }
@@ -269,25 +269,10 @@ public static class WorldViews
     private static string TeamName(MapIntent intent, string team) =>
         intent.Teams?.FirstOrDefault(def => def.Id == team) is { Name.Length: > 0 } def ? def.Name : team;
 
-    private static PgmRectangle? Bounds(IReadOnlyList<PgmRectangle> rects) =>
-        rects.Count == 0 ? null
-            : new PgmRectangle(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
-                       rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
-
-    // A region's bounds as the first and last block it holds on each axis, the corners every view here frames.
-    private static PgmRectangle? Held(PgmRectangle? bounds) => bounds is { } region && RegionSpan.Blocks(region) is var blocks
-        ? new PgmRectangle(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1)
-        : null;
-
-    private static PgmRectangle Bounds(IReadOnlyList<(int X, int Z)> cells) =>
-        new(cells.Min(cell => cell.X), cells.Min(cell => cell.Z), cells.Max(cell => cell.X), cells.Max(cell => cell.Z));
-
-    private static IEnumerable<(int X, int Z)> Cells(PgmRectangle rect)
-    {
-        for (var x = (int)Math.Floor(rect.MinX); x <= (int)Math.Floor(rect.MaxX); x++)
-            for (var z = (int)Math.Floor(rect.MinZ); z <= (int)Math.Floor(rect.MaxZ); z++)
-                yield return (x, z);
-    }
+    /// <summary>The blocks a room stands on: its house's, else those round its protection; null where it states
+    /// neither.</summary>
+    private static ColumnRect? Room(PgmRectangle? house, IReadOnlyList<PgmRectangle> protection) =>
+        house is { } bounds ? RegionSpan.Blocks(bounds) : protection.Count > 0 ? RegionSpan.Around(protection) : null;
 
     /// <summary>How high a column stands joined to <paramref name="ground"/>: the highest block reached from it
     /// upward without crossing more than <see cref="DoorwayGap"/> blocks of air. A wall reaches its eaves; a room's
@@ -304,8 +289,8 @@ public static class WorldViews
         return top;
     }
 
-    private static (int X, int Z) Centre(PgmRectangle rect) =>
-        ((int)Math.Floor((rect.MinX + rect.MaxX) / 2), (int)Math.Floor((rect.MinZ + rect.MaxZ) / 2));
+    private static (int X, int Z) Centre(ColumnRect room) =>
+        ((int)Math.Floor((room.MinX + room.MaxX - 1) / 2.0), (int)Math.Floor((room.MinZ + room.MaxZ - 1) / 2.0));
 
     /// <summary>The way a yaw faces, as a step on the board. The yaw is the game's — 0 faces south (+z), 90
     /// west.</summary>

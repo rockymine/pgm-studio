@@ -128,7 +128,7 @@ public static class BoardDeriver
             int isl = islandOf[room.First()];
             var arm = new HashSet<(int, int)>();
             foreach (var c in room) foreach (var nb in Cells.N4(c)) if (filled.ContainsKey(nb) && !room.Contains(nb)) arm.Add(nb);
-            approaches.Add((isl, wool.MarkerX, wool.MarkerZ, Cells.Components(arm)));
+            approaches.Add((isl, wool.MarkerX, wool.MarkerZ, Columns.Of(arm).Components().Count));
         }
 
         // frontline edges — a void-facing OUTSIDE edge (buildable AND empty neighbour; never an interior seam). An

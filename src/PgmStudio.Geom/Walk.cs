@@ -707,16 +707,12 @@ public static class Walk
         if (meeting.Count == 0) return seats;
 
         var clearance = Cells.Clearance(ground.Footprint, ground.Bounds);
-        var line = meeting.Keys.ToHashSet();
-        var seen = new HashSet<(int X, int Z)>();
-        foreach (var cell in line)
+        foreach (var stretch in Columns.Of(meeting.Keys).Components())
         {
-            if (!seen.Add(cell)) continue;
-            var stretch = Cells.Flood([cell], line);
-            seen.UnionWith(stretch);
             if (stretch.Count < floor) continue;
-            seats.Add(meeting[stretch.OrderByDescending(one => clearance.GetValueOrDefault(one, 0))
-                .ThenBy(one => one.Item2).ThenBy(one => one.Item1).First()]);
+            var seat = stretch.OrderByDescending(one => clearance.GetValueOrDefault((one.X, one.Z), 0))
+                .ThenBy(one => one.Z).ThenBy(one => one.X).First();
+            seats.Add(meeting[(seat.X, seat.Z)]);
         }
         return seats;
     }

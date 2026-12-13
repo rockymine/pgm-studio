@@ -215,16 +215,13 @@ public static class SketchSeamCheck
     {
         if (wool.Protection.Count == 0) yield break;
         var edges = StatedDoor.Asked(wool.Doors).Select(door => door.Edge).ToHashSet();
-        foreach (var side in Sides([Bounds(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
+        foreach (var side in Sides([PgmRectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
-
-    private static PgmRectangle Bounds(IReadOnlyList<PgmRectangle> regions) =>
-        new(regions.Min(r => r.MinX), regions.Min(r => r.MinZ), regions.Max(r => r.MaxX), regions.Max(r => r.MaxZ));
 
     // Whether ground or a build area lies just outside a door, within a block either side of its centre.
     private static bool Opens(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground)
     {
-        var side = Sides([Bounds(regions)]).First(side => side.Edge == door.Edge);
+        var side = Sides([PgmRectangle.Around(regions)]).First(side => side.Edge == door.Edge);
         var middle = side.Edge.AlongX() ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0;
         var centre = door.Along ?? middle;
         return side.Blocks.Any(pair =>
