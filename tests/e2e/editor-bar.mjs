@@ -178,6 +178,9 @@ try {
   const listed = await page.locator(".nav-rail .nav-step").allTextContents();
   checks.add("Identity lists Details and Symmetry", listed.map(text => text.trim()).join() === "Details,Symmetry", listed.join());
   checks.add("no other phase lists its steps", await page.locator(".nav-rail .nav-steps").count() === 1);
+  // The phase opens on its first step by rewriting the URL once its layout loads; a click before that rewrite
+  // is overwritten by it, so the pick waits for the step the phase opened on.
+  await page.waitForURL(/step=details/, { timeout: 10000 }).catch(() => {});
   await page.click(".nav-rail .nav-step >> text=Symmetry");
   await page.waitForURL(/step=symmetry/, { timeout: 10000 }).catch(() => {});
   checks.add("a step picked in the rail opens it", /step=symmetry/.test(page.url()), page.url());
