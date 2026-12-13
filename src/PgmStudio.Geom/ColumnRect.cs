@@ -44,7 +44,7 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public ColumnRect Shifted(int dx, int dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
 
     /// <summary>The blocks of this rect from <paramref name="minY"/> to <paramref name="maxY"/>, both included, as
-    /// a <see cref="BlockCuboid"/>, whose max is its last block.</summary>
+    /// a <see cref="BlockCuboid"/>, which ends one past its last block.</summary>
     public BlockCuboid Box(int minY, int maxY) => BlockCuboid.FromLast(MinX, minY, MinZ, MaxX - 1, maxY, MaxZ - 1);
 
     /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which must not be empty —

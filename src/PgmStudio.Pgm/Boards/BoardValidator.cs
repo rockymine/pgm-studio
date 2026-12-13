@@ -492,7 +492,7 @@ public static class BoardValidator
             var zr = ContactGraph.ToBlock(z.Rect, d.Cell);
             var what = z.IsWaterLane ? "water lane" : "build region";
             foreach (var p in d.Pieces)
-                if (spawnPieces.Contains(p.Id) && Touches(p.Rect, zr))
+                if (spawnPieces.Contains(p.Id) && ShapeRelation.Of(p.Rect, zr).Joins)
                     yield return Lint(LayoutRules.ZoneTouchesSpawn, $"{what} '{z.Id}' touches room piece '{p.Id}' of a spawn", z.Id, p.Id);
         }
     }
@@ -506,7 +506,8 @@ public static class BoardValidator
         {
             var zr = ContactGraph.ToBlock(z.Rect, d.Cell);
             foreach (var p in d.Pieces)
-                if (PieceRoles.IsGenerating(p.Role) && Overlaps(p.Rect, zr))
+                // A zone abutting a piece is how a route meets land; only shared ground covers it.
+                if (PieceRoles.IsGenerating(p.Role) && ShapeRelation.Of(p.Rect, zr).Overlaps)
                     yield return Lint(LayoutRules.WaterLaneOverGround, $"water lane '{z.Id}' overlaps piece '{p.Id}' that makes ground", z.Id, p.Id);
         }
     }
@@ -1198,16 +1199,4 @@ public static class BoardValidator
     // ── shared helpers ──────────────────────────────────────────────────────────────────────────────────
 
 
-    private static bool Touches(ColumnRect a, ColumnRect b)
-    {
-        int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
-        int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
-        return ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);
-    }
-
-    // Shared area, not a shared edge: a zone abutting a piece is the normal case (that is how a route meets
-    // land), and only a genuine overlap covers ground.
-    private static bool Overlaps(ColumnRect a, ColumnRect b) =>
-        Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
-        && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
 }

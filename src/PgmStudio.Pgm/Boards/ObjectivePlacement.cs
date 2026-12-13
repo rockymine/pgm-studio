@@ -53,7 +53,7 @@ public static class ObjectivePlacement
             // One room is enough to refuse; naming every frame a large goal happens to touch would repeat the
             // same fault with different scenery.
             foreach (var room in keepOuts)
-                if (Overlaps(goal.Footprint, room.Frame))
+                if (ShapeRelation.Of(goal.Footprint, room.Frame).Overlaps)
                 {
                     findings.Add(Misplaced(ObjectiveRules.GoalInARoom,
                         $"{goal.Kind} '{goal.Id}'{where} is {size} and overlaps the "
@@ -77,10 +77,6 @@ public static class ObjectivePlacement
                 return false;
         return true;
     }
-
-    private static bool Overlaps(ColumnRect a, ColumnRect b) =>
-        Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
-        && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
 
     /// <summary>The finding names the marker's own id ahead of the ground it stands on: a refusal that named
     /// only the piece is ambiguous the moment two goals share one, and the id is what makes the answer

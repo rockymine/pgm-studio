@@ -54,12 +54,10 @@ public static class SeatGeometry
     /// (<paramref name="separationCells"/> is the map's lane width — w2 = 10 blocks, w3 = 15 on wide
     /// boards).</summary>
     internal static bool TooClose(CellRect first, CellRect second, int separationCells) =>
-        first.X - separationCells < second.X + second.Width && second.X < first.X + first.Width + separationCells &&
-        first.Z - separationCells < second.Z + second.Height && second.Z < first.Z + first.Height + separationCells;
+        ShapeRelation.Of(first, second).NearerThan(separationCells);
 
     /// <summary>Two plan-cell rects overlap iff they intersect on both axes (abutment is not overlap).</summary>
-    internal static bool Overlap(CellRect first, CellRect second) =>
-        first.X < second.X + second.Width && second.X < first.X + first.Width && first.Z < second.Z + second.Height && second.Z < first.Z + first.Height;
+    internal static bool Overlap(CellRect first, CellRect second) => ShapeRelation.Of(first, second).Overlaps;
 
     /// <summary>The box edge opposite <c>e</c> — a neighbour's mouth faces the hub across it.</summary>
     internal static BoxEdge Opposite(BoxEdge edge) => edge switch

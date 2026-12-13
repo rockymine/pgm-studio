@@ -112,11 +112,11 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 26 | 4,410 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,695 | flat |
 | `Export` | 35 | 7,320 | flat |
-| `Geom` | 93 | 11,096 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 35 at root |
+| `Geom` | 94 | 11,170 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 36 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 110 | 8,113 | `Migrations/` 108 · 2 at root |
 | `Minecraft` | 125 | 26,440 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,675 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Pgm` | 200 | 40,617 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 60 | 4,134 | flat |
 <!-- /census -->
 

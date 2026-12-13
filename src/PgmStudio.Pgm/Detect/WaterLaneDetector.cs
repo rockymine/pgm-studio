@@ -289,9 +289,7 @@ public static class WaterLaneDetector
     }
 
     // Shared area, not a shared edge — two lanes meeting along a border are still two lanes.
-    private static bool Overlaps(PgmRectangle a, PgmRectangle b) =>
-        Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
-        && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
+    private static bool Overlaps(PgmRectangle a, PgmRectangle b) => ShapeRelation.Of(a, b).Overlaps;
 
     private static PgmRectangle RectOf(Region region)
     {

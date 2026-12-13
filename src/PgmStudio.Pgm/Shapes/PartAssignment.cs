@@ -168,14 +168,9 @@ public static class PartAssignment
             parts[t.Id] = CompoundParts.Entry;
     }
 
-    // two cell rects share a positive-length edge (abut on one axis with real overlap on the other) — a bare
-    // corner point does not count, so the ¾-solid corners inside a ring never read as a walkable adjacency
-    private static bool EdgeAdjacent(CellRect a, CellRect b)
-    {
-        var ix = Math.Min(a.X + a.Width, b.X + b.Width) - Math.Max(a.X, b.X);
-        var iz = Math.Min(a.Z + a.Height, b.Z + b.Height) - Math.Max(a.Z, b.Z);
-        return (ix == 0 && iz > 0) || (iz == 0 && ix > 0);
-    }
+    // Two cell rects abut along an edge. A bare corner does not count, so the solid corners inside a ring never
+    // read as a walkable adjacency.
+    private static bool EdgeAdjacent(CellRect a, CellRect b) => ShapeRelation.Of(a, b).SharesEdge;
 
     private static IEnumerable<(int, int)> CellsOf(CellRect r)
     {
