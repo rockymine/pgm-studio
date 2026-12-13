@@ -58,7 +58,8 @@ public sealed class CoreSuggestionsEndpointTests
         var box = core.GetProperty("box");
         await Assert.That(box.GetProperty("minX").GetInt32()).IsEqualTo(100);
         await Assert.That(box.GetProperty("minY").GetInt32()).IsEqualTo(20);
-        await Assert.That(box.GetProperty("maxZ").GetInt32()).IsEqualTo(206);
+        // The box ends one past its last block, as the casing's PGM cuboid does.
+        await Assert.That(box.GetProperty("maxZ").GetInt32()).IsEqualTo(207);
         // Footprint and height are read off the box, so a confirmed suggestion states the casing that is
         // actually there rather than the generator's default.
         await Assert.That(core.GetProperty("size").GetInt32()).IsEqualTo(7);
