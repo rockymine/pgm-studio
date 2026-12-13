@@ -29,11 +29,11 @@ public static class GoalWays
 
     /// <summary>Every way into the ground within <paramref name="margin"/> blocks of <paramref name="box"/>,
     /// reached from <paramref name="seat"/>, widest first.</summary>
-    public static IReadOnlyList<GoalWay> Of(BlockBox box, WalkPlace seat, WalkGround ground, int margin = Margin)
+    public static IReadOnlyList<GoalWay> Of(BlockCuboid box, WalkPlace seat, WalkGround ground, int margin = Margin)
     {
         bool Within((int X, int Z) cell) =>
-            cell.X >= box.MinX - margin && cell.X <= box.MaxX + margin
-            && cell.Z >= box.MinZ - margin && cell.Z <= box.MaxZ + margin;
+            cell.X >= box.MinX - margin && cell.X <= box.LastX + margin
+            && cell.Z >= box.MinZ - margin && cell.Z <= box.LastZ + margin;
 
         var inside = new HashSet<WalkPlace> { seat };
         var frontier = new HashSet<WalkPlace>();

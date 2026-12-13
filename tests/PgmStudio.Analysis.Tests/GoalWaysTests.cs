@@ -8,7 +8,7 @@ namespace PgmStudio.Analysis.Tests;
 public sealed class GoalWaysTests
 {
     private const int Floor = 64;
-    private static readonly BlockBox Goal = new(10, 66, 10, 10, 67, 10);
+    private static readonly BlockCuboid Goal = BlockCuboid.FromLast(10, 66, 10, 10, 67, 10);
 
     private static WalkGround Plate(Func<int, int, bool> keep)
     {

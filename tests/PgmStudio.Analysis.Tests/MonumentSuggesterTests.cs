@@ -19,7 +19,7 @@ namespace PgmStudio.Analysis.Tests;
 /// </summary>
 public class MonumentSuggesterTests
 {
-    private static readonly BlockBox Whole = new(0, 0, 0, 15, 15, 15);
+    private static readonly BlockCuboid Whole = BlockCuboid.FromLast(0, 0, 0, 15, 15, 15);
 
     /// <summary>A world holding the blocks given, and whatever markers a test adds to it.</summary>
     private static WorldReading Read(
@@ -103,7 +103,7 @@ public class MonumentSuggesterTests
     [Test]
     public async Task Box_excludes_signs_outside_it()
     {
-        var box = new BlockBox(0, 0, 0, 3, 15, 15);   // the sign and its predicted cell (x=5) are outside MaxX=3
+        var box = BlockCuboid.FromLast(0, 0, 0, 3, 15, 15);   // the sign and its predicted cell (x=5) are outside MaxX=3
         var none = MonumentSuggester.Suggest(SignBelow(), box, new MonumentStyle(PedestalKind.Bedrock, LabelKind.SignBelow));
         await Assert.That(none).IsEmpty();
     }

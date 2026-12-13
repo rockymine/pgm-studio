@@ -700,7 +700,7 @@ public static class BoardValidator
             var rect = piece.Value.Rect;
             while (x >= rect.MinX && x < rect.MaxX && z >= rect.MinZ && z < rect.MaxZ) { x += dirX; z += dirZ; }
             var ahead = 0;
-            bool Covers(BlockRect r) => x >= r.MinX && x < r.MaxX && z >= r.MinZ && z < r.MaxZ;
+            bool Covers(ColumnRect r) => x >= r.MinX && x < r.MaxX && z >= r.MinZ && z < r.MaxZ;
             while (ahead < minAhead && (d.Pieces.Any(p => Covers(p.Rect)) || zoneRects.Any(Covers)))
             { ahead++; x += dirX; z += dirZ; }
             if (ahead < minAhead)
@@ -1165,20 +1165,20 @@ public static class BoardValidator
     /// only crowd the drawer), or, for a destroyable/core, a deliberate absolute placement: the plan has
     /// no ground truth for it yet, so the compile-time OB17 gate is silent and the export-time gate, which
     /// reads the ground actually built, is the one that answers.</summary>
-    private static BlockRect? Footprint(ContactGraph d, string pieceId, double[] at, int width, int depth)
+    private static ColumnRect? Footprint(ContactGraph d, string pieceId, double[] at, int width, int depth)
     {
         var piece = d.Piece(pieceId);
         if (piece is null) return null;
         var (markerX, markerZ) = BoardMarkers.Block(piece.Value.Rect, at);
-        // ObjectiveFootprint speaks the stamper's inclusive block box; BlockRect's max is exclusive.
+        // ObjectiveFootprint speaks the stamper's inclusive block box; ColumnRect's max is exclusive.
         var box = ObjectiveFootprint.Centred(markerX, markerZ, width, depth);
-        return new BlockRect(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
+        return new ColumnRect(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
     }
 
     /// <summary>The stamped rooms a goal may not reach into: every spawn's and every wool's resolved frame.
     /// These are the frames themselves rather than the pieces holding them — a piece is often much larger
     /// than the room it carries, and flagging a goal at its far corner would be a refusal with no cause.</summary>
-    private static IEnumerable<(string Kind, string Piece, BlockRect Frame)> ObjectiveRooms(BoardModel plan, ContactGraph d)
+    private static IEnumerable<(string Kind, string Piece, ColumnRect Frame)> ObjectiveRooms(BoardModel plan, ContactGraph d)
     {
         foreach (var s in plan.Placements.Spawns)
             if (ResolveFrame(plan, d, "spawn", s.Piece, PieceRoles.Spawn, s.At, s.Footprint,
@@ -1190,15 +1190,15 @@ public static class BoardValidator
                 yield return ("wool room", w.Piece, Frame(room));
     }
 
-    // RoomFrame counts its extent the same way BlockRect does (Width = MaxX − MinX), so this is a re-label,
+    // RoomFrame counts its extent the same way ColumnRect does (Width = MaxX − MinX), so this is a re-label,
     // not a conversion — rounding here would widen every room by a block and refuse goals standing clear of it.
-    private static BlockRect Frame(ResolvedRoom room) =>
+    private static ColumnRect Frame(ResolvedRoom room) =>
         new(room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ);
 
     // ── shared helpers ──────────────────────────────────────────────────────────────────────────────────
 
 
-    private static bool Touches(BlockRect a, BlockRect b)
+    private static bool Touches(ColumnRect a, ColumnRect b)
     {
         int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
         int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
@@ -1207,7 +1207,7 @@ public static class BoardValidator
 
     // Shared area, not a shared edge: a zone abutting a piece is the normal case (that is how a route meets
     // land), and only a genuine overlap covers ground.
-    private static bool Overlaps(BlockRect a, BlockRect b) =>
+    private static bool Overlaps(ColumnRect a, ColumnRect b) =>
         Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
         && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
 }

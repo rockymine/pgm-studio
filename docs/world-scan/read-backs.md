@@ -661,7 +661,7 @@ that meant to build a room is a finding.
 ```text
 GET /api/map/{slug}/render/isometric                       the board from the south-east
 GET /api/map/{slug}/render/isometric?corner=north-west     from the far corner
-GET /api/map/{slug}/render/isometric?box=-20,0,-20,20,255,20   one place, framed
+GET /api/map/{slug}/render/isometric?box=-20,0,-20,21,256,21   one place, framed
 GET /api/map/{slug}/render/xray                            the underground, ceilings lifted
 GET /api/map/{slug}/render/xray?format=text                the void scan
 ```

@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 /// saying so.
 ///
 /// <para>Cell size is 1 throughout, so a piece rect is its block rect and the numbers in the fixtures are
-/// the numbers the rule compares. Both max conventions meet here — <c>BlockRect</c> counts its extent
+/// the numbers the rule compares. Both max conventions meet here — <c>ColumnRect</c> counts its extent
 /// exclusively while a footprint is an inclusive block box — so the edge cases are the point of the tests
 /// that pass, not only of the ones that fire.</para>
 /// </summary>

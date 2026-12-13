@@ -236,7 +236,7 @@ public static class SketchRasterizer
 
     // The blocks a room's rectangle covers.
     private static List<(int X, int Z)> RoomCells(SketchShape room) =>
-        [.. RegionSpan.Cells(new Rect(room.MinX ?? 0, room.MinZ ?? 0, room.MaxX ?? 0, room.MaxZ ?? 0))];
+        [.. RegionSpan.Cells(new PgmRectangle(room.MinX ?? 0, room.MinZ ?? 0, room.MaxX ?? 0, room.MaxZ ?? 0))];
 
     /// <summary>Every enclosure the layout's ground holds, the drawn ones and their images alike, in the order
     /// they are laid.</summary>

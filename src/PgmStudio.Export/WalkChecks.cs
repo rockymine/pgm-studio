@@ -101,7 +101,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             var frame = WorldBuilder.WoolFrame(wool, built.Shells.Wool);
             var floor = (int)Math.Floor(wool.Spawn.Y);
             rooms.Add(new GoalTarget("wool room", wool.Id, IntentNaming.TeamId(wool.Owner),
-                new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
+                new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
         var enclosures = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
@@ -167,7 +167,7 @@ public static class WalkChecks
         var rooms = eyes.Rooms.SelectMany(room =>
         {
             var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
-            var faces = WoolRooms.Faces(room.Box.MinX, room.Box.MinZ, room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid);
+            var faces = WoolRooms.Faces(room.Box.MinX, room.Box.MinZ, room.Box.LastX, room.Box.LastZ, eyes.IsVoid);
             var inEnclosure = read.Seat is not null && read.Roof(ground) is { } roof
                               && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
             return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: inEnclosure)

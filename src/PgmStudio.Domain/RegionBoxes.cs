@@ -19,14 +19,14 @@ namespace PgmStudio.Domain;
 public static class RegionBoxes
 {
     /// <summary>The block boxes a region covers, empty when its shape does not reduce to boxes.</summary>
-    public static IReadOnlyList<BlockBox> Of(IReadOnlyDictionary<string, Region> registry, Region region) =>
+    public static IReadOnlyList<BlockCuboid> Of(IReadOnlyDictionary<string, Region> registry, Region region) =>
         [.. Walk(registry, region, [])];
 
     /// <summary>The block boxes a region id covers, empty when the id is unknown.</summary>
-    public static IReadOnlyList<BlockBox> Of(IReadOnlyDictionary<string, Region> registry, string regionId) =>
+    public static IReadOnlyList<BlockCuboid> Of(IReadOnlyDictionary<string, Region> registry, string regionId) =>
         registry.TryGetValue(regionId, out var region) ? Of(registry, region) : [];
 
-    private static IEnumerable<BlockBox> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
+    private static IEnumerable<BlockCuboid> Walk(IReadOnlyDictionary<string, Region> registry, Region region,
                                               HashSet<string> path)
     {
         if (region.Id.Length > 0 && !path.Add(region.Id)) yield break;
@@ -42,7 +42,7 @@ public static class RegionBoxes
                 if (region.PosX is { } bx && region.PosY is { } by && region.PosZ is { } bz)
                 {
                     int x = (int)Math.Floor(bx), y = (int)Math.Floor(by), z = (int)Math.Floor(bz);
-                    yield return new BlockBox(x, y, z, x, y, z);
+                    yield return BlockCuboid.FromLast(x, y, z, x, y, z);
                 }
                 break;
 
@@ -57,7 +57,7 @@ public static class RegionBoxes
     }
 
     // A component that is absent (a template variable) or infinite makes the box unstatable.
-    private static BlockBox? Box(double? minX, double? minY, double? minZ, double? maxX, double? maxY, double? maxZ)
+    private static BlockCuboid? Box(double? minX, double? minY, double? minZ, double? maxX, double? maxY, double? maxZ)
     {
         double?[] parts = [minX, minY, minZ, maxX, maxY, maxZ];
         if (parts.Any(p => p is null || double.IsInfinity(p.Value) || double.IsNaN(p.Value))) return null;
@@ -65,16 +65,16 @@ public static class RegionBoxes
         var (loX, hiX) = RegionSpan.Blocks(minX!.Value, maxX!.Value);
         var (loY, hiY) = RegionSpan.Blocks(minY!.Value, maxY!.Value);
         var (loZ, hiZ) = RegionSpan.Blocks(minZ!.Value, maxZ!.Value);
-        return hiX < loX || hiY < loY || hiZ < loZ ? null : new BlockBox(loX, loY, loZ, hiX, hiY, hiZ);
+        return hiX < loX || hiY < loY || hiZ < loZ ? null : BlockCuboid.FromLast(loX, loY, loZ, hiX, hiY, hiZ);
     }
 
     /// <summary>The block columns a region covers, height ignored and every box's Y set to 0: the one reduction
     /// that answers a <c>rectangle</c>, which has no Y bounds. Composites and unreducible shapes as in
     /// <c>Of</c>.</summary>
-    public static IReadOnlyList<BlockBox> FootprintXZ(IReadOnlyDictionary<string, Region> registry, string regionId) =>
+    public static IReadOnlyList<BlockCuboid> FootprintXZ(IReadOnlyDictionary<string, Region> registry, string regionId) =>
         registry.TryGetValue(regionId, out var region) ? [.. WalkXZ(registry, region, [])] : [];
 
-    private static IEnumerable<BlockBox> WalkXZ(IReadOnlyDictionary<string, Region> registry, Region region,
+    private static IEnumerable<BlockCuboid> WalkXZ(IReadOnlyDictionary<string, Region> registry, Region region,
                                                 HashSet<string> path)
     {
         if (region.Id.Length > 0 && !path.Add(region.Id)) yield break;
@@ -90,7 +90,7 @@ public static class RegionBoxes
                 if (region.PosX is { } blockX && region.PosZ is { } blockZ)
                 {
                     int x = (int)Math.Floor(blockX), z = (int)Math.Floor(blockZ);
-                    yield return new BlockBox(x, 0, z, x, 0, z);
+                    yield return BlockCuboid.FromLast(x, 0, z, x, 0, z);
                 }
                 break;
 
@@ -104,13 +104,13 @@ public static class RegionBoxes
         }
     }
 
-    private static BlockBox? FootprintBox(double? minX, double? minZ, double? maxX, double? maxZ)
+    private static BlockCuboid? FootprintBox(double? minX, double? minZ, double? maxX, double? maxZ)
     {
         double?[] parts = [minX, minZ, maxX, maxZ];
         if (parts.Any(p => p is null || double.IsInfinity(p.Value) || double.IsNaN(p.Value))) return null;
 
         var (loX, hiX) = RegionSpan.Blocks(minX!.Value, maxX!.Value);
         var (loZ, hiZ) = RegionSpan.Blocks(minZ!.Value, maxZ!.Value);
-        return hiX < loX || hiZ < loZ ? null : new BlockBox(loX, 0, loZ, hiX, 0, hiZ);
+        return hiX < loX || hiZ < loZ ? null : BlockCuboid.FromLast(loX, 0, loZ, hiX, 0, hiZ);
     }
 }

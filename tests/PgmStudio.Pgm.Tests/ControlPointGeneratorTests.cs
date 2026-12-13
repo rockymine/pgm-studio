@@ -14,8 +14,8 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public sealed class ControlPointGeneratorTests
 {
-    private static readonly BlockBox Pad = new(-3, 63, -3, 3, 63, 3);
-    private static readonly BlockBox Capture = new(-3, 63, -3, 3, 65, 3);
+    private static readonly BlockCuboid Pad = BlockCuboid.FromLast(-3, 63, -3, 3, 63, 3);
+    private static readonly BlockCuboid Capture = BlockCuboid.FromLast(-3, 63, -3, 3, 65, 3);
 
     private static ControlPointIntent Sample(string name = "Middle") => new()
     {

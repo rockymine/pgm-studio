@@ -26,15 +26,15 @@ public static class WorldViews
     // ── the flat reads ────────────────────────────────────────────────────────────────────────────────
     /// <summary>The highest block of each column: what the roof does, its hole and whether its eave oversails
     /// the walls, and nothing else.</summary>
-    public static string Plan(VoxelWorld world, BlockBox box, int cell = 9)
+    public static string Plan(VoxelWorld world, BlockCuboid box, int cell = 9)
         => PlanRaster(world, box, cell).Svg();
 
     /// <summary>The same picture before an encoding is chosen, so the SVG a card shows and the PNG an agent
     /// saves are one derivation rather than two renders that agree today.</summary>
-    public static CellRaster PlanRaster(VoxelWorld world, BlockBox box, int cell = 9)
+    public static CellRaster PlanRaster(VoxelWorld world, BlockCuboid box, int cell = 9)
         => new(box.Width, box.Depth, cell, (column, row) =>
         {
-            for (var y = box.MaxY; y >= box.MinY; y--)
+            for (var y = box.LastY; y >= box.MinY; y--)
             {
                 var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
                 if (id != Blocks.Air) return BlockPalette.Hex(id, data);
@@ -44,7 +44,7 @@ public static class WorldViews
 
     /// <summary>One horizontal slice seen from above — the read a roof would otherwise hide, which is how a
     /// zoned floor is looked at.</summary>
-    public static string Slice(VoxelWorld world, BlockBox box, int y, int cell = 9)
+    public static string Slice(VoxelWorld world, BlockCuboid box, int y, int cell = 9)
         => SvgRaster.Raster(box.Width, box.Depth, cell, (column, row) =>
         {
             var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
@@ -54,15 +54,15 @@ public static class WorldViews
     /// <summary>The building projected onto its front, nearest block first and shaded by how far back it
     /// stands — so a doorway reads as an opening rather than as a hole in the picture. A projection rather
     /// than a cut, so a door on the near wall does not hide the wall behind it.</summary>
-    public static string Section(VoxelWorld world, BlockBox box, int cell = 9)
+    public static string Section(VoxelWorld world, BlockCuboid box, int cell = 9)
         => SectionRaster(world, box, cell).Svg();
 
     /// <summary>The section before an encoding is chosen — see <see cref="PlanRaster"/>.</summary>
-    public static CellRaster SectionRaster(VoxelWorld world, BlockBox box, int cell = 9)
+    public static CellRaster SectionRaster(VoxelWorld world, BlockCuboid box, int cell = 9)
     {
-        var view = BlockSideView.Project(world, box.MinX, box.MaxX, box.MinZ, box.MaxZ, box.MinY, box.MaxY);
+        var view = BlockSideView.Project(world, box.MinX, box.LastX, box.MinZ, box.LastZ, box.MinY, box.LastY);
         return new CellRaster(view.Columns, box.Height, cell, (column, row) =>
-            view.At(view.FromX + column, box.MaxY - row) is { } block
+            view.At(view.FromX + column, box.LastY - row) is { } block
                 ? BlockPalette.Hex(block.Id, block.Data, block.Depth)
                 : null);
     }
@@ -77,19 +77,19 @@ public static class WorldViews
     ///
     /// <para>Drawn on the plane <paramref name="z"/>, which makes it a cutaway when the plane is inside the
     /// building — the only view that shows a slab, the clear under it and the way through it at once.</para></summary>
-    public static string Elevation(VoxelWorld world, BlockBox box, int z, int cell = 22)
+    public static string Elevation(VoxelWorld world, BlockCuboid box, int z, int cell = 22)
     {
         var svg = new StringBuilder();
         int columns = box.Width, rows = box.Height;
         svg.Append($"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {columns * cell} {rows * cell}' ")
            .Append($"width='{columns * cell}' height='{rows * cell}' shape-rendering='crispEdges' role='img'>");
 
-        for (var y = box.MaxY; y >= box.MinY; y--)
-            for (var x = box.MinX; x <= box.MaxX; x++)
+        for (var y = box.LastY; y >= box.MinY; y--)
+            for (var x = box.MinX; x < box.MaxX; x++)
             {
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
-                int column = x - box.MinX, row = box.MaxY - y;
+                int column = x - box.MinX, row = box.LastY - y;
                 var fill = BlockPalette.Hex(id, data);
                 foreach (var piece in BlockShapes.Of(id, data))
                     svg.Append(string.Create(CultureInfo.InvariantCulture,

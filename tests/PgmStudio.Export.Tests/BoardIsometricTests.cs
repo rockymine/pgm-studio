@@ -129,10 +129,10 @@ public sealed class BoardIsometricTests
     public async Task A_box_frames_the_isometric_to_what_is_inside_it()
     {
         var whole = Painted(BoardIsometric.Isometric(Chamber(), 0, Scale, "chamber")!);
-        var corner = Painted(BoardIsometric.Isometric(Chamber(), 0, Scale, "chamber", new BlockBox(0, 0, 0, 2, 9, 2))!);
+        var corner = Painted(BoardIsometric.Isometric(Chamber(), 0, Scale, "chamber", BlockCuboid.FromLast(0, 0, 0, 2, 9, 2))!);
 
         await Assert.That(corner * 2).IsLessThan(whole);
-        await Assert.That(BoardIsometric.Isometric(Chamber(), 0, Scale, "chamber", new BlockBox(0, 50, 0, 9, 60, 9)))
+        await Assert.That(BoardIsometric.Isometric(Chamber(), 0, Scale, "chamber", BlockCuboid.FromLast(0, 50, 0, 9, 60, 9)))
             .IsNull();
     }
 
@@ -142,11 +142,11 @@ public sealed class BoardIsometricTests
     public async Task A_box_frames_the_x_ray_without_changing_the_voids_it_names()
     {
         var (scanned, _) = BoardIsometric.Scan(Chamber());
-        var cut = BoardIsometric.XRay(Chamber(), 0, Scale, "chamber", new BlockBox(0, 0, 0, 4, 9, 9));
+        var cut = BoardIsometric.XRay(Chamber(), 0, Scale, "chamber", BlockCuboid.FromLast(0, 0, 0, 4, 9, 9));
 
         await Assert.That(cut).IsNotNull();
         await Assert.That(cut!.Value.Cavities).IsEquivalentTo(scanned);
-        await Assert.That(BoardIsometric.XRay(Chamber(), 0, Scale, "chamber", new BlockBox(8, 0, 8, 9, 9, 9))).IsNull();
+        await Assert.That(BoardIsometric.XRay(Chamber(), 0, Scale, "chamber", BlockCuboid.FromLast(8, 0, 8, 9, 9, 9))).IsNull();
     }
 
     [Test]

@@ -107,7 +107,7 @@ public static class MonumentSuggester
     /// <paramref name="style"/> — the live path, kept as <see cref="Score"/> over <see cref="Gather"/>
     /// (the same composition the candidate store serves from the DB; this guards the factoring against the
     /// corpus parity harness). The reading is taken over the box plus a two-block margin.</summary>
-    public static List<MonumentSuggestion> Suggest(WorldReading read, BlockBox box, MonumentStyle style) =>
+    public static List<MonumentSuggestion> Suggest(WorldReading read, BlockCuboid box, MonumentStyle style) =>
         Score(Gather(read, box.Expand(2)), box, style);
 
     /// <summary>
@@ -120,7 +120,7 @@ public static class MonumentSuggester
     /// monument count. <paramref name="world"/> is the gather region (the whole world at ingest; the
     /// box+2 on the live path).
     /// </summary>
-    public static List<MonumentCandidate> Gather(WorldReading read, BlockBox world)
+    public static List<MonumentCandidate> Gather(WorldReading read, BlockCuboid world)
     {
         var blocks = read.Blocks;
         var signs = read.Signs;
@@ -276,7 +276,7 @@ public static class MonumentSuggester
     /// old <c>Suggest</c> exactly: <c>Suggest == Score(Gather(box+2), box, style)</c>.
     /// </summary>
     public static List<MonumentSuggestion> Score(
-        IEnumerable<MonumentCandidate> candidates, BlockBox? box, MonumentStyle style)
+        IEnumerable<MonumentCandidate> candidates, BlockCuboid? box, MonumentStyle style)
     {
         var byCell = new Dictionary<(int, int, int), MonumentSuggestion>();
         // Cell-merge: keep the strongest candidate per cell (a cell can still get both a sign and a stand;

@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Boards;
 
 /// <summary>A piece resolved to block coordinates, with its plateau surface and mirror flag.</summary>
-public readonly record struct DerivedPiece(string Id, string Role, BlockRect Rect, int Surface, bool Mirrors);
+public readonly record struct DerivedPiece(string Id, string Role, ColumnRect Rect, int Surface, bool Mirrors);
 
 /// <summary>How two piece rects meet along a shared straight border (or fail to). Any positive shared border
 /// connects (a walkable land interface): <see cref="Land"/> is at least a corridor wide, <see cref="Narrow"/>
@@ -27,7 +27,7 @@ public sealed record GapLink(string A, string B, string Zone, int Hop);
 /// their block rects; <see cref="Holes"/> the union of their no-build cutouts. Two zones join a region when
 /// they overlap or share a border segment of positive length (a bare corner touch does not merge — see
 /// <see cref="ContactGraph.RegionsMerge"/>).</summary>
-public sealed record BuildRegion(IReadOnlyList<string> ZoneIds, IReadOnlyList<BlockRect> Rects, IReadOnlyList<BlockRect> Holes);
+public sealed record BuildRegion(IReadOnlyList<string> ZoneIds, IReadOnlyList<ColumnRect> Rects, IReadOnlyList<ColumnRect> Holes);
 
 /// <summary>An edge/point contact between two pieces resolved to a block-space segment: the shared border for a
 /// land/narrow contact (a line), or the touch point for a corner (a degenerate segment). <see cref="Length"/>
@@ -134,7 +134,7 @@ public sealed class ContactGraph
     public DerivedPiece? Piece(string id) => _byId.TryGetValue(id, out var p) ? p : null;
 
     /// <summary>Convert a <c>[x, z, w, h]</c> cell rect to block coordinates.</summary>
-    public static BlockRect ToBlock(CellRect rect, int cell) =>
+    public static ColumnRect ToBlock(CellRect rect, int cell) =>
         new(rect.X * cell, rect.Z * cell, (rect.X + rect.Width) * cell, (rect.Z + rect.Height) * cell);
 
     // ── contact classification ──────────────────────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ public sealed class ContactGraph
     /// <summary>How two rects meet, by geometry alone: the kind and the shared border length, which is 0 for
     /// an overlap, a corner and a gap alike. Whether that meeting <em>connects</em> is <see cref="Connects"/>,
     /// because it takes the surfaces as well and a rect does not carry one.</summary>
-    public static (ContactKind Kind, int BorderLength) Meeting(BlockRect a, BlockRect b)
+    public static (ContactKind Kind, int BorderLength) Meeting(ColumnRect a, ColumnRect b)
     {
         int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);   // x overlap (blocks)
         int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);   // z overlap
@@ -239,7 +239,7 @@ public sealed class ContactGraph
     // rectilinear region: each rect clips a sub-interval [t] off the segment; their union must cover [0,1]
     // (a convex single rect makes endpoint containment sufficient, but a span that crosses a seam between two
     // merged rects needs the interval cover).
-    private static bool SpanInsideRegion(int x1, int z1, int x2, int z2, IReadOnlyList<BlockRect> rects, IReadOnlyList<BlockRect> holes)
+    private static bool SpanInsideRegion(int x1, int z1, int x2, int z2, IReadOnlyList<ColumnRect> rects, IReadOnlyList<ColumnRect> holes)
     {
         var covered = new List<(double Lo, double Hi)>();
         foreach (var r in rects)
@@ -250,7 +250,7 @@ public sealed class ContactGraph
 
     // Liang–Barsky clip of a segment against a CLOSED rect (boundary counts as inside): the [t0,t1] sub-range
     // of the segment lying in the rect, or false if it misses. A segment riding an edge clips to its overlap.
-    private static bool ClipClosed(double x1, double z1, double x2, double z2, BlockRect r, out double t0, out double t1)
+    private static bool ClipClosed(double x1, double z1, double x2, double z2, ColumnRect r, out double t0, out double t1)
     {
         t0 = 0.0; t1 = 1.0;
         double dx = x2 - x1, dz = z2 - z1;
@@ -282,7 +282,7 @@ public sealed class ContactGraph
 
     // True when the segment passes through the open interior of a rect (Liang–Barsky clip against the rect
     // deflated by ε, so a span that only rides an edge or clips a corner does not count as crossing it).
-    private static bool SegmentCrossesInterior(double x1, double z1, double x2, double z2, BlockRect r)
+    private static bool SegmentCrossesInterior(double x1, double z1, double x2, double z2, ColumnRect r)
     {
         const double eps = 1e-6;
         double minX = r.MinX + eps, maxX = r.MaxX - eps, minZ = r.MinZ + eps, maxZ = r.MaxZ - eps;
@@ -300,7 +300,7 @@ public sealed class ContactGraph
     }
 
     // A piece touches a zone if their rects share a border or interior (contact within the zone's extent).
-    private static bool TouchesOrOverlaps(BlockRect a, BlockRect b)
+    private static bool TouchesOrOverlaps(ColumnRect a, ColumnRect b)
     {
         int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
         int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
@@ -309,7 +309,7 @@ public sealed class ContactGraph
 
     // The void span between two disjoint (or abutting) piece rects: the axis gap where they overlap on the
     // other, else the diagonal corner gap.
-    private static int VoidSpan(BlockRect a, BlockRect b)
+    private static int VoidSpan(ColumnRect a, ColumnRect b)
     {
         int gx = Math.Max(0, Math.Max(a.MinX - b.MaxX, b.MinX - a.MaxX));
         int gz = Math.Max(0, Math.Max(a.MinZ - b.MaxZ, b.MinZ - a.MaxZ));
@@ -338,7 +338,7 @@ public sealed class ContactGraph
     /// <summary>Group rect indices into connected components where two rects join iff they
     /// <see cref="RegionsMerge"/> (overlap or share a border segment of positive length). Groups list in
     /// first-appearance order; used for both the authored gap-link regions and the fanned reachability board.</summary>
-    public static List<List<int>> MergeGroups(IReadOnlyList<BlockRect> rects)
+    public static List<List<int>> MergeGroups(IReadOnlyList<ColumnRect> rects)
     {
         var parent = Enumerable.Range(0, rects.Count).ToArray();
         int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
@@ -363,7 +363,7 @@ public sealed class ContactGraph
     /// of positive length. A bare corner touch (they meet at a single point) does NOT merge: a lone diagonal
     /// block is not a continuous surface a builder can carry a bridge across, so corner-touching zones stay
     /// distinct regions — the same one-block-diagonal rule that makes a piece corner contact not a connection.</summary>
-    public static bool RegionsMerge(BlockRect a, BlockRect b)
+    public static bool RegionsMerge(ColumnRect a, ColumnRect b)
     {
         int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
         int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
@@ -455,7 +455,7 @@ public sealed class ContactGraph
 
     /// <summary>The shared-border segment of two edge/corner-touching rects: a vertical or horizontal line for a
     /// land/narrow contact, or the single touch point (a degenerate segment) for a corner.</summary>
-    public static (int X1, int Z1, int X2, int Z2) BorderSegment(BlockRect a, BlockRect b)
+    public static (int X1, int Z1, int X2, int Z2) BorderSegment(ColumnRect a, ColumnRect b)
     {
         int loX = Math.Max(a.MinX, b.MinX), hiX = Math.Min(a.MaxX, b.MaxX);
         int loZ = Math.Max(a.MinZ, b.MinZ), hiZ = Math.Min(a.MaxZ, b.MaxZ);
@@ -466,7 +466,7 @@ public sealed class ContactGraph
 
     /// <summary>The shortest connecting segment between two rects: the point of each nearest the other (a
     /// coordinate in the overlap on axes they share, the confronting edges on axes they don't).</summary>
-    public static (int X1, int Z1, int X2, int Z2) NearestSegment(BlockRect a, BlockRect b)
+    public static (int X1, int Z1, int X2, int Z2) NearestSegment(ColumnRect a, ColumnRect b)
     {
         var (ax, bx) = Nearest1D(a.MinX, a.MaxX, b.MinX, b.MaxX);
         var (az, bz) = Nearest1D(a.MinZ, a.MaxZ, b.MinZ, b.MaxZ);
@@ -500,7 +500,7 @@ public sealed class ContactGraph
     // The piece sides facing a zone: an edge faces the zone when its fixed coordinate lies within the zone's
     // span on that axis and its running range overlaps the zone (positive) on the other. An abutting piece
     // yields its one confronting side; a piece overlapping the zone yields every side inside it.
-    private static IEnumerable<(int X1, int Z1, int X2, int Z2)> FacingEdges(BlockRect p, BlockRect z)
+    private static IEnumerable<(int X1, int Z1, int X2, int Z2)> FacingEdges(ColumnRect p, ColumnRect z)
     {
         int zLo = Math.Max(p.MinZ, z.MinZ), zHi = Math.Min(p.MaxZ, z.MaxZ);
         if (zHi > zLo)
@@ -549,9 +549,9 @@ public sealed class ContactGraph
     public (double X, double Z) FanPoint(double x, double z, int k) => Symmetry.Point(x, z, Mode, 0, 0, k);
 
     /// <summary>The k-th orbit image of a block rect, rounded to whole blocks.</summary>
-    public BlockRect FanRect(BlockRect r, int k)
+    public ColumnRect FanRect(ColumnRect r, int k)
     {
         var (minX, minZ, maxX, maxZ) = Symmetry.Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ, Mode, 0, 0, k);
-        return new BlockRect((int)Math.Round(minX), (int)Math.Round(minZ), (int)Math.Round(maxX), (int)Math.Round(maxZ));
+        return new ColumnRect((int)Math.Round(minX), (int)Math.Round(minZ), (int)Math.Round(maxX), (int)Math.Round(maxZ));
     }
 }

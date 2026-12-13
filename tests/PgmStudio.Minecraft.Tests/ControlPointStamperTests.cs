@@ -56,9 +56,9 @@ public sealed class ControlPointStamperTests
         var cells = ControlPointStamper.Cells(pad, round: true).ToHashSet();
 
         await Assert.That(cells.Contains((pad.MinX, pad.MinZ))).IsFalse();
-        await Assert.That(cells.Contains((pad.MaxX, pad.MaxZ))).IsFalse();
-        await Assert.That(cells.Min(cell => cell.X) + cells.Max(cell => cell.X)).IsEqualTo(pad.MinX + pad.MaxX);
-        await Assert.That(cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z)).IsEqualTo(pad.MinZ + pad.MaxZ);
+        await Assert.That(cells.Contains((pad.LastX, pad.LastZ))).IsFalse();
+        await Assert.That(cells.Min(cell => cell.X) + cells.Max(cell => cell.X)).IsEqualTo(pad.MinX + pad.LastX);
+        await Assert.That(cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z)).IsEqualTo(pad.MinZ + pad.LastZ);
         await Assert.That(cells.Max(cell => cell.X) - cells.Min(cell => cell.X) + 1).IsEqualTo(size);
         await Assert.That(ControlPointStamper.Cells(pad, round: false).Count()).IsEqualTo(size * size);
     }
@@ -72,7 +72,7 @@ public sealed class ControlPointStamperTests
         var capture = ControlPointStamper.CaptureBox(pad);
 
         await Assert.That(capture.MinY).IsEqualTo(pad.MinY);
-        await Assert.That(capture.MaxY).IsGreaterThanOrEqualTo(pad.MinY + 1);
+        await Assert.That(capture.LastY).IsGreaterThanOrEqualTo(pad.MinY + 1);
         await Assert.That(capture.Height).IsEqualTo(ObjectiveDefaults.ControlPointCaptureHeight);
     }
 
@@ -82,9 +82,9 @@ public sealed class ControlPointStamperTests
         var pad = ControlPointStamper.PadBox(FlatSurface(), 0, 0, 9);
         var capture = ControlPointStamper.CaptureBox(pad);
         await Assert.That(capture.MinX).IsEqualTo(pad.MinX);
-        await Assert.That(capture.MaxX).IsEqualTo(pad.MaxX);
+        await Assert.That(capture.LastX).IsEqualTo(pad.LastX);
         await Assert.That(capture.MinZ).IsEqualTo(pad.MinZ);
-        await Assert.That(capture.MaxZ).IsEqualTo(pad.MaxZ);
+        await Assert.That(capture.LastZ).IsEqualTo(pad.LastZ);
     }
 
     // ── what it lays ────────────────────────────────────────────────────────────────
@@ -96,8 +96,8 @@ public sealed class ControlPointStamperTests
         var pad = ControlPointStamper.PadBox(surface, 0, 0, 7);
         ControlPointStamper.StampPad(world, pad, surface, Blocks.StainedClay, 0);
 
-        for (var x = pad.MinX; x <= pad.MaxX; x++)
-        for (var z = pad.MinZ; z <= pad.MaxZ; z++)
+        for (var x = pad.MinX; x < pad.MaxX; x++)
+        for (var z = pad.MinZ; z < pad.MaxZ; z++)
         {
             await Assert.That(world.GetBlock(x, pad.MinY, z).Id).IsEqualTo(Blocks.StainedClay);
             await Assert.That(world.GetBlock(x, pad.MinY, z).Data).IsEqualTo(0);   // white = the neutral PGM restores
@@ -159,11 +159,11 @@ public sealed class ControlPointStamperTests
         ControlPointStamper.StampPad(world, pad, surface, Blocks.StainedClay, 0);
 
         var capture = ControlPointStamper.CaptureBox(pad);
-        for (var y = capture.MinY + 1; y <= capture.MaxY; y++) world.SetBlock(0, y, 0, Blocks.Stone);
+        for (var y = capture.MinY + 1; y < capture.MaxY; y++) world.SetBlock(0, y, 0, Blocks.Stone);
         ControlPointStamper.ClearCaptureVolume(world, capture);
 
         await Assert.That(world.GetBlock(0, pad.MinY, 0).Id).IsEqualTo(Blocks.StainedClay);   // the floor stays
-        for (var y = capture.MinY + 1; y <= capture.MaxY; y++)
+        for (var y = capture.MinY + 1; y < capture.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Air);
     }
 }

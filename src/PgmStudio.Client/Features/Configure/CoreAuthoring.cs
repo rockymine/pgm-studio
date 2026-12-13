@@ -45,7 +45,7 @@ public static class CoreAuthoring
         public int Float, Leak;
         public bool OpenTop;
         /// <summary>The resolved casing volume; null on a plan-authored core the world build has not stamped yet.</summary>
-        public BlockBox? Volume;
+        public BlockCuboid? Volume;
         /// <summary>Enclosed lava blocks the detector counted — evidence for the author, never persisted.
         /// A count, not the footprint <see cref="Lava"/> states.</summary>
         public int LavaBlocks;
@@ -118,8 +118,8 @@ public static class CoreAuthoring
     private static string Key(string owner, double x, double z)
         => $"{owner}|{Math.Floor(x)}|{Math.Floor(z)}";
 
-    private static BlockBox? ParseBox(JsonObject? box) => box is null
+    private static BlockCuboid? ParseBox(JsonObject? box) => box is null
         ? null
-        : new BlockBox(Ctx.I(box, "minX"), Ctx.I(box, "minY"), Ctx.I(box, "minZ"),
+        : new BlockCuboid(Ctx.I(box, "minX"), Ctx.I(box, "minY"), Ctx.I(box, "minZ"),
                   Ctx.I(box, "maxX"), Ctx.I(box, "maxY"), Ctx.I(box, "maxZ"));
 }

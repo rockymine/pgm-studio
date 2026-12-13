@@ -26,9 +26,9 @@ namespace PgmStudio.Domain;
 /// </summary>
 public sealed class PhantomErasure
 {
-    private readonly List<(BlockBox Box, IReadOnlySet<int> Ids)> _volumes;
+    private readonly List<(BlockCuboid Box, IReadOnlySet<int> Ids)> _volumes;
 
-    private PhantomErasure(List<(BlockBox, IReadOnlySet<int>)> volumes) => _volumes = volumes;
+    private PhantomErasure(List<(BlockCuboid, IReadOnlySet<int>)> volumes) => _volumes = volumes;
 
     /// <summary>Nothing is erased — the state for the overwhelming majority of maps.</summary>
     public static readonly PhantomErasure None = new([]);
@@ -36,7 +36,7 @@ public sealed class PhantomErasure
     public bool IsEmpty => _volumes.Count == 0;
 
     /// <summary>The regions erased, for reporting what a map's phantoms actually remove.</summary>
-    public IReadOnlyList<BlockBox> Boxes => [.. _volumes.Select(v => v.Box)];
+    public IReadOnlyList<BlockCuboid> Boxes => [.. _volumes.Select(v => v.Box)];
 
     /// <summary>Whether the block of <paramref name="blockId"/> at these coordinates is deleted before the
     /// match starts. False for every block of every map with no erasing phantom.</summary>
@@ -44,9 +44,9 @@ public sealed class PhantomErasure
     {
         foreach (var (box, ids) in _volumes)
             if (ids.Contains(blockId)
-                && x >= box.MinX && x <= box.MaxX
-                && y >= box.MinY && y <= box.MaxY
-                && z >= box.MinZ && z <= box.MaxZ) return true;
+                && x >= box.MinX && x < box.MaxX
+                && y >= box.MinY && y < box.MaxY
+                && z >= box.MinZ && z < box.MaxZ) return true;
         return false;
     }
 
@@ -54,7 +54,7 @@ public sealed class PhantomErasure
     /// whose mode replaces it with air at zero seconds.</summary>
     public static PhantomErasure From(MapXml map)
     {
-        var volumes = new List<(BlockBox, IReadOnlySet<int>)>();
+        var volumes = new List<(BlockCuboid, IReadOnlySet<int>)>();
 
         foreach (var destroyable in map.Destroyables)
         {

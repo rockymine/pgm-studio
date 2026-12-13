@@ -31,7 +31,7 @@ public sealed class BridgeableColumnsTests
     /// <summary>A document carrying a build area the way the template writes it — <c>block-place</c> =
     /// <c>not(void)</c> and the break exception beside it, over <c>not-build-area</c> — wired by the
     /// generator that writes it.</summary>
-    private static Dict TemplateBuildArea(Rect area)
+    private static Dict TemplateBuildArea(PgmRectangle area)
     {
         var doc = new Dict
         {
@@ -45,7 +45,7 @@ public sealed class BridgeableColumnsTests
     public async Task A_template_build_area_over_the_gap_joins_the_platforms_and_opens_nothing_else()
     {
         var chunks = TwoPlatforms();
-        var doc = TemplateBuildArea(new Rect(2, -1, 5, 3));
+        var doc = TemplateBuildArea(new PgmRectangle(2, -1, 5, 3));
 
         var bridgeable = BridgeableColumns.Of(chunks, doc);
         var reach = TraversabilityRender.Render(chunks, markers: [], bridgeable);
@@ -62,7 +62,7 @@ public sealed class BridgeableColumnsTests
     public async Task The_reach_picture_bridges_the_void_columns_editability_opens()
     {
         var chunks = TwoPlatforms();
-        var doc = TemplateBuildArea(new Rect(2, -1, 5, 3));
+        var doc = TemplateBuildArea(new PgmRectangle(2, -1, 5, 3));
 
         var zones = Editability.Compute(doc, [], (-16, -16, 24, 24));
         var reach = TraversabilityRender.Render(chunks, markers: [], BridgeableColumns.Of(chunks, doc));
@@ -77,7 +77,7 @@ public sealed class BridgeableColumnsTests
     {
         var chunks = TwoPlatforms();
         var reach = TraversabilityRender.Render(
-            chunks, markers: [], BridgeableColumns.Of(chunks, TemplateBuildArea(new Rect(50, 50, 55, 55))));
+            chunks, markers: [], BridgeableColumns.Of(chunks, TemplateBuildArea(new PgmRectangle(50, 50, 55, 55))));
 
         // The far-off area is its own small component; the two platforms stay apart.
         await Assert.That(reach!.ComponentCount).IsEqualTo(3);
@@ -87,8 +87,8 @@ public sealed class BridgeableColumnsTests
     public async Task A_void_rule_on_the_block_scope_opens_the_same_columns_as_one_on_the_place_scope()
     {
         var chunks = TwoPlatforms();
-        var placeScoped = TemplateBuildArea(new Rect(2, -1, 5, 3));
-        var bothScoped = TemplateBuildArea(new Rect(2, -1, 5, 3));
+        var placeScoped = TemplateBuildArea(new PgmRectangle(2, -1, 5, 3));
+        var bothScoped = TemplateBuildArea(new PgmRectangle(2, -1, 5, 3));
         var rule = (Dict)((List<object?>)bothScoped["apply_rules"]!)[0]!;
         rule["block"] = rule["block_place"];
         rule.Remove("block_place");
@@ -105,7 +105,7 @@ public sealed class BridgeableColumnsTests
     {
         // The water-lane shape: a region drawn over the gap and nothing applied to it — a lane opens later by
         // a timed fill, not at kickoff.
-        var doc = TemplateBuildArea(new Rect(2, -1, 5, 3));
+        var doc = TemplateBuildArea(new PgmRectangle(2, -1, 5, 3));
         doc["apply_rules"] = new List<object?>();
 
         await Assert.That(BridgeableColumns.Of(TwoPlatforms(), doc)).IsEmpty();

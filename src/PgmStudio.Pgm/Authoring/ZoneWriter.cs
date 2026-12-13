@@ -41,9 +41,9 @@ internal static class ZoneWriter
 
     /// <summary>A footprint of rects as the region <paramref name="id"/>: one rect is the region itself, several
     /// are <c>id-1…id-n</c> unioned into it.</summary>
-    public static void Region(Dict doc, string id, string category, IReadOnlyList<Rect> rects)
+    public static void Region(Dict doc, string id, string category, IReadOnlyList<PgmRectangle> rects)
     {
-        Dict RectDict(string rid, Rect r) => new()
+        Dict RectDict(string rid, PgmRectangle r) => new()
         {
             ["type"] = "rectangle", ["id"] = rid, ["category"] = category,
             ["coords"] = new Dict { ["min_x"] = r.MinX, ["min_z"] = r.MinZ, ["max_x"] = r.MaxX, ["max_z"] = r.MaxZ },

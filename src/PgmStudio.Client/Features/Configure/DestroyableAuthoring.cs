@@ -42,7 +42,7 @@ public static class DestroyableAuthoring
 
         /// <summary>The resolved block volume — a confirmed suggestion's mass, or null until the export
         /// stamps one.</summary>
-        public BlockBox? Volume;
+        public BlockCuboid? Volume;
 
         /// <summary>Why the scan proposed it, carried so the row that offered it can still say so after it is
         /// accepted. Null for one placed by hand.</summary>
@@ -118,8 +118,8 @@ public static class DestroyableAuthoring
     private static string Key(string owner, double x, double z)
         => $"{owner}|{Math.Floor(x)}|{Math.Floor(z)}";
 
-    private static BlockBox? ParseBox(JsonObject? box) => box is null
+    private static BlockCuboid? ParseBox(JsonObject? box) => box is null
         ? null
-        : new BlockBox(Ctx.I(box, "minX"), Ctx.I(box, "minY"), Ctx.I(box, "minZ"),
+        : new BlockCuboid(Ctx.I(box, "minX"), Ctx.I(box, "minY"), Ctx.I(box, "minZ"),
                        Ctx.I(box, "maxX"), Ctx.I(box, "maxY"), Ctx.I(box, "maxZ"));
 }

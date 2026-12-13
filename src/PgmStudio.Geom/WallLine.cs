@@ -33,10 +33,10 @@ public static class WallLine
 
     /// <summary>The block rectangle the wall's columns span, max-exclusive; empty at its first corner where it has
     /// none.</summary>
-    public static BlockRect Bounds(IReadOnlyList<(int X, int Z)> corners)
+    public static ColumnRect Bounds(IReadOnlyList<(int X, int Z)> corners)
     {
         var cells = Cells(corners).ToList();
-        return cells.Count == 0 ? new BlockRect(corners[0].X, corners[0].Z, corners[0].X, corners[0].Z) : BlockRect.Around(cells);
+        return cells.Count == 0 ? new ColumnRect(corners[0].X, corners[0].Z, corners[0].X, corners[0].Z) : ColumnRect.Around(cells);
     }
 
     private static IEnumerable<(int X, int Z)> Leg((int X, int Z) from, (int X, int Z) to)

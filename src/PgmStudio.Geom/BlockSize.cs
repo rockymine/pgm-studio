@@ -1,7 +1,7 @@
 namespace PgmStudio.Geom;
 
 /// <summary>A block volume's extent, in whole blocks along each axis: what an author states for a cuboid
-/// before anything places it, and what a placed <see cref="BlockBox"/> measures.</summary>
+/// before anything places it, and what a placed <see cref="BlockCuboid"/> measures.</summary>
 /// <param name="Width">Blocks east–west.</param>
 /// <param name="Height">Blocks vertically.</param>
 /// <param name="Depth">Blocks north–south.</param>

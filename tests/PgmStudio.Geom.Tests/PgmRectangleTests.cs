@@ -10,13 +10,13 @@ namespace PgmStudio.Geom.Tests;
 /// that is what a re-declaration loses: a copy written from the field names alone gets the numbers right and
 /// the edges wrong, and an off-by-one on a footprint edge is a wool room an author can stand outside of.</para>
 /// </summary>
-public sealed class RectTests
+public sealed class PgmRectangleTests
 {
     /// <summary>A footprint covers both its edges, where <see cref="CellRect.Contains"/> is half-open.</summary>
     [Test]
     public async Task A_footprint_covers_both_of_its_edges()
     {
-        var footprint = new Rect(10, 20, 14, 26);
+        var footprint = new PgmRectangle(10, 20, 14, 26);
 
         await Assert.That(footprint.Covers(10, 20)).IsTrue();
         await Assert.That(footprint.Covers(14, 26)).IsTrue();
@@ -31,7 +31,7 @@ public sealed class RectTests
     [Test]
     public async Task A_footprint_holds_the_half_steps_a_marker_sits_on()
     {
-        var room = new Rect(0.5, 0.5, 8.5, 8.5);
+        var room = new PgmRectangle(0.5, 0.5, 8.5, 8.5);
 
         await Assert.That(room.Covers(0.5, 8.5)).IsTrue();
         await Assert.That(room.Covers(0.4, 8.5)).IsFalse();
@@ -43,7 +43,7 @@ public sealed class RectTests
     [Test]
     public async Task A_volumes_centre_counts_both_of_its_corner_blocks()
     {
-        var casing = new BlockBox(0, 64, 0, 4, 68, 4);
+        var casing = BlockCuboid.FromLast(0, 64, 0, 4, 68, 4);
 
         await Assert.That(casing.Width).IsEqualTo(5);
         await Assert.That(casing.CentreX).IsEqualTo(2.5);

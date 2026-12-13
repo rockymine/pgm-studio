@@ -32,7 +32,7 @@ public static class WorldColumns
     /// order and, inside a chunk, in x-then-z order, so the same world reads back the same way twice.
     /// <paramref name="within"/> restricts the read on all three axes; omitted, the whole world is read.</summary>
     public static IEnumerable<(int X, int Z, IReadOnlyList<ColumnRun> Runs)> Of(
-        VoxelWorld world, BlockBox? within = null)
+        VoxelWorld world, BlockCuboid? within = null)
     {
         // Chunk order is the dictionary's, which is insertion order in practice and nothing in principle;
         // sorting the keys costs one pass over a few hundred entries and buys a reproducible payload.
@@ -45,7 +45,7 @@ public static class WorldColumns
             {
                 var x = (chunkX << 4) | localX;
                 var z = (chunkZ << 4) | localZ;
-                if (within is { } box && (x < box.MinX || x > box.MaxX || z < box.MinZ || z > box.MaxZ)) continue;
+                if (within is { } box && (x < box.MinX || x > box.LastX || z < box.MinZ || z > box.LastZ)) continue;
 
                 var runs = ColumnRuns(chunk, localX, localZ, within);
                 if (runs.Count > 0) yield return (x, z, runs);
@@ -63,7 +63,7 @@ public static class WorldColumns
     /// sculpture's lowest course sits at the top of the ground it was seated on, and an inclusive bound hands
     /// every thing's feet to the terrain under them.</para></summary>
     public static IEnumerable<(int X, int Z, IReadOnlyList<(ColumnRun Run, string? Layer)> Runs)> Attributed(
-        VoxelWorld world, IReadOnlyList<ColumnSegment>? segments, BlockBox? within = null)
+        VoxelWorld world, IReadOnlyList<ColumnSegment>? segments, BlockCuboid? within = null)
     {
         var spans = new Dictionary<(int X, int Z), List<ColumnSegment>>();
         foreach (var segment in segments ?? [])
@@ -92,7 +92,7 @@ public static class WorldColumns
     /// column is a claim about, and what a read narrowed to a storey is compared against
     /// (<c>WorldProvenance.WhereTopShows</c>). A projection of <see cref="Of"/>, so a caller that
     /// needs the runs themselves takes that instead of calling both.</summary>
-    public static Dictionary<(int X, int Z), int> Tops(VoxelWorld world, BlockBox? within = null)
+    public static Dictionary<(int X, int Z), int> Tops(VoxelWorld world, BlockCuboid? within = null)
     {
         var tops = new Dictionary<(int X, int Z), int>();
         foreach (var (x, z, runs) in Of(world, within)) tops[(x, z)] = runs[0].YTopCourse;
@@ -229,10 +229,10 @@ public static class WorldColumns
     /// <summary>One column's runs, walked from the top of the world down so the list comes back top first.
     /// A run is carried while the block below matches it and closed by air, by a different block, by a
     /// section that was never allocated, or by the bottom of the read.</summary>
-    private static List<ColumnRun> ColumnRuns(VoxelWorld.ChunkData chunk, int localX, int localZ, BlockBox? within)
+    private static List<ColumnRun> ColumnRuns(VoxelWorld.ChunkData chunk, int localX, int localZ, BlockCuboid? within)
     {
         var minY = within is { } box ? Math.Max(0, box.MinY) : 0;
-        var maxY = within is { } clip ? Math.Min(VoxelWorld.MaxHeight - 1, clip.MaxY) : VoxelWorld.MaxHeight - 1;
+        var maxY = within is { } clip ? Math.Min(VoxelWorld.MaxHeight - 1, clip.LastY) : VoxelWorld.MaxHeight - 1;
 
         var runs = new List<ColumnRun>();
         int openTop = 0, openId = 0, openData = 0;

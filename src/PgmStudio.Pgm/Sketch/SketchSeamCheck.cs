@@ -153,7 +153,7 @@ public static class SketchSeamCheck
         {
             if (members.Count < 2) continue;
             var covered = members.SelectMany(area => Cells(area.Rect)).ToHashSet();
-            var bounds = BlockRect.Around(covered);
+            var bounds = ColumnRect.Around(covered);
             if (covered.Count != (bounds.MaxX - bounds.MinX) * (bounds.MaxZ - bounds.MinZ)) continue;
             var ids = members.Select(area => area.Id).ToList();
             yield return Complaint(LayoutRules.StitchedZones,
@@ -165,7 +165,7 @@ public static class SketchSeamCheck
     /// paired with the block just outside.</summary>
     private sealed record Side(RoomEdge Edge, int X1, int Z1, int X2, int Z2, List<((int, int) Inside, (int, int) Outside)> Blocks);
 
-    private static IEnumerable<Side> Sides(IEnumerable<Rect> regions)
+    private static IEnumerable<Side> Sides(IEnumerable<PgmRectangle> regions)
     {
         foreach (var region in regions)
         {
@@ -198,7 +198,7 @@ public static class SketchSeamCheck
 
     // What of a side lies ahead of a spawn's door: the door's own side whole, a flank side's blocks past the
     // middle of the region toward the door, and nothing of the back.
-    private static Side? Ahead(Side side, RoomEdge door, IReadOnlyList<Rect> regions)
+    private static Side? Ahead(Side side, RoomEdge door, IReadOnlyList<PgmRectangle> regions)
     {
         if (side.Edge == door) return side;
         if (side.Edge.AlongX() == door.AlongX()) return null;
@@ -218,11 +218,11 @@ public static class SketchSeamCheck
         foreach (var side in Sides([Bounds(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
-    private static Rect Bounds(IReadOnlyList<Rect> regions) =>
+    private static PgmRectangle Bounds(IReadOnlyList<PgmRectangle> regions) =>
         new(regions.Min(r => r.MinX), regions.Min(r => r.MinZ), regions.Max(r => r.MaxX), regions.Max(r => r.MaxZ));
 
     // Whether ground or a build area lies just outside a door, within a block either side of its centre.
-    private static bool Opens(IReadOnlyList<Rect> regions, AskedDoor door, BoardGround ground)
+    private static bool Opens(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground)
     {
         var side = Sides([Bounds(regions)]).First(side => side.Edge == door.Edge);
         var middle = side.Edge.AlongX() ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0;
@@ -254,7 +254,7 @@ public static class SketchSeamCheck
     }
 
     private static IEnumerable<(string Owner, int Step)> Steps(
-        Side side, IReadOnlyList<Rect> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+        Side side, IReadOnlyList<PgmRectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks
             .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside)
                 && tops.ContainsKey(pair.Inside) && tops.ContainsKey(pair.Outside))
@@ -262,7 +262,7 @@ public static class SketchSeamCheck
             .Select(group => (group.Key, group.Min(pair => EdgeStep.Of(tops[pair.Inside], [tops[pair.Outside]]))))
             .Where(owner => !EdgeStep.IsWalked(owner.Item2));
 
-    private static bool Within(IReadOnlyList<Rect> regions, (int X, int Z) cell) =>
+    private static bool Within(IReadOnlyList<PgmRectangle> regions, (int X, int Z) cell) =>
         regions.Any(region => cell.X + 0.5 > region.MinX && cell.X + 0.5 < region.MaxX
             && cell.Z + 0.5 > region.MinZ && cell.Z + 0.5 < region.MaxZ);
 
@@ -271,7 +271,7 @@ public static class SketchSeamCheck
     {
         var (dirX, dirZ) = door.Outward();
         var (x, z) = (spawn.Point.X, spawn.Point.Z);
-        bool Inside(Rect region) => x >= region.MinX && x < region.MaxX && z >= region.MinZ && z < region.MaxZ;
+        bool Inside(PgmRectangle region) => x >= region.MinX && x < region.MaxX && z >= region.MinZ && z < region.MaxZ;
         while (spawn.Protection.Any(Inside)) { x += dirX; z += dirZ; }
         var ahead = 0;
         while (ahead < DoorGroundBlocks)
@@ -322,14 +322,14 @@ public static class SketchSeamCheck
     private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     // Two rectangles touch when they overlap or share a stretch of edge; meeting at a corner is not touching.
-    private static bool Touches(Rect a, Rect b)
+    private static bool Touches(PgmRectangle a, PgmRectangle b)
     {
         var acrossX = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
         var acrossZ = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
         return acrossX >= 0 && acrossZ >= 0 && !(acrossX == 0 && acrossZ == 0);
     }
 
-    private static IEnumerable<(int, int)> Cells(Rect rect) => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z));
+    private static IEnumerable<(int, int)> Cells(PgmRectangle rect) => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z));
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];

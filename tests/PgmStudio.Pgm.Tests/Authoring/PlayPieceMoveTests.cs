@@ -22,8 +22,8 @@ public sealed class PlayPieceMoveTests
             {
                 Id = "spawn-red", Team = "red",
                 Point = new Pt(5, 12, 5),
-                Protection = [new Rect(0, 0, 10, 10)],
-                House = RoomHouse.Over(new Rect(2, 2, 8, 8)),
+                Protection = [new PgmRectangle(0, 0, 10, 10)],
+                House = RoomHouse.Over(new PgmRectangle(2, 2, 8, 8)),
                 Iron = [new Pt(1, 12, 1)],
             },
         ],
@@ -33,8 +33,8 @@ public sealed class PlayPieceMoveTests
             {
                 Id = "wool-red-blue", Owner = "red", Color = "blue",
                 Spawn = new Pt(25, 12, 5),
-                Protection = [new Rect(20, 0, 30, 10)],
-                House = RoomHouse.Over(new Rect(22, 2, 28, 8)),
+                Protection = [new PgmRectangle(20, 0, 30, 10)],
+                House = RoomHouse.Over(new PgmRectangle(22, 2, 28, 8)),
                 Doors = [StatedDoor.At(RoomEdge.NegX, 20, 5)],
             },
         ],
@@ -52,12 +52,12 @@ public sealed class PlayPieceMoveTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "home", 0),
-                Point = new Pt(5, 12, 5), Protection = [new Rect(0, 0, 10, 10)], House = RoomHouse.Over(new Rect(2, 2, 8, 8)),
+                Point = new Pt(5, 12, 5), Protection = [new PgmRectangle(0, 0, 10, 10)], House = RoomHouse.Over(new PgmRectangle(2, 2, 8, 8)),
             },
             new SpawnIntent
             {
                 Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "home", 1),
-                Point = new Pt(95, 12, 5), Protection = [new Rect(90, 0, 100, 10)], House = RoomHouse.Over(new Rect(92, 2, 98, 8)),
+                Point = new Pt(95, 12, 5), Protection = [new PgmRectangle(90, 0, 100, 10)], House = RoomHouse.Over(new PgmRectangle(92, 2, 98, 8)),
             },
         ],
     };
@@ -68,15 +68,15 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task Moving_a_spawns_region_carries_the_room_seated_on_it()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rect(100, 50, 110, 60));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new PgmRectangle(100, 50, 110, 60));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var spawn = Spawn(moved!);
-        await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rect(100, 50, 110, 60));
+        await Assert.That(spawn.Protection.Single()).IsEqualTo(new PgmRectangle(100, 50, 110, 60));
         // Everything on that ground travelled the same hundred and fifty blocks.
         await Assert.That(spawn.Point.X).IsEqualTo(105);
         await Assert.That(spawn.Point.Z).IsEqualTo(55);
-        await Assert.That(spawn.House?.Room).IsEqualTo(new Rect(102, 52, 108, 58));
+        await Assert.That(spawn.House?.Room).IsEqualTo(new PgmRectangle(102, 52, 108, 58));
         await Assert.That(spawn.Iron.Single().X).IsEqualTo(101);
         await Assert.That(spawn.Iron.Single().Z).IsEqualTo(51);
     }
@@ -86,7 +86,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_moved_marker_keeps_the_height_it_was_stated_at()
     {
-        var (moved, _) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rect(100, 50, 110, 60));
+        var (moved, _) = PlayPieceMove.Apply(Board(), "spawn-red", null, new PgmRectangle(100, 50, 110, 60));
 
         await Assert.That(Spawn(moved!).Point.Y).IsEqualTo(12);
     }
@@ -94,25 +94,25 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task Moving_a_wools_region_carries_its_marker_footprint_and_entries()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "wool-red-blue", null, new Rect(20, 40, 30, 50));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "wool-red-blue", null, new PgmRectangle(20, 40, 30, 50));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var wool = Wool(moved!);
-        await Assert.That(wool.Protection.Single()).IsEqualTo(new Rect(20, 40, 30, 50));
+        await Assert.That(wool.Protection.Single()).IsEqualTo(new PgmRectangle(20, 40, 30, 50));
         await Assert.That(wool.Spawn.Z).IsEqualTo(45);
-        await Assert.That(wool.House?.Room).IsEqualTo(new Rect(22, 42, 28, 48));
+        await Assert.That(wool.House?.Room).IsEqualTo(new PgmRectangle(22, 42, 28, 48));
         await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(RoomEdge.NegX, 20, 45));
     }
 
     [Test]
     public async Task Moving_a_building_moves_the_house_and_nothing_else()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Building, new Rect(1, 1, 7, 7));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Building, new PgmRectangle(1, 1, 7, 7));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var spawn = Spawn(moved!);
-        await Assert.That(spawn.House?.Room).IsEqualTo(new Rect(1, 1, 7, 7));
-        await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rect(0, 0, 10, 10));
+        await Assert.That(spawn.House?.Room).IsEqualTo(new PgmRectangle(1, 1, 7, 7));
+        await Assert.That(spawn.Protection.Single()).IsEqualTo(new PgmRectangle(0, 0, 10, 10));
         await Assert.That(spawn.Point.X).IsEqualTo(5);
     }
 
@@ -124,32 +124,32 @@ public sealed class PlayPieceMoveTests
         var board = Board();
         board = board with { Wools = [board.Wools![0] with { House = null }] };
 
-        var (moved, refused) = PlayPieceMove.Apply(board, "wool-red-blue", StructuralRoles.Building, new Rect(20, 0, 28, 8));
+        var (moved, refused) = PlayPieceMove.Apply(board, "wool-red-blue", StructuralRoles.Building, new PgmRectangle(20, 0, 28, 8));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(moved!.Wools!.Single().House?.Room).IsEqualTo(new Rect(20, 0, 28, 8));
+        await Assert.That(moved!.Wools!.Single().House?.Room).IsEqualTo(new PgmRectangle(20, 0, 28, 8));
     }
 
     [Test]
     public async Task Dragging_a_joined_wing_moves_the_whole_house()
     {
         var board = Board();
-        var house = new RoomHouse { Wings = [.. RoomHouse.Over(new Rect(2, 2, 6, 8)).Wings, .. RoomHouse.Over(new Rect(6, 4, 9, 8)).Wings] };
+        var house = new RoomHouse { Wings = [.. RoomHouse.Over(new PgmRectangle(2, 2, 6, 8)).Wings, .. RoomHouse.Over(new PgmRectangle(6, 4, 9, 8)).Wings] };
         board = board with { Spawns = [Spawn(board) with { House = house }] };
 
-        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new Rect(5, 3, 8, 7), wing: 1);
+        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new PgmRectangle(5, 3, 8, 7), wing: 1);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(Spawn(moved!).House!.Rects()).IsEquivalentTo(new[] { new Rect(1, 1, 5, 7), new Rect(5, 3, 8, 7) })
+        await Assert.That(Spawn(moved!).House!.Rects()).IsEquivalentTo(new[] { new PgmRectangle(1, 1, 5, 7), new PgmRectangle(5, 3, 8, 7) })
             .Because("both wings shift by the one wing's move");
-        await Assert.That(PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new Rect(5, 3, 8, 7), wing: 2).Refused.Count)
+        await Assert.That(PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new PgmRectangle(5, 3, 8, 7), wing: 2).Refused.Count)
             .IsGreaterThan(0).Because("the house has no third wing");
     }
 
     [Test]
     public async Task A_building_carried_off_its_region_is_refused()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Building, new Rect(6, 6, 12, 12));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Building, new PgmRectangle(6, 6, 12, 12));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Rule).IsEqualTo(RoomFrameRules.FootprintOffPiece);
@@ -163,9 +163,9 @@ public sealed class PlayPieceMoveTests
         var board = Board();
         board = board with
         {
-            Destroyables = [board.Destroyables![0] with { Box = new BlockBox(39, 14, 4, 41, 16, 6) }],
+            Destroyables = [board.Destroyables![0] with { Box = BlockCuboid.FromLast(39, 14, 4, 41, 16, 6) }],
         };
-        var (moved, refused) = PlayPieceMove.Apply(board, "destroyable-red", null, new Rect(49, 14, 52, 17));
+        var (moved, refused) = PlayPieceMove.Apply(board, "destroyable-red", null, new PgmRectangle(49, 14, 52, 17));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var goal = moved!.Destroyables![0];
@@ -181,7 +181,7 @@ public sealed class PlayPieceMoveTests
         var size = board.Cores![0].Size;
         var (minX, minZ, _, _) = ObjectiveFootprint.Centred(60, 5, size, size);
         var (moved, refused) = PlayPieceMove.Apply(
-            board, "core-red", null, new Rect(minX + 3, minZ - 2, minX + 3 + size, minZ - 2 + size));
+            board, "core-red", null, new PgmRectangle(minX + 3, minZ - 2, minX + 3 + size, minZ - 2 + size));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(moved!.Cores![0].Anchor).IsEqualTo(new Pt(63, 12, 3));
@@ -190,7 +190,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task An_objective_has_no_building()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "destroyable-red", StructuralRoles.Building, new Rect(39, 4, 42, 7));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "destroyable-red", StructuralRoles.Building, new PgmRectangle(39, 4, 42, 7));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Field).IsEqualTo("part");
@@ -201,7 +201,7 @@ public sealed class PlayPieceMoveTests
     [Arguments("destroyable-red", null, 39, 4, 43, 7)]                   // and a goal, centred on its anchor
     public async Task A_move_that_resizes_is_refused(string id, string? part, int minX, int minZ, int maxX, int maxZ)
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), id, part, new Rect(minX, minZ, maxX, maxZ));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), id, part, new PgmRectangle(minX, minZ, maxX, maxZ));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Rule).IsEqualTo(RequestRules.Unreadable);
@@ -213,13 +213,13 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_resized_region_carries_what_stands_on_it_at_the_same_fraction()
     {
-        var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rect(0, 0, 20, 10));
+        var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new PgmRectangle(0, 0, 20, 10));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var spawn = Spawn(resized!);
-        await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rect(0, 0, 20, 10));
+        await Assert.That(spawn.Protection.Single()).IsEqualTo(new PgmRectangle(0, 0, 20, 10));
         await Assert.That((spawn.Point.X, spawn.Point.Z)).IsEqualTo((10.0, 5.0));
-        await Assert.That(spawn.House!.Room).IsEqualTo(new Rect(4, 2, 16, 8));
+        await Assert.That(spawn.House!.Room).IsEqualTo(new PgmRectangle(4, 2, 16, 8));
         await Assert.That((spawn.Iron.Single().X, spawn.Iron.Single().Z)).IsEqualTo((2.0, 1.0));
     }
 
@@ -227,11 +227,11 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_resized_region_resizes_its_image()
     {
-        var (resized, refused) = PlayPieceMove.Apply(Mirrored(), "spawn-red", null, new Rect(0, 0, 14, 10));
+        var (resized, refused) = PlayPieceMove.Apply(Mirrored(), "spawn-red", null, new PgmRectangle(0, 0, 14, 10));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var blue = resized!.Spawns.Single(spawn => spawn.Id == "spawn-blue");
-        await Assert.That(blue.Protection.Single()).IsEqualTo(new Rect(86, 0, 100, 10));
+        await Assert.That(blue.Protection.Single()).IsEqualTo(new PgmRectangle(86, 0, 100, 10));
         await Assert.That(blue.House!.Room!.Value.MaxX).IsEqualTo(100 - Spawn(resized).House!.Room!.Value.MinX);
     }
 
@@ -241,7 +241,7 @@ public sealed class PlayPieceMoveTests
     [Arguments(0, 0, 21, 21, LayoutRules.RoomRegionSize)]
     public async Task A_region_resized_out_of_a_rooms_bounds_is_refused(int minX, int minZ, int maxX, int maxZ, string rule)
     {
-        var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rect(minX, minZ, maxX, maxZ));
+        var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new PgmRectangle(minX, minZ, maxX, maxZ));
 
         await Assert.That(resized).IsNull();
         await Assert.That(refused.Single().Rule).IsEqualTo(rule);
@@ -251,7 +251,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_build_area_resizes_with_its_image()
     {
-        var (resized, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new Rect(10, 20, 24, 30), board: MirrorX);
+        var (resized, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(10, 20, 24, 30), board: MirrorX);
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(resized!.Build!.Areas[0]).IsEqualTo(new PieceArea(10, 20, 24, 30, "build-1"));
@@ -262,8 +262,8 @@ public sealed class PlayPieceMoveTests
     public async Task A_region_of_several_rectangles_has_no_rectangle_to_move()
     {
         var board = Board();
-        var spawn = board.Spawns[0] with { Protection = [new Rect(0, 0, 10, 10), new Rect(10, 0, 20, 10)] };
-        var (moved, refused) = PlayPieceMove.Apply(board with { Spawns = [spawn] }, "spawn-red", null, new Rect(100, 50, 110, 60));
+        var spawn = board.Spawns[0] with { Protection = [new PgmRectangle(0, 0, 10, 10), new PgmRectangle(10, 0, 20, 10)] };
+        var (moved, refused) = PlayPieceMove.Apply(board with { Spawns = [spawn] }, "spawn-red", null, new PgmRectangle(100, 50, 110, 60));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Field).IsEqualTo("protection");
@@ -272,7 +272,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task An_id_naming_no_piece_is_a_missing_subject()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-green", null, new Rect(0, 0, 10, 10));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-green", null, new PgmRectangle(0, 0, 10, 10));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Rule).IsEqualTo(RequestRules.NoSuchSubject);
@@ -286,7 +286,7 @@ public sealed class PlayPieceMoveTests
     [Arguments("core-red", StructuralRoles.Spawn)]
     public async Task A_part_the_piece_does_not_have_is_refused(string id, string part)
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), id, part, new Rect(0, 0, 10, 10));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), id, part, new PgmRectangle(0, 0, 10, 10));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Field).IsEqualTo("part");
@@ -297,17 +297,17 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_rooms_region_word_moves_the_region()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Spawn, new Rect(100, 50, 110, 60));
+        var (moved, refused) = PlayPieceMove.Apply(Board(), "spawn-red", StructuralRoles.Spawn, new PgmRectangle(100, 50, 110, 60));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(Spawn(moved!).Protection.Single()).IsEqualTo(new Rect(100, 50, 110, 60));
+        await Assert.That(Spawn(moved!).Protection.Single()).IsEqualTo(new PgmRectangle(100, 50, 110, 60));
     }
 
     [Test]
     public async Task Moving_one_piece_leaves_every_other_piece_where_it_was()
     {
         var board = Board();
-        var (moved, _) = PlayPieceMove.Apply(board, "spawn-red", null, new Rect(100, 50, 110, 60));
+        var (moved, _) = PlayPieceMove.Apply(board, "spawn-red", null, new PgmRectangle(100, 50, 110, 60));
 
         await Assert.That(Wool(moved!)).IsEqualTo(Wool(board));
         await Assert.That(moved!.Destroyables![0]).IsEqualTo(board.Destroyables![0]);
@@ -318,13 +318,13 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_mirror_image_moves_by_the_reflected_displacement()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Mirrored(), "spawn-red", null, new Rect(5, 3, 15, 13));
+        var (moved, refused) = PlayPieceMove.Apply(Mirrored(), "spawn-red", null, new PgmRectangle(5, 3, 15, 13));
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var blue = Spawn(moved!, 1);
-        await Assert.That(blue.Protection.Single()).IsEqualTo(new Rect(85, 3, 95, 13));
+        await Assert.That(blue.Protection.Single()).IsEqualTo(new PgmRectangle(85, 3, 95, 13));
         await Assert.That(blue.Point).IsEqualTo(new Pt(90, 12, 8));
-        await Assert.That(blue.House?.Room).IsEqualTo(new Rect(87, 5, 93, 11));
+        await Assert.That(blue.House?.Room).IsEqualTo(new PgmRectangle(87, 5, 93, 11));
     }
 
     /// <summary>Under a half turn about <c>(50, 50)</c> the image's displacement is the authored one
@@ -338,13 +338,13 @@ public sealed class PlayPieceMoveTests
             Spawns =
             [
                 board.Spawns[0],
-                board.Spawns[1] with { Point = new Pt(95, 12, 95), Protection = [new Rect(90, 90, 100, 100)], House = RoomHouse.Over(new Rect(92, 92, 98, 98)) },
+                board.Spawns[1] with { Point = new Pt(95, 12, 95), Protection = [new PgmRectangle(90, 90, 100, 100)], House = RoomHouse.Over(new PgmRectangle(92, 92, 98, 98)) },
             ],
         };
-        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-blue", null, new Rect(88, 91, 98, 101));
+        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-blue", null, new PgmRectangle(88, 91, 98, 101));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(Spawn(moved!, 0).Protection.Single()).IsEqualTo(new Rect(2, -1, 12, 9));
+        await Assert.That(Spawn(moved!, 0).Protection.Single()).IsEqualTo(new PgmRectangle(2, -1, 12, 9));
     }
 
     /// <summary>A building is held inside its own region on every image the orbit carries, not only on the
@@ -353,9 +353,9 @@ public sealed class PlayPieceMoveTests
     public async Task A_building_carried_off_its_region_on_an_image_refuses_the_move()
     {
         var board = Mirrored();
-        board = board with { Spawns = [board.Spawns[0], board.Spawns[1] with { House = RoomHouse.Over(new Rect(90, 2, 96, 8)) }] };
+        board = board with { Spawns = [board.Spawns[0], board.Spawns[1] with { House = RoomHouse.Over(new PgmRectangle(90, 2, 96, 8)) }] };
 
-        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new Rect(4, 2, 10, 8));
+        var (moved, refused) = PlayPieceMove.Apply(board, "spawn-red", StructuralRoles.Building, new PgmRectangle(4, 2, 10, 8));
 
         await Assert.That(moved).IsNull();
         await Assert.That(refused.Single().Rule).IsEqualTo(RoomFrameRules.FootprintOffPiece);
@@ -370,7 +370,7 @@ public sealed class PlayPieceMoveTests
         var board = Mirrored();
         board = board with { Spawns = [.. board.Spawns.Select(spawn => spawn with { Stamp = default })] };
 
-        var (moved, _) = PlayPieceMove.Apply(board, "spawn-red", null, new Rect(5, 3, 15, 13));
+        var (moved, _) = PlayPieceMove.Apply(board, "spawn-red", null, new PgmRectangle(5, 3, 15, 13));
 
         await Assert.That(Spawn(moved!, 1)).IsEqualTo(board.Spawns[1]);
     }
@@ -384,7 +384,7 @@ public sealed class PlayPieceMoveTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", Point = new Pt(2, 12, 3), Yaw = 180, Doors = [new StatedDoor("-z")],
-                Protection = [new Rect(0, 0, 10, 6)], House = RoomHouse.Over(new Rect(1, 1, 5, 5)), Iron = [new Pt(9, 12, 5)],
+                Protection = [new PgmRectangle(0, 0, 10, 6)], House = RoomHouse.Over(new PgmRectangle(1, 1, 5, 5)), Iron = [new Pt(9, 12, 5)],
             },
         ],
     };
@@ -399,9 +399,9 @@ public sealed class PlayPieceMoveTests
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var spawn = Spawn(turned!);
-        await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rect(2, -2, 8, 8));
+        await Assert.That(spawn.Protection.Single()).IsEqualTo(new PgmRectangle(2, -2, 8, 8));
         await Assert.That((spawn.Point.X, spawn.Point.Z)).IsEqualTo((5.0, 0.0));
-        await Assert.That(spawn.House?.Room).IsEqualTo(new Rect(3, -1, 7, 3));
+        await Assert.That(spawn.House?.Room).IsEqualTo(new PgmRectangle(3, -1, 7, 3));
         await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "+x" });
         await Assert.That(spawn.Yaw).IsEqualTo(270);
     }
@@ -428,11 +428,11 @@ public sealed class PlayPieceMoveTests
     {
         var board = Turnable() with
         {
-            Spawns = [Turnable().Spawns[0] with { Protection = [new Rect(0, 0, 5, 2)], House = null, Iron = [] }],
+            Spawns = [Turnable().Spawns[0] with { Protection = [new PgmRectangle(0, 0, 5, 2)], House = null, Iron = [] }],
         };
         var region = Spawn(PlayPieceMove.Turn(board, "spawn-red", null, 1).Intent!).Protection.Single();
 
-        await Assert.That(region).IsEqualTo(new Rect(1, -2, 3, 3));
+        await Assert.That(region).IsEqualTo(new PgmRectangle(1, -2, 3, 3));
     }
 
     /// <summary>A mirror image turns the other way, so the two stay each other's reflection: red's north door
@@ -454,7 +454,7 @@ public sealed class PlayPieceMoveTests
     {
         var board = Mirrored();
 
-        var moved = PlayPieceMove.Apply(board, "spawn-red", null, new Rect(5, 3, 15, 13), alone: true).Intent!;
+        var moved = PlayPieceMove.Apply(board, "spawn-red", null, new PgmRectangle(5, 3, 15, 13), alone: true).Intent!;
         var turned = PlayPieceMove.Turn(board, "spawn-red", null, 1, alone: true).Intent!;
 
         await Assert.That(Spawn(moved, 1)).IsEqualTo(board.Spawns[1]);
@@ -468,7 +468,7 @@ public sealed class PlayPieceMoveTests
     {
         var board = Turnable() with
         {
-            Spawns = [Turnable().Spawns[0] with { House = RoomHouse.Over(new Rect(1, 0, 9, 4)) }],
+            Spawns = [Turnable().Spawns[0] with { House = RoomHouse.Over(new PgmRectangle(1, 0, 9, 4)) }],
         };
 
         var (turned, refused) = PlayPieceMove.Turn(board, "spawn-red", StructuralRoles.Building, 1);
@@ -508,7 +508,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_build_area_moves_and_its_image_where_the_board_carries_it()
     {
-        var (moved, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new Rect(12, 24, 22, 34), board: MirrorX);
+        var (moved, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(12, 24, 22, 34), board: MirrorX);
 
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(moved!.Build!.Areas[0]).IsEqualTo(new PieceArea(12, 24, 22, 34, "build-1"));
@@ -519,7 +519,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task With_no_symmetry_anywhere_an_area_moves_alone()
     {
-        var (moved, _) = PlayPieceMove.Apply(Fanned(), "build-1", null, new Rect(12, 24, 22, 34));
+        var (moved, _) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(12, 24, 22, 34));
 
         await Assert.That(moved!.Build!.Areas[1]).IsEqualTo(new PieceArea(80, 20, 90, 30, "build-2"));
     }
@@ -536,18 +536,18 @@ public sealed class PlayPieceMoveTests
     public async Task An_iron_cube_and_a_wall_move_their_orbit_by_whole_blocks()
     {
         var (cubes, _) = PlayPieceMove.Apply(Fanned(), "iron-1", null,
-            new Rect(6, 7, 6 + RoomFrames.IronSpan, 7 + RoomFrames.IronSpan), board: MirrorX);
+            new PgmRectangle(6, 7, 6 + RoomFrames.IronSpan, 7 + RoomFrames.IronSpan), board: MirrorX);
         await Assert.That(cubes!.Structures!.IronCubes.Select(cube => (cube.MinX, cube.MinZ)))
             .IsEquivalentTo(new[] { (6, 7), (91, 7) });
 
-        var (walls, _) = PlayPieceMove.Apply(Fanned(), "wall-1", null, new Rect(41, 12, 43, 20), board: MirrorX);
+        var (walls, _) = PlayPieceMove.Apply(Fanned(), "wall-1", null, new PgmRectangle(41, 12, 43, 20), board: MirrorX);
         await Assert.That(walls!.Structures!.Walls[1].Corners()).IsEquivalentTo(new[] { (58, 12), (58, 20) });
     }
 
     [Test]
     public async Task A_wall_is_moved_whole_and_its_corners_by_their_line()
     {
-        var (building, part) = PlayPieceMove.Apply(Fanned(), "wall-1", StructuralRoles.Building, new Rect(41, 12, 43, 20));
+        var (building, part) = PlayPieceMove.Apply(Fanned(), "wall-1", StructuralRoles.Building, new PgmRectangle(41, 12, 43, 20));
         await Assert.That(building).IsNull();
         await Assert.That(part.Single().Field).IsEqualTo("part");
     }
@@ -555,7 +555,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task The_observer_moves_by_its_block()
     {
-        var (moved, _) = PlayPieceMove.Apply(Fanned(), PlayIds.Observer, null, new Rect(53, 47, 54, 48));
+        var (moved, _) = PlayPieceMove.Apply(Fanned(), PlayIds.Observer, null, new PgmRectangle(53, 47, 54, 48));
 
         await Assert.That(moved!.Observer!.Point).IsEqualTo(new Pt(53.5, 30, 47.5));
     }
@@ -563,7 +563,7 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task A_wall_resized_or_turned_is_refused()
     {
-        var (resized, why) = PlayPieceMove.Apply(Fanned(), "wall-1", null, new Rect(40, 10, 43, 18));
+        var (resized, why) = PlayPieceMove.Apply(Fanned(), "wall-1", null, new PgmRectangle(40, 10, 43, 18));
         await Assert.That(resized).IsNull();
         await Assert.That(why.Single().Field).IsEqualTo("placed");
 

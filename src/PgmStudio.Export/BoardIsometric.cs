@@ -51,7 +51,7 @@ public static class BoardIsometric
     /// <summary>The board from above, seen from the <paramref name="quarter"/>th of <see cref="Corners"/>, each
     /// cube <paramref name="scale"/> pixels across half its width, and only what lies in <paramref name="within"/>
     /// where one is given. Null where that holds no block.</summary>
-    public static byte[]? Isometric(BuiltWorld built, int quarter, int scale, string name, BlockBox? within = null)
+    public static byte[]? Isometric(BuiltWorld built, int quarter, int scale, string name, BlockCuboid? within = null)
     {
         var blocks = Turn(Blocks(built, within), quarter);
         if (blocks.Count == 0) return null;
@@ -67,7 +67,7 @@ public static class BoardIsometric
     /// <paramref name="within"/>, so a void the box cuts is still the void it is; the cavities answered are all
     /// of them, as <see cref="Scan"/> answers. Null where the board, or the box, holds no lining.</summary>
     public static (byte[] Png, IReadOnlyList<Cavity> Cavities)? XRay(
-        BuiltWorld built, int quarter, int scale, string name, BlockBox? within = null)
+        BuiltWorld built, int quarter, int scale, string name, BlockCuboid? within = null)
     {
         var (blocks, found) = Found(built);
         if (blocks.Count == 0) return null;
@@ -132,10 +132,10 @@ public static class BoardIsometric
             $"{cavities.Count} roofed voids - {cavities.Count(cavity => cavity.Sealed)} sealed");
 
     /// <summary>The box a picture was framed to, in a caption's words; nothing for the whole board.</summary>
-    private static string Framed(BlockBox? within) => within is not { } box
+    private static string Framed(BlockCuboid? within) => within is not { } box
         ? ""
         : string.Create(CultureInfo.InvariantCulture,
-            $" - x {box.MinX}..{box.MaxX} y {box.MinY}..{box.MaxY} z {box.MinZ}..{box.MaxZ}");
+            $" - x {box.MinX}..{box.LastX} y {box.MinY}..{box.LastY} z {box.MinZ}..{box.LastZ}");
 
     // ── the blocks ─────────────────────────────────────────────────────────────────
 
@@ -143,7 +143,7 @@ public static class BoardIsometric
     /// at the world's own coordinates. Where <paramref name="ground"/> is given it collects every block of the
     /// ground: a run a sketch layer laid that is not a thing's.</summary>
     private static Dictionary<(int X, int Y, int Z), int> Blocks(
-        BuiltWorld built, BlockBox? within, HashSet<(int X, int Y, int Z)>? ground = null)
+        BuiltWorld built, BlockCuboid? within, HashSet<(int X, int Y, int Z)>? ground = null)
     {
         var made = built.ThingLayers ?? new HashSet<string>();
         var blocks = new Dictionary<(int X, int Y, int Z), int>();

@@ -92,8 +92,8 @@ public sealed class SketchBoardCheckTests
         var red = compiled.Spawns.Single(spawn => spawn.Stamp.Image == 0).Protection[0];
         var farMinZ = Math.Abs(red.MinZ) > Math.Abs(red.MaxZ);
         var annex = farMinZ
-            ? new Geom.Rect(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
-            : new Geom.Rect(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
+            ? new Geom.PgmRectangle(red.MinX, red.MinZ - 10, red.MaxX, red.MinZ)
+            : new Geom.PgmRectangle(red.MinX, red.MaxZ, red.MaxX, red.MaxZ + 10);
         var (layout, intent) = Compiled(
             $$"""{"id":"annex","type":"rectangle","operation":"add","min_x":{{annex.MinX}},"min_z":{{annex.MinZ}},"max_x":{{annex.MaxX}},"max_z":{{annex.MaxZ}},"height":9}""");
         var wools = intent.Wools!.Select(wool => wool.Stamp.Image == 0

@@ -615,7 +615,7 @@ public sealed class BoardWall
 public static class BoardMarkers
 {
     /// <summary>The marker's block position on a piece whose rect is already in blocks.</summary>
-    public static (double X, double Z) Block(BlockRect piece, double[] at) =>
+    public static (double X, double Z) Block(ColumnRect piece, double[] at) =>
         (piece.MinX + at[0], piece.MinZ + at[1]);
 
     /// <summary>The same position in cells, for a reader working on the plan's own grid.</summary>
@@ -625,11 +625,11 @@ public static class BoardMarkers
     /// <summary>The stated building on a piece whose rect is already in blocks, or null where the placement
     /// states none and the default answers. The four numbers are <c>[x, z, w, h]</c> from the piece's
     /// minimum corner, so the rect is anchored the same way a marker's <c>at</c> is.</summary>
-    public static BlockRect? Footprint(BlockRect piece, double[]? footprint)
+    public static ColumnRect? Footprint(ColumnRect piece, double[]? footprint)
     {
         if (footprint is not { Length: >= 4 }) return null;
         var minX = (int)(piece.MinX + footprint[0]);
         var minZ = (int)(piece.MinZ + footprint[1]);
-        return new BlockRect(minX, minZ, minX + (int)footprint[2], minZ + (int)footprint[3]);
+        return new ColumnRect(minX, minZ, minX + (int)footprint[2], minZ + (int)footprint[3]);
     }
 }

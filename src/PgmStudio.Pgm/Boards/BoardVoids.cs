@@ -76,7 +76,7 @@ public static class BoardVoids
         return found;
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Cells(BlockRect rect, int cell)
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Cells(ColumnRect rect, int cell)
         => (rect.MinX / cell, rect.MinZ / cell, rect.MaxX / cell, rect.MaxZ / cell);
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Bounds(CellRect rect)

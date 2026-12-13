@@ -48,7 +48,7 @@ public static class PieceDoors
     /// <summary>Which sides of a wool room its entries stand on, one door per segment: the land seams and
     /// frontline edges the room abuts, each a degenerate rect on one of its four boundary lines, so the side
     /// is which line it lies on.</summary>
-    public static List<RoomEdge> ForWoolRoom(ContactGraph d, string pieceId, BlockRect room)
+    public static List<RoomEdge> ForWoolRoom(ContactGraph d, string pieceId, ColumnRect room)
     {
         var edges = new List<RoomEdge>();
         foreach (var seg in BoardCompiler.WoolEntrySegments(d, pieceId))

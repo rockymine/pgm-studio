@@ -93,7 +93,7 @@ public static class IntentCheck
         var regions = intent.Spawns.SelectMany(spawn => spawn.Protection).ToList();
         foreach (var cube in (intent.Structures?.IronCubes ?? []).Where(cube => Authored(cube.Stamp)))
         {
-            var cells = new Rect(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
+            var cells = new PgmRectangle(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
             if (!regions.Any(region => Holds(region, cells)))
                 findings.Add(new Finding(LayoutRules.IronInSpawn,
                     $"iron '{cube.Id}' at ({cube.MinX}, {cube.MinZ}) has its {RoomFrames.IronSpan} by {RoomFrames.IronSpan} "
@@ -138,7 +138,7 @@ public static class IntentCheck
 
     /// <summary>Whether a spawn's point stands in the half of its region farther from the symmetry centre, along
     /// the region's longer side.</summary>
-    private static bool AtBack(Pt point, Rect region, SymmetryIntent symmetry)
+    private static bool AtBack(Pt point, PgmRectangle region, SymmetryIntent symmetry)
     {
         var alongZ = region.MaxZ - region.MinZ >= region.MaxX - region.MinX;
         var (at, middle, centre) = alongZ
@@ -147,10 +147,10 @@ public static class IntentCheck
         return Math.Abs(at - centre) >= Math.Abs(middle - centre);
     }
 
-    private static bool Holds(Rect outer, Rect inner) =>
+    private static bool Holds(PgmRectangle outer, PgmRectangle inner) =>
         inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 
-    private static string Span(Rect r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
+    private static string Span(PgmRectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
 
     private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

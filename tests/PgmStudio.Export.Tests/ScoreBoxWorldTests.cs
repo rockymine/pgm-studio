@@ -27,7 +27,7 @@ public sealed class ScoreBoxWorldTests
         """;
 
     // Sunk into the field, so the ground under the surface is what it has to clear.
-    private static readonly BlockBox Sunk = new(10, 9, -2, 13, 13, 1);
+    private static readonly BlockCuboid Sunk = BlockCuboid.FromLast(10, 9, -2, 13, 13, 1);
 
     private static BuiltWorld Build()
     {
@@ -46,9 +46,9 @@ public sealed class ScoreBoxWorldTests
         await Assert.That(boxes.Count).IsEqualTo(2).Because("rot_180 gives the other team the box's image");
         await Assert.That(boxes.Select(box => box.Team).Distinct().Count()).IsEqualTo(2);
         foreach (var box in boxes.Select(score => score.Box))
-            for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
-            for (var y = box.MinY; y <= box.MaxY; y++)
+            for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
+            for (var y = box.MinY; y < box.MaxY; y++)
                 await Assert.That(built.World.GetBlock(x, y, z).Id).IsEqualTo(Blocks.Air);
     }
 

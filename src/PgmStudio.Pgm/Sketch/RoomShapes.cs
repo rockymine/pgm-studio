@@ -148,7 +148,7 @@ public static class RoomShapes
     }
 
     private static IEnumerable<SketchShape> Room(
-        string id, string role, string color, List<Geom.Rect> protection, RoomHouse? house,
+        string id, string role, string color, List<Geom.PgmRectangle> protection, RoomHouse? house,
         IReadOnlyDictionary<string, RoomGround>? rooms)
     {
         // A region stated as a union has no one rectangle to draw, and the sketch draws rooms as rectangles.
@@ -162,7 +162,7 @@ public static class RoomShapes
     }
 
     private static SketchShape Shape(
-        string id, string role, string color, Geom.Rect rect, IReadOnlyDictionary<string, RoomGround>? rooms)
+        string id, string role, string color, Geom.PgmRectangle rect, IReadOnlyDictionary<string, RoomGround>? rooms)
     {
         var ground = rooms is not null && rooms.TryGetValue(id, out var stated) ? stated : null;
         return new SketchShape

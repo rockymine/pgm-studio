@@ -352,7 +352,7 @@ public static class StructureFinder
                                Dictionary<(int X, int Z), int> claimed, int[] accentSlots,
                                out int blocksWide, out int blocksHigh)
     {
-        var extent = BlockRect.Around(topY.Keys);
+        var extent = ColumnRect.Around(topY.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         blocksWide = extent.Width; blocksHigh = extent.Depth;
 

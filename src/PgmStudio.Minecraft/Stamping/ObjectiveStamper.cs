@@ -37,14 +37,14 @@ public static class ObjectiveStamper
     /// which sampling one side of a grid line does not. A <paramref name="floor"/> puts the box's lowest course
     /// there instead, wherever the ground is, and the float is not read.
     /// </summary>
-    public static BlockBox DestroyableBox(
+    public static BlockCuboid DestroyableBox(
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ,
         DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, BlockSize? size = null, int? floor = null)
     {
         var (width, height, depth) = ObjectiveFootprint.Destroyable(style, size);
         var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
         var baseY = floor ?? PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return new BlockBox(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
+        return BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public static class ObjectiveStamper
     /// counted in the goal's health nor breakable.</para>
     /// </summary>
     public static void StampDestroyable(
-        VoxelWorld world, BlockBox box, DestroyableStyle style, int material, BlockSize? core = null)
+        VoxelWorld world, BlockCuboid box, DestroyableStyle style, int material, BlockSize? core = null)
     {
         FillBox(world, box, material);
         if (ObjectiveFootprint.BedrockCore(style, core) is { } bedrock && bedrock.StrictlyInside(box.Size))
@@ -72,14 +72,14 @@ public static class ObjectiveStamper
     /// <paramref name="height"/> tall, floating <paramref name="floatBlocks"/> above the terrain. The floor
     /// is <c>MinY</c>, which is the <c>region.min.y</c> a leak level measures down from.
     /// </summary>
-    public static BlockBox CoreBox(
+    public static BlockCuboid CoreBox(
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ,
         int size = DefaultCoreSize, int height = DefaultCoreHeight, int floatBlocks = DefaultCoreFloat)
     {
         var (width, depth) = ObjectiveFootprint.Core(size);
         var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
         var baseY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return new BlockBox(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
+        return BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public static class ObjectiveStamper
     /// enclose their lava fully, and the open-top variant is a minority style rather than the norm. With
     /// <paramref name="openTop"/> the cap is omitted and the lava rises flush with the rim.
     /// </summary>
-    public static void StampCore(VoxelWorld world, BlockBox box, int material, int shell = DefaultCoreShell, bool openTop = false)
+    public static void StampCore(VoxelWorld world, BlockCuboid box, int material, int shell = DefaultCoreShell, bool openTop = false)
     {
         FillBox(world, box, material);
 
@@ -103,14 +103,14 @@ public static class ObjectiveStamper
     public static int DigDepth(int leak, int floatBlocks) => ObjectiveDefaults.DigDepth(leak, floatBlocks);
 
     // ── shared ──────────────────────────────────────────────────────────────────────
-    private static BlockBox Inset(BlockBox b, int by) => new(
-        b.MinX + by, b.MinY + by, b.MinZ + by, b.MaxX - by, b.MaxY - by, b.MaxZ - by);
+    private static BlockCuboid Inset(BlockCuboid b, int by) => BlockCuboid.FromLast(
+        b.MinX + by, b.MinY + by, b.MinZ + by, b.LastX - by, b.LastY - by, b.LastZ - by);
 
-    private static void FillBox(VoxelWorld world, BlockBox b, int block)
+    private static void FillBox(VoxelWorld world, BlockCuboid b, int block)
     {
-        for (var x = b.MinX; x <= b.MaxX; x++)
-        for (var z = b.MinZ; z <= b.MaxZ; z++)
-        for (var y = b.MinY; y <= b.MaxY; y++)
+        for (var x = b.MinX; x < b.MaxX; x++)
+        for (var z = b.MinZ; z < b.MaxZ; z++)
+        for (var y = b.MinY; y < b.MaxY; y++)
             world.SetBlock(x, y, z, block);
     }
 }

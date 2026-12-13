@@ -76,7 +76,7 @@ public static class DressingPreview
     /// <summary>A placed prop as the volume it stands as, for a picture that looks at it from outside: the
     /// dressed sample patch and the box round whatever the pass put above the ground — the prop with a
     /// <see cref="StandingRing"/> of ground about it and <see cref="GroundShown"/> courses of ground under it.</summary>
-    public static (VoxelWorld World, BlockBox Box) Standing(PlacedProp prop, TerrainTheme theme)
+    public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedProp prop, TerrainTheme theme)
     {
         var span = SpanFor(prop);
         var (world, _) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
@@ -94,7 +94,7 @@ public static class DressingPreview
             }
 
         if (minX > maxX) { minX = maxX = minZ = maxZ = span / 2; }
-        return (world, new BlockBox(
+        return (world, BlockCuboid.FromLast(
             Math.Max(from, minX - StandingRing), GroundFrom, Math.Max(from, minZ - StandingRing),
             Math.Min(to, maxX + StandingRing), maxY, Math.Min(to, maxZ + StandingRing)));
     }

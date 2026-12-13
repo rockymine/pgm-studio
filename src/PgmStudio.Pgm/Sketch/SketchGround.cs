@@ -76,7 +76,7 @@ public static class SketchGround
             .ToList();
 
         // A room's ground is its owner's however the regions overlap, so a spawn sharing ground with a wool is both.
-        HashSet<string> OwnersOf(IEnumerable<Rect> regions) =>
+        HashSet<string> OwnersOf(IEnumerable<PgmRectangle> regions) =>
             Cells(regions).Where(filled.ContainsKey).Select(cell => filled[cell].Owner).ToHashSet(StringComparer.Ordinal);
         return new BoardGround(1, filled, build, [],
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms,
@@ -130,7 +130,7 @@ public static class SketchGround
     /// <summary>Who a column standing in no group is owned by.</summary>
     public const string GroundOwner = "ground";
 
-    private static IEnumerable<(int, int)> Cells(IEnumerable<Rect> rects)
+    private static IEnumerable<(int, int)> Cells(IEnumerable<PgmRectangle> rects)
     {
         foreach (var rect in rects)
             foreach (var cell in RegionSpan.Cells(rect))

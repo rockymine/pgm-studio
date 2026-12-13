@@ -13,7 +13,7 @@ using PgmStudio.Geom;
 /// </summary>
 public sealed class DestroyableGeneratorTests
 {
-    private static DestroyableIntent Sample(BlockBox? box) => new()
+    private static DestroyableIntent Sample(BlockCuboid? box) => new()
     {
         Owner = "red", Name = "Red Monument", Style = "pillar-3", Materials = "obsidian",
         Anchor = new Pt(10, 12, 20), Float = 4, Box = box,
@@ -33,7 +33,7 @@ public sealed class DestroyableGeneratorTests
     public async Task The_region_is_the_structures_own_box_with_a_max_one_past_the_last_block()
     {
         // A 1×3×1 pillar occupying x=10, y=16..18, z=20.
-        var doc = Generate(Sample(new BlockBox(10, 16, 20, 10, 18, 20)));
+        var doc = Generate(Sample(BlockCuboid.FromLast(10, 16, 20, 10, 18, 20)));
 
         var d = (Dict)Destroyables(doc)[0]!;
         var region = (Dict)Regions(doc)[(string)d["region"]!]!;
@@ -50,7 +50,7 @@ public sealed class DestroyableGeneratorTests
     [Test]
     public async Task The_destroyable_carries_its_owner_name_materials_and_region()
     {
-        var doc = Generate(Sample(new BlockBox(10, 16, 20, 10, 18, 20)));
+        var doc = Generate(Sample(BlockCuboid.FromLast(10, 16, 20, 10, 18, 20)));
         var d = (Dict)Destroyables(doc)[0]!;
         await Assert.That((string)d["owner"]!).IsEqualTo("red-team");
         await Assert.That((string)d["name"]!).IsEqualTo("Red Monument");
@@ -71,7 +71,7 @@ public sealed class DestroyableGeneratorTests
     public async Task Regenerating_replaces_rather_than_appends()
     {
         var doc = new Dict();
-        var intent = new MapIntent { Destroyables = [Sample(new BlockBox(10, 16, 20, 10, 18, 20))] };
+        var intent = new MapIntent { Destroyables = [Sample(BlockCuboid.FromLast(10, 16, 20, 10, 18, 20))] };
         DestroyableGenerator.Apply(doc, intent);
         DestroyableGenerator.Apply(doc, intent);
         await Assert.That(Destroyables(doc).Count).IsEqualTo(1);
@@ -83,7 +83,7 @@ public sealed class DestroyableGeneratorTests
     {
         // The compiler's owner-and-index naming rules this out, but an authored name can collide — and a
         // duplicate id silently re-points every reference to whichever won.
-        var box = new BlockBox(10, 16, 20, 10, 18, 20);
+        var box = BlockCuboid.FromLast(10, 16, 20, 10, 18, 20);
         var doc = Generate(Sample(box), Sample(box));
         var ids = Destroyables(doc).Cast<Dict>().Select(d => (string)d["id"]!).ToList();
         await Assert.That(ids.Distinct().Count()).IsEqualTo(2);

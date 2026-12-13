@@ -229,7 +229,7 @@ public sealed class SketchSeamCheckTests
         [
             new WoolIntent
             {
-                Id = "red", Layer = layer, Protection = [new PgmStudio.Geom.Rect(66, 90, 84, 100)],
+                Id = "red", Layer = layer, Protection = [new PgmStudio.Geom.PgmRectangle(66, 90, 84, 100)],
                 Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
             },
         ],

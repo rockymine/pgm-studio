@@ -110,7 +110,7 @@ public static class HeightProfileRender
         foreach (var chunk in chunks) Scan(chunk, ground, flooded);
         if (ground.Count == 0) return null;
 
-        var extent = BlockRect.Around(ground.Keys);
+        var extent = ColumnRect.Around(ground.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         int blocksWide = extent.Width, blocksHigh = extent.Depth;
         int lowest = ground.Values.Min(), highest = ground.Values.Max();

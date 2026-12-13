@@ -39,7 +39,7 @@ public static class RoomStylePreview
         var (width, depth) = HouseFootprints.PieceOf(footprint);
         // A whole-number marker in both axes: the pad is square, so a piece whose axes differ in parity is
         // refused outright where the marker is taken as the piece centre (WX3).
-        var piece = new BlockRect(0, 0, width, depth);
+        var piece = new ColumnRect(0, 0, width, depth);
         return RoomFrames.Resolve(piece, footprint: null, shellBound: true,
                 width / 2, depth / 2, RoomFrames.EntryDoors([(0, 0, width, 0)], piece), spawn: false, out _,
                 style.Doorway.Width)
@@ -104,13 +104,13 @@ public static class RoomStylePreview
     /// top of the wall and what the roof lands on, and a band drawn to exclude its neighbour would draw a
     /// join that is not there.</para>
     /// </summary>
-    private static BlockBox CutTo(HouseStyle style, BlockBox whole, string? part)
+    private static BlockCuboid CutTo(HouseStyle style, BlockCuboid whole, string? part)
     {
         var eave = FloorY + style.WallCourses;
         return RoomParts.Canonical(part) switch
         {
-            RoomParts.Floor => whole with { MaxY = FloorY },
-            RoomParts.Wall or RoomParts.Head => whole with { MinY = FloorY, MaxY = eave },
+            RoomParts.Floor => whole with { MaxY = FloorY + 1 },
+            RoomParts.Wall or RoomParts.Head => whole with { MinY = FloorY, MaxY = eave + 1 },
             RoomParts.Roof => whole with { MinY = eave - RoofField.MaxEaveDrop },
             _ => whole,
         };
@@ -179,13 +179,13 @@ public static class RoomStylePreview
 
     /// <summary>The box the outward views are taken over: the shell plus its margin of ground, from under the
     /// deepest floor to over the highest course of roof.</summary>
-    private static BlockBox Outer(HouseStyle style, RoomFrame sample) => new(
+    private static BlockCuboid Outer(HouseStyle style, RoomFrame sample) => BlockCuboid.FromLast(
         sample.MinX - Margin, FloorY - style.Foundation.Plate.Extent, sample.MinZ - Margin,
         sample.MaxX + Margin - 1, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge), sample.MaxZ + Margin - 1);
 
     /// <summary>The box the cutaway is drawn over — the shell itself, since a slice through the ground beside
     /// it is a slice through stone.</summary>
-    private static BlockBox Inner(HouseStyle style, RoomFrame sample) => new(
+    private static BlockCuboid Inner(HouseStyle style, RoomFrame sample) => BlockCuboid.FromLast(
         sample.MinX, FloorY - 1, sample.MinZ,
         sample.MaxX, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge), sample.MaxZ);
 
@@ -193,11 +193,11 @@ public static class RoomStylePreview
     /// storeys, since that is where the slab, the clear under it and the way through it are all visible at
     /// once — else one block inside the front wall, the busiest plane a single-storey shell has. Found by
     /// looking for the ladder rather than by working out where it ought to be.</summary>
-    private static int CutawayPlane(VoxelWorld world, BlockBox box, RoomFrame sample)
+    private static int CutawayPlane(VoxelWorld world, BlockCuboid box, RoomFrame sample)
     {
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-            for (var x = box.MinX; x <= box.MaxX; x++)
-                for (var y = box.MinY; y <= box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
+            for (var x = box.MinX; x < box.MaxX; x++)
+                for (var y = box.MinY; y < box.MaxY; y++)
                     if (world.GetBlock(x, y, z).Id == Blocks.Ladder) return z;
         return sample.MinZ + 1;
     }

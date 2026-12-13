@@ -29,7 +29,7 @@ public static class WoolDoors
 
     /// <summary>The side of <paramref name="regions"/> a wool's one door opens on: the one whose outside meets
     /// the most of <paramref name="ground"/>, the one facing <paramref name="centre"/> most on a tie.</summary>
-    public static RoomEdge Side(IReadOnlyList<Rect> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
+    public static RoomEdge Side(IReadOnlyList<PgmRectangle> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
     {
         var (minX, minZ, maxX, maxZ) = RegionSpan.Around(regions);
         bool Inside((int X, int Z) cell) => regions.Any(r => RegionSpan.HoldsBlock(r, cell.X, cell.Z));

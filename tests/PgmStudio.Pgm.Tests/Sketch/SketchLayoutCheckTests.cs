@@ -174,7 +174,7 @@ public sealed class SketchLayoutCheckTests
     [Test]
     public async Task A_cut_whose_edge_only_touches_an_add_shares_a_line_and_no_ground()
     {
-        // `Rect` runs to x 20. A cut starting there meets it along one line and removes nothing, which is
+        // `PgmRectangle` runs to x 20. A cut starting there meets it along one line and removes nothing, which is
         // what a buffer over the hole between abutting pieces looks like.
         var cut = """{"id":"edge-cut","type":"rectangle","operation":"subtract","min_x":20,"max_x":30,"min_z":-5,"max_z":5}""";
         var findings = SketchLayoutCheck.Check(Layout(Rect + "," + cut));

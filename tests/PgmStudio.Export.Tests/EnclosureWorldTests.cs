@@ -135,7 +135,7 @@ public sealed class EnclosureWorldTests
     private static readonly WoolIntent HallEndWool = new()
     {
         Id = "wool-red", Owner = "red", Color = "red", Layer = "enclosure lane",
-        Spawn = new Pt(0, 9, 55), Protection = [new PgmStudio.Geom.Rect(-8, 50, 9, 60)],
+        Spawn = new Pt(0, 9, 55), Protection = [new PgmStudio.Geom.PgmRectangle(-8, 50, 9, 60)],
         Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
     };
 
@@ -531,7 +531,7 @@ public sealed class EnclosureWorldTests
     {
         var built = WorldBuilder.Build(Gapped, new MapIntent
         {
-            Build = new BuildIntent { MaxHeight = 40, Areas = [new Rect(-4, 34, 5, 38)] },
+            Build = new BuildIntent { MaxHeight = 40, Areas = [new PgmRectangle(-4, 34, 5, 38)] },
         });
         var lane = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 

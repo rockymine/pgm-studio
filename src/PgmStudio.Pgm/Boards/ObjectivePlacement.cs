@@ -6,11 +6,11 @@ namespace PgmStudio.Pgm.Boards;
 /// <summary>A goal and the ground it covers, in the units the placement rule compares — the footprint the
 /// stamper will build, never the marker it is anchored on. <see cref="On"/> names what it stands on when the
 /// caller knows (a plan piece), and is absent when the goal is read back off a built world.</summary>
-public readonly record struct PlacedGoal(string Kind, string Id, BlockRect Footprint, string? On = null);
+public readonly record struct PlacedGoal(string Kind, string Id, ColumnRect Footprint, string? On = null);
 
 /// <summary>Ground a goal may not reach into: a stamped room's own frame, and the name of whatever carries
 /// it — a plan piece at compile, a team or a wool colour at export.</summary>
-public readonly record struct GoalKeepOut(string Kind, string Name, BlockRect Frame);
+public readonly record struct GoalKeepOut(string Kind, string Name, ColumnRect Frame);
 
 /// <summary>
 /// OB17 — the three places a destroyable or a core may not stand. Unlike a wool they have no room, no
@@ -69,7 +69,7 @@ public static class ObjectivePlacement
     /// <summary>Whether every block of a footprint stands on ground. Tested per block rather than by rect
     /// subtraction because a footprint may be carried by several abutting pieces at once, which a
     /// single-rect test would read as a hole.</summary>
-    private static bool Grounded(BlockRect footprint, Func<int, int, bool> isLand)
+    private static bool Grounded(ColumnRect footprint, Func<int, int, bool> isLand)
     {
         for (var x = footprint.MinX; x < footprint.MaxX; x++)
         for (var z = footprint.MinZ; z < footprint.MaxZ; z++)
@@ -78,7 +78,7 @@ public static class ObjectivePlacement
         return true;
     }
 
-    private static bool Overlaps(BlockRect a, BlockRect b) =>
+    private static bool Overlaps(ColumnRect a, ColumnRect b) =>
         Math.Min(a.MaxX, b.MaxX) > Math.Max(a.MinX, b.MinX)
         && Math.Min(a.MaxZ, b.MaxZ) > Math.Max(a.MinZ, b.MinZ);
 

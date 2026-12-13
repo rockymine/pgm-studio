@@ -82,7 +82,7 @@ public partial class CoreObjectivesStep
         try
         {
             var query = $"api/map/{Slug}/core-suggestions";
-            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX},255,{b.MaxZ}";
+            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX + 1},256,{b.MaxZ + 1}";
             var suggestions = await Http.GetFromJsonAsync<CoreSuggestionsDto>(query);
 
             if (suggestions?.Defaults is { } d)
@@ -92,7 +92,7 @@ public partial class CoreObjectivesStep
             foreach (var core in suggestions?.Cores ?? [])
             {
                 var casing = core.Box;
-                var volume = new BlockBox(casing.MinX, casing.MinY, casing.MinZ,
+                var volume = new BlockCuboid(casing.MinX, casing.MinY, casing.MinZ,
                                           casing.MaxX, casing.MaxY, casing.MaxZ);
                 detected.Add(new C.Core
                 {
@@ -170,7 +170,7 @@ public partial class CoreObjectivesStep
         {
             var baseY = restingY + core.Float;
             core.AnchorY = restingY;
-            core.Volume = new BlockBox(minX, baseY, minZ, maxX, baseY + core.Height - 1, maxZ);
+            core.Volume = BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + core.Height - 1, maxZ);
         }
         Add(core);
     }
@@ -208,11 +208,11 @@ public partial class CoreObjectivesStep
         await canvas.SetAuthorRegionsAsync(shapes);
     }
 
-    private static object Shape(string id, BlockBox volume, string color, bool primary, string label) => new
+    private static object Shape(string id, BlockCuboid volume, string color, bool primary, string label) => new
     {
         id,
         type = "cuboid", primary, color, label,
-        bounds = new { min_x = (double)volume.MinX, min_z = (double)volume.MinZ, max_x = volume.MaxX + 1.0, max_z = volume.MaxZ + 1.0 },
+        bounds = new { min_x = (double)volume.MinX, min_z = (double)volume.MinZ, max_x = (double)volume.MaxX, max_z = (double)volume.MaxZ },
     };
 
 }

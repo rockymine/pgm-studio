@@ -270,7 +270,7 @@ public readonly record struct WallStructure(
     public IEnumerable<(int X, int Z)> Cells() => WallLine.Cells(Corners());
 
     /// <summary>The block rectangle those columns span.</summary>
-    public BlockRect Bounds() => WallLine.Bounds(Corners());
+    public ColumnRect Bounds() => WallLine.Bounds(Corners());
 
     /// <summary>Whether <paramref name="other"/> runs through the same corners, either way along.</summary>
     public bool SameLine(WallStructure other) =>
@@ -398,10 +398,10 @@ public readonly record struct PieceArea(
     [property: WordSet(typeof(StampSwitches))] string[]? StampsOff = null)
 {
     /// <summary>Its bounds.</summary>
-    [JsonIgnore] public Rect Rect => new(MinX, MinZ, MaxX, MaxZ);
+    [JsonIgnore] public PgmRectangle Rect => new(MinX, MinZ, MaxX, MaxZ);
 
     /// <summary>An unnamed area over <paramref name="rect"/>.</summary>
-    public static implicit operator PieceArea(Rect rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+    public static implicit operator PieceArea(PgmRectangle rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 }
 
 /// <summary>Where players may build. <see cref="Areas"/> are the buildable rectangles (the over-void
@@ -421,7 +421,7 @@ public sealed record BuildIntent
 
     /// <summary>No-build cutouts subtracted from the area union (emitted as a <c>complement</c>). Empty →
     /// no holes (plain union). Orbited alongside <see cref="Areas"/> on symmetric maps.</summary>
-    public List<Rect> Holes { get; init; } = new();
+    public List<PgmRectangle> Holes { get; init; } = new();
 
     /// <summary>What a player may do to the board's blocks (<see cref="BuildModes"/>). Null takes
     /// <see cref="ModeFor"/>: built on where the map carries a wool, a destroyable or a core, and left alone
@@ -507,7 +507,7 @@ public sealed record SpawnIntent
     /// several, and the room is framed on what they enclose. Tolerates a legacy single-object blob on read
     /// (see the converter).</summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(RectListJsonConverter))]
-    public List<Rect> Protection { get; init; } = new();
+    public List<PgmRectangle> Protection { get; init; } = new();
 
     /// <summary>Which way players face on arriving, in degrees. A hall opening on two walls faces the corner
     /// between them, so this is not a multiple of 90 on every board and no door is derivable from it.</summary>
@@ -596,7 +596,7 @@ public sealed record WoolIntent
     /// not the room region / spawner / room wiring. Tolerates a legacy single-object blob on read (see the
     /// converter).</summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(RectListJsonConverter))]
-    public List<Rect> Protection { get; init; } = new();
+    public List<PgmRectangle> Protection { get; init; } = new();
     /// <summary>Where the wool is dispensed. The objective's <c>location</c> is this floored to whole
     /// blocks.</summary>
     public Pt Spawn { get; init; }
@@ -724,21 +724,21 @@ public sealed record RoomHouse
         cells is null ? null : [.. cells.Where(cell => cell.Length == 2).Select(cell => (cell[0], cell[1]))];
 
     /// <summary>The house of one wing covering <paramref name="room"/>, max-exclusive.</summary>
-    public static RoomHouse Over(Rect room) => new() { Wings = [Wing(room)] };
+    public static RoomHouse Over(PgmRectangle room) => new() { Wings = [Wing(room)] };
 
     /// <summary>The house a room stating none is raised as (WX1): one wing, <see cref="RoomFrames.DefaultFootprint"/>
     /// of a walled room over the rectangle round <paramref name="region"/>; null for a region of no rectangle.</summary>
-    public static RoomHouse? Default(IReadOnlyList<Rect> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker)
+    public static RoomHouse? Default(IReadOnlyList<PgmRectangle> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker)
     {
         if (region.Count == 0) return null;
         var ground = RegionSpan.Around(region);
         var footprint = RoomFrames.DefaultFootprint(ground, doorEdges, marker.X, marker.Z, walled: true);
-        return Over(new Rect(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
+        return Over(new PgmRectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ));
     }
 
     /// <summary><paramref name="stated"/> where it holds a wing, else <see cref="Default"/> wearing the style it
     /// states.</summary>
-    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<Rect> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker) =>
+    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<PgmRectangle> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker) =>
         stated is { Wings.Count: > 0 } ? stated
         : Default(region, doorEdges, marker) is { } raised
             ? raised with { Style = stated?.Style ?? default, Chests = stated?.Chests, Monuments = stated?.Monuments }
@@ -746,27 +746,27 @@ public sealed record RoomHouse
 
     /// <summary>The cells the first wing covers, max-exclusive — the room; null for a house with no wing.</summary>
     [JsonIgnore]
-    public Rect? Room => Wings.Count == 0 ? null : RectOf(Wings[0]);
+    public PgmRectangle? Room => Wings.Count == 0 ? null : RectOf(Wings[0]);
 
     /// <summary>The rectangle round every wing, max-exclusive; null for a house with no wing.</summary>
     [JsonIgnore]
-    public Rect? Bounds => Wings.Count == 0 ? null : Wings.Select(RectOf).Aggregate((all, wing) => new Rect(
+    public PgmRectangle? Bounds => Wings.Count == 0 ? null : Wings.Select(RectOf).Aggregate((all, wing) => new PgmRectangle(
         Math.Min(all.MinX, wing.MinX), Math.Min(all.MinZ, wing.MinZ), Math.Max(all.MaxX, wing.MaxX), Math.Max(all.MaxZ, wing.MaxZ)));
 
     /// <summary>The cells each wing covers, max-exclusive, the room first.</summary>
-    public IEnumerable<Rect> Rects() => Wings.Select(RectOf);
+    public IEnumerable<PgmRectangle> Rects() => Wings.Select(RectOf);
 
     /// <summary>The same house with every wing's cells mapped by <paramref name="map"/>, each wing keeping what it
     /// states about itself, and every chest and seat it states carried with them: the block mapped as a cell of
     /// its own, and stated again from the mapped first wing's lowest corner.</summary>
-    public RoomHouse Mapped(Func<Rect, Rect> map)
+    public RoomHouse Mapped(Func<PgmRectangle, PgmRectangle> map)
     {
         var moved = this with { Wings = [.. Wings.Select(wing => Wing(map(RectOf(wing))) with { Spec = wing.Spec })] };
         if (Room is not { } room || moved.Room is not { } image) return moved;
         List<int[]>? Carried(List<int[]>? cells) => cells is null ? null : [.. cells.Select(cell =>
         {
             if (cell.Length != 2) return cell;
-            var mapped = map(new Rect(room.MinX + cell[0], room.MinZ + cell[1], room.MinX + cell[0] + 1, room.MinZ + cell[1] + 1));
+            var mapped = map(new PgmRectangle(room.MinX + cell[0], room.MinZ + cell[1], room.MinX + cell[0] + 1, room.MinZ + cell[1] + 1));
             return new[]
             {
                 (int)(Math.Floor((mapped.MinX + mapped.MaxX) / 2) - image.MinX),
@@ -777,14 +777,14 @@ public sealed record RoomHouse
     }
 
     /// <summary>The cells a wing covers, max-exclusive; its corners are floored and inclusive.</summary>
-    public static Rect RectOf(AuthoredWing wing)
+    public static PgmRectangle RectOf(AuthoredWing wing)
     {
         double x1 = wing.Corners[0][0], z1 = wing.Corners[0][1], x2 = wing.Corners[1][0], z2 = wing.Corners[1][1];
-        return new Rect(Math.Floor(Math.Min(x1, x2)), Math.Floor(Math.Min(z1, z2)),
+        return new PgmRectangle(Math.Floor(Math.Min(x1, x2)), Math.Floor(Math.Min(z1, z2)),
             Math.Floor(Math.Max(x1, x2)) + 1, Math.Floor(Math.Max(z1, z2)) + 1);
     }
 
-    private static AuthoredWing Wing(Rect cells) =>
+    private static AuthoredWing Wing(PgmRectangle cells) =>
         new([[cells.MinX, cells.MinZ], [cells.MaxX - 1, cells.MaxZ - 1]]);
 }
 
@@ -903,7 +903,7 @@ public sealed record DestroyableIntent
     /// region independently is how a region misses its structure and PGM yields a silent zero-health
     /// goal.</para>
     /// </summary>
-    public BlockBox? Box { get; init; }
+    public BlockCuboid? Box { get; init; }
 }
 
 /// <summary>
@@ -980,7 +980,7 @@ public sealed record CoreIntent
     /// knows the terrain it floats over. The generator emits it verbatim as the core's <c>&lt;region&gt;</c>,
     /// so the blocks and the region scoping them come from the one box the stamper used (OB8). Null on an
     /// intent that has not been through the world build.</summary>
-    public BlockBox? Box { get; init; }
+    public BlockCuboid? Box { get; init; }
 
     /// <summary>How many blocks players must dig into the terrain under the core before its lava can leak.
     /// Zero when breaching the casing is enough on its own.</summary>
@@ -1054,17 +1054,17 @@ public sealed record ControlPointIntent
     /// <summary>The pad's resolved block course — one block tall, filled by the world-export path, the only
     /// place that knows the terrain it was cut into. The generator emits it as the point's progress display
     /// region, so the blocks PGM recolours are the blocks the stamper laid (OB8).</summary>
-    public BlockBox? PadBox { get; init; }
+    public BlockCuboid? PadBox { get; init; }
 
     /// <summary>The resolved volume a player stands in to hold it — the pad's footprint and the air over it.
     /// Emitted verbatim as the capture region.</summary>
-    public BlockBox? CaptureBox { get; init; }
+    public BlockCuboid? CaptureBox { get; init; }
 
     /// <summary>The resolved box of the sky marker over the pad, filled by the world-export path once the
     /// board's build ceiling is known. The generator emits it as the point's <b>owner</b> display region, so
     /// the marker is white while the point is neutral and takes the holder's dye the moment it is captured —
     /// which is what makes a marker on a goal nobody owns mean something.</summary>
-    public BlockBox? MarkerBox { get; init; }
+    public BlockCuboid? MarkerBox { get; init; }
 }
 
 /// <summary>How long a match runs, and what decides it when the clock runs out (<c>docs/pgm/match.md</c>).</summary>
@@ -1132,7 +1132,7 @@ public sealed record FlagIntent
 
     /// <summary>On a team's flag, the blocks its team brings another team's flag into to capture it, inclusive;
     /// null for a box round the flag's first post.</summary>
-    public BlockBox? Net { get; init; }
+    public BlockCuboid? Net { get; init; }
 
     /// <summary>On a team's flag, when its team may capture in its net (<see cref="FlagCaptures"/>); null for
     /// <see cref="FlagCaptures.Anytime"/>.</summary>
@@ -1169,7 +1169,7 @@ public sealed record ZoneIntent
     public string Id { get; init; } = "";
 
     /// <summary>The rects it covers, unioned.</summary>
-    public List<Rect> Area { get; init; } = new();
+    public List<PgmRectangle> Area { get; init; } = new();
 
     /// <summary>The team it belongs to, or empty for none. A team's zone fans by team under a symmetry, and is what
     /// <see cref="ZoneEntries.Team"/> lets in.</summary>
@@ -1209,7 +1209,7 @@ public sealed record ScoreBoxIntent
     public string Team { get; init; } = "";
 
     /// <summary>The blocks the box covers, inclusive.</summary>
-    public BlockBox Box { get; init; }
+    public BlockCuboid Box { get; init; }
 
     /// <summary>What entering the box pays the team.</summary>
     public int Points { get; init; } = ObjectiveDefaults.ScoreBoxPoints;
@@ -1239,7 +1239,7 @@ public sealed record FlagPostIntent
     /// <summary>The block the post's banner was stood in — filled by the world-export path, the only place that
     /// knows the ground under the post. The flag's post point is the centre of it, so the banner PGM looks for
     /// and the point it looks at are the one block. Null on an intent that has not been through the build.</summary>
-    public BlockBox? BannerBox { get; init; }
+    public BlockCuboid? BannerBox { get; init; }
 }
 
 /// <summary>

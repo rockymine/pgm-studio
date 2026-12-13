@@ -26,7 +26,7 @@ public sealed class BuildGeneratorTests
         {
             Mode = BuildModes.Void,
             MaxHeight = maxHeight,
-            Areas = [new Rect(0, 0, 50, 50), new Rect(-50, -50, 0, 0), new Rect(-5, 0, 5, 50)],
+            Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0), new PgmRectangle(-5, 0, 5, 50)],
         },
     };
 
@@ -125,7 +125,7 @@ public sealed class BuildGeneratorTests
     public async Task Single_rectangle_skips_the_union()
     {
         var doc = Map();
-        BuildGenerator.Apply(doc, new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rect(0, 0, 10, 10)] } });
+        BuildGenerator.Apply(doc, new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PgmRectangle(0, 0, 10, 10)] } });
 
         await Assert.That(Regions(doc).ContainsKey("build-area")).IsFalse();   // no union for a lone rect
         var neg = (Dict)Regions(doc)["not-build-area"]!;
@@ -198,8 +198,8 @@ public sealed class BuildGeneratorTests
             Build = new BuildIntent
             {
                 Mode = BuildModes.Void,
-                Areas = [new Rect(0, 0, 50, 50), new Rect(-50, -50, 0, 0)],
-                Holes = [new Rect(10, 10, 20, 20)],
+                Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0)],
+                Holes = [new PgmRectangle(10, 10, 20, 20)],
             },
         });
 
@@ -224,8 +224,8 @@ public sealed class BuildGeneratorTests
             Build = new BuildIntent
             {
                 Mode = BuildModes.Void,
-                Areas = [new Rect(0, 0, 50, 50), new Rect(-50, -50, 0, 0)],
-                Holes = [new Rect(10, 10, 20, 20)],
+                Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0)],
+                Holes = [new PgmRectangle(10, 10, 20, 20)],
             },
         });
         var facets = RegionCategorizer.DeriveFacets(doc);
@@ -240,7 +240,7 @@ public sealed class BuildGeneratorTests
     public async Task Holes_cleared_on_reapply()
     {
         var doc = Map();
-        var intent = new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rect(0, 0, 50, 50), new Rect(-50, -50, 0, 0)], Holes = [new Rect(10, 10, 20, 20)] } };
+        var intent = new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PgmRectangle(0, 0, 50, 50), new PgmRectangle(-50, -50, 0, 0)], Holes = [new PgmRectangle(10, 10, 20, 20)] } };
         BuildGenerator.Apply(doc, intent);
         BuildGenerator.Apply(doc, intent);
 
@@ -303,7 +303,7 @@ public sealed class BuildGeneratorTests
         // A conquest board is played for control, and by the author's ruling no block is placed or broken
         // on it. Applying twice is still one rule.
         var doc = Map();
-        var intent = new MapIntent { Build = new BuildIntent { Areas = [new Rect(0, 0, 10, 10)] } };
+        var intent = new MapIntent { Build = new BuildIntent { Areas = [new PgmRectangle(0, 0, 10, 10)] } };
 
         BuildGenerator.Apply(doc, intent);
         BuildGenerator.Apply(doc, intent);

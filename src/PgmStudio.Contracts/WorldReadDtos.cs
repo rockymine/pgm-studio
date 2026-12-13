@@ -163,7 +163,7 @@ public sealed record WalkNarrowDto(int Breadth, int[] From, int[] To);
 /// <param name="Kind"><c>monument</c>, <c>core</c> or <c>wool room</c>.</param>
 /// <param name="Name">The goal's own name.</param>
 /// <param name="Owner">The team that defends it.</param>
-/// <param name="Box">The box an eye looks for, as <c>[minX, minY, minZ, maxX, maxY, maxZ]</c>.</param>
+/// <param name="Box">The box an eye looks for, as <c>[minX, minY, minZ, maxX, maxY, maxZ]</c>, each max one past the last block.</param>
 /// <param name="Seat">The location the way to the goal ends at, as <c>[x, y, z]</c>, or null where no ground
 /// stands within 4 blocks of the box; then nothing else is measured.</param>
 /// <param name="SkyWalk">Blocks of walking distance to the nearest location under open sky, or null where none

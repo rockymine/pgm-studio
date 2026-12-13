@@ -22,20 +22,20 @@ public static class Sight
     public static Vec3 EyeAt(int x, int floorY, int z) => new(x + 0.5, floorY + EyeHeight, z + 0.5);
 
     /// <summary>The middle of <paramref name="box"/>, the point an eye looks at to see it.</summary>
-    public static Vec3 Middle(BlockBox box) =>
-        new((box.MinX + box.MaxX + 1) / 2.0, (box.MinY + box.MaxY + 1) / 2.0, (box.MinZ + box.MaxZ + 1) / 2.0);
+    public static Vec3 Middle(BlockCuboid box) =>
+        new((box.MinX + box.MaxX) / 2.0, (box.MinY + box.MaxY) / 2.0, (box.MinZ + box.MaxZ) / 2.0);
 
     /// <summary>The first block on the line from <paramref name="eye"/> to the middle of <paramref name="target"/>
     /// that <paramref name="stopsSight"/> says an eye cannot see through, or null where the line reaches the box
     /// clear.</summary>
-    public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, BlockBox target, Func<int, int, int, bool> stopsSight) =>
+    public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, Middle(target), stopsSight, target);
 
     /// <summary>The first block on the line from <paramref name="eye"/> to <paramref name="to"/> that
     /// <paramref name="stopsSight"/> says an eye cannot see through, or null where the line is clear. The line ends
     /// early, clear, where it enters <paramref name="arrive"/>.</summary>
     public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, Vec3 to, Func<int, int, int, bool> stopsSight,
-        BlockBox? arrive = null)
+        BlockCuboid? arrive = null)
     {
         var delta = to - eye;
         int x = (int)Math.Floor(eye.X), y = (int)Math.Floor(eye.Y), z = (int)Math.Floor(eye.Z);
@@ -56,7 +56,7 @@ public static class Sight
     }
 
     /// <summary>Whether <paramref name="eye"/> sees <paramref name="target"/> along a clear line.</summary>
-    public static bool Sees(Vec3 eye, BlockBox target, Func<int, int, int, bool> stopsSight) =>
+    public static bool Sees(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, target, stopsSight) is null;
 
     /// <summary>Whether a target at <paramref name="target"/> stands inside the view of an eye at

@@ -40,7 +40,7 @@ public static class PlayPieceMove
     /// a room's building — stands at <paramref name="placed"/>, or the findings that stopped it and a null
     /// intent. Pure: the caller stores and projects.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string? part, Rect placed, bool alone = false, SymmetryIntent? board = null,
+        MapIntent intent, string id, string? part, PgmRectangle placed, bool alone = false, SymmetryIntent? board = null,
         int wing = 0)
     {
         var building = part == StructuralRoles.Building;
@@ -242,7 +242,7 @@ public static class PlayPieceMove
     /// to <paramref name="placed"/>, held inside the room's building where it states one and its region where
     /// not; the findings that stopped it; or null where no room has that id.</summary>
     private static (MapIntent? Intent, Findings Refused)? Marker(
-        MapIntent intent, string room, string? part, Rect placed, string? mode, bool alone)
+        MapIntent intent, string room, string? part, PgmRectangle placed, string? mode, bool alone)
     {
         if (intent.Spawns.FindIndex(spawn => spawn.Id == room) is var spawnAt and >= 0)
         {
@@ -272,11 +272,11 @@ public static class PlayPieceMove
     /// <summary>The moved intent, unless a marker it moved now stands outside its room — on the image the
     /// request named or on one its orbit moved.</summary>
     private static (MapIntent? Intent, Findings Refused) Seated(
-        MapIntent intent, IEnumerable<(string Id, Pt Point, List<Rect> Protection, Rect? Footprint)> rooms)
+        MapIntent intent, IEnumerable<(string Id, Pt Point, List<PgmRectangle> Protection, PgmRectangle? Footprint)> rooms)
     {
         foreach (var (id, point, protection, footprint) in rooms)
         {
-            Rect? bound = footprint ?? (protection.Count == 1 ? protection[0] : null);
+            PgmRectangle? bound = footprint ?? (protection.Count == 1 ? protection[0] : null);
             if (bound is { } inside && !Holds(inside, PlayPieces.Marker(point)))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its {(footprint is null ? "region" : "building")}",
@@ -440,7 +440,7 @@ public static class PlayPieceMove
             return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no spawn with the id '{id}'", id);
         var spawns = Images(intent.Spawns, spawnAt, entry => entry.Stamp, mode, alone, (entry, step) =>
         {
-            var pivot = Pivot.Of(entry.Protection.Count > 0 ? entry.Protection[0] : new Rect(0, 0, 1, 1),
+            var pivot = Pivot.Of(entry.Protection.Count > 0 ? entry.Protection[0] : new PgmRectangle(0, 0, 1, 1),
                                  Handed(quarters, mode, step));
             return entry with
             {
@@ -489,7 +489,7 @@ public static class PlayPieceMove
     }
 
     /// <summary>What stops a turn: a region of several rectangles, or a building to turn that is not stated.</summary>
-    private static Findings? Unturnable(IReadOnlyList<Rect> protection, Rect? footprint, bool building)
+    private static Findings? Unturnable(IReadOnlyList<PgmRectangle> protection, PgmRectangle? footprint, bool building)
     {
         if (protection.Count != 1)
             return Findings.Of(new Finding(RequestRules.Unreadable,
@@ -504,7 +504,7 @@ public static class PlayPieceMove
     /// carries.</summary>
     private readonly record struct Pivot(double X, double Z, int Quarters, double ShiftX, double ShiftZ)
     {
-        public static Pivot Of(Rect around, int quarters)
+        public static Pivot Of(PgmRectangle around, int quarters)
         {
             var turn = ((quarters % 4) + 4) % 4;
             var pivot = new Pivot((around.MinX + around.MaxX) / 2, (around.MinZ + around.MaxZ) / 2, turn, 0, 0);
@@ -519,11 +519,11 @@ public static class PlayPieceMove
             return (X + dx + ShiftX, Z + dz + ShiftZ);
         }
 
-        public Rect Rect(Rect r)
+        public PgmRectangle Rect(PgmRectangle r)
         {
             var (ax, az) = Turned(r.MinX, r.MinZ);
             var (bx, bz) = Turned(r.MaxX, r.MaxZ);
-            return new Rect(Math.Min(ax, bx), Math.Min(az, bz), Math.Max(ax, bx), Math.Max(az, bz));
+            return new PgmRectangle(Math.Min(ax, bx), Math.Min(az, bz), Math.Max(ax, bx), Math.Max(az, bz));
         }
 
         public Pt Point(Pt p)
@@ -548,7 +548,7 @@ public static class PlayPieceMove
 
     /// <summary>What stops a room's region being resized to <paramref name="placed"/>: a rectangle off the block
     /// grid, one too small to hold a room (<c>WX2</c>), or one larger than a room's region (<c>ST10</c>).</summary>
-    private static Findings? RegionRefused(Rect placed, string id)
+    private static Findings? RegionRefused(PgmRectangle placed, string id)
     {
         if (OffGrid(placed) is { } offGrid) return offGrid;
         var (width, depth) = SpanOf(placed);
@@ -563,7 +563,7 @@ public static class PlayPieceMove
         return null;
     }
 
-    private static Findings? OffGrid(Rect placed) =>
+    private static Findings? OffGrid(PgmRectangle placed) =>
         placed.MinX != Math.Floor(placed.MinX) || placed.MinZ != Math.Floor(placed.MinZ)
         || placed.MaxX != Math.Floor(placed.MaxX) || placed.MaxZ != Math.Floor(placed.MaxZ)
             ? Findings.Of(new Finding(RequestRules.Unreadable,
@@ -574,18 +574,18 @@ public static class PlayPieceMove
 
     /// <summary>The rectangle <paramref name="placed"/> carried <paramref name="step"/> images round the orbit,
     /// on the block grid.</summary>
-    private static Rect ImageOf(Rect placed, SymmetryIntent? symmetry, int step)
+    private static PgmRectangle ImageOf(PgmRectangle placed, SymmetryIntent? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return placed;
         var (minX, minZ, maxX, maxZ) = Symmetry.Rect(placed.MinX, placed.MinZ, placed.MaxX, placed.MaxZ,
             symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-        return new Rect(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
+        return new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
     }
 
     /// <summary>The areas with the one at <paramref name="at"/> made <paramref name="placed"/>, and unless
     /// <paramref name="alone"/> each area standing where the symmetry carries it made the image of it.</summary>
     private static List<PieceArea> StretchAreas(
-        List<PieceArea> areas, int at, Rect placed, SymmetryIntent? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, PgmRectangle placed, SymmetryIntent? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var to = ImageOf(placed, symmetry, step);
@@ -595,7 +595,7 @@ public static class PlayPieceMove
     /// <summary>The map a region resized from <see cref="From"/> to <see cref="To"/> carries what stands on it by:
     /// each coordinate kept at the same fraction across the region, a rectangle's on the block grid and a point's
     /// on the half-block it stood on, so a grid-line marker stays a grid line and a block-centre one a centre.</summary>
-    private readonly record struct Stretch(Rect From, Rect To)
+    private readonly record struct Stretch(PgmRectangle From, PgmRectangle To)
     {
         private double X(double x) => To.MinX + (x - From.MinX) * (To.MaxX - To.MinX) / (From.MaxX - From.MinX);
         private double Z(double z) => To.MinZ + (z - From.MinZ) * (To.MaxZ - To.MinZ) / (From.MaxZ - From.MinZ);
@@ -606,7 +606,7 @@ public static class PlayPieceMove
             return Math.Round(stretched - half, MidpointRounding.AwayFromZero) + half;
         }
 
-        public Rect Rect(Rect r) => new(Math.Round(X(r.MinX)), Math.Round(Z(r.MinZ)), Math.Round(X(r.MaxX)), Math.Round(Z(r.MaxZ)));
+        public PgmRectangle Rect(PgmRectangle r) => new(Math.Round(X(r.MinX)), Math.Round(Z(r.MinZ)), Math.Round(X(r.MaxX)), Math.Round(Z(r.MaxZ)));
 
         public Pt Point(Pt p)
         {
@@ -623,7 +623,7 @@ public static class PlayPieceMove
     /// (<c>WX2</c>) or its marker outside its room's wing — on the image the request named or on one its orbit
     /// resized.</summary>
     private static (MapIntent? Intent, Findings Refused) Checked(
-        MapIntent intent, IEnumerable<(string Id, List<Rect> Protection, RoomHouse? House, Pt Marker)> rooms)
+        MapIntent intent, IEnumerable<(string Id, List<PgmRectangle> Protection, RoomHouse? House, Pt Marker)> rooms)
     {
         foreach (var (id, _, house, marker) in rooms)
         {
@@ -643,7 +643,7 @@ public static class PlayPieceMove
 
     /// <summary>What stops a room's move: a part it does not have, a region of several rectangles, a span
     /// that changed, or a building carried off its region.</summary>
-    private static Findings? Stopped(IReadOnlyList<Rect> protection, Rect? footprint, bool building, Rect placed)
+    private static Findings? Stopped(IReadOnlyList<PgmRectangle> protection, PgmRectangle? footprint, bool building, PgmRectangle placed)
     {
         if (protection.Count == 0)
             return Findings.Of(new Finding(RequestRules.Unreadable,
@@ -665,7 +665,7 @@ public static class PlayPieceMove
     /// <summary>The moved intent, unless a building it carried now stands outside its region — on the image
     /// the request named or on one its orbit moved.</summary>
     private static (MapIntent? Intent, Findings Refused) Checked(
-        MapIntent intent, IEnumerable<(string Id, List<Rect> Protection, Rect? Footprint)> rooms)
+        MapIntent intent, IEnumerable<(string Id, List<PgmRectangle> Protection, PgmRectangle? Footprint)> rooms)
     {
         foreach (var (id, protection, footprint) in rooms)
             if (footprint is { } house && protection.Count == 1 && !Holds(protection[0], house))
@@ -688,7 +688,7 @@ public static class PlayPieceMove
 
     /// <summary>The displacement from <paramref name="standing"/> to <paramref name="placed"/> for a piece
     /// that moves by whole blocks, or what stops it: a span that changed, or a move off the block grid.</summary>
-    private static Findings? BlockShift(Rect standing, Rect placed, out double dx, out double dz)
+    private static Findings? BlockShift(PgmRectangle standing, PgmRectangle placed, out double dx, out double dz)
     {
         dx = dz = 0;
         if (SameSpan(standing, placed) is { } resized) return resized;
@@ -699,25 +699,25 @@ public static class PlayPieceMove
         return null;
     }
 
-    private static Findings? SameSpan(Rect standing, Rect placed) =>
+    private static Findings? SameSpan(PgmRectangle standing, PgmRectangle placed) =>
         SpanOf(standing) != SpanOf(placed) ? Resized(standing, placed) : null;
 
-    private static Findings Resized(Rect was, Rect placed) =>
+    private static Findings Resized(PgmRectangle was, PgmRectangle placed) =>
         Findings.Of(new Finding(RequestRules.Unreadable,
             $"the request's `placed` is {Span(placed)} blocks, not the {Span(was)} blocks of the rectangle it replaces",
             Field: "placed"));
 
     /// <summary>How far the rectangle travelled, read off its corner, which is exact because the spans match.</summary>
-    private static (double X, double Z) Shift(Rect was, Rect placed) =>
+    private static (double X, double Z) Shift(PgmRectangle was, PgmRectangle placed) =>
         (placed.MinX - was.MinX, placed.MinZ - was.MinZ);
 
-    private static Rect Slide(Rect r, double dx, double dz) =>
+    private static PgmRectangle Slide(PgmRectangle r, double dx, double dz) =>
         new(r.MinX + dx, r.MinZ + dz, r.MaxX + dx, r.MaxZ + dz);
 
     private static RoomHouse? Slide(RoomHouse? house, double dx, double dz) => house?.Mapped(rect => Slide(rect, dx, dz));
 
     /// <summary>The cells of wing <paramref name="index"/> of a house, or null where it has none by that number.</summary>
-    private static Rect? WingOf(RoomHouse? house, int index) =>
+    private static PgmRectangle? WingOf(RoomHouse? house, int index) =>
         house is not null && index >= 0 && index < house.Wings.Count ? RoomHouse.RectOf(house.Wings[index]) : null;
 
     /// <summary>A house turned about the middle of the rectangle round its wings.</summary>
@@ -741,10 +741,10 @@ public static class PlayPieceMove
     private static int PadCell(double min, double max, int size) =>
         (int)Math.Floor((min + max) / 2 - (size / 2.0 - (size - 1) / 2) + 0.5);
 
-    private static (double X, double Z) SpanOf(Rect r) => (r.MaxX - r.MinX, r.MaxZ - r.MinZ);
-    private static string Span(Rect r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
+    private static (double X, double Z) SpanOf(PgmRectangle r) => (r.MaxX - r.MinX, r.MaxZ - r.MinZ);
+    private static string Span(PgmRectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
 
-    private static bool Holds(Rect outer, Rect inner) =>
+    private static bool Holds(PgmRectangle outer, PgmRectangle inner) =>
         inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX
         && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 

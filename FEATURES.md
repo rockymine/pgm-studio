@@ -13313,6 +13313,11 @@ these are the ones that shipped a map that could not be played as intended, and 
   cell is several blocks wide and one passed for the other is a map built at a fifth of its size with no error
   anywhere. `CellRect`'s docstring used to open by saying it was "not to be confused with `Rect`" — the tell
   `CLAUDE.md` names, prose explaining a duplication instead of removing it. `Rect` is its neighbour now.
+- **A set of block columns is one type, and the rectangles are named for what PGM calls them (RP153).**
+  `Geom.Columns` is an immutable set of `Column`s over a bit mask, answering its parts, holes, rim, growth,
+  shrinking, distance, shift and symmetry image; `RegionSpan.Columns` turns a region into one. `BlockRect` is
+  `ColumnRect` (a PGM `rectangle`'s columns, max exclusive) and `Rect` is `PgmRectangle` (its bounds as the
+  `map.xml` states them). `docs/generator/vocabulary.md`.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the

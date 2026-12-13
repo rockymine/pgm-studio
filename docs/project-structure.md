@@ -35,8 +35,8 @@ Every arrow points at something the project is allowed to reach; read it bottom-
 ```
 
 **`Domain → Geom` is the one edge below the middle row, and `B210` added it.** `Domain` and `Geom` were both
-leaves, which read as two peers until a shape was needed on both sides of the client boundary: `BlockBox` — the
-inclusive 3-D block volume every objective, scan region and stamped volume is — sat in `Domain`, which the WASM
+leaves, which read as two peers until a shape was needed on both sides of the client boundary: `BlockCuboid` — the
+3-D block volume every objective, scan region and stamped volume is — sat in `Domain`, which the WASM
 client cannot see, so the Configure step that draws a core casing had grown a field-identical copy. The shape
 is geometry, so it moved to the leaf both halves reach, and `Domain` took the reference to keep reading it. The
 edge points the way the sentence does: what a shape *is*, below what a map *means*.
@@ -108,15 +108,15 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Analysis` | 31 | 5,824 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 174 | 24,480 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,088 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
-| `Contracts` | 34 | 4,027 | flat |
+| `Contracts` | 34 | 4,028 | flat |
 | `Data` | 26 | 4,410 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,695 | flat |
 | `Export` | 35 | 7,320 | flat |
-| `Geom` | 91 | 10,702 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 33 at root |
+| `Geom` | 93 | 11,096 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 35 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 109 | 8,055 | `Migrations/` 107 · 2 at root |
+| `Migrations` | 110 | 8,113 | `Migrations/` 108 · 2 at root |
 | `Minecraft` | 125 | 26,440 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,676 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Pgm` | 200 | 40,675 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 60 | 4,134 | flat |
 <!-- /census -->
 

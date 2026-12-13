@@ -25,7 +25,7 @@ public sealed class MapExportComposerBuiltTests
         Wools = [new WoolIntent
         {
             Owner = "blue", Color = "blue", Spawn = new Pt(0.5, 5, 0.5),
-            Protection = [new Rect(-3, -3, 4, 4)], Doors = [StatedDoor.Centred(RoomEdge.PosX)],
+            Protection = [new PgmRectangle(-3, -3, 4, 4)], Doors = [StatedDoor.Centred(RoomEdge.PosX)],
         }],
         Observer = new ObserverIntent { Point = new Pt(0, 30, 0) },
     };

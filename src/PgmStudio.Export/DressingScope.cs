@@ -92,7 +92,7 @@ public static class DressingScope
                 blocked[(x, z)] = why;
         }
 
-        void KeepArea(Rect rect, KeepOut why)
+        void KeepArea(PgmRectangle rect, KeepOut why)
         {
             var blocks = RegionSpan.Blocks(rect);
             KeepRect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1, why);
@@ -209,10 +209,10 @@ public static class DressingScope
         // question is asked once per candidate cell rather than per block of ground.
         return (x, z) => rects.Any(r => x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ);
 
-        (int, int, int, int) Ground(BlockBox? stamped, Pt anchor, int width, int depth)
+        (int, int, int, int) Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
         {
             var (minX, minZ, maxX, maxZ) = stamped is { } box
-                ? (box.MinX, box.MinZ, box.MaxX, box.MaxZ)
+                ? (box.MinX, box.MinZ, box.LastX, box.LastZ)
                 : ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
             return (minX - clearance, minZ - clearance, maxX + clearance, maxZ + clearance);
         }

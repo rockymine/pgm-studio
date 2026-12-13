@@ -53,7 +53,7 @@ it; a stand with only a name marks the cell below. A wool item frame on the pede
 between them, and is accepted only in a pocket (air over a solid pedestal that is capped or grounded three
 blocks deep), since most framed wool on a map is decoration.
 
-**The author boxes the monuments and declares a style.** The box (`BlockBox`, one call per group) keeps
+**The author boxes the monuments and declares a style.** The box (`BlockCuboid`, one call per group) keeps
 off-site signage out and bounds the work. The style has three dimensions — `PedestalKind` below the cell,
 `LabelKind` for how it is marked, `CapKind` above — each defaulting to `Any`. Declaring it raises corpus
 precision from 82% to 97% and cuts false positives from 214 to 35 at about the same recall (57%). `LabelKind.None`

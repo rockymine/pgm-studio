@@ -13,7 +13,7 @@ namespace PgmStudio.Domain.Tests;
 public sealed class SpawnPadTests
 {
     // Ground wide enough that nothing is ever clamped, so a difference here is the parity's and not the fit's.
-    private static readonly BlockRect Open = new(0, 0, 40, 40);
+    private static readonly ColumnRect Open = new(0, 0, 40, 40);
 
     /// <summary>A marker on a grid line straddles it: an even square whose centre is the line itself.</summary>
     [Test]
@@ -42,7 +42,7 @@ public sealed class SpawnPadTests
     [Test]
     public async Task Ground_that_cannot_hold_the_centred_square_narrows_the_pad()
     {
-        var pad = SpawnPad.Fit(10.5, 10.5, new BlockRect(8, 9, 13, 11), PadUse.Standing)!.Value;
+        var pad = SpawnPad.Fit(10.5, 10.5, new ColumnRect(8, 9, 13, 11), PadUse.Standing)!.Value;
 
         await Assert.That(pad.Size).IsEqualTo(SpawnPad.Narrow);
         await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((10.5, 10.5));
@@ -53,7 +53,7 @@ public sealed class SpawnPadTests
     [Test]
     public async Task A_pad_pushed_off_its_marker_is_flagged()
     {
-        var pad = SpawnPad.Fit(1, 10, new BlockRect(4, 4, 20, 20), PadUse.Standing)!.Value;
+        var pad = SpawnPad.Fit(1, 10, new ColumnRect(4, 4, 20, 20), PadUse.Standing)!.Value;
 
         await Assert.That(pad.Shifted).IsTrue();
         await Assert.That(pad.MinX).IsEqualTo(4);
@@ -63,7 +63,7 @@ public sealed class SpawnPadTests
     [Test]
     public async Task Ground_too_small_for_any_pad_has_none()
     {
-        await Assert.That(SpawnPad.Fit(10, 10, new BlockRect(10, 10, 11, 11), PadUse.Standing)).IsNull();
+        await Assert.That(SpawnPad.Fit(10, 10, new ColumnRect(10, 10, 11, 11), PadUse.Standing)).IsNull();
     }
 
     // ── open ground ─────────────────────────────────────────────────────────────────────────────────────

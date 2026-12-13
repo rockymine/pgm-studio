@@ -22,7 +22,7 @@ public sealed class CrowdingTests
     [Test]
     public async Task The_space_round_a_goal_leaves_its_own_blocks_out_and_reaches_its_top()
     {
-        var box = new BlockBox(0, Floor + 2, 0, 0, Floor + 3, 0);
+        var box = BlockCuboid.FromLast(0, Floor + 2, 0, 0, Floor + 3, 0);
         bool Stands(int x, int y, int z) => (x == 0 && z == 0 && y >= Floor + 2) || (x == 4 && z == 0);
         var crowd = Crowding.In(Crowding.Round(box, new WalkPlace(1, 0, Floor)), Stands, box);
         await Assert.That(crowd.Space).IsEqualTo(9 * 9 * 4 - 2);
@@ -36,7 +36,7 @@ public sealed class CrowdingTests
         var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Floor)).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(),
             Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()));
-        var goal = new GoalTarget("monument", "east", "blue", new BlockBox(40, Floor + 2, 0, 40, Floor + 3, 0));
+        var goal = new GoalTarget("monument", "east", "blue", BlockCuboid.FromLast(40, Floor + 2, 0, 40, Floor + 3, 0));
         var red = new NavPoint("spawn", "red", "red", 0, 0, Floor);
         bool Corridor(int x, int y, int z) => Math.Abs(z) == 2 && x is > 5 and < 35 && y >= Floor;
         bool Open(int x, int y, int z) => false;

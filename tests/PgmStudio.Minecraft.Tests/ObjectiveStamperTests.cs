@@ -45,8 +45,8 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_cuboid_max_is_one_past_the_last_block()
     {
-        var box = new BlockBox(20, 43, 146, 22, 45, 148);
-        await Assert.That(box.CuboidMax).IsEqualTo((23, 46, 149));
+        var box = BlockCuboid.FromLast(20, 43, 146, 22, 45, 148);
+        await Assert.That((box.MaxX, box.MaxY, box.MaxZ)).IsEqualTo((23, 46, 149));
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((3, 3, 3));
     }
 
@@ -76,7 +76,7 @@ public sealed class ObjectiveStamperTests
         var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3);
         ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Pillar3, Blocks.Obsidian);
 
-        for (var y = box.MinY; y <= box.MaxY; y++)
+        for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
         // one block wide in both directions, and nothing under it — a pillar floats alone
         await Assert.That(world.GetBlock(1, box.MinY, 0).Id).IsEqualTo(Blocks.Air);
@@ -98,9 +98,9 @@ public sealed class ObjectiveStamperTests
         // 27 cells, 26 of them the goal's material — the modal non-pillar block count. The bedrock is not
         // in `materials`, so it is neither counted in the goal's health nor breakable.
         var emerald = 0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
             if (world.GetBlock(x, y, z).Id == Blocks.EmeraldBlock) emerald++;
         await Assert.That(emerald).IsEqualTo(26);
     }
@@ -115,7 +115,7 @@ public sealed class ObjectiveStamperTests
         var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3);
         ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Pillar3, Blocks.Obsidian);
 
-        for (var y = box.MinY; y <= box.MaxY; y++)
+        for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
     }
 
@@ -127,9 +127,9 @@ public sealed class ObjectiveStamperTests
         ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube4, Blocks.EndStone);
 
         var bedrock = 0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
             if (world.GetBlock(x, y, z).Id == Blocks.Bedrock) bedrock++;
         await Assert.That(bedrock).IsEqualTo(8);      // 2×2×2, and 64 − 8 = 56 blocks of goal
     }
@@ -145,9 +145,9 @@ public sealed class ObjectiveStamperTests
         ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube4, Blocks.EndStone, new BlockSize(4, 4, 4));
 
         var (bedrock, endStone) = (0, 0);
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
         {
             var id = world.GetBlock(x, y, z).Id;
             if (id == Blocks.Bedrock) bedrock++;
@@ -189,9 +189,9 @@ public sealed class ObjectiveStamperTests
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((5, 5, 5));
 
         var lava = 0; var casing = 0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
         {
             var b = world.GetBlock(x, y, z).Id;
             if (b == Blocks.StationaryLava) lava++;
@@ -202,7 +202,7 @@ public sealed class ObjectiveStamperTests
 
         // the floor and the cap are both solid — the lava is fully enclosed
         await Assert.That(world.GetBlock(box.MinX + 2, box.MinY, box.MinZ + 2).Id).IsEqualTo(Blocks.Obsidian);
-        await Assert.That(world.GetBlock(box.MinX + 2, box.MaxY, box.MinZ + 2).Id).IsEqualTo(Blocks.Obsidian);
+        await Assert.That(world.GetBlock(box.MinX + 2, box.LastY, box.MinZ + 2).Id).IsEqualTo(Blocks.Obsidian);
     }
 
     [Test]
@@ -212,8 +212,8 @@ public sealed class ObjectiveStamperTests
         var box = ObjectiveStamper.CoreBox(FlatSurface(), 0, 0);
         ObjectiveStamper.StampCore(world, box, Blocks.Obsidian, openTop: true);
 
-        await Assert.That(world.GetBlock(box.MinX + 2, box.MaxY, box.MinZ + 2).Id).IsEqualTo(Blocks.StationaryLava);
-        await Assert.That(world.GetBlock(box.MinX, box.MaxY, box.MinZ).Id).IsEqualTo(Blocks.Obsidian);   // rim intact
+        await Assert.That(world.GetBlock(box.MinX + 2, box.LastY, box.MinZ + 2).Id).IsEqualTo(Blocks.StationaryLava);
+        await Assert.That(world.GetBlock(box.MinX, box.LastY, box.MinZ).Id).IsEqualTo(Blocks.Obsidian);   // rim intact
         await Assert.That(world.GetBlock(box.MinX + 2, box.MinY, box.MinZ + 2).Id).IsEqualTo(Blocks.Obsidian); // floor intact
     }
 

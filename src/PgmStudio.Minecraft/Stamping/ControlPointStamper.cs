@@ -32,7 +32,7 @@ public static class ControlPointStamper
     /// the footprint spans. The whole footprint is probed rather than the anchor column — the same reason
     /// every other stamper does, so the height survives the symmetry orbit.
     /// </summary>
-    public static BlockBox PadBox(
+    public static BlockCuboid PadBox(
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ, int size)
     {
         var (width, depth) = ObjectiveFootprint.ControlPoint(size);
@@ -40,7 +40,7 @@ public static class ControlPointStamper
         // SurfaceYOver answers the first AIR over the ground; the pad is the course below it, because a pad
         // is walked on rather than stood over.
         var padY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) - 1;
-        return new BlockBox(minX, padY, minZ, maxX, padY, maxZ);
+        return BlockCuboid.FromLast(minX, padY, minZ, maxX, padY, maxZ);
     }
 
     /// <summary>
@@ -50,8 +50,8 @@ public static class ControlPointStamper
     /// in, which on a pad at <c>y</c> is <c>y + 1</c>; beginning at <c>y</c> puts that block in the middle of
     /// the volume with room over it for a jump, and matches what 221 of 344 corpus points do.</para>
     /// </summary>
-    public static BlockBox CaptureBox(BlockBox pad, int height = ObjectiveDefaults.ControlPointCaptureHeight)
-        => pad with { MaxY = pad.MinY + Math.Max(1, height) - 1 };
+    public static BlockCuboid CaptureBox(BlockCuboid pad, int height = ObjectiveDefaults.ControlPointCaptureHeight)
+        => pad with { MaxY = pad.MinY + Math.Max(1, height) };
 
     /// <summary>
     /// Lay the pad: one course of <paramref name="material"/>:<paramref name="color"/> filling
@@ -62,7 +62,7 @@ public static class ControlPointStamper
     /// only signal that it was captured.</para>
     /// </summary>
     public static void StampPad(
-        VoxelWorld world, BlockBox pad, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+        VoxelWorld world, BlockCuboid pad, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         int material = Blocks.StainedClay, int color = 0, bool round = false)
     {
         foreach (var (x, z) in Cells(pad, round))
@@ -82,21 +82,21 @@ public static class ControlPointStamper
     /// still a place a player can stand. The pad course itself is left alone — it is the floor, not the
     /// volume.
     /// </summary>
-    public static void ClearCaptureVolume(VoxelWorld world, BlockBox capture, bool round = false)
+    public static void ClearCaptureVolume(VoxelWorld world, BlockCuboid capture, bool round = false)
     {
         foreach (var (x, z) in Cells(capture, round))
-        for (var y = capture.MinY + 1; y <= capture.MaxY; y++)
+        for (var y = capture.MinY + 1; y < capture.MaxY; y++)
             world.SetBlock(x, y, z, Blocks.Air);
     }
 
     /// <summary>The columns a pad over <paramref name="box"/> covers: every one of its footprint, or where
     /// <paramref name="round"/> the ones whose middle lies within the disc inscribed in it.</summary>
-    public static IEnumerable<(int X, int Z)> Cells(BlockBox box, bool round)
+    public static IEnumerable<(int X, int Z)> Cells(BlockCuboid box, bool round)
     {
-        double cx = (box.MinX + box.MaxX + 1) / 2.0, cz = (box.MinZ + box.MaxZ + 1) / 2.0;
-        var radius = (box.MaxX - box.MinX + 1) / 2.0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        double cx = (box.MinX + box.MaxX) / 2.0, cz = (box.MinZ + box.MaxZ) / 2.0;
+        var radius = (box.Width) / 2.0;
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
         {
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
             if (!round || dx * dx + dz * dz <= radius * radius) yield return (x, z);

@@ -408,15 +408,15 @@ public static class MapExportComposer
     public static Findings CheckGoalsFloat(VoxelWorld world, MapIntent goals)
     {
         var findings = new List<Finding>();
-        void Ask(string kind, string name, BlockBox? structure, int? floats, string[]? off)
+        void Ask(string kind, string name, BlockCuboid? structure, int? floats, string[]? off)
         {
             if (structure is not { } box || !StampSwitches.On(off, StampSwitches.FloatCheck)) return;
             var shortest = int.MaxValue;
             var bare = new List<(int X, int Z)>();
-            for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
+            for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
             {
-                var lowest = Enumerable.Range(box.MinY, box.MaxY - box.MinY + 1)
+                var lowest = Enumerable.Range(box.MinY, box.Height)
                     .Where(y => world.GetBlock(x, y, z).Id != Blocks.Air).DefaultIfEmpty(-1).Min();
                 if (lowest < 0) continue;
                 var air = 0;
@@ -466,11 +466,11 @@ public static class MapExportComposer
     /// <summary>A box as a reader checks it in-game: the two corners, nothing else. The record's own
     /// <c>ToString</c> prints its derived widths too, which is three numbers of noise per corner in a
     /// sentence whose whole job is a coordinate.</summary>
-    private static string Span(BlockBox box) =>
-        $"from ({box.MinX}, {box.MinY}, {box.MinZ}) to ({box.MaxX}, {box.MaxY}, {box.MaxZ})";
+    private static string Span(BlockCuboid box) =>
+        $"from ({box.MinX}, {box.MinY}, {box.MinZ}) to ({box.LastX}, {box.LastY}, {box.LastZ})";
 
     /// <summary>Every destroyable and core as the volume it was stamped into, named as a player meets it.</summary>
-    private static IEnumerable<(string Kind, string Name, BlockBox Box)> PlacedBoxes(MapIntent goals)
+    private static IEnumerable<(string Kind, string Name, BlockCuboid Box)> PlacedBoxes(MapIntent goals)
     {
         foreach (var destroyable in goals.Destroyables ?? [])
             if (destroyable.Box is { } box)
@@ -502,18 +502,18 @@ public static class MapExportComposer
         foreach (var spawn in goals.Spawns)
         {
             var frame = WorldBuilder.SpawnRoom(spawn, shells.Spawn).Frame;
-            keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
+            keepOuts.Add(new GoalKeepOut("spawn", spawn.Team, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         foreach (var wool in goals.Wools ?? [])
         {
             var frame = WorldBuilder.WoolFrame(wool, shells.Wool);
-            keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new BlockRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
+            keepOuts.Add(new GoalKeepOut("wool room", wool.Owner, new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)));
         }
         return keepOuts;
     }
 
-    // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; BlockRect's max is
+    // ObjectiveFootprint/ObjectivePlacement speak the stamper's inclusive block box; ColumnRect's max is
     // exclusive (the same conversion BoardValidator's compile-time reading makes).
-    private static BlockRect Rect(BlockBox box) => new(box.MinX, box.MinZ, box.MaxX + 1, box.MaxZ + 1);
+    private static ColumnRect Rect(BlockCuboid box) => new(box.MinX, box.MinZ, box.MaxX, box.MaxZ);
 
 }

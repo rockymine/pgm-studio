@@ -94,7 +94,7 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     ///
     /// <para>Null where the ground is too small for any pad, which is the caller's to report.</para>
     /// </summary>
-    public static SpawnPad? Fit(double markerX, double markerZ, BlockRect? allowed, PadUse use)
+    public static SpawnPad? Fit(double markerX, double markerZ, ColumnRect? allowed, PadUse use)
     {
         // Open ground holds any square, so it never narrows; ground that holds the centred one on only a
         // single axis narrows both, because the pad is square.

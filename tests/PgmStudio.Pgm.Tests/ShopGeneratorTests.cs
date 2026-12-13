@@ -37,7 +37,7 @@ public sealed class ShopGeneratorTests
     private static SpawnIntent Spawn(string team, double x, double z, double yaw = 0) => new()
     {
         Team = team, Point = new Pt(x, 64, z), Yaw = yaw,
-        Protection = [new Rect(x - 10, z - 10, x + 10, z + 10)],
+        Protection = [new PgmRectangle(x - 10, z - 10, x + 10, z + 10)],
     };
 
     private static Dict Generate(MapIntent intent)
@@ -227,7 +227,7 @@ public sealed class ShopGeneratorTests
     {
         var narrow = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 64, 0), Yaw = 0, House = RoomHouse.Over(new Rect(-2, -4, 2, 4)) }],
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 64, 0), Yaw = 0, House = RoomHouse.Over(new PgmRectangle(-2, -4, 2, 4)) }],
             Shops = [Shop()],
         };
         var at = (Dict)At(Keepers(Generate(narrow)), 0)["location"]!;

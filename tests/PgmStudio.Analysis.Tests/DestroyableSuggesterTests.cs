@@ -35,7 +35,7 @@ public class DestroyableSuggesterTests
         await Assert.That(found[0].Blocks).IsEqualTo(3);
         await Assert.That(found[0].SameNearby).IsEqualTo(0);
         await Assert.That(found[0].Elevation).IsEqualTo(5);
-        await Assert.That((found[0].Structure.MinY, found[0].Structure.MaxY)).IsEqualTo((15, 17));
+        await Assert.That((found[0].Structure.MinY, found[0].Structure.LastY)).IsEqualTo((15, 17));
     }
 
     [Test]

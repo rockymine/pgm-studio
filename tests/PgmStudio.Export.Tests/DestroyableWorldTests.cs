@@ -413,7 +413,7 @@ public sealed class DestroyableWorldTests
     // ── a block of a stated size, grounded ─────────────────────────────────────────────────────────
     // An end-stone seal 10 by 11 by 6 whose floor is y 5, three courses under the flat board's surface: the box
     // runs x -4..5 (the even width leans one block toward +x), y 5..15 and z -2..3.
-    private static readonly BlockBox SealBox = new(-4, 5, -2, 5, 15, 3);
+    private static readonly BlockCuboid SealBox = BlockCuboid.FromLast(-4, 5, -2, 5, 15, 3);
 
     private static DestroyableIntent GroundedSeal() => new()
     {
@@ -432,9 +432,9 @@ public sealed class DestroyableWorldTests
         await Assert.That(goal.Float).IsEqualTo(0);
         await Assert.That(goal.Materials).IsEqualTo("end stone");
         var laid = 0;
-        for (var x = SealBox.MinX - 1; x <= SealBox.MaxX + 1; x++)
-        for (var y = SealBox.MinY; y <= SealBox.MaxY; y++)
-        for (var z = SealBox.MinZ - 1; z <= SealBox.MaxZ + 1; z++)
+        for (var x = SealBox.MinX - 1; x <= SealBox.MaxX; x++)
+        for (var y = SealBox.MinY; y < SealBox.MaxY; y++)
+        for (var z = SealBox.MinZ - 1; z <= SealBox.MaxZ; z++)
             if (built.World.GetBlock(x, y, z).Id == Blocks.EndStone) laid++;
         await Assert.That(laid).IsEqualTo(10 * 11 * 6);
 
@@ -461,9 +461,9 @@ public sealed class DestroyableWorldTests
         var box = built.ResolvedIntent.Destroyables!.Single().Box!.Value;
         await Assert.That(box.Size).IsEqualTo(new BlockSize(6, 6, 6));
         var (bedrock, endStone) = (0, 0);
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
         {
             var id = built.World.GetBlock(x, y, z).Id;
             if (id == Blocks.Bedrock) bedrock++;
@@ -487,7 +487,7 @@ public sealed class DestroyableWorldTests
         await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort or ObjectiveRules.VoidUnderGoal
                                                     or LayoutRules.MonumentPlatform)).IsFalse();
         await Assert.That(built.ResolvedIntent.Destroyables!.Single(goal => goal.Owner == "blue").Box)
-            .IsEqualTo(new BlockBox(20, 8, 20, 20, 8, 20));
+            .IsEqualTo(BlockCuboid.FromLast(20, 8, 20, 20, 8, 20));
     }
 
     private static int Top(VoxelWorld world, int x, int z, int ymax)

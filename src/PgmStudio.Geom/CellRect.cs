@@ -13,8 +13,8 @@ namespace PgmStudio.Geom;
 /// comments — a three-element array compiles, and reading <c>[3]</c> as a depth rather than a height
 /// compiles too.</para>
 ///
-/// <para><b>Not <see cref="Rect"/></b>, its neighbour in this namespace, which is the opposite convention
-/// throughout: world <b>blocks</b>, fractional, and an inclusive corner pair. Nor <see cref="BlockRect"/>,
+/// <para><b>Not <see cref="PgmRectangle"/></b>, its neighbour in this namespace, which is the opposite convention
+/// throughout: world <b>blocks</b>, fractional, and an inclusive corner pair. Nor <see cref="ColumnRect"/>,
 /// which shares this arithmetic exactly — integer, exclusive far edge — and differs only in reading world
 /// blocks where this reads grid cells. A cell is several blocks wide, so one standing in for the other is off
 /// by that factor and compiles.</para>

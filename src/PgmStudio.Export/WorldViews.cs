@@ -122,8 +122,8 @@ public static class WorldViews
 
     /// <summary>A goal framed on the box it was built in, or left to the eye where the build resolved
     /// none.</summary>
-    private static WorldView Goal(string id, string name, BuiltWorld built, BlockBox? box, Pt anchor, (double X, double Z) toward) =>
-        box is { } volume ? Framed(id, name, built, new Rect(volume.MinX, volume.MinZ, volume.MaxX, volume.MaxZ), toward, volume.MaxY)
+    private static WorldView Goal(string id, string name, BuiltWorld built, BlockCuboid? box, Pt anchor, (double X, double Z) toward) =>
+        box is { } volume ? Framed(id, name, built, new PgmRectangle(volume.MinX, volume.MinZ, volume.LastX, volume.LastZ), toward, volume.LastY)
                          : At(id, name, anchor);
 
     /// <summary>
@@ -136,7 +136,7 @@ public static class WorldViews
     /// to find its own place, as it does for a small thing. <paramref name="stated"/> is the thing's top where
     /// its box states one, in place of the height its columns reach from the ground.
     /// </summary>
-    private static WorldView Framed(string id, string name, BuiltWorld built, Rect room, (double X, double Z) toward,
+    private static WorldView Framed(string id, string name, BuiltWorld built, PgmRectangle room, (double X, double Z) toward,
                                     int? stated = null)
     {
         var (lookX, lookZ) = Centre(room);
@@ -184,7 +184,7 @@ public static class WorldViews
     /// <summary>Whether the sight from <paramref name="eye"/> to <paramref name="at"/> reaches
     /// <paramref name="room"/> with nothing standing in it but low plants — the eye itself not buried, and
     /// no hill, rock, wall or tree across the way.</summary>
-    private static bool Clear(VoxelWorld world, (double X, double Y, double Z) eye, (double X, double Y, double Z) at, Rect room)
+    private static bool Clear(VoxelWorld world, (double X, double Y, double Z) eye, (double X, double Y, double Z) at, PgmRectangle room)
     {
         double dx = at.X - eye.X, dy = at.Y - eye.Y, dz = at.Z - eye.Z;
         var steps = (int)(Math.Sqrt(dx * dx + dy * dy + dz * dz) * 4);
@@ -269,20 +269,20 @@ public static class WorldViews
     private static string TeamName(MapIntent intent, string team) =>
         intent.Teams?.FirstOrDefault(def => def.Id == team) is { Name.Length: > 0 } def ? def.Name : team;
 
-    private static Rect? Bounds(IReadOnlyList<Rect> rects) =>
+    private static PgmRectangle? Bounds(IReadOnlyList<PgmRectangle> rects) =>
         rects.Count == 0 ? null
-            : new Rect(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
+            : new PgmRectangle(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
                        rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
 
     // A region's bounds as the first and last block it holds on each axis, the corners every view here frames.
-    private static Rect? Held(Rect? bounds) => bounds is { } region && RegionSpan.Blocks(region) is var blocks
-        ? new Rect(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1)
+    private static PgmRectangle? Held(PgmRectangle? bounds) => bounds is { } region && RegionSpan.Blocks(region) is var blocks
+        ? new PgmRectangle(blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1)
         : null;
 
-    private static Rect Bounds(IReadOnlyList<(int X, int Z)> cells) =>
+    private static PgmRectangle Bounds(IReadOnlyList<(int X, int Z)> cells) =>
         new(cells.Min(cell => cell.X), cells.Min(cell => cell.Z), cells.Max(cell => cell.X), cells.Max(cell => cell.Z));
 
-    private static IEnumerable<(int X, int Z)> Cells(Rect rect)
+    private static IEnumerable<(int X, int Z)> Cells(PgmRectangle rect)
     {
         for (var x = (int)Math.Floor(rect.MinX); x <= (int)Math.Floor(rect.MaxX); x++)
             for (var z = (int)Math.Floor(rect.MinZ); z <= (int)Math.Floor(rect.MaxZ); z++)
@@ -304,7 +304,7 @@ public static class WorldViews
         return top;
     }
 
-    private static (int X, int Z) Centre(Rect rect) =>
+    private static (int X, int Z) Centre(PgmRectangle rect) =>
         ((int)Math.Floor((rect.MinX + rect.MaxX) / 2), (int)Math.Floor((rect.MinZ + rect.MaxZ) / 2));
 
     /// <summary>The way a yaw faces, as a step on the board. The yaw is the game's — 0 faces south (+z), 90

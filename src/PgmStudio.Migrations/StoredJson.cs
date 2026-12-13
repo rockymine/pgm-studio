@@ -22,6 +22,9 @@ internal sealed class JsonSpan
     /// <summary>The value of a string, unescaped; null for anything else.</summary>
     public string? Text { get; init; }
 
+    /// <summary>The value of a whole number; null for anything else.</summary>
+    public long? Integer { get; init; }
+
     public List<JsonMember> Members { get; } = [];
     public List<JsonSpan> Items { get; } = [];
 
@@ -56,6 +59,9 @@ internal sealed class JsonEdits
 
     /// <summary>State <paramref name="text"/> where the string <paramref name="value"/> stands.</summary>
     public void Restate(JsonSpan value, string text) => edits.Add((value.Start, value.Length, Quoted(text)));
+
+    /// <summary>State the raw JSON <paramref name="json"/> where <paramref name="value"/> stands.</summary>
+    public void Replace(JsonSpan value, string json) => edits.Add((value.Start, value.Length, Encoding.UTF8.GetBytes(json)));
 
     /// <summary>Write <paramref name="json"/> at <paramref name="offset"/>, ahead of what stands there.</summary>
     public void Insert(int offset, string json) => edits.Add((offset, 0, Encoding.UTF8.GetBytes(json)));
@@ -222,6 +228,12 @@ internal static class StoredJson
                 {
                     Type = JsonTokenType.String, Start = (int)reader.TokenStartIndex,
                     Length = reader.ValueSpan.Length + 2, Text = reader.GetString(),
+                };
+            case JsonTokenType.Number:
+                return new JsonSpan
+                {
+                    Type = JsonTokenType.Number, Start = (int)reader.TokenStartIndex, Length = reader.ValueSpan.Length,
+                    Integer = reader.TryGetInt64(out var whole) ? whole : null,
                 };
             default:
                 return new JsonSpan

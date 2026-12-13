@@ -1,12 +1,12 @@
 namespace PgmStudio.Geom.Tests;
 
-public sealed class BlockRectTests
+public sealed class ColumnRectTests
 {
     /// <summary>A rect's box holds exactly the rect's columns: the max of a rect is one past its last block.</summary>
     [Test]
     public async Task A_box_holds_the_columns_of_its_rect_and_no_more()
     {
-        var rect = new BlockRect(-2, 5, 4, 8);
+        var rect = new ColumnRect(-2, 5, 4, 8);
         var box = rect.Box(10, 12);
         await Assert.That(box.Width).IsEqualTo(rect.Width);
         await Assert.That(box.Depth).IsEqualTo(rect.Depth);

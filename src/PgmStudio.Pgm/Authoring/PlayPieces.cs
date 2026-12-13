@@ -16,7 +16,7 @@ namespace PgmStudio.Pgm.Authoring;
 /// <param name="Line">A wall's corners in order, each <c>[x, z]</c> on a block corner; null for every other piece.</param>
 /// <param name="Shape">A control point's pad (<see cref="ControlPointShapes"/>); null for every other piece.</param>
 public readonly record struct PlayPiece(
-    string Id, string Kind, string Color, Rect Rect, bool Carried, int[][]? Line = null, string? Shape = null);
+    string Id, string Kind, string Color, PgmRectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null);
 
 /// <summary>
 /// Every play piece of an intent as the sketch draws it, each at the rectangle the piece route reads it as
@@ -31,7 +31,7 @@ public static class PlayPieces
         var expanded = PlayIds.Assign(SymmetryExpander.Expand(intent));
         string TeamColor(string team) => expanded.Teams?.FirstOrDefault(t => t.Id == team)?.Color ?? team;
         bool Carried(string id, StampId stamp) => !stored.Contains(id) || stamp.Image > 0;
-        PlayPiece Piece(string id, string kind, string color, Rect rect, StampId stamp = default) =>
+        PlayPiece Piece(string id, string kind, string color, PgmRectangle rect, StampId stamp = default) =>
             new(id, kind, color, rect, Carried(id, stamp));
 
         foreach (var spawn in expanded.Spawns)
@@ -76,14 +76,14 @@ public static class PlayPieces
     }
 
     /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks.</summary>
-    public static Rect Destroyable(DestroyableIntent goal)
+    public static PgmRectangle Destroyable(DestroyableIntent goal)
     {
         var (width, _, depth) = goal.Extent;
         return Centred(goal.Anchor, width, depth);
     }
 
     /// <summary>A core's footprint, the same way.</summary>
-    public static Rect Core(CoreIntent core)
+    public static PgmRectangle Core(CoreIntent core)
     {
         var (width, depth) = ObjectiveFootprint.Core(core.Size);
         return Centred(core.Anchor, width, depth);
@@ -91,7 +91,7 @@ public static class PlayPieces
 
     /// <summary>A control point's pad: its size a side, centred on the block its anchor stands in, as the build lays
     /// it.</summary>
-    public static Rect ControlPoint(ControlPointIntent point)
+    public static PgmRectangle ControlPoint(ControlPointIntent point)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
         var (width, depth) = ObjectiveFootprint.ControlPoint(point.Size);
@@ -99,29 +99,29 @@ public static class PlayPieces
     }
 
     /// <summary>An iron cube's footprint from its min corner.</summary>
-    public static Rect Iron(int minX, int minZ) => new(minX, minZ, minX + RoomFrames.IronSpan, minZ + RoomFrames.IronSpan);
+    public static PgmRectangle Iron(int minX, int minZ) => new(minX, minZ, minX + RoomFrames.IronSpan, minZ + RoomFrames.IronSpan);
 
     /// <summary>The rectangle a wall's columns span.</summary>
-    public static Rect Wall(WallStructure wall)
+    public static PgmRectangle Wall(WallStructure wall)
     {
         var bounds = wall.Bounds();
-        return new Rect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
+        return new PgmRectangle(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
     }
 
     /// <summary>The block a defence chest stands in.</summary>
-    public static Rect Chest(ChestMarker chest) => new(chest.X, chest.Z, chest.X + 1, chest.Z + 1);
+    public static PgmRectangle Chest(ChestMarker chest) => new(chest.X, chest.Z, chest.X + 1, chest.Z + 1);
 
     /// <summary>A room's marker: the block-wide square centred on its point.</summary>
-    public static Rect Marker(Pt point) => new(point.X - 0.5, point.Z - 0.5, point.X + 0.5, point.Z + 0.5);
+    public static PgmRectangle Marker(Pt point) => new(point.X - 0.5, point.Z - 0.5, point.X + 0.5, point.Z + 0.5);
 
     /// <summary>The block the observer stands in.</summary>
-    public static Rect Observer(ObserverIntent observer) =>
+    public static PgmRectangle Observer(ObserverIntent observer) =>
         new(Math.Floor(observer.Point.X), Math.Floor(observer.Point.Z),
             Math.Floor(observer.Point.X) + 1, Math.Floor(observer.Point.Z) + 1);
 
-    private static Rect Centred(Pt anchor, int width, int depth)
+    private static PgmRectangle Centred(Pt anchor, int width, int depth)
     {
         var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-        return new Rect(minX, minZ, maxX + 1, maxZ + 1);
+        return new PgmRectangle(minX, minZ, maxX + 1, maxZ + 1);
     }
 }

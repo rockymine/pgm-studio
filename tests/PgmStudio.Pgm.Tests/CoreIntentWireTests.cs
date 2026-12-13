@@ -31,7 +31,7 @@ public sealed class CoreIntentWireTests
               "float": 6,
               "leak": 9,
               "openTop": true,
-              "box": { "minX": 8, "minY": 18, "minZ": 18, "maxX": 14, "maxY": 21, "maxZ": 24 }
+              "box": { "minX": 8, "minY": 18, "minZ": 18, "maxX": 15, "maxY": 22, "maxZ": 25 }
             }
           ]
         }
@@ -63,7 +63,7 @@ public sealed class CoreIntentWireTests
     public async Task The_confirmed_casing_box_becomes_the_cores_region()
     {
         // A confirmed suggestion carries the volume the detector measured, and that volume is what scopes the
-        // goal (OB8). The max is one past the last block, so the casing's far face is inside its own region.
+        // goal (OB8). The box and the region both end one past the last block, so the box's numbers are the region's.
         var doc = new Dict();
         CoreGenerator.Apply(doc, new MapIntent { Cores = [Parse()] });
 

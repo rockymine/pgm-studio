@@ -1,0 +1,267 @@
+using System.Collections;
+using System.Numerics;
+
+namespace PgmStudio.Geom;
+
+/// <summary>
+/// A set of block columns, and every question a footprint answers about itself: its parts, its holes, its rim,
+/// how far a column lies from it, what it becomes grown, shrunk, shifted or taken through a symmetry. It is
+/// immutable; every operation answers a new set.
+///
+/// <para>The columns are a bit mask over <see cref="Bounds"/>, so a test is an index and a whole-set operation
+/// is a pass over words. Enumeration runs row by row, z outer and x inner, so anything derived from the order
+/// (component ids, a first column) is the same however the set was built.</para>
+/// </summary>
+public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
+{
+    private readonly ColumnRect _frame;
+    private readonly ulong[] _bits;
+
+    /// <summary>The set with no column.</summary>
+    public static readonly Columns Empty = new(new ColumnRect(0, 0, 0, 0), [], 0);
+
+    private Columns(ColumnRect frame, ulong[] bits, int count)
+    {
+        _frame = frame;
+        _bits = bits;
+        Count = count;
+    }
+
+    /// <summary>How many columns the set holds.</summary>
+    public int Count { get; }
+
+    /// <summary>Whether it holds no column.</summary>
+    public bool IsEmpty => Count == 0;
+
+    /// <summary>The smallest rectangle holding every column; an empty rectangle at the origin when the set is
+    /// empty.</summary>
+    public ColumnRect Bounds => _frame;
+
+    /// <summary>The set of <paramref name="columns"/>; a column named twice is held once.</summary>
+    public static Columns Of(IEnumerable<Column> columns)
+    {
+        var list = columns as IReadOnlyCollection<Column> ?? columns.ToList();
+        if (list.Count == 0) return Empty;
+        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        foreach (var column in list)
+        {
+            minX = Math.Min(minX, column.X); maxX = Math.Max(maxX, column.X);
+            minZ = Math.Min(minZ, column.Z); maxZ = Math.Max(maxZ, column.Z);
+        }
+        var frame = new ColumnRect(minX, minZ, maxX + 1, maxZ + 1);
+        var bits = new ulong[Words(frame)];
+        foreach (var column in list) Set(bits, Index(frame, column.X, column.Z));
+        return Trimmed(frame, bits);
+    }
+
+    /// <summary>The set of <paramref name="columns"/>, given as pairs.</summary>
+    public static Columns Of(IEnumerable<(int X, int Z)> columns) => Of(columns.Select(pair => (Column)pair));
+
+    /// <summary>Every column of <paramref name="rect"/>.</summary>
+    public static Columns Of(ColumnRect rect) => Where(rect, _ => true);
+
+    /// <summary>The columns of <paramref name="frame"/> for which <paramref name="holds"/> answers true.</summary>
+    public static Columns Where(ColumnRect frame, Func<Column, bool> holds)
+    {
+        if (frame.Width <= 0 || frame.Depth <= 0) return Empty;
+        var bits = new ulong[Words(frame)];
+        for (var z = frame.MinZ; z < frame.MaxZ; z++)
+            for (var x = frame.MinX; x < frame.MaxX; x++)
+                if (holds(new Column(x, z))) Set(bits, Index(frame, x, z));
+        return Trimmed(frame, bits);
+    }
+
+    /// <summary>Whether the set holds the column.</summary>
+    public bool Contains(Column column) => Contains(column.X, column.Z);
+
+    /// <summary>Whether the set holds the column at <paramref name="x"/>, <paramref name="z"/>.</summary>
+    public bool Contains(int x, int z) => _frame.Contains(x, z) && Get(_bits, Index(_frame, x, z));
+
+    /// <summary>The columns either set holds.</summary>
+    public Columns Union(Columns other)
+    {
+        if (IsEmpty) return other;
+        if (other.IsEmpty) return this;
+        var frame = _frame.Around(other._frame);
+        return Where(frame, column => Contains(column) || other.Contains(column));
+    }
+
+    /// <summary>The columns both sets hold.</summary>
+    public Columns Intersect(Columns other)
+    {
+        var frame = _frame.Intersect(other._frame);
+        return frame is { } shared ? Where(shared, column => Contains(column) && other.Contains(column)) : Empty;
+    }
+
+    /// <summary>The columns this set holds and <paramref name="other"/> does not.</summary>
+    public Columns Except(Columns other) =>
+        other.IsEmpty ? this : Where(_frame, column => Contains(column) && !other.Contains(column));
+
+    /// <summary>Whether the two sets share at least one column.</summary>
+    public bool Overlaps(Columns other) => !Intersect(other).IsEmpty;
+
+    /// <summary>Every column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
+    public Columns Shifted(int dx, int dz) =>
+        IsEmpty ? this : new Columns(_frame.Shifted(dx, dz), _bits, Count);
+
+    /// <summary>The <paramref name="image"/>-th image of the set under a map's symmetry <paramref name="mode"/>
+    /// about the centre <paramref name="centreX"/>, <paramref name="centreZ"/>, each column taken through
+    /// <see cref="Symmetry.Cell"/>.</summary>
+    public Columns Image(string? mode, double centreX, double centreZ, int image) =>
+        Of(this.Select(column => (Column)Symmetry.Cell(column.X, column.Z, mode, centreX, centreZ, image)));
+
+    /// <summary>The image of the set under one symmetry <paramref name="axis"/>, each column taken through
+    /// <see cref="Symmetry.ApplyCell"/>.</summary>
+    public Columns ImageUnder(string axis, double centreX, double centreZ) =>
+        Of(this.Select(column => (Column)Symmetry.ApplyCell(column.X, column.Z, axis, centreX, centreZ)));
+
+    /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/>. Parts come in the
+    /// order of their first column.</summary>
+    public IReadOnlyList<Columns> Components(Neighbours neighbours = Neighbours.Four)
+    {
+        var parts = new List<Columns>();
+        var seen = new ulong[_bits.Length];
+        foreach (var start in this)
+        {
+            var startIndex = Index(_frame, start.X, start.Z);
+            if (Get(seen, startIndex)) continue;
+            Set(seen, startIndex);
+            var part = new List<Column>();
+            var frontier = new Stack<Column>();
+            frontier.Push(start);
+            while (frontier.Count > 0)
+            {
+                var column = frontier.Pop();
+                part.Add(column);
+                foreach (var next in column.Beside(neighbours))
+                {
+                    if (!Contains(next)) continue;
+                    var index = Index(_frame, next.X, next.Z);
+                    if (Get(seen, index)) continue;
+                    Set(seen, index);
+                    frontier.Push(next);
+                }
+            }
+            parts.Add(Of(part));
+        }
+        return parts;
+    }
+
+    /// <summary>The set's holes: every part of the columns it does not hold that no path of
+    /// <paramref name="neighbours"/> steps through unheld columns joins to the outside. Holes come in the order of
+    /// their first column. Edge steps are the default, so two columns of ground touching at a corner close a
+    /// hole.</summary>
+    public IReadOnlyList<Columns> Holes(Neighbours neighbours = Neighbours.Four)
+    {
+        if (IsEmpty) return [];
+        var around = _frame.Grown(1);
+        var gaps = Where(around, column => !Contains(column));
+        return gaps.Components(neighbours)
+            .Where(gap => gap.Bounds.MinX > around.MinX && gap.Bounds.MinZ > around.MinZ
+                          && gap.Bounds.MaxX < around.MaxX && gap.Bounds.MaxZ < around.MaxZ)
+            .ToList();
+    }
+
+    /// <summary>The set with every hole filled.</summary>
+    public Columns Filled(Neighbours neighbours = Neighbours.Four) =>
+        Holes(neighbours).Aggregate(this, (filled, hole) => filled.Union(hole));
+
+    /// <summary>The columns of the set that have a <paramref name="neighbours"/> step to a column outside it:
+    /// its rim, round its outside and round every hole.</summary>
+    public Columns Rim(Neighbours neighbours = Neighbours.Four) =>
+        Where(_frame, column => Contains(column) && column.Beside(neighbours).Any(next => !Contains(next)));
+
+    /// <summary>The set grown by <paramref name="steps"/> steps: a column joins when it is a
+    /// <paramref name="neighbours"/> step from a held one. Edge steps grow a diamond, edge and corner steps a
+    /// square.</summary>
+    public Columns Grown(int steps, Neighbours neighbours = Neighbours.Four)
+    {
+        var grown = this;
+        for (var step = 0; step < steps && !grown.IsEmpty; step++)
+        {
+            var current = grown;
+            grown = Where(current._frame.Grown(1),
+                column => current.Contains(column) || column.Beside(neighbours).Any(current.Contains));
+        }
+        return grown;
+    }
+
+    /// <summary>The set shrunk by <paramref name="steps"/> steps: a column stays while every
+    /// <paramref name="neighbours"/> step from it is held.</summary>
+    public Columns Shrunk(int steps, Neighbours neighbours = Neighbours.Four)
+    {
+        var shrunk = this;
+        for (var step = 0; step < steps && !shrunk.IsEmpty; step++)
+        {
+            var current = shrunk;
+            shrunk = Where(current._frame,
+                column => current.Contains(column) && column.Beside(neighbours).All(current.Contains));
+        }
+        return shrunk;
+    }
+
+    /// <summary>The straight-line distance from <paramref name="column"/> to the nearest held column, between
+    /// centres; 0 for a held column and infinity for an empty set.</summary>
+    public double DistanceTo(Column column)
+    {
+        if (Contains(column)) return 0;
+        var nearest = double.PositiveInfinity;
+        foreach (var held in Rim(Neighbours.Four)) nearest = Math.Min(nearest, held.DistanceTo(column));
+        return nearest;
+    }
+
+    public IEnumerator<Column> GetEnumerator()
+    {
+        for (var z = _frame.MinZ; z < _frame.MaxZ; z++)
+            for (var x = _frame.MinX; x < _frame.MaxX; x++)
+                if (Get(_bits, Index(_frame, x, z))) yield return new Column(x, z);
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    /// <summary>Whether the two sets hold the same columns.</summary>
+    public bool Equals(Columns? other) =>
+        other is not null && Count == other.Count && _frame == other._frame && _bits.AsSpan().SequenceEqual(other._bits);
+
+    public override bool Equals(object? obj) => Equals(obj as Columns);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(_frame);
+        foreach (var word in _bits) hash.Add(word);
+        return hash.ToHashCode();
+    }
+
+    private static int Words(ColumnRect frame) => (frame.Width * frame.Depth + 63) / 64;
+
+    private static int Index(ColumnRect frame, int x, int z) => (z - frame.MinZ) * frame.Width + (x - frame.MinX);
+
+    private static bool Get(ulong[] bits, int index) => (bits[index >> 6] & (1UL << (index & 63))) != 0;
+
+    private static void Set(ulong[] bits, int index) => bits[index >> 6] |= 1UL << (index & 63);
+
+    /// <summary>The set held by <paramref name="bits"/> over <paramref name="frame"/>, re-framed to the
+    /// smallest rectangle round its columns so that two equal sets carry equal frames.</summary>
+    private static Columns Trimmed(ColumnRect frame, ulong[] bits)
+    {
+        var count = 0;
+        foreach (var word in bits) count += BitOperations.PopCount(word);
+        if (count == 0) return Empty;
+        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        for (var z = frame.MinZ; z < frame.MaxZ; z++)
+            for (var x = frame.MinX; x < frame.MaxX; x++)
+            {
+                if (!Get(bits, Index(frame, x, z))) continue;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
+            }
+        var tight = new ColumnRect(minX, minZ, maxX + 1, maxZ + 1);
+        if (tight == frame) return new Columns(frame, bits, count);
+        var tightBits = new ulong[Words(tight)];
+        for (var z = tight.MinZ; z < tight.MaxZ; z++)
+            for (var x = tight.MinX; x < tight.MaxX; x++)
+                if (Get(bits, Index(frame, x, z))) Set(tightBits, Index(tight, x, z));
+        return new Columns(tight, tightBits, count);
+    }
+}

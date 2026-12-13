@@ -62,8 +62,8 @@ public sealed class MirrorCentreWorldTests
         await Assert.That(goals.Count).IsEqualTo(2);
 
         var (first, second) = (goals[0].Box!.Value, goals[1].Box!.Value);
-        await Assert.That(Mirrored(first.MinX, first.MaxX, second.MinX, second.MaxX)).IsTrue();
-        await Assert.That(Mirrored(first.MinZ, first.MaxZ, second.MinZ, second.MaxZ)).IsTrue();
+        await Assert.That(Mirrored(first.MinX, first.LastX, second.MinX, second.LastX)).IsTrue();
+        await Assert.That(Mirrored(first.MinZ, first.LastZ, second.MinZ, second.LastZ)).IsTrue();
     }
 
     [Test]
@@ -74,8 +74,8 @@ public sealed class MirrorCentreWorldTests
         await Assert.That(goals.Count).IsEqualTo(2);
 
         var (first, second) = (goals[0].Box!.Value, goals[1].Box!.Value);
-        await Assert.That(Mirrored(first.MinX, first.MaxX, second.MinX, second.MaxX)).IsTrue();
-        await Assert.That(Mirrored(first.MinZ, first.MaxZ, second.MinZ, second.MaxZ)).IsTrue();
+        await Assert.That(Mirrored(first.MinX, first.LastX, second.MinX, second.LastX)).IsTrue();
+        await Assert.That(Mirrored(first.MinZ, first.LastZ, second.MinZ, second.LastZ)).IsTrue();
     }
 
     [Test]
@@ -91,8 +91,8 @@ public sealed class MirrorCentreWorldTests
             .ToDictionary(column => (column.X, column.Z), column => column.Runs);
 
         var compared = 0;
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-        for (var x = box.MinX; x <= box.MaxX; x++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
         {
             var here = columns.GetValueOrDefault((x, z));
             var image = columns.GetValueOrDefault((-1 - x, -1 - z));

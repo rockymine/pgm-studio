@@ -184,7 +184,7 @@ public static class SurfaceReport
         ground = columns.Where(entry => !entry.Value.Built && entry.Value.Depth == 0)
             .ToDictionary(entry => entry.Key, entry => (entry.Value.Ground, entry.Value.GroundData));
 
-        var extent = BlockRect.Around(columns.Keys);
+        var extent = ColumnRect.Around(columns.Keys);
         int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
         int blocksWide = extent.Width, blocksHigh = extent.Depth;
 

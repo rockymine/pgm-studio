@@ -1,4 +1,4 @@
-﻿using PgmStudio.Domain;
+using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
@@ -208,7 +208,7 @@ public static class BoardCompiler
                     // it is not read, and SpawnAndWoolAnchorTests holds that.
                     Point = new Pt(px, piece.Value.Surface, pz),
                     // The whole spawn piece: the anti-grief zone, and the ground the room is framed on.
-                    Protection = [new Rect(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
+                    Protection = [new PgmRectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
                     // The building on it, where the plan states one. It is fanned like the region is, so an
                     // orbit image raises the same house on its own ground.
                     House = FanFootprint(d, piece.Value.Rect, s.Footprint, k) is { } spawnHouse ? RoomHouse.Over(spawnHouse) : null,
@@ -258,7 +258,7 @@ public static class BoardCompiler
                     Reflected = Symmetry.Reflects(d.Mode, k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
-                    Protection = [new Rect(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
+                    Protection = [new PgmRectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
                     House = FanFootprint(d, piece.Value.Rect, w.Footprint, k) is { } woolHouse ? RoomHouse.Over(woolHouse) : null,
                     Doors = isRoomPiece
                         ? [.. WoolEntrySegments(d, w.Piece).SelectMany(seg => EntryDoor(d, piece.Value.Rect, seg, k))]
@@ -445,7 +445,7 @@ public static class BoardCompiler
         // band's corridor width is still the way into the room, and the segment's own WoolRoom flag is
         // raised through that same predicate.
         var lineSeen = new HashSet<(int, int, int, int)>();
-        var entranceSegments = new List<(BlockRect Room, int X1, int Z1, int X2, int Z2)>();
+        var entranceSegments = new List<(ColumnRect Room, int X1, int Z1, int X2, int Z2)>();
         foreach (var seg in d.InterfaceSegments.Where(g => g.WoolRoom && ContactGraph.IsLandInterface(g.Kind)))
         {
             var a = d.Piece(seg.A)!.Value;
@@ -468,7 +468,7 @@ public static class BoardCompiler
             // image one block off — inset into the room, or past its edge into the void. FanRect re-bounds
             // the fanned corners, carrying the block interval across; the inclusive ends come back as
             // (min, max−1) per axis.
-            var row = new BlockRect(
+            var row = new ColumnRect(
                 (int)Math.Min(ex1, ex2), (int)Math.Min(ez1, ez2),
                 (int)Math.Max(ex1, ex2) + 1, (int)Math.Max(ez1, ez2) + 1);
             for (var k = 0; k < d.Order; k++)
@@ -531,13 +531,13 @@ public static class BoardCompiler
             var unit = wallIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
             for (var k = 0; k < d.Order; k++)
             {
-                var r = d.FanRect(new BlockRect(minX, minZ, maxX, maxZ), k);
+                var r = d.FanRect(new ColumnRect(minX, minZ, maxX, maxZ), k);
                 if (!wallSeen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ))) continue;
                 var face = d.FanRect(chestRect, k);
                 var thinAlongX = r.MaxX - r.MinX <= r.MaxZ - r.MinZ;
                 var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
                 var image = k;
-                var (wall, chests) = ApproachWalls.OverSeam(new BlockRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
+                var (wall, chests) = ApproachWalls.OverSeam(new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
                     new StampId("wall", unit, k), chest => new StampId("chest", $"{unit}-{chest}", image));
                 s.Walls.Add(wall);
                 s.Chests.AddRange(chests);
@@ -551,7 +551,7 @@ public static class BoardCompiler
     // endpoints (where the torches sit). The segment lies on the room piece's boundary — a piece↔piece
     // border or a build-zone frontline edge — and the room's side of it picks the row.
     private static (double X1, double Z1, double X2, double Z2) EntranceRow(
-        BlockRect room, int x1, int z1, int x2, int z2)
+        ColumnRect room, int x1, int z1, int x2, int z2)
     {
         if (x1 == x2)   // vertical seam at x = seam; room lies to one side
         {
@@ -573,24 +573,24 @@ public static class BoardCompiler
     /// (zero thickness across the seam): every terrain↔room land seam plus every build-zone frontline edge.
     /// The world exporter cuts the cage doors and lays the entrance redstone on exactly these; empty means
     /// the room is unreachable, which the validator refuses.</summary>
-    internal static List<BlockRect> WoolEntrySegments(ContactGraph d, string pieceId)
+    internal static List<ColumnRect> WoolEntrySegments(ContactGraph d, string pieceId)
     {
-        var segments = new List<BlockRect>();
+        var segments = new List<ColumnRect>();
         foreach (var seg in d.InterfaceSegments)
             if (seg.WoolRoom && ContactGraph.IsLandInterface(seg.Kind)
                 && (seg.A == pieceId || seg.B == pieceId))
-                segments.Add(new BlockRect(Math.Min(seg.X1, seg.X2), Math.Min(seg.Z1, seg.Z2),
+                segments.Add(new ColumnRect(Math.Min(seg.X1, seg.X2), Math.Min(seg.Z1, seg.Z2),
                     Math.Max(seg.X1, seg.X2), Math.Max(seg.Z1, seg.Z2)));
         foreach (var edge in d.FrontlineEdges)
             if (edge.Piece == pieceId)
-                segments.Add(new BlockRect(Math.Min(edge.X1, edge.X2), Math.Min(edge.Z1, edge.Z2),
+                segments.Add(new ColumnRect(Math.Min(edge.X1, edge.X2), Math.Min(edge.Z1, edge.Z2),
                     Math.Max(edge.X1, edge.X2), Math.Max(edge.Z1, edge.Z2)));
         return segments;
     }
 
     /// <summary>The door an entry segment of a wool room opens, on orbit image <paramref name="k"/>: centred on
     /// the segment, on the wall of <paramref name="room"/> it lies along; none for a segment on no edge.</summary>
-    private static IEnumerable<StatedDoor> EntryDoor(ContactGraph d, BlockRect room, BlockRect seg, int k)
+    private static IEnumerable<StatedDoor> EntryDoor(ContactGraph d, ColumnRect room, ColumnRect seg, int k)
     {
         if (RoomFrames.EntryDoors([(seg.MinX, seg.MinZ, seg.MaxX, seg.MaxZ)], room) is not [var asked]) yield break;
         double x = (seg.MinX + seg.MaxX) / 2.0, z = (seg.MinZ + seg.MaxZ) / 2.0;
@@ -599,9 +599,9 @@ public static class BoardCompiler
     }
 
     // Fan a set of cell rects to every orbit image, de-duplicating exact repeats (self-symmetric rects).
-    private static List<Rect> FanRects(IEnumerable<CellRect> cellRects, ContactGraph d)
+    private static List<PgmRectangle> FanRects(IEnumerable<CellRect> cellRects, ContactGraph d)
     {
-        var areas = new List<Rect>();
+        var areas = new List<PgmRectangle>();
         var seen = new HashSet<(int, int, int, int)>();
         foreach (var cr in cellRects)
         {
@@ -610,7 +610,7 @@ public static class BoardCompiler
             {
                 var r = d.FanRect(block, k);
                 if (seen.Add((r.MinX, r.MinZ, r.MaxX, r.MaxZ)))
-                    areas.Add(new Rect(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
+                    areas.Add(new PgmRectangle(r.MinX, r.MinZ, r.MaxX, r.MaxZ));
             }
         }
         return areas;
@@ -654,11 +654,11 @@ public static class BoardCompiler
     // authored facing — there is no safer wall to pick, and the marker still resolves to a door somewhere.
     // The stated building, read off the authored piece and fanned onto this orbit image. Null where the
     // placement states none, which leaves the shell to RoomFrames' own default (WX1).
-    private static Rect? FanFootprint(ContactGraph d, BlockRect piece, double[]? footprint, int k)
+    private static PgmRectangle? FanFootprint(ContactGraph d, ColumnRect piece, double[]? footprint, int k)
     {
         if (BoardMarkers.Footprint(piece, footprint) is not { } stated) return null;
         var fanned = d.FanRect(stated, k);
-        return new Rect(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
+        return new PgmRectangle(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
     }
 
     private static (int Dx, int Dz) BoardFacing(ContactGraph d, DerivedPiece piece, (int Dx, int Dz) authored)

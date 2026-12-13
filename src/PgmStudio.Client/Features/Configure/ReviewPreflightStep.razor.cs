@@ -168,9 +168,9 @@ public partial class ReviewPreflightStep
         return (Math.Min(x0, x1), Math.Min(z0, z1), Math.Abs(x1 - x0), Math.Abs(z1 - z0));
     }
 
-    private async Task<List<(string Points, Rect Bounds)>> LoadIslandsAsync()
+    private async Task<List<(string Points, PgmRectangle Bounds)>> LoadIslandsAsync()
     {
-        var result = new List<(string, Rect)>();
+        var result = new List<(string, PgmRectangle)>();
         try
         {
             foreach (var isl in await AuthoringContext.LoadIslandsAsync(Http, Wizard.Slug))
@@ -180,8 +180,8 @@ public partial class ReviewPreflightStep
                 if (pts.Count < 3) continue;
                 var s = string.Join(" ", pts.Select(p => $"{F(p.Item1)},{F(p.Item2)}"));
                 var bx = isl.Bounds.Count >= 4
-                    ? new Rect(isl.Bounds[0], isl.Bounds[1], isl.Bounds[2], isl.Bounds[3])
-                    : new Rect(pts.Min(p => p.Item1), pts.Min(p => p.Item2), pts.Max(p => p.Item1), pts.Max(p => p.Item2));
+                    ? new PgmRectangle(isl.Bounds[0], isl.Bounds[1], isl.Bounds[2], isl.Bounds[3])
+                    : new PgmRectangle(pts.Min(p => p.Item1), pts.Min(p => p.Item2), pts.Max(p => p.Item1), pts.Max(p => p.Item2));
                 result.Add((s, bx));
             }
         }
