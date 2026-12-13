@@ -27,7 +27,7 @@ public sealed class PlayPieceAddTests
         await Assert.That(refused.Count).IsEqualTo(0);
         await Assert.That(added!.Spawns.Select(spawn => spawn.Team)).IsEquivalentTo(new[] { "red", "blue" });
         var red = added.Spawns.Single(spawn => spawn.Id == id);
-        await Assert.That(red.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "+x" }).Because("the middle of the board is in +x of it");
+        await Assert.That(red.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "east" }).Because("the middle of the board is in +x of it");
         await Assert.That(added.Spawns[1].Protection.Single()).IsEqualTo(new PgmRectangle(30, -6, 40, 6));
         await Assert.That(added.Spawns[1].Stamp.Identity).IsEqualTo(red.Stamp.Identity);
     }
@@ -127,7 +127,7 @@ public sealed class PlayPieceAddTests
         var (added, _, _) = PlayPieceAdd.Apply(walled!, PlayPieceKinds.Chest, new PgmRectangle(-11, 4, -10, 5), board: MirrorX);
 
         await Assert.That(added!.Structures!.Chests.Select(chest => (chest.X, chest.Z, chest.Facing)))
-            .IsEquivalentTo(new[] { (-11, 4, "-x"), (10, 4, "+x") });
+            .IsEquivalentTo(new[] { (-11, 4, "west"), (10, 4, "east") });
     }
 
     [Test]

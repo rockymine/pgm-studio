@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
@@ -422,13 +423,6 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
     };
 
     /// <summary>A stored edge word as the wall it names; <c>front</c> names none, leaving the building's own.</summary>
-    private static RoomEdge? EdgeOf(string? edge) => PorchEdges.Canonical(edge) switch
-    {
-        PorchEdges.NegZ => RoomEdge.NegZ,
-        PorchEdges.PosZ => RoomEdge.PosZ,
-        PorchEdges.NegX => RoomEdge.NegX,
-        PorchEdges.PosX => RoomEdge.PosX,
-        _ => null,
-    };
+    private static Side? EdgeOf(string? edge) => SideWords.OfWord(edge);
 
 }

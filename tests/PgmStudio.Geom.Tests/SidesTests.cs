@@ -1,15 +1,13 @@
-using PgmStudio.Domain;
-
-namespace PgmStudio.Domain.Tests;
+namespace PgmStudio.Geom.Tests;
 
 /// <summary>
-/// The facts an edge carries. Asserted as relations between them rather than as a transcription of the four
+/// The facts a side carries. Asserted as relations between them rather than as a transcription of the four
 /// tables: a copy of the table would pass against a table that had been copied wrong, which is the failure
 /// putting them on the enum exists to prevent.
 /// </summary>
-public sealed class RoomEdgesTests
+public sealed class SidesTests
 {
-    private static readonly RoomEdge[] Every = [RoomEdge.NegZ, RoomEdge.PosZ, RoomEdge.NegX, RoomEdge.PosX];
+    private static readonly Side[] Every = [Side.North, Side.South, Side.West, Side.East];
 
     [Test]
     public async Task An_outward_step_is_one_block_on_exactly_one_axis()
@@ -108,5 +106,20 @@ public sealed class RoomEdgesTests
             .Distinct()
             .Count();
         await Assert.That(seen).IsEqualTo(4);
+    }
+
+    [Test]
+    [Arguments(Side.North)] [Arguments(Side.South)] [Arguments(Side.West)] [Arguments(Side.East)]
+    public async Task The_turn_onto_a_side_takes_the_north_side_there(Side side)
+        => await Assert.That(Side.North.Turned(side.NorthOnto())).IsEqualTo(side);
+
+    [Test]
+    public async Task A_step_names_the_side_it_points_out_of()
+    {
+        foreach (var side in Every)
+        {
+            var (x, z) = side.Outward();
+            await Assert.That(Sides.OfStep(x, z)).IsEqualTo(side);
+        }
     }
 }

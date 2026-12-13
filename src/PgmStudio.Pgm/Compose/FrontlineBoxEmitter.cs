@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
@@ -9,7 +10,7 @@ namespace PgmStudio.Pgm.Compose;
 /// placement</b> — its only interfaces are the <b>spine</b> (which docks the hub, consuming the hub's front-edge
 /// offer) and the <b>face</b> (which the mid docks); the sides are inert. <b>Rotation is fixed by the
 /// box kind</b>: the spine docks the hub and the arm-tips are the face toward the axis, so the emitter works
-/// in one canonical frame — spine <see cref="BoxEdge.Top"/>, face <see cref="BoxEdge.Bottom"/> — and the composer
+/// in one canonical frame — spine <see cref="Side.North"/>, face <see cref="Side.South"/> — and the composer
 /// orients the placed box onto the hub.
 ///
 /// <para>Form menu (<see cref="FillMenu.For"/>): the wide <b>I</b> (FR6), the fat <b>L</b> (FR3/FR4) and the
@@ -54,21 +55,21 @@ public static class FrontlineBoxEmitter
     /// (<see cref="Compound.Turned"/>), so the composer places the box against any hub edge. <c>null</c> when the
     /// box is too small for the form (a directed signal).</summary>
     public static Compound? Fill(
-        Box box, CompoundForm form, int laneWidth, BoxEdge spineMouth = BoxEdge.Top,
+        Box box, CompoundForm form, int laneWidth, Side spineMouth = Side.North,
         IReadOnlyList<(int Start, int Width)>? armLayout = null) =>
         Fill(box, form, laneWidth, out _, spineMouth, armLayout);
 
-    /// <inheritdoc cref="Fill(Box, CompoundForm, int, BoxEdge, IReadOnlyList{ValueTuple{int, int}})"/>
+    /// <inheritdoc cref="Fill(Box, CompoundForm, int, Side, IReadOnlyList{ValueTuple{int, int}})"/>
     /// <remarks>On a <c>null</c> return, <b>why</b> the form was refused, in the shared <see cref="FillRejection"/>
     /// vocabulary.</remarks>
     public static Compound? Fill(
-        Box box, CompoundForm form, int laneWidth, out FillRejection? rejection, BoxEdge spineMouth = BoxEdge.Top,
+        Box box, CompoundForm form, int laneWidth, out FillRejection? rejection, Side spineMouth = Side.North,
         IReadOnlyList<(int Start, int Width)>? armLayout = null)
     {
         rejection = null;
         // build spine-up in the spine-length × reach frame (transposed when the spine docks a lateral edge), then
         // turn onto the mouth, as a spawn or wool box turns its mouth-up emission
-        var lateral = spineMouth is BoxEdge.Left or BoxEdge.Right;
+        var lateral = spineMouth is Side.West or Side.East;
         var (spineLen, reach) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
         var built = BuildCompound(form, spineLen, reach, laneWidth, armLayout, out var detail);
         if (built is null)
@@ -77,7 +78,7 @@ public static class FrontlineBoxEmitter
                 detail ?? $"{form} does not fit a {spineLen}x{reach} spine frame at lane width {laneWidth}.");
             return null;
         }
-        return built.Turned(spineMouth.TopOnto(), spineLen, reach);
+        return built.Turned(spineMouth.NorthOnto(), spineLen, reach);
     }
 
     // build the compound of `form` sized to fill the box, spine along the top; null when the box is too small. An

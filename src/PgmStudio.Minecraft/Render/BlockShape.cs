@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 
@@ -54,7 +55,7 @@ public static class BlockShape
         44 or 126 or 182 => (data & 8) != 0 ? [new(0, 0.5, 0, 1, 1, 1)] : [new(0, 0, 0, 1, 0.5, 1)],
         53 or 67 or 108 or 109 or 114 or 128 or 134 or 135 or 136 or 156 or 163 or 164 or 180 => Stair(data),
         Blocks.RedstoneWire or 111 or 171 => [new(0, 0, 0, 1, SheetThickness, 1)],
-        Blocks.Ladder => [Against((BlockGeometry.Front(data) ?? RoomEdge.NegZ).Opposite())],
+        Blocks.Ladder => [Against((BlockGeometry.Front(data) ?? Side.North).Opposite())],
         Blocks.Vine => Vine(data),
         Blocks.Chest or 130 or 146 =>
             [new(ChestInset, 0, ChestInset, 1 - ChestInset, ChestTop, 1 - ChestInset)],
@@ -160,15 +161,15 @@ public static class BlockShape
     }
 
     /// <summary>A sheet against the side <paramref name="edge"/> of its cell.</summary>
-    private static CellBox Against(RoomEdge edge) => Flat(edge, SheetThickness);
+    private static CellBox Against(Side edge) => Flat(edge, SheetThickness);
 
     /// <summary>A board <paramref name="thickness"/> thick against the side <paramref name="edge"/> of its
     /// cell, from <paramref name="low"/> to <paramref name="high"/> in height.</summary>
-    private static CellBox Flat(RoomEdge edge, double thickness, double low = 0, double high = 1) => edge switch
+    private static CellBox Flat(Side edge, double thickness, double low = 0, double high = 1) => edge switch
     {
-        RoomEdge.NegZ => new CellBox(0, low, 0, 1, high, thickness),
-        RoomEdge.PosZ => new CellBox(0, low, 1 - thickness, 1, high, 1),
-        RoomEdge.NegX => new CellBox(0, low, 0, thickness, high, 1),
+        Side.North => new CellBox(0, low, 0, 1, high, thickness),
+        Side.South => new CellBox(0, low, 1 - thickness, 1, high, 1),
+        Side.West => new CellBox(0, low, 0, thickness, high, 1),
         _ => new CellBox(1 - thickness, low, 0, 1, high, 1),
     };
 
@@ -214,12 +215,12 @@ public static class BlockShape
 
     /// <summary>The side of its cell a wall sign hangs against: its data names the way it faces, 2 north, 3
     /// south, 4 west, 5 east, so the wall behind it is on the other side.</summary>
-    private static RoomEdge WallSignSide(int data) => (data & 7) switch
+    private static Side WallSignSide(int data) => (data & 7) switch
     {
-        2 => RoomEdge.PosZ,
-        3 => RoomEdge.NegZ,
-        4 => RoomEdge.PosX,
-        _ => RoomEdge.NegX,
+        2 => Side.South,
+        3 => Side.North,
+        4 => Side.East,
+        _ => Side.West,
     };
 
     /// <summary>A standing sign: a post under a board, the board turned to the nearest of the four axes its
@@ -240,10 +241,10 @@ public static class BlockShape
             return [(data & 8) != 0 ? new CellBox(0, 1 - thickness, 0, 1, 1, 1) : new CellBox(0, 0, 0, 1, thickness, 1)];
         return [Flat((data & 3) switch
         {
-            0 => RoomEdge.PosZ,
-            1 => RoomEdge.NegZ,
-            2 => RoomEdge.PosX,
-            _ => RoomEdge.NegX,
+            0 => Side.South,
+            1 => Side.North,
+            2 => Side.East,
+            _ => Side.West,
         }, thickness)];
     }
 
@@ -256,10 +257,10 @@ public static class BlockShape
         var hingeRight = (data & 16) != 0;
         return Flat((data & 3) switch
         {
-            0 => open ? hingeRight ? RoomEdge.PosZ : RoomEdge.NegZ : RoomEdge.NegX,
-            1 => open ? hingeRight ? RoomEdge.NegX : RoomEdge.PosX : RoomEdge.NegZ,
-            2 => open ? hingeRight ? RoomEdge.NegZ : RoomEdge.PosZ : RoomEdge.PosX,
-            _ => open ? hingeRight ? RoomEdge.PosX : RoomEdge.NegX : RoomEdge.PosZ,
+            0 => open ? hingeRight ? Side.South : Side.North : Side.West,
+            1 => open ? hingeRight ? Side.West : Side.East : Side.North,
+            2 => open ? hingeRight ? Side.North : Side.South : Side.East,
+            _ => open ? hingeRight ? Side.East : Side.West : Side.South,
         }, 3.0 / 16);
     }
 

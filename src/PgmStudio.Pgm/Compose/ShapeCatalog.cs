@@ -96,7 +96,7 @@ public static class ShapeCatalog
             foreach (var flip in new[] { false, true })
             {
                 var box = new Box(WoolPrefix, BoxKind.Wool, new CellRect(0, 0, along, depth), along * depth);
-                if (WoolBoxEmitter.Fill(box, BoxEdge.Top, fill.Family, lane, out _, flip, fill.Placement,
+                if (WoolBoxEmitter.Fill(box, Side.North, fill.Family, lane, out _, flip, fill.Placement,
                         fill.WoolAtEnd, fill.AttachmentWidth) is not { } filled) continue;
                 if (!seen.Add(PatternKey(filled))) continue;
                 entries.Add(WoolShape($"wool-{++n}", fill.Family, CatalogTier.InMix, along, depth, lane,
@@ -109,7 +109,7 @@ public static class ShapeCatalog
         {
             var (along, depth) = WoolBoxEmitter.MouthBox(family, lane);
             var box = new Box(WoolPrefix, BoxKind.Wool, new CellRect(0, 0, along, depth), along * depth);
-            if (WoolBoxEmitter.Fill(box, BoxEdge.Top, family, lane, out _) is not { } filled) continue;
+            if (WoolBoxEmitter.Fill(box, Side.North, family, lane, out _) is not { } filled) continue;
             if (!seen.Add(PatternKey(filled))) continue;
             entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.Reachable, along, depth, lane, [],
                 "On the fill menu and BoxFiller fills it, but no sampler draws one (G146).", filled));

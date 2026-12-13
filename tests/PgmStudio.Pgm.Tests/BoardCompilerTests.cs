@@ -21,8 +21,8 @@ public sealed class BoardCompilerTests
     /// <summary>A wall word turned through a half turn, which is what <c>rot_180</c> does to every wall.</summary>
     private static string Turned(string edge) => edge switch
     {
-        EdgeWords.NegZ => EdgeWords.PosZ, EdgeWords.PosZ => EdgeWords.NegZ,
-        EdgeWords.NegX => EdgeWords.PosX, _ => EdgeWords.NegX,
+        EdgeWords.North => EdgeWords.South, EdgeWords.South => EdgeWords.North,
+        EdgeWords.West => EdgeWords.East, _ => EdgeWords.West,
     };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);

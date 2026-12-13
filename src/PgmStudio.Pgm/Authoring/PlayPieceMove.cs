@@ -453,7 +453,7 @@ public static class PlayPieceMove
 
     /// <summary>An edge word turned <paramref name="quarters"/> quarter turns clockwise seen from above.</summary>
     private static string TurnedEdge(string word, int quarters) =>
-        RoomEdges.OfWord(word) is { } edge ? new Pivot(0, 0, ((quarters % 4) + 4) % 4, 0, 0).Edge(edge).Word() : word;
+        SideWords.OfWord(word) is { } edge ? new Pivot(0, 0, ((quarters % 4) + 4) % 4, 0, 0).Edge(edge).Word() : word;
 
     /// <summary>The quarter turns an image takes for the named one's <paramref name="quarters"/>: the same where
     /// the step between them is a rotation, the other way where it is a reflection.</summary>
@@ -532,11 +532,11 @@ public static class PlayPieceMove
             return p with { X = x, Z = z };
         }
 
-        public RoomEdge Edge(RoomEdge edge)
+        public Side Edge(Side edge)
         {
             var (dx, dz) = edge.Outward();
             for (var k = 0; k < Quarters; k++) (dx, dz) = (-dz, dx);
-            return RoomEdges.Nearest((dx, dz), RoomEdges.All) ?? edge;
+            return Sides.Nearest((dx, dz), Sides.All) ?? edge;
         }
 
         public StatedDoor Door(StatedDoor door) => door.Mapped(Turned, Edge);

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Render;
@@ -52,7 +53,7 @@ public sealed class BlockFacesTests
     public async Task A_dispenser_wears_its_front_on_the_side_it_faces_and_none_facing_up()
     {
         var east = BlockFaces.Of(23, 5)!.Value;
-        await Assert.That((east.Front, east.Facing)).IsEqualTo(("dispenser_front_horizontal", RoomEdge.PosX));
+        await Assert.That((east.Front, east.Facing)).IsEqualTo(("dispenser_front_horizontal", Side.East));
         await Assert.That(BlockFaces.Of(23, 1)!.Value.Front).IsNull();
         await Assert.That(BlockFaces.Of(61, 2)!.Value.Front).IsEqualTo("furnace_front_off");
     }
@@ -109,9 +110,9 @@ public sealed class BlockFacesTests
     {
         var chest = BlockFaces.Of(54, 4)!.Value;
         await Assert.That((chest.Top, chest.Side, chest.Front)).IsEqualTo(("chest_normal_top", "chest_normal_side", "chest_normal_front"));
-        await Assert.That(chest.Facing).IsEqualTo(RoomEdge.NegX);
+        await Assert.That(chest.Facing).IsEqualTo(Side.West);
         await Assert.That(BlockFaces.Of(146, 5)!.Value.Front).IsEqualTo("chest_trapped_front");
-        await Assert.That(BlockFaces.Of(130, 3)!.Value.Facing).IsEqualTo(RoomEdge.PosZ);
+        await Assert.That(BlockFaces.Of(130, 3)!.Value.Facing).IsEqualTo(Side.South);
     }
 
     [Test]

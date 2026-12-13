@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Stamping;
@@ -25,10 +26,10 @@ public sealed class PositionSnapTests
     [Test]
     public async Task Yaw_maps_to_the_door_facing()
     {
-        await Assert.That(PositionSnap.FacingFromYaw(0)).IsEqualTo(RoomEdge.PosZ);     // south
-        await Assert.That(PositionSnap.FacingFromYaw(90)).IsEqualTo(RoomEdge.NegX);    // west
-        await Assert.That(PositionSnap.FacingFromYaw(180)).IsEqualTo(RoomEdge.NegZ);   // north
-        await Assert.That(PositionSnap.FacingFromYaw(-90)).IsEqualTo(RoomEdge.PosX);   // east (wraps)
-        await Assert.That(PositionSnap.FacingFromYaw(370)).IsEqualTo(RoomEdge.PosZ);   // wraps to ~10°
+        await Assert.That(PositionSnap.FacingFromYaw(0)).IsEqualTo(Side.South);     // south
+        await Assert.That(PositionSnap.FacingFromYaw(90)).IsEqualTo(Side.West);    // west
+        await Assert.That(PositionSnap.FacingFromYaw(180)).IsEqualTo(Side.North);   // north
+        await Assert.That(PositionSnap.FacingFromYaw(-90)).IsEqualTo(Side.East);   // east (wraps)
+        await Assert.That(PositionSnap.FacingFromYaw(370)).IsEqualTo(Side.South);   // wraps to ~10°
     }
 }

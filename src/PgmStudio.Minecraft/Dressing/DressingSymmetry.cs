@@ -70,14 +70,14 @@ public sealed record DressingSymmetry(string? Mode = null, double CenterX = 0, d
     /// mirrored pair face the same way and one team walks out toward the other's half. An edge is a direction,
     /// so it turns the way an offset does: take its outward normal round the orbit and read back whichever wall
     /// that lands on.</para></summary>
-    public RoomEdge TurnEdge(RoomEdge edge, int k)
+    public Side TurnEdge(Side edge, int k)
     {
         if (k == 0) return edge;
         var (outX, outZ) = edge.Outward();
         var (tx, tz) = TurnOffset(outX, outZ, k);
         return Math.Abs(tx) >= Math.Abs(tz)
-            ? tx < 0 ? RoomEdge.NegX : RoomEdge.PosX
-            : tz < 0 ? RoomEdge.NegZ : RoomEdge.PosZ;
+            ? tx < 0 ? Side.West : Side.East
+            : tz < 0 ? Side.North : Side.South;
     }
 
     /// <summary>The <paramref name="k"/>-th image of a prop-local block offset.

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -25,7 +26,7 @@ public static class WoolBoxEmitter
         CompoundForm family, int laneWidth, RoomPlacement roomPlacement = RoomPlacement.Inline, bool woolAtEnd = false)
     {
         var (w, h) = ShapeEmitter.MinBox(family, laneWidth, roomPlacement, woolAtEnd: woolAtEnd);
-        return ShapeEmitter.MouthEdge(family) is BoxEdge.Left or BoxEdge.Right ? (h, w) : (w, h);
+        return ShapeEmitter.MouthEdge(family) is Side.West or Side.East ? (h, w) : (w, h);
     }
 
     /// <summary>Fill a typed <paramref name="box"/> whose mouth is <paramref name="mouth"/> — any of the four
@@ -36,19 +37,19 @@ public static class WoolBoxEmitter
     /// <paramref name="rejection"/> set when the family does not fit the box or the knobs are not ones the
     /// emitter builds — "no shape fits" is a signal, never a throw.</summary>
     public static Compound? Fill(
-        Box box, BoxEdge mouth, CompoundForm family, int laneWidth, out FillRejection? rejection,
+        Box box, Side mouth, CompoundForm family, int laneWidth, out FillRejection? rejection,
         bool flip = false, RoomPlacement roomPlacement = RoomPlacement.Inline,
         bool woolAtEnd = false, int attachmentWidth = 0, RingWalls? ringWalls = null)
     {
         rejection = null;
-        // the mouth's frame: its along-edge length and the depth perpendicular to it. Top/Bottom run along the
-        // box width; Left/Right run along its height (the shape is rotated a quarter turn onto them).
-        var lateral = mouth is BoxEdge.Left or BoxEdge.Right;
+        // the mouth's frame: its along-edge length and the depth perpendicular to it. North/South run along the
+        // box width; West/East run along its height (the shape is rotated a quarter turn onto them).
+        var lateral = mouth is Side.West or Side.East;
         var (alongLen, depth) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
 
         // canonical dims: the mouth-up normalization transposes left/right-mouth families, so size the canonical
         // frame with the along/depth swapped back through the same map
-        var famTransposes = ShapeEmitter.MouthEdge(family) is BoxEdge.Left or BoxEdge.Right;
+        var famTransposes = ShapeEmitter.MouthEdge(family) is Side.West or Side.East;
         var (canonW, canonH) = famTransposes ? (depth, alongLen) : (alongLen, depth);
         var (minW, minH) = ShapeEmitter.MinBox(family, laneWidth, roomPlacement, woolAtEnd: woolAtEnd);
         // a widened donut hub-entry raises the ring-edge floor past the default min box — gate it here so an
@@ -77,6 +78,6 @@ public static class WoolBoxEmitter
             return null;
         }
         var (mouthTop, w, h) = ShapeEmitter.OrientMouthTop(raw, family, canonW, canonH);
-        return mouthTop.Turned(mouth.TopOnto(), w, h);
+        return mouthTop.Turned(mouth.NorthOnto(), w, h);
     }
 }

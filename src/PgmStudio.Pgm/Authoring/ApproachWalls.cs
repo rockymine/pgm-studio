@@ -29,10 +29,10 @@ public static class ApproachWalls
         var count = lane <= SingleChestMaxLane ? 1 : 2;
         var facing = (thinAlongX, chestOnMinFace) switch
         {
-            (true, true) => RoomEdge.NegX,
-            (true, false) => RoomEdge.PosX,
-            (false, true) => RoomEdge.NegZ,
-            _ => RoomEdge.PosZ,
+            (true, true) => Side.West,
+            (true, false) => Side.East,
+            (false, true) => Side.North,
+            _ => Side.South,
         };
         var outside = thinAlongX ? (chestOnMinFace ? box.MinX - 1 : box.MaxX) : (chestOnMinFace ? box.MinZ - 1 : box.MaxZ);
         var chests = new List<ChestMarker>();

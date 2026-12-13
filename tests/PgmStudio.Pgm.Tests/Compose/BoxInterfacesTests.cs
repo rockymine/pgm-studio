@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -20,7 +21,7 @@ public sealed class BoxInterfacesTests
         return BoxInterfaces.Of(shape, w, h);
     }
 
-    private static BoxEdgeInterface Edge(IReadOnlyList<BoxEdgeInterface> es, BoxEdge e) => es.Single(x => x.Edge == e);
+    private static BoxEdgeInterface Edge(IReadOnlyList<BoxEdgeInterface> es, Side e) => es.Single(x => x.Edge == e);
 
     private static bool TouchesRoom(BoxEdgeInterface edge) => edge.Parts.Contains(CompoundParts.Room);
 
@@ -31,12 +32,12 @@ public sealed class BoxInterfacesTests
     {
         // an I lane: entry on the top edge (the mouth), the wool room on the bottom
         var es = Edges(CompoundForm.I, 6, 12);
-        await Assert.That(TouchesRoom(Edge(es, BoxEdge.Bottom))).IsTrue();      // room sits on the bottom edge
-        await Assert.That(HasGround(Edge(es, BoxEdge.Top))).IsTrue();          // the entry reaches the top edge
-        await Assert.That(TouchesRoom(Edge(es, BoxEdge.Top))).IsFalse();
+        await Assert.That(TouchesRoom(Edge(es, Side.South))).IsTrue();      // room sits on the bottom edge
+        await Assert.That(HasGround(Edge(es, Side.North))).IsTrue();          // the entry reaches the top edge
+        await Assert.That(TouchesRoom(Edge(es, Side.North))).IsFalse();
         // the void side edges reach no terrain (a fact, not a verdict)
-        await Assert.That(HasGround(Edge(es, BoxEdge.Left))).IsFalse();
-        await Assert.That(HasGround(Edge(es, BoxEdge.Right))).IsFalse();
+        await Assert.That(HasGround(Edge(es, Side.West))).IsFalse();
+        await Assert.That(HasGround(Edge(es, Side.East))).IsFalse();
     }
 
     [Test]
@@ -45,9 +46,9 @@ public sealed class BoxInterfacesTests
         // the facts carry the template parts on each edge, room included — the raw observation the gate maps to
         // dock roles. The I's top edge is the entry, its bottom the room, its void sides carry nothing.
         var es = Edges(CompoundForm.I, 6, 12);
-        await Assert.That(Edge(es, BoxEdge.Top).Parts).IsEquivalentTo(new[] { CompoundParts.Entry });
-        await Assert.That(Edge(es, BoxEdge.Bottom).Parts).IsEquivalentTo(new[] { CompoundParts.Room });
-        await Assert.That(Edge(es, BoxEdge.Left).Parts).IsEmpty();
+        await Assert.That(Edge(es, Side.North).Parts).IsEquivalentTo(new[] { CompoundParts.Entry });
+        await Assert.That(Edge(es, Side.South).Parts).IsEquivalentTo(new[] { CompoundParts.Room });
+        await Assert.That(Edge(es, Side.West).Parts).IsEmpty();
     }
 
     // the interval facts: an edge carries the per-piece stretches ordered along it — a shape presenting two
@@ -57,16 +58,16 @@ public sealed class BoxInterfacesTests
     public async Task An_edge_carries_disjoint_intervals_per_piece()
     {
         // the clamp's mouth edge (bottom) holds BOTH leg entries, the bay's gap between them
-        var mouth = Edge(Edges(CompoundForm.Clamp, 6, 6), BoxEdge.Bottom);
+        var mouth = Edge(Edges(CompoundForm.Clamp, 6, 6), Side.South);
         await Assert.That(mouth.Intervals.Count).IsEqualTo(2);
         await Assert.That(mouth.Intervals.All(i => i.Part == CompoundParts.Entry)).IsTrue();
         await Assert.That(mouth.Intervals[0].Start + mouth.Intervals[0].Length < mouth.Intervals[1].Start).IsTrue();
 
         // the U's two legs on its mouth edge
-        await Assert.That(Edge(Edges(CompoundForm.U, 6, 6), BoxEdge.Bottom).Intervals.Count).IsEqualTo(2);
+        await Assert.That(Edge(Edges(CompoundForm.U, 6, 6), Side.South).Intervals.Count).IsEqualTo(2);
 
         // a single-piece edge is one interval spanning the piece
-        var top = Edge(Edges(CompoundForm.I, 6, 12), BoxEdge.Top);
+        var top = Edge(Edges(CompoundForm.I, 6, 12), Side.North);
         await Assert.That(top.Intervals.Count).IsEqualTo(1);
         await Assert.That(top.Intervals[0].Part).IsEqualTo(CompoundParts.Entry);
     }
@@ -75,8 +76,8 @@ public sealed class BoxInterfacesTests
     public async Task An_edge_is_as_long_as_its_side_of_the_box()
     {
         var es = Edges(CompoundForm.I, 6, 12);
-        await Assert.That(Edge(es, BoxEdge.Top).LengthCells).IsEqualTo(6);
-        await Assert.That(Edge(es, BoxEdge.Left).LengthCells).IsEqualTo(12);
+        await Assert.That(Edge(es, Side.North).LengthCells).IsEqualTo(6);
+        await Assert.That(Edge(es, Side.West).LengthCells).IsEqualTo(12);
     }
 
     [Test]
@@ -85,10 +86,10 @@ public sealed class BoxInterfacesTests
         // the redefined clamp docks like a U: its two legs present terrain on the bottom mouth (and the sides),
         // and the wool is clamped between them at the top — exactly one edge (the top) touches the wool
         var es = Edges(CompoundForm.Clamp, 6, 6);
-        await Assert.That(HasGround(Edge(es, BoxEdge.Bottom))).IsTrue();       // the two-leg mouth
-        await Assert.That(Edge(es, BoxEdge.Bottom).Intervals.Count).IsEqualTo(2);
+        await Assert.That(HasGround(Edge(es, Side.South))).IsTrue();       // the two-leg mouth
+        await Assert.That(Edge(es, Side.South).Intervals.Count).IsEqualTo(2);
         await Assert.That(es.Count(TouchesRoom)).IsEqualTo(1);          // exactly one edge is wool-touched
-        await Assert.That(es.Single(TouchesRoom).Edge).IsEqualTo(BoxEdge.Top);
+        await Assert.That(es.Single(TouchesRoom).Edge).IsEqualTo(Side.North);
     }
 
     [Test]
@@ -96,9 +97,9 @@ public sealed class BoxInterfacesTests
     {
         // U/H enter at the bottom (the legs); the wool caps the crossbar at the top
         var es = Edges(CompoundForm.U, 6, 6);
-        await Assert.That(TouchesRoom(Edge(es, BoxEdge.Top))).IsTrue();
-        await Assert.That(HasGround(Edge(es, BoxEdge.Bottom))).IsTrue();
-        await Assert.That(TouchesRoom(Edge(es, BoxEdge.Bottom))).IsFalse();
+        await Assert.That(TouchesRoom(Edge(es, Side.North))).IsTrue();
+        await Assert.That(HasGround(Edge(es, Side.South))).IsTrue();
+        await Assert.That(TouchesRoom(Edge(es, Side.South))).IsFalse();
     }
 
     [Test]

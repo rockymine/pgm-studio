@@ -6,8 +6,8 @@ using PgmStudio.Geom.Relief;
 // Named one by one rather than by namespace: Domain and Geom both carry a Vec3, and this file already means
 // Geom's everywhere it says one.
 using RoomDoor = PgmStudio.Domain.RoomDoor;
-using RoomEdge = PgmStudio.Domain.RoomEdge;
-using static PgmStudio.Domain.RoomEdges;   // an alias does not carry extension methods; this does
+using Side = PgmStudio.Geom.Side;
+using static PgmStudio.Geom.Sides;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Stamping;
@@ -1244,7 +1244,7 @@ public static class Decorator
             return [];
         }
 
-        var images = new List<(BuildingPlan Plan, RoomEdge? Front, int FloorY)>(context.Symmetry.Order);
+        var images = new List<(BuildingPlan Plan, Side? Front, int FloorY)>(context.Symmetry.Order);
         var cramped = false;
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
@@ -1337,7 +1337,7 @@ public static class Decorator
                     Severity.Complaint, Subjects: [house.Id]));
             }
 
-            var front = house.Front is { } edge ? context.Symmetry.TurnEdge(edge, k) : (RoomEdge?)null;
+            var front = house.Front is { } edge ? context.Symmetry.TurnEdge(edge, k) : (Side?)null;
             images.Add((image, front, floorY.Value));
         }
 
@@ -1513,8 +1513,8 @@ public static class Decorator
     private static RidgeAxis? TurnedRidge(RidgeAxis? ridge, DressingSymmetry symmetry, int image)
     {
         if (ridge is not { } axis) return null;
-        var along = symmetry.TurnEdge(axis == RidgeAxis.AlongX ? RoomEdge.PosX : RoomEdge.PosZ, image);
-        return along is RoomEdge.PosX or RoomEdge.NegX ? RidgeAxis.AlongX : RidgeAxis.AlongZ;
+        var along = symmetry.TurnEdge(axis == RidgeAxis.AlongX ? Side.East : Side.South, image);
+        return along is Side.East or Side.West ? RidgeAxis.AlongX : RidgeAxis.AlongZ;
     }
 
     /// <summary>The first of <paramref name="cells"/> already claimed by something else, or null where
@@ -1609,7 +1609,7 @@ public static class Decorator
     /// Stated as a door rather than left to the stamper because the stamper picks the <em>side</em> as well,
     /// and here the side is the author's. Reads the plan's own <see cref="WallSegment"/> rather than a width
     /// and a depth, since on a plan of more than one wing the chosen wall is not the whole of that side.</summary>
-    private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, RoomEdge front, bool reflected)
+    private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front, bool reflected)
     {
         var centreTwice = front.AlongX() ? plan.MinX + plan.MaxX : plan.MinZ + plan.MaxZ;
         if (plan.WallFacing(front, centreTwice / 2) is not { } wall) return [];

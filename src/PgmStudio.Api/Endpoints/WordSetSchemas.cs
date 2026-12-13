@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Endpoints;
 ///
 /// <para>A field marked <see cref="WordSetAttribute"/> takes one of a handful of words and crosses as a
 /// <c>string</c>, because the words are <c>const string</c>s that <c>Minecraft</c> and <c>Pgm</c> both write
-/// and neither can see <c>Contracts</c>. Left alone the document says <c>"type": "string"</c> and a caller
+/// and neither can see <c>Contracts</c>. West alone the document says <c>"type": "string"</c> and a caller
 /// learns the words by being refused one; here the same schema says which words, so <c>/api-docs</c> offers
 /// them and a generated client types the field.</para>
 ///

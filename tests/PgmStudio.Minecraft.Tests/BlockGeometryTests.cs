@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Views;
@@ -26,11 +27,11 @@ public class BlockGeometryTests
     /// both come back left — which is the whole of what a facing means.
     /// </summary>
     [Test]
-    [Arguments(RoomEdge.PosX, true)]
-    [Arguments(RoomEdge.NegX, false)]
-    [Arguments(RoomEdge.PosZ, true)]
-    [Arguments(RoomEdge.NegZ, false)]
-    public async Task A_stair_is_turned_toward_the_side_it_climbs(RoomEdge toward, bool rightward)
+    [Arguments(Side.East, true)]
+    [Arguments(Side.West, false)]
+    [Arguments(Side.South, true)]
+    [Arguments(Side.North, false)]
+    public async Task A_stair_is_turned_toward_the_side_it_climbs(Side toward, bool rightward)
     {
         var raised = Raised(BlockGeometry.Stair(toward));
 
@@ -43,8 +44,8 @@ public class BlockGeometryTests
     [Test]
     public async Task An_upside_down_stair_keeps_its_facing_and_hangs_its_step()
     {
-        var upright = BlockGeometry.Stair(RoomEdge.PosX);
-        var hung = BlockGeometry.Stair(RoomEdge.PosX, upsideDown: true);
+        var upright = BlockGeometry.Stair(Side.East);
+        var hung = BlockGeometry.Stair(Side.East, upsideDown: true);
 
         await Assert.That(hung & 3).IsEqualTo(upright & 3);                 // the same two facing bits
         await Assert.That(Raised(hung).Top).IsEqualTo(0.5);                 // the raised quarter is now below
@@ -137,8 +138,8 @@ public class BlockGeometryTests
     {
         foreach (var (toward, acrossX, acrossZ) in new[]
                  {
-                     (RoomEdge.PosX, RoomEdge.NegX, RoomEdge.PosX), (RoomEdge.NegX, RoomEdge.PosX, RoomEdge.NegX),
-                     (RoomEdge.PosZ, RoomEdge.PosZ, RoomEdge.NegZ), (RoomEdge.NegZ, RoomEdge.NegZ, RoomEdge.PosZ),
+                     (Side.East, Side.West, Side.East), (Side.West, Side.East, Side.West),
+                     (Side.South, Side.South, Side.North), (Side.North, Side.North, Side.South),
                  })
         {
             await Assert.That((toward, BlockGeometry.Turned(Blocks.OakStairs, BlockGeometry.Stair(toward), MirrorX)))
@@ -218,11 +219,11 @@ public class BlockGeometryTests
     /// against a literal: a ladder looking north, turned a half-turn, is the number that means south.
     /// </summary>
     [Test]
-    [Arguments(RoomEdge.NegZ, RoomEdge.PosZ)]
-    [Arguments(RoomEdge.PosZ, RoomEdge.NegZ)]
-    [Arguments(RoomEdge.NegX, RoomEdge.PosX)]
-    [Arguments(RoomEdge.PosX, RoomEdge.NegX)]
-    public async Task A_fronted_block_looks_the_way_a_half_turn_points_it(RoomEdge looks, RoomEdge turned)
+    [Arguments(Side.North, Side.South)]
+    [Arguments(Side.South, Side.North)]
+    [Arguments(Side.West, Side.East)]
+    [Arguments(Side.East, Side.West)]
+    public async Task A_fronted_block_looks_the_way_a_half_turn_points_it(Side looks, Side turned)
     {
         foreach (var id in new[] { Blocks.Ladder, Blocks.WallSign, Blocks.Chest })
             await Assert.That((id, BlockGeometry.Turned(id, BlockGeometry.Fronting(looks), HalfTurn)))
@@ -240,10 +241,10 @@ public class BlockGeometryTests
         (int Id, int Data)[] directed =
         [
             (Blocks.Vine, 1), (Blocks.Vine, 2), (Blocks.Vine, 5), (Blocks.Vine, 11),
-            (Blocks.Ladder, BlockGeometry.Fronting(RoomEdge.NegZ)),
-            (Blocks.Chest, BlockGeometry.Fronting(RoomEdge.PosX)),
-            (Blocks.OakStairs, BlockGeometry.Stair(RoomEdge.NegX)),
-            (Blocks.OakStairs, BlockGeometry.Stair(RoomEdge.PosZ, upsideDown: true)),
+            (Blocks.Ladder, BlockGeometry.Fronting(Side.North)),
+            (Blocks.Chest, BlockGeometry.Fronting(Side.East)),
+            (Blocks.OakStairs, BlockGeometry.Stair(Side.West)),
+            (Blocks.OakStairs, BlockGeometry.Stair(Side.South, upsideDown: true)),
             (Blocks.Log, 4), (Blocks.Log, 8), (Blocks.Log, 0), (Blocks.Log, 12),
             (50, 1), (50, 4), (50, 5), (Blocks.RedstoneTorch, 3),
             (107, 0), (107, 3), (183, 1 | 4),
@@ -267,8 +268,8 @@ public class BlockGeometryTests
     {
         await Assert.That(BlockGeometry.Turned(Blocks.Vine, 1, QuarterTurn)).IsEqualTo(2);          // south -> west
         await Assert.That(BlockGeometry.Turned(Blocks.Vine, 5, QuarterTurn)).IsEqualTo(10);         // north|south -> west|east
-        await Assert.That(BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(RoomEdge.NegZ), QuarterTurn))
-            .IsEqualTo(BlockGeometry.Fronting(RoomEdge.PosX));                                      // north -> east
+        await Assert.That(BlockGeometry.Turned(Blocks.Ladder, BlockGeometry.Fronting(Side.North), QuarterTurn))
+            .IsEqualTo(BlockGeometry.Fronting(Side.East));                                      // north -> east
     }
 
     /// <summary>Reading a front back gives the edge it was written for, whatever rides in the bits above it,
@@ -276,7 +277,7 @@ public class BlockGeometryTests
     [Test]
     public async Task A_front_reads_back_the_way_it_was_written_to_look()
     {
-        foreach (var edge in RoomEdges.All)
+        foreach (var edge in Sides.All)
             await Assert.That(BlockGeometry.Front(BlockGeometry.Fronting(edge) | 8)).IsEqualTo(edge);
         await Assert.That(BlockGeometry.Front(1)).IsNull();
     }
@@ -284,8 +285,8 @@ public class BlockGeometryTests
     [Test]
     public async Task A_vine_mask_reads_as_the_sides_it_clings_to()
     {
-        await Assert.That(BlockGeometry.ClingsTo(1 | 4).ToList()).IsEquivalentTo([RoomEdge.PosZ, RoomEdge.NegZ]);
-        await Assert.That(BlockGeometry.ClingsTo(2 | 8).ToList()).IsEquivalentTo([RoomEdge.NegX, RoomEdge.PosX]);
+        await Assert.That(BlockGeometry.ClingsTo(1 | 4).ToList()).IsEquivalentTo([Side.South, Side.North]);
+        await Assert.That(BlockGeometry.ClingsTo(2 | 8).ToList()).IsEquivalentTo([Side.West, Side.East]);
         await Assert.That(BlockGeometry.ClingsTo(0)).IsEmpty();
     }
 
@@ -296,8 +297,8 @@ public class BlockGeometryTests
     {
         const int Dropper = 158, Triggered = 8, Skull = 144, OnFloor = 1;
 
-        await Assert.That(BlockGeometry.Turned(Dropper, BlockGeometry.Fronting(RoomEdge.NegZ) | Triggered, HalfTurn))
-            .IsEqualTo(BlockGeometry.Fronting(RoomEdge.PosZ) | Triggered);
+        await Assert.That(BlockGeometry.Turned(Dropper, BlockGeometry.Fronting(Side.North) | Triggered, HalfTurn))
+            .IsEqualTo(BlockGeometry.Fronting(Side.South) | Triggered);
         await Assert.That(BlockGeometry.Turned(Skull, OnFloor, QuarterTurn)).IsEqualTo(OnFloor);
     }
 }

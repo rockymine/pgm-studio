@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using fNbt;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
@@ -14,7 +15,7 @@ namespace PgmStudio.Minecraft.Tests;
 /// </summary>
 public sealed class ObserverStandStamperTests
 {
-    private static readonly RoomEdge[] FourSides = [RoomEdge.NegZ, RoomEdge.PosZ, RoomEdge.NegX, RoomEdge.PosX];
+    private static readonly Side[] FourSides = [Side.North, Side.South, Side.West, Side.East];
 
     [Test]
     public async Task A_pad_and_four_holders_with_eight_signs()
@@ -67,11 +68,11 @@ public sealed class ObserverStandStamperTests
     /// <summary>Seen from the pad, the map name is on the left of every holder and the authors on the right.
     /// </summary>
     [Test]
-    [Arguments(RoomEdge.NegZ, -1, -2, 0, -2)]
-    [Arguments(RoomEdge.PosZ, 0, 1, -1, 1)]
-    [Arguments(RoomEdge.NegX, -2, 0, -2, -1)]
-    [Arguments(RoomEdge.PosX, 1, -1, 1, 0)]
-    public async Task The_name_is_on_the_left_of_every_holder(RoomEdge side, int nameX, int nameZ, int authorsX,
+    [Arguments(Side.North, -1, -2, 0, -2)]
+    [Arguments(Side.South, 0, 1, -1, 1)]
+    [Arguments(Side.West, -2, 0, -2, -1)]
+    [Arguments(Side.East, 1, -1, 1, 0)]
+    public async Task The_name_is_on_the_left_of_every_holder(Side side, int nameX, int nameZ, int authorsX,
                                                               int authorsZ)
     {
         var world = new VoxelWorld();
@@ -87,7 +88,7 @@ public sealed class ObserverStandStamperTests
     public async Task One_holder_stamps_the_pad_and_that_holder_alone()
     {
         var world = new VoxelWorld();
-        ObserverStandStamper.Stamp(world, 0, 0, 90, [RoomEdge.NegZ], "Outback", ["alice"], ["ctw"]);
+        ObserverStandStamper.Stamp(world, 0, 0, 90, [Side.North], "Outback", ["alice"], ["ctw"]);
 
         var solid = Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => (x, z)))
             .Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Bedrock);
@@ -99,11 +100,11 @@ public sealed class ObserverStandStamperTests
     /// <summary>On a two-team board's mirror line the holders stand toward the two teams, on the axis between
     /// their spawns: across the mirror, never along it.</summary>
     [Test]
-    [Arguments("mirror_x", -60.0, 0.0, 60.0, 0.0, RoomEdge.NegX, RoomEdge.PosX)]
-    [Arguments("mirror_z", 0.0, -60.0, 0.0, 60.0, RoomEdge.NegZ, RoomEdge.PosZ)]
-    [Arguments("rot_180", -50.0, 20.0, 50.0, -20.0, RoomEdge.NegX, RoomEdge.PosX)]
+    [Arguments("mirror_x", -60.0, 0.0, 60.0, 0.0, Side.West, Side.East)]
+    [Arguments("mirror_z", 0.0, -60.0, 0.0, 60.0, Side.North, Side.South)]
+    [Arguments("rot_180", -50.0, 20.0, 50.0, -20.0, Side.West, Side.East)]
     public async Task On_a_two_team_middle_the_holders_face_the_teams(string mode, double ax, double az, double bx,
-                                                                      double bz, RoomEdge one, RoomEdge other)
+                                                                      double bz, Side one, Side other)
     {
         var (sides, yaw) = ObserverStandStamper.Sides(0, 0, 0, mode, 0, 0, [("red", ax, az), ("blue", bx, bz)]);
 
@@ -125,11 +126,11 @@ public sealed class ObserverStandStamperTests
     /// <summary>Off the middle the stand has one holder, on the side toward the board's centre, and the observer
     /// is turned to face it: the signs stand between it and the middle of the map.</summary>
     [Test]
-    [Arguments("mirror_z", 0, 70, RoomEdge.NegZ, 180.0)]
-    [Arguments("rot_180", 0, -50, RoomEdge.PosZ, 0.0)]
-    [Arguments("rot_180", 60, 10, RoomEdge.NegX, 90.0)]
-    [Arguments("rot_90", -60, 0, RoomEdge.PosX, 270.0)]
-    public async Task Off_the_middle_one_holder_faces_the_centre(string mode, int x, int z, RoomEdge side, double turned)
+    [Arguments("mirror_z", 0, 70, Side.North, 180.0)]
+    [Arguments("rot_180", 0, -50, Side.South, 0.0)]
+    [Arguments("rot_180", 60, 10, Side.West, 90.0)]
+    [Arguments("rot_90", -60, 0, Side.East, 270.0)]
+    public async Task Off_the_middle_one_holder_faces_the_centre(string mode, int x, int z, Side side, double turned)
     {
         var spawns = new[] { ("red", -60.0, 0.0), ("blue", 60.0, 0.0) };
         var (sides, yaw) = ObserverStandStamper.Sides(x, z, 45, mode, 0, 0, spawns);
@@ -141,11 +142,11 @@ public sealed class ObserverStandStamperTests
     /// <summary>A board with no symmetry has no middle to read: the one holder stands in front of the yaw the
     /// observer was given, and the yaw is kept.</summary>
     [Test]
-    [Arguments(0.0, RoomEdge.PosZ)]
-    [Arguments(90.0, RoomEdge.NegX)]
-    [Arguments(180.0, RoomEdge.NegZ)]
-    [Arguments(-90.0, RoomEdge.PosX)]
-    public async Task Without_symmetry_the_holder_stands_in_front_of_the_yaw(double stated, RoomEdge side)
+    [Arguments(0.0, Side.South)]
+    [Arguments(90.0, Side.West)]
+    [Arguments(180.0, Side.North)]
+    [Arguments(-90.0, Side.East)]
+    public async Task Without_symmetry_the_holder_stands_in_front_of_the_yaw(double stated, Side side)
     {
         var (sides, yaw) = ObserverStandStamper.Sides(10, 10, stated, null, 0, 0, []);
 
@@ -250,7 +251,7 @@ public sealed class ObserverStandStamperTests
         world.SetBlock(-3, 60, -3, Blocks.Cobblestone);      // a corner between the north and west holders
         world.SetBlock(-1, 60, 2, Blocks.Cobblestone);       // where a south holder would stand
 
-        await Assert.That(ObserverStandStamper.ClearFloorAt(world, ObserverStandStamper.Footprint(0, 0, [RoomEdge.NegZ, RoomEdge.NegX]), 24))
+        await Assert.That(ObserverStandStamper.ClearFloorAt(world, ObserverStandStamper.Footprint(0, 0, [Side.North, Side.West]), 24))
             .IsEqualTo(24);
     }
 

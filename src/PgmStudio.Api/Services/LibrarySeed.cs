@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -824,14 +825,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
     private static string NameOf(DoorHeadFill fill)
         => fill == DoorHeadFill.Solid ? DoorHeadFills.Solid : DoorHeadFills.UpperSlab;
 
-    private static string NameOf(RoomEdge? edge) => edge switch
-    {
-        RoomEdge.NegZ => PorchEdges.NegZ,
-        RoomEdge.PosZ => PorchEdges.PosZ,
-        RoomEdge.NegX => PorchEdges.NegX,
-        RoomEdge.PosX => PorchEdges.PosX,
-        _ => PorchEdges.Front,
-    };
+    private static string NameOf(Side? edge) => edge?.Word() ?? PorchEdges.Front;
 }
 
 /// <summary>The names one kind's rows carry, so a seeded name never lands on another row's: a library name is

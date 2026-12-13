@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Painting;
@@ -119,7 +120,7 @@ public sealed class RoomStyleJsonTests
     public async Task A_style_stored_before_the_doorway_was_one_part_reads_forward()
     {
         var stored = """
-            {"door":"web","doorWidth":3,"doorHeight":4,"doorEdge":"negX",
+            {"door":"web","doorWidth":3,"doorHeight":4,"doorEdge":"west",
              "doorHead":{"form":"arched","block":135,"fill":"upperSlab","fillBlock":126,"fillData":2},
              "wall":{"courses":[{"material":{"kind":"solid","id":5,"data":1},"height":1}],"extent":5}}
             """;
@@ -131,7 +132,7 @@ public sealed class RoomStyleJsonTests
         await Assert.That(style.Doorway.Height).IsEqualTo(4);
         await Assert.That(style.Doorway.Head.Form).IsEqualTo(DoorHeadForm.Arched);
         await Assert.That(style.Doorway.Head.FillBlock).IsEqualTo(126);
-        await Assert.That(style.Front).IsEqualTo(RoomEdge.NegX);    // the building's, not the doorway's
+        await Assert.That(style.Front).IsEqualTo(Side.West);    // the building's, not the doorway's
         await Assert.That(style.Wall.Extent).IsEqualTo(5);
     }
 

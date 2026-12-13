@@ -541,8 +541,8 @@ public sealed record SpawnIntent
         var stated = StatedDoor.Asked(Doors);
         if (stated.Count > 0) return stated;
         var yaw = ((Yaw % 360) + 360) % 360 * Math.PI / 180;
-        return RoomEdges.Nearest(
-            ((int)Math.Round(-Math.Sin(yaw)), (int)Math.Round(Math.Cos(yaw))), RoomEdges.All)
+        return Sides.Nearest(
+            ((int)Math.Round(-Math.Sin(yaw)), (int)Math.Round(Math.Cos(yaw))), Sides.All)
             is { } edge ? [new AskedDoor(edge)] : [];
     }
 }
@@ -641,16 +641,16 @@ public readonly record struct StatedDoor(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Z = null)
 {
     /// <summary>A door centred on the wall facing <paramref name="edge"/>.</summary>
-    public static StatedDoor Centred(RoomEdge edge) => new(edge.Word());
+    public static StatedDoor Centred(Side edge) => new(edge.Word());
 
     /// <summary>A door on the wall facing <paramref name="edge"/>, centred on the point.</summary>
-    public static StatedDoor At(RoomEdge edge, double x, double z) => new(edge.Word(), x, z);
+    public static StatedDoor At(Side edge, double x, double z) => new(edge.Word(), x, z);
 
     /// <summary>The door asked of a frame, or null where the edge names no wall. A point names the wall's block
     /// line too: the row or column just inside the edge it lies on.</summary>
     public AskedDoor? Asked()
     {
-        if (RoomEdges.OfWord(Edge) is not { } edge) return null;
+        if (SideWords.OfWord(Edge) is not { } edge) return null;
         if (X is not { } x || Z is not { } z) return new AskedDoor(edge);
         var across = edge.AlongX() ? z : x;
         return new AskedDoor(edge, edge.AlongX() ? x : z, (int)Math.Floor(edge.Positive() ? across - 1 : across));
@@ -671,14 +671,14 @@ public readonly record struct StatedDoor(
         {
             var (ox, oz) = edge.Outward();
             var (tx, tz) = Symmetry.Point(ox, oz, mode, 0, 0, step);
-            return RoomEdges.Nearest(((int)Math.Round(tx), (int)Math.Round(tz)), RoomEdges.All) ?? edge;
+            return Sides.Nearest(((int)Math.Round(tx), (int)Math.Round(tz)), Sides.All) ?? edge;
         });
 
     /// <summary>The door carried by a map of points and a map of directions: its point through the one and the
     /// way its wall faces through the other.</summary>
-    public StatedDoor Mapped(Func<double, double, (double X, double Z)> point, Func<RoomEdge, RoomEdge> facing)
+    public StatedDoor Mapped(Func<double, double, (double X, double Z)> point, Func<Side, Side> facing)
     {
-        if (RoomEdges.OfWord(Edge) is not { } edge) return this;
+        if (SideWords.OfWord(Edge) is not { } edge) return this;
         var turned = facing(edge).Word();
         if (X is not { } x || Z is not { } z) return new StatedDoor(turned);
         var (mappedX, mappedZ) = point(x, z);
@@ -728,7 +728,7 @@ public sealed record RoomHouse
 
     /// <summary>The house a room stating none is raised as (WX1): one wing, <see cref="RoomFrames.DefaultFootprint"/>
     /// of a walled room over the rectangle round <paramref name="region"/>; null for a region of no rectangle.</summary>
-    public static RoomHouse? Default(IReadOnlyList<PgmRectangle> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker)
+    public static RoomHouse? Default(IReadOnlyList<PgmRectangle> region, IReadOnlyList<Side> doorEdges, Pt marker)
     {
         if (region.Count == 0) return null;
         var ground = RegionSpan.Around(region);
@@ -738,7 +738,7 @@ public sealed record RoomHouse
 
     /// <summary><paramref name="stated"/> where it holds a wing, else <see cref="Default"/> wearing the style it
     /// states.</summary>
-    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<PgmRectangle> region, IReadOnlyList<RoomEdge> doorEdges, Pt marker) =>
+    public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyList<PgmRectangle> region, IReadOnlyList<Side> doorEdges, Pt marker) =>
         stated is { Wings.Count: > 0 } ? stated
         : Default(region, doorEdges, marker) is { } raised
             ? raised with { Style = stated?.Style ?? default, Chests = stated?.Chests, Monuments = stated?.Monuments }

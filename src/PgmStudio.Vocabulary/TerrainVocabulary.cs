@@ -412,37 +412,33 @@ public static class RoofForms
     public static string Canonical(string? form) => All.Contains(form) ? form! : Flat;
 }
 
-/// <summary>Which wall a porch takes its strip from — the wire words for <c>RoomEdge</c>, plus the one that is
-/// not an edge at all. <see cref="Front"/> is the default and the answer almost every style wants: the wall the
-/// doors are cut through, whichever that turns out to be once the frame has spoken. Naming a compass edge
+/// <summary>Which wall a porch takes its strip from: a side's <see cref="EdgeWords"/> word, or <see cref="Front"/>,
+/// which is not a side at all. <see cref="Front"/> is the default and the answer almost every style wants: the
+/// wall the doors are cut through, whichever that turns out to be once the frame has spoken. Naming a side
 /// instead pins the porch to a side of the world regardless of where the building's door ends up.</summary>
 public static class PorchEdges
 {
     public const string Front = "front";
-    public const string NegZ = "negZ";
-    public const string PosZ = "posZ";
-    public const string NegX = "negX";
-    public const string PosX = "posX";
 
-    public static readonly string[] All = [Front, NegZ, PosZ, NegX, PosX];
+    public static readonly string[] All = [Front, .. EdgeWords.All];
 
-    /// <summary>The name the picker offers each edge under: the compass side, negative z being north.</summary>
+    /// <summary>The name the picker offers each edge under.</summary>
     public static string Name(string? edge) => Canonical(edge) switch
     {
-        NegZ => "North wall",
-        PosZ => "South wall",
-        NegX => "West wall",
-        PosX => "East wall",
+        EdgeWords.North => "North wall",
+        EdgeWords.South => "South wall",
+        EdgeWords.West => "West wall",
+        EdgeWords.East => "East wall",
         _ => "Door wall",
     };
 
     /// <summary>Which wall each edge is, in one sentence under its name.</summary>
     public static string Describe(string? edge) => Canonical(edge) switch
     {
-        NegZ => "The wall facing north.",
-        PosZ => "The wall facing south.",
-        NegX => "The wall facing west.",
-        PosX => "The wall facing east.",
+        EdgeWords.North => "The wall facing north.",
+        EdgeWords.South => "The wall facing south.",
+        EdgeWords.West => "The wall facing west.",
+        EdgeWords.East => "The wall facing east.",
         _ => "Whichever wall the door is cut through.",
     };
 

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using fNbt;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
@@ -31,7 +32,7 @@ public static class DefenseChest
     /// edge <paramref name="facing"/> names: it rests on that column's solved surface, so it is reached from the
     /// ground however the terrain runs under it.</summary>
     public static void Place(
-        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z, RoomEdge facing)
+        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z, Side facing)
     {
         if (!surfaceTop.TryGetValue((x, z), out var groundTop)) groundTop = 1;
         Embed(world, x, groundTop, z, BlockGeometry.Fronting(facing));

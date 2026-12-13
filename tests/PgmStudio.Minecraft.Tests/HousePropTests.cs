@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Anvil;
@@ -33,7 +34,7 @@ public sealed class HousePropTests
         Func<int, int, KeepOut?>? keptClear = null, string? symmetry = null)
         => new(top, props, keptClear ?? ((_, _) => null), new DressingSymmetry(symmetry, 0, 0));
 
-    private static HouseProp House(int minX, int minZ, int maxX, int maxZ, RoomEdge? front = null) => new()
+    private static HouseProp House(int minX, int minZ, int maxX, int maxZ, Side? front = null) => new()
     {
         Id = "h1",
         Wings = [new AuthoredWing([[minX, minZ], [maxX, maxZ]])],
@@ -43,7 +44,7 @@ public sealed class HousePropTests
 
     /// <summary>A building of several touching wings, each as its own two opposite corners.</summary>
     private static HouseProp House(
-        string id, RoomEdge? front, HouseStyle? style, params (int MinX, int MinZ, int MaxX, int MaxZ)[] wings)
+        string id, Side? front, HouseStyle? style, params (int MinX, int MinZ, int MaxX, int MaxZ)[] wings)
         => new()
         {
             Id = id,
@@ -54,7 +55,7 @@ public sealed class HousePropTests
         };
 
     private static HouseProp House(
-        string id, RoomEdge? front, params (int MinX, int MinZ, int MaxX, int MaxZ)[] wings)
+        string id, Side? front, params (int MinX, int MinZ, int MaxX, int MaxZ)[] wings)
         => House(id, front, style: null, wings);
 
     /// <summary>How tall a column stands over the ground, or 0 where nothing was built.</summary>
@@ -422,11 +423,11 @@ public sealed class HousePropTests
     }
 
     [Test]
-    [Arguments("mirror_x", RoomEdge.NegX, RoomEdge.PosX)]
-    [Arguments("mirror_z", RoomEdge.NegZ, RoomEdge.PosZ)]
-    [Arguments("rot_180", RoomEdge.NegZ, RoomEdge.PosZ)]
-    [Arguments("rot_90", RoomEdge.NegZ, RoomEdge.PosX)]
-    public async Task A_doorway_turns_with_the_building_it_is_cut_in(string mode, RoomEdge front, RoomEdge image)
+    [Arguments("mirror_x", Side.West, Side.East)]
+    [Arguments("mirror_z", Side.North, Side.South)]
+    [Arguments("rot_180", Side.North, Side.South)]
+    [Arguments("rot_90", Side.North, Side.East)]
+    public async Task A_doorway_turns_with_the_building_it_is_cut_in(string mode, Side front, Side image)
     {
         // Fanning the rectangle alone puts a copy on the far side of the map with its door still on the same
         // compass side — so a mirrored pair face the same way and one team walks out toward the other's half.
@@ -448,7 +449,7 @@ public sealed class HousePropTests
     public async Task A_chosen_wall_is_the_wall_the_doorway_is_actually_cut_in()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [House(2, 3, 12, 11, RoomEdge.PosX)]));
+        Decorator.Decorate(world, Context(top, [House(2, 3, 12, 11, Side.East)]));
 
         // An open door on the +x wall, and none on the −x wall opposite it.
         var openOnPosX = 0;

@@ -30,7 +30,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
             new QueryWord("h", "The box's height, in cells. Absent is 8, and out of range clamps.", Min: 1, Max: 64),
             new QueryWord("laneWidth", "The lane width, in cells. Absent is 2, and out of range clamps.", Min: 1, Max: 8),
             new QueryWord("mouth", "The edge the box is entered through. Absent, or one that will not read, is `Top`.",
-                Enum.GetNames<BoxEdge>()),
+                Enum.GetNames<Side>()),
             new QueryWord("flip", "Mirror the shape across its axis.", Value: QueryValue.Flag),
             new QueryWord("woolAtEnd", "Put the wool at an end of the shape rather than in its middle — the U, H, clamp "
                 + "and donut variant.", Value: QueryValue.Flag),
@@ -58,8 +58,8 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         var woolAtEnd = Query<bool?>("woolAtEnd", isRequired: false) ?? false;
         var sideTuck = Query<bool?>("sideTuck", isRequired: false) ?? false;
         var attachW = Math.Clamp(Query<int?>("attachW", isRequired: false) ?? 0, 0, 8);
-        if (!Enum.TryParse<BoxEdge>(Query<string?>("mouth", isRequired: false) ?? "Top", true, out var mouth))
-            mouth = BoxEdge.Top;
+        if (!Enum.TryParse<Side>(Query<string?>("mouth", isRequired: false) ?? "Top", true, out var mouth))
+            mouth = Side.North;
 
         var placement = sideTuck ? RoomPlacement.SideTuck : RoomPlacement.Inline;
         var box = new Box("wool", BoxKind.Wool, new CellRect(0, 0, boxW, boxH), boxW * boxH);
@@ -119,7 +119,7 @@ public sealed class ShapeProbeSchemaEndpoint : EndpointWithoutRequest<ShapeProbe
             .ToList();
 
         await Send.ResponseAsync(
-            new ShapeProbeSchema(families, Enum.GetNames<BoxEdge>(), 2, 5), cancellation: ct);
+            new ShapeProbeSchema(families, Enum.GetNames<Side>(), 2, 5), cancellation: ct);
     }
 
     /// <summary>The optional knobs a family accepts, from the emitter's own guards: the side-tuck room is

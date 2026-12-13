@@ -1687,7 +1687,7 @@ change writes them whole through `PUT …/doors`, carried to every image of the 
 the room's east wall, and one centred on its south:
 
 ```json PUT /api/map/{slug}/intent/pieces/{id}/doors
-{ "doors": [ { "edge": "+x", "x": 0, "z": -10 }, { "edge": "+z" } ] }
+{ "doors": [ { "edge": "east", "x": 0, "z": -10 }, { "edge": "south" } ] }
 ```
 
 **A room's chests and monument seats are drawn inside its house and dragged into place.** While a wing is picked,
@@ -2288,7 +2288,7 @@ Seven things can be placed, in three placement geometries.
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a mossy erratic of size 4, until it is tuned |
-| Chest | `chest` | a click | on the ground, fronting `negZ`, holding nothing until its stacks are listed |
+| Chest | `chest` | a click | on the ground, fronting `north`, holding nothing until its stacks are listed |
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
 wears a grip on each of its points, and a grip drags that point alone. Hovering an edge offers a point at its
@@ -2555,7 +2555,7 @@ it the recipes a tree, a boulder or a building names by key. One of each:
     "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,
               "fernShare": 0.25, "flowerShare": 0.18, "flowerScale": 18, "tallShare": 0 } },
   { "id": "d4", "kind": "house", "seed": 4, "wings": [ { "corners": [[-22, -16], [-14, -8]] } ],
-    "front": "negZ", "style": "croft" },
+    "front": "north", "style": "croft" },
   { "id": "d5", "kind": "tree", "seed": 5, "x": -32, "z": 2, "layer": "ground", "style": "birch-12" },
   { "id": "d6", "kind": "boulder", "seed": 6, "x": -8, "z": 14, "style": "cairn-3" }
   ],

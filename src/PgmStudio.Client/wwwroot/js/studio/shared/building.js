@@ -12,6 +12,12 @@
  */
 export const MIN_FOOTPRINT_SPAN = 4;
 
+/** Whether a wall on `side` (an edge word: north, south, west, east) runs along x: north and south walls do. */
+export const runsAlongX = (side) => side === "north" || side === "south";
+
+/** Whether `side` is the low end of its axis: the north (low z) or west (low x) side. */
+export const facesLow = (side) => side === "north" || side === "west";
+
 /** How deep a wing added off a wall is, in blocks, before it is shrunk to fit. */
 export const NEW_WING_DEPTH = 5;
 
@@ -27,10 +33,10 @@ export function freeWalls(rects) {
   const walls = [];
   rects.forEach((r, wing) => {
     const sides = [
-      { facing: "-x", line: r.minX - 1, lo: r.minZ, hi: r.maxZ, cell: (along) => [r.minX - 1, along] },
-      { facing: "+x", line: r.maxX + 1, lo: r.minZ, hi: r.maxZ, cell: (along) => [r.maxX + 1, along] },
-      { facing: "-z", line: r.minZ - 1, lo: r.minX, hi: r.maxX, cell: (along) => [along, r.minZ - 1] },
-      { facing: "+z", line: r.maxZ + 1, lo: r.minX, hi: r.maxX, cell: (along) => [along, r.maxZ + 1] },
+      { facing: "west", line: r.minX - 1, lo: r.minZ, hi: r.maxZ, cell: (along) => [r.minX - 1, along] },
+      { facing: "east", line: r.maxX + 1, lo: r.minZ, hi: r.maxZ, cell: (along) => [r.maxX + 1, along] },
+      { facing: "north", line: r.minZ - 1, lo: r.minX, hi: r.maxX, cell: (along) => [along, r.minZ - 1] },
+      { facing: "south", line: r.maxZ + 1, lo: r.minX, hi: r.maxX, cell: (along) => [along, r.maxZ + 1] },
     ];
     for (const side of sides) {
       let start = null;
@@ -49,8 +55,8 @@ export function freeWalls(rects) {
 
 function run(wing, facing, line, lo, hi) {
   const middle = (lo + hi + 1) / 2;
-  const edge = facing[0] === "-" ? line + 1 : line;
-  const mid = facing.endsWith("x") ? [edge, middle] : [middle, edge];
+  const edge = facesLow(facing) ? line + 1 : line;
+  const mid = runsAlongX(facing) ? [middle, edge] : [edge, middle];
   return { wing, facing, line, lo, hi, mid };
 }
 
@@ -58,7 +64,7 @@ function run(wing, facing, line, lo, hi) {
 export function wallNear(rects, x, z, reach) {
   let best = null, bestDistance = reach;
   for (const wall of freeWalls(rects)) {
-    const alongX = !wall.facing.endsWith("x");
+    const alongX = runsAlongX(wall.facing);
     const [edgeX, edgeZ] = wall.mid;
     const across = alongX ? Math.abs(z - edgeZ) : Math.abs(x - edgeX);
     const along = alongX ? x : z;
@@ -75,8 +81,8 @@ export function wallNear(rects, x, z, reach) {
  * `MIN_FOOTPRINT_SPAN` fits either way.
  */
 export function wingOffWall(rects, wall, bound = null, depth = NEW_WING_DEPTH) {
-  const outward = wall.facing[0] === "-" ? -1 : 1;
-  const alongX = !wall.facing.endsWith("x");
+  const outward = facesLow(wall.facing) ? -1 : 1;
+  const alongX = runsAlongX(wall.facing);
   let lo = wall.lo, hi = wall.hi;
   if (bound) {
     lo = Math.max(lo, alongX ? bound.minX : bound.minZ);

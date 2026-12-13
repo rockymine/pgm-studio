@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -54,7 +55,7 @@ public sealed class BoxFillerTests
     [Test]
     public async Task Fill_emits_a_legal_family_and_reports_its_land()
     {
-        var filled = BoxFiller.Fill(WoolBox(16, 22), BoxEdge.Top, LaneWidth, CompoundForm.L, out var rejection);
+        var filled = BoxFiller.Fill(WoolBox(16, 22), Side.North, LaneWidth, CompoundForm.L, out var rejection);
         await Assert.That(rejection).IsNull();
         // land = every terrain cell + the room, and the family reads back as requested
         await Assert.That(BoxFiller.Land(filled!)).IsGreaterThan(0);
@@ -66,14 +67,14 @@ public sealed class BoxFillerTests
     public async Task Fill_rejects_a_family_outside_the_profile()
     {
         // the scythe emits fine as a shape but is not in the wool production profile
-        await Assert.That(BoxFiller.Fill(WoolBox(20, 20), BoxEdge.Top, LaneWidth, CompoundForm.Scythe, out var rejection)).IsNull();
+        await Assert.That(BoxFiller.Fill(WoolBox(20, 20), Side.North, LaneWidth, CompoundForm.Scythe, out var rejection)).IsNull();
         await Assert.That(rejection).IsTypeOf<FillRejection.NotOnMenu>();
     }
 
     [Test]
     public async Task Fill_signals_too_small_rather_than_throwing()
     {
-        await Assert.That(BoxFiller.Fill(WoolBox(6, 6), BoxEdge.Top, LaneWidth, CompoundForm.Donut, out var rejection)).IsNull();
+        await Assert.That(BoxFiller.Fill(WoolBox(6, 6), Side.North, LaneWidth, CompoundForm.Donut, out var rejection)).IsNull();
         await Assert.That(rejection).IsTypeOf<FillRejection.TooSmall>();
     }
 
@@ -86,9 +87,9 @@ public sealed class BoxFillerTests
         foreach (var family in FillMenu.For(BoxKind.Wool))
         {
             var box = WoolBox(16, 22);
-            if (BoxFiller.Fill(box, BoxEdge.Top, LaneWidth, family, out var why) is null && why is FillRejection.TooSmall) continue;
-            await Assert.That(BoxFiller.Fill(box, BoxEdge.Top, LaneWidth, family, out _)).IsNotNull();
-            await Assert.That(BoxFiller.Fill(box, BoxEdge.Bottom, LaneWidth, family, out _)).IsNotNull();
+            if (BoxFiller.Fill(box, Side.North, LaneWidth, family, out var why) is null && why is FillRejection.TooSmall) continue;
+            await Assert.That(BoxFiller.Fill(box, Side.North, LaneWidth, family, out _)).IsNotNull();
+            await Assert.That(BoxFiller.Fill(box, Side.South, LaneWidth, family, out _)).IsNotNull();
         }
     }
 
@@ -96,12 +97,12 @@ public sealed class BoxFillerTests
     public async Task Fill_docks_all_four_mouths_keeping_the_family_in_the_box()
     {
         // a box docks the host on whichever edge faces it, so the filler orients the shape onto any of the four
-        // mouths (Left/Right are a quarter turn). A fill already proves the entry landed on the requested mouth
+        // mouths (West/East are a quarter turn). A fill already proves the entry landed on the requested mouth
         // (the gate admitted it); we also check the family survives, the fill stays in the box, and the marker
         // sits in the room.
         var box = new Box("wool-a", BoxKind.Wool, new(3, 5, 16, 20), 10_000);
         foreach (var family in new[] { CompoundForm.I, CompoundForm.L, CompoundForm.Z })
-            foreach (var mouth in new[] { BoxEdge.Top, BoxEdge.Bottom, BoxEdge.Left, BoxEdge.Right })
+            foreach (var mouth in new[] { Side.North, Side.South, Side.West, Side.East })
             {
                 var filled = BoxFiller.Fill(box, mouth, LaneWidth, family, out _);
                 await Assert.That(filled).IsNotNull();
@@ -126,7 +127,7 @@ public sealed class BoxFillerTests
     [Test]
     public async Task A_spawn_box_docks_through_its_own_binding_not_this_one()
     {
-        await Assert.That(() => BoxFiller.Fill(new Box("spawn-a", BoxKind.Spawn, new(0, 0, 6, 12), 100), BoxEdge.Top, LaneWidth, CompoundForm.I, out _))
+        await Assert.That(() => BoxFiller.Fill(new Box("spawn-a", BoxKind.Spawn, new(0, 0, 6, 12), 100), Side.North, LaneWidth, CompoundForm.I, out _))
             .Throws<ComposeException>();
     }
 }

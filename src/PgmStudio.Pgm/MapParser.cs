@@ -6,7 +6,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm;
 
-/// <summary>Top-level PGM map.xml parser.</summary>
+/// <summary>North-level PGM map.xml parser.</summary>
 public sealed partial class MapParser
 {
     private readonly XElement _root;

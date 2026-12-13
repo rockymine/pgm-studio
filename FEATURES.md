@@ -13353,6 +13353,11 @@ these are the ones that shipped a map that could not be played as intended, and 
   part assignment, the footprint probe, the board deriver, the surface report and the walk's crossings ask
   `Columns` for parts and holes. `PgmRectangle.Around` is the one hull of a region's bounds, and the world
   views frame a room as the `ColumnRect` its blocks fill.
+- **A side is one value, named in Bukkit's compass (RP153).** `Geom.Side` is north (low z), south, west (low x)
+  or east, and `Sides` answers its outward step, axis, opposite, hand order and where a `BoxTurn` carries it; a
+  room's wall, a door's edge, a shape's mouth and a prop's facing are all one. The wire, the stored documents, the
+  house and room styles and the canvas spell a side `north`, `south`, `west` or `east` (`EdgeWords`,
+  `SideWords`), and `M0109` restated every stored side word.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the

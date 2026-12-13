@@ -21,18 +21,18 @@ public static class UnitSeating
     /// this compound (the request sizing, the seating, the filler) all see the same one without a draw between them.
     /// <c>Holes</c> is the compound's enclosed void, the cells inside its box no piece covers and the outside cannot
     /// reach. A null box means the form does not fit the rect at all.</summary>
-    internal static (Box? Box, IReadOnlyDictionary<BoxEdge, IReadOnlyList<EdgeInterval>> Runs, BoxEdge Front,
+    internal static (Box? Box, IReadOnlyDictionary<Side, IReadOnlyList<EdgeInterval>> Runs, Side Front,
         IReadOnlySet<(int X, int Z)> Holes)
         Emit(CompoundForm form, CellRect hubRect, Frame frame, int laneWidth,
              RingWalls? walls, IReadOnlyList<(int Start, int Width)>? arms)
     {
         var frontEdge = SeatGeometry.SideEdge(frame, UnitSide.Front);
-        var empty = (IReadOnlyDictionary<BoxEdge, IReadOnlyList<EdgeInterval>>)
-            new Dictionary<BoxEdge, IReadOnlyList<EdgeInterval>>();
+        var empty = (IReadOnlyDictionary<Side, IReadOnlyList<EdgeInterval>>)
+            new Dictionary<Side, IReadOnlyList<EdgeInterval>>();
         // orient the form so its open feet face the unused front (SP: the frontline's side) and its solid edges
         // cover the demanded back/laterals — a vertical flip when the front is the box's top edge (every z-frame);
         // symmetric forms (Rectangle, Ring) are unaffected, so this is safe to apply uniformly
-        var flipV = frontEdge == BoxEdge.Top;
+        var flipV = frontEdge == Side.North;
         var hubBox = new Box("hub", BoxKind.Hub, hubRect, hubRect.Width * hubRect.Height, form, flipV,
             HubWalls: walls, HubArms: arms, HubLaneWidth: laneWidth);
         if (HubBoxEmitter.Fill(hubBox, form, hubBox.HubLaneWidth, flipV: flipV, ringWalls: walls,
@@ -106,7 +106,7 @@ public static class UnitSeating
         // being seated as a forbidden along-interval, so SeatInRuns samples a legal position directly — one pass
         // covering same-edge abut and adjacent-edge corner meetings alike. The frontline keeps no such gap (its
         // wool clearance is a build-zone rule, not this one).
-        List<EdgeInterval> Blocked(BoxEdge edge, int depth) => boxes
+        List<EdgeInterval> Blocked(Side edge, int depth) => boxes
             .Where(b => b.Kind is BoxKind.Spawn or BoxKind.Wool)
             .Select(b => SeatGeometry.ProjectOntoEdge(edge, hubRect, depth, b.Rect, seatGapCells))
             .OfType<EdgeInterval>().ToList();
@@ -123,7 +123,7 @@ public static class UnitSeating
         {
             var request = initial;
             var edge = SeatGeometry.SideEdge(frame, request.Side);
-            var edgeLen = edge is BoxEdge.Top or BoxEdge.Bottom ? boxW : boxH;
+            var edgeLen = edge is Side.North or Side.South ? boxW : boxH;
             if (!runsByEdge.TryGetValue(edge, out var runs)) return null;      // the form leaves this edge empty
             var granted = request.Kind == BoxKind.Wool ? woolLaneWidth : laneWidth;   // each reads its own band lane
             var style = UnitRequests.StyleOf(request);
@@ -180,8 +180,8 @@ public static class UnitSeating
     /// runs.</para>
     /// </summary>
     internal static FullMouthDock? SeatFullMouth(
-        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest requested, BoxEdge edge, CellRect hubRect,
-        Func<BoxEdge, int, List<EdgeInterval>> blocked, int seatGapCells, int laneWidth,
+        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest requested, Side edge, CellRect hubRect,
+        Func<Side, int, List<EdgeInterval>> blocked, int seatGapCells, int laneWidth,
         int cell, double? inLine, ComposeRng rng)
     {
         var request = requested;
@@ -231,11 +231,11 @@ public static class UnitSeating
     /// A spawn on a lateral edge stands in line with the hub's hole, or the edge's middle without one; a back spawn
     /// with a <see cref="NeighbourRequest.Toward"/> side stands at the end of the back edge that side meets.</summary>
     private static double? SpawnCentre(
-        NeighbourRequest spawn, BoxEdge edge, int edgeLen, Frame frame, CellRect hub, BoxEdge frontEdge,
+        NeighbourRequest spawn, Side edge, int edgeLen, Frame frame, CellRect hub, Side frontEdge,
         IReadOnlySet<(int X, int Z)> holes)
     {
         if (spawn.Toward is { } toward)
-            return SeatGeometry.SideEdge(frame, toward) is BoxEdge.Top or BoxEdge.Left
+            return SeatGeometry.SideEdge(frame, toward) is Side.North or Side.West
                 ? spawn.Along / 2.0
                 : edgeLen - spawn.Along / 2.0;
         var lateral = edge != frontEdge && edge != SeatGeometry.Opposite(frontEdge);
@@ -244,10 +244,10 @@ public static class UnitSeating
 
     /// <summary>The centre of the hub's enclosed hole along <paramref name="edge"/>, in that edge's own
     /// coordinates, or null for a compound without one.</summary>
-    private static double? HoleCentre(BoxEdge edge, CellRect hub, IReadOnlySet<(int X, int Z)> holes)
+    private static double? HoleCentre(Side edge, CellRect hub, IReadOnlySet<(int X, int Z)> holes)
     {
         if (holes.Count == 0) return null;
-        var alongX = edge is BoxEdge.Top or BoxEdge.Bottom;
+        var alongX = edge is Side.North or Side.South;
         var span = holes.Select(c => alongX ? c.X - hub.X : c.Z - hub.Z).ToList();
         return (span.Min() + span.Max() + 1) / 2.0;
     }
@@ -302,7 +302,7 @@ public static class UnitSeating
     /// when no position gives a patch — the directed signal the caller answers by falling back.</para>
     /// </summary>
     internal static (CellRect Box, EdgeInterval Shared)? SeatFront(
-        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest request, BoxEdge edge, CellRect hubRect,
+        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest request, Side edge, CellRect hubRect,
         IReadOnlyList<Box> seated, int laneWidth, int seatGapCells, ComposeRng rng)
     {
         var placements = new List<(int Seat, CellRect Box, EdgeInterval Shared)>();
@@ -410,11 +410,11 @@ public static class UnitSeating
     /// hub↔box interface (the shared — narrower than the box when it overhangs), and the chosen flip; or
     /// <c>null</c> when no clear placement exists (a directed signal the caller falls back on).</summary>
     internal static (CellRect Box, EdgeInterval Shared, bool Flip)? SeatOverhang(
-        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest request, WoolFill fill, BoxEdge edge,
+        IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest request, WoolFill fill, Side edge,
         CellRect hubRect, IReadOnlyList<Box> seated, int laneWidth, int separationCells, ComposeRng rng)
     {
         var mouth = SeatGeometry.Opposite(edge);
-        var probeRect = edge is BoxEdge.Top or BoxEdge.Bottom ? new CellRect(0, 0, request.Along, request.Depth) : new CellRect(0, 0, request.Depth, request.Along);
+        var probeRect = edge is Side.North or Side.South ? new CellRect(0, 0, request.Along, request.Depth) : new CellRect(0, 0, request.Depth, request.Along);
         var placements = new List<(CellRect Box, bool Flip)>();
         foreach (var flip in new[] { false, true })
         {

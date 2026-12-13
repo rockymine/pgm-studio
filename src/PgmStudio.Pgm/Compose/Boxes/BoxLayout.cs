@@ -99,12 +99,12 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     {
         int ax0 = a.X, az0 = a.Z, ax1 = a.X + a.Width, az1 = a.Z + a.Height;
         int bx0 = b.X, bz0 = b.Z, bx1 = b.X + b.Width, bz1 = b.Z + b.Height;
-        int zLo = Math.Max(az0, bz0), zHi = Math.Min(az1, bz1);         // vertical-edge overlap (Left/Right)
-        int xLo = Math.Max(ax0, bx0), xHi = Math.Min(ax1, bx1);        // horizontal-edge overlap (Top/Bottom)
-        if (ax1 == bx0 && zHi > zLo) return new EdgeInterval(BoxEdge.Right, zLo - az0, zHi - zLo);
-        if (ax0 == bx1 && zHi > zLo) return new EdgeInterval(BoxEdge.Left, zLo - az0, zHi - zLo);
-        if (az1 == bz0 && xHi > xLo) return new EdgeInterval(BoxEdge.Bottom, xLo - ax0, xHi - xLo);
-        if (az0 == bz1 && xHi > xLo) return new EdgeInterval(BoxEdge.Top, xLo - ax0, xHi - xLo);
+        int zLo = Math.Max(az0, bz0), zHi = Math.Min(az1, bz1);         // vertical-edge overlap (West/East)
+        int xLo = Math.Max(ax0, bx0), xHi = Math.Min(ax1, bx1);        // horizontal-edge overlap (North/South)
+        if (ax1 == bx0 && zHi > zLo) return new EdgeInterval(Side.East, zLo - az0, zHi - zLo);
+        if (ax0 == bx1 && zHi > zLo) return new EdgeInterval(Side.West, zLo - az0, zHi - zLo);
+        if (az1 == bz0 && xHi > xLo) return new EdgeInterval(Side.South, xLo - ax0, xHi - xLo);
+        if (az0 == bz1 && xHi > xLo) return new EdgeInterval(Side.North, xLo - ax0, xHi - xLo);
         return null;
     }
 }

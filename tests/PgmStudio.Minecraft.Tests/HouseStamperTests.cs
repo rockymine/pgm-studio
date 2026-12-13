@@ -120,12 +120,12 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.SpruceDoor, Width = 2, Height = 3 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 4, 2)]);
+        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
 
         foreach (var x in new[] { 4, 5 })
         {
             await Assert.That(world.GetBlock(x, FloorY + 1, 0).Id).IsEqualTo(193);
-            await Assert.That(world.GetBlock(x, FloorY + 1, 0).Data).IsEqualTo(BlockGeometry.DoorLower(RoomEdge.PosZ));
+            await Assert.That(world.GetBlock(x, FloorY + 1, 0).Data).IsEqualTo(BlockGeometry.DoorLower(Side.South));
             await Assert.That(world.GetBlock(x, FloorY + 2, 0).Id).IsEqualTo(193);
         }
         // Facing south into the house, the right hand is west: the west leaf hinges right, the east one left.
@@ -138,7 +138,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.OakDoor, Width = 2, Height = 4 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 4, 2)]);
+        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
 
         await Assert.That(world.GetBlock(4, FloorY + 2, 0).Id).IsEqualTo(64);
         await Assert.That(world.GetBlock(4, FloorY + 3, 0).Id).IsNotEqualTo(Blocks.Air);
@@ -294,16 +294,16 @@ public sealed class HouseStamperTests
     }
 
     [Test]
-    [Arguments(RoofForm.Gable, RoomEdge.NegZ)]
-    [Arguments(RoofForm.Gable, RoomEdge.NegX)]
-    [Arguments(RoofForm.Hip, RoomEdge.PosX)]
-    [Arguments(RoofForm.Shed, RoomEdge.NegZ)]
-    [Arguments(RoofForm.Shed, RoomEdge.NegX)]
-    [Arguments(RoofForm.Shed, RoomEdge.PosX)]
-    [Arguments(RoofForm.Saltbox, RoomEdge.NegZ)]
-    [Arguments(RoofForm.Saltbox, RoomEdge.PosX)]
-    [Arguments(RoofForm.Gambrel, RoomEdge.NegX)]
-    public async Task The_reserved_height_follows_the_wall_the_doors_are_cut_through(RoofForm form, RoomEdge front)
+    [Arguments(RoofForm.Gable, Side.North)]
+    [Arguments(RoofForm.Gable, Side.West)]
+    [Arguments(RoofForm.Hip, Side.East)]
+    [Arguments(RoofForm.Shed, Side.North)]
+    [Arguments(RoofForm.Shed, Side.West)]
+    [Arguments(RoofForm.Shed, Side.East)]
+    [Arguments(RoofForm.Saltbox, Side.North)]
+    [Arguments(RoofForm.Saltbox, Side.East)]
+    [Arguments(RoofForm.Gambrel, Side.West)]
+    public async Task The_reserved_height_follows_the_wall_the_doors_are_cut_through(RoofForm form, Side front)
     {
         // A shed and a saltbox fall toward the front, so their ridge climbs with the span perpendicular to that
         // wall — on this footprint 11 one way and 9 the other. Reserving against a fixed edge is short by the
@@ -329,16 +329,16 @@ public sealed class HouseStamperTests
         // front, so before they were held to the short side the first of these stood three times the second.
         var style = new HouseStyle { Roof = new RoofStyle { Form = form, Pitch = 2 } };
         var fromTheEnd = new VoxelWorld();
-        HouseStamper.Stamp(fromTheEnd, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(RoomEdge.NegX, 3, 2)]);
+        HouseStamper.Stamp(fromTheEnd, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
         var fromTheSide = new VoxelWorld();
-        HouseStamper.Stamp(fromTheSide, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 3, 2)]);
+        HouseStamper.Stamp(fromTheSide, 0, 0, 24, 8, FloorY, style, doors: [new RoomDoor(Side.North, 3, 2)]);
 
         await Assert.That(Highest(fromTheEnd, 24, 8)).IsEqualTo(Highest(fromTheSide, 24, 8));
 
         // And the height that survives is the short side's, not the long one's: a 24x8 hall is never taller
         // than the same roof over an 8x8 shed of it.
         var square = new VoxelWorld();
-        HouseStamper.Stamp(square, 0, 0, 8, 8, FloorY, style, doors: [new RoomDoor(RoomEdge.NegX, 3, 2)]);
+        HouseStamper.Stamp(square, 0, 0, 8, 8, FloorY, style, doors: [new RoomDoor(Side.West, 3, 2)]);
         await Assert.That(Highest(fromTheEnd, 24, 8) - FloorY).IsLessThanOrEqualTo(Highest(square, 8, 8) - FloorY);
     }
 
@@ -879,7 +879,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.StainedGlassPane, Height = 3 } };
-        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 5, 1)]);
+        HouseStamper.Stamp(world, 0, 0, 11, 9, FloorY, style, doors: [new RoomDoor(Side.North, 5, 1)]);
 
         await Assert.That(world.GetBlock(5, FloorY + 1, 0).Id).IsEqualTo(OakDoorBlock);
         await Assert.That(world.GetBlock(5, FloorY + 2, 0).Id).IsEqualTo(OakDoorBlock);
@@ -998,8 +998,8 @@ public sealed class HouseStamperTests
         // The slope is taken across the shorter side, which here is z — so the two z walls are the eaves, the
         // ridge runs along x, and the gable triangles stand on the two x walls. A pane on an eave wall would
         // be a window cut into thin air above it.
-        var onGables = Panes(world, RoomEdge.NegX, 11, 9, wallTop) + Panes(world, RoomEdge.PosX, 11, 9, wallTop);
-        var onSlopes = Panes(world, RoomEdge.NegZ, 11, 9, wallTop) + Panes(world, RoomEdge.PosZ, 11, 9, wallTop);
+        var onGables = Panes(world, Side.West, 11, 9, wallTop) + Panes(world, Side.East, 11, 9, wallTop);
+        var onSlopes = Panes(world, Side.North, 11, 9, wallTop) + Panes(world, Side.South, 11, 9, wallTop);
 
         await Assert.That(onGables).IsEqualTo(8);      // two faces, 2x2 each
         await Assert.That(onSlopes).IsEqualTo(0);
@@ -1064,22 +1064,22 @@ public sealed class HouseStamperTests
         };
         var world = House(11, 9, style);
         var wallTop = FloorY + 5;
-        foreach (var edge in new[] { RoomEdge.NegZ, RoomEdge.PosZ, RoomEdge.NegX, RoomEdge.PosX })
+        foreach (var edge in new[] { Side.North, Side.South, Side.West, Side.East })
             await Assert.That(Panes(world, edge, 11, 9, wallTop)).IsEqualTo(0);
     }
 
     /// <summary>How many panes stand in one face above the wall top — the gable's own courses.</summary>
-    private static int Panes(VoxelWorld world, RoomEdge edge, int width, int depth, int wallTop)
+    private static int Panes(VoxelWorld world, Side edge, int width, int depth, int wallTop)
     {
         var found = 0;
-        for (var along = 0; along < (edge is RoomEdge.NegZ or RoomEdge.PosZ ? width : depth); along++)
+        for (var along = 0; along < (edge is Side.North or Side.South ? width : depth); along++)
             for (var y = wallTop + 1; y < wallTop + 12; y++)
             {
                 var (x, z) = edge switch
                 {
-                    RoomEdge.NegZ => (along, 0),
-                    RoomEdge.PosZ => (along, depth - 1),
-                    RoomEdge.NegX => (0, along),
+                    Side.North => (along, 0),
+                    Side.South => (along, depth - 1),
+                    Side.West => (0, along),
                     _ => (width - 1, along),
                 };
                 if (world.GetBlock(x, y, z).Id == Blocks.GlassPane) found++;
@@ -1148,7 +1148,7 @@ public sealed class HouseStamperTests
         var style = new HouseStyle { Post = new SolidMaterial(Blocks.Log), Doorway = new Doorway { Width = 2 } };
         var world = new VoxelWorld();
         // Hard against the corner cell, which is where a frame that never heard of a post would put it.
-        HouseStamper.Stamp(world, 0, 0, width, 7, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 1, 2)]);
+        HouseStamper.Stamp(world, 0, 0, width, 7, FloorY, style, doors: [new RoomDoor(Side.North, 1, 2)]);
 
         var open = Enumerable.Range(0, width)
             .Where(x => world.GetBlock(x, FloorY + 1, 0).Id == Blocks.Air).ToList();
@@ -1166,7 +1166,7 @@ public sealed class HouseStamperTests
     {
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, 9, 7, FloorY, new HouseStyle { Post = null },
-            doors: [new RoomDoor(RoomEdge.NegZ, 1, 2)]);
+            doors: [new RoomDoor(Side.North, 1, 2)]);
 
         var open = Enumerable.Range(0, 9)
             .Where(x => world.GetBlock(x, FloorY + 1, 0).Id == Blocks.Air).ToList();
@@ -1190,7 +1190,7 @@ public sealed class HouseStamperTests
         // Centred on the wall, which is where a frame puts a door it has room for.
         var lo = (span - doorWidth) / 2;
         HouseStamper.Stamp(world, 0, 0, span, 7, FloorY, new HouseStyle { Post = null },
-            doors: [new RoomDoor(RoomEdge.NegZ, lo, doorWidth)]);
+            doors: [new RoomDoor(Side.North, lo, doorWidth)]);
 
         var open = Enumerable.Range(0, span)
             .Where(x => world.GetBlock(x, FloorY + 1, 0).Id == Blocks.Air).ToList();
@@ -1204,7 +1204,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_style_may_choose_the_wall_it_fronts_on()
     {
-        var hall = new HouseStyle { Front = RoomEdge.NegX, Doorway = new Doorway { Width = 2 } };
+        var hall = new HouseStyle { Front = Side.West, Doorway = new Doorway { Width = 2 } };
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, 21, 9, FloorY, hall);
 
@@ -2090,7 +2090,7 @@ public sealed class HouseStamperTests
         styles.Add(("spawn", HouseStyle.Spawn));
         styles.Add(("wool", HouseStyle.Wool));
         foreach (var (name, style) in styles.ToList())
-            styles.Add((name + " fronting -z", style with { Front = RoomEdge.NegZ }));
+            styles.Add((name + " fronting -z", style with { Front = Side.North }));
         return styles.Select(named => (Func<(string Name, HouseStyle Style)>)(() => named));
     }
 
@@ -2111,7 +2111,7 @@ public sealed class HouseStamperTests
         };
         var faults = new List<string>();
         foreach (var piece in pieces)
-            foreach (var door in RoomEdges.All)
+            foreach (var door in Sides.All)
             {
                 var room = RoomFrames.Resolve(new ColumnRect(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ), null,
                     shellBound: true, piece.MarkerX, piece.MarkerZ, [new AskedDoor(door)], spawn: true, out _)!;
@@ -2150,7 +2150,7 @@ public sealed class HouseStamperTests
         var faults = new List<string>();
         foreach (var acrossX in new[] { true, false })
             foreach (var piece in pieces)
-                foreach (var door in RoomEdges.All)
+                foreach (var door in Sides.All)
                 {
                     var room = RoomFrames.Resolve(new ColumnRect(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ),
                         null, shellBound: true, piece.MarkerX, piece.MarkerZ, [new AskedDoor(door)], spawn: true, out _)!;
@@ -2203,7 +2203,7 @@ public sealed class HouseStamperTests
         VoxelWorld Stamped(int? line)
         {
             var world = new VoxelWorld();
-            HouseStamper.Stamp(world, plan, FloorY, style, doors: [new RoomDoor(RoomEdge.NegZ, 6, 2, line)]);
+            HouseStamper.Stamp(world, plan, FloorY, style, doors: [new RoomDoor(Side.North, 6, 2, line)]);
             return world;
         }
         static bool Cut(VoxelWorld world, int z) =>

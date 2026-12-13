@@ -64,7 +64,7 @@ public static class PlayPieceAdd
                 var authored = new SpawnIntent
                 {
                     Team = owner, Stamp = stamp, Point = new Pt(markerX, 0, markerZ), Protection = [placed],
-                    Yaw = YawOf(door), Doors = [StatedDoor.Centred(RoomEdges.Nearest(door, RoomEdges.All)!.Value)],
+                    Yaw = YawOf(door), Doors = [StatedDoor.Centred(Sides.Nearest(door, Sides.All)!.Value)],
                 };
                 added = intent with { Spawns = [.. intent.Spawns, .. Orbit(new MapIntent { Spawns = [authored] }).Spawns] };
                 break;
@@ -156,7 +156,7 @@ public static class PlayPieceAdd
                 var chests = Images(new PgmRectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
                 {
                     var (ix, iz) = k == 0 || symmetry is null ? (fx, fz) : Symmetry.Point(fx, fz, symmetry.Mode, 0, 0, k);
-                    var facing = RoomEdges.Nearest(((int)Math.Round(ix), (int)Math.Round(iz)), RoomEdges.All)!.Value.Word();
+                    var facing = Sides.Nearest(((int)Math.Round(ix), (int)Math.Round(iz)), Sides.All)!.Value.Word();
                     return new ChestMarker((int)image.MinX, (int)image.MinZ, facing, stamp.At(k));
                 });
                 added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };

@@ -10,17 +10,17 @@ public static class SeatGeometry
     /// <summary>The plan-cell rect of a <paramref name="depth"/>×<paramref name="along"/> box seated at box-local
     /// along-coord <paramref name="seat"/> on the hub's <paramref name="edge"/>: its depth reaches outward from
     /// that edge, its along-extent runs along it. Frame-free — the (u, v) frame chose the edge; the box then
-    /// follows the edge's outward normal (Top −z, Bottom +z, Left −x, Right +x), so the seating needs no per-mode
+    /// follows the edge's outward normal (North −z, South +z, West −x, East +x), so the seating needs no per-mode
     /// branch and stays correct where a (u, v)→box-local run mapping would reverse.</summary>
-    internal static CellRect NeighbourRect(BoxEdge edge, int seat, int depth, int along, CellRect hub)
+    internal static CellRect NeighbourRect(Side edge, int seat, int depth, int along, CellRect hub)
     {
         int hx = hub.X, hz = hub.Z, hw = hub.Width, hh = hub.Height;
         return edge switch
         {
-            BoxEdge.Top => new(hx + seat, hz - depth, along, depth),
-            BoxEdge.Bottom => new(hx + seat, hz + hh, along, depth),
-            BoxEdge.Left => new(hx - depth, hz + seat, depth, along),
-            _ => new(hx + hw, hz + seat, depth, along),                  // Right
+            Side.North => new(hx + seat, hz - depth, along, depth),
+            Side.South => new(hx + seat, hz + hh, along, depth),
+            Side.West => new(hx - depth, hz + seat, depth, along),
+            _ => new(hx + hw, hz + seat, depth, along),                  // East
         };
     }
 
@@ -33,16 +33,16 @@ public static class SeatGeometry
     /// one mechanism covers both the same-edge abut and the cross-edge corner meeting exactly (the along + perp
     /// conditions reproduce <see cref="TooClose"/>), and a legal seat is sampled directly, never single-sample
     /// rejected.</summary>
-    internal static EdgeInterval? ProjectOntoEdge(BoxEdge edge, CellRect hub, int depth, CellRect seated, int separationCells)
+    internal static EdgeInterval? ProjectOntoEdge(Side edge, CellRect hub, int depth, CellRect seated, int separationCells)
     {
         int hx = hub.X, hz = hub.Z, hw = hub.Width, hh = hub.Height;
         int bx0 = seated.X, bz0 = seated.Z, bx1 = seated.X + seated.Width, bz1 = seated.Z + seated.Height;
         var (perpNear, aStart, aEnd) = edge switch
         {
-            BoxEdge.Top => (bz0 - separationCells < hz && hz - depth < bz1 + separationCells, bx0 - hx, bx1 - hx),
-            BoxEdge.Bottom => (bz0 - separationCells < hz + hh + depth && hz + hh < bz1 + separationCells, bx0 - hx, bx1 - hx),
-            BoxEdge.Left => (bx0 - separationCells < hx && hx - depth < bx1 + separationCells, bz0 - hz, bz1 - hz),
-            _ => (bx0 - separationCells < hx + hw + depth && hx + hw < bx1 + separationCells, bz0 - hz, bz1 - hz),   // Right
+            Side.North => (bz0 - separationCells < hz && hz - depth < bz1 + separationCells, bx0 - hx, bx1 - hx),
+            Side.South => (bz0 - separationCells < hz + hh + depth && hz + hh < bz1 + separationCells, bx0 - hx, bx1 - hx),
+            Side.West => (bx0 - separationCells < hx && hx - depth < bx1 + separationCells, bz0 - hz, bz1 - hz),
+            _ => (bx0 - separationCells < hx + hw + depth && hx + hw < bx1 + separationCells, bz0 - hz, bz1 - hz),   // East
         };
         return perpNear ? new EdgeInterval(edge, aStart, aEnd - aStart) : null;
     }
@@ -60,10 +60,10 @@ public static class SeatGeometry
     internal static bool Overlap(CellRect first, CellRect second) => ShapeRelation.Of(first, second).Overlaps;
 
     /// <summary>The box edge opposite <c>e</c> — a neighbour's mouth faces the hub across it.</summary>
-    internal static BoxEdge Opposite(BoxEdge edge) => edge switch
+    internal static Side Opposite(Side edge) => edge switch
     {
-        BoxEdge.Top => BoxEdge.Bottom, BoxEdge.Bottom => BoxEdge.Top,
-        BoxEdge.Left => BoxEdge.Right, _ => BoxEdge.Left,
+        Side.North => Side.South, Side.South => Side.North,
+        Side.West => Side.East, _ => Side.West,
     };
 
     /// <summary>The hub↔neighbour joint over a ready-made <paramref name="shared"/> stretch (the abutment of an
@@ -73,21 +73,21 @@ public static class SeatGeometry
         new(hubId, nbId, shared, laneWidth);
 
     /// <summary>The hub's box edge facing <paramref name="side"/> — the (u, v) outward direction mapped through
-    /// the <see cref="Frame"/> to a box-local edge (min-z Top, max-z Bottom, min-x Left, max-x Right).</summary>
-    internal static BoxEdge SideEdge(Frame frame, UnitSide side)
+    /// the <see cref="Frame"/> to a box-local edge (min-z North, max-z South, min-x West, max-x East).</summary>
+    internal static Side SideEdge(Frame frame, UnitSide side)
     {
         var (du, dv) = side switch
         {
             UnitSide.Front => (-1.0, 0.0),
             UnitSide.Back => (1.0, 0.0),
             UnitSide.Left => (0.0, -1.0),
-            _ => (0.0, 1.0),                                          // Right
+            _ => (0.0, 1.0),                                          // East
         };
         var (ox, oz) = frame.ToPoint(0, 0);
         var (px, pz) = frame.ToPoint(du, dv);
         double dx = px - ox, dz = pz - oz;
-        if (dz < 0) return BoxEdge.Top;
-        if (dz > 0) return BoxEdge.Bottom;
-        return dx < 0 ? BoxEdge.Left : BoxEdge.Right;
+        if (dz < 0) return Side.North;
+        if (dz > 0) return Side.South;
+        return dx < 0 ? Side.West : Side.East;
     }
 }

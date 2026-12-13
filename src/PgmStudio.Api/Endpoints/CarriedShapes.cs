@@ -38,7 +38,7 @@ internal sealed record Carried(
 ///
 /// <para>A field is raw JSON where its type lives in a project the declaring one cannot reach: a layout is
 /// declared in <c>Pgm</c> and its finish is <c>Minecraft</c>'s, and an answer in <c>Contracts</c> that carries
-/// a whole document cannot name the document's type. Left alone the document says nothing under such a field.
+/// a whole document cannot name the document's type. West alone the document says nothing under such a field.
 /// The composition root reaches every project, so the reference is made here, and the field keeps its own
 /// description. A field whose encoding is open by design — the <c>map.xml</c> codec's, a diff's value — is
 /// not here, and <c>SchemaCompletenessTests</c> names each one.</para>

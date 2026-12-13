@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Boards;
@@ -11,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class PieceDoorsTests
 {
-    private static List<RoomEdge> Doors(string json, string facing = "front") =>
+    private static List<Side> Doors(string json, string facing = "front") =>
         PieceDoors.ForSpawn(ContactGraph.Build(BoardModel.Parse(json)!), "sp", facing);
 
     // A spawn in the board's north-west corner: 'east' abuts its +x wall, 'south' its +z wall, and the other
@@ -33,7 +34,7 @@ public sealed class PieceDoorsTests
     public async Task A_corner_piece_earns_a_door_on_each_side_it_abuts()
     {
         // Both walls it meets the board on, widest first: 'east' shares 14 blocks and 'south' 8.
-        await Assert.That(Doors(Corner)).IsEquivalentTo(new[] { RoomEdge.PosX, RoomEdge.PosZ });
+        await Assert.That(Doors(Corner)).IsEquivalentTo(new[] { Side.East, Side.South });
     }
 
     [Test]
@@ -50,7 +51,7 @@ public sealed class PieceDoorsTests
               "placements": { "spawns": [ { "piece": "sp", "at": [10, 10], "facing": "front" } ] }
             }
             """;
-        await Assert.That(Doors(oneSided)).IsEquivalentTo(new[] { RoomEdge.PosX });
+        await Assert.That(Doors(oneSided)).IsEquivalentTo(new[] { Side.East });
     }
 
     [Test]
@@ -73,7 +74,7 @@ public sealed class PieceDoorsTests
             """;
         var doors = Doors(threeSided);
         await Assert.That(doors.Count).IsEqualTo(PieceDoors.SpawnMax);
-        await Assert.That(doors).IsEquivalentTo(new[] { RoomEdge.PosX, RoomEdge.NegZ });
+        await Assert.That(doors).IsEquivalentTo(new[] { Side.East, Side.North });
     }
 
     [Test]
@@ -89,7 +90,7 @@ public sealed class PieceDoorsTests
               "placements": { "spawns": [ { "piece": "sp", "at": [10, 10], "facing": "back" } ] }
             }
             """;
-        await Assert.That(Doors(island, "back")).IsEquivalentTo(new[] { RoomEdge.PosZ });
+        await Assert.That(Doors(island, "back")).IsEquivalentTo(new[] { Side.South });
     }
 
     [Test]
@@ -109,7 +110,7 @@ public sealed class PieceDoorsTests
               "placements": { "spawns": [ { "piece": "sp", "at": [10, 10], "facing": "right" } ] }
             }
             """;
-        await Assert.That(Doors(square, "right")[0]).IsEqualTo(RoomEdge.PosX);
-        await Assert.That(Doors(square, "back")[0]).IsEqualTo(RoomEdge.PosZ);
+        await Assert.That(Doors(square, "right")[0]).IsEqualTo(Side.East);
+        await Assert.That(Doors(square, "back")[0]).IsEqualTo(Side.South);
     }
 }

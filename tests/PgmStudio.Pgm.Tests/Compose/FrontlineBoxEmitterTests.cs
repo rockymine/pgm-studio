@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -10,7 +11,7 @@ public class FrontlineBoxEmitterTests
     private static Box Box(string id = "front") => new(id, BoxKind.Frontline, new(0, 0, 8, 6), 48);
 
     // the runs a compound presents on one edge of the 8×6 test box — the tips on the face, the spine on the top
-    private static IReadOnlyList<EdgeInterval> Runs(Compound f, BoxEdge edge, int w = 8, int h = 6) =>
+    private static IReadOnlyList<EdgeInterval> Runs(Compound f, Side edge, int w = 8, int h = 6) =>
         BoxInterfaces.Runs(BoxInterfaces.Of(f, w, h).Single(e => e.Edge == edge).Intervals);
 
     [Test]
@@ -21,16 +22,16 @@ public class FrontlineBoxEmitterTests
         await Assert.That(f.Pieces.Count).IsEqualTo(1);
         await Assert.That(f.Room).IsNull();
         // the whole far edge is the wide face — one run
-        await Assert.That(Runs(f, BoxEdge.Bottom).Count).IsEqualTo(1);
-        await Assert.That(Runs(f, BoxEdge.Bottom)[0].Length).IsEqualTo(8);
+        await Assert.That(Runs(f, Side.South).Count).IsEqualTo(1);
+        await Assert.That(Runs(f, Side.South)[0].Length).IsEqualTo(8);
     }
 
     [Test]
     public async Task The_spine_lies_along_the_top_and_the_tips_along_the_face()
     {
         var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.U, laneWidth: 2)!;
-        await Assert.That(Runs(f, BoxEdge.Top).Single().Length).IsEqualTo(8);
-        await Assert.That(Runs(f, BoxEdge.Bottom).Count).IsEqualTo(2);
+        await Assert.That(Runs(f, Side.North).Single().Length).IsEqualTo(8);
+        await Assert.That(Runs(f, Side.South).Count).IsEqualTo(2);
     }
 
     [Test]
@@ -41,7 +42,7 @@ public class FrontlineBoxEmitterTests
         var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.L, laneWidth: 2)!;
 
         await Assert.That(f.Pieces.Count).IsEqualTo(2);                        // spine + the one fat leg
-        var tips = Runs(f, BoxEdge.Bottom);
+        var tips = Runs(f, Side.South);
         await Assert.That(tips.Count).IsEqualTo(1);
         await Assert.That(tips[0].Length).IsEqualTo(6);  // the leg tip: spine 8 − laneWidth 2
         await Assert.That(tips[0].Start).IsEqualTo(0);        // anchored at the spine's start
@@ -65,7 +66,7 @@ public class FrontlineBoxEmitterTests
             armLayout: [(0, 2), (4, 3)])!;
 
         await Assert.That(f.Pieces.Count).IsEqualTo(3);                        // spine + two uneven legs
-        var tips = Runs(f, BoxEdge.Bottom, 10, 6);
+        var tips = Runs(f, Side.South, 10, 6);
         await Assert.That(tips.Count).IsEqualTo(2);
         await Assert.That(tips.Select(o => o.Length).OrderBy(x => x).SequenceEqual([2, 3])).IsTrue();
     }

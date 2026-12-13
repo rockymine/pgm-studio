@@ -261,9 +261,9 @@ public static class DressingScope
         foreach (var edge in frame.Doors.Select(door => door.Edge).Distinct())
             rects.Add(edge switch
             {
-                RoomEdge.PosX => new ColumnRect(frame.MaxX, frame.MinZ, frame.MaxX + reach, frame.MaxZ),
-                RoomEdge.NegX => new ColumnRect(frame.MinX - reach, frame.MinZ, frame.MinX, frame.MaxZ),
-                RoomEdge.PosZ => new ColumnRect(frame.MinX, frame.MaxZ, frame.MaxX, frame.MaxZ + reach),
+                Side.East => new ColumnRect(frame.MaxX, frame.MinZ, frame.MaxX + reach, frame.MaxZ),
+                Side.West => new ColumnRect(frame.MinX - reach, frame.MinZ, frame.MinX, frame.MaxZ),
+                Side.South => new ColumnRect(frame.MinX, frame.MaxZ, frame.MaxX, frame.MaxZ + reach),
                 _ => new ColumnRect(frame.MinX, frame.MinZ - reach, frame.MaxX, frame.MinZ),
             });
     }

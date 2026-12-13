@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Houses;
@@ -20,7 +21,7 @@ public sealed class HouseFinishTests
     {
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style,
-            doors: [new RoomDoor(RoomEdge.NegZ, width / 2, 1)]);
+            doors: [new RoomDoor(Side.North, width / 2, 1)]);
         return world;
     }
 

@@ -387,7 +387,7 @@ test("a building of several wings anchors in the middle of the whole plan, not j
 
 test("a joined building paints one silhouette, and each wing's outline inside it", () => {
   const painter = recordingPainter();
-  const ell = { id: "h1", kind: "house", front: "posZ",
+  const ell = { id: "h1", kind: "house", front: "south",
                 wings: [{ corners: [[0, 0], [10, 6]] }, { corners: [[0, 7], [6, 12]], spec: { ridge: "AlongZ" } }] };
 
   paintDressing(painter, [ell], { selectedId: "h1", selectedWing: 1 });

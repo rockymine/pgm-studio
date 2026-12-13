@@ -32,10 +32,10 @@ public class HubBoxEmitterTests
 
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count).IsEqualTo(4);
         await Assert.That(HubBoxEmitter.Offers(box, hub).Select(o => o.Edge))
-            .IsEquivalentTo(new[] { BoxEdge.Top, BoxEdge.Bottom, BoxEdge.Left, BoxEdge.Right });
+            .IsEquivalentTo(new[] { Side.North, Side.South, Side.West, Side.East });
         // the interval is the whole free edge: top/bottom span the width (6), left/right the height (5)
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Top).Interval.Length).IsEqualTo(6);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Left).Interval.Length).IsEqualTo(5);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.North).Interval.Length).IsEqualTo(6);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Length).IsEqualTo(5);
     }
 
     [Test]
@@ -45,11 +45,11 @@ public class HubBoxEmitterTests
         var hub = HubBoxEmitter.Fill(box, CompoundForm.I,
             laneWidth: 2)!;
 
-        // the hub publishes capacity, not a per-neighbour agreement: Top/Bottom span 8, Left/Right span 5. What a
+        // the hub publishes capacity, not a per-neighbour agreement: North/South span 8, West/East span 5. What a
         // given neighbour was granted rides on its joint (TeamUnitFillerTests), because one run can carry two.
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Top).Width).IsEqualTo(CompoundEdges.LaneWidthOn(8));
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Bottom).Width).IsEqualTo(CompoundEdges.LaneWidthOn(8));
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Left).Width).IsEqualTo(CompoundEdges.LaneWidthOn(5));
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.North).Width).IsEqualTo(CompoundEdges.LaneWidthOn(8));
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.South).Width).IsEqualTo(CompoundEdges.LaneWidthOn(8));
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Width).IsEqualTo(CompoundEdges.LaneWidthOn(5));
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class HubBoxEmitterTests
         await Assert.That(hub.Pieces.Count).IsEqualTo(2);
         await Assert.That(UnitPieces.Lay(hub, box).Pieces.All(p => p.Box.Kind == BoxKind.Hub)).IsTrue();
         await Assert.That(HubBoxEmitter.Offers(box, hub).Count).IsEqualTo(4);                                     // top, bottom, left, right — one run each
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == BoxEdge.Left).Interval.Length).IsEqualTo(6);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Single(o => o.Edge == Side.West).Interval.Length).IsEqualTo(6);
     }
 
     [Test]
@@ -73,9 +73,9 @@ public class HubBoxEmitterTests
         var hub = HubBoxEmitter.Fill(box, CompoundForm.U, laneWidth: 2)!;
 
         await Assert.That(hub.Pieces.Count).IsEqualTo(3);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == BoxEdge.Bottom)).IsEqualTo(2);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == BoxEdge.Top)).IsEqualTo(1);
-        await Assert.That(HubBoxEmitter.Offers(box, hub).Where(o => o.Edge == BoxEdge.Bottom).All(o => o.Interval.Length == 2)).IsTrue();
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == Side.South)).IsEqualTo(2);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Count(o => o.Edge == Side.North)).IsEqualTo(1);
+        await Assert.That(HubBoxEmitter.Offers(box, hub).Where(o => o.Edge == Side.South).All(o => o.Interval.Length == 2)).IsTrue();
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -27,16 +28,16 @@ public sealed class BoxLayoutTests
     {
         // right/left/top/bottom abutments, box-local start on the first rect
         await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(4, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(BoxEdge.Right, 0, 4));
+            .IsEqualTo(new EdgeInterval(Side.East, 0, 4));
         await Assert.That(BoxLayout.SharedEdge(new(4, 0, 4, 4), new(0, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(BoxEdge.Left, 0, 4));
+            .IsEqualTo(new EdgeInterval(Side.West, 0, 4));
         await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(0, 4, 4, 4)))
-            .IsEqualTo(new EdgeInterval(BoxEdge.Bottom, 0, 4));
+            .IsEqualTo(new EdgeInterval(Side.South, 0, 4));
         await Assert.That(BoxLayout.SharedEdge(new(0, 4, 4, 4), new(0, 0, 4, 4)))
-            .IsEqualTo(new EdgeInterval(BoxEdge.Top, 0, 4));
+            .IsEqualTo(new EdgeInterval(Side.North, 0, 4));
         // a partial overlap: the interval is the shared span, offset into the first rect's edge
         await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 10), new(4, 3, 4, 4)))
-            .IsEqualTo(new EdgeInterval(BoxEdge.Right, 3, 4));
+            .IsEqualTo(new EdgeInterval(Side.East, 3, 4));
     }
 
     [Test]
@@ -70,7 +71,7 @@ public sealed class BoxLayoutTests
         await Assert.That(new BoxLayout([hub, spawn], [new BoxJoint("hub", "hub", joint.Shared)]).Valid()).IsFalse(); // self
         // a joint asserting a contact the footprints do not share
         await Assert.That(new BoxLayout([hub, spawn],
-            [joint with { Shared = new EdgeInterval(BoxEdge.Top, 0, 6) }]).Valid()).IsFalse();
+            [joint with { Shared = new EdgeInterval(Side.North, 0, 6) }]).Valid()).IsFalse();
     }
 
     [Test]

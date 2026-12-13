@@ -136,7 +136,7 @@
  },
  "storeys": [],
  "porch": null,
- "front": "negX",
+ "front": "west",
  "beams": {
   "block": 17,
   "data": 1,

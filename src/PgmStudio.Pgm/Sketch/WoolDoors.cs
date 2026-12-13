@@ -29,19 +29,19 @@ public static class WoolDoors
 
     /// <summary>The side of <paramref name="regions"/> a wool's one door opens on: the one whose outside meets
     /// the most of <paramref name="ground"/>, the one facing <paramref name="centre"/> most on a tie.</summary>
-    public static RoomEdge Side(IReadOnlyList<PgmRectangle> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
+    public static Side Side(IReadOnlyList<PgmRectangle> regions, Func<(int X, int Z), bool> ground, (double X, double Z) centre)
     {
         var (minX, minZ, maxX, maxZ) = RegionSpan.Around(regions);
         bool Inside((int X, int Z) cell) => regions.Any(r => RegionSpan.HoldsBlock(r, cell.X, cell.Z));
-        IEnumerable<(int, int)> Outside(RoomEdge edge) => edge switch
+        IEnumerable<(int, int)> Outside(Side edge) => edge switch
         {
-            RoomEdge.NegZ => Enumerable.Range(minX, maxX - minX).Select(x => (x, minZ - 1)),
-            RoomEdge.PosZ => Enumerable.Range(minX, maxX - minX).Select(x => (x, maxZ)),
-            RoomEdge.NegX => Enumerable.Range(minZ, maxZ - minZ).Select(z => (minX - 1, z)),
+            PgmStudio.Geom.Side.North => Enumerable.Range(minX, maxX - minX).Select(x => (x, minZ - 1)),
+            PgmStudio.Geom.Side.South => Enumerable.Range(minX, maxX - minX).Select(x => (x, maxZ)),
+            PgmStudio.Geom.Side.West => Enumerable.Range(minZ, maxZ - minZ).Select(z => (minX - 1, z)),
             _ => Enumerable.Range(minZ, maxZ - minZ).Select(z => (maxX, z)),
         };
         double towardX = centre.X - (minX + maxX) / 2.0, towardZ = centre.Z - (minZ + maxZ) / 2.0;
-        return RoomEdges.All
+        return Sides.All
             .OrderByDescending(edge => Outside(edge).Count(cell => !Inside(cell) && ground(cell)))
             .ThenByDescending(edge => edge.Outward().X * towardX + edge.Outward().Z * towardZ)
             .First();

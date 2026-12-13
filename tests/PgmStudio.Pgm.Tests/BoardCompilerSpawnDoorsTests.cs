@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Boards;
 
@@ -43,10 +44,10 @@ public sealed class BoardCompilerSpawnDoorsTests
 
         // Every hall stands in its own corner and every one of them opens on the two walls that face the
         // middle. Read as a set: which of the two is cut first is PieceDoors' ordering, not this rule's.
-        await Assert.That(doors["red"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "+x", "+z" });
-        await Assert.That(doors["blue"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "+z", "-x" }.Order(StringComparer.Ordinal));
-        await Assert.That(doors["yellow"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "-x", "-z" }.Order(StringComparer.Ordinal));
-        await Assert.That(doors["green"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "-z", "+x" }.Order(StringComparer.Ordinal));
+        await Assert.That(doors["red"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "east", "south" });
+        await Assert.That(doors["blue"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "south", "west" }.Order(StringComparer.Ordinal));
+        await Assert.That(doors["yellow"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "west", "north" }.Order(StringComparer.Ordinal));
+        await Assert.That(doors["green"].Order(StringComparer.Ordinal)).IsEquivalentTo(new[] { "north", "east" }.Order(StringComparer.Ordinal));
     }
 
     /// <summary>The invariant behind the four answers above, stated the way a reader can check it: a door's
@@ -60,7 +61,7 @@ public sealed class BoardCompilerSpawnDoorsTests
         foreach (var spawn in intent.Spawns)
         foreach (var word in spawn.Doors.Select(door => door.Edge))
         {
-            var (ox, oz) = RoomEdges.OfWord(word)!.Value.Outward();
+            var (ox, oz) = SideWords.OfWord(word)!.Value.Outward();
             // The hall sits in a corner, so the step toward the middle is minus the sign of its own position.
             await Assert.That(ox * -Math.Sign(spawn.Point.X) + oz * -Math.Sign(spawn.Point.Z))
                 .IsGreaterThan(0)
@@ -85,7 +86,7 @@ public sealed class BoardCompilerSpawnDoorsTests
             }
             """;
         var doors = DoorsByTeam(halves);
-        await Assert.That(doors["red"]).IsEquivalentTo(new[] { "+z" });
-        await Assert.That(doors["blue"]).IsEquivalentTo(new[] { "-z" });
+        await Assert.That(doors["red"]).IsEquivalentTo(new[] { "south" });
+        await Assert.That(doors["blue"]).IsEquivalentTo(new[] { "north" });
     }
 }

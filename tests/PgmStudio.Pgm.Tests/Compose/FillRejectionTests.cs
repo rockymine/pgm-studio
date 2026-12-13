@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -69,7 +70,7 @@ public sealed class FillRejectionTests
     {
         // an L spawn needs more than 2x2; the reported minimum is in the box frame, so a lateral mouth needs no
         // transposing by the caller
-        var spawn = SpawnBoxEmitter.Fill(Spawn(2, 2), BoxEdge.Left, CompoundForm.L, LaneWidth, false, out var why);
+        var spawn = SpawnBoxEmitter.Fill(Spawn(2, 2), Side.West, CompoundForm.L, LaneWidth, false, out var why);
         await Assert.That(spawn).IsNull();
         await Assert.That(why).IsTypeOf<FillRejection.TooSmall>();
         var min = (FillRejection.TooSmall)why!;
@@ -93,7 +94,7 @@ public sealed class FillRejectionTests
     {
         // a side-tuck room is supported for I/Z/scythe only — an L asking for one must not escape as an
         // ArgumentException straight through BoxFiller, whose contract says rejections are a data channel
-        var res = BoxFiller.Fill(Wool(20, 20), BoxEdge.Top, LaneWidth, CompoundForm.L, out var why,
+        var res = BoxFiller.Fill(Wool(20, 20), Side.North, LaneWidth, CompoundForm.L, out var why,
             roomPlacement: RoomPlacement.SideTuck);
         await Assert.That(res).IsNull();
         await Assert.That(why).IsTypeOf<FillRejection.UnsupportedKnobs>();
@@ -103,11 +104,11 @@ public sealed class FillRejectionTests
     public async Task Every_wool_refusal_is_in_the_shared_vocabulary()
     {
         // one taxonomy across the box kinds, and a fill that succeeds carries no reason at all
-        BoxFiller.Fill(Wool(20, 20), BoxEdge.Top, LaneWidth, CompoundForm.Scythe, out var offMenu);
+        BoxFiller.Fill(Wool(20, 20), Side.North, LaneWidth, CompoundForm.Scythe, out var offMenu);
         await Assert.That(offMenu).IsTypeOf<FillRejection.NotOnMenu>();
-        BoxFiller.Fill(Wool(6, 6), BoxEdge.Top, LaneWidth, CompoundForm.Donut, out var tooSmall);
+        BoxFiller.Fill(Wool(6, 6), Side.North, LaneWidth, CompoundForm.Donut, out var tooSmall);
         await Assert.That(tooSmall).IsTypeOf<FillRejection.TooSmall>();
-        BoxFiller.Fill(Wool(16, 22), BoxEdge.Top, LaneWidth, CompoundForm.L, out var none);
+        BoxFiller.Fill(Wool(16, 22), Side.North, LaneWidth, CompoundForm.L, out var none);
         await Assert.That(none).IsNull();
     }
 }

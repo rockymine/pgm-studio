@@ -268,7 +268,7 @@ public static class BoardValidator
     // (without) when the piece is plain or missing.
     private static ResolvedRoom? ResolveFrame(
         BoardModel plan, ContactGraph d, string kind, string pieceId, string role, double[] at,
-        double[]? footprint, IReadOnlyList<RoomEdge> spawnDoorEdges, out List<Finding> findings)
+        double[]? footprint, IReadOnlyList<Side> spawnDoorEdges, out List<Finding> findings)
     {
         findings = [];
         var piece = d.Piece(pieceId);
@@ -801,7 +801,7 @@ public static class BoardValidator
     /// <summary>A role-piece room a plan states: the arguments <see cref="ResolveFrame"/> takes, and where its
     /// marker sits in the document — the placement list and the marker's id, or its index where it has none.</summary>
     private sealed record RoleRoom(string Kind, string List, string Marker, string PieceId, double[] At,
-        double[]? Footprint, IReadOnlyList<RoomEdge> Doors);
+        double[]? Footprint, IReadOnlyList<Side> Doors);
 
     private static IEnumerable<RoleRoom> RoleRooms(BoardModel plan, ContactGraph d)
     {

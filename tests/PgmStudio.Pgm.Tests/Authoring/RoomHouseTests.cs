@@ -104,13 +104,13 @@ public sealed class RoomHouseTests
             var (minX, minZ, maxX, maxZ) = Symmetry.Rect(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ, mode, 0, 0, step);
             return new PgmRectangle(Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
         });
-        RoomEdge Turned(RoomEdge edge)
+        Side Turned(Side edge)
         {
             var (outX, outZ) = edge.Outward();
             var (turnedX, turnedZ) = Symmetry.Point(outX, outZ, mode, 0, 0, step);
-            return RoomEdges.Nearest(((int)Math.Round(turnedX), (int)Math.Round(turnedZ)), RoomEdges.All)!.Value;
+            return Sides.Nearest(((int)Math.Round(turnedX), (int)Math.Round(turnedZ)), Sides.All)!.Value;
         }
-        RoomFrame Frame(RoomHouse of, (double X, double Z) marker, RoomEdge door, bool reflected)
+        RoomFrame Frame(RoomHouse of, (double X, double Z) marker, Side door, bool reflected)
         {
             var room = of.Room!.Value;
             var cells = new ColumnRect((int)room.MinX, (int)room.MinZ, (int)room.MaxX, (int)room.MaxZ);
@@ -118,14 +118,14 @@ public sealed class RoomHouseTests
                 spawn: true, out _)! with { Reflected = reflected };
         }
 
-        var authored = RoomHouse.Interior(house, Frame(house, (-8, -14), RoomEdge.NegZ, false), out var refusal);
+        var authored = RoomHouse.Interior(house, Frame(house, (-8, -14), Side.North, false), out var refusal);
         var carried = RoomHouse.Interior(image,
-            Frame(image, Symmetry.Point(-8, -14, mode, 0, 0, step), Turned(RoomEdge.NegZ), Symmetry.Reflects(mode, step)),
+            Frame(image, Symmetry.Point(-8, -14, mode, 0, 0, step), Turned(Side.North), Symmetry.Reflects(mode, step)),
             out var imageRefusal);
 
         await Assert.That(refusal).IsNull();
         await Assert.That(imageRefusal).IsNull();
-        string Imaged(int x, int z, RoomEdge edge)
+        string Imaged(int x, int z, Side edge)
         {
             var cell = Symmetry.Cell(x, z, mode, 0, 0, step);
             return $"{cell.X},{cell.Z},{Turned(edge)}";
