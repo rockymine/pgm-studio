@@ -180,8 +180,8 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolBeyondTheKit = "OB39";
 
-    /// <summary>A monument, core or wool room outside an enclosure is more than 20 blocks of walking distance
-    /// from the nearest ground under open sky.</summary>
+    /// <summary>A monument, a core, or a wool room whose roof no enclosure laid, is more than 20 blocks of walking
+    /// distance from the nearest ground under open sky.</summary>
     /// <remarks>Either delete the roof over it from <c>layers</c> or <c>dressing.props</c>, move it in
     /// <c>placements</c> until it is at most 20 blocks from open ground, or add an enclosure over a wool room to
     /// <c>layers</c>.</remarks>

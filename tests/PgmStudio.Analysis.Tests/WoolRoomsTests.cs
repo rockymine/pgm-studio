@@ -39,46 +39,33 @@ public sealed class WoolRoomsTests
 
     private static readonly GoalTarget Middle = new("wool room", "red-room", "red", new BlockBox(18, Floor, 18, 22, Floor + 2, 22));
 
-    private static readonly Dictionary<(int X, int Z), (int Floor, int TopCourse)> Nowhere = [];
-
-    /// <summary>An enclosure whose courses at one column of the room's footprint run from
-    /// <paramref name="floor"/> to <paramref name="top"/>.</summary>
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Enclosure(int floor, int top) =>
-        new() { [(20, 20)] = (floor, top) };
-
     [Test]
     public async Task A_room_on_open_ground_raises_ground_on_too_many_sides()
     {
         var ground = Land();
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), Nowhere).ToList();
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), inEnclosure: false).ToList();
         await Assert.That(found.Select(finding => finding.Rule)).IsEquivalentTo([LayoutRules.WoolRoomOnGround]);
     }
 
     [Test]
-    public async Task A_buried_room_is_a_fault_unless_it_stands_in_an_enclosure()
+    public async Task A_buried_room_is_a_fault_unless_an_enclosure_roofs_it()
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        IEnumerable<Finding> Judged(Dictionary<(int X, int Z), (int Floor, int TopCourse)> enclosures) =>
-            GoalSight.Check(read, ground, (_, _, _) => "shape hill", inEnclosure: WoolRooms.InEnclosure(read, enclosures));
-
-        var underHill = Judged(Nowhere).ToList();
-        var enclosed = Judged(Enclosure(Floor - 1, Floor + 4)).ToList();
-        var floorBelow = Judged(Enclosure(Floor - 20, Floor - 10)).ToList();
+        var underHill = GoalSight.Check(read, ground, (_, _, _) => "shape hill").ToList();
+        var enclosed = GoalSight.Check(read, ground, (_, _, _) => "enclose hall", inEnclosure: true).ToList();
         await Assert.That(underHill.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalBuried);
         await Assert.That(underHill.Single(finding => finding.Rule == ObjectiveRules.GoalBuried).Message).Contains("shape hill");
         await Assert.That(enclosed.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
-        await Assert.That(floorBelow.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalBuried)
-            .Because("an enclosure's floor far under the room does not stand round it");
     }
 
     [Test]
-    public async Task A_room_inside_an_enclosure_raises_no_wool_room_complaint()
+    public async Task A_room_an_enclosure_roofs_raises_no_wool_room_complaint()
     {
         var ground = Land(place => true);
         var read = GoalSight.Read(Middle, ground, (_, _, _) => false, (_, _, _) => false, []);
-        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), Enclosure(Floor - 1, Floor + 4)).ToList();
+        var found = WoolRooms.Check(read, WoolRooms.Faces(18, 18, 22, 22, Void), inEnclosure: true).ToList();
         await Assert.That(found).IsEmpty();
     }
 }

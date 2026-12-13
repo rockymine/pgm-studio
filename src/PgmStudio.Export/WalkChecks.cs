@@ -45,16 +45,28 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
 /// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
 /// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
 /// <param name="Stands">Whether the block at a position stands in a player's way (<see cref="BlockRoles.InTheWay"/>).</param>
-/// <param name="Enclosures">Each column's span of the courses an enclosure's build steps laid, from the lowest
-/// to the highest.</param>
 /// <param name="ThingAt">The thing that laid the block at a position, named, or null where the ground, an enclosure
 /// or a goal laid it (<see cref="ThingOf"/>).</param>
+/// <param name="EnclosureAt">Whether an enclosure laid the block at a position (<see cref="EnclosureOf"/>).</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
     IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Enclosures,
-    Func<int, int, int, string?>? ThingAt = null)
+    Func<int, int, int, string?>? ThingAt = null, Func<int, int, int, bool>? EnclosureAt = null)
 {
+    /// <summary>Whether an enclosure laid the block at <paramref name="x"/>, <paramref name="y"/>,
+    /// <paramref name="z"/> of <paramref name="built"/>: one of its own build steps, its bedrock the structures stage
+    /// stamped in its columns, or a run of one of its layers.</summary>
+    public static bool EnclosureOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
+        IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
+    {
+        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
+        if (step is null) return false;
+        if (WoolRooms.Enclosed(step.Named)) return true;
+        if (step.Stage == "structures") return enclosed.Contains((x, z));
+        var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
+        return run.Layer is { } layer && enclosureLayers.Contains(layer);
+    }
+
     /// <summary>The thing that laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/> of
     /// <paramref name="built"/>, named: a layer drawn for a thing that is not an enclosure, a room's shell the
     /// structures stage stamped outside every enclosure, or a prop the dressing placed. Null where the ground laid
@@ -105,8 +117,9 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
             (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             built.Provenance.Aloft,
-            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id), enclosures,
-            (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z));
+            (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),
+            (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z),
+            (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
     }
 }
 
@@ -134,10 +147,10 @@ public static class WalkChecks
         walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
 
     /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: every goal is found and stood at</b>, a
-    /// monument, a core and a wool room alike. A player walks out of its roof to open sky unless an enclosure
-    /// holds it, the ground around it sees it, attackers see it before most of their walk is done, and it is not
+    /// monument, a core and a wool room alike. A player walks out of its roof to open sky, unless it is a wool
+    /// room whose roof an enclosure laid (<see cref="GoalEyes.EnclosureAt"/>), the ground around it sees it, attackers see it before most of their walk is done, and it is not
     /// raised high over the ground round it on a small platform (<see cref="GoalSight"/>). <b><c>WL23</c>: a wool
-    /// room outside an enclosure stands at a corner of the void</b> (<see cref="WoolRooms"/>). Each finding names
+    /// room no enclosure roofs stands at a corner of the void</b> (<see cref="WoolRooms"/>). Each finding names
     /// the build step whose blocks roof or hide the goal. Asked where the walk has a built world's blocks to look
     /// through. <b><c>OB51</c></b>: a monument or core has no roof laid by a thing; a wool room's shell is its
     /// own roof, so rooms are not asked.</summary>
@@ -155,8 +168,10 @@ public static class WalkChecks
         {
             var read = GoalSight.Read(room, ground, eyes.StopsSight, eyes.Stands, spawns);
             var faces = WoolRooms.Faces(room.Box.MinX, room.Box.MinZ, room.Box.MaxX, room.Box.MaxZ, eyes.IsVoid);
-            return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: WoolRooms.InEnclosure(read, eyes.Enclosures))
-                .Concat(WoolRooms.Check(read, faces, eyes.Enclosures));
+            var inEnclosure = read.Seat is not null && read.Roof(ground) is { } roof
+                              && eyes.EnclosureAt?.Invoke(roof.X, roof.Y, roof.Z) == true;
+            return GoalSight.Check(read, ground, eyes.CauseAt, inEnclosure: inEnclosure)
+                .Concat(WoolRooms.Check(read, faces, inEnclosure));
         });
         return [.. goals, .. rooms];
     }
