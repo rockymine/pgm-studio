@@ -1,3 +1,4 @@
+using PgmStudio.Domain;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 
@@ -38,6 +39,31 @@ public sealed class GoalFootingTests
         var level = GoalSight.Read(onGround, flat, (_, _, _) => false, (_, _, _) => false, [red]).Rise!;
         await Assert.That(level.Rise).IsEqualTo(0);
         await Assert.That(level.FallenShare).IsEqualTo(0.0);
+    }
+
+    /// <summary>A goal on a pillar 5 by 5 rising 12 blocks is raised and names the step that laid the pillar;
+    /// the same goal on a plateau 11 by 11 just as high stands on a platform wide enough, and one on the plain is
+    /// not raised at all.</summary>
+    [Test]
+    public async Task A_goal_high_on_a_small_platform_is_raised_and_one_on_a_wide_plateau_is_not()
+    {
+        const int top = Floor + 12;
+        WalkGround Hill(int half) => GroundOf(from x in Enumerable.Range(-20, 41) from z in Enumerable.Range(-20, 41)
+            select new WalkPlace(x, z, Math.Abs(x) <= half && Math.Abs(z) <= half ? top : Floor));
+        static string? Pillar(int x, int y, int z) => y >= Floor ? "box solids (tower)" : null;
+        var goal = new GoalTarget("monument", "pillar", "blue", new BlockBox(0, top + 2, 0, 0, top + 3, 0));
+        var red = new NavPoint("spawn", "red", "red", -20, 0, Floor);
+        IEnumerable<string> Rules(WalkGround ground, GoalTarget target) =>
+            GoalSight.Check(GoalSight.Read(target, ground, (_, _, _) => false, (_, _, _) => false, [red]), ground, Pillar)
+                .Where(finding => finding.Rule == ObjectiveRules.GoalRaised).Select(finding => finding.Message);
+
+        var pillar = Hill(2);
+        var raised = Rules(pillar, goal).ToList();
+        await Assert.That(raised).Count().IsEqualTo(1);
+        await Assert.That(raised[0]).Contains("12 blocks").And.Contains("24 columns").And.Contains("box solids (tower)");
+        await Assert.That(Rules(Hill(5), goal)).IsEmpty().Because("a plateau 11 by 11 leaves 80 columns level with the seat");
+        var onGround = new GoalTarget("monument", "plain", "blue", new BlockBox(0, Floor + 2, 0, 0, Floor + 3, 0));
+        await Assert.That(Rules(Hill(-1), onGround)).IsEmpty();
     }
 
     /// <summary>A way along a ridge one block wide, with the ground two blocks under it on either side, is one

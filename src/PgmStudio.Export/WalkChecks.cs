@@ -108,9 +108,10 @@ public static class WalkChecks
     public static IEnumerable<Finding> NoDeadGround(MapWalk walk) =>
         walk is { Zones: { } zones, Ground.Ground.Count: > 0 } ? DeadGround.Check(zones, walk.Ground, walk.Doc) : Findings.None;
 
-    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>: a monument or core is found</b>. A player walks out of
-    /// its roof to open sky, the ground around it sees it, and attackers see it before most of their walk is
-    /// done (<see cref="GoalSight"/>). <b><c>WL23</c>, <c>WL24</c>: a wool room stands at a corner of the void and
+    /// <summary><b><c>OB40</c>, <c>OB41</c>, <c>OB42</c>, <c>OB50</c>: a monument or core is found and stood
+    /// at</b>. A player walks out of its roof to open sky, the ground around it sees it, attackers see it before
+    /// most of their walk is done, and it is not raised high over the ground round it on a small platform
+    /// (<see cref="GoalSight"/>). <b><c>WL23</c>, <c>WL24</c>: a wool room stands at a corner of the void and
     /// is buried only inside an enclosure</b> (<see cref="WoolRooms"/>). Each finding names the build step whose
     /// blocks roof or hide the goal. Asked where the walk has a built world's blocks to look through.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 3)]
