@@ -156,14 +156,14 @@ public sealed class ContactGraph
     /// because it takes the surfaces as well and a rect does not carry one.</summary>
     public static (ContactKind Kind, int BorderLength) Meeting(ColumnRect a, ColumnRect b)
     {
-        int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);   // x overlap (blocks)
-        int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);   // z overlap
-
-        if (ix > 0 && iz > 0)       return (ContactKind.Overlap, 0);
-        if (ix < 0 || iz < 0)       return (ContactKind.None, 0);       // disjoint (a gap)
-        if (ix == 0 && iz == 0)     return (ContactKind.Corner, 0);
-        int border = ix == 0 ? iz : ix;                                 // touch along one axis
-        return (border >= CorridorMin ? ContactKind.Land : ContactKind.Narrow, border);
+        var relation = ShapeRelation.Of(a, b);
+        return relation.Contact switch
+        {
+            ShapeContact.Overlap => (ContactKind.Overlap, 0),
+            ShapeContact.Apart => (ContactKind.None, 0),
+            ShapeContact.Corner => (ContactKind.Corner, 0),
+            _ => (relation.EdgeLength >= CorridorMin ? ContactKind.Land : ContactKind.Narrow, relation.EdgeLength),
+        };
     }
 
     /// <summary>Classify how two pieces meet (see <see cref="ContactKind"/>).</summary>
@@ -182,7 +182,7 @@ public sealed class ContactGraph
         {
             var zr = ToBlock(z.Rect, cell);
             foreach (var p in pieces)
-                if (TouchesOrOverlaps(p.Rect, zr)) front.Add(p.Id);
+                if (ShapeRelation.Of(p.Rect, zr).Joins) front.Add(p.Id);
         }
         return front;
     }
@@ -205,7 +205,7 @@ public sealed class ContactGraph
         var links = new List<GapLink>();
         foreach (var region in regions)
         {
-            var touching = pieces.Where(p => region.Rects.Any(zr => TouchesOrOverlaps(p.Rect, zr))).ToList();
+            var touching = pieces.Where(p => region.Rects.Any(zr => ShapeRelation.Of(p.Rect, zr).Joins)).ToList();
             for (var i = 0; i < touching.Count; i++)
                 for (var j = i + 1; j < touching.Count; j++)
                 {
@@ -299,24 +299,9 @@ public sealed class ContactGraph
         return t1 - t0 > eps;                                              // a sub-span lies strictly inside
     }
 
-    // A piece touches a zone if their rects share a border or interior (contact within the zone's extent).
-    private static bool TouchesOrOverlaps(ColumnRect a, ColumnRect b)
-    {
-        int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
-        int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
-        return ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);   // edge or area contact, not a bare corner
-    }
-
     // The void span between two disjoint (or abutting) piece rects: the axis gap where they overlap on the
     // other, else the diagonal corner gap.
-    private static int VoidSpan(ColumnRect a, ColumnRect b)
-    {
-        int gx = Math.Max(0, Math.Max(a.MinX - b.MaxX, b.MinX - a.MaxX));
-        int gz = Math.Max(0, Math.Max(a.MinZ - b.MaxZ, b.MinZ - a.MaxZ));
-        if (gx == 0) return gz;
-        if (gz == 0) return gx;
-        return (int)Math.Round(Math.Sqrt((double)gx * gx + (double)gz * gz));
-    }
+    private static int VoidSpan(ColumnRect a, ColumnRect b) => (int)Math.Round(ShapeRelation.Of(a, b).Distance);
 
     // ── buildable regions (connected groups of build zones) ─────────────────────────────────────────────
 
@@ -363,12 +348,7 @@ public sealed class ContactGraph
     /// of positive length. A bare corner touch (they meet at a single point) does NOT merge: a lone diagonal
     /// block is not a continuous surface a builder can carry a bridge across, so corner-touching zones stay
     /// distinct regions — the same one-block-diagonal rule that makes a piece corner contact not a connection.</summary>
-    public static bool RegionsMerge(ColumnRect a, ColumnRect b)
-    {
-        int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
-        int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
-        return ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);
-    }
+    public static bool RegionsMerge(ColumnRect a, ColumnRect b) => ShapeRelation.Of(a, b).Joins;
 
     // ── overlay geometry (block-space segments the editor draws) ────────────────────────────────────────
 
@@ -489,7 +469,7 @@ public sealed class ContactGraph
             var zr = ToBlock(z.Rect, cell);
             foreach (var p in pieces)
             {
-                if (!TouchesOrOverlaps(p.Rect, zr)) continue;
+                if (!ShapeRelation.Of(p.Rect, zr).Joins) continue;
                 foreach (var (x1, z1, x2, z2) in FacingEdges(p.Rect, zr))
                     list.Add(new FrontlineEdge(p.Id, z.Id, x1, z1, x2, z2));
             }

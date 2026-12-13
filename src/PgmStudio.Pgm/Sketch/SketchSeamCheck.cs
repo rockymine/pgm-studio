@@ -40,7 +40,7 @@ public static class SketchSeamCheck
                 findings.Add(Complaint(LayoutRules.CorridorWidth,
                     $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {ContactGraph.CorridorMin} blocks",
                     zone.Id));
-            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => Touches(region, zone.Rect)))
+            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => ShapeRelation.Of(region, zone.Rect).Joins))
                 .Select(spawn => spawn.Id).ToList();
             if (spawns.Count > 0)
                 findings.Add(Complaint(LayoutRules.ZoneTouchesSpawn,
@@ -147,7 +147,7 @@ public static class SketchSeamCheck
         int Root(int index) => group[index] == index ? index : group[index] = Root(group[index]);
         for (var i = 0; i < areas.Count; i++)
             for (var j = i + 1; j < areas.Count; j++)
-                if (Touches(areas[i].Rect, areas[j].Rect)) group[Root(i)] = Root(j);
+                if (ShapeRelation.Of(areas[i].Rect, areas[j].Rect).Joins) group[Root(i)] = Root(j);
 
         foreach (var members in Enumerable.Range(0, areas.Count).GroupBy(Root).Select(g => g.Select(index => areas[index]).ToList()))
         {
@@ -322,13 +322,6 @@ public static class SketchSeamCheck
     private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     // Two rectangles touch when they overlap or share a stretch of edge; meeting at a corner is not touching.
-    private static bool Touches(PgmRectangle a, PgmRectangle b)
-    {
-        var acrossX = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
-        var acrossZ = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
-        return acrossX >= 0 && acrossZ >= 0 && !(acrossX == 0 && acrossZ == 0);
-    }
-
     private static IEnumerable<(int, int)> Cells(PgmRectangle rect) => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z));
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.

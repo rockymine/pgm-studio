@@ -13318,6 +13318,14 @@ these are the ones that shipped a map that could not be played as intended, and 
   shrinking, distance, shift and symmetry image; `RegionSpan.Columns` turns a region into one. `BlockRect` is
   `ColumnRect` (a PGM `rectangle`'s columns, max exclusive) and `Rect` is `PgmRectangle` (its bounds as the
   `map.xml` states them). `docs/generator/vocabulary.md`.
+- **A block volume ends one past its last block, as a PGM cuboid does (RP153).** `BlockBox` is `BlockCuboid`,
+  whose max is the number a `<cuboid>` states; `LastX`/`LastY`/`LastZ` name the last block. The `box=` query
+  word reads its far corner the same way, and `M0108` carried every stored volume forward.
+- **Two rectangles are related once, in `Geom.ShapeRelation` (G289).** Apart, corner, edge or overlap, the
+  shared edge's length, the gap on each axis and "nearer than N" with the limit itself standing, for
+  `ColumnRect`, `CellRect` and the blocks a `PgmRectangle` covers. The contact graph, the board and seam
+  checks, seat spacing, part adjacency, water lanes, goal footprints, ore in a spawn, control point images and
+  the sketch layout check all ask it.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the

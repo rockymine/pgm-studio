@@ -383,7 +383,7 @@ public static class SymmetryExpander
                 // An image overlapping a pad already placed is that pad: its own image, which about a centre on a
                 // grid line is the middle pad one block over, or a point another authored one already holds.
                 var pad = Pad(anchor, src.Size);
-                if (placed.Any(seen => Overlap(seen, pad))) continue;
+                if (placed.Any(seen => ShapeRelation.Of(seen, pad).Overlaps)) continue;
                 placed.Add(pad);
                 result.Add(src with
                 {
@@ -476,15 +476,13 @@ public static class SymmetryExpander
         => Math.Clamp(size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
 
     /// <summary>The cells a capture point's pad covers, as the stamper lays it.</summary>
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Pad(Pt anchor, int size)
+    private static ColumnRect Pad(Pt anchor, int size)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
         var (width, depth) = ObjectiveFootprint.ControlPoint(PadSize(size));
-        return ObjectiveFootprint.Centred(x, z, width, depth);
+        var (minX, minZ, lastX, lastZ) = ObjectiveFootprint.Centred(x, z, width, depth);
+        return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
-
-    private static bool Overlap((int MinX, int MinZ, int MaxX, int MaxZ) one, (int MinX, int MinZ, int MaxX, int MaxZ) other)
-        => one.MinX <= other.MaxX && other.MinX <= one.MaxX && one.MinZ <= other.MaxZ && other.MinZ <= one.MaxZ;
 
     /// <summary>Orbit a resolved block volume: its cells reflect/rotate, its height does not.</summary>
     private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryIntent sym, int k)

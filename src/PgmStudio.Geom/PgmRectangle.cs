@@ -18,9 +18,4 @@ public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX
     /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds
     /// it. A block is tested at its centre with <see cref="RegionSpan.HoldsBlock(PgmRectangle, int, int)"/>.</summary>
     public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
-
-    /// <summary>Whether the two footprints touch or share ground, inclusive on both edges like
-    /// <see cref="Covers"/>.</summary>
-    public bool Overlaps(PgmRectangle other) =>
-        MinX <= other.MaxX && other.MinX <= MaxX && MinZ <= other.MaxZ && other.MinZ <= MaxZ;
 }

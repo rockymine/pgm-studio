@@ -62,7 +62,7 @@ public static class StructureRenewables
         // A cube overlapping a spawn protection is ore in a spawn, whatever put it there. Overlap rather than
         // containment: a cube half inside the protection is half unmineable, which is the same fault.
         var spawns = SpawnOreProtection.Protections(m);
-        var inSpawn = cubes.Any(c => spawns.Any(s => s.Box.Overlaps(new PgmRectangle(c.MinX, c.MinZ, c.MaxX, c.MaxZ))));
+        var inSpawn = cubes.Any(c => spawns.Any(s => ShapeRelation.Of(s.Box, new PgmRectangle(c.MinX, c.MinZ, c.MaxX, c.MaxZ)).Overlaps));
         return inSpawn ? [new SpawnOreProtection.Ore("iron", "iron block")] : [];
     }
 }

@@ -50,10 +50,6 @@ public readonly record struct CellRect(int X, int Z, int Width, int Height)
     /// <summary>Whether the cell <c>(x, z)</c> lies inside — half-open, matching <see cref="MaxX"/>/<see cref="MaxZ"/>.</summary>
     public bool Contains(int x, int z) => x >= X && x < MaxX && z >= Z && z < MaxZ;
 
-    /// <summary>Whether the two rects share at least one cell (touching edges do not count).</summary>
-    public bool Intersects(CellRect other) =>
-        X < other.MaxX && other.X < MaxX && Z < other.MaxZ && other.Z < MaxZ;
-
     /// <summary>The same extent moved by <c>(dx, dz)</c> cells.</summary>
     public CellRect Translate(int dx, int dz) => new(X + dx, Z + dz, Width, Height);
 

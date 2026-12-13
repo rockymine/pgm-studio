@@ -662,8 +662,7 @@ public static class SketchLayoutCheck
             if (ReferenceEquals(other, shape)) continue;
             if (string.Equals(other.Operation, "subtract", StringComparison.Ordinal)) continue;
             if (Bounds(other) is not { } add) continue;
-            if (Math.Min(cut.MaxX, add.MaxX) > Math.Max(cut.MinX, add.MinX)
-             && Math.Min(cut.MaxZ, add.MaxZ) > Math.Max(cut.MinZ, add.MinZ)) return false;
+            if (ShapeRelation.Of(Rectangle(cut), Rectangle(add)).Overlaps) return false;
         }
         return true;
     }
@@ -685,7 +684,10 @@ public static class SketchLayoutCheck
     private static bool Meets(
         (double MinX, double MinZ, double MaxX, double MaxZ) a,
         (double MinX, double MinZ, double MaxX, double MaxZ) b) =>
-        a.MinX <= b.MaxX && b.MinX <= a.MaxX && a.MinZ <= b.MaxZ && b.MinZ <= a.MaxZ;
+        ShapeRelation.Of(Rectangle(a), Rectangle(b)).Touches;
+
+    private static PgmRectangle Rectangle((double MinX, double MinZ, double MaxX, double MaxZ) bounds) =>
+        new(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
 
     /// <summary>Why a stated <c>anchor_heights</c> is not read, or null where it is — the TIN is built over
     /// the shape's own ring, which only a polygon or a lasso has, and only where the array is the length of

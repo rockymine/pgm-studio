@@ -425,10 +425,9 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   and its sub-intervals, so they are correct and should stay, which is exactly why the deriver's misuse
   is worth removing rather than tolerating.
 
-- [ ] **G289 — One measure per question, in `PgmStudio.Geom`.** Rectangle overlap, touch and clearance are
-  written six or seven times. One rectangle relation (apart, corner, edge, overlap, with the gap), one
-  "nearer than N" over a set of cells with the edge stated (a thing exactly at the limit stands), replacing
-  `GroundClaims.NearerThan`, `NearRoute` and `DressingScope`'s rect lambdas. It moves no number; the rulings
+- [~] **G289 — One measure per question, in `PgmStudio.Geom`.** One "nearer than N" over a set of columns
+  with the edge stated (a thing exactly at the limit stands), on `Columns`, replacing `GroundClaims.NearerThan`,
+  `ClaimRaster.NearRoute` and `DressingScope`'s rect lambdas. It moves no number; the rulings
   that would (`G285`–`G288`) wait in `docs/generator/ideas.md`. `docs/generator/`.
 
 - [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 57 bare

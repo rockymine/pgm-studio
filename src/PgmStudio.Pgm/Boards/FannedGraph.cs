@@ -65,13 +65,13 @@ public sealed class FannedGraph
         foreach (var group in ContactGraph.MergeGroups(zones))
         {
             var regionRects = group.Select(i => zones[i]).ToList();
-            var touch = nodes.Where(n => regionRects.Any(zr => Touches(n.Rect, zr))).ToList();
+            var touch = nodes.Where(n => regionRects.Any(zr => ShapeRelation.Of(n.Rect, zr).Joins)).ToList();
             for (var i = 0; i < touch.Count; i++)
                 for (var j = i + 1; j < touch.Count; j++)
                     Link(touch[i], touch[j]);
         }
 
-        var frontline = nodes.Where(n => zones.Any(zr => Touches(n.Rect, zr))).Select(n => n.Key).ToHashSet();
+        var frontline = nodes.Where(n => zones.Any(zr => ShapeRelation.Of(n.Rect, zr).Joins)).Select(n => n.Key).ToHashSet();
         return new FannedGraph(nodes, adj, frontline);
     }
 
@@ -103,12 +103,5 @@ public sealed class FannedGraph
             }
         }
         return false;
-    }
-
-    private static bool Touches(ColumnRect a, ColumnRect b)
-    {
-        int ix = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
-        int iz = Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ);
-        return ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);
     }
 }
