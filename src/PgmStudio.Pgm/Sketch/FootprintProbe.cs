@@ -15,7 +15,7 @@ namespace PgmStudio.Pgm.Sketch;
 /// footprint has it and <c>void</c> where it does not. A <c>hole</c> is a void cell the footprint encloses —
 /// a hub's slots, a U-shaped wool room's notch — and those are made by <b>arrangement</b>, so no region marks
 /// one and nothing objects to a shape dropped on top of it. It is exactly the gap the layout was composed to
-/// have, filled in silently. <see cref="Cells.EnclosedVoid"/> is what names them, which is the same
+/// have, filled in silently. <see cref="Columns.Holes"/> is what names them, which is the same
 /// derivation <c>CT8</c> counts enclosed voids with, so a probe and a rule cannot disagree about what a hole
 /// is.</para>
 /// </summary>
@@ -56,7 +56,8 @@ public static class FootprintProbe
         if (covered.Count == 0 || footprint.Count == 0)
             return new Result(covered.Count, 0, covered.Count, 0, [.. covered.Take(NamedCells)], []);
 
-        var holes = Cells.EnclosedVoid(footprint);
+        var shape = Columns.Of(footprint);
+        var holes = shape.Filled().Except(shape);
         var voids = new List<(int X, int Z)>();
         var enclosed = new List<(int X, int Z)>();
         var land = 0;

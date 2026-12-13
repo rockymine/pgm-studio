@@ -60,6 +60,26 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task A_join_rule_splits_a_part_where_it_refuses_the_step()
+    {
+        var strip = Columns.Of(new ColumnRect(0, 0, 4, 1));
+        var parts = strip.Components(Neighbours.Four, (from, to) => Math.Min(from.X, to.X) != 1);
+        await Assert.That(parts.Count).IsEqualTo(2);
+        await Assert.That(parts.Select(part => part.Count).Order().ToList()).IsEquivalentTo([2, 2]);
+    }
+
+    [Test]
+    public async Task Reached_holds_the_part_of_each_seed_and_ignores_a_seed_outside()
+    {
+        var set = Drawn(
+            "##..",
+            "....",
+            "..##");
+        var reached = set.Reached([new Column(0, 0), new Column(3, 1)]);
+        await Assert.That(reached).IsEqualTo(Columns.Of(new ColumnRect(0, 0, 2, 1)));
+    }
+
+    [Test]
     public async Task A_ring_has_one_hole_of_its_inner_size_and_an_open_bay_has_none()
     {
         var ring = Drawn(

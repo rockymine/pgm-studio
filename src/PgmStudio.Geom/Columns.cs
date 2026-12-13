@@ -115,36 +115,51 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     public Columns ImageUnder(string axis, double centreX, double centreZ) =>
         Of(this.Select(column => (Column)Symmetry.ApplyCell(column.X, column.Z, axis, centreX, centreZ)));
 
-    /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/>. Parts come in the
-    /// order of their first column.</summary>
-    public IReadOnlyList<Columns> Components(Neighbours neighbours = Neighbours.Four)
+    /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/> steps to held
+    /// columns, and only across those <paramref name="joins"/> allows where it is given (equal height, a step a
+    /// walker takes). Parts come in the order of their first column.</summary>
+    public IReadOnlyList<Columns> Components(Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null)
     {
         var parts = new List<Columns>();
         var seen = new ulong[_bits.Length];
         foreach (var start in this)
         {
-            var startIndex = Index(_frame, start.X, start.Z);
-            if (Get(seen, startIndex)) continue;
-            Set(seen, startIndex);
-            var part = new List<Column>();
-            var frontier = new Stack<Column>();
-            frontier.Push(start);
-            while (frontier.Count > 0)
-            {
-                var column = frontier.Pop();
-                part.Add(column);
-                foreach (var next in column.Beside(neighbours))
-                {
-                    if (!Contains(next)) continue;
-                    var index = Index(_frame, next.X, next.Z);
-                    if (Get(seen, index)) continue;
-                    Set(seen, index);
-                    frontier.Push(next);
-                }
-            }
-            parts.Add(Of(part));
+            if (Get(seen, Index(_frame, start.X, start.Z))) continue;
+            parts.Add(Of(Flood([start], seen, neighbours, joins)));
         }
         return parts;
+    }
+
+    /// <summary>The held columns a path of <paramref name="neighbours"/> steps through the set joins to one of
+    /// <paramref name="seeds"/>; a seed the set does not hold starts nothing.</summary>
+    public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four) =>
+        Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], neighbours, joins: null));
+
+    private List<Column> Flood(IEnumerable<Column> seeds, ulong[] seen, Neighbours neighbours, Func<Column, Column, bool>? joins)
+    {
+        var part = new List<Column>();
+        var frontier = new Stack<Column>();
+        foreach (var seed in seeds)
+        {
+            var index = Index(_frame, seed.X, seed.Z);
+            if (Get(seen, index)) continue;
+            Set(seen, index);
+            frontier.Push(seed);
+        }
+        while (frontier.Count > 0)
+        {
+            var column = frontier.Pop();
+            part.Add(column);
+            foreach (var next in column.Beside(neighbours))
+            {
+                if (!Contains(next)) continue;
+                var index = Index(_frame, next.X, next.Z);
+                if (Get(seen, index) || (joins is not null && !joins(column, next))) continue;
+                Set(seen, index);
+                frontier.Push(next);
+            }
+        }
+        return part;
     }
 
     /// <summary>The set's holes: every part of the columns it does not hold that no path of

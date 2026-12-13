@@ -296,7 +296,7 @@ internal sealed class MapReport(
     {
         var intent = built.ResolvedIntent;
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
-            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? Bounds(spawn.Protection)) is { } room
+            yield return ($"spawn-{index}", (spawn.House?.Bounds ?? (spawn.Protection.Count > 0 ? PgmRectangle.Around(spawn.Protection) : null)) is { } room
                 ? Box(room) : Around(spawn.Point, 6));
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
             yield return ($"wool-{index}", Around(wool.Spawn, 4));
@@ -322,10 +322,6 @@ internal sealed class MapReport(
                 (thing.Min(segment => segment.X), thing.Min(segment => segment.Z),
                  thing.Max(segment => segment.X), thing.Max(segment => segment.Z)));
     }
-
-    private static PgmRectangle? Bounds(IReadOnlyList<PgmRectangle> rects) => rects.Count == 0 ? null
-        : new PgmRectangle(rects.Min(rect => rect.MinX), rects.Min(rect => rect.MinZ),
-                   rects.Max(rect => rect.MaxX), rects.Max(rect => rect.MaxZ));
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(PgmRectangle rect)
     {

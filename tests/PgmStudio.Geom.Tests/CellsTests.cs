@@ -54,23 +54,6 @@ public sealed class CellsTests
     }
 
     [Test]
-    public async Task Components_counts_disjoint_groups()
-    {
-        var two = Rect(0, 0, 2, 2);
-        two.UnionWith(Rect(5, 5, 3, 1));
-        await Assert.That(Cells.Components(two)).IsEqualTo(2);
-        await Assert.That(Cells.Components(Rect(0, 0, 4, 4))).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task HasEnclosedVoid_is_true_for_a_ring_and_false_for_a_solid_block()
-    {
-        var ring = Rect(0, 0, 3, 3); ring.Remove((1, 1));   // 3×3 with the centre punched out
-        await Assert.That(Cells.HasEnclosedVoid(ring)).IsTrue();
-        await Assert.That(Cells.HasEnclosedVoid(Rect(0, 0, 3, 3))).IsFalse();
-    }
-
-    [Test]
     public async Task HasDiagonalPinch_flags_point_touches_but_not_solid_or_three_quarter_corners()
     {
         // two cells on a diagonal, the other two of the 2×2 window void → a point-to-point pinch

@@ -106,17 +106,17 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,824 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 174 | 24,480 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 174 | 24,476 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,088 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,028 | flat |
 | `Data` | 26 | 4,410 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,692 | flat |
-| `Export` | 35 | 7,322 | flat |
-| `Geom` | 94 | 11,193 | `Algorithms/` 37 · `Relief/` 14 · `Render/` 7 · 36 at root |
+| `Export` | 35 | 7,307 | flat |
+| `Geom` | 93 | 11,034 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 36 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 110 | 8,113 | `Migrations/` 108 · 2 at root |
-| `Minecraft` | 125 | 26,440 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,603 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Minecraft` | 125 | 26,419 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
+| `Pgm` | 200 | 40,571 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 60 | 4,134 | flat |
 <!-- /census -->
 

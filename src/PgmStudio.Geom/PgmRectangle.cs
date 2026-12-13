@@ -22,4 +22,10 @@ public readonly record struct PgmRectangle(double MinX, double MinZ, double MaxX
     /// <summary>Whether <paramref name="inner"/>'s bounds lie within these, edges included.</summary>
     public bool Holds(PgmRectangle inner) =>
         inner.MinX >= MinX && inner.MaxX <= MaxX && inner.MinZ >= MinZ && inner.MaxZ <= MaxZ;
+
+    /// <summary>The bounds round every rectangle of <paramref name="region"/>; the region must not be empty. The
+    /// blocks they hold are <see cref="RegionSpan.Around"/>'s.</summary>
+    public static PgmRectangle Around(IReadOnlyCollection<PgmRectangle> region) =>
+        new(region.Min(rect => rect.MinX), region.Min(rect => rect.MinZ),
+            region.Max(rect => rect.MaxX), region.Max(rect => rect.MaxZ));
 }

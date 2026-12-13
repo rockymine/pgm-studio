@@ -294,7 +294,7 @@ public static class SurfaceReport
                 foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
-            var sizes = Components(cells).OrderBy(size => size).ToList();
+            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-12} {share * 100,5:0.0}% {neighbourly * 100,14:0.0}% " +
                 $"{neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,7} {sizes[sizes.Count / 2],7} {sizes[^1],8}");
         }
@@ -383,33 +383,11 @@ public static class SurfaceReport
                     if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
             var neighbourly = same / (4.0 * cells.Count);
 
-            var sizes = Components(cells).OrderBy(size => size).ToList();
+            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
             Console.WriteLine($"  {group.Key,-26} {share * 100,5:0.0}% " +
                 $"{neighbourly * 100,14:0.0}% {neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,8} " +
                 $"{sizes[sizes.Count / 2],7}");
         }
         Console.WriteLine("  (1x is what random scattering gives; higher means the material is laid in fields)");
-    }
-
-    private static List<int> Components(HashSet<(int X, int Z)> cells)
-    {
-        var pending = new HashSet<(int X, int Z)>(cells);
-        var sizes = new List<int>();
-        while (pending.Count > 0)
-        {
-            var seed = pending.First();
-            pending.Remove(seed);
-            var queue = new Queue<(int X, int Z)>([seed]);
-            var size = 0;
-            while (queue.Count > 0)
-            {
-                var cell = queue.Dequeue();
-                size++;
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                    if (pending.Remove((cell.X + dx, cell.Z + dz))) queue.Enqueue((cell.X + dx, cell.Z + dz));
-            }
-            sizes.Add(size);
-        }
-        return sizes;
     }
 }

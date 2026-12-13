@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -156,7 +157,7 @@ public sealed class TerrainProfile
     private ColumnProfile Classify(int x, int z, CellFacts self)
     {
         bool voidEdge = false, openEdge = false, closedEdge = false;
-        foreach (var (dx, dz) in GridComponents.N8)
+        foreach (var (dx, dz) in Column.Steps(Neighbours.Eight))
         {
             // Off the footprint is the void, and the void is an edge under every test — it is the only one a
             // plateau standing on other plateaus never has.
@@ -169,7 +170,7 @@ public sealed class TerrainProfile
         // Wall lower bound: the shallowest orthogonal drop's floor. Void drops to the bedrock course (Y=1);
         // a terrain drop stops at the lower neighbour's surface. Structures are never a drop.
         int voidDrop = -1, terrainDrop = -1;
-        foreach (var (dx, dz) in GridComponents.N4)
+        foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
         {
             if (!_facts.TryGetValue((x + dx, z + dz), out var n)) { voidDrop = 1; continue; }
             if (n.IsStructure || n.Covered) continue;

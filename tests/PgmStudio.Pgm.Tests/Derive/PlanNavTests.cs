@@ -66,7 +66,7 @@ public sealed class PlanNavTests
         var nav = PlanNav.Of(Strait(null));
         await Assert.That(nav.Ground.Count).IsEqualTo(4);
         await Assert.That(nav.Bridge.Count).IsEqualTo(3);
-        await Assert.That(Cells.Components(nav.Navigable)).IsEqualTo(1);
+        await Assert.That(Columns.Of(nav.Navigable).Components().Count).IsEqualTo(1);
     }
 
     [Test]
@@ -76,11 +76,11 @@ public sealed class PlanNavTests
         var nav = PlanNav.Of(plan);
         await Assert.That(nav.Bridge).IsEmpty().Because("a lane opens late, so no early journey walks it");
         await Assert.That(nav.Lane.Count).IsEqualTo(3).Because("it is still drawn");
-        await Assert.That(Cells.Components(nav.Navigable)).IsEqualTo(2).Because("the two islands stay apart");
+        await Assert.That(Columns.Of(nav.Navigable).Components().Count).IsEqualTo(2).Because("the two islands stay apart");
 
         var opened = PlanNav.Of(plan, lanesNavigable: true);
         await Assert.That(opened.Bridge.Count).IsEqualTo(3);
-        await Assert.That(Cells.Components(opened.Navigable)).IsEqualTo(1);
+        await Assert.That(Columns.Of(opened.Navigable).Components().Count).IsEqualTo(1);
     }
 
     [Test]
@@ -91,7 +91,7 @@ public sealed class PlanNavTests
         var nav = PlanNav.Of(plan);
         await Assert.That(nav.Navigable.Contains((-1, 0))).IsFalse().Because("the zone declares it no-build");
         await Assert.That(nav.Navigable.Contains((-2, 0))).IsTrue();
-        await Assert.That(Cells.Components(nav.Navigable)).IsEqualTo(2).Because("the hole reopens the strait");
+        await Assert.That(Columns.Of(nav.Navigable).Components().Count).IsEqualTo(2).Because("the hole reopens the strait");
     }
 
     [Test]

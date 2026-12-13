@@ -64,7 +64,7 @@ public static class ShapeClassifier
         int width = Cells.MinRunWidth(terr, seeds);
 
         // 1. donut — terrain encloses a void. The strongest signal (a loop can carry a locally thick corner).
-        if (Cells.HasEnclosedVoid(comp)) return (CompoundForm.Donut, width);
+        if (Columns.Of(comp).Holes().Count > 0) return (CompoundForm.Donut, width);
 
         // 2. clamp — the room is a cut cell caught between terrain on TWO OR MORE distinct faces: remove it
         //    and the terrain falls into two pieces. Two faces suffice — opposite (the centered clamp) or adjacent
@@ -76,7 +76,7 @@ public static class ShapeClassifier
         bool top = Side(rminx, rmaxx, rminz - 1, rminz - 1), bot = Side(rminx, rmaxx, rmaxz + 1, rmaxz + 1);
         bool left = Side(rminx - 1, rminx - 1, rminz, rmaxz), right = Side(rmaxx + 1, rmaxx + 1, rminz, rmaxz);
         int grippedFaces = (top ? 1 : 0) + (bot ? 1 : 0) + (left ? 1 : 0) + (right ? 1 : 0);
-        if (grippedFaces >= 2 && Cells.Components(terr) >= 2) return (CompoundForm.Clamp, width);
+        if (grippedFaces >= 2 && Columns.Of(terr).Components().Count >= 2) return (CompoundForm.Clamp, width);
 
         // 3. the open path — turns are reflex corners of the terrain outline (room excluded), so the count is
         //    width-invariant: a lane and the same lane widened uniformly read the same. 0 = I, 1 = L; ≥2 forks
@@ -143,7 +143,7 @@ public static class ShapeClassifier
     public static CompoundForm? ClassifyCompound(IReadOnlySet<(int, int)> cells)
     {
         if (cells.Count == 0) throw new ArgumentException("cannot classify an empty compound.");
-        var voids = VoidComponents(Cells.EnclosedVoid(cells));
+        var voids = Columns.Of(cells).Holes();
 
         if (voids.Count == 2)
             return ChannelBetween(cells, voids[0], voids[1]) ? CompoundForm.TwoU : CompoundForm.DoubleHole;
@@ -159,59 +159,28 @@ public static class ShapeClassifier
         return arms == 0 ? null : CompoundForms.SpineWith(arms);
     }
 
-    // the enclosed void split into its 4-connected components (each a cell set) — two ⇒ a double-hole or two-U-on-I.
-    private static List<HashSet<(int, int)>> VoidComponents(IReadOnlySet<(int, int)> voidCells)
-    {
-        var seen = new HashSet<(int, int)>();
-        var comps = new List<HashSet<(int, int)>>();
-        foreach (var c in voidCells)
-        {
-            if (!seen.Add(c)) continue;
-            var comp = new HashSet<(int, int)> { c };
-            var q = new Queue<(int, int)>(); q.Enqueue(c);
-            while (q.Count > 0) { var d = q.Dequeue(); foreach (var n in Cells.N4(d)) if (voidCells.Contains(n) && seen.Add(n)) { comp.Add(n); q.Enqueue(n); } }
-            comps.Add(comp);
-        }
-        return comps;
-    }
-
     // true when the compound's bounding-box complement holds a BAY — a connected empty region walled on exactly three
     // of the four axis directions (the fourth open to the bounding-box edge). The G's L-recess is one; a ring has
     // none (its only empty region is the 4-walled enclosed hole), and a P's concavities beside the loop are
     // 2-walled notches. Runs only in the one-void branch, so the enclosed hole (walled 4) never counts.
     private static bool HasBay(IReadOnlySet<(int, int)> cells)
     {
-        var bb = Cells.BoundingBox(cells);
-        var empty = new HashSet<(int, int)>();
-        for (var x = bb.X; x < bb.MaxX; x++)
-            for (var z = bb.Z; z < bb.MaxZ; z++)
-                if (!cells.Contains((x, z))) empty.Add((x, z));
-
-        var seen = new HashSet<(int, int)>();
-        foreach (var start in empty)
-        {
-            if (!seen.Add(start)) continue;
-            var comp = new HashSet<(int, int)> { start };
-            var q = new Queue<(int, int)>(); q.Enqueue(start);
-            while (q.Count > 0) { var d = q.Dequeue(); foreach (var n in Cells.N4(d)) if (empty.Contains(n) && seen.Add(n)) { comp.Add(n); q.Enqueue(n); } }
-            var walled = 0;
-            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                if (comp.Any(p => cells.Contains((p.Item1 + dx, p.Item2 + dz)))) walled++;
-            if (walled == 3) return true;
-        }
-        return false;
+        var shape = Columns.Of(cells);
+        var empty = Columns.Where(shape.Bounds, column => !shape.Contains(column));
+        return empty.Components().Any(part => Column.Steps(Neighbours.Four)
+            .Count(step => part.Any(column => shape.Contains(column.X + step.Dx, column.Z + step.Dz))) == 3);
     }
 
     // two voids kept apart by an OPEN channel (⇒ two-U-on-I) rather than a solid wall (⇒ double-hole): the band
     // strictly between them, over their overlapping cross-range, holds a non-terrain (background) cell. The voids
     // sit side by side (separated on one axis); the wall between a ring and a docked-U bay is solid, the channel
     // between twin loops is open.
-    private static bool ChannelBetween(IReadOnlySet<(int, int)> cells, HashSet<(int, int)> a, HashSet<(int, int)> b)
+    private static bool ChannelBetween(IReadOnlySet<(int, int)> cells, Columns a, Columns b)
     {
-        var ra = Cells.BoundingBox(a);
-        var rb = Cells.BoundingBox(b);
-        int ax0 = ra.X, az0 = ra.Z, ax1 = ra.MaxX - 1, az1 = ra.MaxZ - 1;   // inclusive far corners
-        int bx0 = rb.X, bz0 = rb.Z, bx1 = rb.MaxX - 1, bz1 = rb.MaxZ - 1;
+        var ra = a.Bounds;
+        var rb = b.Bounds;
+        int ax0 = ra.MinX, az0 = ra.MinZ, ax1 = ra.MaxX - 1, az1 = ra.MaxZ - 1;   // inclusive far corners
+        int bx0 = rb.MinX, bz0 = rb.MinZ, bx1 = rb.MaxX - 1, bz1 = rb.MaxZ - 1;
         if (ax1 < bx0 || bx1 < ax0)                              // separated in x — scan the column band between
         {
             int gx0 = Math.Min(ax1, bx1) + 1, gx1 = Math.Max(ax0, bx0) - 1;
@@ -242,13 +211,13 @@ public static class ShapeClassifier
 
         var best = 0;
         int r = mnz; while (r <= mxz && RowFull(r)) r++;                 // spine = top full-width rows
-        if (r > mnz) best = Math.Max(best, Cells.Components(cells.Where(c => c.Item2 >= r).ToHashSet()));
+        if (r > mnz) best = Math.Max(best, Columns.Of(cells.Where(c => c.Item2 >= r)).Components().Count);
         int c = mnx; while (c <= mxx && ColFull(c)) c++;                 // spine = left full-height cols
-        if (c > mnx) best = Math.Max(best, Cells.Components(cells.Where(p => p.Item1 >= c).ToHashSet()));
+        if (c > mnx) best = Math.Max(best, Columns.Of(cells.Where(p => p.Item1 >= c)).Components().Count);
         int rb = mxz; while (rb >= mnz && RowFull(rb)) rb--;             // spine = bottom full-width rows
-        if (rb < mxz) best = Math.Max(best, Cells.Components(cells.Where(p => p.Item2 <= rb).ToHashSet()));
+        if (rb < mxz) best = Math.Max(best, Columns.Of(cells.Where(p => p.Item2 <= rb)).Components().Count);
         int cr = mxx; while (cr >= mnx && ColFull(cr)) cr--;             // spine = right full-height cols
-        if (cr < mxx) best = Math.Max(best, Cells.Components(cells.Where(p => p.Item1 <= cr).ToHashSet()));
+        if (cr < mxx) best = Math.Max(best, Columns.Of(cells.Where(p => p.Item1 <= cr)).Components().Count);
         return best;
     }
 

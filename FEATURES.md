@@ -6684,8 +6684,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   leg over a world built from any ground. `docs/world-export/stepwise-ground.md`. (`WE198`)
 - **The geometry the stepwise ground's flats and mesh stand on (`WE199`, `WE201`)** — in `Geom/Algorithms`:
   `Loft.Blocks`, Arceon's loft through frames of clicks over a natural cubic `BezierSpline`, answering the block
-  under every sample; `Morphology` (dilate, erode, close, open, fill holes, cross element, the outside unset);
-  `DistanceTransform.Nearest`, the nearest source cell with scipy's tie order; `Delaunay.Triangulate`
+  under every sample; `DistanceTransform.Nearest`, the nearest source cell with scipy's tie order; `Delaunay.Triangulate`
   (Bowyer–Watson) with `Triangulation.Raster` reading heights over any triangulation, the nearest point's
   outside the hull; and `Gaussian.Blur`, cut at 4σ and mirrored at the edge. Each matches pgmvox's reading on
   the same inputs. `docs/world-export/stepwise-ground.md`. (`WE199`, `WE201`)
@@ -13334,6 +13333,12 @@ these are the ones that shipped a map that could not be played as intended, and 
   through `RegionSpan.HoldsBlock` (room houses, house pieces, the seam check, the spawn door ray), every test
   against a box through `BlockCuboid.Contains` or its `Footprint`, and the dressing keep-outs hold
   `ColumnRect`s. `PgmRectangle.Holds` is the one bounds-within-bounds test.
+- **A set's parts and holes are found by one flood (RP153).** `Columns.Components` takes an optional join rule
+  (equal height, a step a walker takes) and `Columns.Reached` answers the parts holding given seeds; the cell
+  lists `GridComponents.Label` and `Cells.Flood` answer are those parts in raster order. The shape classifier,
+  part assignment, the footprint probe, the board deriver, the surface report and the walk's crossings ask
+  `Columns` for parts and holes. `PgmRectangle.Around` is the one hull of a region's bounds, and the world
+  views frame a room as the `ColumnRect` its blocks fill.
 - **A read that is not a gate says so, and stops counting (B211).** `Producibility` was the last holder of a
   bare `IReadOnlyList<Finding>`, and `PlanProducibility.IsProducible` asked whether the arrangement was
   reachable by reading `Unit.Count == 0` — right only because every finding it made was passed through the
