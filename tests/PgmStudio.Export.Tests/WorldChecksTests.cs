@@ -192,7 +192,7 @@ public sealed class WorldChecksTests
         var goal = new DestroyableIntent
         {
             Id = "red-monument", Owner = "red", Anchor = new Pt(0, 20, 0), Float = 2,
-            Box = new BlockBox(-1, 22, -1, 1, 24, 1),
+            Box = BlockCuboid.FromLast(-1, 22, -1, 1, 24, 1),
         };
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);

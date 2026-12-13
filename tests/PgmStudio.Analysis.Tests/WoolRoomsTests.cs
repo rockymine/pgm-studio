@@ -37,7 +37,7 @@ public sealed class WoolRoomsTests
             Clear: clear);
     }
 
-    private static readonly GoalTarget Middle = new("wool room", "red-room", "red", new BlockBox(18, Floor, 18, 22, Floor + 2, 22));
+    private static readonly GoalTarget Middle = new("wool room", "red-room", "red", BlockCuboid.FromLast(18, Floor, 18, 22, Floor + 2, 22));
 
     [Test]
     public async Task A_room_on_open_ground_raises_ground_on_too_many_sides()

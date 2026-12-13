@@ -44,7 +44,7 @@ public sealed class CoreSuggestionsEndpointTests
     }
 
     private static CoreSuggestion Core(int x, int z, int size = 5, int shell = 1, int rise = 6, bool openTop = false)
-        => new(new BlockBox(x, 20, z, x + size - 1, 24, z + size - 1), 27, shell, rise, openTop);
+        => new(BlockCuboid.FromLast(x, 20, z, x + size - 1, 24, z + size - 1), 27, shell, rise, openTop);
 
     [Test]
     public async Task Every_measured_parameter_survives_the_read()

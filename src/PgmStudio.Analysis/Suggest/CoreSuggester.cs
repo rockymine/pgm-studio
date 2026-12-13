@@ -15,7 +15,7 @@ namespace PgmStudio.Analysis.Suggest;
 /// cores rest on something (float 0); the rest hover, and that gap is what escaping lava falls through.</param>
 /// <param name="OpenTop">Whether the lava reaches the casing's top layer — the minority style that leaves the
 /// rim flush instead of capping it.</param>
-public sealed record CoreSuggestion(BlockBox Casing, int LavaBlocks, int Shell, int Float, bool OpenTop);
+public sealed record CoreSuggestion(BlockCuboid Casing, int LavaBlocks, int Shell, int Float, bool OpenTop);
 
 /// <summary>
 /// Proposes DTC cores by scanning a world for the one signature effectively nothing else in a map produces:
@@ -151,14 +151,14 @@ public static class CoreSuggester
             shell++;
         }
 
-        var box = new BlockBox(
+        var box = BlockCuboid.FromLast(
             casing.Min(cell => cell.X), casing.Min(cell => cell.Y), casing.Min(cell => cell.Z),
             casing.Max(cell => cell.X), casing.Max(cell => cell.Y), casing.Max(cell => cell.Z));
 
         // Air directly under the casing, smallest across its footprint — a core resting on anything floats 0.
         var gap = int.MaxValue;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
             {
                 if (!casing.Contains((x, box.MinY, z))) continue;
                 var air = 0;

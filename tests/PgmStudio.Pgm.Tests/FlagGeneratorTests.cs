@@ -183,7 +183,7 @@ public sealed class FlagGeneratorTests
         {
             Teams = [.. Teams],
             Symmetry = new SymmetryIntent { Mode = "rot_180" },
-            Flags = [Base("red-team", -40) with { Net = new BlockBox(-45, 12, -2, -41, 14, 2) }],
+            Flags = [Base("red-team", -40) with { Net = BlockCuboid.FromLast(-45, 12, -2, -41, 14, 2) }],
         });
 
         var blue = map.Flags.Single(flag => flag.Owner == "blue-team");

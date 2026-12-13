@@ -64,9 +64,9 @@ public static class BuiltWalk
     {
         foreach (var destroyable in built.ResolvedIntent.Destroyables ?? [])
             if (destroyable.Seal && destroyable.Box is { } box)
-                for (var x = box.MinX; x <= box.MaxX; x++)
-                for (var y = box.MinY; y <= box.MaxY; y++)
-                for (var z = box.MinZ; z <= box.MaxZ; z++)
+                for (var x = box.MinX; x < box.MaxX; x++)
+                for (var y = box.MinY; y < box.MaxY; y++)
+                for (var z = box.MinZ; z < box.MaxZ; z++)
                     if (built.World.GetBlock(x, y, z).Id != 0) yield return (x, y, z);
     }
 

@@ -15,16 +15,16 @@ namespace PgmStudio.Minecraft.Stamping;
 public static class FlagStamper
 {
     /// <summary>The block a post's banner stands in: the post's own column, in the first air over its ground.</summary>
-    public static BlockBox BannerBox(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, double x, double z)
+    public static BlockCuboid BannerBox(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, double x, double z)
     {
         var (cellX, cellZ) = ((int)Math.Floor(x), (int)Math.Floor(z));
         var y = PositionSnap.SurfaceYOver(surfaceTop, cellX, cellZ, cellX, cellZ, 1);
-        return new BlockBox(cellX, y, cellZ, cellX, y, cellZ);
+        return BlockCuboid.FromLast(cellX, y, cellZ, cellX, y, cellZ);
     }
 
     /// <summary>Stand a banner of <paramref name="color"/> in <paramref name="box"/>, turned to
     /// <paramref name="yaw"/> (south where none is stated).</summary>
-    public static void Stamp(VoxelWorld world, BlockBox box, string color, double? yaw)
+    public static void Stamp(VoxelWorld world, BlockCuboid box, string color, double? yaw)
     {
         world.SetBlock(box.MinX, box.MinY, box.MinZ, Blocks.StandingBanner, Rotation(yaw));
         world.AddTileEntity(box.MinX, box.MinZ, Banner(box.MinX, box.MinY, box.MinZ, color));

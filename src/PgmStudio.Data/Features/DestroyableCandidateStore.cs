@@ -30,7 +30,7 @@ public static class DestroyableCandidateStore
     };
 
     public static DestroyableSuggestion ToSuggestion(DestroyableCandidateRow row) => new(
-        new BlockBox(row.MinX, row.MinY, row.MinZ, row.MaxX, row.MaxY, row.MaxZ),
+        new BlockCuboid(row.MinX, row.MinY, row.MinZ, row.MaxX, row.MaxY, row.MaxZ),
         row.Materials, row.Blocks, row.SameNearby, row.Elevation);
 
     /// <summary>Replace a map's destroyable candidates (idempotent re-gather). Returns the row count

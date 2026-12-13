@@ -29,7 +29,7 @@ public static class CoreCandidateStore
     };
 
     public static CoreSuggestion ToSuggestion(CoreCandidateRow row) => new(
-        new BlockBox(row.MinX, row.MinY, row.MinZ, row.MaxX, row.MaxY, row.MaxZ),
+        new BlockCuboid(row.MinX, row.MinY, row.MinZ, row.MaxX, row.MaxY, row.MaxZ),
         row.LavaBlocks, row.Shell, row.FloatBlocks, row.OpenTop);
 
     /// <summary>Replace a map's core candidates (idempotent re-gather). Returns the row count written.</summary>

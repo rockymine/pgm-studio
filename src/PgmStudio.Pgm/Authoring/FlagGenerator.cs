@@ -124,13 +124,13 @@ public static class FlagGenerator
     }
 
     /// <summary>A box round a post: the block its banner stands in, reaching out either side and up.</summary>
-    public static BlockBox NetRound(FlagPostIntent post)
+    public static BlockCuboid NetRound(FlagPostIntent post)
     {
         var (x, y, z) = post.BannerBox is { } banner
             ? (banner.MinX, banner.MinY, banner.MinZ)
             : ((int)Math.Floor(post.At.X), (int)Math.Floor(post.At.Y), (int)Math.Floor(post.At.Z));
         const int reach = ObjectiveDefaults.FlagNetReach;
-        return new BlockBox(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);
+        return BlockCuboid.FromLast(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);
     }
 
     /// <summary>One place is a single post; several are a composite whose next is chosen at random among

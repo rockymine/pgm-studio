@@ -55,9 +55,9 @@ public sealed class CoreWorldTests
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((5, 5, 5));
 
         int obsidian = 0, lava = 0;
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
         {
             var id = world.GetBlock(x, y, z).Id;
             if (id == Blocks.Obsidian) obsidian++;
@@ -74,10 +74,10 @@ public sealed class CoreWorldTests
         // 65% of corpus cores cap the lava; open-top is a real but minority style, hence a flag.
         var (world, resolved) = Build(Json);
         var box = resolved.Cores![0].Box!.Value;
-        var midX = (box.MinX + box.MaxX) / 2;
-        var midZ = (box.MinZ + box.MaxZ) / 2;
-        await Assert.That(world.GetBlock(midX, box.MaxY, midZ).Id).IsEqualTo(Blocks.Obsidian);
-        await Assert.That(world.GetBlock(midX, box.MaxY - 1, midZ).Id).IsEqualTo(Blocks.StationaryLava);
+        var midX = (box.MinX + box.LastX) / 2;
+        var midZ = (box.MinZ + box.LastZ) / 2;
+        await Assert.That(world.GetBlock(midX, box.LastY, midZ).Id).IsEqualTo(Blocks.Obsidian);
+        await Assert.That(world.GetBlock(midX, box.LastY - 1, midZ).Id).IsEqualTo(Blocks.StationaryLava);
         // and the floor, or the lava would drain the moment the map loaded
         await Assert.That(world.GetBlock(midX, box.MinY, midZ).Id).IsEqualTo(Blocks.Obsidian);
     }
@@ -88,9 +88,9 @@ public sealed class CoreWorldTests
         var (world, resolved) = Build(Json.Replace(Marker,
             """{ "piece": "bar-w", "at": [10, 10], "openTop": true }"""));
         var box = resolved.Cores![0].Box!.Value;
-        var midX = (box.MinX + box.MaxX) / 2;
-        var midZ = (box.MinZ + box.MaxZ) / 2;
-        await Assert.That(world.GetBlock(midX, box.MaxY, midZ).Id).IsEqualTo(Blocks.StationaryLava);
+        var midX = (box.MinX + box.LastX) / 2;
+        var midZ = (box.MinZ + box.LastZ) / 2;
+        await Assert.That(world.GetBlock(midX, box.LastY, midZ).Id).IsEqualTo(Blocks.StationaryLava);
     }
 
     [Test]

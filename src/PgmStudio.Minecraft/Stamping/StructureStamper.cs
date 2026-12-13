@@ -157,11 +157,11 @@ public static class StructureStamper
     /// beneath the top block of the ground the goal stands on, whose first course of air is
     /// <paramref name="groundTop"/>. Its <c>MinY</c> is below 0 where that ground is too shallow to bury it under.
     /// The stamper lays this box and the world check reads it back.</summary>
-    public static BlockBox Platform(int anchorX, int anchorZ, int groundTop)
+    public static BlockCuboid Platform(int anchorX, int anchorZ, int groundTop)
     {
         var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, PlatformSize, PlatformSize);
         var plateY = groundTop - 1 - PlatformDepth;
-        return new BlockBox(minX, plateY, minZ, maxX, plateY, maxZ);
+        return BlockCuboid.FromLast(minX, plateY, minZ, maxX, plateY, maxZ);
     }
 
     /// <summary>Bury the bedrock <paramref name="plate"/> (<see cref="Platform"/>) under a goal: the goal's
@@ -183,11 +183,11 @@ public static class StructureStamper
     /// leaks, so the plate would be a floor the objective's own rules tell players to break through. Capping
     /// the dig at the plate's depth would make a core's <c>float</c>/<c>leak</c> pair asking for a deeper dig
     /// a pair the terrain silently refuses.</para></summary>
-    public static void StampPlatform(VoxelWorld world, BlockBox plate)
+    public static void StampPlatform(VoxelWorld world, BlockCuboid plate)
     {
         if (plate.MinY < 0) return;
-        for (var x = plate.MinX; x <= plate.MaxX; x++)
-        for (var z = plate.MinZ; z <= plate.MaxZ; z++)
+        for (var x = plate.MinX; x < plate.MaxX; x++)
+        for (var z = plate.MinZ; z < plate.MaxZ; z++)
             world.SetBlock(x, plate.MinY, z, Blocks.Bedrock);
     }
 

@@ -81,7 +81,7 @@ public partial class DestroyableObjectivesStep
         try
         {
             var query = $"api/map/{Slug}/destroyable-suggestions";
-            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX},255,{b.MaxZ}";
+            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX + 1},256,{b.MaxZ + 1}";
             var suggestions = await Http.GetFromJsonAsync<DestroyableSuggestionsDto>(query);
 
             if (suggestions?.Defaults is { } d)
@@ -91,7 +91,7 @@ public partial class DestroyableObjectivesStep
             foreach (var proposal in suggestions?.Destroyables ?? [])
             {
                 var mass = proposal.Box;
-                var volume = new BlockBox(mass.MinX, mass.MinY, mass.MinZ, mass.MaxX, mass.MaxY, mass.MaxZ);
+                var volume = new BlockCuboid(mass.MinX, mass.MinY, mass.MinZ, mass.MaxX, mass.MaxY, mass.MaxZ);
                 detected.Add(new D.Destroyable
                 {
                     Owner = Ctx.IslandTeamAt(volume.CentreX, volume.CentreZ, islands, islandTeams) ?? "",
@@ -170,7 +170,7 @@ public partial class DestroyableObjectivesStep
         {
             var baseY = restingY + goal.Float;
             goal.AnchorY = restingY;
-            goal.Volume = new BlockBox(minX, baseY, minZ, maxX, baseY, maxZ);
+            goal.Volume = BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY, maxZ);
         }
         Add(goal);
     }
@@ -234,10 +234,10 @@ public partial class DestroyableObjectivesStep
         await canvas.SetAuthorRegionsAsync(shapes);
     }
 
-    private static object Shape(string id, BlockBox volume, string color, bool primary, string label) => new
+    private static object Shape(string id, BlockCuboid volume, string color, bool primary, string label) => new
     {
         id,
         type = "cuboid", primary, color, label,
-        bounds = new { min_x = (double)volume.MinX, min_z = (double)volume.MinZ, max_x = volume.MaxX + 1.0, max_z = volume.MaxZ + 1.0 },
+        bounds = new { min_x = (double)volume.MinX, min_z = (double)volume.MinZ, max_x = (double)volume.MaxX, max_z = (double)volume.MaxZ },
     };
 }

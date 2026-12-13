@@ -35,7 +35,7 @@ public sealed class GoalFloatCheckTests
             new DestroyableIntent
             {
                 Id = "destroyable-red", Owner = "red", Float = floats, StampsOff = off,
-                Box = new BlockBox(0, 10, 0, 2, 12, 2),
+                Box = BlockCuboid.FromLast(0, 10, 0, 2, 12, 2),
             },
         ],
     };

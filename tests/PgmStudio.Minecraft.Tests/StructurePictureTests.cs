@@ -38,7 +38,7 @@ public sealed class StructurePictureTests
         return world;
     }
 
-    private static readonly BlockBox WholeCairn = new(0, 0, 0, 4, 3, 4);
+    private static readonly BlockCuboid WholeCairn = BlockCuboid.FromLast(0, 0, 0, 4, 3, 4);
 
     [Test]
     public async Task A_structure_draws_as_a_picture_of_the_asked_size_holding_its_own_blocks()
@@ -63,7 +63,7 @@ public sealed class StructurePictureTests
     [Test]
     public async Task A_box_cuts_the_structure_to_what_it_holds()
     {
-        var padOnly = PngReader.Decode(StructurePicture.Png(Cairn(), new BlockBox(0, 0, 0, 4, 0, 4), Sprites(), Wide, High));
+        var padOnly = PngReader.Decode(StructurePicture.Png(Cairn(), BlockCuboid.FromLast(0, 0, 0, 4, 0, 4), Sprites(), Wide, High));
 
         var gold = 0;
         for (var i = 0; i < padOnly.Width * padOnly.Height; i++)
@@ -76,13 +76,13 @@ public sealed class StructurePictureTests
     public async Task The_eye_sits_further_back_from_a_larger_box()
     {
         var small = StructurePicture.Camera(WholeCairn, Wide, High);
-        var large = StructurePicture.Camera(new BlockBox(0, 0, 0, 24, 12, 24), Wide, High);
+        var large = StructurePicture.Camera(BlockCuboid.FromLast(0, 0, 0, 24, 12, 24), Wide, High);
 
-        double Distance(EyeCamera camera, BlockBox box) => Math.Sqrt(
-            Math.Pow(camera.X - (box.MinX + box.MaxX + 1) / 2.0, 2) + Math.Pow(camera.Y - (box.MinY + box.MaxY + 1) / 2.0, 2)
-            + Math.Pow(camera.Z - (box.MinZ + box.MaxZ + 1) / 2.0, 2));
+        double Distance(EyeCamera camera, BlockCuboid box) => Math.Sqrt(
+            Math.Pow(camera.X - (box.MinX + box.MaxX) / 2.0, 2) + Math.Pow(camera.Y - (box.MinY + box.MaxY) / 2.0, 2)
+            + Math.Pow(camera.Z - (box.MinZ + box.MaxZ) / 2.0, 2));
 
-        await Assert.That(Distance(large, new BlockBox(0, 0, 0, 24, 12, 24)))
+        await Assert.That(Distance(large, BlockCuboid.FromLast(0, 0, 0, 24, 12, 24)))
             .IsGreaterThan(Distance(small, WholeCairn) * 3);
     }
 }

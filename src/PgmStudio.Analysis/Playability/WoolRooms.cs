@@ -65,7 +65,7 @@ public static class WoolRooms
         if (inEnclosure || onVoid.Count >= FacesOnVoidLeast) yield break;
         yield return new Finding(LayoutRules.WoolRoomOnGround,
             $"the wool room of team '{room.Owner}' from ({box.MinX}, {box.MinY}, {box.MinZ}) to "
-            + $"({box.MaxX}, {box.MaxY}, {box.MaxZ}) has {onVoid.Count} faces on the void"
+            + $"({box.LastX}, {box.LastY}, {box.LastZ}) has {onVoid.Count} faces on the void"
             + (onVoid.Count == 0 ? "" : $" ({string.Join(", ", onVoid)})")
             + $", and ground lies within {Reach} blocks of the "
             + string.Join(", ", faces.Where(face => !face.OnVoid).Select(face => face.Side)) + " faces",

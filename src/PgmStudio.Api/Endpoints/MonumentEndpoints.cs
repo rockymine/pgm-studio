@@ -28,7 +28,7 @@ public sealed class MonumentSuggestionsEndpoint(MapRepository repo, PgmDb db)
     {
         Get("/map/{slug}/monument-suggestions");
         Description(b => b.Refuses(404).Reads(
-            new QueryWord("box", "The volume to search, as `x0,y0,z0,x1,y1,z1`.", Required: true),
+            new QueryWord("box", "The volume to search, as `x0,y0,z0,x1,y1,z1`, the far corner one past the last block.", Required: true),
             new QueryWord("style", "The monument style the author declared, as `pedestal,label,cap`, which ranks the "
                 + $"candidates that match it first. The pedestal is one of {Named<PedestalKind>()}, the label one of "
                 + $"{Named<LabelKind>()} and the cap one of {Named<CapKind>()}, each read regardless of case; an "
@@ -42,7 +42,7 @@ public sealed class MonumentSuggestionsEndpoint(MapRepository repo, PgmDb db)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        if (!BlockBox.TryParse(HttpContext.Request.Query["box"].ToString(), out var box))
+        if (!BlockCuboid.TryParse(HttpContext.Request.Query["box"].ToString(), out var box))
         {
             await Refusals.UnreadableAsync(HttpContext, "no box given",
                 "the request's `box` is not six whole numbers x0,y0,z0,x1,y1,z1", ct, field: "box");

@@ -159,7 +159,7 @@ public partial class WoolMonumentsStep
         try
         {
             var suggestions = await Http.GetFromJsonAsync<List<MonumentSuggestionDto>>(
-                $"api/map/{Slug}/monument-suggestions?box={minX},0,{minZ},{maxX},255,{maxZ}&style=Any,Any,Any");
+                $"api/map/{Slug}/monument-suggestions?box={minX},0,{minZ},{maxX + 1},256,{maxZ + 1}&style=Any,Any,Any");
             foreach (var m in suggestions ?? [])
             {
                 var wool = wools.FirstOrDefault(w => w.Color == W.NormColor(m.Color ?? ""));

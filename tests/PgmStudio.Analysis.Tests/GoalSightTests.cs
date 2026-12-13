@@ -22,7 +22,7 @@ public sealed class GoalSightTests
     private static IEnumerable<(int X, int Z)> Strip(int length) =>
         from x in Enumerable.Range(0, length + 1) from z in Enumerable.Range(0, 3) select (x, z);
 
-    private static readonly GoalTarget Monument = new("monument", "east", "blue", new BlockBox(60, 66, 1, 60, 67, 1));
+    private static readonly GoalTarget Monument = new("monument", "east", "blue", BlockCuboid.FromLast(60, 66, 1, 60, 67, 1));
     private static readonly NavPoint Red = new("spawn", "red", "red", 0, 1, Floor);
     private static readonly NavPoint Blue = new("spawn", "blue", "blue", 30, 1, Floor);
 
@@ -54,7 +54,7 @@ public sealed class GoalSightTests
     {
         bool Wall(int x, int y, int z) => x == 30 && z == 0;
         var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
-        var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
+        var goal = Monument with { Box = BlockCuboid.FromLast(40, 66, 40, 40, 67, 40) };
         var read = GoalSight.Read(goal, Board(corner, place => place.X >= 35), Wall, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();
         var stations = attack.Stations;
@@ -77,7 +77,7 @@ public sealed class GoalSightTests
         var places = cells.Select(cell => new WalkPlace(cell.x, cell.z, Height(cell.x, cell.z))).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(),
             Cells.BoundingBox(places.Select(p => p.Cell).ToHashSet()), Clear: new Dictionary<WalkPlace, int>());
-        var goal = Monument with { Box = new BlockBox(60, Floor + 8, 1, 60, Floor + 9, 1) };
+        var goal = Monument with { Box = BlockCuboid.FromLast(60, Floor + 8, 1, 60, Floor + 9, 1) };
 
         static int Steepest(GoalJourney journey) =>
             journey.Stations.Zip(journey.Stations.Skip(1), (one, next) => next.Place.Y - one.Place.Y).Max();
@@ -106,7 +106,7 @@ public sealed class GoalSightTests
     public async Task A_goal_off_to_the_side_is_seen_turning_round_before_it_is_seen_ahead()
     {
         var corner = Enumerable.Range(0, 41).Select(x => (x, 0)).Concat(Enumerable.Range(0, 41).Select(z => (40, z)));
-        var goal = Monument with { Box = new BlockBox(40, 66, 40, 40, 67, 40) };
+        var goal = Monument with { Box = BlockCuboid.FromLast(40, 66, 40, 40, 67, 40) };
         var read = GoalSight.Read(goal, Board(corner), Nothing, Nothing, [Red with { Z = 0 }]);
         var attack = read.Journeys.Single();
         await Assert.That(attack.SeenAround).IsEqualTo(0.0);
@@ -116,7 +116,7 @@ public sealed class GoalSightTests
     [Test]
     public async Task No_ground_by_the_goal_reads_nothing()
     {
-        var far = Monument with { Box = new BlockBox(200, 66, 1, 200, 67, 1) };
+        var far = Monument with { Box = BlockCuboid.FromLast(200, 66, 1, 200, 67, 1) };
         var read = GoalSight.Read(far, Board(Strip(60)), Nothing, Nothing, [Red]);
         await Assert.That(read.Seat).IsNull();
         await Assert.That(read.Journeys).IsEmpty();
@@ -162,7 +162,7 @@ public sealed class GoalSightTests
     public async Task A_walled_off_wool_room_is_hidden_and_found_late_as_a_monument_is()
     {
         bool Wall(int x, int y, int z) => x == 57;
-        var room = new GoalTarget("wool room", "blue-wool", "blue", new BlockBox(58, Floor, 0, 60, Floor + 2, 2));
+        var room = new GoalTarget("wool room", "blue-wool", "blue", BlockCuboid.FromLast(58, Floor, 0, 60, Floor + 2, 2));
         var read = GoalSight.Read(room, Board(Strip(60)), Wall, Nothing, [Red]);
         var rules = GoalSight.Check(read, Board(Strip(60)), Hall).Select(finding => finding.Rule).ToList();
         await Assert.That(rules).Contains(ObjectiveRules.GoalHidden);

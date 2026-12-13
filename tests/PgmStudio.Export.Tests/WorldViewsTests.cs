@@ -141,10 +141,10 @@ public sealed class WorldViewsTests
     private static BuiltWorld Monument(bool marked, bool walled = false)
     {
         var world = new VoxelWorld();
-        var box = new BlockBox(-21, Top + 5, -1, -19, Top + 7, 1);
-        for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
-                for (var y = box.MinY; y <= box.MaxY; y++)
+        var box = BlockCuboid.FromLast(-21, Top + 5, -1, -19, Top + 7, 1);
+        for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
+                for (var y = box.MinY; y < box.MaxY; y++)
                     world.SetBlock(x, y, z, 49);
         if (marked)
             for (var y = Top + 29; y <= Top + 31; y++)
@@ -194,7 +194,7 @@ public sealed class WorldViewsTests
         for (var x = -25; x <= -15; x++)
             for (var z = -5; z <= 5; z++)
                 ground[(x, z)] = Top + 12;
-        var box = new BlockBox(-21, Top + 17, -1, -19, Top + 19, 1);
+        var box = BlockCuboid.FromLast(-21, Top + 17, -1, -19, Top + 19, 1);
         var raised = mesa with
         {
             Ground = ground,

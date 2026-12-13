@@ -457,7 +457,7 @@ public static class TopDownRender
         };
     }
 
-    public sealed record Overlay(BlockBox Box, int PackedRgb, bool Filled, string Label);
+    public sealed record Overlay(BlockCuboid Box, int PackedRgb, bool Filled, string Label);
 
     /// <summary>What the map declares, as boxes to outline: objective destroyables and cores filled in their
     /// owner's colour, spawns as a small filled marker, and every apply-rule region outlined. A region whose
@@ -499,13 +499,13 @@ public static class TopDownRender
         return overlays;
     }
 
-    private static BlockBox Grow(BlockBox box, int by) =>
-        new(box.MinX - by, box.MinY, box.MinZ - by, box.MaxX + by, box.MaxY, box.MaxZ + by);
+    private static BlockCuboid Grow(BlockCuboid box, int by) =>
+        BlockCuboid.FromLast(box.MinX - by, box.MinY, box.MinZ - by, box.LastX + by, box.LastY, box.LastZ + by);
 
-    private static BlockBox PointBox(Vec3 point)
+    private static BlockCuboid PointBox(Vec3 point)
     {
         int x = (int)Math.Floor(point.X), y = (int)Math.Floor(point.Y), z = (int)Math.Floor(point.Z);
-        return new BlockBox(x, y, z, x, y, z);
+        return BlockCuboid.FromLast(x, y, z, x, y, z);
     }
 
     /// <summary>A wool dye as a pixel colour, from the one dye table (<see cref="WoolColors"/>). Unknown names
@@ -539,8 +539,8 @@ public static class TopDownRender
     /// the marker reads as a highlight rather than as a hole, an outline touches only its border cells.</summary>
     private static void DrawBox(byte[] pixels, int blocksWide, int blocksHigh, int minX, int minZ, Overlay overlay)
     {
-        int left = overlay.Box.MinX - minX, right = overlay.Box.MaxX - minX;
-        int top = overlay.Box.MinZ - minZ, bottom = overlay.Box.MaxZ - minZ;
+        int left = overlay.Box.MinX - minX, right = overlay.Box.LastX - minX;
+        int top = overlay.Box.MinZ - minZ, bottom = overlay.Box.LastZ - minZ;
 
         for (var row = Math.Max(0, top); row <= Math.Min(blocksHigh - 1, bottom); row++)
             for (var col = Math.Max(0, left); col <= Math.Min(blocksWide - 1, right); col++)

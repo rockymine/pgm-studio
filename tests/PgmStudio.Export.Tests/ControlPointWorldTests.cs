@@ -52,8 +52,8 @@ public sealed class ControlPointWorldTests
         var built = Build(At(0, 0));
         var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
 
-        for (var x = pad.MinX; x <= pad.MaxX; x++)
-        for (var z = pad.MinZ; z <= pad.MaxZ; z++)
+        for (var x = pad.MinX; x < pad.MaxX; x++)
+        for (var z = pad.MinZ; z < pad.MaxZ; z++)
             await Assert.That(built.World.GetBlock(x, pad.MinY, z).Id).IsEqualTo(Blocks.StainedClay);
     }
 
@@ -81,8 +81,8 @@ public sealed class ControlPointWorldTests
         var built = Build(At(0, 0));
         var point = built.ResolvedIntent.ControlPoints!.Single();
         var pad = point.PadBox!.Value;
-        for (var x = pad.MinX; x <= pad.MaxX; x++)
-        for (var z = pad.MinZ; z <= pad.MaxZ; z++)
+        for (var x = pad.MinX; x < pad.MaxX; x++)
+        for (var z = pad.MinZ; z < pad.MaxZ; z++)
             built.World.SetBlock(x, pad.MinY, z, Blocks.HardenedClay);
 
         var finding = WorldBuilder.CapturePointsShowColour(built.World, [point]).Single();
@@ -104,8 +104,8 @@ public sealed class ControlPointWorldTests
         var pad = built.ResolvedIntent.ControlPoints!.Single().PadBox!.Value;
 
         var laid = new List<int>();
-        for (var x = pad.MinX; x <= pad.MaxX; x++)
-        for (var z = pad.MinZ; z <= pad.MaxZ; z++) laid.Add(built.World.GetBlock(x, pad.MinY, z).Id);
+        for (var x = pad.MinX; x < pad.MaxX; x++)
+        for (var z = pad.MinZ; z < pad.MaxZ; z++) laid.Add(built.World.GetBlock(x, pad.MinY, z).Id);
 
         await Assert.That(laid).Contains(Blocks.HardenedClay).Because("the road paves part of the pad");
         await Assert.That(laid).Contains(Blocks.StainedClay).Because("and a worn road leaves the rest");
@@ -163,7 +163,7 @@ public sealed class ControlPointWorldTests
         var (pad, capture) = (point.PadBox!.Value, point.CaptureBox!.Value);
 
         await Assert.That(capture.MinY).IsLessThanOrEqualTo(pad.MinY + 1);
-        await Assert.That(capture.MaxY).IsGreaterThanOrEqualTo(pad.MinY + 1);
+        await Assert.That(capture.LastY).IsGreaterThanOrEqualTo(pad.MinY + 1);
     }
 
     // The marker is the hill's one changing signal, so it has to be laid in something PGM recolours and in
@@ -197,7 +197,7 @@ public sealed class ControlPointWorldTests
         var resolved = built.ResolvedIntent.ControlPoints!.Single();
         await Assert.That(point.OwnerRegionId).IsNotEmpty();
         await Assert.That(Box(map, point.OwnerRegionId)).IsEqualTo(resolved.MarkerBox!.Value);
-        await Assert.That(resolved.MarkerBox!.Value.MinY).IsGreaterThan(resolved.CaptureBox!.Value.MaxY);
+        await Assert.That(resolved.MarkerBox!.Value.MinY).IsGreaterThan(resolved.CaptureBox!.Value.LastY);
     }
 
     // OB8: one box feeds the blocks and the region, so the region cannot miss its own pad.
@@ -245,11 +245,11 @@ public sealed class ControlPointWorldTests
         }
     }
 
-    private static BlockBox Box(Domain.MapXml map, string regionId)
+    private static BlockCuboid Box(Domain.MapXml map, string regionId)
     {
         var region = map.Regions[regionId];
         // A PGM cuboid's max is one past its last block.
-        return new BlockBox((int)region.MinX!, (int)region.MinY!, (int)region.MinZ!,
+        return BlockCuboid.FromLast((int)region.MinX!, (int)region.MinY!, (int)region.MinZ!,
                             (int)region.MaxX! - 1, (int)region.MaxY! - 1, (int)region.MaxZ! - 1);
     }
 }

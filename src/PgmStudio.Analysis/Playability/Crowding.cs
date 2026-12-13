@@ -30,13 +30,13 @@ public static class Crowding
 
     /// <summary>What stands in <paramref name="space"/>, leaving out <paramref name="hollow"/>.
     /// <paramref name="stands"/> names the blocks a body does not pass through.</summary>
-    public static Crowd In(BlockBox space, Func<int, int, int, bool> stands, BlockBox? hollow = null)
+    public static Crowd In(BlockCuboid space, Func<int, int, int, bool> stands, BlockCuboid? hollow = null)
     {
         var blocks = new List<(int X, int Y, int Z)>();
         var count = 0;
-        for (var x = space.MinX; x <= space.MaxX; x++)
-        for (var y = space.MinY; y <= space.MaxY; y++)
-        for (var z = space.MinZ; z <= space.MaxZ; z++)
+        for (var x = space.MinX; x < space.MaxX; x++)
+        for (var y = space.MinY; y < space.MaxY; y++)
+        for (var z = space.MinZ; z < space.MaxZ; z++)
         {
             if (hollow is { } kept && kept.Contains(x, y, z)) continue;
             count++;
@@ -46,13 +46,13 @@ public static class Crowding
     }
 
     /// <summary>The space round a player standing at <paramref name="place"/>.</summary>
-    public static BlockBox Round(WalkPlace place) =>
-        new(place.X - Radius, place.Y, place.Z - Radius, place.X + Radius, place.Y + Height - 1, place.Z + Radius);
+    public static BlockCuboid Round(WalkPlace place) =>
+        BlockCuboid.FromLast(place.X - Radius, place.Y, place.Z - Radius, place.X + Radius, place.Y + Height - 1, place.Z + Radius);
 
     /// <summary>The space round a goal's box reached at <paramref name="seat"/>.</summary>
-    public static BlockBox Round(BlockBox box, WalkPlace seat) =>
-        new(box.MinX - Radius, Math.Min(seat.Y, box.MinY), box.MinZ - Radius, box.MaxX + Radius,
-            Math.Max(box.MaxY, seat.Y + Height - 1), box.MaxZ + Radius);
+    public static BlockCuboid Round(BlockCuboid box, WalkPlace seat) =>
+        BlockCuboid.FromLast(box.MinX - Radius, Math.Min(seat.Y, box.MinY), box.MinZ - Radius, box.LastX + Radius,
+            Math.Max(box.LastY, seat.Y + Height - 1), box.LastZ + Radius);
 
     /// <summary>The crowding of a goal and of every way to it as lines of text, each naming the build step whose
     /// blocks crowd the goal most.</summary>

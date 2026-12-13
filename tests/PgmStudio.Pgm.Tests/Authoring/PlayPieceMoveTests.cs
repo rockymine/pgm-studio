@@ -163,7 +163,7 @@ public sealed class PlayPieceMoveTests
         var board = Board();
         board = board with
         {
-            Destroyables = [board.Destroyables![0] with { Box = new BlockBox(39, 14, 4, 41, 16, 6) }],
+            Destroyables = [board.Destroyables![0] with { Box = BlockCuboid.FromLast(39, 14, 4, 41, 16, 6) }],
         };
         var (moved, refused) = PlayPieceMove.Apply(board, "destroyable-red", null, new PgmRectangle(49, 14, 52, 17));
 

@@ -154,7 +154,7 @@ public sealed class BuildCeilingTests
         // And a goal cannot reach the DERIVED ceiling at all: the tallest one a core can be is
         // MaxFloat + the tallest casing the offered interiors imply, which is under BuildCeiling.OverGround.
         // The complaint below it is therefore about a ceiling the author stated, not one the ground gave.
-        await Assert.That(floated.ResolvedIntent.Cores![0].Box!.Value.MaxY)
+        await Assert.That(floated.ResolvedIntent.Cores![0].Box!.Value.LastY)
             .IsLessThanOrEqualTo(bare.ResolvedIntent.Build!.MaxHeight!.Value);
     }
 
@@ -201,7 +201,7 @@ public sealed class BuildCeilingTests
                 ],
             });
             var cap = built.ResolvedIntent.Build!.MaxHeight!.Value;
-            var top = built.ResolvedIntent.Cores![0].Box!.Value.MaxY;
+            var top = built.ResolvedIntent.Cores![0].Box!.Value.LastY;
 
             await Assert.That(top).IsLessThanOrEqualTo(cap)
                 .Because($"lava {lava}x{height}{(open ? " open" : "")} at the most a goal may float");

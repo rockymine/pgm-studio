@@ -32,7 +32,7 @@ namespace PgmStudio.Minecraft.Render;
 /// </summary>
 public static class TraversabilityRender
 {
-    public sealed record Marker(BlockBox Box, string Label, int PackedRgb);
+    public sealed record Marker(BlockCuboid Box, string Label, int PackedRgb);
 
     /// <summary>One patch of standing ground no player can get to, and why. <see cref="Reason"/> is
     /// <c>no-build-zone</c> where nothing the map opens to bridging reaches it, and <c>above-ceiling</c> where
@@ -125,10 +125,10 @@ public static class TraversabilityRender
 
     /// <summary>A single point widened to a one-cell box — a wool with no declared room region still marks
     /// the block its goal is read at.</summary>
-    private static BlockBox PointBox(Vec3 point)
+    private static BlockCuboid PointBox(Vec3 point)
     {
         int x = (int)Math.Floor(point.X), y = (int)Math.Floor(point.Y), z = (int)Math.Floor(point.Z);
-        return new BlockBox(x, y, z, x, y, z);
+        return BlockCuboid.FromLast(x, y, z, x, y, z);
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public static class TraversabilityRender
         var marked = new HashSet<int>();
         foreach (var marker in markers)
         {
-            var centre = (X: (marker.Box.MinX + marker.Box.MaxX) / 2, Z: (marker.Box.MinZ + marker.Box.MaxZ) / 2);
+            var centre = (X: (marker.Box.MinX + marker.Box.LastX) / 2, Z: (marker.Box.MinZ + marker.Box.LastZ) / 2);
             var component = ComponentNear(navigableCells, labelOf, centre);
             if (component >= 0) marked.Add(component);
         }
@@ -260,7 +260,7 @@ public static class TraversabilityRender
         var isolated = 0;
         foreach (var marker in markers)
         {
-            var centre = (X: (marker.Box.MinX + marker.Box.MaxX) / 2, Z: (marker.Box.MinZ + marker.Box.MaxZ) / 2);
+            var centre = (X: (marker.Box.MinX + marker.Box.LastX) / 2, Z: (marker.Box.MinZ + marker.Box.LastZ) / 2);
             var component = ComponentNear(navigableCells, labelOf, centre);
             var connected = component == main;
             if (!connected) isolated++;
@@ -279,10 +279,10 @@ public static class TraversabilityRender
         (int X, int Z) at, int snap = 6) =>
         Cells.SnapToWalkable(at, navigableCells, snap) is { } cell ? labelOf[cell] : -1;
 
-    private static void DrawMarker(byte[] pixels, int blocksWide, int blocksHigh, int minX, int minZ, BlockBox box, int rgb)
+    private static void DrawMarker(byte[] pixels, int blocksWide, int blocksHigh, int minX, int minZ, BlockCuboid box, int rgb)
     {
-        int left = Math.Max(0, box.MinX - minX - 1), right = Math.Min(blocksWide - 1, box.MaxX - minX + 1);
-        int top = Math.Max(0, box.MinZ - minZ - 1), bottom = Math.Min(blocksHigh - 1, box.MaxZ - minZ + 1);
+        int left = Math.Max(0, box.MinX - minX - 1), right = Math.Min(blocksWide - 1, box.LastX - minX + 1);
+        int top = Math.Max(0, box.MinZ - minZ - 1), bottom = Math.Min(blocksHigh - 1, box.LastZ - minZ + 1);
         for (var row = top; row <= bottom; row++)
             for (var col = left; col <= right; col++)
             {

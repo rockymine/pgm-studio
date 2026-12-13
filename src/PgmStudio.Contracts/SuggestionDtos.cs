@@ -84,13 +84,14 @@ public sealed record CoreSuggestionDto(
     bool OpenTop,
     int Lava);
 
-/// <summary>A detected casing's block volume, inclusive on both ends.</summary>
-/// <param name="MinX">Its west edge, inclusive.</param>
-/// <param name="MinY">Its floor, inclusive.</param>
-/// <param name="MinZ">Its north edge, inclusive.</param>
-/// <param name="MaxX">Its east edge, inclusive.</param>
-/// <param name="MaxY">Its ceiling, inclusive.</param>
-/// <param name="MaxZ">Its south edge, inclusive.</param>
+/// <summary>A detected casing's block volume, as a PGM cuboid states it: min inclusive, max one past the last
+/// block.</summary>
+/// <param name="MinX">Its west edge, the first block.</param>
+/// <param name="MinY">Its floor, the first block.</param>
+/// <param name="MinZ">Its north edge, the first block.</param>
+/// <param name="MaxX">One past its east edge.</param>
+/// <param name="MaxY">One past its ceiling.</param>
+/// <param name="MaxZ">One past its south edge.</param>
 public sealed record SuggestedBoxDto(int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
 
 /// <summary>The destroyables the ingest scan proposed for a map, and the defaults a hand-placed one takes.

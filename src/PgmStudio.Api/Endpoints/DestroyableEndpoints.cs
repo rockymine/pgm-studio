@@ -34,7 +34,7 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
     {
         Get("/map/{slug}/destroyable-suggestions");
         Description(b => b.Refuses(404).Reads(new QueryWord("box", "Only the masses meeting this volume, as "
-            + "`x0,y0,z0,x1,y1,z1`. Absent answers them all, and one that will not read is refused.")));
+            + "`x0,y0,z0,x1,y1,z1`, the far corner one past the last block. Absent answers them all, and one that will not read is refused.")));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -44,7 +44,7 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
         // Stated and unreadable is a refusal; absent is no filter. Skipping an unreadable filter would answer
         // every mass the map has under a 200, which reads as "this volume holds them all".
         var stated = HttpContext.Request.Query["box"].ToString();
-        if (stated.Length > 0 && !BlockBox.TryParse(stated, out _))
+        if (stated.Length > 0 && !BlockCuboid.TryParse(stated, out _))
         {
             await Refusals.UnreadableAsync(HttpContext, "box unreadable",
                 "the request's `box` is not six whole numbers x0,y0,z0,x1,y1,z1",
@@ -53,7 +53,7 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
         }
 
         var destroyables = await DestroyableCandidateStore.ReadAsync(db, map.Id, ct);
-        if (BlockBox.TryParse(stated, out var box))
+        if (BlockCuboid.TryParse(stated, out var box))
             destroyables = [.. destroyables.Where(d => d.Structure.Intersects(box))];
 
         await Send.OkAsync(new DestroyableSuggestionsDto(

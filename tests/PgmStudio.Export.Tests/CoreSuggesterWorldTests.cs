@@ -101,7 +101,7 @@ public sealed class CoreSuggesterWorldTests
     public async Task A_thicker_shell_is_measured_not_assumed()
     {
         var built = new VoxelWorld();
-        var casing = new BlockBox(0, 20, 0, 6, 26, 6);
+        var casing = BlockCuboid.FromLast(0, 20, 0, 6, 26, 6);
         ObjectiveStamper.StampCore(built, casing, Blocks.Obsidian, shell: 2);
 
         var world = new Dictionary<(int X, int Y, int Z), int>();

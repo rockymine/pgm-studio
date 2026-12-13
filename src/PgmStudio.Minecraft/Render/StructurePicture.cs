@@ -27,7 +27,7 @@ public static class StructurePicture
     /// <summary>The blocks of <paramref name="world"/> inside <paramref name="box"/>, drawn from the
     /// three-quarter eye that fits the whole box in a <paramref name="pixelsWide"/> ×
     /// <paramref name="pixelsHigh"/> frame, as a PNG. A box with no block in it draws as sky.</summary>
-    public static byte[] Png(VoxelWorld world, BlockBox box, BlockTextureSet textures, int pixelsWide, int pixelsHigh)
+    public static byte[] Png(VoxelWorld world, BlockCuboid box, BlockTextureSet textures, int pixelsWide, int pixelsHigh)
     {
         var scene = EyeScene.Of(Clipped(world, box), textures);
         return scene.Draw(Camera(box, pixelsWide, pixelsHigh), pixelsWide, pixelsHigh).Png();
@@ -35,10 +35,10 @@ public static class StructurePicture
 
     /// <summary>The eye that looks at the middle of <paramref name="box"/> from far enough that the box's own
     /// bounding sphere fits the frame's narrower side.</summary>
-    public static EyeCamera Camera(BlockBox box, int pixelsWide, int pixelsHigh)
+    public static EyeCamera Camera(BlockCuboid box, int pixelsWide, int pixelsHigh)
     {
-        double middleX = (box.MinX + box.MaxX + 1) / 2.0, middleY = (box.MinY + box.MaxY + 1) / 2.0,
-               middleZ = (box.MinZ + box.MaxZ + 1) / 2.0;
+        double middleX = (box.MinX + box.MaxX) / 2.0, middleY = (box.MinY + box.MaxY) / 2.0,
+               middleZ = (box.MinZ + box.MaxZ) / 2.0;
         var radius = 0.5 * Math.Sqrt((double)box.Width * box.Width + (double)box.Height * box.Height
                                      + (double)box.Depth * box.Depth) * Breathing;
 
@@ -57,20 +57,20 @@ public static class StructurePicture
 
     /// <summary>A copy holding only what stands inside <paramref name="box"/>, so the scene's own extent is the
     /// box and a cut part is drawn without the rest of the building around it.</summary>
-    private static VoxelWorld Clipped(VoxelWorld world, BlockBox box)
+    private static VoxelWorld Clipped(VoxelWorld world, BlockCuboid box)
     {
         var clipped = new VoxelWorld();
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-            for (var y = Math.Max(0, box.MinY); y <= Math.Min(VoxelWorld.MaxHeight - 1, box.MaxY); y++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
+            for (var y = Math.Max(0, box.MinY); y <= Math.Min(VoxelWorld.MaxHeight - 1, box.LastY); y++)
             {
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id != Blocks.Air) clipped.SetBlock(x, y, z, id, data);
             }
 
         // A biome is only kept for a chunk that holds a block, so the columns are tinted once every block is down.
-        for (var x = box.MinX; x <= box.MaxX; x++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
             clipped.SetBiome(x, z, world.GetBiome(x, z));
         return clipped;
     }

@@ -19,7 +19,7 @@ public static class WorldReader
 {
     /// <summary>Read every block, sign, armour stand and wool-bearing item frame inside
     /// <paramref name="region"/>. Chunks that cannot intersect it are skipped before decode.</summary>
-    public static WorldReading Read(IEnumerable<AnvilRegion.Chunk> chunks, BlockBox region)
+    public static WorldReading Read(IEnumerable<AnvilRegion.Chunk> chunks, BlockCuboid region)
     {
         var (blocks, tiles, entities) = RegionScan.Read(chunks, region.Contains, region.IntersectsChunk);
 

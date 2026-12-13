@@ -22,7 +22,7 @@ public static class WorldColumnPayload
     /// than being it answers <c>-1</c>. Absent, nothing is attributed and every run answers <c>-1</c>.</param>
     /// <param name="within">The box to read, or the whole world.</param>
     public static WorldColumnsDto Of(VoxelWorld world, IReadOnlyList<ColumnSegment>? segments = null,
-        BlockBox? within = null)
+        BlockCuboid? within = null)
     {
         var palette = new List<string>();
         var index = new Dictionary<(int Id, int Data), int>();

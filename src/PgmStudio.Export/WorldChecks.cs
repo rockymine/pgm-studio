@@ -43,8 +43,8 @@ public static class WorldChecks
             var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z);
             var plate = StructureStamper.Platform(anchorX, anchorZ, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();
-            for (var x = plate.MinX; x <= plate.MaxX; x++)
-            for (var z = plate.MinZ; z <= plate.MaxZ; z++)
+            for (var x = plate.MinX; x < plate.MaxX; x++)
+            for (var z = plate.MinZ; z < plate.MaxZ; z++)
                 if (plate.MinY < 0 || built.World.GetBlock(x, plate.MinY, z).Id != Blocks.Bedrock) bare.Add((x, z));
             if (bare.Count == 0) continue;
 

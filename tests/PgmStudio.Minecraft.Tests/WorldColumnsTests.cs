@@ -14,7 +14,7 @@ namespace PgmStudio.Minecraft.Tests;
 /// </summary>
 public sealed class WorldColumnsTests
 {
-    private static IReadOnlyList<ColumnRun> At(VoxelWorld world, int x, int z, BlockBox? within = null)
+    private static IReadOnlyList<ColumnRun> At(VoxelWorld world, int x, int z, BlockCuboid? within = null)
         => WorldColumns.Of(world, within).Where(column => column.X == x && column.Z == z)
                        .Select(column => column.Runs).FirstOrDefault() ?? [];
 
@@ -161,7 +161,7 @@ public sealed class WorldColumnsTests
         world.SetBlock(0, 10, 0, 1);
         world.SetBlock(30, 10, 30, 1);
 
-        var inside = WorldColumns.Of(world, new BlockBox(0, 0, 0, 15, 255, 15))
+        var inside = WorldColumns.Of(world, BlockCuboid.FromLast(0, 0, 0, 15, 255, 15))
                                  .Select(column => (column.X, column.Z)).ToList();
 
         await Assert.That(inside.Count).IsEqualTo(1);
@@ -174,7 +174,7 @@ public sealed class WorldColumnsTests
         var world = new VoxelWorld();
         for (var y = 0; y <= 63; y++) world.SetBlock(5, y, 5, 1);
 
-        var runs = At(world, 5, 5, new BlockBox(0, 20, 0, 15, 40, 15));
+        var runs = At(world, 5, 5, BlockCuboid.FromLast(0, 20, 0, 15, 40, 15));
 
         await Assert.That(runs.Count).IsEqualTo(1);
         await Assert.That(runs[0]).IsEqualTo(new ColumnRun(40, 20, 1, 0));

@@ -189,12 +189,12 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
     }
 
     /// <summary>The whole-world scan box for the monument gather (full chunk extent × full height).</summary>
-    private static BlockBox WorldBox(IReadOnlyList<AnvilRegion.Chunk> chunks)
+    private static BlockCuboid WorldBox(IReadOnlyList<AnvilRegion.Chunk> chunks)
     {
-        if (chunks.Count == 0) return new BlockBox(0, 0, 0, 0, 0, 0);
+        if (chunks.Count == 0) return BlockCuboid.FromLast(0, 0, 0, 0, 0, 0);
         int minX = chunks.Min(c => c.ChunkX) * 16, maxX = chunks.Max(c => c.ChunkX) * 16 + 15;
         int minZ = chunks.Min(c => c.ChunkZ) * 16, maxZ = chunks.Max(c => c.ChunkZ) * 16 + 15;
-        return new BlockBox(minX, 0, minZ, maxX, 255, maxZ);
+        return BlockCuboid.FromLast(minX, 0, minZ, maxX, 255, maxZ);
     }
 
     /// <summary>Persist the world-derived artifacts: the <b>Surface</b> layer → layer.parquet (the visual

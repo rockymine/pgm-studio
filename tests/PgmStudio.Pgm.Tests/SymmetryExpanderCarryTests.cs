@@ -39,10 +39,10 @@ public sealed class SymmetryExpanderCarryTests
     private static (int MinX, int MinZ, int MaxX, int MaxZ) CellImage((int MinX, int MinZ, int MaxX, int MaxZ) cells)
         => Symmetry.CellRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, "rot_180", 0, 0, 1);
 
-    private static BlockBox CellImage(BlockBox box)
+    private static BlockCuboid CellImage(BlockCuboid box)
     {
-        var (minX, minZ, maxX, maxZ) = CellImage((box.MinX, box.MinZ, box.MaxX, box.MaxZ));
-        return new BlockBox(minX, box.MinY, minZ, maxX, box.MaxY, maxZ);
+        var (minX, minZ, maxX, maxZ) = CellImage((box.MinX, box.MinZ, box.LastX, box.LastZ));
+        return BlockCuboid.FromLast(minX, box.MinY, minZ, maxX, box.LastY, maxZ);
     }
 
     /// <summary>An intent with every slice populated — the fixture the carry test measures against.</summary>
@@ -64,21 +64,21 @@ public sealed class SymmetryExpanderCarryTests
         Destroyables = [new DestroyableIntent
         {
             Owner = "red-team", Name = "Red Monument", Style = "cube-4", Materials = "emerald block",
-            Anchor = new Pt(30, 12, 30), Float = 4, Box = new BlockBox(29, 16, 29, 32, 19, 32),
+            Anchor = new Pt(30, 12, 30), Float = 4, Box = BlockCuboid.FromLast(29, 16, 29, 32, 19, 32),
         }],
         Cores = [new CoreIntent
         {
             Owner = "red-team", Anchor = new Pt(40, 12, 40), Lava = 3, LavaHeight = 3,
-            OpenTop = true, Float = 6, Leak = 9, Box = new BlockBox(37, 18, 37, 43, 21, 43),
+            OpenTop = true, Float = 6, Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
         }],
         Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", At = new Pt(0.5, 12, 30.5) }] }],
-        ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = new BlockBox(28, 10, -2, 32, 13, 2) }],
+        ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2) }],
         Zones = [new ZoneIntent { Id = "lobby", Area = [new PgmRectangle(-4, -4, 4, 4)], Harm = false }],
         ControlPoints = [new ControlPointIntent
         {
             Name = "Side", Anchor = new Pt(0, 12, 30), Size = 7,
-            PadBox = new BlockBox(-3, 63, 27, 3, 63, 33),
-            CaptureBox = new BlockBox(-3, 63, 27, 3, 65, 33),
+            PadBox = BlockCuboid.FromLast(-3, 63, 27, 3, 63, 33),
+            CaptureBox = BlockCuboid.FromLast(-3, 63, 27, 3, 65, 33),
         }],
         Shops = [new ShopIntent
         {

@@ -191,9 +191,9 @@ public sealed class BuiltWalkTests
                 if (wall) for (var y = 8; y <= 12; y++) world.SetBlock(x, y, z, Blocks.Bedrock);
                 world.SetBlock(x, 13, z, Blocks.Bedrock);
             }
-        var monument = new BlockBox(5, 8, -1, 5, 10, 1);
-        for (var z = monument.MinZ; z <= monument.MaxZ; z++)
-            for (var y = monument.MinY; y <= monument.MaxY; y++)
+        var monument = BlockCuboid.FromLast(5, 8, -1, 5, 10, 1);
+        for (var z = monument.MinZ; z < monument.MaxZ; z++)
+            for (var y = monument.MinY; y < monument.MaxY; y++)
                 world.SetBlock(5, y, z, Blocks.EndStone);
         MapIntent Intent(List<DestroyableIntent> destroyables) => new()
         {

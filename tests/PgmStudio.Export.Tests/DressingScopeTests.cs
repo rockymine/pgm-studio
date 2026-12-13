@@ -133,7 +133,7 @@ public sealed class DressingScopeTests
                 new DestroyableIntent
                 {
                     Owner = "red", Name = "red's monument", Style = "cube-4", Materials = "obsidian",
-                    Anchor = new Pt(0, 8, 0), Box = new BlockBox(-1, 12, -1, 2, 15, 2),
+                    Anchor = new Pt(0, 8, 0), Box = BlockCuboid.FromLast(-1, 12, -1, 2, 15, 2),
                 },
             ],
         };
@@ -156,7 +156,7 @@ public sealed class DressingScopeTests
             new DestroyableIntent
             {
                 Owner = "red", Name = "red's monument", Style = "pillar-1", Materials = "obsidian",
-                Anchor = new Pt(20, 8, 20), Box = new BlockBox(20, 8, 20, 20, 8, 20),
+                Anchor = new Pt(20, 8, 20), Box = BlockCuboid.FromLast(20, 8, 20, 20, 8, 20),
             },
         ],
     };
@@ -201,7 +201,7 @@ public sealed class DressingScopeTests
     // ── a capture point is a goal, and the pass reads it as one ───────────────────────────────────────
     // A point is the one goal that is ground rather than a small thing floating over it, so the two halves
     // of the clearance swap which one reaches further as the pad grows.
-    private static MapIntent PointAt20(int size, BlockBox? pad = null) => new()
+    private static MapIntent PointAt20(int size, BlockCuboid? pad = null) => new()
     {
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(20, 0, 20), Size = size, PadBox = pad }],
     };
@@ -236,7 +236,7 @@ public sealed class DressingScopeTests
     [Test]
     public async Task A_pads_ground_is_the_course_the_stamper_cut()
     {
-        var goalGround = DressingScope.GoalGroundAt(PointAt20(7, new BlockBox(30, 64, 30, 36, 64, 36)));
+        var goalGround = DressingScope.GoalGroundAt(PointAt20(7, BlockCuboid.FromLast(30, 64, 30, 36, 64, 36)));
 
         await Assert.That(goalGround(40, 40)).IsTrue();    // the stamped course grown by GoalClearance
         await Assert.That(goalGround(41, 41)).IsFalse();

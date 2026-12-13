@@ -18,17 +18,16 @@ internal static class ObjectiveRegion
     /// (OB8) and is written out with an exclusive max, because a PGM cuboid spans blocks <c>[min, max)</c> —
     /// an inclusive max would scope a region the structure's far face falls outside of (OB13).
     /// </summary>
-    public static string Emit(Dict doc, string objectiveId, BlockBox box, string suffix = "region")
+    public static string Emit(Dict doc, string objectiveId, BlockCuboid box, string suffix = "region")
     {
         var regionId = $"{objectiveId}-{suffix}";
-        var max = box.CuboidMax;
         RegionEditor.CreateRegion(doc, new Dict
         {
             ["type"] = "cuboid", ["id"] = regionId, ["category"] = "objective",
             ["coords"] = new Dict
             {
                 ["min_x"] = box.MinX, ["min_y"] = box.MinY, ["min_z"] = box.MinZ,
-                ["max_x"] = max.X, ["max_y"] = max.Y, ["max_z"] = max.Z,
+                ["max_x"] = box.MaxX, ["max_y"] = box.MaxY, ["max_z"] = box.MaxZ,
             },
         });
         return regionId;
@@ -38,7 +37,7 @@ internal static class ObjectiveRegion
     /// Emit a <c>&lt;cylinder&gt;</c> standing in <paramref name="box"/> — its base the middle of the box's floor,
     /// its radius half the box's width, as tall as the box — and return its id. What a round pad is captured in.
     /// </summary>
-    public static string EmitCylinder(Dict doc, string objectiveId, BlockBox box, string suffix)
+    public static string EmitCylinder(Dict doc, string objectiveId, BlockCuboid box, string suffix)
     {
         var regionId = $"{objectiveId}-{suffix}";
         RegionEditor.CreateRegion(doc, new Dict
@@ -46,9 +45,9 @@ internal static class ObjectiveRegion
             ["type"] = "cylinder", ["id"] = regionId, ["category"] = "objective",
             ["coords"] = new Dict
             {
-                ["base_x"] = (box.MinX + box.MaxX + 1) / 2.0, ["base_y"] = (double)box.MinY,
-                ["base_z"] = (box.MinZ + box.MaxZ + 1) / 2.0, ["radius"] = (box.MaxX - box.MinX + 1) / 2.0,
-                ["height"] = (double)(box.MaxY - box.MinY + 1),
+                ["base_x"] = (box.MinX + box.MaxX) / 2.0, ["base_y"] = (double)box.MinY,
+                ["base_z"] = (box.MinZ + box.MaxZ) / 2.0, ["radius"] = (box.Width) / 2.0,
+                ["height"] = (double)(box.Height),
             },
         });
         return regionId;

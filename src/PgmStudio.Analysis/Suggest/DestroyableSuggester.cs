@@ -19,7 +19,7 @@ namespace PgmStudio.Analysis.Suggest;
 /// <param name="Elevation">Blocks between the mass's underside and the median terrain height of the ring
 /// around it. The prominence signal.</param>
 public sealed record DestroyableSuggestion(
-    BlockBox Structure, string Materials, int Blocks, int SameNearby, int Elevation);
+    BlockCuboid Structure, string Materials, int Blocks, int SameNearby, int Elevation);
 
 /// <summary>
 /// Proposes DTM destroyables from a world by what surrounds them rather than by what they are.
@@ -152,11 +152,11 @@ public static class DestroyableSuggester
         return [.. found.Where((_, i) => !dropped.Contains(i))];
     }
 
-    private static double Apart(BlockBox a, BlockBox b)
+    private static double Apart(BlockCuboid a, BlockCuboid b)
     {
-        double dx = (a.MinX + a.MaxX) / 2.0 - (b.MinX + b.MaxX) / 2.0;
-        double dy = (a.MinY + a.MaxY) / 2.0 - (b.MinY + b.MaxY) / 2.0;
-        double dz = (a.MinZ + a.MaxZ) / 2.0 - (b.MinZ + b.MaxZ) / 2.0;
+        double dx = (a.MinX + a.LastX) / 2.0 - (b.MinX + b.LastX) / 2.0;
+        double dy = (a.MinY + a.LastY) / 2.0 - (b.MinY + b.LastY) / 2.0;
+        double dz = (a.MinZ + a.LastZ) / 2.0 - (b.MinZ + b.LastZ) / 2.0;
         return Math.Sqrt(dx * dx + dy * dy + dz * dz);
     }
 
@@ -192,19 +192,19 @@ public static class DestroyableSuggester
         return mass;
     }
 
-    private static BlockBox BoxOf(List<(int X, int Y, int Z)> mass) => new(
+    private static BlockCuboid BoxOf(List<(int X, int Y, int Z)> mass) => BlockCuboid.FromLast(
         mass.Min(c => c.X), mass.Min(c => c.Y), mass.Min(c => c.Z),
         mass.Max(c => c.X), mass.Max(c => c.Y), mass.Max(c => c.Z));
 
     /// <summary>Same-material blocks in the neighbourhood that are not the mass itself, counted no further
     /// than <see cref="SameNearbyCap"/>.</summary>
-    private static int SameWithin(BlockBox box, List<(int X, int Y, int Z)> mass,
+    private static int SameWithin(BlockCuboid box, List<(int X, int Y, int Z)> mass,
                                   Dictionary<(int X, int Z), List<(int X, int Y, int Z)>> buckets)
     {
         var own = mass.ToHashSet();
-        int minX = box.MinX - NeighbourhoodRadius, maxX = box.MaxX + NeighbourhoodRadius;
-        int minZ = box.MinZ - NeighbourhoodRadius, maxZ = box.MaxZ + NeighbourhoodRadius;
-        var maxY = box.MaxY + NeighbourhoodRadius;   // downward the neighbourhood runs to bedrock
+        int minX = box.MinX - NeighbourhoodRadius, maxX = box.LastX + NeighbourhoodRadius;
+        int minZ = box.MinZ - NeighbourhoodRadius, maxZ = box.LastZ + NeighbourhoodRadius;
+        var maxY = box.LastY + NeighbourhoodRadius;   // downward the neighbourhood runs to bedrock
 
         var same = 0;
         for (var bx = minX >> 4; bx <= maxX >> 4; bx++)
@@ -225,13 +225,13 @@ public static class DestroyableSuggester
     /// that the mass's own footprint does not, so the structure cannot raise the ground it is measured
     /// against. A ring the world does not reach reads as the mass's own underside, which is an elevation of
     /// zero rather than a proposal made on nothing.</summary>
-    private static int RingHeight(BlockBox box, Dictionary<(int X, int Z), int> surface)
+    private static int RingHeight(BlockCuboid box, Dictionary<(int X, int Z), int> surface)
     {
         var heights = new List<int>();
-        for (var x = box.MinX - NeighbourhoodRadius; x <= box.MaxX + NeighbourhoodRadius; x++)
-            for (var z = box.MinZ - NeighbourhoodRadius; z <= box.MaxZ + NeighbourhoodRadius; z++)
+        for (var x = box.MinX - NeighbourhoodRadius; x <= box.LastX + NeighbourhoodRadius; x++)
+            for (var z = box.MinZ - NeighbourhoodRadius; z <= box.LastZ + NeighbourhoodRadius; z++)
             {
-                if (x >= box.MinX && x <= box.MaxX && z >= box.MinZ && z <= box.MaxZ) continue;
+                if (x >= box.MinX && x < box.MaxX && z >= box.MinZ && z < box.MaxZ) continue;
                 if (surface.TryGetValue((x, z), out var y)) heights.Add(y);
             }
         if (heights.Count == 0) return box.MinY;

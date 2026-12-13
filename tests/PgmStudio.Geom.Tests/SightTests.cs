@@ -6,7 +6,7 @@ namespace PgmStudio.Geom.Tests;
 /// view holds half the field of view either side of where the eye faces.</summary>
 public sealed class SightTests
 {
-    private static readonly BlockBox Goal = new(10, 64, 0, 10, 64, 0);
+    private static readonly BlockCuboid Goal = BlockCuboid.FromLast(10, 64, 0, 10, 64, 0);
     private static readonly Vec3 Eye = Sight.EyeAt(0, 63, 0);
 
     [Test]
@@ -27,7 +27,7 @@ public sealed class SightTests
     {
         // Every block solid: the eye's own block and the goal's box are never asked, so only blocks between
         // them can stop the line.
-        var neighbours = new BlockBox(1, 64, 0, 10, 64, 0);
+        var neighbours = BlockCuboid.FromLast(1, 64, 0, 10, 64, 0);
         await Assert.That(Sight.Sees(Eye, neighbours, (_, _, _) => true)).IsTrue();
     }
 
@@ -48,7 +48,7 @@ public sealed class SightTests
     [Test]
     public async Task A_line_rising_to_a_high_goal_meets_the_ceiling()
     {
-        var high = new BlockBox(10, 80, 0, 10, 80, 0);
+        var high = BlockCuboid.FromLast(10, 80, 0, 10, 80, 0);
         bool Ceiling(int x, int y, int z) => y == 66;
         var blocker = Sight.FirstBlocker(Eye, high, Ceiling);
         await Assert.That(blocker is { Y: 66 }).IsTrue();
@@ -58,7 +58,7 @@ public sealed class SightTests
     public async Task Every_block_the_line_visits_is_one_step_from_the_last()
     {
         var visited = new List<(int X, int Y, int Z)>();
-        var far = new BlockBox(-17, 71, 23, -17, 71, 23);
+        var far = BlockCuboid.FromLast(-17, 71, 23, -17, 71, 23);
         Sight.FirstBlocker(Eye, far, (x, y, z) => { visited.Add((x, y, z)); return false; });
         var previous = (X: 0, Y: 64, Z: 0);
         foreach (var block in visited)

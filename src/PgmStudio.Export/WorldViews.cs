@@ -122,8 +122,8 @@ public static class WorldViews
 
     /// <summary>A goal framed on the box it was built in, or left to the eye where the build resolved
     /// none.</summary>
-    private static WorldView Goal(string id, string name, BuiltWorld built, BlockBox? box, Pt anchor, (double X, double Z) toward) =>
-        box is { } volume ? Framed(id, name, built, new PgmRectangle(volume.MinX, volume.MinZ, volume.MaxX, volume.MaxZ), toward, volume.MaxY)
+    private static WorldView Goal(string id, string name, BuiltWorld built, BlockCuboid? box, Pt anchor, (double X, double Z) toward) =>
+        box is { } volume ? Framed(id, name, built, new PgmRectangle(volume.MinX, volume.MinZ, volume.LastX, volume.LastZ), toward, volume.LastY)
                          : At(id, name, anchor);
 
     /// <summary>

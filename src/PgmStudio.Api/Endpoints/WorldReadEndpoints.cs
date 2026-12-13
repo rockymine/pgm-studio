@@ -523,7 +523,7 @@ internal static class GridReads
                     || overlay.Label.StartsWith("wool", StringComparison.Ordinal) ? "goal"
                 : null;
             if (kind is null) continue;
-            markers.Add((kind, (overlay.Box.MinX + overlay.Box.MaxX) / 2, (overlay.Box.MinZ + overlay.Box.MaxZ) / 2));
+            markers.Add((kind, (overlay.Box.MinX + overlay.Box.LastX) / 2, (overlay.Box.MinZ + overlay.Box.LastZ) / 2));
         }
         return markers;
     }
@@ -898,8 +898,8 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
         + "of range clamps.", Min: 1, Max: 8);
 
     protected static QueryWord Framing => new("box",
-        "Draw only the blocks inside this volume, as `x0,y0,z0,x1,y1,z1` in either corner order, both corners "
-        + "inclusive. Absent draws the whole board.");
+        "Draw only the blocks inside this volume, as `x0,y0,z0,x1,y1,z1` in either corner order, the far corner "
+        + "one past the last block as in a PGM cuboid. Absent draws the whole board.");
 
     protected override (int Least, int Most, int Absent) ScaleRange => (1, 8, 3);
 
@@ -924,12 +924,12 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
 
     /// <summary>The volume the picture is framed to, or null for the whole board. A box that is not six whole
     /// numbers is refused by name.</summary>
-    protected BlockBox? Box
+    protected BlockCuboid? Box
     {
         get
         {
             if (Query<string?>("box", isRequired: false) is not { } asked) return null;
-            return BlockBox.TryParse(asked, out var box)
+            return BlockCuboid.TryParse(asked, out var box)
                 ? box
                 : throw new ArgumentException($"`box` '{asked}' is not six whole numbers, x0,y0,z0,x1,y1,z1");
         }
@@ -1267,8 +1267,8 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
         IReadOnlyList<RoomFace>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
-            ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.MaxX,
-                goalRead.Goal.Box.MaxZ, eyes.IsVoid)
+            ? WoolRooms.Faces(goalRead.Goal.Box.MinX, goalRead.Goal.Box.MinZ, goalRead.Goal.Box.LastX,
+                goalRead.Goal.Box.LastZ, eyes.IsVoid)
             : null;
 
         if (TextAnswer.Wanted(HttpContext))

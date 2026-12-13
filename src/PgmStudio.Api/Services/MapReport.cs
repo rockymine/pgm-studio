@@ -333,7 +333,7 @@ internal sealed class MapReport(
         return (blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1);
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(BlockBox box) => (box.MinX, box.MinZ, box.MaxX, box.MaxZ);
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(BlockCuboid box) => (box.MinX, box.MinZ, box.LastX, box.LastZ);
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Around(Pt point, int reach)
     {

@@ -34,10 +34,10 @@ public static class GoalMarkerStamper
     /// fill the same <see cref="Size"/>³ box, so the box does not depend on which one is stamped — and a
     /// caller taking it from here rather than re-deriving it cannot scope a region the marker falls outside
     /// of (OB8).</summary>
-    public static BlockBox Box(int centerX, int centerZ, int floorY)
+    public static BlockCuboid Box(int centerX, int centerZ, int floorY)
     {
         const int half = Size / 2;
-        return new BlockBox(centerX - half, floorY, centerZ - half,
+        return BlockCuboid.FromLast(centerX - half, floorY, centerZ - half,
                             centerX + half, floorY + Size - 1, centerZ + half);
     }
 

@@ -10,7 +10,7 @@ namespace PgmStudio.Analysis.Playability;
 /// <param name="Name">The goal's own name.</param>
 /// <param name="Owner">The team that defends it.</param>
 /// <param name="Box">The blocks an eye has to reach.</param>
-public sealed record GoalTarget(string Kind, string Name, string Owner, BlockBox Box);
+public sealed record GoalTarget(string Kind, string Name, string Owner, BlockCuboid Box);
 
 /// <summary>One team's walk from a spawn to a goal and what the eye meets on it.</summary>
 /// <param name="Team">The team whose spawn the walk starts at.</param>
@@ -67,7 +67,7 @@ public sealed record JourneyStation(WalkPlace Place, double Along, double Facing
 /// <param name="Ways">The ways into the ground round the goal (<see cref="GoalWays"/>), widest first.</param>
 /// <param name="SkyWay">The walk from the seat to the nearest place under open sky, every place with what its
 /// eye sees of the goal; empty where no such place is reachable.</param>
-/// <param name="Crowd">What stands in the space round the goal's box (<see cref="Crowding.Round(BlockBox, WalkPlace)"/>),
+/// <param name="Crowd">What stands in the space round the goal's box (<see cref="Crowding.Round(BlockCuboid, WalkPlace)"/>),
 /// the box itself left out; null where the goal has no seat.</param>
 /// <param name="Rise">How high the seat stands over the ground round the goal (<see cref="GoalFooting.Rise"/>); null
 /// where the goal has no seat.</param>
@@ -258,7 +258,7 @@ public static class GoalSight
         var goal = read.Goal;
         var box = goal.Box;
         yield return $"{goal.Kind} '{goal.Name}' of team '{goal.Owner}', box ({box.MinX}, {box.MinY}, {box.MinZ}) "
-                     + $"to ({box.MaxX}, {box.MaxY}, {box.MaxZ})";
+                     + $"to ({box.LastX}, {box.LastY}, {box.LastZ})";
         if (read.Seat is not { } seat)
         {
             yield return "  no location within 4 blocks of the box: nothing measured";
@@ -315,20 +315,20 @@ public static class GoalSight
     /// box's middle, looked for up to a few blocks out from the box and with the feet no higher than a block over
     /// the box's bottom, so the top of the goal itself is never its seat. Null where no ground stands that
     /// near.</summary>
-    public static WalkPlace? SeatOf(BlockBox box, WalkGround ground) =>
+    public static WalkPlace? SeatOf(BlockCuboid box, WalkGround ground) =>
         SeatOf(box, ground, beside: true) ?? SeatOf(box, ground, beside: false);
 
     /// <summary>The seat looked for beside the box only, where <paramref name="beside"/>, so the goal's own blocks
     /// do not roof it; else under it too.</summary>
-    private static WalkPlace? SeatOf(BlockBox box, WalkGround ground, bool beside)
+    private static WalkPlace? SeatOf(BlockCuboid box, WalkGround ground, bool beside)
     {
         var middle = Sight.Middle(box);
         WalkPlace? best = null;
         var bestDistance = double.MaxValue;
-        for (var x = box.MinX - SeatSearch; x <= box.MaxX + SeatSearch; x++)
-            for (var z = box.MinZ - SeatSearch; z <= box.MaxZ + SeatSearch; z++)
+        for (var x = box.MinX - SeatSearch; x <= box.LastX + SeatSearch; x++)
+            for (var z = box.MinZ - SeatSearch; z <= box.LastZ + SeatSearch; z++)
             {
-                if (beside && x >= box.MinX && x <= box.MaxX && z >= box.MinZ && z <= box.MaxZ) continue;
+                if (beside && x >= box.MinX && x < box.MaxX && z >= box.MinZ && z < box.MaxZ) continue;
                 if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
                 foreach (var place in places)
                 {

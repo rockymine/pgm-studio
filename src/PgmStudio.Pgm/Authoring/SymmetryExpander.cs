@@ -487,12 +487,12 @@ public static class SymmetryExpander
         => one.MinX <= other.MaxX && other.MinX <= one.MaxX && one.MinZ <= other.MaxZ && other.MinZ <= one.MaxZ;
 
     /// <summary>Orbit a resolved block volume: its cells reflect/rotate, its height does not.</summary>
-    private static BlockBox? TransformBox(BlockBox? box, SymmetryIntent sym, int k)
+    private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryIntent sym, int k)
     {
         if (box is not { } source) return null;
         var (minX, minZ, maxX, maxZ) =
-            Symmetry.CellRect(source.MinX, source.MinZ, source.MaxX, source.MaxZ, sym.Mode, sym.CenterX, sym.CenterZ, k);
-        return new BlockBox(minX, source.MinY, minZ, maxX, source.MaxY, maxZ);
+            Symmetry.CellRect(source.MinX, source.MinZ, source.LastX, source.LastZ, sym.Mode, sym.CenterX, sym.CenterZ, k);
+        return BlockCuboid.FromLast(minX, source.MinY, minZ, maxX, source.LastY, maxZ);
     }
 
     /// <summary>The anchor of a goal's image: its footprint turned cell by cell and the anchor read back off it,

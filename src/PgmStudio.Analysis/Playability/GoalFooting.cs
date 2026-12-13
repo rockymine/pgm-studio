@@ -24,12 +24,12 @@ public static class GoalFooting
     /// ground round it: every column within <see cref="GoalWays.Margin"/> of the box outside the box itself, its
     /// highest ground no higher than a step over the seat measured against the seat. A column whose ground all
     /// stands higher is level with it.</summary>
-    public static GoalRise Rise(BlockBox box, WalkPlace seat, WalkGround ground)
+    public static GoalRise Rise(BlockCuboid box, WalkPlace seat, WalkGround ground)
     {
         var drops = new List<int>();
         int columns = 0, fallen = 0, empty = 0, platform = 0;
-        for (var x = box.MinX - GoalWays.Margin; x <= box.MaxX + GoalWays.Margin; x++)
-        for (var z = box.MinZ - GoalWays.Margin; z <= box.MaxZ + GoalWays.Margin; z++)
+        for (var x = box.MinX - GoalWays.Margin; x <= box.LastX + GoalWays.Margin; x++)
+        for (var z = box.MinZ - GoalWays.Margin; z <= box.LastZ + GoalWays.Margin; z++)
         {
             if (box.Contains(x, box.MinY, z)) continue;
             columns++;

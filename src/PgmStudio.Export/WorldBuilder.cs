@@ -225,7 +225,7 @@ public static class WorldBuilder
         var markerFloor = Math.Clamp(
             maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size);
         var pendingMarkers = new List<(int X, int Z, int Data, GoalMarkerShape Shape)>();
-        var pendingCeiling = new List<(string Kind, string Name, StampId Owner, BlockBox Box)>();
+        var pendingCeiling = new List<(string Kind, string Name, StampId Owner, BlockCuboid Box)>();
 
         // Where every room's plinth leaves the ground, cell by cell. A foundation levels a dip in stone so the
         // floor over it spans no air, and the painter finishes stone — but it finishes it against a surface
@@ -861,7 +861,7 @@ public static class WorldBuilder
     private static List<DestroyableIntent>? StampDestroyables(
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, GoalMarkerShape Shape)> markers,
-        List<(string Kind, string Name, StampId Owner, BlockBox Box)> ceiling, WorldProvenance provenance,
+        List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
         List<Finding> complaints)
     {
         if (destroyables is null) return null;
@@ -892,7 +892,7 @@ public static class WorldBuilder
                     Severity.Complaint, Subjects: [owner.Unit]));
 
             ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials), b.Core);
-            provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
+            provenance.ClaimRect(box.MinX, box.MinZ, box.LastX, box.LastZ, ProvenancePass.Structure, owner);
             ceiling.Add(("monument", b.GoalName, owner, box));
 
             // A buried bedrock plate under the goal, so the monument cannot be undermined from below and the
@@ -909,8 +909,8 @@ public static class WorldBuilder
             {
                 var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
                 StructureStamper.StampPlatform(world, plate);
-                StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ);
-                provenance.ClaimRect(plate.MinX, plate.MinZ, plate.MaxX, plate.MaxZ, ProvenancePass.Structure, owner);
+                StructureStamper.StampDefenseChest(world, terrain.SurfaceFor(b.Layer), plate.MinX, plate.MinZ, plate.LastX, plate.LastZ);
+                provenance.ClaimRect(plate.MinX, plate.MinZ, plate.LastX, plate.LastZ, ProvenancePass.Structure, owner);
             }
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
@@ -953,7 +953,7 @@ public static class WorldBuilder
             ControlPointStamper.StampPad(world, pad, surface, Blocks.StainedClay,
                                          BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor), round);
             ControlPointStamper.ClearCaptureVolume(world, capture, round);
-            provenance.ClaimRect(pad.MinX, pad.MinZ, pad.MaxX, pad.MaxZ, ProvenancePass.Structure, point.Stamp);
+            provenance.ClaimRect(pad.MinX, pad.MinZ, pad.LastX, pad.LastZ, ProvenancePass.Structure, point.Stamp);
 
             resolved.Add(point with { Size = size, PadBox = pad, CaptureBox = capture });
         }
@@ -972,7 +972,7 @@ public static class WorldBuilder
             {
                 var banner = FlagStamper.BannerBox(terrain.SurfaceFor(post.Layer), post.At.X, post.At.Z);
                 FlagStamper.Stamp(world, banner, flag.BannerColor(teams), post.Yaw);
-                provenance.ClaimRect(banner.MinX, banner.MinZ, banner.MaxX, banner.MaxZ, ProvenancePass.Structure, post.Stamp);
+                provenance.ClaimRect(banner.MinX, banner.MinZ, banner.LastX, banner.LastZ, ProvenancePass.Structure, post.Stamp);
                 return post with { BannerBox = banner };
             })],
         })];
@@ -987,9 +987,9 @@ public static class WorldBuilder
             ? SymmetryExpander.FillScoreBoxes(authored, teams, symmetry)!
             : authored;
         foreach (var box in boxes.Select(score => score.Box))
-            for (var x = box.MinX; x <= box.MaxX; x++)
-            for (var z = box.MinZ; z <= box.MaxZ; z++)
-            for (var y = box.MinY; y <= box.MaxY; y++)
+            for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
+            for (var y = box.MinY; y < box.MaxY; y++)
                 world.SetBlock(x, y, z, Blocks.Air);
         return boxes;
     }
@@ -1023,7 +1023,7 @@ public static class WorldBuilder
                 if (box is not { } display || ColourShows(world, display)) continue;
                 yield return new Finding(ObjectiveRules.PointNeverChangesColour,
                     $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
-                    + $"to ({display.MaxX}, {display.MaxZ}) has no block that takes the team colour",
+                    + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
                     Severity.Complaint, Field: "control_points",
                     Subjects: point.Name.Length > 0 ? [point.Name] : null);
             }
@@ -1070,11 +1070,11 @@ public static class WorldBuilder
     /// <summary>Whether a display region holds anything PGM will recolour. One block is enough: PGM filters
     /// the region rather than requiring all of it, so a pad of stained clay with a stone kerb still draws its
     /// pie over the clay.</summary>
-    private static bool ColourShows(VoxelWorld world, BlockBox box)
+    private static bool ColourShows(VoxelWorld world, BlockCuboid box)
     {
-        for (var y = box.MinY; y <= box.MaxY; y++)
-        for (var z = box.MinZ; z <= box.MaxZ; z++)
-        for (var x = box.MinX; x <= box.MaxX; x++)
+        for (var y = box.MinY; y < box.MaxY; y++)
+        for (var z = box.MinZ; z < box.MaxZ; z++)
+        for (var x = box.MinX; x < box.MaxX; x++)
             if (BlockRoles.IsColorAffected(world.GetBlock(x, y, z).Id)) return true;
         return false;
     }
@@ -1118,7 +1118,7 @@ public static class WorldBuilder
     private static List<CoreIntent>? StampCores(
         VoxelWorld world, BuiltTerrain terrain, List<CoreIntent>? cores,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, GoalMarkerShape Shape)> markers,
-        List<(string Kind, string Name, StampId Owner, BlockBox Box)> ceiling, WorldProvenance provenance,
+        List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
         List<Finding> complaints)
     {
         if (cores is null) return null;
@@ -1130,7 +1130,7 @@ public static class WorldBuilder
             var (ax, az) = ObjectiveFootprint.AnchorCell(c.Anchor.X, c.Anchor.Z);
             var box = ObjectiveStamper.CoreBox(terrain.SurfaceFor(c.Layer), ax, az, c.Size, c.Height, c.Float);
             ObjectiveStamper.StampCore(world, box, Blocks.Obsidian, c.Shell, c.OpenTop);
-            provenance.ClaimRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, ProvenancePass.Structure, owner);
+            provenance.ClaimRect(box.MinX, box.MinZ, box.LastX, box.LastZ, ProvenancePass.Structure, owner);
             ceiling.Add(("core", c.GoalName, owner, box));
 
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
@@ -1160,11 +1160,11 @@ public static class WorldBuilder
     /// still be broken, so nothing is unwinnable; what is wrong is that a goal is contested from ground
     /// nobody may build up to reach.</summary>
     private static void OverCeiling(
-        List<Finding> complaints, string kind, string name, StampId owner, BlockBox box, int maxBuildHeight)
+        List<Finding> complaints, string kind, string name, StampId owner, BlockCuboid box, int maxBuildHeight)
     {
-        if (box.MaxY <= maxBuildHeight) return;
+        if (box.LastY <= maxBuildHeight) return;
         complaints.Add(new Finding(ObjectiveRules.OverBuildCeiling,
-            $"{kind} '{name}' tops out at y{box.MaxY}, more than the build ceiling of y{maxBuildHeight}",
+            $"{kind} '{name}' tops out at y{box.LastY}, more than the build ceiling of y{maxBuildHeight}",
             Severity.Complaint, Subjects: [owner.Unit]));
     }
 

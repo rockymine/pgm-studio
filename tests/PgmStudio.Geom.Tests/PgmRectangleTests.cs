@@ -43,7 +43,7 @@ public sealed class PgmRectangleTests
     [Test]
     public async Task A_volumes_centre_counts_both_of_its_corner_blocks()
     {
-        var casing = new BlockBox(0, 64, 0, 4, 68, 4);
+        var casing = BlockCuboid.FromLast(0, 64, 0, 4, 68, 4);
 
         await Assert.That(casing.Width).IsEqualTo(5);
         await Assert.That(casing.CentreX).IsEqualTo(2.5);

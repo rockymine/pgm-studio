@@ -58,7 +58,7 @@ public sealed class ReachTextTests
     public async Task A_patch_carrying_a_marker_is_left_to_the_connectivity_rule()
     {
         var marker = new TraversabilityRender.Marker(
-            new BlockBox(40, 5, 0, 44, 6, 2), "spawn-red", 0xff0000);
+            BlockCuboid.FromLast(40, 5, 0, 44, 6, 2), "spawn-red", 0xff0000);
 
         var read = Read(TwoIslands(), markers: [marker]);
 

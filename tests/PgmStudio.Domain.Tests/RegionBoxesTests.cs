@@ -22,9 +22,9 @@ public sealed class RegionBoxesTests
 
         await Assert.That(boxes.Count).IsEqualTo(1);
         await Assert.That(boxes[0].MinX).IsEqualTo(10);
-        await Assert.That(boxes[0].MaxX).IsEqualTo(14);   // PGM bounds are [min, max) on X/Z
+        await Assert.That(boxes[0].LastX).IsEqualTo(14);   // PGM bounds are [min, max) on X/Z
         await Assert.That(boxes[0].MinZ).IsEqualTo(20);
-        await Assert.That(boxes[0].MaxZ).IsEqualTo(21);
+        await Assert.That(boxes[0].LastZ).IsEqualTo(21);
     }
 
     /// <summary>A fractional bound holds the blocks whose centres it holds: a cuboid over x 0.7 to 3.3 starts at
@@ -38,13 +38,13 @@ public sealed class RegionBoxesTests
 
         await Assert.That(boxes.Count).IsEqualTo(1);
         await Assert.That(boxes[0].MinX).IsEqualTo(1);
-        await Assert.That(boxes[0].MaxX).IsEqualTo(2);
+        await Assert.That(boxes[0].LastX).IsEqualTo(2);
     }
 
     [Test]
     public async Task Of_gives_nothing_for_a_rectangle_because_it_has_no_Y_bounds()
     {
-        // The gap FootprintXZ exists to fill: Of() only handles shapes it can state as a full BlockBox, and
+        // The gap FootprintXZ exists to fill: Of() only handles shapes it can state as a full BlockCuboid, and
         // a rectangle never carries Y at all.
         var registry = new Dictionary<string, Region> { ["r"] = Rectangle("r", 0, 0, 5, 5) };
 
@@ -83,7 +83,7 @@ public sealed class RegionBoxesTests
 
         await Assert.That(boxes.Count).IsEqualTo(1);
         await Assert.That(boxes[0].MinX).IsEqualTo(0);
-        await Assert.That(boxes[0].MaxX).IsEqualTo(4);
+        await Assert.That(boxes[0].LastX).IsEqualTo(4);
     }
 
     [Test]
@@ -99,7 +99,7 @@ public sealed class RegionBoxesTests
         var boxes = RegionBoxes.FootprintXZ(registry, "buildable");
 
         await Assert.That(boxes.Count).IsEqualTo(1);
-        await Assert.That(boxes[0].MaxX).IsEqualTo(9);   // the hole is not subtracted from the footprint
+        await Assert.That(boxes[0].LastX).IsEqualTo(9);   // the hole is not subtracted from the footprint
     }
 
     [Test]

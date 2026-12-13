@@ -17,7 +17,7 @@ namespace PgmStudio.Data.Tests;
 public sealed class CoreCandidateStoreTests
 {
     private static CoreSuggestion Core(int x, int y, int z, int lava = 27, int shell = 1, int rise = 4, bool openTop = false)
-        => new(new BlockBox(x, y, z, x + 4, y + 4, z + 4), lava, shell, rise, openTop);
+        => new(BlockCuboid.FromLast(x, y, z, x + 4, y + 4, z + 4), lava, shell, rise, openTop);
 
     private static async Task<long> MapAsync(PgmDb db, string slug)
         => await new Map.MapRepository(db).InsertAsync(new MapRow { Slug = slug, Name = slug, Gamemode = "dtc" });
@@ -33,7 +33,7 @@ public sealed class CoreCandidateStoreTests
         await Assert.That(written).IsEqualTo(1);
 
         var core = (await CoreCandidateStore.ReadAsync(db, mapId)).Single();
-        await Assert.That(core.Casing).IsEqualTo(new BlockBox(10, 20, 30, 14, 24, 34));
+        await Assert.That(core.Casing).IsEqualTo(BlockCuboid.FromLast(10, 20, 30, 14, 24, 34));
         await Assert.That(core.LavaBlocks).IsEqualTo(125);
         await Assert.That(core.Shell).IsEqualTo(2);
         await Assert.That(core.Float).IsEqualTo(6);

@@ -15,7 +15,7 @@ public sealed class ScoreGeneratorTests
     private static readonly ControlPointIntent Point = new()
     {
         Name = "Middle", Anchor = new Pt(0, 0, 0), Size = 7,
-        PadBox = new BlockBox(-3, 63, -3, 3, 63, 3), CaptureBox = new BlockBox(-3, 63, -3, 3, 65, 3),
+        PadBox = BlockCuboid.FromLast(-3, 63, -3, 3, 63, 3), CaptureBox = BlockCuboid.FromLast(-3, 63, -3, 3, 65, 3),
     };
 
     private static readonly FlagIntent Flag = new() { Posts = [new FlagPostIntent { At = new Pt(0.5, 10, 0.5) }] };
@@ -74,7 +74,7 @@ public sealed class ScoreGeneratorTests
         Symmetry = new SymmetryIntent { Mode = "rot_180" },
         Teams = [.. Teams],
         Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(-30.5, 10, 0.5), Yaw = -90 }],
-        ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = new BlockBox(28, 10, -2, 32, 13, 2), Home = home }],
+        ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2), Home = home }],
     };
 
     private static MapXml Written(MapIntent intent)

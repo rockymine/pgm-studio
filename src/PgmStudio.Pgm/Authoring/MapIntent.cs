@@ -903,7 +903,7 @@ public sealed record DestroyableIntent
     /// region independently is how a region misses its structure and PGM yields a silent zero-health
     /// goal.</para>
     /// </summary>
-    public BlockBox? Box { get; init; }
+    public BlockCuboid? Box { get; init; }
 }
 
 /// <summary>
@@ -980,7 +980,7 @@ public sealed record CoreIntent
     /// knows the terrain it floats over. The generator emits it verbatim as the core's <c>&lt;region&gt;</c>,
     /// so the blocks and the region scoping them come from the one box the stamper used (OB8). Null on an
     /// intent that has not been through the world build.</summary>
-    public BlockBox? Box { get; init; }
+    public BlockCuboid? Box { get; init; }
 
     /// <summary>How many blocks players must dig into the terrain under the core before its lava can leak.
     /// Zero when breaching the casing is enough on its own.</summary>
@@ -1054,17 +1054,17 @@ public sealed record ControlPointIntent
     /// <summary>The pad's resolved block course — one block tall, filled by the world-export path, the only
     /// place that knows the terrain it was cut into. The generator emits it as the point's progress display
     /// region, so the blocks PGM recolours are the blocks the stamper laid (OB8).</summary>
-    public BlockBox? PadBox { get; init; }
+    public BlockCuboid? PadBox { get; init; }
 
     /// <summary>The resolved volume a player stands in to hold it — the pad's footprint and the air over it.
     /// Emitted verbatim as the capture region.</summary>
-    public BlockBox? CaptureBox { get; init; }
+    public BlockCuboid? CaptureBox { get; init; }
 
     /// <summary>The resolved box of the sky marker over the pad, filled by the world-export path once the
     /// board's build ceiling is known. The generator emits it as the point's <b>owner</b> display region, so
     /// the marker is white while the point is neutral and takes the holder's dye the moment it is captured —
     /// which is what makes a marker on a goal nobody owns mean something.</summary>
-    public BlockBox? MarkerBox { get; init; }
+    public BlockCuboid? MarkerBox { get; init; }
 }
 
 /// <summary>How long a match runs, and what decides it when the clock runs out (<c>docs/pgm/match.md</c>).</summary>
@@ -1132,7 +1132,7 @@ public sealed record FlagIntent
 
     /// <summary>On a team's flag, the blocks its team brings another team's flag into to capture it, inclusive;
     /// null for a box round the flag's first post.</summary>
-    public BlockBox? Net { get; init; }
+    public BlockCuboid? Net { get; init; }
 
     /// <summary>On a team's flag, when its team may capture in its net (<see cref="FlagCaptures"/>); null for
     /// <see cref="FlagCaptures.Anytime"/>.</summary>
@@ -1209,7 +1209,7 @@ public sealed record ScoreBoxIntent
     public string Team { get; init; } = "";
 
     /// <summary>The blocks the box covers, inclusive.</summary>
-    public BlockBox Box { get; init; }
+    public BlockCuboid Box { get; init; }
 
     /// <summary>What entering the box pays the team.</summary>
     public int Points { get; init; } = ObjectiveDefaults.ScoreBoxPoints;
@@ -1239,7 +1239,7 @@ public sealed record FlagPostIntent
     /// <summary>The block the post's banner was stood in — filled by the world-export path, the only place that
     /// knows the ground under the post. The flag's post point is the centre of it, so the banner PGM looks for
     /// and the point it looks at are the one block. Null on an intent that has not been through the build.</summary>
-    public BlockBox? BannerBox { get; init; }
+    public BlockCuboid? BannerBox { get; init; }
 }
 
 /// <summary>

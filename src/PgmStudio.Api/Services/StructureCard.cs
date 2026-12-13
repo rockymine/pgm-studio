@@ -23,7 +23,7 @@ public static class StructureCard
     /// <see cref="StageScale"/>, or <paramref name="flat"/> where there are none. Both are called only when the
     /// picture is not already kept.</summary>
     public static string Stage(string drawer, string input, PictureSprites sprites,
-        Func<string> flat, Func<(VoxelWorld World, BlockBox Box)> volume)
+        Func<string> flat, Func<(VoxelWorld World, BlockCuboid Box)> volume)
     {
         if (sprites.Set is not { } textures) return Drawings.Svg(drawer, input, flat);
 
@@ -38,7 +38,7 @@ public static class StructureCard
     /// <summary>A library row's card: <paramref name="volume"/> drawn with <paramref name="sprites"/> as a PNG, or
     /// <paramref name="flat"/>'s SVG where there are none, named before either is drawn.</summary>
     public static LibraryCard Card(string drawer, string input, PictureSprites sprites,
-        Func<string> flat, Func<(VoxelWorld World, BlockBox Box)> volume)
+        Func<string> flat, Func<(VoxelWorld World, BlockCuboid Box)> volume)
     {
         if (sprites.Set is not { } textures)
             return new(Drawings.Name($"card/{drawer}/flat", input), LibraryCard.Rendered, () => LibraryCards.Svg(flat()));
