@@ -135,7 +135,8 @@ public sealed class WorldBuilderTests
         await Assert.That(stages[0]).IsEqualTo("shapes");
         await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("structures"));
         await Assert.That(stages.IndexOf("structures")).IsLessThan(stages.IndexOf("gameplay"));
-        await Assert.That(stages.IndexOf("gameplay")).IsLessThan(stages.IndexOf("paint"));
+        await Assert.That(stages.IndexOf("gameplay")).IsLessThan(stages.IndexOf("markers"));
+        await Assert.That(stages.IndexOf("markers")).IsLessThan(stages.IndexOf("paint"));
         await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("props"));
         await Assert.That(stages[^1]).IsEqualTo("observer");
 
@@ -380,6 +381,41 @@ public sealed class WorldBuilderTests
         await Assert.That(WorldBuilder.SpawnRoom(region, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
         await Assert.That(WorldBuilder.SpawnRoom(bare, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
         await Assert.That(WorldBuilder.WoolFrame(wool, HouseStyle.Wool).Reflected).IsEqualTo(reflected);
+    }
+
+    /// <summary>The sky markers are a stage of their own, so the gameplay stage's courses in a room's column stop
+    /// at the room's contents and the courses between them and the marker are read as the stages that laid them.</summary>
+    [Test]
+    public async Task A_sky_marker_is_laid_by_its_own_stage_and_the_gameplay_stops_under_it()
+    {
+        var built = WorldBuilder.Build(Layout, SampleIntent());
+        var floorY = built.ResolvedIntent.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
+        var gameplay = built.Provenance.Steps.Single(step => step.Stage == "gameplay").Spans;
+        var markers = built.Provenance.Steps.Single(step => step.Stage == "markers").Spans;
+
+        await Assert.That(markers[(-10, 10)].Floor).IsGreaterThanOrEqualTo(floorY);
+        await Assert.That(gameplay.Values.Max(span => span.TopCourse)).IsLessThan(floorY);
+        await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Step.Stage).IsEqualTo("markers");
+    }
+
+    /// <summary>A slab drawn on a layer naming a thing is that thing's to a goal's roof read; the same slab on a
+    /// layer of ground is the board's own, and so is the ground under it.</summary>
+    [Test]
+    public async Task A_roof_drawn_for_a_thing_is_named_and_a_roof_of_ground_is_not()
+    {
+        static string WithSlab(bool thing) =>
+            """
+            {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
+             "things":[{"id":"hut","kind":"structure"}],
+             "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} },
+                        { "id": "slab", "base_y": 0, THING "layout":{"shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":24,"min_z":24,"max_x":30,"max_z":30,"floor":10,"height":1}],"groups":[]} }]}
+            """.Replace("THING", thing ? "\"thing\": \"hut\"," : "");
+        var drawn = GoalEyes.Of(WorldBuilder.Build(WithSlab(thing: true), SampleIntent()));
+        var ground = GoalEyes.Of(WorldBuilder.Build(WithSlab(thing: false), SampleIntent()));
+
+        await Assert.That(drawn.ThingAt!(27, 10, 27)).IsEqualTo("the thing on layer 'slab'");
+        await Assert.That(drawn.ThingAt!(27, 0, 27)).IsNull();
+        await Assert.That(ground.ThingAt!(27, 10, 27)).IsNull();
     }
 
     [Test]

@@ -122,6 +122,19 @@ public sealed class GoalSightTests
         await Assert.That(read.Journeys).IsEmpty();
     }
 
+    [Test]
+    public async Task A_goal_roofed_by_a_thing_is_named_and_one_roofed_by_ground_is_not()
+    {
+        var ground = Board(Strip(60), place => place.X >= 30);
+        var read = GoalSight.Read(Monument, ground, Nothing, Nothing, [Red]);
+        var under = GoalSight.Check(read, ground, Hall, (_, _, _) => "the thing on layer 'hut'")
+            .Where(finding => finding.Rule == ObjectiveRules.GoalUnderAThing).ToList();
+        await Assert.That(under).Count().IsEqualTo(1);
+        await Assert.That(under[0].Message).Contains("the thing on layer 'hut'");
+        await Assert.That(GoalSight.Check(read, ground, Hall, (_, _, _) => null)
+            .Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalUnderAThing);
+    }
+
     private static string? Hall(int x, int y, int z) => x >= 30 ? "enclose hall (hall roof)" : null;
 
     [Test]
