@@ -94,7 +94,7 @@ public static class IntentCheck
         foreach (var cube in (intent.Structures?.IronCubes ?? []).Where(cube => Authored(cube.Stamp)))
         {
             var cells = new PgmRectangle(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan, cube.MinZ + RoomFrames.IronSpan);
-            if (!regions.Any(region => Holds(region, cells)))
+            if (!regions.Any(region => region.Holds(cells)))
                 findings.Add(new Finding(LayoutRules.IronInSpawn,
                     $"iron '{cube.Id}' at ({cube.MinX}, {cube.MinZ}) has its {RoomFrames.IronSpan} by {RoomFrames.IronSpan} "
                     + "cube outside the region of every spawn", Severity.Complaint, Subjects: [cube.Id]));
@@ -146,9 +146,6 @@ public static class IntentCheck
             : (point.X, (region.MinX + region.MaxX) / 2, symmetry.CenterX);
         return Math.Abs(at - centre) >= Math.Abs(middle - centre);
     }
-
-    private static bool Holds(PgmRectangle outer, PgmRectangle inner) =>
-        inner.MinX >= outer.MinX && inner.MaxX <= outer.MaxX && inner.MinZ >= outer.MinZ && inner.MaxZ <= outer.MaxZ;
 
     private static string Span(PgmRectangle r) => $"{r.MaxX - r.MinX:0.#} by {r.MaxZ - r.MinZ:0.#}";
 

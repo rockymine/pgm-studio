@@ -47,7 +47,7 @@ public static class RoomHouses
     {
         for (var x = wing.MinX; x <= wing.MaxX; x++)
             for (var z = wing.MinZ; z <= wing.MaxZ; z++)
-                if (!region.Any(rect => x >= rect.MinX && x < rect.MaxX && z >= rect.MinZ && z < rect.MaxZ))
+                if (!region.Any(rect => RegionSpan.HoldsBlock(rect, x, z)))
                     return false;
         return true;
     }

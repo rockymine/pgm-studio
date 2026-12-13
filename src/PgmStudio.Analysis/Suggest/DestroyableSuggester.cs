@@ -231,7 +231,7 @@ public static class DestroyableSuggester
         for (var x = box.MinX - NeighbourhoodRadius; x <= box.LastX + NeighbourhoodRadius; x++)
             for (var z = box.MinZ - NeighbourhoodRadius; z <= box.LastZ + NeighbourhoodRadius; z++)
             {
-                if (x >= box.MinX && x < box.MaxX && z >= box.MinZ && z < box.MaxZ) continue;
+                if (box.Footprint.Contains(x, z)) continue;
                 if (surface.TryGetValue((x, z), out var y)) heights.Add(y);
             }
         if (heights.Count == 0) return box.MinY;

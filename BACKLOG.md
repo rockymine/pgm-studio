@@ -430,12 +430,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `ClaimRaster.NearRoute` and `DressingScope`'s rect lambdas. It moves no number; the rulings
   that would (`G285`–`G288`) wait in `docs/generator/ideas.md`. `docs/generator/`.
 
-- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 57 bare
+- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
   `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
   which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`
   and every cell rectangle a `CellRect`, asked through one `Contains` on each; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most. It goes before `G289`, whose rectangle relation is asked of these
-  types. The 31 `double` tuples are `PgmRectangle`'s and are read after. `docs/project-structure.md`.
+  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `PgmRectangle`'s and are read after. `docs/project-structure.md`.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

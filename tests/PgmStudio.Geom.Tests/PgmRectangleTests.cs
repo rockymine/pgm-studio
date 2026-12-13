@@ -49,4 +49,12 @@ public sealed class PgmRectangleTests
         await Assert.That(casing.CentreX).IsEqualTo(2.5);
         await Assert.That(casing.CentreZ).IsEqualTo(2.5);
     }
+
+    [Test]
+    public async Task A_rectangle_holds_one_whose_bounds_lie_within_its_own_edges_included()
+    {
+        var room = new PgmRectangle(-4.5, -4.5, 4.5, 4.5);
+        await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 4.5))).IsTrue();
+        await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 5))).IsFalse();
+    }
 }
