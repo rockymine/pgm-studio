@@ -208,13 +208,13 @@ public sealed class CompoundEdgesTests
         var scythe = CompoundEdges.Classify(ShapeEmitter.Emit(CompoundForm.Scythe, 18, 15, LaneWidth));
         var bay = scythe.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Bay);
         await Assert.That(bay.Mouths.Count).IsEqualTo(1);
-        await Assert.That(bay.Mouths[0]).IsEqualTo(new EdgeInterval(BoxEdge.Top, 6, 3));
+        await Assert.That(bay.Mouths[0]).IsEqualTo(new EdgeInterval(Side.North, 6, 3));
 
         var l = CompoundEdges.Classify(ShapeEmitter.Emit(CompoundForm.L, 15, 18, LaneWidth));
         var notch = l.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Notch);
         await Assert.That(notch.Mouths.Count).IsEqualTo(2);
-        await Assert.That(notch.Mouths.Any(m => m.Edge == BoxEdge.Top)).IsTrue();
-        await Assert.That(notch.Mouths.Any(m => m.Edge == BoxEdge.Right)).IsTrue();
+        await Assert.That(notch.Mouths.Any(m => m.Edge == Side.North)).IsTrue();
+        await Assert.That(notch.Mouths.Any(m => m.Edge == Side.East)).IsTrue();
 
         var ring = CompoundEdges.Classify(CompoundEmitter.Donut(LaneWidth, 5 * LaneWidth, 5 * LaneWidth));
         await Assert.That(ring.Spaces.Single().Mouths).IsEmpty();

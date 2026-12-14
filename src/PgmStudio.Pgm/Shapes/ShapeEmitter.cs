@@ -2,51 +2,12 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Shapes;
 
-/// <summary>One edge of an axis-aligned box, in box-local coordinates (Top = z min, Left = x min).</summary>
-public enum BoxEdge { Top, Bottom, Left, Right }
-
-/// <summary>How a <see cref="BoxTurn"/> moves an edge, read off the edge's outward direction.</summary>
-public static class BoxEdges
-{
-    /// <summary>The edge <paramref name="edge"/> becomes under <paramref name="turn"/>.</summary>
-    public static BoxEdge Turned(this BoxEdge edge, BoxTurn turn)
-    {
-        var (dx, dz) = turn.Direction(edge.Outward().Dx, edge.Outward().Dz);
-        return (dx, dz) switch
-        {
-            (0, < 0) => BoxEdge.Top,
-            (0, > 0) => BoxEdge.Bottom,
-            (< 0, 0) => BoxEdge.Left,
-            _ => BoxEdge.Right,
-        };
-    }
-
-    /// <summary>The turn that lays a shape's top edge onto <paramref name="edge"/>: the identity, a flip, or a
-    /// quarter turn.</summary>
-    public static BoxTurn TopOnto(this BoxEdge edge) => edge switch
-    {
-        BoxEdge.Top => BoxTurn.None,
-        BoxEdge.Bottom => BoxTurn.FlipZ,
-        BoxEdge.Right => BoxTurn.Clockwise,
-        BoxEdge.Left => BoxTurn.Anticlockwise,
-        _ => throw new ArgumentException($"unknown box edge {edge}."),
-    };
-
-    private static (int Dx, int Dz) Outward(this BoxEdge edge) => edge switch
-    {
-        BoxEdge.Top => (0, -1),
-        BoxEdge.Bottom => (0, 1),
-        BoxEdge.Left => (-1, 0),
-        _ => (1, 0),
-    };
-}
-
 /// <summary>Negative space a shape leaves inside its box, published at emit time — exact by construction,
 /// no derive pass finds it. <see cref="Kind"/>: <c>bay</c> (open toward one edge — claimable by a later
 /// box), <c>notch</c> (a corner remainder, open on two edges), <c>hole</c> (enclosed by the shape).
 /// <see cref="Mouth"/> is the open edge of a bay (null for notches and holes); <see cref="Walls"/> are the
 /// template parts of the pieces bounding it.</summary>
-public sealed record ShapeVacancy(string Kind, CellRect Rect, BoxEdge? Mouth, IReadOnlyList<string> Walls);
+public sealed record ShapeVacancy(string Kind, CellRect Rect, Side? Mouth, IReadOnlyList<string> Walls);
 
 /// <summary>
 /// The one shape emitter — fills a W×H box with a base family at a lane width, in the canonical box-local
@@ -71,11 +32,11 @@ public static class ShapeEmitter
 
     /// <summary>The canonical-frame mouth edge of <paramref name="family"/>: where its entry part(s) dock the
     /// host. A flip mirrors the shape along this edge, so it never moves the mouth.</summary>
-    public static BoxEdge MouthEdge(CompoundForm family) => family switch
+    public static Side MouthEdge(CompoundForm family) => family switch
     {
-        CompoundForm.U or CompoundForm.H or CompoundForm.Clamp => BoxEdge.Bottom,
-        CompoundForm.Donut => BoxEdge.Left,
-        _ => BoxEdge.Top,
+        CompoundForm.U or CompoundForm.H or CompoundForm.Clamp => Side.South,
+        CompoundForm.Donut => Side.West,
+        _ => Side.North,
     };
 
     /// <summary>The minimal box (W, H) <paramref name="family"/> needs at <paramref name="laneWidth"/> with the
@@ -277,7 +238,7 @@ public static class ShapeEmitter
                     t.Add(new(new(3 * laneWidth, woolShift + rd, laneWidth, botZ - woolShift - rd), CompoundParts.RoomRun)); // return leg
                     room = new(3 * laneWidth, woolShift, laneWidth, rd);                  // wool caps the return leg
                 }
-                vac.Add(new ShapeVacancy("bay", new(2 * laneWidth, 0, laneWidth, botZ), BoxEdge.Top,
+                vac.Add(new ShapeVacancy("bay", new(2 * laneWidth, 0, laneWidth, botZ), Side.North,
                     [CompoundParts.EntryRun, CompoundParts.Bar, CompoundParts.RoomRun]));
                 break;
             }
@@ -294,7 +255,7 @@ public static class ShapeEmitter
                 t.Add(new(new(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry)); // right leg (down to the hub)
                 t.Add(new(new(wx, rd, laneWidth, rd), CompoundParts.RoomRun));        // room-run stub from the crossbar up to the wool
                 room = new(wx, 0, laneWidth, rd);                                  // wool caps the stub (middle or an end)
-                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), BoxEdge.Bottom,
+                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
                     [CompoundParts.Entry, CompoundParts.Bar, CompoundParts.Entry]));
                 break;
             }
@@ -311,14 +272,14 @@ public static class ShapeEmitter
                 t.Add(new(new(0, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry));     // left leg (down to the hub)
                 t.Add(new(new(W - laneWidth, barZ + laneWidth, laneWidth, H - barZ - laneWidth), CompoundParts.Entry)); // right leg (down to the hub)
                 room = new(wx, 0, laneWidth, rd);                                  // wool flush on the crossbar
-                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), BoxEdge.Bottom,
+                vac.Add(new ShapeVacancy("bay", new(laneWidth, barZ + laneWidth, W - 2 * laneWidth, H - barZ - laneWidth), Side.South,
                     [CompoundParts.Entry, CompoundParts.Bar, CompoundParts.Entry]));
                 break;
             }
             case CompoundForm.Clamp:
             {
                 // the wool clamped INSIDE the shape as a cut cell: two legs run down to the hub (one U-style
-                // mouth, MouthEdge Bottom) and the wool is their ONLY bridge — remove it and the terrain falls
+                // mouth, MouthEdge South) and the wool is their ONLY bridge — remove it and the terrain falls
                 // into two pieces. woolAtEnd is the adjacent/corner variant (L+I): the wool sits in a corner
                 // gripped on two ADJACENT faces; else the centered variant (I+I): the wool bridges the two legs.
                 // The legs only run from the wool down to the mouth — no crossbar to clear, so laneWidth + rd does it.
@@ -334,7 +295,7 @@ public static class ShapeEmitter
                     t.Add(new(new(laneWidth, 0, gap, rd), CompoundParts.Bar));                       // connector: wool → right leg
                     t.Add(new(new(0, rd, laneWidth, H - rd), CompoundParts.Entry));                  // left leg (below the wool)
                     room = new(0, 0, laneWidth, rd);                                              // wool in the corner
-                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), BoxEdge.Bottom,
+                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), Side.South,
                         [CompoundParts.Entry, CompoundParts.Room, CompoundParts.Entry]));
                 }
                 else
@@ -343,7 +304,7 @@ public static class ShapeEmitter
                     t.Add(new(new(0, 0, laneWidth, H), CompoundParts.Entry));                        // left leg (full height)
                     t.Add(new(new(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));                   // right leg (full height)
                     room = new(laneWidth, 0, gap, rd);                                            // wool bridges the two legs
-                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), BoxEdge.Bottom,
+                    vac.Add(new ShapeVacancy("bay", new(laneWidth, rd, gap, H - rd), Side.South,
                         [CompoundParts.Entry, CompoundParts.Room, CompoundParts.Entry]));
                 }
                 break;
@@ -413,7 +374,7 @@ public static class ShapeEmitter
 
         // mirror along the mouth: across the vertical centre for a top/bottom mouth, the horizontal one for a side
         // mouth
-        return compound.Turned(MouthEdge(family) is BoxEdge.Left or BoxEdge.Right ? BoxTurn.FlipZ : BoxTurn.FlipX, W, H);
+        return compound.Turned(MouthEdge(family) is Side.West or Side.East ? BoxTurn.FlipZ : BoxTurn.FlipX, W, H);
     }
 
     /// <summary>Normalize an emission so its mouth lands on the TOP edge: maps every rect, the room, the
@@ -428,9 +389,9 @@ public static class ShapeEmitter
         // the right a transpose and a flip.
         var turn = MouthEdge(family) switch
         {
-            BoxEdge.Top => BoxTurn.None,
-            BoxEdge.Bottom => BoxTurn.FlipZ,
-            BoxEdge.Left => BoxTurn.Transpose,
+            Side.North => BoxTurn.None,
+            Side.South => BoxTurn.FlipZ,
+            Side.West => BoxTurn.Transpose,
             _ => BoxTurn.Anticlockwise,
         };
         var (w, h) = turn.Extent(boxW, boxH);

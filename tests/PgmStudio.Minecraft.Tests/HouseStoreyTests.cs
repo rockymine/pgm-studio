@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Houses;
@@ -26,7 +27,7 @@ public sealed class HouseStoreyTests
     {
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, width, depth, FloorY, style,
-            doors: [new RoomDoor(RoomEdge.NegZ, width / 2, 1)]);
+            doors: [new RoomDoor(Side.North, width / 2, 1)]);
         return world;
     }
 
@@ -125,7 +126,7 @@ public sealed class HouseStoreyTests
     {
         var world = new VoxelWorld();
         HouseStamper.Stamp(world, 0, 0, 9, 9, FloorY, Stacked(2),
-            doors: [new RoomDoor(RoomEdge.NegZ, 1, 4)]);
+            doors: [new RoomDoor(Side.North, 1, 4)]);
 
         await Assert.That(world.GetBlock(2, FloorY + 2, 1).Id).IsNotEqualTo(Blocks.Ladder);
         await Assert.That(world.GetBlock(6, FloorY + 2, 1).Id).IsEqualTo(Blocks.Ladder);

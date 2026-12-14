@@ -33,7 +33,7 @@ public static class JsonTree
         return Equals(a, b);
     }
 
-    /// <summary>Top-level copy with each region's derived <c>bounds_2d</c> removed.</summary>
+    /// <summary>North-level copy with each region's derived <c>bounds_2d</c> removed.</summary>
     public static Dict Canonical(Dict top)
     {
         var outv = new Dict(top);

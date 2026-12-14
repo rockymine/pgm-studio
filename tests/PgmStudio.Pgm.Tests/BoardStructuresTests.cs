@@ -170,7 +170,7 @@ public sealed class BoardStructuresTests
         // opposite teams.
         var s = Structures();
         await Assert.That(s.Walls.Count).IsEqualTo(2);
-        await Assert.That(s.Chests.Where(c => c.Z == 8).Select(c => c.Facing)).IsEquivalentTo(new[] { "-z" });
-        await Assert.That(s.Chests.Where(c => c.Z == -9).Select(c => c.Facing)).IsEquivalentTo(new[] { "+z" });
+        await Assert.That(s.Chests.Where(c => c.Z == 8).Select(c => c.Facing)).IsEquivalentTo(new[] { "north" });
+        await Assert.That(s.Chests.Where(c => c.Z == -9).Select(c => c.Facing)).IsEquivalentTo(new[] { "south" });
     }
 }

@@ -15,7 +15,7 @@ public sealed class RoomCheckTests
 {
     private static SpawnIntent Spawn() => new()
     {
-        Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Doors = [new StatedDoor("+x")],
+        Id = "spawn-red", Team = "red", Stamp = new StampId("spawn", "0", 0), Doors = [new StatedDoor("east")],
         Point = new Pt(10.5, 12, 10.5), Protection = [new PgmRectangle(0, 0, 20, 20)], House = RoomHouse.Over(new PgmRectangle(4, 4, 16, 16)),
     };
 

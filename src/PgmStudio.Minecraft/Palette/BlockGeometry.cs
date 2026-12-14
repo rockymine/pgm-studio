@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 
 namespace PgmStudio.Minecraft.Palette;
@@ -25,11 +26,11 @@ public static class BlockGeometry
     /// <summary>The two bits naming the side of its cube a stair's raised half sits on — the direction it
     /// climbs <em>toward</em>. A stair counts them from its own corner (east 0, west 1, south 2, north 3) and
     /// shares them with nothing else, which is why <see cref="Fronting"/> is a separate four numbers.</summary>
-    public static int StairFacing(RoomEdge toward) => toward switch
+    public static int StairFacing(Side toward) => toward switch
     {
-        RoomEdge.NegX => Blocks.StairWest,
-        RoomEdge.PosX => Blocks.StairEast,
-        RoomEdge.NegZ => Blocks.StairNorth,
+        Side.West => Blocks.StairWest,
+        Side.East => Blocks.StairEast,
+        Side.North => Blocks.StairNorth,
         _ => Blocks.StairSouth,
     };
 
@@ -40,22 +41,22 @@ public static class BlockGeometry
     ///
     /// <para>What a block hangs <em>on</em> is the opposite of what it looks toward — the block behind a
     /// ladder is what holds it up — so a caller that has the wall rather than the view passes
-    /// <see cref="RoomEdges.Opposite"/>.</para></summary>
-    public static int Fronting(RoomEdge toward) => toward switch
+    /// <see cref="Sides.Opposite"/>.</para></summary>
+    public static int Fronting(Side toward) => toward switch
     {
-        RoomEdge.NegZ => 2,
-        RoomEdge.PosZ => 3,
-        RoomEdge.NegX => 4,
+        Side.North => 2,
+        Side.South => 3,
+        Side.West => 4,
         _ => 5,
     };
 
     /// <summary>A door's lower block, closed and facing <paramref name="toward"/> — east 0, south 1, west 2,
     /// north 3, the direction a player placing it looks.</summary>
-    public static int DoorLower(RoomEdge toward) => toward switch
+    public static int DoorLower(Side toward) => toward switch
     {
-        RoomEdge.PosX => 0,
-        RoomEdge.PosZ => 1,
-        RoomEdge.NegX => 2,
+        Side.East => 0,
+        Side.South => 1,
+        Side.West => 2,
         _ => 3,
     };
 
@@ -66,7 +67,7 @@ public static class BlockGeometry
     ///
     /// <para>A stair's whole data value is geometry — two bits of facing and the upside-down flag — so it
     /// carries no variant nibble of its own, and which wood or stone it is, is which block id it is.</para></summary>
-    public static int Stair(RoomEdge toward, bool upsideDown = false) =>
+    public static int Stair(Side toward, bool upsideDown = false) =>
         StairFacing(toward) | (upsideDown ? Blocks.StairUpsideDown : 0);
 
     /// <summary>A block's data with its direction turned by <paramref name="turn"/>, which maps a horizontal
@@ -123,8 +124,8 @@ public static class BlockGeometry
             var (dx, dz) = front.Outward();
             var (tx, tz) = turn(dx, dz);
             return (data & ~7) | Fronting(Math.Abs(tx) >= Math.Abs(tz)
-                ? tx < 0 ? RoomEdge.NegX : RoomEdge.PosX
-                : tz < 0 ? RoomEdge.NegZ : RoomEdge.PosZ);
+                ? tx < 0 ? Side.West : Side.East
+                : tz < 0 ? Side.North : Side.South);
         }
         if (BlockFamilies.IsTorch(id))
         {
@@ -156,12 +157,12 @@ public static class BlockGeometry
 
     /// <summary>The way a fronted block's data says it looks — the reading of <see cref="Fronting"/> — or
     /// null for a front facing up or down.</summary>
-    public static RoomEdge? Front(int data) =>
-        RoomEdges.All.Cast<RoomEdge?>().FirstOrDefault(edge => Fronting(edge!.Value) == (data & 7));
+    public static Side? Front(int data) =>
+        Sides.All.Cast<Side?>().FirstOrDefault(edge => Fronting(edge!.Value) == (data & 7));
 
     /// <summary>The sides of its own cell a vine's mask says it clings to, each the side the block holding it
     /// up stands on. A vine hanging from the block above clings to none of them.</summary>
-    public static IEnumerable<RoomEdge> ClingsTo(int vineData) =>
+    public static IEnumerable<Side> ClingsTo(int vineData) =>
         VineSides.Where(side => (vineData & side.Bit) != 0).Select(side => side.Edge);
 
     /// <summary>The way a wall torch points for data 1 to 4, in that order.</summary>
@@ -187,8 +188,8 @@ public static class BlockGeometry
     /// it up.</summary>
     private const int VineSouth = 1, VineWest = 2, VineNorth = 4, VineEast = 8;
 
-    private static readonly (int Bit, RoomEdge Edge)[] VineSides =
-        [(VineSouth, RoomEdge.PosZ), (VineWest, RoomEdge.NegX), (VineNorth, RoomEdge.NegZ), (VineEast, RoomEdge.PosX)];
+    private static readonly (int Bit, Side Edge)[] VineSides =
+        [(VineSouth, Side.South), (VineWest, Side.West), (VineNorth, Side.North), (VineEast, Side.East)];
 
     /// <summary>A slab in the upper or lower half of its cube, keeping the three low bits that say what it is
     /// made of. An upper slab is the lintel over an opening and the underside of a course; a lower one is the
@@ -206,9 +207,9 @@ public static class BlockGeometry
     /// </summary>
     /// <param name="alongX">Whether the run's along axis is x, as a wall facing ±z has.</param>
     /// <param name="atLowEnd">Whether this is the low end of the run rather than the high one.</param>
-    public static RoomEdge Outward(bool alongX, bool atLowEnd) => alongX
-        ? atLowEnd ? RoomEdge.NegX : RoomEdge.PosX
-        : atLowEnd ? RoomEdge.NegZ : RoomEdge.PosZ;
+    public static Side Outward(bool alongX, bool atLowEnd) => alongX
+        ? atLowEnd ? Side.West : Side.East
+        : atLowEnd ? Side.North : Side.South;
 
     /// <summary>The stair at one end of a run, turned outward and hung upside down — the corner of an arched
     /// head, and of the upper course of a lattice.</summary>

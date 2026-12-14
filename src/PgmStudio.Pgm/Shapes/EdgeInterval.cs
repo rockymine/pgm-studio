@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 namespace PgmStudio.Pgm.Shapes;
 
 /// <summary>A stretch along one edge of a box: the <see cref="Edge"/> it lies on, its <see cref="Start"/> along
@@ -5,7 +6,7 @@ namespace PgmStudio.Pgm.Shapes;
 /// <see cref="Length"/> in cells. Where two boxes touch, where a hub offers a dock, where a negative space opens
 /// and where a piece meets its box's edge are all one. <see cref="Part"/> is the part of the piece presenting
 /// the stretch, where it was read off a compound.</summary>
-public sealed record EdgeInterval(BoxEdge Edge, int Start, int Length, string? Part = null)
+public sealed record EdgeInterval(Side Edge, int Start, int Length, string? Part = null)
 {
     /// <summary>The cell just past the stretch's far end.</summary>
     public int End => Start + Length;

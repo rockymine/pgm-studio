@@ -416,11 +416,11 @@ public static class Producibility
     /// widths within factor 2, bay 2–4, recesses ≤ a third of the spine). The canonical layout (<c>null</c>) is
     /// always offered first.</summary>
     private static IEnumerable<IReadOnlyList<(int Start, int Width)>?> ArmLayouts(
-        CompoundForm form, BoardBox box, BoxEdge mouth)
+        CompoundForm form, BoardBox box, Side mouth)
     {
         yield return null;                                   // the canonical fat L / symmetric twin
         if (form.Arms() == 0) yield break;
-        var spineLen = mouth is BoxEdge.Left or BoxEdge.Right ? box.Rect.Height : box.Rect.Width;
+        var spineLen = mouth is Side.West or Side.East ? box.Rect.Height : box.Rect.Width;
         foreach (var layout in Memo($"front-legs {spineLen} {form.Arms()}",
                      () => SweepLayouts(seed => FrontlineBoxEmitter.SampleArms(seed, spineLen, form.Arms()))))
             yield return layout;
@@ -552,7 +552,7 @@ public static class Producibility
         return best;
     }
 
-    private static readonly BoxEdge[] AllEdges = [BoxEdge.Top, BoxEdge.Bottom, BoxEdge.Left, BoxEdge.Right];
+    private static readonly Side[] AllEdges = [Side.North, Side.South, Side.West, Side.East];
 
     private static HashSet<(int, int)> TerrainOnly(IReadOnlySet<(int, int)> mask, CellRect room)
     {

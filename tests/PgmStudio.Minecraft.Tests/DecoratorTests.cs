@@ -1262,7 +1262,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
-            [new ChestProp { Id = "loot", X = 10, Z = 12, Facing = RoomEdge.NegZ, Items = ABowAndArrows }],
+            [new ChestProp { Id = "loot", X = 10, Z = 12, Facing = Side.North, Items = ABowAndArrows }],
             symmetry: "rot_180", centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
@@ -2700,7 +2700,7 @@ public sealed class DecoratorTests
         var tally = Decorator.Decorate(world, Context(top,
             [new HouseProp
             {
-                Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])], Front = RoomEdge.NegZ,
+                Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])], Front = Side.North,
                 Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
             }], symmetry: symmetry));
 

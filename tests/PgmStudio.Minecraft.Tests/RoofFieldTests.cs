@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Houses;
 
@@ -15,7 +16,7 @@ public sealed class RoofFieldTests
 
     private static RoofField Field(
         RoofForm form, int width = 11, int depth = 9, int overhang = 1, int pitch = 1,
-        RoomEdge front = RoomEdge.NegZ)
+        Side front = Side.North)
         => new(form, 0, 0, width - 1, depth - 1, overhang, BaseY, pitch, front);
 
     [Test]
@@ -69,7 +70,7 @@ public sealed class RoofFieldTests
     [Test]
     public async Task A_shed_is_low_at_the_front_and_high_at_the_back()
     {
-        var field = Field(RoofForm.Shed, front: RoomEdge.NegZ);
+        var field = Field(RoofForm.Shed, front: Side.North);
         await Assert.That(field.Crown(5, 0)).IsEqualTo(BaseY);
         await Assert.That(field.Crown(5, 8)).IsEqualTo(BaseY + 8);
         // One plane: the same climb whichever column of it is walked.
@@ -80,7 +81,7 @@ public sealed class RoofFieldTests
     [Test]
     public async Task A_saltbox_puts_its_ridge_off_centre_toward_the_front()
     {
-        var field = Field(RoofForm.Saltbox, front: RoomEdge.NegZ);
+        var field = Field(RoofForm.Saltbox, front: Side.North);
         var ridge = -1;
         for (var z = 0; z <= 8; z++) if (field.Crown(5, z) == field.Peak) { ridge = z; break; }
 
@@ -179,7 +180,7 @@ public sealed class RoofFieldTests
         // A wing 5 courses tall on a floor at y8 tops out at y13 and roofs from y14. At a two-block overhang
         // and a pitch of 4 an unfloored eave lands at y6, two courses under the floor a player walks on.
         const int floorY = 8, wallCourses = 5;
-        var field = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 2, floorY + wallCourses + 1, 4, RoomEdge.NegZ);
+        var field = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 2, floorY + wallCourses + 1, 4, Side.North);
         await Assert.That(field.Trough).IsGreaterThan(floorY);
     }
 
@@ -191,8 +192,8 @@ public sealed class RoofFieldTests
         // Half courses are the whole of it: the same gable, one stepping two halves per block and the other
         // stepping one. The cube roof must answer exactly what it always did, which is what lets the field be
         // measured in halves at all.
-        var cubes = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 0, 20, 1, RoomEdge.NegZ);
-        var slabs = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 0, 20, 1, RoomEdge.NegZ, inHalves: true);
+        var cubes = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 0, 20, 1, Side.North);
+        var slabs = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 0, 20, 1, Side.North, inHalves: true);
 
         // Across the short side, distance 0..4 from the wall line. The cube roof lifts a course a step; the
         // slab roof lifts half of one, so its cells go cube, slab, cube, slab — the crown rising on the odd
@@ -211,8 +212,8 @@ public sealed class RoofFieldTests
     [Test]
     public async Task A_slab_roof_stands_half_as_tall_as_the_cube_roof_of_the_same_pitch()
     {
-        var cubes = new RoofField(RoofForm.Hip, 0, 0, 6, 6, 1, 20, 1, RoomEdge.NegZ);
-        var slabs = new RoofField(RoofForm.Hip, 0, 0, 6, 6, 1, 20, 1, RoomEdge.NegZ, inHalves: true);
+        var cubes = new RoofField(RoofForm.Hip, 0, 0, 6, 6, 1, 20, 1, Side.North);
+        var slabs = new RoofField(RoofForm.Hip, 0, 0, 6, 6, 1, 20, 1, Side.North, inHalves: true);
         // Half the rise, rounded up: the topmost half-step still needs a cell to sit in.
         await Assert.That(slabs.Peak - 20).IsEqualTo((cubes.Peak - 20 + 1) / 2);
     }
@@ -227,7 +228,7 @@ public sealed class RoofFieldTests
         foreach (var form in (RoofForm[])[RoofForm.Gable, RoofForm.Hip, RoofForm.Gambrel, RoofForm.Saltbox, RoofForm.Shed])
             foreach (var pitch in (int[])[1, 2, 3, 4, 5])
             {
-                var field = new RoofField(form, 0, 0, 6, 4, 1, 20, pitch, RoomEdge.NegZ, inHalves: true);
+                var field = new RoofField(form, 0, 0, 6, 4, 1, 20, pitch, Side.North, inHalves: true);
                 for (var x = field.MinX; x <= field.MaxX; x++)
                     for (var z = field.MinZ; z <= field.MaxZ; z++)
                         foreach (var (nextX, nextZ) in new[] { (x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1) })
@@ -245,7 +246,7 @@ public sealed class RoofFieldTests
     {
         // The overhang is part of the slope and its rise goes negative, so halving it has to round down. A
         // truncating divide lifts those cells back to the base plane and the eave floats clear of the roof.
-        var slabs = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 3, 20, 1, RoomEdge.NegZ, inHalves: true);
+        var slabs = new RoofField(RoofForm.Gable, 0, 0, 10, 8, 3, 20, 1, Side.North, inHalves: true);
         await Assert.That(slabs.Crown(5, -1)).IsEqualTo(20);       // half a block down: a slab in the base cell
         await Assert.That(slabs.Half(5, -1)).IsTrue();
         await Assert.That(slabs.Crown(5, -2)).IsEqualTo(19);       // a full block down

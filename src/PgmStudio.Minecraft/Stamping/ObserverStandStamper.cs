@@ -23,10 +23,10 @@ public static class ObserverStandStamper
 
     private static readonly Dictionary<Facing, Holder> Holders = new()
     {
-        [Facing.NegZ] = new((-1, -3), (0, -3), MapName: (-1, -2), Authors: (0, -2), Facing.PosZ),
-        [Facing.PosZ] = new((-1, 2), (0, 2), MapName: (0, 1), Authors: (-1, 1), Facing.NegZ),
-        [Facing.NegX] = new((-3, -1), (-3, 0), MapName: (-2, 0), Authors: (-2, -1), Facing.PosX),
-        [Facing.PosX] = new((2, -1), (2, 0), MapName: (1, -1), Authors: (1, 0), Facing.NegX),
+        [Facing.North] = new((-1, -3), (0, -3), MapName: (-1, -2), Authors: (0, -2), Facing.South),
+        [Facing.South] = new((-1, 2), (0, 2), MapName: (0, 1), Authors: (-1, 1), Facing.North),
+        [Facing.West] = new((-3, -1), (-3, 0), MapName: (-2, 0), Authors: (-2, -1), Facing.East),
+        [Facing.East] = new((2, -1), (2, 0), MapName: (1, -1), Authors: (1, 0), Facing.West),
     };
 
     /// <summary>The sides of the pad that carry a holder, and whether the observer's yaw has to turn to face
@@ -64,23 +64,23 @@ public static class ObserverStandStamper
         }
 
         var teams = teamSpawns.GroupBy(spawn => spawn.Team).ToList();
-        if (teams.Count != 2) return (RoomEdges.All, null);
+        if (teams.Count != 2) return (PgmStudio.Geom.Sides.All, null);
         var (one, other) = (teams[0].First(), teams[1].First());
         return Math.Abs(other.X - one.X) >= Math.Abs(other.Z - one.Z)
-            ? ([Facing.NegX, Facing.PosX], null)
-            : ([Facing.NegZ, Facing.PosZ], null);
+            ? ([Facing.West, Facing.East], null)
+            : ([Facing.North, Facing.South], null);
     }
 
     /// <summary>The cardinal side a direction leans into most, east–west on a tie.</summary>
     private static Facing Toward(double dx, double dz) =>
-        Math.Abs(dx) >= Math.Abs(dz) ? dx >= 0 ? Facing.PosX : Facing.NegX : dz >= 0 ? Facing.PosZ : Facing.NegZ;
+        Math.Abs(dx) >= Math.Abs(dz) ? dx >= 0 ? Facing.East : Facing.West : dz >= 0 ? Facing.South : Facing.North;
 
     /// <summary>The yaw of a player looking toward a side: Minecraft's, where 0 looks south and 90 west.</summary>
     private static double YawToward(Facing side) => side switch
     {
-        Facing.PosZ => 0,
-        Facing.NegX => 90,
-        Facing.NegZ => 180,
+        Facing.South => 0,
+        Facing.West => 90,
+        Facing.North => 180,
         _ => 270,
     };
 

@@ -36,7 +36,7 @@ public sealed class ShapeProbeEndpointTests
         await Assert.That(schema.Families.Single(f => f.Token == "z").OnProductionMenu).IsTrue();
         await Assert.That(schema.Families.Single(f => f.Token == "scythe").OnProductionMenu).IsFalse();
 
-        await Assert.That(schema.Mouths).IsEquivalentTo(new[] { "Top", "Bottom", "Left", "Right" });
+        await Assert.That(schema.Mouths).IsEquivalentTo(new[] { "north", "south", "west", "east" });
     }
 
     [Test]
@@ -61,7 +61,7 @@ public sealed class ShapeProbeEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var probe = await client.GetFromJsonAsync<ShapeProbeResult>(
-            "/api/shapes/probe?family=donut&w=6&h=13&laneWidth=2&mouth=Top");
+            "/api/shapes/probe?family=donut&w=6&h=13&laneWidth=2&mouth=north");
 
         await Assert.That(probe!.Rejection).IsNull();
         await Assert.That(probe.Svg).IsNotNull();
@@ -176,7 +176,7 @@ public sealed class ShapeProbeEndpointTests
         // the panel offers all four edges; a fill that only works mouth-up would make three chips dead
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        foreach (var mouth in new[] { "Top", "Bottom", "Left", "Right" })
+        foreach (var mouth in new[] { "north", "south", "west", "east" })
         {
             var probe = await client.GetFromJsonAsync<ShapeProbeResult>(
                 $"/api/shapes/probe?family=i&w=8&h=8&laneWidth=2&mouth={mouth}");

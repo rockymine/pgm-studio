@@ -80,10 +80,10 @@ public static class PieceInterfaces
             int x = cell.Item1, z = cell.Item2;
             foreach (var (nb, seg, side) in new ((int, int) Nb, (int, int, int, int) Seg, string Side)[]
                      {
-                         ((x + 1, z), (x + 1, z, x + 1, z + 1), "+x"),
-                         ((x - 1, z), (x, z, x, z + 1), "-x"),
-                         ((x, z + 1), (x, z + 1, x + 1, z + 1), "+z"),
-                         ((x, z - 1), (x, z, x + 1, z), "-z"),
+                         ((x + 1, z), (x + 1, z, x + 1, z + 1), "east"),
+                         ((x - 1, z), (x, z, x, z + 1), "west"),
+                         ((x, z + 1), (x, z + 1, x + 1, z + 1), "south"),
+                         ((x, z - 1), (x, z, x + 1, z), "north"),
                      })
             {
                 if (board.Filled.ContainsKey(nb)) continue;

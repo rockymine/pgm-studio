@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 
@@ -38,7 +39,7 @@ public enum Grain
 /// </summary>
 public readonly record struct BlockFaces(string Top, string Side, FaceForm Form, uint? Tint = null,
                                          string? SideOverlay = null, Grain Grain = Grain.Up,
-                                         string? Front = null, RoomEdge Facing = RoomEdge.NegZ)
+                                         string? Front = null, Side Facing = Side.North)
 {
     private static readonly string[] Woods = ["oak", "spruce", "birch", "jungle", "acacia", "big_oak"];
 
@@ -270,7 +271,7 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
     /// its latch on the side its data says it looks toward.</summary>
     private static BlockFaces Chest(string kind, int data) =>
         new($"chest_{kind}_top", $"chest_{kind}_side", FaceForm.Cube, Tint: Untinted, Front: $"chest_{kind}_front",
-            Facing: BlockGeometry.Front(data) ?? RoomEdge.NegZ);
+            Facing: BlockGeometry.Front(data) ?? Facing.North);
 
     /// <summary>The colour the game multiplies a lily pad by, the same in every biome.</summary>
     private const uint LilyPadGreen = 0x208030;

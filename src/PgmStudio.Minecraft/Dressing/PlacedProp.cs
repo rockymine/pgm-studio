@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using PgmStudio.Domain;
@@ -331,7 +332,7 @@ public sealed record ChestProp : PlacedProp
 
     /// <summary>The side the chest's front — the latch, the side it opens toward — looks at, in the words a
     /// building's <see cref="HouseProp.Front"/> takes.</summary>
-    public RoomEdge Facing { get; init; } = RoomEdge.NegZ;
+    public Side Facing { get; init; } = Side.North;
 
     /// <summary>What is in it, at most <see cref="ChestItem.Slots"/> stacks. A stack stating a slot takes that
     /// slot; the rest fill the free slots in order.</summary>
@@ -480,7 +481,7 @@ public sealed record HouseProp : PlacedProp
     /// side. A room's door is an entry contract derived from its frame; a prop has no contract to derive one
     /// from, so here it is a choice — and one that has to be <b>turned</b> with the rest of the building at
     /// every image of its orbit, or a mirrored pair both open toward the same side of the map.</summary>
-    public RoomEdge? Front { get; init; }
+    public Side? Front { get; init; }
 
     /// <summary>The shell's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";

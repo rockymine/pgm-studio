@@ -23,7 +23,7 @@ public sealed class RoomFramesTests
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size)).IsEqualTo((4, 4, 2));
         await Assert.That(frame.Pad.Shifted).IsFalse();
         // 6-across interior → the common 4-wide door, centred.
-        await Assert.That(frame.Doors[0]).IsEqualTo(new RoomDoor(RoomEdge.NegZ, 3, 4));
+        await Assert.That(frame.Doors[0]).IsEqualTo(new RoomDoor(Side.North, 3, 4));
     }
 
     [Test]
@@ -31,7 +31,7 @@ public sealed class RoomFramesTests
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 20), footprint: null, shellBound: true, 5, 15, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 20)), spawn: false, out _)!;
         await Assert.That((frame.MaxX - frame.MinX, frame.MaxZ - frame.MinZ)).IsEqualTo((8, 18));
-        await Assert.That(frame.Doors[0].Edge).IsEqualTo(RoomEdge.NegZ);
+        await Assert.That(frame.Doors[0].Edge).IsEqualTo(Side.North);
         await Assert.That(frame.Doors[0].Width).IsEqualTo(4);
         // The marker sits deep at the dead end — the pad follows it, not the room centre.
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size)).IsEqualTo((4, 14, 2));
@@ -87,11 +87,11 @@ public sealed class RoomFramesTests
         // The piece is the ground and the region; the footprint is the building raised on it. A 7×14 hall
         // set toward the back of a 20×20 piece is what the two being one rectangle could not say.
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 20, 20), new ColumnRect(6, 5, 13, 19), shellBound: true,
-            10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out var refusal)!;
+            10, 16, [new AskedDoor(Side.North)], spawn: true, out var refusal)!;
         await Assert.That(refusal).IsNull();
         await Assert.That((frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)).IsEqualTo((6, 5, 13, 19));
         // The door is cut into the footprint's own wall, not the piece's edge.
-        await Assert.That(frame.Doors[0].Edge).IsEqualTo(RoomEdge.NegZ);
+        await Assert.That(frame.Doors[0].Edge).IsEqualTo(Side.North);
         await Assert.That(frame.Doors[0].Lo).IsGreaterThanOrEqualTo(6);
         await Assert.That(frame.Doors[0].Lo + frame.Doors[0].Width).IsLessThanOrEqualTo(13);
     }
@@ -154,7 +154,7 @@ public sealed class RoomFramesTests
             RoomFrames.EntryDoors([(2, 0, 10, 0), (0, 3, 0, 9)], new ColumnRect(0, 0, 12, 12)), spawn: false, out _)!;
         await Assert.That(frame.Doors.Count).IsEqualTo(2);
         await Assert.That(frame.Doors.Select(d => d.Edge))
-            .IsEquivalentTo([RoomEdge.NegZ, RoomEdge.NegX]);
+            .IsEquivalentTo([Side.North, Side.West]);
     }
 
     [Test]
@@ -193,15 +193,15 @@ public sealed class RoomFramesTests
     {
         // An 8×8 shell's 6-across interior takes a 4-wide door by its wall, and the 2 its house states instead.
         var piece = new ColumnRect(0, 0, 10, 10);
-        var stated = RoomFrames.Resolve(piece, footprint: null, shellBound: true, 5, 5, [new AskedDoor(RoomEdge.NegZ)],
+        var stated = RoomFrames.Resolve(piece, footprint: null, shellBound: true, 5, 5, [new AskedDoor(Side.North)],
             spawn: true, out _, doorWidth: 2)!;
-        await Assert.That(stated.Doors[0]).IsEqualTo(new RoomDoor(RoomEdge.NegZ, 4, 2));
+        await Assert.That(stated.Doors[0]).IsEqualTo(new RoomDoor(Side.North, 4, 2));
 
         var seats = RoomFrames.Interior(stated, null, null, out _).Monuments;
         var inFront = seats.Where(seat => seat.Z == stated.InteriorMinZ && seat.X >= 4 && seat.X < 6).ToList();
         await Assert.That(inFront).IsEmpty().Because("the cells just inside the opening are the way in");
         var byWall = RoomFrames.Interior(
-            RoomFrames.Resolve(piece, footprint: null, shellBound: true, 5, 5, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!,
+            RoomFrames.Resolve(piece, footprint: null, shellBound: true, 5, 5, [new AskedDoor(Side.North)], spawn: true, out _)!,
             null, null, out _).Monuments;
         await Assert.That(seats.Count).IsEqualTo(byWall.Count + 2).Because("a narrower door frees two door-row seats");
     }
@@ -212,7 +212,7 @@ public sealed class RoomFramesTests
         // The cube is placed against the room's footprint, never its door, so a stated width moves neither the
         // room nor the cube in front of it (WX8).
         IronResolution Iron(int? width) => RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null,
-            shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, [(10, 1.5)], out _, width)!.Iron[0];
+            shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 1.5)], out _, width)!.Iron[0];
         foreach (var width in (int?[])[1, 2, 3, 8, 16])
             await Assert.That(Iron(width)).IsEqualTo(Iron(null));
         await Assert.That(Iron(16).Placeable).IsTrue();
@@ -221,9 +221,9 @@ public sealed class RoomFramesTests
     [Test]
     public async Task Spawn_door_centres_on_its_yaw_derived_wall()
     {
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, [new AskedDoor(RoomEdge.PosX)], spawn: true, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 5, [new AskedDoor(Side.East)], spawn: true, out _)!;
         await Assert.That(frame.Doors.Count).IsEqualTo(1);
-        await Assert.That(frame.Doors[0]).IsEqualTo(new RoomDoor(RoomEdge.PosX, 3, 4));
+        await Assert.That(frame.Doors[0]).IsEqualTo(new RoomDoor(Side.East, 3, 4));
     }
 
     // ── monument capacity ───────────────────────────────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ public sealed class RoomFramesTests
     {
         // The minimum room: 4×4 interior, 2-wide door → 4 corners + 2 back mids; the two door-row mid
         // cells sit inside the door opening and are never seated.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(Side.North)], spawn: true, out _)!;
         var slots = RoomFrames.Interior(frame, null, null, out _).Monuments;
         await Assert.That(slots.Count).IsEqualTo(6);
         // Corners first: the door wall pair (z=2), then the back pair (z=5).
@@ -246,11 +246,11 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    [Arguments(RoomEdge.NegZ)]
-    [Arguments(RoomEdge.PosZ)]
-    [Arguments(RoomEdge.NegX)]
-    [Arguments(RoomEdge.PosX)]
-    public async Task The_nth_monument_seat_of_a_room_and_of_its_rot_180_image_are_images(RoomEdge door)
+    [Arguments(Side.North)]
+    [Arguments(Side.South)]
+    [Arguments(Side.West)]
+    [Arguments(Side.East)]
+    public async Task The_nth_monument_seat_of_a_room_and_of_its_rot_180_image_are_images(Side door)
     {
         // A half-turn about the board's centre carries block cell (x, z) onto (-1 - x, -1 - z) and a door onto
         // the opposite wall. Seats are filled in order, so wool n of one team and wool n of the other stand
@@ -267,20 +267,20 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    [Arguments(RoomEdge.NegZ, true)]
-    [Arguments(RoomEdge.PosZ, true)]
-    [Arguments(RoomEdge.NegX, true)]
-    [Arguments(RoomEdge.PosX, true)]
-    [Arguments(RoomEdge.NegZ, false)]
-    [Arguments(RoomEdge.PosZ, false)]
-    [Arguments(RoomEdge.NegX, false)]
-    [Arguments(RoomEdge.PosX, false)]
-    public async Task The_nth_monument_seat_of_a_room_and_of_its_mirror_image_are_images(RoomEdge door, bool acrossX)
+    [Arguments(Side.North, true)]
+    [Arguments(Side.South, true)]
+    [Arguments(Side.West, true)]
+    [Arguments(Side.East, true)]
+    [Arguments(Side.North, false)]
+    [Arguments(Side.South, false)]
+    [Arguments(Side.West, false)]
+    [Arguments(Side.East, false)]
+    public async Task The_nth_monument_seat_of_a_room_and_of_its_mirror_image_are_images(Side door, bool acrossX)
     {
         // mirror_x carries block cell x onto -1 - x and keeps z, turning a wall facing ±x onto the opposite one
         // and keeping a wall facing ±z; mirror_z the same with the axes swapped. The image is a reflection, so
         // its frame is resolved reflected, and its n-th seat has to stand at the image of the room's n-th.
-        RoomEdge Mirror(RoomEdge edge) => edge.AlongX() == acrossX ? edge : edge.Opposite();
+        Side Mirror(Side edge) => edge.AlongX() == acrossX ? edge : edge.Opposite();
         (int X, int Z) Cell(int x, int z) => acrossX ? (-1 - x, z) : (x, -1 - z);
         var room = RoomFrames.Resolve(new ColumnRect(-14, -20, -2, -8), footprint: null, shellBound: true,
             -8, -14, [new AskedDoor(door)], spawn: true, out _)!;
@@ -300,7 +300,7 @@ public sealed class RoomFramesTests
 
     /// <summary>A walled 12 by 13 room filling its piece from (-10, -10), its marker on the grid line at (-4, -4)
     /// and one door asked on <paramref name="door"/> — odd along one axis, so a wall has a middle cell.</summary>
-    private static RoomFrame Hall(RoomEdge door, bool reflected) =>
+    private static RoomFrame Hall(Side door, bool reflected) =>
         RoomFrames.Resolve(new ColumnRect(-10, -10, 2, 3), new ColumnRect(-10, -10, 2, 3), shellBound: true,
             -4, -4, [new AskedDoor(door)], spawn: true, out _)! with { Reflected = reflected };
 
@@ -308,13 +308,13 @@ public sealed class RoomFramesTests
         [.. cells.Select(cell => (cell.X - frame.MinX, cell.Z - frame.MinZ))];
 
     [Test]
-    [Arguments(RoomEdge.NegZ, false)]
-    [Arguments(RoomEdge.PosZ, false)]
-    [Arguments(RoomEdge.NegX, false)]
-    [Arguments(RoomEdge.PosX, true)]
-    [Arguments(RoomEdge.NegZ, true)]
-    [Arguments(RoomEdge.PosX, false)]
-    public async Task A_house_stating_the_derived_cells_is_built_as_one_stating_none(RoomEdge door, bool reflected)
+    [Arguments(Side.North, false)]
+    [Arguments(Side.South, false)]
+    [Arguments(Side.West, false)]
+    [Arguments(Side.East, true)]
+    [Arguments(Side.North, true)]
+    [Arguments(Side.East, false)]
+    public async Task A_house_stating_the_derived_cells_is_built_as_one_stating_none(Side door, bool reflected)
     {
         // What a drag writes first is the whole derived list, so every chest has to open and every seat hug the
         // same way stated as derived, or moving one marker would turn the rest.
@@ -333,18 +333,18 @@ public sealed class RoomFramesTests
     [Test]
     public async Task A_stated_cell_stands_at_its_offset_from_the_rooms_corner_in_the_order_stated()
     {
-        var frame = Hall(RoomEdge.NegZ, reflected: false);   // footprint from (-10, -10), interior 1 in from it
+        var frame = Hall(Side.North, reflected: false);   // footprint from (-10, -10), interior 1 in from it
         var interior = RoomFrames.Interior(frame, [(5, 11), (1, 6)], [(10, 6), (1, 1), (5, 11)], out var refusal);
 
         await Assert.That(refusal).IsNull();
         // A chest against the back wall opens toward the door; one halfway between the door wall and the back
         // wall opens toward the door too.
-        await Assert.That(interior.Chests[0]).IsEqualTo(new ChestStack(-5, 1, RoomEdge.NegZ));
-        await Assert.That(interior.Chests[1]).IsEqualTo(new ChestStack(-9, -4, RoomEdge.NegZ));
+        await Assert.That(interior.Chests[0]).IsEqualTo(new ChestStack(-5, 1, Side.North));
+        await Assert.That(interior.Chests[1]).IsEqualTo(new ChestStack(-9, -4, Side.North));
         // A seat hugs its nearest wall: the east side wall, the door-wall corner, then the back wall.
-        await Assert.That(interior.Monuments[0]).IsEqualTo(new MonumentSlot(0, -4, RoomEdge.PosX));
-        await Assert.That(interior.Monuments[1]).IsEqualTo(new MonumentSlot(-9, -9, RoomEdge.NegZ));
-        await Assert.That(interior.Monuments[2]).IsEqualTo(new MonumentSlot(-5, 1, RoomEdge.PosZ));
+        await Assert.That(interior.Monuments[0]).IsEqualTo(new MonumentSlot(0, -4, Side.East));
+        await Assert.That(interior.Monuments[1]).IsEqualTo(new MonumentSlot(-9, -9, Side.North));
+        await Assert.That(interior.Monuments[2]).IsEqualTo(new MonumentSlot(-5, 1, Side.South));
     }
 
     [Test]
@@ -354,7 +354,7 @@ public sealed class RoomFramesTests
     [Arguments(5, 6, "WX15")]     // on the pad
     public async Task A_stated_cell_off_the_floor_or_on_the_pad_is_refused_and_the_derived_cells_stand(int dx, int dz, string rule)
     {
-        var frame = Hall(RoomEdge.NegZ, reflected: false);
+        var frame = Hall(Side.North, reflected: false);
         var derived = RoomFrames.Interior(frame, null, null, out _);
         var interior = RoomFrames.Interior(frame, [(1, 1), (dx, dz)], [(dx, dz)], out var refusal);
 
@@ -366,7 +366,7 @@ public sealed class RoomFramesTests
     [Test]
     public async Task Two_stated_cells_on_one_cell_are_refused()
     {
-        var frame = Hall(RoomEdge.NegZ, reflected: false);
+        var frame = Hall(Side.North, reflected: false);
         RoomFrames.Interior(frame, null, [(1, 1), (2, 1), (1, 1)], out var refusal);
 
         await Assert.That(refusal?.Rule).IsEqualTo(RoomFrameRules.InteriorCellShared);
@@ -381,7 +381,7 @@ public sealed class RoomFramesTests
         // the door, so a 20×20 piece facing −z opens as an 18×14 room with five blocks of ground ahead of it.
         // The cube stands in that ground, and the room gives up nothing to make space.
         var room = RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null, shellBound: true,
-            10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, [(10, 1.5)], out var refusal)!;
+            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 1.5)], out var refusal)!;
         await Assert.That(refusal).IsNull();
         await Assert.That((room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ))
             .IsEqualTo((1, 5, 19, 19));
@@ -399,9 +399,9 @@ public sealed class RoomFramesTests
         // No ladder: a grid-line marker and a block-centre marker both centre the same cube, each put back on
         // the block lattice. Nothing about the marker chooses a size.
         var piece = new ColumnRect(0, 0, 20, 20);
-        var onGrid = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true,
+        var onGrid = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true,
             [(10, 1.5)], out _)!.Iron[0];
-        var onCentre = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true,
+        var onCentre = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true,
             [(6.5, 1.5)], out _)!.Iron[0];
         await Assert.That(onGrid.Size).IsEqualTo(RoomFrames.IronSpan);
         await Assert.That(onCentre.Size).IsEqualTo(RoomFrames.IronSpan);
@@ -415,7 +415,7 @@ public sealed class RoomFramesTests
         // Whether a cube seats, is refused, or there are two of them, the shell is the one WX1 resolved with
         // no iron on the piece at all.
         var piece = new ColumnRect(0, 0, 20, 20);
-        var alone = RoomFrames.Resolve(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!;
+        var alone = RoomFrames.Resolve(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true, out _)!;
         (double X, double Z)[][] cases =
         [
             [(10, 1.5)],                    // one cube, seated
@@ -424,7 +424,7 @@ public sealed class RoomFramesTests
         ];
         foreach (var irons in cases)
         {
-            var room = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true,
+            var room = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true,
                 [.. irons], out _)!;
             await Assert.That((room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ))
                 .IsEqualTo((alone.MinX, alone.MinZ, alone.MaxX, alone.MaxZ));
@@ -437,7 +437,7 @@ public sealed class RoomFramesTests
         // WX9 — an unplaceable marker is not an error: it stamps nothing, the room takes its full footprint,
         // and the marker stays on the board for validation to flag.
         var room = RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null, shellBound: true,
-            10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, [(10, 4.5)], out var refusal)!;
+            10, 16, [new AskedDoor(Side.North)], spawn: true, [(10, 4.5)], out var refusal)!;
         await Assert.That(refusal).IsNull();
         await Assert.That(room.Iron[0].Placeable).IsFalse();
         await Assert.That((room.Frame.MinX, room.Frame.MinZ, room.Frame.MaxX, room.Frame.MaxZ))
@@ -448,7 +448,7 @@ public sealed class RoomFramesTests
     public async Task A_cube_that_would_hang_off_the_piece_is_unplaceable()
     {
         var room = RoomFrames.ResolveRoom(new ColumnRect(0, 0, 20, 20), footprint: null, shellBound: true,
-            10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true, [(0.5, 1.5)], out _)!;
+            10, 16, [new AskedDoor(Side.North)], spawn: true, [(0.5, 1.5)], out _)!;
         await Assert.That(room.Iron[0].Placeable).IsFalse();
     }
 
@@ -458,9 +458,9 @@ public sealed class RoomFramesTests
         // Away-from-zero rounding is what makes an orbit image of the cube cover the images of its cells
         // instead of a row one block off. The shell does not yield, so this is all that has to mirror.
         var piece = new ColumnRect(0, 0, 20, 20);
-        var west = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true,
+        var west = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true,
             [(6.5, 1.5)], out _)!.Iron[0];
-        var east = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(RoomEdge.NegZ)], spawn: true,
+        var east = RoomFrames.ResolveRoom(piece, null, shellBound: true, 10, 16, [new AskedDoor(Side.North)], spawn: true,
             [(13.5, 1.5)], out _)!.Iron[0];
         await Assert.That(west.Placeable).IsTrue();
         await Assert.That(east.Placeable).IsTrue();
@@ -471,8 +471,8 @@ public sealed class RoomFramesTests
     [Test]
     public async Task A_larger_room_gains_capacity_from_its_longer_walls()
     {
-        var small = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!;
-        var large = RoomFrames.Resolve(new ColumnRect(0, 0, 14, 14), footprint: null, shellBound: true, 7, 7, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!;
+        var small = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(Side.North)], spawn: true, out _)!;
+        var large = RoomFrames.Resolve(new ColumnRect(0, 0, 14, 14), footprint: null, shellBound: true, 7, 7, [new AskedDoor(Side.North)], spawn: true, out _)!;
         var smallSeats = RoomFrames.Interior(small, null, null, out _).Monuments.Count;
         var largeSeats = RoomFrames.Interior(large, null, null, out _).Monuments.Count;
         await Assert.That(largeSeats).IsGreaterThan(smallSeats);
@@ -483,11 +483,11 @@ public sealed class RoomFramesTests
     {
         // The frame is x 1..7 of a piece reaching x 20: a door at x 12 stands on another wing of the house.
         var beyond = RoomFrames.Resolve(new ColumnRect(0, 0, 20, 10), new ColumnRect(1, 1, 7, 9), shellBound: true, 4, 4,
-            [new AskedDoor(RoomEdge.NegZ, 12, 0)], spawn: false, out _)!;
+            [new AskedDoor(Side.North, 12, 0)], spawn: false, out _)!;
         var within = RoomFrames.Resolve(new ColumnRect(0, 0, 20, 10), new ColumnRect(1, 1, 7, 9), shellBound: true, 4, 4,
-            [new AskedDoor(RoomEdge.NegZ, 6.5, 1)], spawn: false, out _)!;
+            [new AskedDoor(Side.North, 6.5, 1)], spawn: false, out _)!;
 
-        await Assert.That(beyond.Doors.Single()).IsEqualTo(new RoomDoor(RoomEdge.NegZ, 11, 2, 0));
+        await Assert.That(beyond.Doors.Single()).IsEqualTo(new RoomDoor(Side.North, 11, 2, 0));
         await Assert.That(within.Doors.Single().Lo + within.Doors.Single().Width).IsLessThanOrEqualTo(within.MaxX - 1)
             .Because("a door within the frame's span is clamped onto the run between its corners");
         await Assert.That(within.Doors.Single().Line).IsEqualTo(1);

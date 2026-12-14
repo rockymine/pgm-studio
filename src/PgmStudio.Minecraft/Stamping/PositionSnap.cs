@@ -51,10 +51,10 @@ public static class PositionSnap
         var y = ((yaw % 360) + 360) % 360;
         return y switch
         {
-            >= 45 and < 135 => Facing.NegX,
-            >= 135 and < 225 => Facing.NegZ,
-            >= 225 and < 315 => Facing.PosX,
-            _ => Facing.PosZ,
+            >= 45 and < 135 => Facing.West,
+            >= 135 and < 225 => Facing.North,
+            >= 225 and < 315 => Facing.East,
+            _ => Facing.South,
         };
     }
 }

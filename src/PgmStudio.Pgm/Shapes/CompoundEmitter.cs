@@ -82,7 +82,7 @@ public static class CompoundEmitter
         return new Compound(pieces, []);
     }
 
-    /// <summary>A rectangular ring — four bars around one enclosed void (the donut compound, room-free). Top and
+    /// <summary>A rectangular ring — four bars around one enclosed void (the donut compound, room-free). North and
     /// bottom are <see cref="CompoundParts.Bar"/>, the sides <see cref="CompoundParts.Leg"/>; the hole is a
     /// <c>hole</c> vacancy.</summary>
     public static Compound Donut(int laneWidth, int w, int h) => Donut(RingWalls.Uniform(laneWidth), w, h);

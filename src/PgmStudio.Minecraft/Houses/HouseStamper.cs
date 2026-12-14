@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
@@ -128,7 +129,7 @@ public static class HouseStamper
     /// side of a rectangle in — so a plan of more than one wing is stamped without its porch.</para>
     ///
     /// <para><paramref name="reflected"/> says the building is a mirror image of the one authored: every
-    /// choice a run cannot centre is then taken from the other hand (<see cref="RoomEdges.Handed"/>), which is
+    /// choice a run cannot centre is then taken from the other hand (<see cref="Sides.Handed"/>), which is
     /// what makes the image the mirror of the original cell for cell.</para>
     ///
     /// <para>Answers the blocks its doorways were filled with — a pane, a web, a leaf — and not a door head or
@@ -1018,27 +1019,27 @@ public static class HouseStamper
 
     /// <summary>The metadata a ladder on a wall takes: it faces <em>away</em> from the wall it hangs on, since
     /// the block behind it is what holds it up.</summary>
-    private static int LadderFacing(RoomEdge wall) => BlockGeometry.Fronting(wall.Opposite());
+    private static int LadderFacing(Side wall) => BlockGeometry.Fronting(wall.Opposite());
 
     /// <summary>The wall a house fronts on: the one its doors are cut through, or — with none given — the
     /// style's own <see cref="HouseStyle.Front"/>, else the long side the building would cut its own through.
     /// The doors outrank the style because they are the frame's, and a frame is fanned across the symmetry
     /// orbit: a compass edge named by a style is one side of the world for every image of the room, so a
     /// front read from it puts the ladder and the shed's fall on a different wall of each team's copy.</summary>
-    private static RoomEdge FrontEdge(IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan ground)
+    private static Side FrontEdge(IReadOnlyList<RoomDoor>? doors, HouseStyle style, BuildingPlan ground)
         => doors is { Count: > 0 } ? doors[0].Edge : style.Front ?? DefaultFront(ground.Width, ground.Length);
 
     /// <summary>The wall a house with no doors fronts on — the long side, which is where it cuts its own. Public
     /// because the front decides how tall a <see cref="RoofForm.Shed"/> or a <see cref="RoofForm.Saltbox"/>
     /// stands, so anything reserving headroom for one has to reach the same answer this stamper does.</summary>
-    public static RoomEdge DefaultFront(int width, int depth)
-        => depth <= width ? RoomEdge.NegZ : RoomEdge.NegX;
+    public static Side DefaultFront(int width, int depth)
+        => depth <= width ? Side.North : Side.West;
 
     /// <summary>The footprint split into what the walls keep and what the porch takes, or the whole of it and
     /// no deck. <b>The porch is the part that gives way</b>: it is trimmed to whatever the room can spare
     /// beyond <see cref="LeastBodyAcross"/>, and where the room can spare nothing there is no porch. A style
     /// asked for a building and a porch, and half a building is neither.</summary>
-    private static (BuildingPlan Body, BuildingPlan? Deck) SplitPorch(BuildingPlan ground, PorchStyle? porch, RoomEdge front)
+    private static (BuildingPlan Body, BuildingPlan? Deck) SplitPorch(BuildingPlan ground, PorchStyle? porch, Side front)
     {
         if (porch is null || porch.Depth <= 0) return (ground, null);
         // A deck is a strip the walls give up, and giving one up on a plan that turns a corner means taking
@@ -1054,11 +1055,11 @@ public static class HouseStamper
 
         return front switch
         {
-            RoomEdge.NegZ => (new BuildingPlan(ground.MinX, ground.MinZ + depth, ground.MaxX, ground.MaxZ),
+            Side.North => (new BuildingPlan(ground.MinX, ground.MinZ + depth, ground.MaxX, ground.MaxZ),
                               new BuildingPlan(ground.MinX + inset, ground.MinZ, ground.MaxX - inset, ground.MinZ + depth - 1)),
-            RoomEdge.PosZ => (new BuildingPlan(ground.MinX, ground.MinZ, ground.MaxX, ground.MaxZ - depth),
+            Side.South => (new BuildingPlan(ground.MinX, ground.MinZ, ground.MaxX, ground.MaxZ - depth),
                               new BuildingPlan(ground.MinX + inset, ground.MaxZ - depth + 1, ground.MaxX - inset, ground.MaxZ)),
-            RoomEdge.NegX => (new BuildingPlan(ground.MinX + depth, ground.MinZ, ground.MaxX, ground.MaxZ),
+            Side.West => (new BuildingPlan(ground.MinX + depth, ground.MinZ, ground.MaxX, ground.MaxZ),
                               new BuildingPlan(ground.MinX, ground.MinZ + inset, ground.MinX + depth - 1, ground.MaxZ - inset)),
             _ => (new BuildingPlan(ground.MinX, ground.MinZ, ground.MaxX - depth, ground.MaxZ),
                   new BuildingPlan(ground.MaxX - depth + 1, ground.MinZ + inset, ground.MaxX, ground.MaxZ - inset)),
@@ -1095,7 +1096,7 @@ public static class HouseStamper
 
     /// <summary>The middle of the side a house fronts on — what picks the run of wall it fronts on where a plan
     /// that turns a corner has two looking the same way.</summary>
-    private static int FrontCentre(BuildingPlan body, RoomEdge front)
+    private static int FrontCentre(BuildingPlan body, Side front)
         => front.AlongX() ? (body.MinX + body.MaxX) / 2 : (body.MinZ + body.MaxZ) / 2;
 
     /// <summary>An opening of at most <paramref name="width"/> on one wall, centred as near the point
@@ -1134,7 +1135,7 @@ public static class HouseStamper
 
     /// <summary>The deck's posts: one at each outer corner, and enough between them that no span of the eave
     /// runs more than five blocks unsupported.</summary>
-    private static List<(int X, int Z)> PorchPosts(BuildingPlan porch, RoomEdge outer, bool reflected)
+    private static List<(int X, int Z)> PorchPosts(BuildingPlan porch, Side outer, bool reflected)
     {
         var alongX = outer.AlongX();
         var (lo, hi) = alongX ? (porch.MinX, porch.MaxX) : (porch.MinZ, porch.MaxZ);
@@ -1156,7 +1157,7 @@ public static class HouseStamper
 
     /// <summary>The deck's open edges — the one facing away from the house and the two flanks running back to
     /// it. The edge against the wall is not one of them; the wall is already there.</summary>
-    private static IEnumerable<(int X, int Z)> PorchRail(BuildingPlan porch, RoomEdge outer)
+    private static IEnumerable<(int X, int Z)> PorchRail(BuildingPlan porch, Side outer)
     {
         // The side against the house is the one across the deck from the open edge, and the line it stands on
         // is that side's own end of the axis it faces along.

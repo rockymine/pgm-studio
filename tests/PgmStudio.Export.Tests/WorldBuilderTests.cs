@@ -332,7 +332,7 @@ public sealed class WorldBuilderTests
         var frame = WorldBuilder.WoolFrame(wool, HouseStyle.Wool);
 
         await Assert.That((frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)).IsEqualTo((-27, -6, -13, 8));
-        await Assert.That(frame.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { RoomEdge.PosX });
+        await Assert.That(frame.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { Side.East });
     }
 
     [Test]
@@ -347,9 +347,9 @@ public sealed class WorldBuilderTests
         };
         var spawn = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("+x")],
+            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
         };
-        var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Doors = [new StatedDoor("+x")] };
+        var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Doors = [new StatedDoor("east")] };
         var narrow = HouseStyle.Wool with { Doorway = HouseStyle.Wool.Doorway with { Width = 2 } };
         var narrowSpawn = HouseStyle.Spawn with { Doorway = HouseStyle.Spawn.Doorway with { Width = 2 } };
 
@@ -369,7 +369,7 @@ public sealed class WorldBuilderTests
         // recorded on the intent has to reach it — on the region-framed path and on the default one alike.
         var region = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("+x")],
+            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new PgmRectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
             Reflected = reflected,
         };
         var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Reflected = reflected };
@@ -455,7 +455,7 @@ public sealed class WorldBuilderTests
                 new WoolIntent
                 {
                     Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
-                    Doors = [StatedDoor.At(RoomEdge.PosZ, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
+                    Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
                 },
             ],
@@ -803,7 +803,7 @@ public sealed class WorldBuilderTests
                 {
                     Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
                     Stamp = new StampId("wool", "w0", 0),
-                    Doors = [StatedDoor.At(RoomEdge.PosZ, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
+                    Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
                 },
             ],

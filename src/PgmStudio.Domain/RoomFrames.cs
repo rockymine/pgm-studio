@@ -1,4 +1,4 @@
-﻿using PgmStudio.Geom;
+using PgmStudio.Geom;
 
 using PgmStudio.Vocabulary;
 
@@ -8,20 +8,20 @@ namespace PgmStudio.Domain;
 /// along-axis block coordinate <see cref="Lo"/> (x for a Z edge, z for an X edge), and its
 /// <see cref="Width"/> in blocks. <see cref="Line"/> is the block line across that axis the door was stated
 /// on, where it names one — what tells two walls facing one way apart on a house of several wings.</summary>
-public readonly record struct RoomDoor(RoomEdge Edge, int Lo, int Width, int? Line = null);
+public readonly record struct RoomDoor(Side Edge, int Lo, int Width, int? Line = null);
 
 /// <summary>A door asked of a room's frame: the wall it is cut in, the block coordinate along that wall it is
 /// centred on (x for a Z edge, z for an X edge), or null to centre it on the wall, and the block line across
 /// it the wall stands on, where the door names one.</summary>
-public readonly record struct AskedDoor(RoomEdge Edge, double? Along = null, int? Line = null);
+public readonly record struct AskedDoor(Side Edge, double? Along = null, int? Line = null);
 
 /// <summary>A monument seat inside a spawn room: the interior floor cell and the <see cref="Wall"/> the
 /// pedestal hugs (which side its label sign hangs toward the room centre from).</summary>
-public readonly record struct MonumentSlot(int X, int Z, RoomEdge Wall);
+public readonly record struct MonumentSlot(int X, int Z, Side Wall);
 
 /// <summary>A stack of two chests inside a wool room: the interior floor cell it stands on and the way its
 /// fronts open.</summary>
-public readonly record struct ChestStack(int X, int Z, RoomEdge Facing);
+public readonly record struct ChestStack(int X, int Z, Side Facing);
 
 /// <summary>What a room holds inside its walls, in absolute blocks: the chest stacks a wool room is stocked
 /// with and the monument seats a spawn room offers, in seat order — <see cref="RoomFrames.Interior"/>'s
@@ -174,7 +174,7 @@ public sealed record ResolvedRoom(RoomFrame Frame, IReadOnlyList<IronResolution>
 ///
 /// <para><see cref="Reflected"/> is whether this room is a mirror image of the one the author placed. Every
 /// choice a wall cannot centre — the spare block of a window row, the ladder's end, a narrowed door, the porch
-/// posts, the order of the monument seats — is taken from a hand (<see cref="RoomEdges.Handed"/>), and a
+/// posts, the order of the monument seats — is taken from a hand (<see cref="Sides.Handed"/>), and a
 /// reflection swaps the hands, so the stampers read it here to lay the image out as the mirror of the
 /// original. The resolver cannot derive it: it is a fact about the orbit image, set by whoever fanned it.</para>
 /// </summary>
@@ -268,14 +268,14 @@ public static class RoomFrames
     /// small to give the door its ground still gives the room its ring, and a footprint under the minimum is
     /// <c>WX2</c>'s to report about the room rather than about a default.</para></summary>
     public static ColumnRect DefaultFootprint(
-        ColumnRect piece, IReadOnlyList<RoomEdge> doorEdges, double markerX, double markerZ, bool walled)
+        ColumnRect piece, IReadOnlyList<Side> doorEdges, double markerX, double markerZ, bool walled)
     {
         ColumnRect With(int doorGap)
         {
-            int Gap(RoomEdge side) => doorEdges.Contains(side) ? doorGap : DefaultGap;
+            int Gap(Side side) => doorEdges.Contains(side) ? doorGap : DefaultGap;
             return new ColumnRect(
-                piece.MinX + Gap(RoomEdge.NegX), piece.MinZ + Gap(RoomEdge.NegZ),
-                piece.MaxX - Gap(RoomEdge.PosX), piece.MaxZ - Gap(RoomEdge.PosZ));
+                piece.MinX + Gap(Side.West), piece.MinZ + Gap(Side.North),
+                piece.MaxX - Gap(Side.East), piece.MaxZ - Gap(Side.South));
         }
         for (var gap = DefaultDoorGap; gap > DefaultGap; gap--)
         {
@@ -528,7 +528,7 @@ public static class RoomFrames
         RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? chests, IReadOnlyList<(int Dx, int Dz)>? monuments,
         out Finding? refusal)
     {
-        var doorEdge = frame.Doors.Count > 0 ? frame.Doors[0].Edge : RoomEdge.NegZ;
+        var doorEdge = frame.Doors.Count > 0 ? frame.Doors[0].Edge : Side.North;
         var chestRefusal = Unseatable(frame, chests, "chest");
         var seatRefusal = Unseatable(frame, monuments, "monument seat");
         refusal = chestRefusal ?? seatRefusal;
@@ -573,26 +573,26 @@ public static class RoomFrames
     /// <summary>The way a chest on (<paramref name="x"/>, <paramref name="z"/>) opens: along the door's axis, away
     /// from the nearer wall on it, which is open room on the other side whichever wall that is — toward the door
     /// where both are equally far.</summary>
-    private static RoomEdge ChestFacing(RoomFrame frame, RoomEdge doorEdge, int x, int z)
+    private static Side ChestFacing(RoomFrame frame, Side doorEdge, int x, int z)
     {
         var (toLow, toHigh, low, high) = doorEdge.AlongX()
-            ? (z - frame.InteriorMinZ, frame.InteriorMaxZ - 1 - z, RoomEdge.NegZ, RoomEdge.PosZ)
-            : (x - frame.InteriorMinX, frame.InteriorMaxX - 1 - x, RoomEdge.NegX, RoomEdge.PosX);
+            ? (z - frame.InteriorMinZ, frame.InteriorMaxZ - 1 - z, Side.North, Side.South)
+            : (x - frame.InteriorMinX, frame.InteriorMaxX - 1 - x, Side.West, Side.East);
         return toLow < toHigh ? high : toHigh < toLow ? low : doorEdge;
     }
 
     /// <summary>The wall a seat on (<paramref name="x"/>, <paramref name="z"/>) hugs: the nearest, ties going to
     /// the back wall, then the door wall, then the left-hand side wall of someone in the door looking out.</summary>
-    private static RoomEdge NearestWall(RoomFrame frame, RoomEdge doorEdge, int x, int z)
+    private static Side NearestWall(RoomFrame frame, Side doorEdge, int x, int z)
     {
-        var (lowSide, highSide) = doorEdge.AlongX() ? (RoomEdge.NegX, RoomEdge.PosX) : (RoomEdge.NegZ, RoomEdge.PosZ);
+        var (lowSide, highSide) = doorEdge.AlongX() ? (Side.West, Side.East) : (Side.North, Side.South);
         var leftSide = doorEdge.AlongRunsRight(frame.Reflected) ? lowSide : highSide;
-        RoomEdge[] ranked = [doorEdge.Opposite(), doorEdge, leftSide, leftSide.Opposite()];
-        int Distance(RoomEdge wall) => wall switch
+        Side[] ranked = [doorEdge.Opposite(), doorEdge, leftSide, leftSide.Opposite()];
+        int Distance(Side wall) => wall switch
         {
-            RoomEdge.NegX => x - frame.InteriorMinX,
-            RoomEdge.PosX => frame.InteriorMaxX - 1 - x,
-            RoomEdge.NegZ => z - frame.InteriorMinZ,
+            Side.West => x - frame.InteriorMinX,
+            Side.East => frame.InteriorMaxX - 1 - x,
+            Side.North => z - frame.InteriorMinZ,
             _ => frame.InteriorMaxZ - 1 - z,
         };
         return ranked.MinBy(Distance);
@@ -625,7 +625,7 @@ public static class RoomFrames
             : (frame.InteriorMinX, frame.InteriorMaxX - 1);
         var (near, far) = door.Edge.Positive() ? (highRow, lowRow) : (lowRow, highRow);
         var (nearWall, farWall) = (door.Edge, door.Edge.Opposite());
-        MonumentSlot Seat(int along, int crossAxis, RoomEdge wall) =>
+        MonumentSlot Seat(int along, int crossAxis, Side wall) =>
             alongX ? new MonumentSlot(along, crossAxis, wall) : new MonumentSlot(crossAxis, along, wall);
         bool InDoorSpan(int along) => along >= door.Lo && along < door.Lo + door.Width;
         int Hand(int fromLeft) => door.Edge.Handed(frame.Reflected, alongLo, alongHi - 1, fromLeft);
@@ -643,7 +643,7 @@ public static class RoomFrames
 
     // An entry rect (degenerate on the seam axis) classified against the piece boundary: which edge it lies
     // on and its along-axis interval. Null when it doesn't sit on this piece's boundary.
-    private static (RoomEdge Edge, double Lo, double Hi)? ClassifyEntry(
+    private static (Side Edge, double Lo, double Hi)? ClassifyEntry(
         (double MinX, double MinZ, double MaxX, double MaxZ) entry,
         int pieceMinX, int pieceMinZ, int pieceMaxX, int pieceMaxZ)
     {
@@ -651,14 +651,14 @@ public static class RoomFrames
         bool On(double a, double b) => Math.Abs(a - b) < tolerance;
         if (On(entry.MinX, entry.MaxX))   // a vertical seam line at x
         {
-            if (On(entry.MinX, pieceMinX)) return (RoomEdge.NegX, entry.MinZ, entry.MaxZ);
-            if (On(entry.MinX, pieceMaxX)) return (RoomEdge.PosX, entry.MinZ, entry.MaxZ);
+            if (On(entry.MinX, pieceMinX)) return (Side.West, entry.MinZ, entry.MaxZ);
+            if (On(entry.MinX, pieceMaxX)) return (Side.East, entry.MinZ, entry.MaxZ);
             return null;
         }
         if (On(entry.MinZ, entry.MaxZ))   // a horizontal seam line at z
         {
-            if (On(entry.MinZ, pieceMinZ)) return (RoomEdge.NegZ, entry.MinX, entry.MaxX);
-            if (On(entry.MinZ, pieceMaxZ)) return (RoomEdge.PosZ, entry.MinX, entry.MaxX);
+            if (On(entry.MinZ, pieceMinZ)) return (Side.North, entry.MinX, entry.MaxX);
+            if (On(entry.MinZ, pieceMaxZ)) return (Side.South, entry.MinX, entry.MaxX);
             return null;
         }
         return null;

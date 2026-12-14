@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
@@ -19,5 +20,5 @@ namespace PgmStudio.Pgm.Compose;
 public sealed record EdgeOffer(EdgeInterval Interval, int Width)
 {
     /// <summary>The box edge the offer sits on.</summary>
-    public BoxEdge Edge => Interval.Edge;
+    public Side Edge => Interval.Edge;
 }

@@ -183,11 +183,11 @@ public sealed class RoomStyleScopeTests
     }
 
     [Test]
-    [Arguments(0, RoomEdge.PosZ)]
-    [Arguments(90, RoomEdge.NegX)]
-    [Arguments(180, RoomEdge.NegZ)]
-    [Arguments(270, RoomEdge.PosX)]
-    public async Task A_doors_lane_starts_at_the_column_in_front_of_its_wall_and_spans_the_face(int yaw, RoomEdge face)
+    [Arguments(0, Side.South)]
+    [Arguments(90, Side.West)]
+    [Arguments(180, Side.North)]
+    [Arguments(270, Side.East)]
+    public async Task A_doors_lane_starts_at_the_column_in_front_of_its_wall_and_spans_the_face(int yaw, Side face)
     {
         // A frame's max bounds are exclusive: the wall on a +x face stands at MaxX - 1 and the first column in
         // front of it is MaxX. The lane runs SpawnApproach columns out from there, over the face's own width.
@@ -210,12 +210,12 @@ public sealed class RoomStyleScopeTests
         // (outward, along) → world cell: `outward` counts columns from the wall's own (0) outward, `along` runs the face.
         Func<int, int, (int X, int Z)> at = face switch
         {
-            RoomEdge.PosX => (outward, along) => (frame.MaxX - 1 + outward, along),
-            RoomEdge.NegX => (outward, along) => (frame.MinX - outward, along),
-            RoomEdge.PosZ => (outward, along) => (along, frame.MaxZ - 1 + outward),
+            Side.East => (outward, along) => (frame.MaxX - 1 + outward, along),
+            Side.West => (outward, along) => (frame.MinX - outward, along),
+            Side.South => (outward, along) => (along, frame.MaxZ - 1 + outward),
             _ => (outward, along) => (along, frame.MinZ - outward),
         };
-        var (first, last) = face is RoomEdge.PosX or RoomEdge.NegX
+        var (first, last) = face is Side.East or Side.West
             ? (frame.MinZ, frame.MaxZ - 1)
             : (frame.MinX, frame.MaxX - 1);
         bool Kept(int outward, int along) { var (x, z) = at(outward, along); return approach(x, z); }

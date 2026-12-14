@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
@@ -184,14 +185,7 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
     {
         Depth = Math.Max(1, row.Depth),
         Inset = Math.Max(0, row.Inset),
-        Edge = PorchEdges.Canonical(row.Edge) switch
-        {
-            PorchEdges.NegZ => RoomEdge.NegZ,
-            PorchEdges.PosZ => RoomEdge.PosZ,
-            PorchEdges.NegX => RoomEdge.NegX,
-            PorchEdges.PosX => RoomEdge.PosX,
-            _ => null,
-        },
+        Edge = SideWords.OfWord(row.Edge),
         Roof = RoomStyleLibrary.FormOf(row.RoofForm),
         RailBlock = Math.Max(0, row.RailBlock),
     };

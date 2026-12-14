@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -23,7 +24,7 @@ public static class TeamUnitFiller
     /// (a partition derived rather than allocated) falls back to what the run this dock lands on can support.
     /// Throws <see cref="ComposeException"/> when the hub published no offer at all on that edge (the allocator
     /// only docks a neighbour where the hub offered).</summary>
-    public static int GrantedLaneWidth(Box hubBox, Compound hub, BoxJoint joint, BoxEdge hubEdge)
+    public static int GrantedLaneWidth(Box hubBox, Compound hub, BoxJoint joint, Side hubEdge)
     {
         if (joint.Width is { } granted) return granted;
 
@@ -118,7 +119,7 @@ public static class TeamUnitFiller
                     // the branch forms take a sampled leg layout (SampleArms — varied leg widths/placements
                     // under the leg laws: ≥2 wide, factor-2 pairs, 2–4 bays, capped end recesses) with the
                     // canonical fat L / symmetric twin as the fallback when the spine cannot host one
-                    var spineLenF = mouth is BoxEdge.Left or BoxEdge.Right ? neighbour.Rect.Height : neighbour.Rect.Width;
+                    var spineLenF = mouth is Side.West or Side.East ? neighbour.Rect.Height : neighbour.Rect.Width;
                     var layoutF = frontForm.Arms() > 0
                         ? FrontlineBoxEmitter.SampleArms(rng, spineLenF, frontForm.Arms()) : null;
                     var frontFill = (layoutF is null ? null
@@ -134,12 +135,12 @@ public static class TeamUnitFiller
     }
 
     /// <summary>The box edge opposite <paramref name="e"/> — a neighbour docks the hub with the edge facing it.</summary>
-    private static BoxEdge Opposite(BoxEdge e) => e switch
+    private static Side Opposite(Side e) => e switch
     {
-        BoxEdge.Top => BoxEdge.Bottom,
-        BoxEdge.Bottom => BoxEdge.Top,
-        BoxEdge.Left => BoxEdge.Right,
-        _ => BoxEdge.Left,
+        Side.North => Side.South,
+        Side.South => Side.North,
+        Side.West => Side.East,
+        _ => Side.West,
     };
 
     /// <summary>The hub's edge a joint touches — the interface edge when the hub is
@@ -147,15 +148,15 @@ public static class TeamUnitFiller
     /// <summary>The board direction a spawn docked on the hub's <paramref name="hubEdge"/> faces: into the hub.
     /// A spawn behind the hub faces the axis through it, and one beside it faces across it — never out over the
     /// void past the hub's side (<c>SP9</c>).</summary>
-    internal static string TowardHub(BoxEdge hubEdge) => hubEdge switch
+    internal static string TowardHub(Side hubEdge) => hubEdge switch
     {
-        BoxEdge.Left => SpawnFacings.Right,
-        BoxEdge.Right => SpawnFacings.Left,
-        BoxEdge.Top => SpawnFacings.Back,
+        Side.West => SpawnFacings.Right,
+        Side.East => SpawnFacings.Left,
+        Side.North => SpawnFacings.Back,
         _ => SpawnFacings.Front,
     };
 
-    private static BoxEdge HubEdge(BoxJoint j, string hubId) =>
+    private static Side HubEdge(BoxJoint j, string hubId) =>
         j.BoxA == hubId ? j.Shared.Edge : Opposite(j.Shared.Edge);
 
     private static string Other(BoxJoint j, string id) => j.BoxA == id ? j.BoxB : j.BoxA;

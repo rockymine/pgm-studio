@@ -21,14 +21,14 @@ public sealed class WoolDoorsTests
     public async Task The_side_meeting_the_most_ground_takes_the_door()
     {
         // A lane arrives along the +z side only; the middle lies to the −x.
-        await Assert.That(WoolDoors.Side([Region], Strip(18, 5, 32, 30), (0, 0))).IsEqualTo(RoomEdge.PosZ);
+        await Assert.That(WoolDoors.Side([Region], Strip(18, 5, 32, 30), (0, 0))).IsEqualTo(Side.South);
     }
 
     [Test]
     public async Task A_tie_goes_to_the_side_facing_the_middle()
     {
-        await Assert.That(WoolDoors.Side([Region], _ => false, (0, 0))).IsEqualTo(RoomEdge.NegX);
-        await Assert.That(WoolDoors.Side([Region], Strip(0, -40, 60, 40), (0, 0))).IsEqualTo(RoomEdge.NegX)
+        await Assert.That(WoolDoors.Side([Region], _ => false, (0, 0))).IsEqualTo(Side.West);
+        await Assert.That(WoolDoors.Side([Region], Strip(0, -40, 60, 40), (0, 0))).IsEqualTo(Side.West)
             .Because("ground on every side is a tie the middle breaks");
     }
 
@@ -39,12 +39,12 @@ public sealed class WoolDoorsTests
             {"layers":[{"id":"l0","layout":{"shapes":[
               {"id":"lane","type":"rectangle","operation":"add","min_x":18,"min_z":5,"max_x":32,"max_z":30,"height":9}]}}]}
             """;
-        var stated = new WoolIntent { Id = "stated", Protection = [Region], Doors = [StatedDoor.Centred(RoomEdge.NegZ)] };
+        var stated = new WoolIntent { Id = "stated", Protection = [Region], Doors = [StatedDoor.Centred(Side.North)] };
         var bare = new WoolIntent { Id = "bare", Protection = [Region] };
 
         var settled = WoolDoors.Settled(new MapIntent { Wools = [stated, bare] }, layout).Wools!;
 
         await Assert.That(settled[0].Doors).IsEquivalentTo(stated.Doors);
-        await Assert.That(settled[1].Doors).IsEquivalentTo(new[] { StatedDoor.Centred(RoomEdge.PosZ) });
+        await Assert.That(settled[1].Doors).IsEquivalentTo(new[] { StatedDoor.Centred(Side.South) });
     }
 }

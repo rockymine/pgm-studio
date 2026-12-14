@@ -229,7 +229,7 @@ public sealed class SymmetryExpanderCarryTests
                 new SpawnIntent
                 {
                     Team = "red-team", Point = new Pt(5, 12, 6), Protection = [new PgmRectangle(0, 0, 10, 12)],
-                    House = RoomHouse.Over(new PgmRectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("+x"), new StatedDoor("-z")],
+                    House = RoomHouse.Over(new PgmRectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
                 },
             ],
             Wools =
@@ -237,7 +237,7 @@ public sealed class SymmetryExpanderCarryTests
                 new WoolIntent
                 {
                     Owner = "red-team", Protection = [new PgmRectangle(20, 0, 30, 10)], Spawn = new Pt(25, 12, 5),
-                    House = RoomHouse.Over(new PgmRectangle(21, 1, 29, 9)), Doors = [StatedDoor.At(RoomEdge.PosX, 30, 4)],
+                    House = RoomHouse.Over(new PgmRectangle(21, 1, 29, 9)), Doors = [StatedDoor.At(Side.East, 30, 4)],
                 },
             ],
         };
@@ -248,9 +248,9 @@ public sealed class SymmetryExpanderCarryTests
 
         await Assert.That(spawn.House?.Room).IsEqualTo(new PgmRectangle(-8, -9, -2, -3));
         await Assert.That(spawn.Iron.Single()).IsEqualTo(new Pt(-1, 12, -1));
-        await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "-x", "+z" });
+        await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "west", "south" });
         await Assert.That(wool.House?.Room).IsEqualTo(new PgmRectangle(-29, -9, -21, -1));
-        await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(RoomEdge.NegX, -30, -4));
+        await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(Side.West, -30, -4));
     }
 
     [Test]

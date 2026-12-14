@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 
@@ -17,7 +18,7 @@ public sealed class DockingGateTests
     private static IReadOnlyList<BoxEdgeInterface> Edges(CompoundForm family, int w, int h, bool flip = false, bool woolAtEnd = false)
         => BoxInterfaces.Of(ShapeEmitter.Emit(family, w, h, LaneWidth, flip, woolAtEnd: woolAtEnd), w, h);
 
-    private static DockRejection? Check(IReadOnlyList<BoxEdgeInterface> es, BoxEdge e)
+    private static DockRejection? Check(IReadOnlyList<BoxEdgeInterface> es, Side e)
         => DockingGate.Check(es.Single(x => x.Edge == e));
 
     [Test]
@@ -25,9 +26,9 @@ public sealed class DockingGateTests
     {
         // an I lane docks its entry mouth (top) and never its wool room (bottom)
         var es = Edges(CompoundForm.I, 6, 12);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Top)).IsNull();
-        await Assert.That(Check(es, BoxEdge.Bottom)).IsEqualTo(DockRejection.SealsWool);
-        await Assert.That(es.Where(e => DockingGate.Check(e) is null).Select(e => e.Edge)).IsEquivalentTo(new[] { BoxEdge.Top });
+        await Assert.That(DockingGate.CheckMouth(es, Side.North)).IsNull();
+        await Assert.That(Check(es, Side.South)).IsEqualTo(DockRejection.SealsWool);
+        await Assert.That(es.Where(e => DockingGate.Check(e) is null).Select(e => e.Edge)).IsEquivalentTo(new[] { Side.North });
     }
 
     [Test]
@@ -36,8 +37,8 @@ public sealed class DockingGateTests
         // the redefined clamp docks like a U: its two legs meet the host on the bottom mouth, and the wool is
         // clamped inside as a cut cell — the top, where the wool bridges the legs, seals the wool and never docks
         var es = Edges(CompoundForm.Clamp, 6, 6);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Bottom)).IsNull();          // the two legs meet the host
-        await Assert.That(Check(es, BoxEdge.Top)).IsEqualTo(DockRejection.SealsWool); // the clamped wool bridge
+        await Assert.That(DockingGate.CheckMouth(es, Side.South)).IsNull();          // the two legs meet the host
+        await Assert.That(Check(es, Side.North)).IsEqualTo(DockRejection.SealsWool); // the clamped wool bridge
     }
 
     [Test]
@@ -46,8 +47,8 @@ public sealed class DockingGateTests
         // the corner (L+I) variant: the two legs still meet the host on the bottom; the wool sits in the top
         // corner, so the top touches the clamped wool and never docks
         var es = Edges(CompoundForm.Clamp, 6, 6, woolAtEnd: true);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Bottom)).IsNull();
-        await Assert.That(Check(es, BoxEdge.Top)).IsEqualTo(DockRejection.SealsWool);   // the corner wool
+        await Assert.That(DockingGate.CheckMouth(es, Side.South)).IsNull();
+        await Assert.That(Check(es, Side.North)).IsEqualTo(DockRejection.SealsWool);   // the corner wool
     }
 
     [Test]
@@ -57,10 +58,10 @@ public sealed class DockingGateTests
         // so the top is never-dock; the gate finds the clean docking edge off the shape — the entry's left
         // edge, parallel to the entry↔entry-run seam. This is the gate reading parts, not a fixed mouth edge.
         var es = Edges(CompoundForm.Scythe, 8, 6);
-        await Assert.That(ShapeEmitter.MouthEdge(CompoundForm.Scythe)).IsEqualTo(BoxEdge.Top);
-        await Assert.That(es.Where(e => DockingGate.Check(e) is null).Select(e => e.Edge)).IsEquivalentTo(new[] { BoxEdge.Left });
-        await Assert.That(Check(es, BoxEdge.Top)).IsEqualTo(DockRejection.SealsWool);
-        await Assert.That(Check(es, BoxEdge.Bottom)).IsEqualTo(DockRejection.NotAnEntryEdge);
+        await Assert.That(ShapeEmitter.MouthEdge(CompoundForm.Scythe)).IsEqualTo(Side.North);
+        await Assert.That(es.Where(e => DockingGate.Check(e) is null).Select(e => e.Edge)).IsEquivalentTo(new[] { Side.West });
+        await Assert.That(Check(es, Side.North)).IsEqualTo(DockRejection.SealsWool);
+        await Assert.That(Check(es, Side.South)).IsEqualTo(DockRejection.NotAnEntryEdge);
     }
 
     [Test]
@@ -68,8 +69,8 @@ public sealed class DockingGateTests
     {
         // U enters at the two legs (the bottom edge); the wool sits flush on the crossbar at the top
         var es = Edges(CompoundForm.U, 6, 6);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Bottom)).IsNull();
-        await Assert.That(Check(es, BoxEdge.Top)).IsEqualTo(DockRejection.SealsWool);
+        await Assert.That(DockingGate.CheckMouth(es, Side.South)).IsNull();
+        await Assert.That(Check(es, Side.North)).IsEqualTo(DockRejection.SealsWool);
     }
 
     [Test]
@@ -77,10 +78,10 @@ public sealed class DockingGateTests
     {
         // the single-mouth verdict a filler consults: a room-capped family docks cleanly through the edge
         // its entry reaches (I/L its top, U/H/clamp the leg edge at the bottom)
-        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.I, 6, 12), BoxEdge.Top)).IsNull();
-        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.L, 8, 8), BoxEdge.Top)).IsNull();
-        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.U, 6, 6), BoxEdge.Bottom)).IsNull();
-        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.Clamp, 6, 6), BoxEdge.Bottom)).IsNull();
+        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.I, 6, 12), Side.North)).IsNull();
+        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.L, 8, 8), Side.North)).IsNull();
+        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.U, 6, 6), Side.South)).IsNull();
+        await Assert.That(DockingGate.CheckMouth(Edges(CompoundForm.Clamp, 6, 6), Side.South)).IsNull();
     }
 
     [Test]
@@ -89,8 +90,8 @@ public sealed class DockingGateTests
         // docking the scythe through its canonical top mouth seals the bay against the host (WL8) — the mouth
         // verdict catches it as SealsWool even though the scythe has a clean docking edge elsewhere (the left)
         var es = Edges(CompoundForm.Scythe, 8, 6);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Top)).IsEqualTo(DockRejection.SealsWool);
-        await Assert.That(DockingGate.CheckMouth(es, BoxEdge.Bottom)).IsEqualTo(DockRejection.NotAnEntryEdge);
+        await Assert.That(DockingGate.CheckMouth(es, Side.North)).IsEqualTo(DockRejection.SealsWool);
+        await Assert.That(DockingGate.CheckMouth(es, Side.South)).IsEqualTo(DockRejection.NotAnEntryEdge);
     }
 
     [Test]

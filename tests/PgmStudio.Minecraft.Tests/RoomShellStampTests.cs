@@ -27,7 +27,7 @@ public sealed class RoomShellStampTests
 
     private static readonly (double MinX, double MinZ, double MaxX, double MaxZ) TopEntry = (-5, -5, 5, -5);
 
-    private static RoomFrame Baseline(RoomEdge? spawnDoor = null) =>
+    private static RoomFrame Baseline(Side? spawnDoor = null) =>
         RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0, spawnDoor is { } door ? [new AskedDoor(door)] : RoomFrames.EntryDoors([TopEntry], new ColumnRect(-5, -5, 5, 5)), spawn: spawnDoor is not null, out _)!;
 
     [Test]
@@ -64,7 +64,7 @@ public sealed class RoomShellStampTests
     public async Task Spawn_cube_uses_clay_strip_and_a_single_open_air_door()
     {
         var w = new VoxelWorld();
-        Shell(w, Baseline(RoomEdge.NegZ), 64, HouseStyle.Spawn);
+        Shell(w, Baseline(Side.North), 64, HouseStyle.Spawn);
 
         // Colour strip is stained clay.
         await Assert.That(w.GetBlock(-4, 68, -1)).IsEqualTo((Blocks.StainedClay, Red));
@@ -105,7 +105,7 @@ public sealed class RoomShellStampTests
     public async Task Minimum_shell_narrows_the_spawn_door_so_corners_stay_covered()
     {
         // The WX2 floor: an 8×8 piece → 6×6 shell, 4×4 interior → a 2-wide door.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(RoomEdge.NegZ)], spawn: true, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 4, 4, [new AskedDoor(Side.North)], spawn: true, out _)!;
         var w = new VoxelWorld();
         Shell(w, frame, 64, HouseStyle.Spawn);
 

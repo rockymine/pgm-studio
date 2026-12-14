@@ -113,7 +113,7 @@ public static class SketchSeamCheck
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
             if (spawn.AskedDoors() is [var asked, ..] && asked.Edge is var door)
-                foreach (var side in Sides(spawn.Protection).Select(side => Ahead(side, door, spawn.Protection)).OfType<Side>())
+                foreach (var side in Walls(spawn.Protection).Select(side => Ahead(side, door, spawn.Protection)).OfType<Wall>())
                     foreach (var (owner, step) in Steps(side, spawn.Protection, ground, tops))
                         findings.Add(Complaint(LayoutRules.SpawnExitStep,
                             $"spawn '{spawn.Id}' steps {step} blocks to the ground of {Named(owner)} ahead of its {door.Word()} door, "
@@ -163,27 +163,27 @@ public static class SketchSeamCheck
 
     /// <summary>One side of a room's region: the edge it faces, its line in block corners, and each block along it
     /// paired with the block just outside.</summary>
-    private sealed record Side(RoomEdge Edge, int X1, int Z1, int X2, int Z2, List<((int, int) Inside, (int, int) Outside)> Blocks);
+    private sealed record Wall(Side Edge, int X1, int Z1, int X2, int Z2, List<((int, int) Inside, (int, int) Outside)> Blocks);
 
-    private static IEnumerable<Side> Sides(IEnumerable<PgmRectangle> regions)
+    private static IEnumerable<Wall> Walls(IEnumerable<PgmRectangle> regions)
     {
         foreach (var region in regions)
         {
             var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(region);
-            yield return new Side(RoomEdge.NegZ, minX, minZ, maxX, minZ,
+            yield return new Wall(Side.North, minX, minZ, maxX, minZ,
                 [.. Enumerable.Range(minX, maxX - minX).Select(x => ((x, minZ), (x, minZ - 1)))]);
-            yield return new Side(RoomEdge.PosZ, minX, maxZ, maxX, maxZ,
+            yield return new Wall(Side.South, minX, maxZ, maxX, maxZ,
                 [.. Enumerable.Range(minX, maxX - minX).Select(x => ((x, maxZ - 1), (x, maxZ)))]);
-            yield return new Side(RoomEdge.NegX, minX, minZ, minX, maxZ,
+            yield return new Wall(Side.West, minX, minZ, minX, maxZ,
                 [.. Enumerable.Range(minZ, maxZ - minZ).Select(z => ((minX, z), (minX - 1, z)))]);
-            yield return new Side(RoomEdge.PosX, maxX, minZ, maxX, maxZ,
+            yield return new Wall(Side.East, maxX, minZ, maxX, maxZ,
                 [.. Enumerable.Range(minZ, maxZ - minZ).Select(z => ((maxX - 1, z), (maxX, z)))]);
         }
     }
 
     // Whether the wall and an entry overlap along their line and every block between them, across that overlap,
     // is ground.
-    private static bool Joined(WallStructure wall, Side side, bool alongX, BoardGround ground)
+    private static bool Joined(WallStructure wall, Wall side, bool alongX, BoardGround ground)
     {
         var (lo, hi) = alongX
             ? (Math.Max(Math.Min(wall.Start.X, wall.End.X), side.X1), Math.Min(Math.Max(wall.Start.X, wall.End.X), side.X2))
@@ -198,7 +198,7 @@ public static class SketchSeamCheck
 
     // What of a side lies ahead of a spawn's door: the door's own side whole, a flank side's blocks past the
     // middle of the region toward the door, and nothing of the back.
-    private static Side? Ahead(Side side, RoomEdge door, IReadOnlyList<PgmRectangle> regions)
+    private static Wall? Ahead(Wall side, Side door, IReadOnlyList<PgmRectangle> regions)
     {
         if (side.Edge == door) return side;
         if (side.Edge.AlongX() == door.AlongX()) return null;
@@ -211,17 +211,17 @@ public static class SketchSeamCheck
     }
 
     // The sides of a wool's region its doors open through: a side of the region's bounds per edge a door faces.
-    private static IEnumerable<Side> Entries(WoolIntent wool)
+    private static IEnumerable<Wall> Entries(WoolIntent wool)
     {
         if (wool.Protection.Count == 0) yield break;
         var edges = StatedDoor.Asked(wool.Doors).Select(door => door.Edge).ToHashSet();
-        foreach (var side in Sides([PgmRectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
+        foreach (var side in Walls([PgmRectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
     // Whether ground or a build area lies just outside a door, within a block either side of its centre.
     private static bool Opens(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground)
     {
-        var side = Sides([PgmRectangle.Around(regions)]).First(side => side.Edge == door.Edge);
+        var side = Walls([PgmRectangle.Around(regions)]).First(side => side.Edge == door.Edge);
         var middle = side.Edge.AlongX() ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0;
         var centre = door.Along ?? middle;
         return side.Blocks.Any(pair =>
@@ -251,7 +251,7 @@ public static class SketchSeamCheck
     }
 
     private static IEnumerable<(string Owner, int Step)> Steps(
-        Side side, IReadOnlyList<PgmRectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+        Wall side, IReadOnlyList<PgmRectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks
             .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside)
                 && tops.ContainsKey(pair.Inside) && tops.ContainsKey(pair.Outside))
@@ -263,7 +263,7 @@ public static class SketchSeamCheck
         regions.Any(region => RegionSpan.HoldsBlock(region, cell.X, cell.Z));
 
     // Steps out of the spawn's own region along its door, then counts ground and buildable cells until bare void.
-    private static int Ahead(SpawnIntent spawn, RoomEdge door, BoardGround ground)
+    private static int Ahead(SpawnIntent spawn, Side door, BoardGround ground)
     {
         var (dirX, dirZ) = door.Outward();
         var (x, z) = (spawn.Point.X, spawn.Point.Z);

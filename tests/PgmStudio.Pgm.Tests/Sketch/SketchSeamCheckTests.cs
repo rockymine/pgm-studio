@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
@@ -144,11 +145,11 @@ public sealed class SketchSeamCheckTests
     {
         var findings = Check(intent => intent with
         {
-            Spawns = [.. intent.Spawns.Select(spawn => spawn.Stamp.Image == 0 ? spawn with { Doors = [new StatedDoor("-z")] } : spawn)],
+            Spawns = [.. intent.Spawns.Select(spawn => spawn.Stamp.Image == 0 ? spawn with { Doors = [new StatedDoor("north")] } : spawn)],
         });
 
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.SpawnDoorGround).Message)
-            .Contains("0 blocks of ground ahead of its -z door");
+            .Contains("0 blocks of ground ahead of its north door");
     }
 
     [Test]
@@ -167,15 +168,15 @@ public sealed class SketchSeamCheckTests
         var undoored = Check(intent => intent, Apron(-35, -25, 14));
         var doored = Check(intent => intent with
         {
-            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(RoomEdge.NegZ)] } : wool)],
+            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(Side.North)] } : wool)],
         }, Apron(-35, -25, 14));
 
         await Assert.That(undoored.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.SpawnExitStep)
-            .Because("the ground lies behind the spawn's +z door");
+            .Because("the ground lies behind the spawn's south door");
         await Assert.That(undoored.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolEntryStep)
             .Because("the wool's one door opens on the strait it meets as much of, toward the middle");
         await Assert.That(doored.Single(finding => finding.Rule == LayoutRules.WoolEntryStep).Message)
-            .Contains("steps 5 blocks").And.Contains("-z entry");
+            .Contains("steps 5 blocks").And.Contains("north entry");
     }
 
     [Test]
@@ -183,11 +184,11 @@ public sealed class SketchSeamCheckTests
     {
         var findings = Check(intent => intent with
         {
-            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(RoomEdge.NegX)] } : wool)],
+            Wools = [.. intent.Wools!.Select(wool => wool.Stamp.Image == 0 ? wool with { Doors = [StatedDoor.Centred(Side.West)] } : wool)],
         });
 
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.WoolDoorGround).Message)
-            .Contains("-x door opening onto no ground");
+            .Contains("west door opening onto no ground");
         await Assert.That(Check(intent => intent).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WoolDoorGround);
     }
 
@@ -230,7 +231,7 @@ public sealed class SketchSeamCheckTests
             new WoolIntent
             {
                 Id = "red", Layer = layer, Protection = [new PgmStudio.Geom.PgmRectangle(66, 90, 84, 100)],
-                Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
+                Doors = [StatedDoor.Centred(Side.North)],
             },
         ],
     };

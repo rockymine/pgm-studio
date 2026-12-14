@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -66,7 +67,7 @@ public static class StagedWorld
             for (var i = 0; i < signs.Count; i++)
             {
                 world.SetBlock(labelX + i, 1, labelZ, Blocks.Bedrock);
-                SignBuilder.PlaceWallSign(world, labelX + i, 1, labelZ + 1, RoomEdge.PosZ, signs[i]);
+                SignBuilder.PlaceWallSign(world, labelX + i, 1, labelZ + 1, Side.South, signs[i]);
             }
             nextX = bounds.MaxX + offset + 1 + Gap;
         }

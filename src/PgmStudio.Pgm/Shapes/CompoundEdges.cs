@@ -272,9 +272,9 @@ public static class CompoundEdges
             {
                 var hit = m.Edge switch
                 {
-                    BoxEdge.Top => In(t, minZ),
-                    BoxEdge.Bottom => In(t, maxZ),
-                    BoxEdge.Left => In(minX, t),
+                    Side.North => In(t, minZ),
+                    Side.South => In(t, maxZ),
+                    Side.West => In(minX, t),
                     _ => In(maxX, t),
                 };
                 if (hit) return true;
@@ -291,15 +291,15 @@ public static class CompoundEdges
         var mouths = new List<EdgeInterval>();
         foreach (var (dx, dz, side) in new[]
         {
-            (0, -1, BoxEdge.Top), (0, 1, BoxEdge.Bottom), (-1, 0, BoxEdge.Left), (1, 0, BoxEdge.Right),
+            (0, -1, Side.North), (0, 1, Side.South), (-1, 0, Side.West), (1, 0, Side.East),
         })
         {
             if (walled.Contains((dx, dz))) continue;
             var border = side switch
             {
-                BoxEdge.Top => comp.Where(c => c.Item2 == minZ).Select(c => c.Item1),
-                BoxEdge.Bottom => comp.Where(c => c.Item2 == maxZ).Select(c => c.Item1),
-                BoxEdge.Left => comp.Where(c => c.Item1 == minX).Select(c => c.Item2),
+                Side.North => comp.Where(c => c.Item2 == minZ).Select(c => c.Item1),
+                Side.South => comp.Where(c => c.Item2 == maxZ).Select(c => c.Item1),
+                Side.West => comp.Where(c => c.Item1 == minX).Select(c => c.Item2),
                 _ => comp.Where(c => c.Item1 == maxX).Select(c => c.Item2),
             };
             var spans = border.ToList();

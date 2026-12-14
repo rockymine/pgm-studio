@@ -58,8 +58,8 @@ public sealed class ShapeMirrorTests
         const int laneWidth = 3;
         var (along, depth) = WoolBoxEmitter.MouthBox(family, laneWidth);
         var box = new PgmStudio.Pgm.Compose.Box("probe", BoxKind.Wool, new CellRect(0, 0, along + 2, depth + 2), 0);
-        var plain = BoxFiller.EntryOn(box, BoxEdge.Top, laneWidth, family);
-        var flipped = BoxFiller.EntryOn(box, BoxEdge.Top, laneWidth, family, flip: true);
+        var plain = BoxFiller.EntryOn(box, Side.North, laneWidth, family);
+        var flipped = BoxFiller.EntryOn(box, Side.North, laneWidth, family, flip: true);
         await Assert.That(plain).IsNotNull();
         await Assert.That(flipped!.Start).IsEqualTo(along + 2 - plain!.Start - plain.Length);
         await Assert.That(flipped.Start).IsNotEqualTo(plain.Start);

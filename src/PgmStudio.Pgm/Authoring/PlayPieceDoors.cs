@@ -71,7 +71,7 @@ public static class PlayPieceDoors
         for (var at = 0; at < doors.Count; at++)
         {
             var door = doors[at];
-            if (RoomEdges.OfWord(door.Edge) is null)
+            if (SideWords.OfWord(door.Edge) is null)
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"door {at} names the edge '{door.Edge}', which is not one of {string.Join(", ", EdgeWords.All)}",
                     Field: $"doors[{at}].edge"));

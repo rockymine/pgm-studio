@@ -68,9 +68,9 @@ public sealed class WoolChestsTests
     [Test]
     public async Task A_corner_chest_opens_away_from_both_walls_it_touches()
     {
-        // Door on the NegZ (north) wall — the entry axis is Z, so every corner chest faces along Z, away
+        // Door on the North (north) wall — the entry axis is Z, so every corner chest faces along Z, away
         // from whichever of its two walls sits on that axis. The two corners nearest the door (low Z) face
-        // south (data 3, PosZ); the two nearest the back wall (high Z) face north (data 2, NegZ). Neither
+        // south (data 3, South); the two nearest the back wall (high Z) face north (data 2, North). Neither
         // value ever points at the wall the corner actually sits against.
         var world = new VoxelWorld();
         var frame = RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), footprint: null, shellBound: true, 0, 0, RoomFrames.EntryDoors([(-5, -5, 5, -5)], new ColumnRect(-5, -5, 5, 5)), spawn: false, out _)!;
@@ -85,8 +85,8 @@ public sealed class WoolChestsTests
     [Test]
     public async Task A_door_on_a_side_wall_turns_every_chest_to_face_along_X_instead()
     {
-        // Door on the NegX (west) wall: the entry axis is X, so facing follows X instead of Z — the two
-        // corners nearest the door face east (data 5, PosX), the two nearest the far wall face west (data 4).
+        // Door on the West (west) wall: the entry axis is X, so facing follows X instead of Z — the two
+        // corners nearest the door face east (data 5, East), the two nearest the far wall face west (data 4).
         var world = new VoxelWorld();
         var frame = RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), footprint: null, shellBound: true, 0, 0, RoomFrames.EntryDoors([(-5, -5, -5, 5)], new ColumnRect(-5, -5, 5, 5)), spawn: false, out _)!;
         WoolChests.Stamp(world, RoomFrames.Interior(frame, null, null, out _).Chests, floorY: 64);
@@ -101,7 +101,7 @@ public sealed class WoolChestsTests
     public async Task A_stated_stack_stands_on_its_cell_and_opens_the_way_it_is_told()
     {
         var world = new VoxelWorld();
-        WoolChests.Stamp(world, [new ChestStack(0, 1, RoomEdge.NegX)], floorY: 64);
+        WoolChests.Stamp(world, [new ChestStack(0, 1, Side.West)], floorY: 64);
 
         await Assert.That(world.GetBlock(0, 65, 1)).IsEqualTo((Blocks.Chest, 4));
         await Assert.That(world.GetBlock(0, 66, 1)).IsEqualTo((Blocks.Chest, 4));

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
@@ -184,7 +185,7 @@ public sealed class WoolBoxGrowthTests
         // (attachment) + span (2·laneWidth + holeDeep) + rd = 13; H = 2·laneWidth + holeAlong = 7 (also ≥ entry + laneWidth).
         const int laneWidth = 2;
         var box = new Box("wool-a", BoxKind.Wool, new(0, 0, 13, 7), 91);
-        var filled = BoxFiller.Fill(box, BoxEdge.Left, laneWidth, CompoundForm.Donut, out _, attachmentWidth: 5)!;
+        var filled = BoxFiller.Fill(box, Side.West, laneWidth, CompoundForm.Donut, out _, attachmentWidth: 5)!;
 
         var hole = filled.Vacancies.Single(v => v.Kind == "hole");
         await Assert.That(hole.Rect.Width * hole.Rect.Height).IsEqualTo(15);         // the 3×5 hole (orientation aside)

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
@@ -55,7 +56,7 @@ public static class DockingGate
     /// <summary>The verdict for docking through a single <paramref name="mouth"/> edge, or <c>null</c> when it is
     /// a legal dock — the mouth's own legality (<see cref="Check"/>). The <paramref name="edges"/> are the box's
     /// <see cref="BoxEdgeInterface"/> facts read off the placed shape, so the verdict is shape-relative.</summary>
-    public static DockRejection? CheckMouth(IReadOnlyList<BoxEdgeInterface> edges, BoxEdge mouth)
+    public static DockRejection? CheckMouth(IReadOnlyList<BoxEdgeInterface> edges, Side mouth)
     {
         var edge = edges.FirstOrDefault(e => e.Edge == mouth);
         return edge is null ? DockRejection.NotAnEntryEdge : Check(edge);

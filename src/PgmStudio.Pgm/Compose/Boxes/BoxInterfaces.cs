@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm.Compose;
 /// may receive a dock is a rule over these facts, and the rules are the <see cref="DockingGate"/>'s. The facts
 /// are read off the compound, so they move with it — a room at a different corner, an entry shift, a flip.
 /// </summary>
-public sealed record BoxEdgeInterface(BoxEdge Edge, int LengthCells, IReadOnlyList<EdgeInterval> Intervals)
+public sealed record BoxEdgeInterface(Side Edge, int LengthCells, IReadOnlyList<EdgeInterval> Intervals)
 {
     /// <summary>The parts on this edge, one per interval — the flat view the gate's per-part rules read.</summary>
     public IReadOnlyList<string> Parts => Intervals.Select(i => i.Part!).ToList();
@@ -32,7 +32,7 @@ public static class BoxInterfaces
     /// room included where it has one. Every edge is returned — the gate decides which are dockable.</summary>
     public static IReadOnlyList<BoxEdgeInterface> Of(Compound compound, int boxW, int boxH)
     {
-        BoxEdgeInterface Edge(BoxEdge e, int length, Func<CellRect, bool> on, Func<CellRect, (int Start, int Len)> along)
+        BoxEdgeInterface Edge(Side e, int length, Func<CellRect, bool> on, Func<CellRect, (int Start, int Len)> along)
         {
             var intervals = new List<EdgeInterval>();
             foreach (var (r, part) in compound.Pieces)
@@ -44,10 +44,10 @@ public static class BoxInterfaces
         (int, int) AlongZ(CellRect r) => (r.Z, r.Height);
         return
         [
-            Edge(BoxEdge.Top,    boxW, r => r.Z == 0, AlongX),
-            Edge(BoxEdge.Bottom, boxW, r => r.Z + r.Height == boxH, AlongX),
-            Edge(BoxEdge.Left,   boxH, r => r.X == 0, AlongZ),
-            Edge(BoxEdge.Right,  boxH, r => r.X + r.Width == boxW, AlongZ),
+            Edge(Side.North,    boxW, r => r.Z == 0, AlongX),
+            Edge(Side.South, boxW, r => r.Z + r.Height == boxH, AlongX),
+            Edge(Side.West,   boxH, r => r.X == 0, AlongZ),
+            Edge(Side.East,  boxH, r => r.X + r.Width == boxW, AlongZ),
         ];
     }
 

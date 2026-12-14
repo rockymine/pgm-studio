@@ -38,10 +38,10 @@ public static class BoardCompiler
     /// <summary>What the layout states about the ground under one orbit image of a room the plan placed: the
     /// plan's surface, level with the ground through its doors as they stand on that image. Every image states
     /// it, so the modifiers leave each image's ground alone the way they leave the authored room's.</summary>
-    private static RoomGround AuthoredRoom(int surface, IEnumerable<RoomEdge> doors) => new()
+    private static RoomGround AuthoredRoom(int surface, IEnumerable<Side> doors) => new()
     {
         Height = surface,
-        Doors = [.. doors.Distinct().Select(RoomEdges.Word)],
+        Doors = [.. doors.Distinct().Select(SideWords.Word)],
     };
 
     // ── layout: unioned shapes + mirror islands + framing ───────────────────────────────────────────────
@@ -683,18 +683,18 @@ public static class BoardCompiler
     /// <see cref="FanYaw"/> reads a facing: fan the marker and the marker one step along the wall's outward
     /// normal, and the step between the two images names the wall that normal now points at. Order is kept,
     /// because <c>Doors[0]</c> is the wall a room's monument slots and its shed's rise are measured from.</summary>
-    private static List<RoomEdge> FanDoors(
-        ContactGraph d, IReadOnlyList<RoomEdge> doors, double x, double z, int k)
+    private static List<Side> FanDoors(
+        ContactGraph d, IReadOnlyList<Side> doors, double x, double z, int k)
     {
         if (k == 0 || doors.Count == 0) return [.. doors];
         var origin = d.FanPoint(x, z, k);
-        var turned = new List<RoomEdge>(doors.Count);
+        var turned = new List<Side>(doors.Count);
         foreach (var door in doors)
         {
             var (ox, oz) = door.Outward();
             var stepped = d.FanPoint(x + ox, z + oz, k);
             var step = ((int)Math.Round(stepped.X - origin.X), (int)Math.Round(stepped.Z - origin.Z));
-            if (RoomEdges.Nearest(step, RoomEdges.All) is { } edge && !turned.Contains(edge)) turned.Add(edge);
+            if (Sides.Nearest(step, Sides.All) is { } edge && !turned.Contains(edge)) turned.Add(edge);
         }
         return turned;
     }

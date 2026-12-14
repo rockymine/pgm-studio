@@ -210,7 +210,7 @@ public static class StructureStamper
         var groundTop = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1);
         var (chestX, chestZ) = ((minX + maxX) / 2, (minZ + maxZ) / 2);
         DefenseChest.Embed(world, chestX, surfaceTop.GetValueOrDefault((chestX, chestZ), groundTop), chestZ,
-                           BlockGeometry.Fronting(RoomEdge.PosZ));
+                           BlockGeometry.Fronting(Side.South));
     }
 
     /// <summary>Raise a solid bedrock wall in <paramref name="cells"/> from <paramref name="floor"/> — the bottom of

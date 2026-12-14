@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Pgm.Boards;
@@ -163,7 +164,7 @@ public sealed class ProducibilityTests
 
             var box = new Box("front", BoxKind.Frontline, new(0, 0, spine, 5), spine * 5);
             var built = FrontlineBoxEmitter.Fill(box, CompoundForm.U, 2,
-                BoxEdge.Top, legs);
+                Side.North, legs);
             if (built is null) continue;
             checkedLayouts++;
 

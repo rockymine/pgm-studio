@@ -22,7 +22,7 @@
  * `{room}-building-2` on — whose bounds are max-exclusive, and handed back the same way.
  */
 
-import { MIN_FOOTPRINT_SPAN, freeWalls, wallNear, wingOffWall } from "../shared/building.js";
+import { MIN_FOOTPRINT_SPAN, facesLow, freeWalls, runsAlongX, wallNear, wingOffWall } from "../shared/building.js";
 import { svgEl, insertGhost } from "../render/svg.js";
 import { renderTransformBox } from "../render/canvas-chrome.js";
 import { toScreen } from "../geometry/transform.js";
@@ -114,7 +114,7 @@ export class RoomHouseController {
     for (const door of this.#doors.doors) {
       const at = doorPoint(door, wings);
       if (!at) continue;
-      const alongX = !door.edge.endsWith("x");
+      const alongX = runsAlongX(door.edge);
       const [ax, az] = alongX ? [at.x - DOOR_HALF, at.z] : [at.x, at.z - DOOR_HALF];
       const [bx, bz] = alongX ? [at.x + DOOR_HALF, at.z] : [at.x, at.z + DOOR_HALF];
       const a = toScreen(ax, az, this.#getViewport()), b = toScreen(bx, bz, this.#getViewport());
@@ -310,8 +310,8 @@ export function cellsCarried(cells, from, to, floor) {
 
 /** The door a press at (wx, wz) on `wall` states: on the wall's outer edge, centred on the block pressed. */
 export function doorOnWall(wall, wx, wz) {
-  const alongX = !wall.facing.endsWith("x");
-  const edge = wall.facing[0] === "-" ? wall.line + 1 : wall.line;
+  const alongX = runsAlongX(wall.facing);
+  const edge = facesLow(wall.facing) ? wall.line + 1 : wall.line;
   const along = Math.min(Math.max(Math.floor(alongX ? wx : wz), wall.lo), wall.hi) + 0.5;
   return alongX ? { edge: wall.facing, x: along, z: edge } : { edge: wall.facing, x: edge, z: along };
 }
@@ -323,18 +323,18 @@ export function doorOnWall(wall, wx, wz) {
 export function doorPoint(door, wings) {
   const room = wings[0];
   const stated = door.x != null && door.z != null ? { x: door.x, z: door.z }
-    : door.edge === "-z" ? { x: (room.min_x + room.max_x) / 2, z: room.min_z }
-    : door.edge === "+z" ? { x: (room.min_x + room.max_x) / 2, z: room.max_z }
-    : door.edge === "-x" ? { x: room.min_x, z: (room.min_z + room.max_z) / 2 }
-    : door.edge === "+x" ? { x: room.max_x, z: (room.min_z + room.max_z) / 2 }
+    : door.edge === "north" ? { x: (room.min_x + room.max_x) / 2, z: room.min_z }
+    : door.edge === "south" ? { x: (room.min_x + room.max_x) / 2, z: room.max_z }
+    : door.edge === "west" ? { x: room.min_x, z: (room.min_z + room.max_z) / 2 }
+    : door.edge === "east" ? { x: room.max_x, z: (room.min_z + room.max_z) / 2 }
     : null;
   if (!stated) return null;
-  const alongX = !door.edge.endsWith("x");
+  const alongX = runsAlongX(door.edge);
   const along = alongX ? stated.x : stated.z, across = alongX ? stated.z : stated.x;
   let best = null, bestDistance = Infinity;
   for (const wall of freeWalls(wings.map(inclusive))) {
     if (wall.facing !== door.edge || along < wall.lo || along > wall.hi + 1) continue;
-    const line = wall.facing[0] === "-" ? wall.line + 1 : wall.line;
+    const line = facesLow(wall.facing) ? wall.line + 1 : wall.line;
     if (Math.abs(line - across) < bestDistance) { best = line; bestDistance = Math.abs(line - across); }
   }
   if (best === null) return stated;
@@ -343,7 +343,7 @@ export function doorPoint(door, wings) {
 
 /** The doors with `door` added, or with the one cut on its wall within `DOOR_REACH` blocks of it taken away. */
 export function doorToggled(doors, door, wings) {
-  const alongX = !door.edge.endsWith("x");
+  const alongX = runsAlongX(door.edge);
   const pressed = doorPoint(door, wings);
   const near = doors.findIndex(other => {
     if (other.edge !== door.edge) return false;

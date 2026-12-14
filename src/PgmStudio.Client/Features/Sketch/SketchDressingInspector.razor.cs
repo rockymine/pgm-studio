@@ -324,12 +324,12 @@ public partial class SketchDressingInspector
     private bool SeedMatters => kind is PropKinds.Stroke or PropKinds.Fluid or PropKinds.Flora or PropKinds.Boulder
         || (kind == PropKinds.Tree && IsGeneratedTree);
 
-    /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>RoomEdge</c>
+    /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>Side</c>
     /// serializes as. Named here rather than in the markup because a Razor markup lambda cannot hold a string
     /// literal.</summary>
     private static readonly (string Key, string Label)[] Sides =
     [
-        ("negZ", "North"), ("posZ", "South"), ("negX", "West"), ("posX", "East"),
+        ("north", "North"), ("south", "South"), ("west", "West"), ("east", "East"),
     ];
 
     /// <summary>The four turns a tree or a schematic may state, in degrees clockwise as the canvas draws them.</summary>

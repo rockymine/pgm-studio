@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json.Serialization;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Painting;
@@ -75,7 +76,7 @@ public sealed record PorchStyle
 
     /// <summary>Which wall gives the strip up, or null for the one the door is on — which is what a porch is
     /// for and what every house on the corpus does.</summary>
-    public RoomEdge? Edge { get; init; }
+    public Side? Edge { get; init; }
 
     /// <summary>The canopy over the deck: a gable, which fronts the building with its own little end. Its ridge
     /// is seated under the house's eave whatever form it is, and a shed is complained of here as on the house
@@ -599,7 +600,7 @@ public sealed record HouseStyle
     /// <para>A frame's doors still win over it: where a room states its entries the entry contract is the
     /// frame's, and this is only what a building picks when nothing has picked for it. A
     /// <see cref="PorchStyle.Edge"/> wins too, since a porch names the wall it fronts.</para></summary>
-    public RoomEdge? Front { get; init; }
+    public Side? Front { get; init; }
 
     /// <summary>The logs that run out past the corners where two storeys meet, or none.</summary>
     public BeamStyle Beams { get; init; } = new();
@@ -707,7 +708,7 @@ public static class HouseHeights
     /// as though the front were always one edge under-reserves by the difference between the two spans, and a
     /// roof reserved short is clipped at the world ceiling rather than lowered. Null is the edge a house with no
     /// doors picks for itself, so the default answer is a real one rather than a guess.</summary>
-    public static int TopCourseOver(this HouseStyle style, int width, int depth, RoomEdge? front = null)
+    public static int TopCourseOver(this HouseStyle style, int width, int depth, Side? front = null)
     {
         // The roof stands on what the walls reserve, air courses and all — the stamper seats it at
         // WallCourses whatever those courses resolve to — so the reservation is what the field is built over
@@ -740,7 +741,7 @@ public static class HouseHeights
         // The deck lies at z 0..depth-1 with the body beyond it; the field adds the overhang on both sides,
         // and the outward one is the only one written.
         var field = new RoofField(porch.Roof, 0, 0, LongEnough, depth - 1, overhang, 0,
-                                  Math.Max(1, style.Roof.Pitch), RoomEdge.NegZ, porch.ClimbsInHalves(style.Roof));
+                                  Math.Max(1, style.Roof.Pitch), Side.North, porch.ClimbsInHalves(style.Roof));
         var written = Enumerable.Range(-overhang, depth + overhang).Select(z => field.Crown(0, z)).ToList();
         return written.Max() - written.Min();
     }

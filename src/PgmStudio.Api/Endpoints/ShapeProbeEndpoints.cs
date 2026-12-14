@@ -1,9 +1,11 @@
 using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
+using PgmStudio.Domain;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Pgm.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -29,8 +31,8 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
             new QueryWord("w", "The box's width, in cells. Absent is 8, and out of range clamps.", Min: 1, Max: 64),
             new QueryWord("h", "The box's height, in cells. Absent is 8, and out of range clamps.", Min: 1, Max: 64),
             new QueryWord("laneWidth", "The lane width, in cells. Absent is 2, and out of range clamps.", Min: 1, Max: 8),
-            new QueryWord("mouth", "The edge the box is entered through. Absent, or one that will not read, is `Top`.",
-                Enum.GetNames<BoxEdge>()),
+            new QueryWord("mouth", "The edge the box is entered through. One of `north`, `south`, `west`, `east`; absent, or one that will not read, is `north`.",
+                EdgeWords.All),
             new QueryWord("flip", "Mirror the shape across its axis.", Value: QueryValue.Flag),
             new QueryWord("woolAtEnd", "Put the wool at an end of the shape rather than in its middle — the U, H, clamp "
                 + "and donut variant.", Value: QueryValue.Flag),
@@ -58,8 +60,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         var woolAtEnd = Query<bool?>("woolAtEnd", isRequired: false) ?? false;
         var sideTuck = Query<bool?>("sideTuck", isRequired: false) ?? false;
         var attachW = Math.Clamp(Query<int?>("attachW", isRequired: false) ?? 0, 0, 8);
-        if (!Enum.TryParse<BoxEdge>(Query<string?>("mouth", isRequired: false) ?? "Top", true, out var mouth))
-            mouth = BoxEdge.Top;
+        var mouth = SideWords.OfWord(Query<string?>("mouth", isRequired: false)) ?? Side.North;
 
         var placement = sideTuck ? RoomPlacement.SideTuck : RoomPlacement.Inline;
         var box = new Box("wool", BoxKind.Wool, new CellRect(0, 0, boxW, boxH), boxW * boxH);
@@ -86,7 +87,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         FillRejection.NotOnMenu n => new("not-on-menu",
             $"Not on this box kind's fill menu — it offers {string.Join(", ", n.Menu)}.", null, null),
         FillRejection.IllegalDock d => new("illegal-dock",
-            $"The docking gate refused a {d.Mouth} mouth for the {family}: {d.Reason}.", null, null),
+            $"The docking gate refused a {d.Mouth.Word()} mouth for the {family}: {d.Reason}.", null, null),
         FillRejection.UnsupportedKnobs u => new("unsupported-knobs", u.Detail, null, null),
         _ => new("refused", "The fill was refused with no stated reason.", null, null),
     };
@@ -119,7 +120,7 @@ public sealed class ShapeProbeSchemaEndpoint : EndpointWithoutRequest<ShapeProbe
             .ToList();
 
         await Send.ResponseAsync(
-            new ShapeProbeSchema(families, Enum.GetNames<BoxEdge>(), 2, 5), cancellation: ct);
+            new ShapeProbeSchema(families, EdgeWords.All, 2, 5), cancellation: ct);
     }
 
     /// <summary>The optional knobs a family accepts, from the emitter's own guards: the side-tuck room is

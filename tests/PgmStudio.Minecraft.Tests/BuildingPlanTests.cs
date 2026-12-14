@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Houses;
@@ -187,10 +188,10 @@ public sealed class BuildingPlanTests
         var walls = new BuildingPlan(0, 0, 14, 10).Segments;
         await Assert.That(walls).IsEquivalentTo(new[]
         {
-            new WallSegment(RoomEdge.NegZ, 0, 0, 14),
-            new WallSegment(RoomEdge.PosZ, 10, 0, 14),
-            new WallSegment(RoomEdge.NegX, 0, 0, 10),
-            new WallSegment(RoomEdge.PosX, 14, 0, 10),
+            new WallSegment(Side.North, 0, 0, 14),
+            new WallSegment(Side.South, 10, 0, 14),
+            new WallSegment(Side.West, 0, 0, 10),
+            new WallSegment(Side.East, 14, 0, 10),
         });
     }
 
@@ -202,17 +203,17 @@ public sealed class BuildingPlanTests
     {
         var walls = Ell().Segments;
 
-        var south = walls.Where(wall => wall.Facing == RoomEdge.PosZ).ToList();
+        var south = walls.Where(wall => wall.Facing == Side.South).ToList();
         await Assert.That(south).IsEquivalentTo(new[]
         {
-            new WallSegment(RoomEdge.PosZ, 4, 5, 9),      // the hall's south side, east of the wing
-            new WallSegment(RoomEdge.PosZ, 9, 0, 4),      // the wing's own far end
+            new WallSegment(Side.South, 4, 5, 9),      // the hall's south side, east of the wing
+            new WallSegment(Side.South, 9, 0, 4),      // the wing's own far end
         });
 
         // The west side is one wall over both wings, because nothing interrupts it: two rectangles standing
         // beside each other would report two, and a building reports the wall a player walks along.
-        await Assert.That(walls.Where(wall => wall.Facing == RoomEdge.NegX))
-            .IsEquivalentTo(new[] { new WallSegment(RoomEdge.NegX, 0, 0, 9) });
+        await Assert.That(walls.Where(wall => wall.Facing == Side.West))
+            .IsEquivalentTo(new[] { new WallSegment(Side.West, 0, 0, 9) });
     }
 
     /// <summary>Every run's cells are on the outline and face the way the run says, and every wall cell of the
@@ -250,13 +251,13 @@ public sealed class BuildingPlanTests
     [Test]
     public async Task A_run_seats_an_opening_two_blocks_clear_of_both_its_ends()
     {
-        var hall = Ell().Segments.Single(wall => wall.Facing == RoomEdge.NegZ);
+        var hall = Ell().Segments.Single(wall => wall.Facing == Side.North);
         await Assert.That(hall.Seat).IsEqualTo((2, 7));
         await Assert.That(hall.BetweenCorners).IsEqualTo((1, 8));
 
         // The wing's far end is five long, so its seat is the one cell in the middle: a wall that narrow says
         // it is narrow rather than pushing an opening against the turn.
-        var end = Ell().Segments.Single(wall => wall is { Facing: RoomEdge.PosZ, Fixed: 9 });
+        var end = Ell().Segments.Single(wall => wall is { Facing: Side.South, Fixed: 9 });
         await Assert.That(end.Seat).IsEqualTo((2, 2));
     }
 
@@ -268,15 +269,15 @@ public sealed class BuildingPlanTests
     {
         var plan = Ell();
 
-        await Assert.That(plan.WallFacing(RoomEdge.PosZ, 7))
-            .IsEqualTo(new WallSegment(RoomEdge.PosZ, 4, 5, 9));
-        await Assert.That(plan.WallFacing(RoomEdge.PosZ, 2))
-            .IsEqualTo(new WallSegment(RoomEdge.PosZ, 9, 0, 4));
+        await Assert.That(plan.WallFacing(Side.South, 7))
+            .IsEqualTo(new WallSegment(Side.South, 4, 5, 9));
+        await Assert.That(plan.WallFacing(Side.South, 2))
+            .IsEqualTo(new WallSegment(Side.South, 9, 0, 4));
 
         // A rectangle answers its one run whatever is asked of it.
         var box = new BuildingPlan(0, 0, 14, 10);
-        await Assert.That(box.WallFacing(RoomEdge.NegZ, 7))
-            .IsEqualTo(new WallSegment(RoomEdge.NegZ, 0, 0, 14));
+        await Assert.That(box.WallFacing(Side.North, 7))
+            .IsEqualTo(new WallSegment(Side.North, 0, 0, 14));
     }
 
     // ── a storey of its own ─────────────────────────────────────────────────────────────────────────────
@@ -317,7 +318,7 @@ public sealed class BuildingPlanTests
         // A storey up it is the hall's own north wall, and both ends of it are corners the hall turns away at.
         var upper = plan.At(1)!;
         await Assert.That(upper.OnPerimeter(3, 6)).IsTrue();
-        await Assert.That(upper.Segments.Any(wall => wall == new WallSegment(RoomEdge.PosZ, 6, 0, 10))).IsTrue();
+        await Assert.That(upper.Segments.Any(wall => wall == new WallSegment(Side.South, 6, 0, 10))).IsTrue();
         await Assert.That(upper.Cells().Count(cell => upper.OnCorner(cell.X, cell.Z))).IsEqualTo(4);
         await Assert.That(upper.Cells().Any(cell => upper.OnInnerCorner(cell.X, cell.Z))).IsFalse();
     }

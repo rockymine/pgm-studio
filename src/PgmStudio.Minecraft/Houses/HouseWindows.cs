@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
@@ -299,7 +300,7 @@ public static class HouseWindows
     /// between the corners may: a bay post and the block either side of it. A run broken by such cells is
     /// seated panel by panel, as a run broken by its host is.</para>
     /// <para><b>reflected</b> — Whether the building is a mirror image of the one authored, so each row is laid
-    /// out from the other hand (<see cref="RoomEdges.Handed"/>).</para></summary>
+    /// out from the other hand (<see cref="Sides.Handed"/>).</para></summary>
     public static List<WindowSeat> Seats(
         WindowStyle style, IReadOnlyList<WallSegment> walls,
         int wallExtent, IReadOnlyList<WallOpening>? doors, bool reflected,

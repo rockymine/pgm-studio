@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
@@ -28,7 +29,7 @@ public abstract record FillRejection
     public sealed record NotOnMenu(IReadOnlyList<string> Menu) : FillRejection;
 
     /// <summary>The docking gate (<see cref="DockingGate"/>) refused the mouth the fill would dock through.</summary>
-    public sealed record IllegalDock(DockRejection Reason, BoxEdge Mouth) : FillRejection;
+    public sealed record IllegalDock(DockRejection Reason, Side Mouth) : FillRejection;
 
     /// <summary>The knob combination is not one the emitter supports (a side-tuck room on an <c>L</c>, say) —
     /// <see cref="Detail"/> is the emitter's own message. A legal-but-unsupported request, not a size problem.</summary>

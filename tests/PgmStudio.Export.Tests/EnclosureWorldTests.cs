@@ -84,7 +84,7 @@ public sealed class EnclosureWorldTests
         Structures = new StructureIntent
         {
             Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new StampId("wall", "w", 0), Layer: layer)],
-            Chests = [new ChestMarker(0, 35, "+z", new StampId("chest", "c", 0), Layer: layer)],
+            Chests = [new ChestMarker(0, 35, "south", new StampId("chest", "c", 0), Layer: layer)],
         },
     };
 
@@ -136,7 +136,7 @@ public sealed class EnclosureWorldTests
     {
         Id = "wool-red", Owner = "red", Color = "red", Layer = "enclosure lane",
         Spawn = new Pt(0, 9, 55), Protection = [new PgmStudio.Geom.PgmRectangle(-8, 50, 9, 60)],
-        Doors = [StatedDoor.Centred(RoomEdge.NegZ)],
+        Doors = [StatedDoor.Centred(Side.North)],
     };
 
     private static MapIntent HallEnd => new()

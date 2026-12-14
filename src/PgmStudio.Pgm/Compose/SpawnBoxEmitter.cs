@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
@@ -39,22 +40,22 @@ public static class SpawnBoxEmitter
     /// box-local, ending in the room the spawn stands in. Mirrors the wool box's fill — emit mouth-up, then turn
     /// onto the mouth (<see cref="Compound.Turned"/>). <paramref name="flip"/> puts an L's hook on the other side.
     /// <c>null</c> when the footprint is too small (a directed signal, not a throw).</summary>
-    public static Compound? Fill(Box box, BoxEdge mouth, CompoundForm family, int laneWidth, bool flip) =>
+    public static Compound? Fill(Box box, Side mouth, CompoundForm family, int laneWidth, bool flip) =>
         Fill(box, mouth, family, laneWidth, flip, out _);
 
-    /// <inheritdoc cref="Fill(Box, BoxEdge, CompoundForm, int, bool)"/>
+    /// <inheritdoc cref="Fill(Box, Side, CompoundForm, int, bool)"/>
     /// <remarks>On a <c>null</c> return, <b>why</b> the fill was refused — the directed reason in
     /// the shared <see cref="FillRejection"/> vocabulary (the family's minimum box, in the box's own frame).
     /// <c>null</c> when the fill succeeded.</remarks>
     public static Compound? Fill(
-        Box box, BoxEdge mouth, CompoundForm family, int laneWidth, bool flip, out FillRejection? rejection)
+        Box box, Side mouth, CompoundForm family, int laneWidth, bool flip, out FillRejection? rejection)
     {
         rejection = null;
         if (!FillMenu.For(BoxKind.Spawn).Contains(family))
             throw new ComposeException($"the spawn profile admits only I and L (requested {family}).");
 
         // the mouth's along × depth frame (I/L never transpose, so the box dims map straight through)
-        var lateral = mouth is BoxEdge.Left or BoxEdge.Right;
+        var lateral = mouth is Side.West or Side.East;
         var (alongLen, depth) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
         var (minW, minH) = ShapeEmitter.MinBox(family, laneWidth);
         if (alongLen < minW || depth < minH)
@@ -66,6 +67,6 @@ public static class SpawnBoxEmitter
 
         var raw = ShapeEmitter.Emit(family, alongLen, depth, laneWidth, flip);
         var (mouthTop, w, h) = ShapeEmitter.OrientMouthTop(raw, family, alongLen, depth);
-        return mouthTop.Turned(mouth.TopOnto(), w, h);
+        return mouthTop.Turned(mouth.NorthOnto(), w, h);
     }
 }

@@ -157,7 +157,7 @@ GET /api/shapes/probe?family=donut&w=3&h=3&laneWidth=2
       "rejection": { "code": "too-small", "minW": 5, "minH": 10,
                      "detail": "Below Donut's minimum box of 5×10 cells at this lane width." } }
 
-GET /api/shapes/probe?family=u&w=8&h=8&laneWidth=2&mouth=Top
+GET /api/shapes/probe?family=u&w=8&h=8&laneWidth=2&mouth=north
   → { "landCells": 36, "parts": ["bar", "entry", "entry", "room"], "rejection": null, "svg": "<svg …>" }
 ```
 

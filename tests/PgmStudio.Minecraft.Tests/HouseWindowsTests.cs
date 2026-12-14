@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Anvil;
@@ -20,7 +21,7 @@ public sealed class HouseWindowsTests
         => new BuildingPlan(0, 0, width - 1, depth - 1).Segments;
 
     /// <summary>One wall of a rectangle, named the way a rectangle lets it be named.</summary>
-    private static WallSegment Wall(RoomEdge facing, int width = 15, int depth = 11)
+    private static WallSegment Wall(Side facing, int width = 15, int depth = 11)
         => Walls(width, depth).First(wall => wall.Facing == facing);
 
     private static List<WindowSeat> Seats(
@@ -34,7 +35,7 @@ public sealed class HouseWindowsTests
         // A corner is what holds the building up, and it is the one cell a wall run must never offer.
         foreach (var seat in Seats(WindowStyle.Glazed))
         {
-            var (lo, hi) = seat.Wall.Facing is RoomEdge.NegZ or RoomEdge.PosZ ? (0, 14) : (0, 10);
+            var (lo, hi) = seat.Wall.Facing is Side.North or Side.South ? (0, 14) : (0, 10);
             await Assert.That(seat.Lo).IsGreaterThan(lo);
             await Assert.That(seat.Lo + seat.Width - 1).IsLessThan(hi);
         }
@@ -43,7 +44,7 @@ public sealed class HouseWindowsTests
     [Test]
     public async Task Windows_are_spread_evenly_and_centred_on_the_wall_they_are_cut_in()
     {
-        var seats = Seats(WindowStyle.Glazed).Where(seat => seat.Wall.Facing == RoomEdge.NegZ).ToList();
+        var seats = Seats(WindowStyle.Glazed).Where(seat => seat.Wall.Facing == Side.North).ToList();
         await Assert.That(seats.Count).IsGreaterThan(1);
 
         // Centred: what is left over is split between the two ends rather than piling up at one of them.
@@ -59,8 +60,8 @@ public sealed class HouseWindowsTests
     [Test]
     public async Task A_window_that_would_meet_a_doorway_is_dropped_rather_than_shifted()
     {
-        var doors = new[] { new WallOpening(Wall(RoomEdge.NegZ), 6, 2) };
-        var front = (WindowSeat seat) => seat.Wall.Facing == RoomEdge.NegZ;
+        var doors = new[] { new WallOpening(Wall(Side.North), 6, 2) };
+        var front = (WindowSeat seat) => seat.Wall.Facing == Side.North;
         var withDoor = Seats(WindowStyle.Glazed, doors: doors).Where(front).ToList();
         var without = Seats(WindowStyle.Glazed).Where(front).ToList();
 
@@ -95,7 +96,7 @@ public sealed class HouseWindowsTests
     public async Task A_stair_lattice_turns_its_four_stairs_away_from_the_light_between_them()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(RoomEdge.NegZ, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
+        HouseWindows.Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
 
         // The raised half of each stair sits on the outside of the group, so the quarter each is missing points
         // at the centre and the four missing quarters meet there.
@@ -113,7 +114,7 @@ public sealed class HouseWindowsTests
         // The same window in a wall running the other way climbs north and south rather than east and west: the
         // step faces along the wall, not out through it.
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(RoomEdge.NegX, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
+        HouseWindows.Cut(world, new WindowSeat(Wall(Side.West, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
 
         await Assert.That(world.GetBlock(0, 66, 4)).IsEqualTo((Blocks.OakStairs, Blocks.StairNorth));
         await Assert.That(world.GetBlock(0, 66, 5)).IsEqualTo((Blocks.OakStairs, Blocks.StairSouth));
@@ -123,7 +124,7 @@ public sealed class HouseWindowsTests
     public async Task A_slab_band_is_a_sill_a_lintel_and_open_air_between_them()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(RoomEdge.NegZ, 15, 11), 4, 2, 2, 3), WindowStyle.Band, 64);
+        HouseWindows.Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 3), WindowStyle.Band, 64);
 
         for (var x = 4; x <= 5; x++)
         {
@@ -137,7 +138,7 @@ public sealed class HouseWindowsTests
     public async Task A_pane_window_is_glazed_the_whole_way_across()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(RoomEdge.PosZ, 15, 11), 4, 2, 2, 2), WindowStyle.Glazed, 64);
+        HouseWindows.Cut(world, new WindowSeat(Wall(Side.South, 15, 11), 4, 2, 2, 2), WindowStyle.Glazed, 64);
 
         for (var x = 4; x <= 5; x++)
             for (var y = 66; y <= 67; y++)
@@ -185,7 +186,7 @@ public sealed class HouseWindowsTests
             HostBlock = 5, HostData = 1,
         };
         var seats = HouseWindows.Seats(style, Walls(9, 9), 7, null, reflected: false, Banded);
-        await Assert.That(seats.Count(seat => seat.Wall.Facing == RoomEdge.NegZ)).IsGreaterThan(0);
+        await Assert.That(seats.Count(seat => seat.Wall.Facing == Side.North)).IsGreaterThan(0);
     }
 
     [Test]
@@ -274,7 +275,7 @@ public sealed class HouseWindowsTests
             await Assert.That(seats).IsNotEmpty();
             foreach (var seat in seats)
             {
-                var span = seat.Wall.Facing is RoomEdge.NegZ or RoomEdge.PosZ ? width : depth;
+                var span = seat.Wall.Facing is Side.North or Side.South ? width : depth;
                 await Assert.That(seat.Lo).IsGreaterThanOrEqualTo(2);
                 await Assert.That(seat.Lo + seat.Width - 1).IsLessThanOrEqualTo(span - 3);
             }
@@ -306,7 +307,7 @@ public sealed class HouseWindowsTests
             Width = 2, Height = 2, Sill = 2, Spacing = 2,
         };
         var seats = HouseWindows.Seats(style, Walls(width, 9), 6, null, reflected: false, (_, _) => true)
-            .Where(seat => seat.Wall.Facing == RoomEdge.NegZ)
+            .Where(seat => seat.Wall.Facing == Side.North)
             .OrderBy(seat => seat.Lo)
             .ToList();
 
@@ -336,7 +337,7 @@ public sealed class HouseWindowsTests
         };
         // Two cells of something else, then two of the host, round and round.
         var seats = HouseWindows.Seats(style, Walls(21, 9), 6, null, reflected: false, (_, along) => along % 4 >= 2)
-            .Where(seat => seat.Wall.Facing == RoomEdge.NegZ)
+            .Where(seat => seat.Wall.Facing == Side.North)
             .ToList();
 
         await Assert.That(seats).IsNotEmpty();
@@ -366,7 +367,7 @@ public sealed class HouseWindowsTests
         };
         var (builtWidth, builtHeight) = style.Normalized();
         var world = new VoxelWorld();
-        var seat = new WindowSeat(Wall(RoomEdge.NegZ, 13, 9), 3, builtWidth, 2, builtHeight);
+        var seat = new WindowSeat(Wall(Side.North, 13, 9), 3, builtWidth, 2, builtHeight);
         HouseWindows.Cut(world, seat, style, FloorY);
 
         for (var step = 0; step < builtWidth; step++)

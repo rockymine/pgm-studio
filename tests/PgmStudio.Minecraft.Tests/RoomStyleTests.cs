@@ -27,7 +27,7 @@ public sealed class RoomStyleTests
         PadStamp.Lay(world, frame.Pad, floorY, Blocks.Wool, Red);
     }
 
-    private static RoomFrame Baseline(RoomEdge? spawnDoor = null) =>
+    private static RoomFrame Baseline(Side? spawnDoor = null) =>
         RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0,
             spawnDoor is { } door ? [new AskedDoor(door)] : RoomFrames.EntryDoors([(-5, -5, 5, -5)], new ColumnRect(-5, -5, 5, 5)),
             spawn: spawnDoor is not null, out _)!;
@@ -42,7 +42,7 @@ public sealed class RoomStyleTests
         foreach (var (style, door, doorHeight) in ((HouseStyle Style, int Door, int Height)[])
                  [(HouseStyle.Wool, Blocks.StainedGlassPane, 3), (HouseStyle.Spawn, Blocks.Air, 4)])
         {
-            var spawnDoor = style == HouseStyle.Spawn ? RoomEdge.NegZ : (RoomEdge?)null;
+            var spawnDoor = style == HouseStyle.Spawn ? Side.North : (Side?)null;
             var frame = Baseline(spawnDoor);
             var world = new VoxelWorld();
             Shell(world, frame, 64, style);
@@ -81,12 +81,12 @@ public sealed class RoomStyleTests
         {
             var (dx, dz) = door.Edge switch
             {
-                RoomEdge.NegZ => (-1, frame.MinZ),
-                RoomEdge.PosZ => (-1, frame.MaxZ - 1),
-                RoomEdge.NegX => (frame.MinX, -1),
+                Side.North => (-1, frame.MinZ),
+                Side.South => (-1, frame.MaxZ - 1),
+                Side.West => (frame.MinX, -1),
                 _ => (frame.MaxX - 1, -1),
             };
-            var alongX = door.Edge is RoomEdge.NegZ or RoomEdge.PosZ;
+            var alongX = door.Edge is Side.North or Side.South;
             var along = alongX ? x : z;
             var fixedOk = alongX ? z == dz : x == dx;
             if (fixedOk && along >= door.Lo && along < door.Lo + door.Width) return true;

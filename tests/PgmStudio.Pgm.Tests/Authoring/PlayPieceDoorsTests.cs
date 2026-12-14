@@ -25,26 +25,26 @@ public sealed class PlayPieceDoorsTests
     [Test]
     public async Task Doors_set_on_one_image_are_carried_onto_the_other()
     {
-        var (set, refused) = PlayPieceDoors.Apply(Board(), "wool-red", [StatedDoor.At(RoomEdge.NegX, 20, 4.5)]);
+        var (set, refused) = PlayPieceDoors.Apply(Board(), "wool-red", [StatedDoor.At(Side.West, 20, 4.5)]);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(set!.Wools![0].Doors).IsEquivalentTo(new[] { StatedDoor.At(RoomEdge.NegX, 20, 4.5) });
-        await Assert.That(set.Wools[1].Doors).IsEquivalentTo(new[] { StatedDoor.At(RoomEdge.PosX, -20, -4.5) })
+        await Assert.That(set!.Wools![0].Doors).IsEquivalentTo(new[] { StatedDoor.At(Side.West, 20, 4.5) });
+        await Assert.That(set.Wools[1].Doors).IsEquivalentTo(new[] { StatedDoor.At(Side.East, -20, -4.5) })
             .Because("a half turn carries the point through the centre and turns the wall to face the other way");
     }
 
     [Test]
     public async Task Doors_set_alone_leave_the_other_image_as_it_was()
     {
-        var (set, _) = PlayPieceDoors.Apply(Board(), "wool-red", [StatedDoor.Centred(RoomEdge.PosZ)], alone: true);
+        var (set, _) = PlayPieceDoors.Apply(Board(), "wool-red", [StatedDoor.Centred(Side.South)], alone: true);
 
         await Assert.That(set!.Wools![1].Doors).IsEmpty();
     }
 
     [Test]
     [Arguments("up", 25.0, 0.0, "names the edge 'up'")]
-    [Arguments("-z", 25.0, null, "one coordinate of its point without the other")]
-    [Arguments("-z", 25.0, -6.0, "stands outside the region of its room")]
+    [Arguments("north", 25.0, null, "one coordinate of its point without the other")]
+    [Arguments("north", 25.0, -6.0, "stands outside the region of its room")]
     public async Task A_door_naming_no_wall_half_a_point_or_a_point_off_the_region_is_refused(
         string edge, double? x, double? z, string says)
     {
@@ -59,7 +59,7 @@ public sealed class PlayPieceDoorsTests
     public async Task A_room_keeps_at_least_one_door_and_an_unknown_room_has_none()
     {
         await Assert.That(PlayPieceDoors.Apply(Board(), "wool-red", []).Refused.Single().Message).Contains("at least one door");
-        await Assert.That(PlayPieceDoors.Apply(Board(), "wool-green", [StatedDoor.Centred(RoomEdge.NegZ)]).Refused.Single().Rule)
+        await Assert.That(PlayPieceDoors.Apply(Board(), "wool-green", [StatedDoor.Centred(Side.North)]).Refused.Single().Rule)
             .IsEqualTo(RequestRules.NoSuchSubject);
     }
 
@@ -69,7 +69,7 @@ public sealed class PlayPieceDoorsTests
         var (doors, stated, _) = PlayPieceDoors.Built(Board(), "wool-red", null);
 
         await Assert.That(stated).IsFalse();
-        await Assert.That(doors!).IsEquivalentTo(new[] { StatedDoor.Centred(RoomEdge.NegX) })
+        await Assert.That(doors!).IsEquivalentTo(new[] { StatedDoor.Centred(Side.West) })
             .Because("with no ground to read, the side facing the middle");
     }
 }

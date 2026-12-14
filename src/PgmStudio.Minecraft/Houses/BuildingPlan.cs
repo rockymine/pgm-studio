@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 
@@ -14,10 +15,10 @@ namespace PgmStudio.Minecraft.Houses;
 /// different lines, and a building addressed by facing alone cannot say which. A run is the thing a window is
 /// seated in and a doorway is cut through, so it is the run that gets carried rather than the direction.</para>
 /// </summary>
-public readonly record struct WallSegment(RoomEdge Facing, int Fixed, int Lo, int Hi)
+public readonly record struct WallSegment(Side Facing, int Fixed, int Lo, int Hi)
 {
     /// <summary>Whether the wall runs east–west, so its along axis is x and the line it stands on is a z.</summary>
-    public bool AlongX => RoomEdges.AlongX(Facing);
+    public bool AlongX => Sides.AlongX(Facing);
 
     /// <summary>How many blocks of wall the run holds, corner cells included.</summary>
     public int Length => Hi - Lo + 1;
@@ -30,7 +31,7 @@ public readonly record struct WallSegment(RoomEdge Facing, int Fixed, int Lo, in
 
     /// <summary>The step from a cell of this wall to the cell behind it — into the building, away from the
     /// weather. What something standing against the wall rather than in it is offset by.</summary>
-    public (int X, int Z) Inward => RoomEdges.Inward(Facing);
+    public (int X, int Z) Inward => Sides.Inward(Facing);
 
     /// <summary>The stretch of wall between the two corners, which is what is left once the cells the corners
     /// themselves take are off the table.</summary>
@@ -308,10 +309,10 @@ public sealed class BuildingPlan
 
     /// <summary>An <see cref="Arc"/> counted the way a mirror or a turn of the building counts it: from the left
     /// end of the <paramref name="front"/> wall, as someone standing in the door looking out has it, toward the
-    /// right hand — <see cref="RoomEdges.AlongRunsRight"/> under <paramref name="reflected"/>. A wall-run pattern
+    /// right hand — <see cref="Sides.AlongRunsRight"/> under <paramref name="reflected"/>. A wall-run pattern
     /// read along it lays its stripes, and the gaps between them, on the same columns of every image of the
     /// room. -1 off the ring, as <see cref="Arc"/>.</summary>
-    public int HandedArc(int arc, RoomEdge front, bool reflected)
+    public int HandedArc(int arc, Side front, bool reflected)
     {
         var length = Perimeter.Turn.Length;
         if (arc < 0 || length == 0) return arc;
@@ -321,14 +322,14 @@ public sealed class BuildingPlan
         return ((direction * (arc - origin)) % length + length) % length;
     }
 
-    private readonly Dictionary<(RoomEdge Front, bool Reflected), (int Origin, int Direction)> handedFrom = [];
+    private readonly Dictionary<(Side Front, bool Reflected), (int Origin, int Direction)> handedFrom = [];
 
     // The arc of the front wall's left end, and which way the ring's own count runs from it toward the right.
-    private (int Origin, int Direction) HandedOrigin(RoomEdge front, bool reflected)
+    private (int Origin, int Direction) HandedOrigin(Side front, bool reflected)
     {
         var line = front switch
         {
-            RoomEdge.NegZ => MinZ, RoomEdge.PosZ => MaxZ, RoomEdge.NegX => MinX, _ => MaxX,
+            Side.North => MinZ, Side.South => MaxZ, Side.West => MinX, _ => MaxX,
         };
         (int X, int Z) Cell(int along) => front.AlongX() ? (along, line) : (line, along);
         var walled = (front.AlongX() ? Enumerable.Range(MinX, MaxX - MinX + 1) : Enumerable.Range(MinZ, MaxZ - MinZ + 1))
@@ -375,7 +376,7 @@ public sealed class BuildingPlan
     /// by is its face rather than its return. Where <paramref name="line"/> names the line a thing was placed
     /// on, the run standing nearer it comes before the longer one. Null only where the plan looks nowhere in
     /// that direction.</summary>
-    public WallSegment? WallFacing(RoomEdge facing, int about, int? line = null)
+    public WallSegment? WallFacing(Side facing, int about, int? line = null)
     {
         WallSegment? best = null;
         foreach (var wall in Segments)
@@ -396,7 +397,7 @@ public sealed class BuildingPlan
     private WallSegment[] SplitWalls()
     {
         var found = new List<WallSegment>();
-        foreach (var facing in new[] { RoomEdge.NegZ, RoomEdge.PosZ, RoomEdge.NegX, RoomEdge.PosX })
+        foreach (var facing in new[] { Side.North, Side.South, Side.West, Side.East })
         {
             var alongX = facing.AlongX();
             var (lineLo, lineHi) = alongX ? (MinZ, MaxZ) : (MinX, MaxX);

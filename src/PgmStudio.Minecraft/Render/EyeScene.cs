@@ -75,7 +75,7 @@ public sealed class EyeScene
     /// a player stands on rather than a tree's crown.</summary>
     private sealed record Material(int Id, int Data, FaceForm Form, BlockSprite? Top, BlockSprite? Side,
                                    bool Untextured, bool Solid, bool Ground, CellBox[]? Boxes, Grain Grain,
-                                   BlockSprite? Front = null, RoomEdge Facing = RoomEdge.NegZ);
+                                   BlockSprite? Front = null, Side Facing = Side.North);
 
     private EyeScene(ushort[] cells, Material[] materials, int minX, int minZ, int width, int height, int depth)
     {
@@ -727,7 +727,7 @@ public sealed class EyeScene
         if (material.Front is { } front && face != 1)
         {
             // A ray travelling toward +x meets the face on a cell's west side, and one toward +z its north side.
-            var side = face == 0 ? ray.X > 0 ? RoomEdge.NegX : RoomEdge.PosX : ray.Z > 0 ? RoomEdge.NegZ : RoomEdge.PosZ;
+            var side = face == 0 ? ray.X > 0 ? Side.West : Side.East : ray.Z > 0 ? Side.North : Side.South;
             if (side == material.Facing)
                 return face == 0 ? (front, point.Z, 1 - point.Y, shade) : (front, point.X, 1 - point.Y, shade);
         }

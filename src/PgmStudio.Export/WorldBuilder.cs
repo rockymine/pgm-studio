@@ -815,7 +815,7 @@ public static class WorldBuilder
         if (s is null) return;
         foreach (var chest in s.Chests)
             DefenseChest.Place(world, terrain.SurfaceFor(chest.Layer), chest.X, chest.Z,
-                               RoomEdges.OfWord(chest.Facing) ?? RoomEdge.PosZ);
+                               SideWords.OfWord(chest.Facing) ?? Side.South);
         foreach (var line in s.RedstoneLines)
             StructureStamper.StampRedstoneLine(world, terrain.SurfaceFor(line.Layer), line.X1, line.Z1, line.X2, line.Z2);
     }
@@ -1193,7 +1193,7 @@ public static class WorldBuilder
     /// climbs with the footprint it spans, so the headroom is reserved against that rather than against the
     /// flat answer — otherwise a tall roof near the top of the world is clipped instead of lowered.</summary>
     internal static int SafeFloor(
-        int y, HouseStyle? style = null, int width = 0, int depth = 0, RoomEdge? front = null)
+        int y, HouseStyle? style = null, int width = 0, int depth = 0, Side? front = null)
         => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (style is null
             ? HouseStyle.MaxTopCourse
             : style.TopCourseOver(width, depth, front)));
@@ -1334,7 +1334,7 @@ public static class WorldBuilder
         w.Doors.Count > 0 ? StatedDoor.Asked(w.Doors) : [new AskedDoor(Toward(w.Protection))];
 
     // The side of a region facing the board's centre, with no ground to read.
-    private static RoomEdge Toward(IReadOnlyList<PgmRectangle> regions) =>
+    private static Side Toward(IReadOnlyList<PgmRectangle> regions) =>
         PgmStudio.Pgm.Sketch.WoolDoors.Side(regions, _ => false, (0, 0));
 
     /// <inheritdoc cref="WoolFrame"/>

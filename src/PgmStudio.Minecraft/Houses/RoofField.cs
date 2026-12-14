@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 
 namespace PgmStudio.Minecraft.Houses;
@@ -50,7 +51,7 @@ public sealed class RoofField
     private readonly int wallMinX, wallMinZ, wallMaxX, wallMaxZ;
     private readonly int overhang, baseY, pitch;
     private readonly bool inHalves;
-    private readonly RoomEdge front;
+    private readonly Side front;
     private readonly bool reflected;
 
     /// <summary>Whether the slopes are taken across Z — a gable's ridge runs the length of a building, so the
@@ -88,7 +89,7 @@ public sealed class RoofField
     /// a saltbox fronting an end wall takes as its steep side.</param>
     public RoofField(
         RoofForm form, int wallMinX, int wallMinZ, int wallMaxX, int wallMaxZ,
-        int overhang, int baseY, int pitch, RoomEdge front, bool inHalves = false,
+        int overhang, int baseY, int pitch, Side front, bool inHalves = false,
         bool? ridgeAlongX = null, bool reflected = false)
     {
         this.reflected = reflected;
@@ -160,9 +161,9 @@ public sealed class RoofField
         int acrossHigh = acrossZ ? southward : eastward;
         var (fromFront, fromBack) = front switch
         {
-            RoomEdge.NegZ => (northward, southward),
-            RoomEdge.PosZ => (southward, northward),
-            RoomEdge.NegX => (westward, eastward),
+            Side.North => (northward, southward),
+            Side.South => (southward, northward),
+            Side.West => (westward, eastward),
             _ => (eastward, westward),
         };
 
@@ -216,8 +217,8 @@ public sealed class RoofField
     private int ShallowSide(int acrossLow, int acrossHigh) => FrontIsHigh ? acrossLow : acrossHigh;
 
     private bool FrontIsHigh => acrossZ
-        ? front.AlongX() ? front == RoomEdge.PosZ : !front.AlongRunsRight(reflected)
-        : front.AlongX() ? !front.AlongRunsRight(reflected) : front == RoomEdge.PosX;
+        ? front.AlongX() ? front == Side.South : !front.AlongRunsRight(reflected)
+        : front.AlongX() ? !front.AlongRunsRight(reflected) : front == Side.East;
 
     /// <summary>How many courses the column writes. A step of more than one course leaves the slope open between
     /// its treads, so each column carries its own riser as well as its tread — as deep as the deepest step down
@@ -241,9 +242,9 @@ public sealed class RoofField
     /// <summary>Which way the slope climbs from this cell: toward the neighbour the roof covers whose surface
     /// stands highest above this one's, across the ridge first where two stand equally high. Null where none
     /// stands above it — the ridge, a hip line, a flat lid.</summary>
-    public RoomEdge? Upslope(int x, int z)
+    public Side? Upslope(int x, int z)
     {
-        var (toward, highest) = ((RoomEdge?)null, Rise(x, z));
+        var (toward, highest) = ((Side?)null, Rise(x, z));
         foreach (var edge in acrossZ ? AcrossZFirst : AcrossXFirst)
         {
             var (dx, dz) = edge.Outward();
@@ -265,7 +266,7 @@ public sealed class RoofField
 
     /// <summary>On a ridge two blocks wide, the side the ridge's other half stands on; null on a ridge one block
     /// wide and off the ridge.</summary>
-    public RoomEdge? RidgePartner(int x, int z)
+    public Side? RidgePartner(int x, int z)
     {
         if (!OnRidge(x, z)) return null;
         foreach (var edge in acrossZ ? AcrossZFirst[..2] : AcrossXFirst[..2])
@@ -277,12 +278,12 @@ public sealed class RoofField
     }
 
     /// <summary>The way along the ridge from the middle of the roof to the nearer gable end.</summary>
-    public RoomEdge AlongRidgeOutward(int x, int z) => acrossZ
-        ? 2 * x < MinX + MaxX ? RoomEdge.NegX : RoomEdge.PosX
-        : 2 * z < MinZ + MaxZ ? RoomEdge.NegZ : RoomEdge.PosZ;
+    public Side AlongRidgeOutward(int x, int z) => acrossZ
+        ? 2 * x < MinX + MaxX ? Side.West : Side.East
+        : 2 * z < MinZ + MaxZ ? Side.North : Side.South;
 
-    private static readonly RoomEdge[] AcrossZFirst = [RoomEdge.NegZ, RoomEdge.PosZ, RoomEdge.NegX, RoomEdge.PosX];
-    private static readonly RoomEdge[] AcrossXFirst = [RoomEdge.NegX, RoomEdge.PosX, RoomEdge.NegZ, RoomEdge.PosZ];
+    private static readonly Side[] AcrossZFirst = [Side.North, Side.South, Side.West, Side.East];
+    private static readonly Side[] AcrossXFirst = [Side.West, Side.East, Side.North, Side.South];
 
     /// <summary>The lowest course the column occupies — what a wall climbs to meet.</summary>
     public int Underside(int x, int z) => Crown(x, z) - Riser(x, z) + 1;

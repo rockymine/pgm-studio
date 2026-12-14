@@ -26,7 +26,7 @@ public static class PieceDoors
     /// the one the player looks more nearly at is cut first, so the door they walk out of is
     /// <c>Doors[0]</c>. A piece that meets nothing — an island with no interface at all — opens on the wall
     /// its facing leans into, which is the one door it can still be given.</summary>
-    public static List<RoomEdge> ForSpawn(ContactGraph d, string pieceId, string facing)
+    public static List<Side> ForSpawn(ContactGraph d, string pieceId, string facing)
     {
         var direction = SpawnFacings.Direction(facing);
         if (d.Piece(pieceId) is not { } piece) return Fallback(direction);
@@ -37,26 +37,26 @@ public static class PieceDoors
         return [.. open
             .OrderByDescending(side => side.Value)
             .ThenByDescending(side => side.Key.Lean(direction))
-            .ThenBy(side => Array.IndexOf(RoomEdges.All, side.Key))
+            .ThenBy(side => Array.IndexOf(Sides.All, side.Key))
             .Take(SpawnMax)
             .Select(side => side.Key)];
 
-        static List<RoomEdge> Fallback((int Dx, int Dz) direction) =>
-            RoomEdges.Nearest(direction, RoomEdges.All) is { } edge ? [edge] : [];
+        static List<Side> Fallback((int Dx, int Dz) direction) =>
+            Sides.Nearest(direction, Sides.All) is { } edge ? [edge] : [];
     }
 
     /// <summary>Which sides of a wool room its entries stand on, one door per segment: the land seams and
     /// frontline edges the room abuts, each a degenerate rect on one of its four boundary lines, so the side
     /// is which line it lies on.</summary>
-    public static List<RoomEdge> ForWoolRoom(ContactGraph d, string pieceId, ColumnRect room)
+    public static List<Side> ForWoolRoom(ContactGraph d, string pieceId, ColumnRect room)
     {
-        var edges = new List<RoomEdge>();
+        var edges = new List<Side>();
         foreach (var seg in BoardCompiler.WoolEntrySegments(d, pieceId))
         {
-            if (seg.MinX == seg.MaxX && seg.MinX == room.MinX) edges.Add(RoomEdge.NegX);
-            else if (seg.MinX == seg.MaxX && seg.MinX == room.MaxX) edges.Add(RoomEdge.PosX);
-            else if (seg.MinZ == seg.MaxZ && seg.MinZ == room.MinZ) edges.Add(RoomEdge.NegZ);
-            else if (seg.MinZ == seg.MaxZ && seg.MinZ == room.MaxZ) edges.Add(RoomEdge.PosZ);
+            if (seg.MinX == seg.MaxX && seg.MinX == room.MinX) edges.Add(Side.West);
+            else if (seg.MinX == seg.MaxX && seg.MinX == room.MaxX) edges.Add(Side.East);
+            else if (seg.MinZ == seg.MaxZ && seg.MinZ == room.MinZ) edges.Add(Side.North);
+            else if (seg.MinZ == seg.MaxZ && seg.MinZ == room.MaxZ) edges.Add(Side.South);
         }
         return edges;
     }
@@ -66,16 +66,16 @@ public static class PieceDoors
     /// earns its direction from where the opening's segment actually lies on the piece's own rect, not from
     /// which piece is "bigger", so an opening on a piece's north edge marks north open regardless of what is
     /// across it.</summary>
-    public static Dictionary<RoomEdge, int> OpenSides(ContactGraph d, DerivedPiece piece)
+    public static Dictionary<Side, int> OpenSides(ContactGraph d, DerivedPiece piece)
     {
-        var open = new Dictionary<RoomEdge, int>();
+        var open = new Dictionary<Side, int>();
         void Mark(int x1, int z1, int x2, int z2)
         {
-            RoomEdge? side =
-                x1 == piece.Rect.MinX && x2 == piece.Rect.MinX ? RoomEdge.NegX
-                : x1 == piece.Rect.MaxX && x2 == piece.Rect.MaxX ? RoomEdge.PosX
-                : z1 == piece.Rect.MinZ && z2 == piece.Rect.MinZ ? RoomEdge.NegZ
-                : z1 == piece.Rect.MaxZ && z2 == piece.Rect.MaxZ ? RoomEdge.PosZ
+            Side? side =
+                x1 == piece.Rect.MinX && x2 == piece.Rect.MinX ? Side.West
+                : x1 == piece.Rect.MaxX && x2 == piece.Rect.MaxX ? Side.East
+                : z1 == piece.Rect.MinZ && z2 == piece.Rect.MinZ ? Side.North
+                : z1 == piece.Rect.MaxZ && z2 == piece.Rect.MaxZ ? Side.South
                 : null;
             if (side is not { } edge) return;
             var width = Math.Max(Math.Abs(x2 - x1), Math.Abs(z2 - z1));
