@@ -238,6 +238,15 @@ public static class WorldReadCatalog
             "It answers 422 where the board has no ground to frame, and 503 (`RQ10`) on a studio with no "
             + "block textures."),
 
+        new("render/debug", null,
+            "The one picture a rule or a finding is judged on, as an SVG that scales: the lit height of the ground "
+            + "with every block's height printed large on a grid, every block with a roof over a player's head "
+            + "hatched, the spawns, goals, wool rooms and the map's regions outlined with their labels, and with "
+            + "`from` and `to` the walk between two places drawn as a route with its length in blocks, thicker "
+            + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, crowded). `box` crops to the blocks of interest and `cell` sets the pixels a block takes.",
+            "Block colours are never drawn: tone is height and light, colour belongs to the overlays. Over a wide "
+            + "crop the heights thin to absolute multiples of a step."),
+
         new("report", null,
             "Everything a drive reads back about a stored map, off one build: the three numbers a board is wrong "
             + "or right by — how much of its ground steps further than a player walks, how many of its props "

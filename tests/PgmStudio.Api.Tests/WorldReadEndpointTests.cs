@@ -175,6 +175,43 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_debug_board_answers_an_svg_with_heights_and_a_crop_of_it()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var whole = await client.GetAsync($"/api/map/{slug}/render/debug");
+        await Assert.That(whole.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await whole.Content.ReadAsStringAsync());
+        await Assert.That(whole.Content.Headers.ContentType!.MediaType).IsEqualTo("image/svg+xml");
+        var svg = await whole.Content.ReadAsStringAsync();
+        await Assert.That(svg).StartsWith("<svg");
+        if (Environment.GetEnvironmentVariable("DEBUG_SVG_OUT") is { Length: > 0 } outPath) File.WriteAllText(outPath, svg);
+
+        var crop = await client.GetAsync($"/api/map/{slug}/render/debug?box=-6,-6,6,6");
+        await Assert.That(crop.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await crop.Content.ReadAsStringAsync()).Contains("font-weight='bold' text-anchor='middle'");
+
+        var layered = await client.GetAsync(
+            $"/api/map/{slug}/render/debug?box=-6,-6,6,6&numbers=0&legend=0&highlight=0,0,2,2&path=-5,-5;0,0;4,3");
+        await Assert.That(layered.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var layeredSvg = await layered.Content.ReadAsStringAsync();
+        await Assert.That(layeredSvg).Contains("fill='#ff8c00'");
+        await Assert.That(layeredSvg.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
+
+        foreach (var measure in (string[])["sight", "roof", "grade", "breadth", "crowded"])
+        {
+            var stepped = await client.GetAsync($"/api/map/{slug}/render/debug?steps={measure}&grid=1");
+            await Assert.That(stepped.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(measure);
+            if (measure == "sight" && Environment.GetEnvironmentVariable("DEBUG_SVG_OUT") is { Length: > 0 } outSteps) File.WriteAllText(outSteps + ".steps", await stepped.Content.ReadAsStringAsync());
+        }
+        var unknown = await client.GetAsync($"/api/map/{slug}/render/debug?steps=nothing");
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
+        await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task The_heightmap_text_twin_and_the_slope_grid_answer_the_format_asked_for()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

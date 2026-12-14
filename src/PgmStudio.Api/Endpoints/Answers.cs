@@ -61,6 +61,10 @@ internal static class Answers
     public static RouteHandlerBuilder Png(this RouteHandlerBuilder builder) =>
         builder.Produces(200, typeof(byte[]), "image/png");
 
+    /// <summary>The route answers a vector picture: an SVG that scales to any size.</summary>
+    public static RouteHandlerBuilder Svg(this RouteHandlerBuilder builder) =>
+        builder.Produces(200, typeof(string), "image/svg+xml");
+
     /// <summary>The route answers characters — a rendered board or a described flow, which is the one read a
     /// caller with no image reader can act on.</summary>
     public static RouteHandlerBuilder PlainText(this RouteHandlerBuilder builder) =>

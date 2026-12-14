@@ -40,6 +40,7 @@ half a cube's width, 1 to 8, default 3.
 | `render/topdown` | `--topdown --subject …` | the board from above, one question per image. `subject` = `ground` · `structure` · `prop` · `schematic` · `foliage` · `objectives` · `combined`; `material` colours by the real palette rather than by category, a flooded column in water's own colour darkened by its depth rather than in its bed's; `ymax` looks under a roof or a canopy; `layer` draws one storey of a stacked board |
 | `render/section` | `--section` | a vertical cut with a Y scale. `axis` = `x`\|`z`, `from`/`to` its extent, `at` the other coordinate, `ymin`/`ymax` the courses drawn, `depth` how far behind the plane to project; `?format=text` answers the same cut as characters, `every` blocks a char |
 | `render/heightmap` | `--heightmap` | elevation as tone, contour lines every `contour` blocks (default 4); `grey` drops the tone where a board's own palette fights the height reading; `layer` draws one storey. `?format=text` answers the same reading as a height-banded grid, `every` blocks a character, with the spawns, goals, houses and fluids overprinted |
+| `render/debug` | — | the one picture a rule or a finding is judged on, as an SVG: see *The debug board*, below |
 | `render/surface` | `--surface` | the paint, as the tone families `TerrainPalette.Families` names; `layer` draws one storey |
 | `render/traversability` | `--traversability-map` | the navigable components, with the spawns and goals on them |
 | `slopes` | — | the worst step to a neighbour per sampled cell, as JSON digit rows or, on `?format=text`, `.`/`:`/`#` — the tiers a walk is priced in. `faces` names the barrier runs worth checking, largest first |
@@ -71,6 +72,50 @@ by a person or an agent rather than parsed, and it is the one read a caller with
 `walk` is the one read here that answers numbers, because what it says is a quantity a rule is stated in
 rather than a shape an eye judges. Both ends are given as `x,z` and snapped onto the nearest ground within 24
 blocks, since a marker's own coordinates are a block in a room rather than a cell of terrain.
+
+## The debug board
+
+`render/debug` is the picture a measure, a complaint or a finding is looked at on, and the only one an
+agent should draw such a thing with. It answers an SVG, so it scales to any size and a crop of it stays legible.
+
+The ground is a lit height map. Tone follows the terrain's height and light falls from the north-west, so a
+hill face reads as a face and a flat as a flat; no block colour is drawn, because colour belongs to the overlays.
+Each block prints its height as a number, one per block in a close crop and one per few blocks over a wide one.
+The numbers sit at absolute multiples, so two crops of one board print the same block's number.
+
+Every block with a solid block over
+a standing player's head is hatched as roofed. A ruler along the top and left edge names x and z at multiples of a
+step, and a heavier grid line marks every sixteenth block.
+
+The overlays are the map's own spawns, destroyables, cores, wool rooms and apply regions, each a rectangle of
+the blocks `RegionBoxes` gives, and with `from` and `to` the walk between two places, labelled with its length in
+blocks and drawn thicker where it runs under a roof. `box=x0,z0,x1,z1` crops (both corners included) and `cell`
+sets the pixels a block takes; unasked, a crop up to 48 blocks across is drawn at 28 pixels a block.
+
+Switches turn parts off: `numbers=0` the heights, `legend=0` and `labels=0`; the block grid is off unless `grid=1`.
+
+`steps` draws the way each spawn walks to each goal one segment per station, coloured by one measurement of that
+station, the same stations the goal checks read: `sight`, `roof`, `grade`, `breadth` or `crowded`. `highlight` tints block
+rectangles and `path` draws a route through stated blocks, so a caller can point at any set of columns or any line
+without a new route.
+
+The renderer is `PgmStudio.Geom.Render.DebugBoardSvg` over a `DebugBoard`, which holds data only: the heights
+or, at a stage with no height, ground rectangles, and then any number of layers. A column set tints any set of
+blocks, such as ground too steep or a hole. A region outlines a rectangle. A path is a route whose segments each
+take their own colour, so a walk can turn from red to green where a goal comes into sight, and whose roofed
+stretches are thicker. A distance is an arrow with a boxed label, and `Gap` draws the clear blocks between two
+rectangles. A mark is a labelled point. Every colour is the caller's.
+
+A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
+picture, flat where there is no height. A region given as a PGM rectangle is converted by `RegionSpan` inside the
+board, so a caller never converts one.
+
+`DebugMosaic` puts many boards in one SVG. Each tile carries a large red number and a caption, and one legend
+under the whole sheet names every colour used, so a reader can say "on 7 the gap is too wide".
+
+```
+GET /api/map/{slug}/render/debug?box=-20,-20,20,20&from=-18,0&to=18,0
+```
 
 ## What a walk costs, and in which unit
 
