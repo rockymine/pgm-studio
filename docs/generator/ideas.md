@@ -91,8 +91,7 @@ changing several at once made the boards worse.
   blocking on it.
 
 - **G139 — The seat-separation law has no rule id.** It is a live, load-bearing composer law (`model.md` §5,
-  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through `Producibility` and a
-  `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
+  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through a `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
   it an id in the LN or WL family, or state why it is mechanism rather than law; `G124` is what it measures.
 
 - **B41 — Should a host's published capacity bound the grant it hands out?** An offer's `Width` is a *capacity*
