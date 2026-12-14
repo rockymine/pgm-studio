@@ -101,8 +101,8 @@ The plan is the **upstream artifact**. It compiles one way into two downstream o
 one consumer:
 
 ```
-plan.json ──compile──► layout.json (SketchLayout) ──rasterize──► world
-        └──compile──► intent.json  (MapIntent)     ──generate───► map.xml
+ComposedBoard ──compile──► layout.json (SketchLayout) ──rasterize──► world
+            └──compile──► intent.json  (MapIntent)     ──generate───► map.xml
 ```
 
 | Artifact | Holds | Read by |
@@ -734,9 +734,8 @@ guesswork:
 - **Products of a move inherit the label.** When fragment splits or converts a piece, its products
   keep the (box, part) ownership, so a build zone knows it replaced `wool-a/entry-run`. That is what
   makes the per-part cut law enforceable *at the cut* rather than re-derived afterwards.
-- **`Assemble` is the boundary.** Labels drop from the written plan — `plan.json` has no parts, since
-  they are a compose-internal category — while the evaluator receives them in memory via
-  `EvalContext`. A plan on disk is label-free by design.
+- **`Assemble` is the boundary.** Labels drop from the composed board, which has no parts, since they
+  are a compose-internal category; the compiled sketch names each box as a shape of its own instead.
 
 ### 4.7 Derivation and classification
 
@@ -1594,9 +1593,7 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 
 | Piece | Path | What |
 |---|---|---|
-| `ContactGraph` | `Derive/ContactGraph.cs` | connectivity primitives (rect layer): `ContactKind`, `Contact`, `BuildRegion` (with `Holes`), `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
 | `BoardDeriver` | `Derive/BoardDeriver.cs` → `BoardStructure` | the board reader (raster layer): hole classes, build-zone kinds, intra/self, wool lanes, the CT mid-form. |
-| `FannedGraph` | `Plan/FannedGraph.cs` | fanned-board reachability. Land edges are `ContactGraph.Connects` asked of fanned rects, so the two graphs answer one question; its **gap** links stay looser than the straight-span ones, since a player routes through a buildable region freely. |
 
 **The composer**
 
@@ -1626,7 +1623,10 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 | `BoxLayout` | `Compose/Boxes/BoxLayout.cs` | one team's boxes and joints: typed `Box`es + `BoxJoint`s, with hard invariants (`Valid`) and `Of` the derive-side mirror reading the layout a team unit implies (`SharedEdge` finds the abutment intervals). The typed target the partition-first allocator (G63) emits; boxes may overlap, joints assert only real abutments. |
 | `MidCarver` | `Compose/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
 | `ComposeGeometry` | `Compose/ComposeGeometry.cs` | fanning + the collinear-chain measurement. |
-| `BoardModel` | `Plan/BoardModel.cs` | the plan format. Its role and box-kind word sets, `PieceRoles` and `BoardBoxKinds`, are `PgmStudio.Vocabulary`'s. |
+| `ComposedBoard` | `Compose/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
+| `ContactGraph` | `Compose/ContactGraph.cs` | the composed board's connectivity (rect layer): `ContactKind`, `Contact`, `BuildRegion`, `GapLink`, `InterfaceSegment`, `FrontlineEdge`, islands. |
+| `BoardVoids` · `PieceDoors` | `Compose/BoardVoids.cs`, `Compose/PieceDoors.cs` | the compile's buffer over every enclosed void, and the walls a spawn or wool room opens through. |
+| `BoardCompiler` · `ComposedSketch` | `Compose/BoardCompiler.cs`, `Compose/ComposedSketch.cs` | the composer's last stage: the board compiled to the sketch layout and intent it is handed over as. |
 
 **Gates** (`dotnet run <path>` — a file-based script; see `CLAUDE.md` on the runfile cache before
 measuring a `src/` change). Looking at a composed board is the studio's job, not a script's.

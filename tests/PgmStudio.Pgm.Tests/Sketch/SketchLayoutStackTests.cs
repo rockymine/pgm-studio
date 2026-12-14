@@ -1,4 +1,3 @@
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -57,17 +56,13 @@ public sealed class SketchLayoutStackTests
         await Assert.That(stack[0].Groups).IsEmpty();
     }
 
-    /// <summary>What the plan compiles to is a stack of one, so the compiler and a hand-drawn flat board
-    /// state the same document rather than two shapes a reader has to tell apart.</summary>
+    /// <summary>What a composed board compiles to is a stack of one, so the composer and a hand-drawn flat
+    /// board state the same document rather than two shapes a reader has to tell apart.</summary>
     [Test]
-    public async Task A_compiled_plan_emits_one_ground_layer()
+    public async Task A_composed_board_emits_one_ground_layer()
     {
-        var plan = BoardModel.Parse(
-            @"{""plan"":1,""globals"":{""symmetry"":""rot_180""}," +
-            @"""pieces"":[{""id"":""lane"",""kind"":""lane"",""rect"":[0,0,8,8]}]," +
-            @"""placements"":{""spawns"":[{""piece"":""lane"",""at"":[1,5],""facing"":""front""}]}}")!;
-
-        var stack = SketchLayout.Stack(BoardCompiler.Compile(plan).Layout);
+        var stack = SketchLayout.Stack(PgmStudio.Pgm.Compose.ComposedSketch.Of(
+            PgmStudio.Pgm.Compose.Composer.ComposeStages(new PgmStudio.Pgm.Compose.ComposeRequest(12, seed: 1))).Layout);
         await Assert.That(stack.Count).IsEqualTo(1);
         await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
         await Assert.That(stack[0].BaseY).IsEqualTo(0);

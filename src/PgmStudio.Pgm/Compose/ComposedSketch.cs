@@ -1,5 +1,4 @@
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Compose;
@@ -15,8 +14,8 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
 {
     public static ComposedSketch Of(ComposedStages stages) => Of(stages.Plan, stages.Unit);
 
-    /// <summary>The sketch a plan compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
-    public static ComposedSketch Of(BoardModel plan, TeamUnit unit)
+    /// <summary>The sketch a composed board compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
+    public static ComposedSketch Of(ComposedBoard plan, TeamUnit unit)
     {
         var boxOf = unit.Pieces.ToDictionary(piece => piece.Id, piece => BoxLayout.KeyOf(piece).Id);
         var (layout, intent) = BoardCompiler.Compile(plan, id => boxOf.GetValueOrDefault(id));

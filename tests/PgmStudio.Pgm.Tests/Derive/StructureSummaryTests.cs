@@ -19,7 +19,7 @@ public sealed class StructureSummaryTests
                 var s = StructureSummary.Derive(stages.Unit);
 
                 // one family per wool box == the plan's wool count
-                await Assert.That(s.Wools.Count).IsEqualTo(stages.Plan.Placements.Wools.Count)
+                await Assert.That(s.Wools.Count).IsEqualTo(stages.Plan.Wools.Count)
                     .Because($"{players}p seed {seed}");
                 // sorted (canonical order)
                 await Assert.That(s.Wools.SequenceEqual(s.Wools.OrderBy(f => f))).IsTrue();

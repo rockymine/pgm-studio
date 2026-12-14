@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Compose;
 using static PgmStudio.Pgm.Render.PlanBoardScene;
 using static PgmStudio.Pgm.Render.PlanBoardPalette;
 using PgmStudio.Vocabulary;
@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Render;
 /// orbit images, in the four inks of <see cref="PlanBoardPalette"/> (the base unit at full strength, the fanned
 /// images at half), zones drawn as dashed outlines, and the spawn/wool/iron markers placed at their fanned
 /// cells. It carries no legend: a page showing boards draws <see cref="PlanBoardPalette.Key"/> once beside them.
-/// Pure over a <see cref="BoardModel"/>, drawing the geometry <see cref="PlanBoardScene"/> builds. The SVG paints
+/// Pure over a <see cref="ComposedBoard"/>, drawing the geometry <see cref="PlanBoardScene"/> builds. The SVG paints
 /// no ground of its own: the page frames it on <c>--board-bg</c>, and every ink reads its <c>--board-*</c> token,
 /// falling back to the paper values where the SVG is shown outside the app. Each piece carries a
 /// <c>role-*</c> class (<see cref="BoardRoles"/>, with <see cref="BoardRoles.Zone"/> for a zone), so a page
@@ -23,7 +23,7 @@ public static class PlanBoardSvg
 {
     /// <summary><b>scale</b> is pixels per proxy cell.
     /// <para><b>pad</b> — Pixel margin around the board.</para></summary>
-    public static string Render(BoardModel plan, int scale = 9, int pad = 10)
+    public static string Render(ComposedBoard plan, int scale = 9, int pad = 10)
     {
         var scene = PlanBoardScene.Build(plan);
         if (scene is null)
@@ -54,7 +54,6 @@ public static class PlanBoardSvg
         }
 
         // markers at their fanned cells: iron (grey pip), wool (colour disc), spawn (disc drawn last, on top)
-        foreach (var marker in scene.Markers.Where(m => m.Kind == "iron")) DrawMarker(svg, marker, X, Z);
         foreach (var marker in scene.Markers.Where(m => m.Kind == "wool")) DrawMarker(svg, marker, X, Z);
         foreach (var marker in scene.Markers.Where(m => m.Kind == "spawn")) DrawMarker(svg, marker, X, Z);
 
@@ -69,7 +68,7 @@ public static class PlanBoardSvg
         {
             "spawn" => $"<circle cx='{N(cx)}' cy='{N(cy)}' r='2.5' style='fill:{Spawn.EdgeCss}'/>",
             "iron" => $"<rect x='{N(cx - 2)}' y='{N(cy - 2)}' width='4' height='4' style='fill:var(--board-iron,{Hex(AxisRgb)})'/>",
-            "wool" => $"<circle cx='{N(cx)}' cy='{N(cy)}' r='2.6' fill='{WoolColor(marker.Color)}' stroke='#1e293b' stroke-opacity='0.45' stroke-width='0.6'/>",
+            "wool" => $"<circle cx='{N(cx)}' cy='{N(cy)}' r='2.6' fill='{WoolColor(null)}' stroke='#1e293b' stroke-opacity='0.45' stroke-width='0.6'/>",
             _ => "",
         });
     }

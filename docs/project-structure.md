@@ -106,17 +106,17 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,898 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 172 | 24,302 | `Endpoints/` 84 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 172 | 24,300 | `Endpoints/` 84 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,014 | flat |
 | `Data` | 25 | 4,350 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 34 | 4,576 | flat |
 | `Export` | 35 | 7,281 | flat |
-| `Geom` | 95 | 11,255 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
+| `Geom` | 95 | 11,259 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 118 | 9,972 | `Migrations/` 116 (nested) · 2 at root |
 | `Minecraft` | 125 | 26,412 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 196 | 37,986 | `Authoring/` 42 · `Compose/` 36 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 12 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 3 · `Detect/` 1 · 14 at root |
+| `Pgm` | 195 | 36,990 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Render/` 3 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 59 | 4,111 | flat |
 <!-- /census -->
 
@@ -154,7 +154,7 @@ The friction is that their names do not announce the order they come in.
 
 | # | Representation | Lives in | Is |
 |---|---|---|---|
-| 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
+| 1 | `ComposedBoard` | `Pgm/Compose` | the coarse cell grid, the composer's working board; never stored |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Pgm/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |
@@ -173,7 +173,7 @@ cached artifact in a `map_artifact` blob rather than a row per block. `PgmStudio
 those rows, so migrating an existing map needs no world re-scan; only importing a new one does.
 
 Every artifact — the cached layer, the detected islands, the scan configuration, the authoring intent, the
-sketch and plan blobs, the editor's region drafts — is one row keyed by `(map_id, kind)`, and one store keyed
+sketch blobs, the editor's region drafts — is one row keyed by `(map_id, kind)`, and one store keyed
 on that kind answers for all of them: `Data/Map/MapArtifactStore.cs` is the only place the table is queried.
 A caller asks for bytes, for a deserialized document, or for the artifact's mere presence — which is what
 "is this map intent-authored / sketch-origin / scanned" each reduce to. What stays per-kind is only what
@@ -182,7 +182,7 @@ genuinely differs: the type a blob deserializes to, and the default a map with n
 The flow between them is the one `docs/tools/flow.md` describes from the map's side:
 
 ```
- BoardModel ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
+ ComposedBoard ─BoardCompiler─> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
                              + map_intent_json   │
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │
@@ -282,9 +282,7 @@ it is for.
 
 **Fixtures are not here.** The board documents the tests read live in `tests/fixtures/boards/`, each named
 for what it fixes. A board is a sketch, its `.layout.json` and `.intent.json`, and the terms, the export and the
-API read it as one. A `.plan.json` beside it is the composer's working document for the same board, read only by
-the composer's and the compiler's own tests, and every sketch the compiler writes is held to its plan by
-`BoardSeedGoldenTests`. A board small enough to state in a test is written inline in that test; only a board too
+API read it as one. A board small enough to state in a test is written inline in that test; only a board too
 large for that, or one several tests share, is a file.
 
 The bar is the same one the scripts face, asked the other way: a fixture stays if it is **read** and could not
@@ -298,8 +296,8 @@ the repo reads belongs beside the corpus repositories rather than inside this on
 only `Domain` and `Geom`, so `PgmStudio.Compose` would add no dependency edge; the split is free in graph
 terms. What it would buy is
 that `Pgm`'s charter sentence becomes true again and the generator's own dependencies become visible (today it
-can reach the codec without anything noticing). What it costs is a rename across every citation and the
-`BoardCompiler` seam sitting on a boundary rather than inside one. **Recommendation: split it when the
+can reach the codec without anything noticing). What it costs is a rename across every citation;
+`BoardCompiler` is the composer's last stage in `Compose`, so the seam stays inside the generator. **Recommendation: split it when the
 generator next needs a structural change**, not as a standalone refactor.
 
 **7.2 — `MapIntent` → `Domain`?** It is a pure, zero-dependency data model and could join the other map models
