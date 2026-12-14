@@ -1,0 +1,631 @@
+{
+  "setup": {
+    "mirror_mode": "rot_180",
+    "center": {
+      "cx": 0,
+      "cz": 0
+    },
+    "bbox": {
+      "min_x": -80,
+      "max_x": 80,
+      "min_z": -135,
+      "max_z": 135
+    }
+  },
+  "layers": [
+    {
+      "id": "ground",
+      "name": "Ground",
+      "base_y": 0,
+      "seat": null,
+      "underside": null,
+      "layout": {
+        "shapes": [
+          {
+            "id": "piece-5",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                15,
+                -20
+              ],
+              [
+                30,
+                -20
+              ],
+              [
+                30,
+                -10
+              ],
+              [
+                15,
+                -10
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 5,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-7",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                15,
+                -30
+              ],
+              [
+                30,
+                -30
+              ],
+              [
+                30,
+                -20
+              ],
+              [
+                15,
+                -20
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 7,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-9",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                0,
+                -45
+              ],
+              [
+                75,
+                -45
+              ],
+              [
+                75,
+                -15
+              ],
+              [
+                60,
+                -15
+              ],
+              [
+                60,
+                -30
+              ],
+              [
+                0,
+                -30
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 9,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-11",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                -10,
+                -45
+              ],
+              [
+                0,
+                -45
+              ],
+              [
+                0,
+                -30
+              ],
+              [
+                -10,
+                -30
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 11,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-13",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                0,
+                -75
+              ],
+              [
+                30,
+                -75
+              ],
+              [
+                30,
+                -45
+              ],
+              [
+                0,
+                -45
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 13,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-13-2",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                -30,
+                -45
+              ],
+              [
+                -10,
+                -45
+              ],
+              [
+                -10,
+                -30
+              ],
+              [
+                -15,
+                -30
+              ],
+              [
+                -15,
+                -25
+              ],
+              [
+                -30,
+                -25
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 13,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-15",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                -30,
+                -105
+              ],
+              [
+                30,
+                -105
+              ],
+              [
+                30,
+                -75
+              ],
+              [
+                15,
+                -75
+              ],
+              [
+                15,
+                -90
+              ],
+              [
+                -15,
+                -90
+              ],
+              [
+                -15,
+                -75
+              ],
+              [
+                0,
+                -75
+              ],
+              [
+                0,
+                -60
+              ],
+              [
+                -30,
+                -60
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 15,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "piece-17",
+            "type": "polygon",
+            "operation": "add",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                -30,
+                -130
+              ],
+              [
+                -15,
+                -130
+              ],
+              [
+                -15,
+                -105
+              ],
+              [
+                -30,
+                -105
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": 17,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          },
+          {
+            "id": "void-1-cut",
+            "type": "polygon",
+            "operation": "subtract",
+            "override": false,
+            "keepClear": false,
+            "min_x": null,
+            "min_z": null,
+            "max_x": null,
+            "max_z": null,
+            "center_x": null,
+            "center_z": null,
+            "radius": null,
+            "vertices": [
+              [
+                -15,
+                -90
+              ],
+              [
+                15,
+                -90
+              ],
+              [
+                15,
+                -75
+              ],
+              [
+                -15,
+                -75
+              ]
+            ],
+            "controls": null,
+            "stroke_edge": null,
+            "stroke_seed": null,
+            "height_mode": null,
+            "skirt": null,
+            "relief_scope": null,
+            "height": null,
+            "anchor_heights": null,
+            "floor": null,
+            "role": null,
+            "color": null,
+            "height_authored": null,
+            "doors": null,
+            "theme": null,
+            "material": null,
+            "turn": null,
+            "tilt": null,
+            "sunk": null,
+            "tube": null,
+            "deck": null,
+            "thick": null,
+            "camber": null
+          }
+        ],
+        "groups": [
+          {
+            "id": "team",
+            "name": "Team island",
+            "mirrors": true,
+            "shapeIds": [
+              "piece-5",
+              "piece-7",
+              "piece-9",
+              "piece-11",
+              "piece-13",
+              "piece-13-2",
+              "piece-15",
+              "piece-17",
+              "void-1-cut"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "themes": null,
+  "themeSources": null,
+  "mapTheme": null,
+  "roomStyles": null,
+  "dressing": null,
+  "biome": null,
+  "biomeSource": null,
+  "paint": null,
+  "modifiers": null,
+  "rooms": {
+    "spawn-red": {
+      "floor": null,
+      "height": 9,
+      "anchor_heights": null,
+      "relief_scope": null,
+      "height_authored": null,
+      "doors": [
+        "west"
+      ],
+      "theme": null,
+      "material": null
+    },
+    "spawn-blue": {
+      "floor": null,
+      "height": 9,
+      "anchor_heights": null,
+      "relief_scope": null,
+      "height_authored": null,
+      "doors": [
+        "east"
+      ],
+      "theme": null,
+      "material": null
+    },
+    "wool-red-red": {
+      "floor": null,
+      "height": 17,
+      "anchor_heights": null,
+      "relief_scope": null,
+      "height_authored": null,
+      "doors": [
+        "south"
+      ],
+      "theme": null,
+      "material": null
+    },
+    "wool-blue-blue": {
+      "floor": null,
+      "height": 17,
+      "anchor_heights": null,
+      "relief_scope": null,
+      "height_authored": null,
+      "doors": [
+        "north"
+      ],
+      "theme": null,
+      "material": null
+    }
+  }
+}

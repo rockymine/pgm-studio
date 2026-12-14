@@ -281,7 +281,10 @@ unit, Caddyfile and environment the machine was set up from. Nothing builds it; 
 it is for.
 
 **Fixtures are not here.** The board documents the tests read live in `tests/fixtures/boards/`, each named
-for what it fixes. A board small enough to state in a test is written inline in that test; only a board too
+for what it fixes. A board is a sketch, its `.layout.json` and `.intent.json`, and the terms, the export and the
+API read it as one. A `.plan.json` beside it is the composer's working document for the same board, read only by
+the composer's and the compiler's own tests, and every sketch the compiler writes is held to its plan by
+`BoardSeedGoldenTests`. A board small enough to state in a test is written inline in that test; only a board too
 large for that, or one several tests share, is a file.
 
 The bar is the same one the scripts face, asked the other way: a fixture stays if it is **read** and could not

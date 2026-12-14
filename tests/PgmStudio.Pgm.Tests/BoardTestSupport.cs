@@ -5,8 +5,8 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
 
-/// <summary>Shared helpers for the plan tests: locating the <c>tests/fixtures/boards</c> corpus, loading the
-/// checked-in seed pairs, and normalising a polygon ring so it compares winding- and start-independent.</summary>
+/// <summary>Shared helpers for the board tests: locating the <c>tests/fixtures/boards</c> corpus, loading the
+/// checked-in sketches, and normalising a polygon ring so it compares winding- and start-independent.</summary>
 internal static class BoardTestSupport
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
@@ -33,6 +33,16 @@ internal static class BoardTestSupport
         JsonSerializer.Deserialize<MapIntent>(ReadFixture(file), Web)!;
 
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
+
+    /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
+    /// <c>&lt;name&gt;.intent.json</c>, at the corpus's cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
+    {
+        var layoutJson = ReadFixture($"{name}.layout.json");
+        return SketchMeasures.Context(layoutJson, LoadIntent($"{name}.intent.json"), SketchLayout.Parse(layoutJson)?.Setup?.Board,
+                SketchMeasures.CorpusCell, envelopes)
+            ?? throw new InvalidOperationException($"{name} builds no ground");
+    }
 
     /// <summary>The context the terms read a plan's compiled sketch in, at the plan's own cell.</summary>
     public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(string planJson, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null) =>
