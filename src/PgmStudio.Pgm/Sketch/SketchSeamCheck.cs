@@ -118,7 +118,7 @@ public static class SketchSeamCheck
                     foreach (var (owner, step) in Steps(side, spawn.Protection, ground, tops))
                         findings.Add(Complaint(LayoutRules.SpawnExitStep,
                             $"spawn '{spawn.Id}' steps {step} blocks to the ground of {Named(owner)} ahead of its {door.Word()} door, "
-                            + $"more than {EdgeStep.Walked} block", new Measurement(step, High: EdgeStep.Walked), Subjects(spawn.Id, owner)));
+                            + $"more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(spawn.Id, owner)));
 
         foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp)))
         {
@@ -126,7 +126,7 @@ public static class SketchSeamCheck
                 foreach (var (owner, step) in Steps(side, wool.Protection, ground, TopsOf(wool.Layer)))
                     findings.Add(Complaint(LayoutRules.WoolEntryStep,
                         $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {side.Edge.Word()} "
-                        + $"entry, more than {EdgeStep.Walked} block", new Measurement(step, High: EdgeStep.Walked), Subjects(wool.Id, owner)));
+                        + $"entry, more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(wool.Id, owner)));
             foreach (var door in StatedDoor.Asked(wool.Doors))
                 if (!Opens(wool.Protection, door, ground))
                     findings.Add(Complaint(LayoutRules.WoolDoorGround,
@@ -254,11 +254,12 @@ public static class SketchSeamCheck
     private static IEnumerable<(string Owner, int Step)> Steps(
         Wall side, IReadOnlyList<PgmRectangle> own, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         side.Blocks
-            .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside)
-                && tops.ContainsKey(pair.Inside) && tops.ContainsKey(pair.Outside))
-            .GroupBy(pair => ground.Filled[pair.Outside].Owner)
-            .Select(group => (group.Key, group.Min(pair => EdgeStep.Of(tops[pair.Inside], [tops[pair.Outside]]))))
-            .Where(owner => !EdgeStep.IsWalked(owner.Item2));
+            .Where(pair => !Within(own, pair.Outside) && ground.Filled.ContainsKey(pair.Outside))
+            .Select(pair => (Owner: ground.Filled[pair.Outside].Owner, Step: Step.Across(new BlockEdge(pair.Inside, pair.Outside), tops)))
+            .Where(crossing => crossing.Step is not null)
+            .GroupBy(crossing => crossing.Owner)
+            .Select(group => (group.Key, group.Min(crossing => crossing.Step!.Value)))
+            .Where(owner => !Step.IsWalked(owner.Item2));
 
     private static bool Within(IReadOnlyList<PgmRectangle> regions, (int X, int Z) cell) =>
         regions.Any(region => RegionSpan.HoldsBlock(region, cell.X, cell.Z));
@@ -336,16 +337,17 @@ public static class SketchSeamCheck
             .Concat((intent.Wools ?? []).SelectMany(wool => wool.Protection)).ToList();
         var seams = new Dictionary<(string Layer, string A, string B), (int Steepest, int Edges)>();
         var owners = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null);
-        foreach (var ((layer, x, z), (shape, _)) in owners)
+        foreach (var layer in owners.Keys.Select(key => key.Layer).Distinct())
         {
-            if (!byLayer.TryGetValue(layer, out var layerTops) || !layerTops.TryGetValue((x, z), out var top)) continue;
-            foreach (var (nextX, nextZ) in new[] { (x + 1, z), (x, z + 1) })
+            if (!byLayer.TryGetValue(layer, out var layerTops)) continue;
+            string? ShapeAt(Column column) => owners.TryGetValue((layer, column.X, column.Z), out var owner) ? owner.Shape : null;
+            var columns = owners.Keys.Where(key => key.Layer == layer).Select(key => new Column(key.X, key.Z));
+            foreach (var edge in BlockEdge.Seams(columns, ShapeAt))
             {
-                if (!owners.TryGetValue((layer, nextX, nextZ), out var next) || next.Shape == shape) continue;
-                if (!layerTops.TryGetValue((nextX, nextZ), out var nextTop)) continue;
-                var step = Math.Abs(top - nextTop);
-                if (EdgeStep.IsWalked(step) || Within(rooms, (x, z)) || Within(rooms, (nextX, nextZ))) continue;
-                var key = string.CompareOrdinal(shape, next.Shape) < 0 ? (layer, shape, next.Shape) : (layer, next.Shape, shape);
+                if (Step.Across(edge, layerTops) is not { } step) continue;
+                if (Step.IsWalked(step) || Within(rooms, edge.Inside) || Within(rooms, edge.Outside)) continue;
+                var (shape, next) = (ShapeAt(edge.Inside)!, ShapeAt(edge.Outside)!);
+                var key = string.CompareOrdinal(shape, next) < 0 ? (layer, shape, next) : (layer, next, shape);
                 var (steepest, edges) = seams.GetValueOrDefault(key);
                 seams[key] = (Math.Max(steepest, step), edges + 1);
             }
@@ -353,8 +355,8 @@ public static class SketchSeamCheck
         foreach (var ((_, a, b), (steepest, edges)) in seams.OrderBy(seam => seam.Key))
             yield return Complaint(LayoutRules.UnwalkableStep,
                 $"shapes '{a}' and '{b}' step up to {Wording.Count(steepest, "block")} where they meet, more than "
-                + $"{EdgeStep.Walked} block, along {Wording.Count(edges, "block edge")}",
-                new Measurement(steepest, High: EdgeStep.Walked), a, b);
+                + $"{Step.MaxWalk} block, along {Wording.Count(edges, "block edge")}",
+                new Measurement(steepest, High: Step.MaxWalk), a, b);
     }
 
     private static Finding Complaint(string rule, string message, params string[] subjects) =>
