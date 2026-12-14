@@ -185,10 +185,9 @@ neither a tool nor a progress, and nothing outside the generator writes one. It 
 unit**: everything in it belongs to team 0, and the compile fans it into the other teams' images by the board's
 symmetry mode, so nothing in it is per-team.
 
-**Stored plans are history.** A map that was once built from a plan keeps it as its `plan_json` artifact, and the
-`plan` table keeps the rows the generator's candidates and imported plans were stored as. Both are read back
-exactly as stored — `GET /map/{slug}/plan`, `GET /plans`, `GET /plans/{id}` and its renders — and nothing else
-reads them: a map's findings are asked of its intent and its sketch.
+**Nothing stores a plan.** The board lives only while the composer works on it, and what the studio keeps is the
+sketch it compiles to. The plans stored before are kept as the sketches they build, in `sketch_archive`, and no
+route reads them.
 
 ### What the board compiles to
 

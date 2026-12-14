@@ -12,8 +12,7 @@ namespace PgmStudio.Pgm.Render;
 /// orbit images, in the four inks of <see cref="PlanBoardPalette"/> (the base unit at full strength, the fanned
 /// images at half), zones drawn as dashed outlines, and the spawn/wool/iron markers placed at their fanned
 /// cells. It carries no legend: a page showing boards draws <see cref="PlanBoardPalette.Key"/> once beside them.
-/// Pure over a <see cref="BoardModel"/>, the geometry built once by <see cref="PlanBoardScene"/> and shared with
-/// <see cref="PlanBoardPng"/> so the two encodings of one plan can never disagree with each other. The SVG paints
+/// Pure over a <see cref="BoardModel"/>, drawing the geometry <see cref="PlanBoardScene"/> builds. The SVG paints
 /// no ground of its own: the page frames it on <c>--board-bg</c>, and every ink reads its <c>--board-*</c> token,
 /// falling back to the paper values where the SVG is shown outside the app. Each piece carries a
 /// <c>role-*</c> class (<see cref="BoardRoles"/>, with <see cref="BoardRoles.Zone"/> for a zone), so a page

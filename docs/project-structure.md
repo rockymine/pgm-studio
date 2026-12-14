@@ -106,17 +106,17 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,898 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 174 | 24,480 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 172 | 24,302 | `Endpoints/` 84 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
-| `Contracts` | 34 | 4,062 | flat |
-| `Data` | 26 | 4,407 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
+| `Contracts` | 33 | 4,014 | flat |
+| `Data` | 25 | 4,350 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 34 | 4,582 | flat |
 | `Export` | 35 | 7,281 | flat |
 | `Geom` | 95 | 11,255 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 111 | 8,164 | `Migrations/` 109 · 2 at root |
+| `Migrations` | 112 | 8,285 | `Migrations/` 110 · 2 at root |
 | `Minecraft` | 125 | 26,412 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 202 | 40,255 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 13 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Pgm` | 200 | 39,907 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 13 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 3 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 60 | 4,136 | flat |
 <!-- /census -->
 
@@ -154,7 +154,7 @@ The friction is that their names do not announce the order they come in.
 
 | # | Representation | Lives in | Is |
 |---|---|---|---|
-| 1 | `BoardModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, and a planned map's history |
+| 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Pgm/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |
@@ -182,7 +182,7 @@ genuinely differs: the type a blob deserializes to, and the default a map with n
 The flow between them is the one `docs/tools/flow.md` describes from the map's side:
 
 ```
- plan_json ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
+ BoardModel ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
                              + map_intent_json   │
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │

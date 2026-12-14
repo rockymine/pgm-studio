@@ -33,15 +33,15 @@ public sealed class OneWriteTests
         await using var db = TestDb.Connect();
         var artifacts = new MapArtifactStore(db);
         var mapId = await InsertMapAsync(db);
-        await artifacts.SaveAsync(mapId, ArtifactKind.PlanJson, Before);
+        await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, Before);
 
         await Assert.That(async () => await db.InOneWriteAsync(async () =>
         {
-            await artifacts.DeleteAsync(mapId, ArtifactKind.PlanJson);
+            await artifacts.DeleteAsync(mapId, ArtifactKind.MapViewsJson);
             throw new InvalidOperationException("the write did not finish");
         })).Throws<InvalidOperationException>();
 
-        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.PlanJson)).IsEquivalentTo(Before)
+        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.MapViewsJson)).IsEquivalentTo(Before)
             .Because("the delete was half of a replacement that never completed");
     }
 
@@ -58,11 +58,11 @@ public sealed class OneWriteTests
         await Assert.That(async () => await db.InOneWriteAsync(async () =>
         {
             // Opens its own write, which joins this one rather than failing on a second transaction.
-            await artifacts.SaveAsync(mapId, ArtifactKind.PlanJson, After);
+            await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, After);
             throw new InvalidOperationException("the write did not finish");
         })).Throws<InvalidOperationException>();
 
-        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.PlanJson)).IsNull();
+        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.MapViewsJson)).IsNull();
     }
 
     /// <summary>And the ordinary path still commits. Asserted because a wrapper that rolled everything back
@@ -74,11 +74,11 @@ public sealed class OneWriteTests
         await using var db = TestDb.Connect();
         var artifacts = new MapArtifactStore(db);
         var mapId = await InsertMapAsync(db);
-        await artifacts.SaveAsync(mapId, ArtifactKind.PlanJson, Before);
+        await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, Before);
 
-        await db.InOneWriteAsync(() => artifacts.SaveAsync(mapId, ArtifactKind.PlanJson, After));
+        await db.InOneWriteAsync(() => artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, After));
 
-        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.PlanJson)).IsEquivalentTo(After);
+        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.MapViewsJson)).IsEquivalentTo(After);
     }
 
     private static Task<long> InsertMapAsync(PgmDb db) =>

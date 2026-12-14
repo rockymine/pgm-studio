@@ -17,8 +17,6 @@ public sealed class MapRow
     [Column("max_build_height")] public double? MaxBuildHeight { get; set; }
     // Progress: sketch | configure | edit (see Vocabulary.MapProgress). Drives the staged dashboard.
     [Column("progress"), NotNull] public string Progress { get; set; } = "edit";
-    // For a map authored from a generator candidate: the source `plan` row id (provenance).
-    [Column("plan_source_id")] public long? PlanSourceId { get; set; }
     /// <summary>Whether an agent made the map, which keeps it to the admins and its owner.</summary>
     [Column("agent_made"), NotNull] public bool AgentMade { get; set; }
     [Column("created_at")] public DateTime CreatedAt { get; set; }
@@ -751,10 +749,6 @@ public static class ArtifactKind
     // it lives outside the entity-replace codec. A draft map with this artifact but no
     // layer_parquet is a sketch-in-progress; "finish" rasterizes it into the geometry artifacts (S2e).
     public const string SketchLayoutJson = "sketch_layout_json";
-    // The plan a map was planned from (docs/tools/generator.md), kept as read-only history: the cell-grid
-    // layout + globals. Like the sketch layout it lives outside the entity-replace codec; the map's
-    // plan_source_id links back to the generator `plan` candidate it was authored from.
-    public const string PlanJson = "plan_json";
     // The Douglas-Peucker simplified island outlines of an EXISTING map, in the sketch layout format
     // (one "add" polygon per island + a "subtract" per hole). Derived from islands_json — distinct from the
     // authored SketchLayoutJson so it neither re-stages the map to Sketch nor clobbers a real draft sketch.
@@ -829,35 +823,6 @@ public sealed class MapChangeSequenceRow
 {
     [PrimaryKey, Column("map_slug")] public string MapSlug { get; set; } = "";
     [Column("last_number"), NotNull] public long LastNumber { get; set; }
-}
-
-/// <summary>A persisted layout plan (see M0008_Plan). A standalone corpus row — no map FK. <see cref="Origin"/>
-/// is generated | authored | imported; the descriptor columns (<see cref="RequestJson"/>/<see cref="Seed"/>/
-/// <see cref="ComposerVersion"/>) are populated only for generated rows. <see cref="ParentId"/> is the
-/// fork-provenance back-reference.</summary>
-[Table("plan")]
-public sealed class PlanRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("name"), NotNull] public string Name { get; set; } = "";
-    [Column("origin"), NotNull] public string Origin { get; set; } = "";
-    [Column("plan_json"), NotNull] public string PlanJson { get; set; } = "";
-    [Column("content_hash"), NotNull] public string ContentHash { get; set; } = "";
-    [Column("parent_id")] public long? ParentId { get; set; }
-    [Column("request_json")] public string? RequestJson { get; set; }
-    [Column("seed")] public ulong? Seed { get; set; }
-    [Column("composer_version")] public string? ComposerVersion { get; set; }
-    [Column("structure")] public string? Structure { get; set; }   // canonical StructureSummary bucket key (generated rows)
-    [Column("created_at")] public DateTime CreatedAt { get; set; }
-    [Column("updated_at")] public DateTime UpdatedAt { get; set; }
-}
-
-/// <summary>Well-known <see cref="PlanRow.Origin"/> values.</summary>
-public static class PlanOrigin
-{
-    public const string Generated = "generated";
-    public const string Authored = "authored";
-    public const string Imported = "imported";
 }
 
 /// <summary>A reusable terrain-paint <see cref="Style"/> — one named material recipe (see M0011). <see cref="Kind"/>

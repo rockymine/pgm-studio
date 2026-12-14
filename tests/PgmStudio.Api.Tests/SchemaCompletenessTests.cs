@@ -309,7 +309,6 @@ public sealed class SchemaCompletenessTests
     [Arguments("ControlPointIntent", "size", "7")]
     [Arguments("SketchSetup", "mirror_mode", "\"rot_180\"")]
     [Arguments("Finding", "severity", "\"refusal\"")]
-    [Arguments("BoardReference", "opacity", "0.5")]
     public async Task A_stated_default_is_published(string record, string field, string published)
     {
         var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");
@@ -495,7 +494,6 @@ public sealed class SchemaCompletenessTests
         ("POST /api/room-styles/preview", "image/png"),
         ("POST /api/room-styles/preview-snapshot", "image/png"),
         ("GET /api/map/{slug}/coverage", "image/png"),
-        ("GET /api/plans/{id}/png", "image/png"),
 
         // The world read-backs: the eight pictures and one text read that <c>PgmStudio.RoundTrip</c>'s
         // flags also reach. Each is the last read an agent takes — look at what was built.
@@ -515,8 +513,6 @@ public sealed class SchemaCompletenessTests
         ("GET /api/map/{slug}/walk", "text/plain"),
         ("GET /api/map/{slug}/themes/census", "text/plain"),
         ("GET /api/map/{slug}/stroke", "text/plain"),
-
-        ("GET /api/plans/{id}/ascii", "text/plain"),
 
         // The kit a Python caller drives the studio with, written from this document.
         ("GET /api/kit.py", "text/x-python"),

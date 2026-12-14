@@ -13,4 +13,9 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- M0110 compiles every stored plan into the sketch it builds, which is the board compiler's work. -->
+    <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
+  </ItemGroup>
+
 </Project>
