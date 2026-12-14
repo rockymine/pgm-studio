@@ -13,8 +13,9 @@ namespace PgmStudio.Pgm.Sketch;
 /// rectangles (<see cref="SketchGround"/>): a face's front line (<c>FR8</c>, <c>FR9</c>), the narrowest run of
 /// each gap beside a goal, beside a team's own ground and in a plain hole (<c>WL12</c>, <c>WL20</c>,
 /// <c>LN6</c>), the strait between the two teams of a wool board (<c>CT12</c>), a build area running past the
-/// last ground it docks (<c>BZ9</c>), a board with no build area (<c>SP11</c>), a wool no capturing team's spawn
-/// can walk to (<c>PL9</c>) and one the front line reaches only through a spawn's room (<c>SP1</c>). Each is the
+/// last ground it docks (<c>BZ9</c>), two parts of the ground meeting only at a corner (<c>PC-C</c>), a board
+/// with no build area (<c>SP11</c>), a wool no capturing team's spawn can walk to (<c>PL9</c>) and one the front
+/// line reaches only through a spawn's room (<c>SP1</c>). Each is the
 /// rule the plan is asked under the same id, measured in blocks, and an owner it names is a group or a room.
 /// </summary>
 public static class SketchBoardCheck
@@ -35,7 +36,7 @@ public static class SketchBoardCheck
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardEdges.Check(structure, rooms, strait), .. ZoneReach.Check(structure, zoneOf), .. Hops(structure),
-            .. Routes(ground, intent),
+            .. Corners(ground), .. Routes(ground, intent),
         ]);
     }
 
@@ -84,6 +85,34 @@ public static class SketchBoardCheck
     /// <summary>The cells a region of rectangles covers.</summary>
     private static IEnumerable<(int, int)> Region(IEnumerable<Geom.PgmRectangle> rects) =>
         rects.SelectMany(rect => RegionSpan.Cells(rect).Select(cell => (cell.X, cell.Z)));
+
+    // PC-C on the footprint: two parts of the ground, each four-connected, that meet where a column of one stands
+    // diagonally beside a column of the other. Parts that met along an edge would be one part, so a diagonal
+    // neighbour in another part is a touch at a corner and nothing more, and the corner is no way across.
+    private static IEnumerable<Finding> Corners(BoardGround ground)
+    {
+        var parts = Columns.Of(ground.Filled.Keys).Components();
+        var partOf = new Dictionary<Column, int>();
+        for (var part = 0; part < parts.Count; part++)
+            foreach (var column in parts[part]) partOf[column] = part;
+
+        var met = new SortedDictionary<(int, int), (Column From, Column To)>();
+        foreach (var (column, part) in partOf.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
+            foreach (var near in column.Beside(Neighbours.Eight))
+                if (partOf.TryGetValue(near, out var other) && other > part) met.TryAdd((part, other), (column, near));
+
+        foreach (var ((first, second), (from, to)) in met)
+        {
+            var (sideA, sideB) = (Owners(ground, parts[first]), Owners(ground, parts[second]));
+            yield return new Finding(BoardRules.CornerContact,
+                $"ground {Wording.Ids(sideA)} and ground {Wording.Ids(sideB)} touch only at the corner between columns "
+                + $"({from.X}, {from.Z}) and ({to.X}, {to.Z}) and share no edge",
+                Severity.Complaint, Subjects: [.. sideA.Concat(sideB).Distinct()]);
+        }
+    }
+
+    private static IReadOnlyList<string> Owners(BoardGround ground, Columns part) =>
+        [.. part.Select(column => ground.Filled[(column.X, column.Z)].Owner).Distinct().Order(StringComparer.Ordinal)];
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between
     // their nearest cells, where that span runs inside the region and through no third landmass. A pair is asked

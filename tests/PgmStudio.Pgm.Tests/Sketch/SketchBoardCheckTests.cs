@@ -145,6 +145,28 @@ public sealed class SketchBoardCheckTests
     }
 
     [Test]
+    public async Task Ground_meeting_the_island_only_at_a_corner_is_a_corner_contact()
+    {
+        List<Finding> Islet(int minZ)
+        {
+            var (layout, intent) = Compiled(
+                $$"""
+                {"id":"islet","type":"rectangle","operation":"add","min_x":10,"min_z":{{minZ}},"max_x":30,"max_z":{{minZ + 10}},"height":8}
+                """);
+            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+        }
+
+        var (bare, bareIntent) = Compiled();
+        await Assert.That(SketchBoardCheck.Check(bare, bareIntent).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact);
+        await Assert.That(Islet(-35).Single(finding => finding.Rule == BoardRules.CornerContact).Message)
+            .Contains("touch only at the corner between columns (10, -26) and (9, -25)");
+        await Assert.That(Islet(-25).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)
+            .Because("an islet along the island's edge is one part of the ground with it");
+        await Assert.That(Islet(-36).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)
+            .Because("a block of void between the corners is a gap, not a touch");
+    }
+
+    [Test]
     public async Task A_layout_that_builds_nothing_has_no_board_to_read()
     {
         await Assert.That(SketchGround.Of("""{"layers":[]}""", new MapIntent())).IsNull();

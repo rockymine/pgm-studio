@@ -79,9 +79,10 @@ public static class BoardRules
     public const string StaleVersion = "PL15";
 
 
-    /// <summary>Two pieces of different islands touch at a single point.</summary>
-    /// <remarks>Either add a piece to <c>pieces</c> that has a shared edge with each of the two, or move the
-    /// <c>rect</c> of one of the two pieces in <c>pieces</c> until it no longer touches the other.</remarks>
+    /// <summary>Two parts of the ground touch at a single point and share no edge.</summary>
+    /// <remarks>Either draw ground that shares an edge with each of the two, or move one of them until it no
+    /// longer touches the other. On a plan the parts are two <c>pieces</c> and the ground is a piece's
+    /// <c>rect</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
     public const string CornerContact = "PC-C";
 }
