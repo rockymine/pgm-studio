@@ -3,7 +3,7 @@ namespace PgmStudio.Pgm.Render;
 using PgmStudio.Vocabulary;
 
 /// <summary>
-/// The four inks <see cref="PlanBoardSvg"/> and <see cref="PlanBoardPng"/> both draw from: ground grey for every
+/// The four inks <see cref="PlanBoardSvg"/> draws from: ground grey for every
 /// piece that is only terrain, one accent for each of the two kinds of room (spawn, wool) and one for the build
 /// zone. The values are the plan figures' on white paper; <see cref="PlanInk.FillCss"/> and
 /// <see cref="PlanInk.EdgeCss"/> read the page's <c>--board-*</c> tokens first, so a dark page re-states the same
