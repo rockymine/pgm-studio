@@ -16,6 +16,14 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Steps_between_columns_count_a_diagonal_as_one()
+    {
+        await Assert.That(new Column(2, 3).StepsTo(new Column(2, 3))).IsEqualTo(0);
+        await Assert.That(new Column(0, 0).StepsTo(new Column(1, 1))).IsEqualTo(1);
+        await Assert.That(new Column(-2, 5).StepsTo(new Column(3, 2))).IsEqualTo(5);
+    }
+
+    [Test]
     public async Task Bends_counts_the_inward_corners_of_the_outline()
     {
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).Bends()).IsEqualTo(0);

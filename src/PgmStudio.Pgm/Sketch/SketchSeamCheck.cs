@@ -268,7 +268,7 @@ public static class SketchSeamCheck
     private static int? VoidNear(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground) =>
         DoorSpan(regions, door)
             .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !Within(regions, (near.X, near.Z)) && !Stands(ground, near))
-                is { } empty ? Math.Max(Math.Abs(empty.X - column.X), Math.Abs(empty.Z - column.Z)) : (int?)null)
+                is { } empty ? column.StepsTo(empty) : (int?)null)
             .Min();
 
     // Each owner of the ground outside a side whose easiest crossing steps two blocks or more, with that step: a

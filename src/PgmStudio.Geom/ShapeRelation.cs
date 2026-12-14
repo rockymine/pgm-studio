@@ -66,7 +66,7 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
             foreach (var to in near)
             {
                 int stepsX = Math.Abs(from.X - to.X), stepsZ = Math.Abs(from.Z - to.Z);
-                reach = Math.Min(reach, Math.Max(stepsX, stepsZ));
+                reach = Math.Min(reach, from.StepsTo(to));
                 distance = Math.Min(distance, Straight(stepsX - 1, stepsZ - 1));
             }
         return new(ShapeContact.Apart, 0, reach, distance);
