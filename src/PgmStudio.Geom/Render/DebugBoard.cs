@@ -1,0 +1,148 @@
+namespace PgmStudio.Geom.Render;
+
+/// <summary>A rectangle of block columns drawn over the ground, outlined and tinted: a build zone, a wool room,
+/// a spawn, a landmass piece. The blocks are a <see cref="ColumnRect"/>, so a caller holding a PGM rectangle
+/// goes through <see cref="DebugBoard.Region(PgmRectangle, string, string, bool)"/>, which applies
+/// <see cref="RegionSpan"/>.</summary>
+public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, bool Filled);
+
+/// <summary>A route drawn through the middles of its blocks: a walk, a sight line, a stroke.
+/// <paramref name="Roofed"/>, where given, marks the stations the route passes under a roof and draws them
+/// thicker and darker.</summary>
+public sealed record DebugPath(IReadOnlyList<(int X, int Z)> Blocks, string Label, string Color, bool Dashed,
+    IReadOnlyList<bool>? Roofed);
+
+/// <summary>A single block marked with a shape and a label: a monument, a seat, a spawn point.</summary>
+public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMarkShape Shape);
+
+public enum DebugMarkShape { Dot, Square, Ring }
+
+/// <summary>A measured distance drawn as an arrow between two points on the ground, labelled in blocks.
+/// Both ends are block columns and are drawn at the middle of their block.</summary>
+public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, string Label, string Color);
+
+/// <summary>
+/// One debug picture of a board: the lit height of the ground in large numbers on a grid, what is roofed over,
+/// and any of the overlays a rule is judged by. It holds data only. <see cref="DebugBoardSvg"/> draws it as a
+/// vector graphic, so the same scene scales to a phone or a poster and a crop of it keeps every number legible.
+///
+/// <para>The scene is the same at every stage of a map. A built world gives <see cref="Heights"/> from its
+/// surface; a sketch or a footprint has no height, so it gives <see cref="Ground"/> rectangles instead and the
+/// picture draws the footprint flat with its overlays. The ground is never coloured by block: tone is height and
+/// light, and colour belongs to the overlays.</para>
+///
+/// <para>Every region or point comes in as blocks (<see cref="ColumnRect"/> covers <c>MinX..MaxX-1</c>, a
+/// point is the block it names, drawn at its middle). A PGM rectangle is converted by
+/// <see cref="RegionSpan"/> and by nothing else.</para>
+/// </summary>
+public sealed class DebugBoard
+{
+    private readonly List<DebugRegion> regions = [];
+    private readonly List<DebugPath> paths = [];
+    private readonly List<DebugMark> marks = [];
+    private readonly List<DebugDistance> distances = [];
+
+    /// <summary>The ground top of every column that has ground, null where the stage has no height.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int>? Heights { get; init; }
+
+    /// <summary>The ground as rectangles, for a stage with no height. Ignored where <see cref="Heights"/> is given.</summary>
+    public IReadOnlyList<ColumnRect> Ground { get; init; } = [];
+
+    /// <summary>Columns with a roof over the ground: a block over the head of someone standing there.</summary>
+    public IReadOnlySet<(int X, int Z)> Covered { get; init; } = new HashSet<(int X, int Z)>();
+
+    /// <summary>The title line drawn above the picture.</summary>
+    public string Title { get; init; } = "";
+
+    public IReadOnlyList<DebugRegion> Regions => regions;
+    public IReadOnlyList<DebugPath> Paths => paths;
+    public IReadOnlyList<DebugMark> Marks => marks;
+    public IReadOnlyList<DebugDistance> Distances => distances;
+
+    /// <summary>Outlines a block rectangle.</summary>
+    public DebugBoard Region(ColumnRect blocks, string label, string color, bool filled = true)
+    {
+        regions.Add(new DebugRegion(blocks, label, color, filled));
+        return this;
+    }
+
+    /// <summary>Outlines a PGM rectangle, covering the blocks <see cref="RegionSpan.Blocks(PgmRectangle)"/> names.</summary>
+    public DebugBoard Region(PgmRectangle rectangle, string label, string color, bool filled = true) =>
+        Region(RegionSpan.Blocks(rectangle), label, color, filled);
+
+    /// <summary>Draws a route through the middles of the blocks it visits.</summary>
+    public DebugBoard Path(IReadOnlyList<(int X, int Z)> blocks, string label, string color,
+        bool dashed = false, IReadOnlyList<bool>? roofed = null)
+    {
+        paths.Add(new DebugPath(blocks, label, color, dashed, roofed));
+        return this;
+    }
+
+    public DebugBoard Mark(int x, int z, string label, string color, DebugMarkShape shape = DebugMarkShape.Dot)
+    {
+        marks.Add(new DebugMark(x, z, label, color, shape));
+        return this;
+    }
+
+    /// <summary>An arrow between two blocks labelled with a text the caller measured, such as a walk distance.</summary>
+    public DebugBoard Distance((int X, int Z) from, (int X, int Z) to, string label, string color = DebugColors.Measure)
+    {
+        distances.Add(new DebugDistance(from, to, label, color));
+        return this;
+    }
+
+    /// <summary>The straight distance between two blocks' middles, in blocks, as a label.</summary>
+    public DebugBoard Straight((int X, int Z) from, (int X, int Z) to, string color = DebugColors.Measure)
+    {
+        var length = Math.Sqrt(Math.Pow(to.X - from.X, 2) + Math.Pow(to.Z - from.Z, 2));
+        return Distance(from, to, $"{length.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} blocks", color);
+    }
+
+    /// <summary>The clear blocks between two rectangles, drawn between the nearest pair of their blocks: the
+    /// number of empty blocks a player crosses along x, along z, or both for a diagonal gap. Adjacent or
+    /// overlapping rectangles draw nothing.</summary>
+    public DebugBoard Gap(ColumnRect first, ColumnRect second, string color = DebugColors.Measure)
+    {
+        var clearX = Math.Max(Math.Max(first.MinX - second.MaxX, second.MinX - first.MaxX), 0);
+        var clearZ = Math.Max(Math.Max(first.MinZ - second.MaxZ, second.MinZ - first.MaxZ), 0);
+        if (clearX == 0 && clearZ == 0) return this;
+
+        (int X, int Z) Nearest(ColumnRect source, ColumnRect target) => (
+            Math.Clamp((int)Math.Round(target.CenterX - 0.5), source.MinX, source.LastX),
+            Math.Clamp((int)Math.Round(target.CenterZ - 0.5), source.MinZ, source.LastZ));
+
+        // The arrow runs over the clear blocks: from the first of them to the last.
+        var start = Nearest(first, second);
+        var end = Nearest(second, first);
+        if (clearX > 0)
+        {
+            var firstIsWest = first.MaxX <= second.MinX;
+            start.X = firstIsWest ? first.MaxX : first.MinX - 1;
+            end.X = firstIsWest ? second.MinX - 1 : second.MaxX;
+        }
+        if (clearZ > 0)
+        {
+            var firstIsNorth = first.MaxZ <= second.MinZ;
+            start.Z = firstIsNorth ? first.MaxZ : first.MinZ - 1;
+            end.Z = firstIsNorth ? second.MinZ - 1 : second.MaxZ;
+        }
+
+        var label = clearX > 0 && clearZ > 0 ? $"{clearX} × {clearZ} blocks" : $"{Math.Max(clearX, clearZ)} blocks";
+        return Distance(start, end, label, color);
+    }
+}
+
+/// <summary>The overlay colours the debug picture uses, one per kind of thing, so a goal is the same colour in
+/// every picture a reader meets. None is a block colour.</summary>
+public static class DebugColors
+{
+    public const string Monument = "#f2c200";
+    public const string Wool = "#e0409a";
+    public const string Spawn = "#2fa84f";
+    public const string BuildZone = "#1e88e5";
+    public const string Room = "#8e44ad";
+    public const string Piece = "#e53935";
+    public const string Attack = "#e53935";
+    public const string Defence = "#1e5bd8";
+    public const string Measure = "#111111";
+}

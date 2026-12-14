@@ -175,6 +175,27 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_debug_board_answers_an_svg_with_heights_and_a_crop_of_it()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var whole = await client.GetAsync($"/api/map/{slug}/render/debug");
+        await Assert.That(whole.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(whole.Content.Headers.ContentType!.MediaType).IsEqualTo("image/svg+xml");
+        var svg = await whole.Content.ReadAsStringAsync();
+        await Assert.That(svg).StartsWith("<svg");
+        if (Environment.GetEnvironmentVariable("DEBUG_SVG_OUT") is { Length: > 0 } outPath) File.WriteAllText(outPath, svg);
+
+        var crop = await client.GetAsync($"/api/map/{slug}/render/debug?box=-6,-6,6,6");
+        await Assert.That(crop.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await crop.Content.ReadAsStringAsync()).Contains("font-weight='bold' text-anchor='middle'");
+
+        var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
+        await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task The_heightmap_text_twin_and_the_slope_grid_answer_the_format_asked_for()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
