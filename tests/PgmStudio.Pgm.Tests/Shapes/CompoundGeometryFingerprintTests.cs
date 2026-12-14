@@ -50,7 +50,7 @@ public sealed class CompoundGeometryFingerprintTests
         foreach (var (rect, _) in CompoundEmitter.Donut(walls, 9, 7).Pieces)
             for (var x = rect.X; x < rect.X + rect.Width; x++)
                 for (var z = rect.Z; z < rect.Z + rect.Height; z++) cells.Add((x, z));
-        await Assert.That(ShapeClassifier.ClassifyCompound(cells)).IsEqualTo(CompoundForm.Donut);
+        await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(cells))).IsEqualTo(CompoundForm.Donut);
     }
 
     /// <summary>The emitter enforces geometry only — walls must be a corridor and must leave a hole. How far the
@@ -174,7 +174,7 @@ public sealed class CompoundGeometryFingerprintTests
                     cells.Add((x, z));
                     if (part == CompoundParts.Room) rooms.Add((x, z));
                 }
-        await Assert.That(ShapeClassifier.Classify(cells, rooms).Family).IsEqualTo(CompoundForm.Donut);
+        await Assert.That(ShapeClassifier.Classify(Columns.Of(cells), Columns.Of(rooms)).Family).IsEqualTo(CompoundForm.Donut);
     }
 
     /// <summary>A wall vector too fat for the box it is asked to fill is refused, not squashed — the box's slack
