@@ -79,8 +79,9 @@ public static class CellRoutes
     /// slack the flow reading is stated in.</summary>
     public const double CorridorSlack = 0.30;
 
-    /// <summary>Holes smaller than this are gaps between rectangles, not places a route goes round.</summary>
-    public const int HoleFloor = 2;
+    /// <summary>Holes covering fewer blocks than this are gaps between rectangles, not places a route goes
+    /// round.</summary>
+    public const int HoleFloorBlocks = 50;
 
     /// <summary>One journey across the board: its shortest walk, the other ways that survive, and how much
     /// of the board it passes through.</summary>
@@ -196,7 +197,7 @@ public static class CellRoutes
         for (var index = 0; index < nav.Holes.Count; index++)
         {
             var hole = nav.Holes[index];
-            if (hole.Count < HoleFloor) continue;
+            if (hole.Count * nav.Cell * nav.Cell < HoleFloorBlocks) continue;
 
             var centroidX = (int)Math.Round(hole.Average(c => (double)c.X));
             var centroidZ = (int)Math.Round(hole.Average(c => (double)c.Z));

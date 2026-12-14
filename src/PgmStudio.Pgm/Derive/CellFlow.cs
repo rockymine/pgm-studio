@@ -77,8 +77,16 @@ public sealed record DeadPlace(int Area, int CentroidX, int CentroidZ, IReadOnly
 public static class CellFlow
 {
     /// <summary>How far off its own ground a crossing seat may sit and still be somewhere a player of that
-    /// side was standing — the width of the crossing itself, in cells.</summary>
-    public const int SnapToOwn = 4;
+    /// side was standing — the width of the crossing itself, in blocks.</summary>
+    public const int SnapToOwnBlocks = 20;
+
+    /// <summary>How far a waypoint may stand from the walkable ground and still be read at the nearest of it, in
+    /// blocks.</summary>
+    public const int WaypointSnapBlocks = 20;
+
+    /// <summary>How far round a waypoint its ground counts as used whatever the corridors do, in blocks: the
+    /// ground a player stands on there.</summary>
+    public const int WaypointReachBlocks = 10;
 
     /// <summary>Walking in to take the objective, from the attacker's own spawn.</summary>
     public const string Attacking = "attack";
@@ -98,18 +106,16 @@ public static class CellFlow
     public const int TightPassage = 8;
 
     /// <summary>How far apart the two sides' walks may be and still count as ground they arrive at together,
-    /// in <b>cells</b> — an octile diagonal and a little, so the meeting line stays connected across a diagonal
-    /// run. It is multiplied by the board's cell size where it is used, because the walk answers in blocks.
-    ///
-    /// <para>Measured on the author's eight example plans: at one cell the line is thin enough to fragment
-    /// into four stretches on a board with one way across, and at two it reads one seat per way — one on the
-    /// five boards whose middle is a single band, two on the two that carry a pair.</para></summary>
-    public const int MeetingSlack = 2;
+    /// in blocks: two five-block cells, an octile diagonal and a little, so the meeting line stays connected
+    /// across a diagonal run.</summary>
+    public const int MeetingSlackBlocks = 10;
 
-    /// <summary>A meeting stretch under this many <b>cells</b> is the line clipping a corner rather than a way
-    /// across. Plan cells are several blocks each, so this is a smaller number than the same rule takes over a
-    /// built world's blocks.</summary>
-    public const int CrossingFloor = 2;
+    /// <summary>A meeting stretch shorter than this many blocks is the line clipping a corner rather than a way
+    /// across.</summary>
+    public const int CrossingFloorBlocks = 10;
+
+    /// <summary>A length in blocks as the fewest whole cells of <paramref name="cell"/> blocks that cover it.</summary>
+    internal static int CellsFor(int blocks, int cell) => (blocks + cell - 1) / cell;
 
     /// <summary>Dead stretches smaller than this are slivers between corridors, not places — counted, in
     /// <see cref="Result.UnnamedDeadPlaces"/>, but not named.</summary>
@@ -137,20 +143,22 @@ public static class CellFlow
             : goals.Any(g => g.Kind == "wool") ? "ctw" : "destroy";
 
         // The ground the match uses, on the coverage read's own rule: every waypoint pair claims a corridor.
-        var waypoints = nav.Waypoints().Select(w => nav.Snap(w.Cell)).Where(c => c is not null)
+        var waypoints = nav.Waypoints().Select(w => nav.Snap(w.Cell, CellsFor(WaypointSnapBlocks, cell))).Where(c => c is not null)
             .Select(c => c!.Value).Distinct().ToList();
         var ground = nav.Walkable();
         var used = new HashSet<(int X, int Z)>();
+        var stands = waypoints.Select(waypoint => ground.Stand(waypoint)).ToList();
+        var fields = stands.Select(stand => stand is { } place ? Walk.Field(place, ground) : null).ToList();
         for (var i = 0; i < waypoints.Count; i++)
             for (var j = i + 1; j < waypoints.Count; j++)
             {
-                if (ground.Stand(waypoints[i]) is not { } from || ground.Stand(waypoints[j]) is not { } to)
-                    continue;
-                used.UnionWith(Walk.Corridor(from, to, ground, Walk.Detour).Select(place => place.Cell));
+                if (fields[i] is not { } outward || fields[j] is not { } homeward) continue;
+                used.UnionWith(Walk.Corridor(outward, homeward, stands[j]!.Value, Walk.Detour).Select(place => place.Cell));
             }
+        var reach = WaypointReachBlocks / cell;
         foreach (var w in waypoints)
-            for (var dz = -2; dz <= 2; dz++)
-                for (var dx = -2; dx <= 2; dx++)
+            for (var dz = -reach; dz <= reach; dz++)
+                for (var dx = -reach; dx <= reach; dx++)
                     if (nav.Navigable.Contains((w.X + dx, w.Z + dz))) used.Add((w.X + dx, w.Z + dz));
 
         var dead = nav.Ground.Where(c => !used.Contains(c)).ToHashSet();
@@ -229,18 +237,19 @@ public static class CellFlow
         var attacker = nav.Waypoints().FirstOrDefault(w => w.Kind == "spawn" && w.K == 0);
         var defender = nav.Waypoints().FirstOrDefault(w => w.Kind == "spawn" && w.K == 1);
         if (attacker is null || defender is null) return legs;
-        if (nav.Snap(attacker.Cell) is not { } from || nav.Snap(defender.Cell) is not { } den) return legs;
+        var snap = CellsFor(WaypointSnapBlocks, cell);
+        if (nav.Snap(attacker.Cell, snap) is not { } from || nav.Snap(defender.Cell, snap) is not { } den) return legs;
         var ground = nav.Walkable();
 
         // The seats the two sides meet on — the origins a chase starts from, derived once for the board.
         var crossings = Walk.Crossings(
             [.. ground.Stand(from) is { } one ? new[] { one } : []],
             [.. ground.Stand(den) is { } other ? new[] { other } : []],
-            ground, MeetingSlack * cell, CrossingFloor);
+            ground, MeetingSlackBlocks, CellsFor(CrossingFloorBlocks, cell));
 
         foreach (var goal in nav.Waypoints().Where(w => w.Kind == "wool" && w.K == 1))
         {
-            if (nav.Snap(goal.Cell) is not { } to) continue;
+            if (nav.Snap(goal.Cell, snap) is not { } to) continue;
             var theirs = nav.For(defender.K);
             var ours = nav.For(attacker.K);
 
@@ -267,7 +276,7 @@ public static class CellFlow
             // The seat itself is the crossing, which is not ground a rotation walks — so the chase starts at
             // the nearest cell of their own the player would already be standing on.
             var chase = crossings
-                .Select(seat => Cells.SnapToWalkable(seat.Cell, homeward.Footprint, SnapToOwn))
+                .Select(seat => Cells.SnapToWalkable(seat.Cell, homeward.Footprint, CellsFor(SnapToOwnBlocks, cell)))
                 .Where(seat => seat is not null)
                 .Select(seat => Doorstep(nav, homeward, seat!.Value, to) is { } stop
                     ? CellRoutes.Read(nav, seat.Value, stop, defender.K, homeward) : null)

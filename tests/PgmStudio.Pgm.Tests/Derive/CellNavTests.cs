@@ -105,8 +105,8 @@ public sealed class CellNavTests
     public async Task Snap_finds_the_nearest_walkable_cell_and_gives_up_past_the_radius()
     {
         var nav = Ring();
-        await Assert.That(nav.Snap((-2, -4))).IsEqualTo((-2, -4)).Because("already on ground");
-        await Assert.That(nav.Snap((-1, -3))).IsNotNull().Because("a hole cell is one step off the ring");
+        await Assert.That(nav.Snap((-2, -4), 4)).IsEqualTo((-2, -4)).Because("already on ground");
+        await Assert.That(nav.Snap((-1, -3), 4)).IsNotNull().Because("a hole cell is one step off the ring");
         await Assert.That(nav.Snap((900, 900), radius: 2)).IsNull();
     }
 
