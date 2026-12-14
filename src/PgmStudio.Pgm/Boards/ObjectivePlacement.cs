@@ -31,12 +31,11 @@ public readonly record struct GoalKeepOut(string Kind, string Name, ColumnRect F
 public static class ObjectivePlacement
 {
     /// <summary>Every refusal the placement of <paramref name="goals"/> earns. Empty is the map that ships.
-    /// <paramref name="isLand"/> answers whether one block column is ground — pieces at compile, rasterized
-    /// columns at export — and <paramref name="keepOuts"/> is the stamped rooms, as frames rather than as the
+    /// <paramref name="land"/> is the block columns the build laid ground on, and <paramref name="keepOuts"/> is the stamped rooms, as frames rather than as the
     /// pieces holding them, since a spawn piece is often far larger than its room and refusing a goal at its
     /// far corner would be a refusal with no cause.</summary>
     public static Findings Check(
-        IEnumerable<PlacedGoal> goals, Func<int, int, bool> isLand, IReadOnlyCollection<GoalKeepOut> keepOuts)
+        IEnumerable<PlacedGoal> goals, Columns land, IReadOnlyCollection<GoalKeepOut> keepOuts)
     {
         var findings = new List<Finding>();
 
@@ -45,7 +44,7 @@ public static class ObjectivePlacement
             var where = goal.On is { } on ? $" on piece '{on}'" : "";
             var size = $"{goal.Footprint.Width} by {goal.Footprint.Depth} blocks";
 
-            if (!Grounded(goal.Footprint, isLand))
+            if (!Columns.Of(goal.Footprint).Except(land).IsEmpty)
                 findings.Add(Misplaced(ObjectiveRules.Placement,
                     $"{goal.Kind} '{goal.Id}'{where} is {size} and has void under part of it",
                     goal.Id, goal.On));
@@ -64,18 +63,6 @@ public static class ObjectivePlacement
         }
 
         return findings;
-    }
-
-    /// <summary>Whether every block of a footprint stands on ground. Tested per block rather than by rect
-    /// subtraction because a footprint may be carried by several abutting pieces at once, which a
-    /// single-rect test would read as a hole.</summary>
-    private static bool Grounded(ColumnRect footprint, Func<int, int, bool> isLand)
-    {
-        for (var x = footprint.MinX; x < footprint.MaxX; x++)
-        for (var z = footprint.MinZ; z < footprint.MaxZ; z++)
-            if (!isLand(x, z))
-                return false;
-        return true;
     }
 
     /// <summary>The finding names the marker's own id ahead of the ground it stands on: a refusal that named
