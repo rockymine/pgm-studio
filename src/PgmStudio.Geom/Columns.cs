@@ -60,7 +60,12 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         var filled = rects.Where(rect => !rect.IsEmpty).ToList();
         if (filled.Count == 0) return Empty;
         var frame = filled.Aggregate((all, rect) => all.Around(rect));
-        return Where(frame, column => filled.Any(rect => rect.Contains(column)));
+        var bits = new ulong[Words(frame)];
+        foreach (var rect in filled)
+            for (var z = rect.MinZ; z < rect.MaxZ; z++)
+                for (var x = rect.MinX; x < rect.MaxX; x++)
+                    Set(bits, Index(frame, x, z));
+        return Trimmed(frame, bits);
     }
 
     /// <summary>The columns of <paramref name="frame"/> for which <paramref name="holds"/> answers true.</summary>
