@@ -182,8 +182,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontDistance = "WL10";
 
-    /// <summary>A wool's room piece stands 2 or more blocks above or below another piece where they share an
-    /// edge.</summary>
+    /// <summary>A wool's room piece stands 2 or more blocks above or below the piece ahead of its door where they
+    /// share an edge.</summary>
     /// <remarks>Set the <c>surface</c> of the wool's room piece and of the other piece within 1 block of each
     /// other.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Terrain)]
