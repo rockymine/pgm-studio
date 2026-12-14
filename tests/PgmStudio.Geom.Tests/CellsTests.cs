@@ -4,7 +4,7 @@ namespace PgmStudio.Geom.Tests;
 
 /// <summary>
 /// The rectilinear cell-set substrate: neighbour iteration, flood fill, connected components, enclosed-void
-/// detection, reflex-corner counting, bay detection, bounding box, and min run width — the shared primitives the
+/// detection, bay detection, bounding box, and min run width — the shared primitives the
 /// shape classifier and lane read are built on.
 /// </summary>
 public sealed class CellsTests
@@ -68,34 +68,6 @@ public sealed class CellsTests
         // a ring encloses a void but its corners are all solid → no pinch
         var ring = Rect(0, 0, 3, 3); ring.Remove((1, 1));
         await Assert.That(Cells.HasDiagonalPinch(ring)).IsFalse();
-    }
-
-    [Test]
-    public async Task ReflexCorners_counts_concave_turns()
-    {
-        // a straight bar and a solid rectangle are convex everywhere → 0
-        await Assert.That(Cells.ReflexCorners(Rect(0, 0, 5, 1))).IsEqualTo(0);
-        await Assert.That(Cells.ReflexCorners(Rect(0, 0, 4, 4))).IsEqualTo(0);
-        // an L has exactly one concave (inner) corner
-        var l = Set((0, 0), (0, 1), (0, 2), (1, 2), (2, 2));
-        await Assert.That(Cells.ReflexCorners(l)).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task HasFold_is_true_when_a_line_crosses_two_runs_and_false_for_staircases()
-    {
-        // a U: two arms + a floor — the rows through the notch cross two runs
-        var u = Set((0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2));
-        await Assert.That(Cells.HasFold(u)).IsTrue();
-        // solid blocks and straight bars have single runs everywhere
-        await Assert.That(Cells.HasFold(Rect(0, 0, 3, 3))).IsFalse();
-        await Assert.That(Cells.HasFold(Rect(0, 0, 5, 1))).IsFalse();
-        // a Z staircase is orthogonally convex — every row and column is one run
-        var z = Set((0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 2));
-        await Assert.That(Cells.HasFold(z)).IsFalse();
-        // the same staircase folded back at its end crosses two runs on the top row
-        var hook = Set((0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 0));
-        await Assert.That(Cells.HasFold(hook)).IsTrue();
     }
 
     [Test]

@@ -327,9 +327,10 @@ public static class BoardDeriver
         // shape is a TEAM-LOCAL property — read it on the k=0 unit terrain only, never the fanned board (a fanned
         // mirror image merges into the corridor near the centre and corrupts the trace).
         var woolShapes = new List<(string Shape, int Width)>();
+        var unitFilled = Columns.Of(ground.UnitFilled);
         foreach (var wool in ground.WoolRooms.Where(wool => wool.K == 0).OrderBy(wool => wool.Wool))
         {
-            var (read, laneW) = ShapeClassifier.ClassifyOpen(ground.UnitFilled, wool.Cells);
+            var (read, laneW) = ShapeClassifier.ClassifyOpen(unitFilled, Columns.Of(wool.Cells));
             woolShapes.Add((ShapeClassifier.LaneName(read), laneW));
         }
 

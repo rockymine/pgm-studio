@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 
@@ -45,7 +46,7 @@ public sealed class ShapeVariantTests
         foreach (var scale in new[] { 1, 2 })
         {
             var (filled, room) = BuildCells(v.Rows, scale);
-            var (derived, _) = ShapeClassifier.Classify(filled, room);
+            var (derived, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(room));
             await Assert.That(derived).IsEqualTo(v.Family);
         }
     }

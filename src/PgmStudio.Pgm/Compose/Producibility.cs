@@ -304,10 +304,10 @@ public static class Producibility
         if (all.Count == 0) return "empty";
         if (roomCells.Count > 0)
         {
-            var read = ShapeClassifier.Classify(all, roomCells);
+            var read = ShapeClassifier.Classify(Columns.Of(all), Columns.Of(roomCells));
             return read.Family is { } form ? $"{form} (w {read.Width})" : "no ground reaches the room";
         }
-        return ShapeClassifier.ClassifyCompound(all)?.ToString() ?? "no form";
+        return ShapeClassifier.ClassifyCompound(Columns.Of(all))?.ToString() ?? "no form";
     }
 
     /// <summary>One enumerated tuple: how it reads, the terrain+room mask it emits (<c>null</c> when the emitter

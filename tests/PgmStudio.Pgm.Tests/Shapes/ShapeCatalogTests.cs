@@ -1,4 +1,4 @@
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -6,7 +6,7 @@ namespace PgmStudio.Pgm.Tests.Shapes;
 
 /// <summary>
 /// The base wool-approach catalog (docs/generator/model.md §5): each fixture is the doc's t/v/w grid
-/// (t = terrain, v = void, w = wool), built as a real plan and classified — the classification the contract
+/// (t = terrain, v = void, w = wool), read as a cell set and classified — the classification the contract
 /// asserts, verified against the catalog family. The t/v/w notation is doc-only; it lives here as inline
 /// literals that mirror the doc.
 /// </summary>
@@ -39,36 +39,22 @@ public sealed class ShapeCatalogTests
     public async Task Catalog_fixture_classifies_to_its_family((string Name, CompoundForm? Family, string[] Rows) fixture)
     {
         var (_, family, rows) = fixture;
-        var plan = BuildPlan(rows);
-        var (derived, _) = ShapeClassifier.Classify(plan, "wool");
+        var (filled, wool) = Read(rows);
+        var (derived, _) = ShapeClassifier.Classify(filled, wool);
         await Assert.That(derived).IsEqualTo(family);
     }
 
-    // greedy horizontal-run merge per row for terrain; the wool is a 1×1 wool-room piece
-    private static BoardModel BuildPlan(string[] rows)
+    // the grid's terrain and wool cells as one set, and the wool cell on its own
+    private static (Columns Filled, Columns Wool) Read(string[] rows)
     {
-        var plan = new BoardModel
-        {
-            Meta = new BoardMeta { Name = "catalog" },
-            Globals = new BoardGlobals { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9 },
-        };
-        (int, int)? wool = null;
-        int pid = 0;
-        for (int z = 0; z < rows.Length; z++)
-        {
-            int x = 0;
-            while (x < rows[z].Length)
+        var cells = new List<(int X, int Z)>();
+        (int X, int Z)? wool = null;
+        for (var z = 0; z < rows.Length; z++)
+            for (var x = 0; x < rows[z].Length; x++)
             {
-                var ch = rows[z][x];
-                if (ch == 'w') wool = (x, z);
-                if (ch != 't') { x++; continue; }
-                int c0 = x; while (x < rows[z].Length && rows[z][x] == 't') x++;
-                plan.Pieces.Add(new BoardPiece { Id = $"t{++pid}", Role = PieceRoles.Piece, Rect = new(c0, z, x - c0, 1) });
+                if (rows[z][x] == 'w') wool = (x, z);
+                if (rows[z][x] is 't' or 'w') cells.Add((x, z));
             }
-        }
-        var w = wool!.Value;
-        plan.Pieces.Add(new BoardPiece { Id = "wool", Role = PieceRoles.WoolRoom, Rect = new(w.Item1, w.Item2, 1, 1) });
-        plan.Placements.Wools.Add(new WoolMarker { Piece = "wool", At = [0, 0] });
-        return plan;
+        return (Columns.Of(cells), Columns.Of([wool!.Value]));
     }
 }

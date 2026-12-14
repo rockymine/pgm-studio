@@ -294,6 +294,51 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         bool Held(int line, int cross) => alongX ? Contains(line, cross) : Contains(cross, line);
     }
 
+    /// <summary>How many times the set's outline bends inward: the count of two by two windows holding exactly
+    /// three of its columns. A strip and the same strip drawn wider bend the same number of times, so the count
+    /// reads a shape whatever its width.</summary>
+    public int Bends()
+    {
+        var bends = 0;
+        for (var x = _frame.MinX; x <= _frame.MaxX; x++)
+            for (var z = _frame.MinZ; z <= _frame.MaxZ; z++)
+            {
+                var held = (Contains(x, z) ? 1 : 0) + (Contains(x - 1, z) ? 1 : 0)
+                         + (Contains(x, z - 1) ? 1 : 0) + (Contains(x - 1, z - 1) ? 1 : 0);
+                if (held == 3) bends++;
+            }
+        return bends;
+    }
+
+    /// <summary>How many unbroken runs of held columns lie along <paramref name="line"/>, a rectangle one column
+    /// wide or one column deep, read from its low end.</summary>
+    public int RunsAlong(ColumnRect line)
+    {
+        if (line.Width != 1 && line.Depth != 1) throw new ArgumentException("a line is one column wide or deep.", nameof(line));
+        int runs = 0;
+        var inRun = false;
+        for (var z = line.MinZ; z < line.MaxZ; z++)
+            for (var x = line.MinX; x < line.MaxX; x++)
+            {
+                if (!Contains(x, z)) { inRun = false; continue; }
+                if (!inRun) runs++;
+                inRun = true;
+            }
+        return runs;
+    }
+
+    /// <summary>Whether the set doubles back on itself: some row or column of its bounds meets it in two runs or
+    /// more. A fold round a bay puts two runs on the lines across that bay and a staircase never does, and the
+    /// answer reads the columns alone, so a neighbour that only widens the bounds cannot change it.</summary>
+    public bool HasFold()
+    {
+        for (var z = _frame.MinZ; z < _frame.MaxZ; z++)
+            if (RunsAlong(new ColumnRect(_frame.MinX, z, _frame.MaxX, z + 1)) >= 2) return true;
+        for (var x = _frame.MinX; x < _frame.MaxX; x++)
+            if (RunsAlong(new ColumnRect(x, _frame.MinZ, x + 1, _frame.MaxZ)) >= 2) return true;
+        return false;
+    }
+
     /// <summary>How wide the set is across <paramref name="column"/>: the shorter of the unbroken runs of held
     /// columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.</summary>
     public int WidthAt(Column column)

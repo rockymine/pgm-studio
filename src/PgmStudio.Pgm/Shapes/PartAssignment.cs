@@ -103,7 +103,7 @@ public static class PartAssignment
         (string Id, CellRect Rect) room, List<(string Id, CellRect Rect)> terrain, Dictionary<string, string> parts)
     {
         var mask = new HashSet<(int, int)>();
-        foreach (var p in terrain.Append(room)) foreach (var c in CellsOf(p.Rect)) mask.Add(c);
+        foreach (var p in terrain.Append(room)) foreach (var c in p.Rect.Cells()) mask.Add(c);
         var masked = Columns.Of(mask);
         var hole = masked.Filled().Except(masked);
         var hb = hole.Bounds;
@@ -111,7 +111,7 @@ public static class PartAssignment
 
         bool Borders(CellRect r)
         {
-            foreach (var (x, z) in CellsOf(r))
+            foreach (var (x, z) in r.Cells())
                 if (hole.Contains((x - 1, z)) || hole.Contains((x + 1, z)) ||
                     hole.Contains((x, z - 1)) || hole.Contains((x, z + 1))) return true;
             return false;
@@ -122,7 +122,7 @@ public static class PartAssignment
         // which hole edge a ring piece borders (its inner face) — top = above the hole, etc.
         string Side(CellRect r)
         {
-            var cells = CellsOf(r).ToHashSet();
+            var cells = r.Cells().ToHashSet();
             bool Row(int z) { for (var x = hx0; x <= hx1; x++) if (cells.Contains((x, z))) return true; return false; }
             bool Col(int x) { for (var z = hz0; z <= hz1; z++) if (cells.Contains((x, z))) return true; return false; }
             if (Row(hz0 - 1)) return "top";
@@ -172,10 +172,4 @@ public static class PartAssignment
     // Two cell rects abut along an edge. A bare corner does not count, so the solid corners inside a ring never
     // read as a walkable adjacency.
     private static bool EdgeAdjacent(CellRect a, CellRect b) => ShapeRelation.Of(a, b).SharesEdge;
-
-    private static IEnumerable<(int, int)> CellsOf(CellRect r)
-    {
-        for (var x = r.X; x < r.X + r.Width; x++)
-            for (var z = r.Z; z < r.Z + r.Height; z++) yield return (x, z);
-    }
 }
