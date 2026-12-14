@@ -35,8 +35,8 @@ public sealed record CatalogShape(
 ///
 /// <para>The reachable set is <b>collected by running the sampler</b>, never by restating its laws:
 /// <see cref="WoolEntries"/> sweeps <see cref="UnitRequests.WoolRequest"/> over seeds and a grid of the two
-/// inputs it reads (the hub edge it docks, the budget share it is given) and keeps the distinct requests, the
-/// same discipline <see cref="Producibility"/> uses for the leg and ring-wall samplers. Retuning a chance or a
+/// inputs it reads (the hub edge it docks, the budget share it is given) and keeps the distinct requests.
+/// Retuning a chance or a
 /// cap in <see cref="UnitTuning"/> therefore moves the catalog with it — there is no second copy of the mix to
 /// drift.</para>
 ///
