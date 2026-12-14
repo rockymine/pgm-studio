@@ -35,13 +35,24 @@ internal static class BoardTestSupport
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
 
     /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
-    /// <c>&lt;name&gt;.intent.json</c>, at the corpus's cell.</summary>
-    public static PgmStudio.Pgm.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
+    /// <c>&lt;name&gt;.intent.json</c>, at the corpus's cell, with <paramref name="change"/> made to its intent.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null,
+        Func<MapIntent, MapIntent>? change = null)
     {
         var layoutJson = ReadFixture($"{name}.layout.json");
-        return SketchMeasures.Context(layoutJson, LoadIntent($"{name}.intent.json"), SketchLayout.Parse(layoutJson)?.Setup?.Board,
+        var intent = LoadIntent($"{name}.intent.json");
+        return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board,
                 SketchMeasures.CorpusCell, envelopes)
             ?? throw new InvalidOperationException($"{name} builds no ground");
+    }
+
+    /// <summary>The context the terms read a test board in, at <paramref name="cell"/> blocks a cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board,
+        PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null, int cell = 5)
+    {
+        var layout = board.Layout();
+        return SketchMeasures.Context(layout.ToJson(), board.Intent(), layout.Setup?.Board, cell, envelopes)
+            ?? throw new InvalidOperationException("the board builds no ground");
     }
 
     /// <summary>The context the terms read a plan's compiled sketch in, at the plan's own cell.</summary>
