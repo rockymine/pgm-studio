@@ -10,6 +10,8 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Analysis.Suggest;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -20,14 +22,12 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class CoreSuggesterWorldTests
 {
-    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
-
     private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
     private static (List<CoreSuggestion> Found, MapIntent Resolved) Detect(CoreIntent red)
     {
-        var built = WorldBuilder.Build(Island,
-            ProbeBoard.TwoTeams("Core Detection Probe") with { Cores = ProbeBoard.Cores(red) });
+        var board = new TestBoard(name: "Core Detection Probe").Land(5, -10, 25, 10, 12).Core(red);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
         // The board's world is small and bounded, so sampling it is cheaper than teaching VoxelWorld to enumerate.
         var world = new Dictionary<(int X, int Y, int Z), int>();
@@ -112,24 +112,9 @@ public sealed class CoreSuggesterWorldTests
     public async Task A_board_with_no_core_yields_no_proposal()
     {
         // The terrain, spawn platforms and structures a board builds must not read as a sealed lava container.
-        var built = WorldBuilder.Build(
-            ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-9", 5, -10, 25, 10, 9)),
-            ProbeBoard.TwoTeams("") with
-            {
-                Spawns =
-                [
-                    new SpawnIntent
-                    {
-                        Id = "spawn-red", Stamp = new StampId("spawn", "spawn-1", 0), Team = "red", Point = new Pt(15, 9, 0),
-                        Protection = [new PgmRectangle(5, -10, 25, 10)], Yaw = 180, Doors = [StatedDoor.Centred(Side.North)],
-                    },
-                    new SpawnIntent
-                    {
-                        Id = "spawn-blue", Stamp = new StampId("spawn", "spawn-1", 1), Team = "blue", Point = new Pt(-15, 9, 0),
-                        Protection = [new PgmRectangle(-25, -10, -5, 10)], Yaw = 0, Doors = [StatedDoor.Centred(Side.South)],
-                    },
-                ],
-            });
+        var board = new TestBoard(name: "").Land(5, -10, 25, 10, 9)
+            .Spawn(new PgmRectangle(5, -10, 25, 10), new Pt(15, 9, 0), 180, Side.North);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -120; x <= 120; x++)

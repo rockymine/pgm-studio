@@ -1,6 +1,9 @@
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
+using PgmStudio.Geom;
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -13,9 +16,20 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class SpawnAndWoolAnchorTests
 {
-    private static (double Spawn, double Wool) Built((SketchLayout Layout, MapIntent Intent) board, MapIntent? substitute = null)
+    /// <summary>A mirrored CTW board in two heights: red's spawn room at the north west on ground
+    /// <paramref name="spawnSurface"/> high, red's wool room at the south east on ground
+    /// <paramref name="woolSurface"/> high, and a lane 20 high between them. The rooms sit apart on x, so
+    /// neither image lands on the other's ground.</summary>
+    internal static TestBoard Rooms(int spawnSurface, int woolSurface) => new TestBoard("mirror_z", name: "")
+        .Land(-40, -70, -10, -40, spawnSurface)
+        .Land(10, 40, 40, 70, woolSurface)
+        .Land(-40, -40, 40, 40, 20)
+        .Spawn(new PgmRectangle(-40, -70, -10, -40), new Pt(-37.5, spawnSurface, -67.5), 0, Side.South)
+        .Wool(new PgmRectangle(10, 40, 40, 70), new Pt(12.5, woolSurface, 42.5), Side.North);
+
+    private static (double Spawn, double Wool) Built(TestBoard board, MapIntent? substitute = null)
     {
-        var built = WorldBuilder.Build(board.Layout.ToJson(), substitute ?? board.Intent);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), substitute ?? board.Intent());
         return (built.ResolvedIntent.Spawns[0].Point.Y, built.ResolvedIntent.Wools![0].Spawn.Y);
     }
 
@@ -25,8 +39,8 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task Both_anchors_follow_the_ground_the_world_build_laid()
     {
-        var low = Built(ProbeBoard.Rooms(spawnSurface: 12, woolSurface: 12));
-        var high = Built(ProbeBoard.Rooms(spawnSurface: 30, woolSurface: 24));
+        var low = Built(Rooms(spawnSurface: 12, woolSurface: 12));
+        var high = Built(Rooms(spawnSurface: 30, woolSurface: 24));
 
         await Assert.That(high.Spawn - low.Spawn).IsEqualTo(18);   // 30 − 12
         await Assert.That(high.Wool - low.Wool).IsEqualTo(12);     // 24 − 12
@@ -37,8 +51,8 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task Neither_anchor_reads_the_height_the_intent_states()
     {
-        var board = ProbeBoard.Rooms(spawnSurface: 30, woolSurface: 24);
-        var honest = board.Intent;
+        var board = Rooms(spawnSurface: 30, woolSurface: 24);
+        var honest = board.Intent();
 
         var lying = honest with
         {
@@ -63,9 +77,9 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task The_resolved_spawn_and_wool_keep_what_they_were_stated_with()
     {
-        var (layout, intent) = ProbeBoard.Rooms(spawnSurface: 12, woolSurface: 12);
-        var stated = PlayIds.Assign(intent);
-        var built = WorldBuilder.Build(layout.ToJson(), stated);
+        var board = Rooms(spawnSurface: 12, woolSurface: 12);
+        var stated = board.Intent();
+        var built = WorldBuilder.Build(board.Layout().ToJson(), stated);
 
         var spawn = built.ResolvedIntent.Spawns[0];
         var wool = built.ResolvedIntent.Wools![0];

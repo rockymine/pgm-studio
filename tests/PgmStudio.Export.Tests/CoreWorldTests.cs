@@ -7,6 +7,8 @@ using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
@@ -21,13 +23,12 @@ using PgmStudio.Minecraft.Stamping;
 /// </summary>
 public sealed class CoreWorldTests
 {
-    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
-
     private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
     private static (VoxelWorld World, MapIntent Resolved) Build(CoreIntent red)
     {
-        var built = WorldBuilder.Build(Island, ProbeBoard.TwoTeams("DTC Probe") with { Cores = ProbeBoard.Cores(red) });
+        var board = new TestBoard(name: "DTC Probe").Land(5, -10, 25, 10, 12).Core(red);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
         return (built.World, built.ResolvedIntent);
     }
 

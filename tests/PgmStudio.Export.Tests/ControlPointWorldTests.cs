@@ -8,6 +8,8 @@ using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -21,9 +23,11 @@ public sealed class ControlPointWorldTests
 {
     // A plain two-team board. The points are stated on the intent, which is the surface an agent drives
     // (PUT /api/map/{slug}/intent).
-    private static SketchLayout Field() => ProbeBoard.Layout(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
+    private static readonly TestBoard Board = new TestBoard(name: "Hill Probe").Land(-20, -20, 0, 0, 12);
 
-    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Hill Probe");
+    private static SketchLayout Field() => Board.Layout();
+
+    private static readonly MapIntent Probe = Board.Intent();
 
     private static BuiltWorld Build(params ControlPointIntent[] points) =>
         WorldBuilder.Build(Field().ToJson(), Probe with { ControlPoints = [.. points] });

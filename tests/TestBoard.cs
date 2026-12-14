@@ -1,0 +1,143 @@
+using PgmStudio.Domain;
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Sketch;
+
+namespace PgmStudio.Tests;
+
+/// <summary>
+/// A board stated the way the sketch tool states one: block rectangles of ground on the ground layer, in one
+/// group the symmetry copies, and an intent in which the first team's spawn, wools and goals are authored and
+/// <see cref="SymmetryExpander"/> fills every other team's. Red and blue play a two-image symmetry, and red,
+/// blue, green and yellow a quarter turn.
+/// </summary>
+internal sealed class TestBoard
+{
+    private readonly string mirror;
+    private readonly List<SketchShape> island = [];
+    private readonly List<SketchShape> shared = [];
+    private MapIntent intent;
+
+    /// <summary>A board turned or mirrored by <paramref name="mirror"/> about the origin.</summary>
+    public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24)
+    {
+        this.mirror = mirror;
+        var teams = Symmetry.Order(mirror) == 4
+            ? new[] { "red", "blue", "green", "yellow" }
+            : ["red", "blue"];
+        intent = new MapIntent
+        {
+            Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
+            Symmetry = new SymmetryIntent { Mode = mirror, CenterX = 0, CenterZ = 0 },
+            Spawns = [],
+            Wools = [],
+            Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
+            Build = new BuildIntent(),
+            Meta = new MetaIntent { Name = name, Authors = [], Contributors = [] },
+        };
+    }
+
+    /// <summary>Ground over blocks <paramref name="minX"/> to <paramref name="maxX"/> − 1 and
+    /// <paramref name="minZ"/> to <paramref name="maxZ"/> − 1, standing <paramref name="height"/> high. Team
+    /// ground is copied onto every image; ground on the centre (<paramref name="mirrored"/> false) is drawn once.</summary>
+    public TestBoard Land(int minX, int minZ, int maxX, int maxZ, int height, bool mirrored = true)
+    {
+        var shapes = mirrored ? island : shared;
+        shapes.Add(new SketchShape
+        {
+            Id = $"{(mirrored ? "land" : "centre")}-{shapes.Count + 1}", Type = "polygon", Operation = "add",
+            Vertices = [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]],
+            Height = height,
+        });
+        return this;
+    }
+
+    /// <summary>Red's spawn at <paramref name="at"/> in the room <paramref name="room"/>, with a door on each of
+    /// <paramref name="doors"/>; the room's floor stands at the spawn's height.</summary>
+    public TestBoard Spawn(PgmRectangle room, Pt at, double yaw, params Side[] doors)
+    {
+        intent = intent with
+        {
+            Spawns = [.. intent.Spawns, new SpawnIntent
+            {
+                Team = "red", Point = at, Protection = [room], Yaw = yaw,
+                Doors = [.. doors.Select(StatedDoor.Centred)],
+            }],
+        };
+        return this;
+    }
+
+    /// <summary>A wool of red's at <paramref name="at"/> in the room <paramref name="room"/>, with a door on each
+    /// of <paramref name="doors"/>.</summary>
+    public TestBoard Wool(PgmRectangle room, Pt at, params Side[] doors)
+    {
+        intent = intent with
+        {
+            Wools = [.. intent.Wools ?? [], new WoolIntent
+            {
+                Owner = "red", Color = "red", Protection = [room], Spawn = at,
+                Doors = [.. doors.Select(StatedDoor.Centred)],
+            }],
+        };
+        return this;
+    }
+
+    /// <summary>Red's monument, stated as given with red as its owner.</summary>
+    public TestBoard Monument(DestroyableIntent red)
+    {
+        intent = intent with { Destroyables = [.. intent.Destroyables ?? [], red with { Owner = "red" }] };
+        return this;
+    }
+
+    /// <summary>Red's core, stated as given with red as its owner.</summary>
+    public TestBoard Core(CoreIntent red)
+    {
+        intent = intent with { Cores = [.. intent.Cores ?? [], red with { Owner = "red" }] };
+        return this;
+    }
+
+    /// <summary>Any other change to the authored intent, made before the symmetry fills the other teams.</summary>
+    public TestBoard With(Func<MapIntent, MapIntent> change)
+    {
+        intent = change(intent);
+        return this;
+    }
+
+    /// <summary>The sketch the board draws.</summary>
+    public SketchLayout Layout()
+    {
+        List<SketchGroup> groups = [];
+        if (island.Count > 0)
+            groups.Add(new SketchGroup { Id = "team", Name = "Team island", Mirrors = true, ShapeIds = [.. island.Select(shape => shape.Id!)] });
+        if (shared.Count > 0)
+            groups.Add(new SketchGroup { Id = "centre", Name = "Centre", Mirrors = false, ShapeIds = [.. shared.Select(shape => shape.Id!)] });
+        var reach = island.Concat(shared).SelectMany(shape => shape.Vertices!).SelectMany(vertex => vertex)
+            .Select(Math.Abs).DefaultIfEmpty(5).Max();
+        return new SketchLayout
+        {
+            Setup = new SketchSetup
+            {
+                MirrorMode = mirror,
+                Center = new SketchCenter { Cx = 0, Cz = 0 },
+                Bbox = new SketchBbox { MinX = -reach - 5, MaxX = reach + 5, MinZ = -reach - 5, MaxZ = reach + 5 },
+            },
+            Layers = [SketchLayer.Ground([.. island, .. shared], groups)],
+            Rooms = Rooms(Intent()),
+        };
+    }
+
+    // Each room's floor stands at the height of the marker in it, with the doors the room states.
+    private static Dictionary<string, RoomGround>? Rooms(MapIntent stated)
+    {
+        var rooms = stated.Spawns.Select(spawn => (spawn.Id, spawn.Point.Y, spawn.Doors))
+            .Concat((stated.Wools ?? []).Select(wool => (wool.Id, wool.Spawn.Y, wool.Doors)))
+            .ToDictionary(room => room.Id, room => new RoomGround
+            {
+                Height = room.Y, Doors = room.Doors.Count > 0 ? [.. room.Doors.Select(door => door.Edge)] : null,
+            });
+        return rooms.Count > 0 ? rooms : null;
+    }
+
+    /// <summary>The intent the board states: every team's spawn, wools and goals, with ids.</summary>
+    public MapIntent Intent() => PlayIds.Assign(SymmetryExpander.Expand(intent));
+}

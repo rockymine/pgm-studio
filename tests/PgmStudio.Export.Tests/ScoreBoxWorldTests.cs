@@ -6,6 +6,8 @@ using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -14,9 +16,11 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ScoreBoxWorldTests
 {
-    private static readonly string Field = ProbeBoard.Ground(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
+    private static readonly TestBoard Board = new TestBoard(name: "Box Probe").Land(-20, -20, 0, 0, 12);
 
-    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Box Probe");
+    private static readonly string Field = Board.Layout().ToJson();
+
+    private static readonly MapIntent Probe = Board.Intent();
 
     // Sunk into the field, so the ground under the surface is what it has to clear.
     private static readonly BlockCuboid Sunk = BlockCuboid.FromLast(10, 9, -2, 13, 13, 1);

@@ -102,7 +102,8 @@ public sealed class RoomPlinthPaintTests
     [Test]
     public async Task A_built_rooms_floor_course_is_the_boards_ground_and_not_raw_stone()
     {
-        var (layout, intent) = ProbeBoard.Rooms(spawnSurface: 12, woolSurface: 12);
+        var board = SpawnAndWoolAnchorTests.Rooms(spawnSurface: 12, woolSurface: 12);
+        var (layout, intent) = (board.Layout(), board.Intent());
         var doc = JsonNode.Parse(layout.ToJson())!.AsObject();
         doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(Crest()))! };
         doc["mapTheme"] = "crest";

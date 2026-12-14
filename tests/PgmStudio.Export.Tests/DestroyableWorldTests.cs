@@ -8,6 +8,8 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
@@ -26,12 +28,10 @@ public sealed class DestroyableWorldTests
 {
     // Two teams, each getting one destroyable on its own turned image of a generous island, which keeps the
     // structure clear of the terrain edge.
-    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
+    private static readonly DestroyableIntent Marker = new() { Anchor = new Pt(15, 12, 0), Name = "Red Monument" };
 
-    private static readonly DestroyableIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
-
-    private static MapIntent Probe(DestroyableIntent red) =>
-        ProbeBoard.TwoTeams("DTM Probe") with { Destroyables = ProbeBoard.Monuments(red) };
+    private static TestBoard Probe(DestroyableIntent red) =>
+        new TestBoard(name: "DTM Probe").Land(5, -10, 25, 10, 12).Monument(red);
 
     private static (VoxelWorld World, MapIntent Resolved) Build(DestroyableIntent red)
     {
@@ -39,7 +39,11 @@ public sealed class DestroyableWorldTests
         return (built.World, built.ResolvedIntent);
     }
 
-    private static BuiltWorld Built(DestroyableIntent red) => WorldBuilder.Build(Island, Probe(red));
+    private static BuiltWorld Built(DestroyableIntent red)
+    {
+        var board = Probe(red);
+        return WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
+    }
 
     // ── the material a goal's size is built for (DC3) ──────────────────────────────────────────────
     [Test]
@@ -187,10 +191,7 @@ public sealed class DestroyableWorldTests
     [Test]
     public async Task A_floating_goal_is_seated_on_the_ground_built_under_it_and_not_on_its_stated_height()
     {
-        var intent = ProbeBoard.TwoTeams("Mesa Probe") with
-        {
-            Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = new Pt(10, 9, 10) }),
-        };
+        var intent = new TestBoard(name: "Mesa Probe").Monument(new DestroyableIntent { Anchor = new Pt(10, 9, 10) }).Intent();
         const string layoutJson = """
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
              "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
@@ -231,14 +232,12 @@ public sealed class DestroyableWorldTests
     /// a plate resolving its own depth over that square takes the tallest column in it — which on
     /// <c>opus5-tiefkreuz</c> put a 5×5 sheet of bedrock at y26 over a monument at y11 and left the monument
     /// with no plate at all.</summary>
-    private static BuiltWorld Shelf() => WorldBuilder.Build(
-        ProbeBoard.Ground(40, 15,
-            ProbeBoard.Land("low-12", 10, -10, 35, 10, 12),
-            ProbeBoard.Land("high-30", 5, -10, 15, 10, 30)),
-        ProbeBoard.TwoTeams("Shelf Probe") with
-        {
-            Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = new Pt(16, 12, 5), Style = "pillar-3" }),
-        });
+    private static BuiltWorld Shelf()
+    {
+        var board = new TestBoard(name: "Shelf Probe").Land(10, -10, 35, 10, 12).Land(5, -10, 15, 10, 30)
+            .Monument(new DestroyableIntent { Anchor = new Pt(16, 12, 5), Style = "pillar-3" });
+        return WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
+    }
 
     [Test]
     public async Task The_plate_is_buried_under_the_ground_the_goal_stands_on_and_not_under_the_tallest_column_it_spans()

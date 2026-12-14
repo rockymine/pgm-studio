@@ -8,6 +8,8 @@ using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -17,9 +19,11 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class FlagWorldTests
 {
-    private static readonly string Field = ProbeBoard.Ground(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
+    private static readonly TestBoard Board = new TestBoard(name: "Flag Probe").Land(-20, -20, 0, 0, 12);
 
-    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Flag Probe");
+    private static readonly string Field = Board.Layout().ToJson();
+
+    private static readonly MapIntent Probe = Board.Intent();
 
     private static FlagIntent Flag(params FlagPostIntent[] posts) =>
         new() { Name = "Flag", Color = "yellow", Posts = [.. posts] };

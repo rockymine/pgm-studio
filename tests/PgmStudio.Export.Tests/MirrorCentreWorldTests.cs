@@ -3,6 +3,8 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -14,17 +16,15 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class MirrorCentreWorldTests
 {
-    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
-
     private static readonly Pt Anchor = new(15, 12, 0);
 
-    private static BuiltWorld Build(MapIntent intent) => WorldBuilder.Build(Island, intent);
+    private static BuiltWorld Build(TestBoard board) => WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-    private static MapIntent Destroyables =>
-        ProbeBoard.TwoTeams("Mirror Probe") with { Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = Anchor }) };
+    private static TestBoard Destroyables =>
+        new TestBoard(name: "Mirror Probe").Land(5, -10, 25, 10, 12).Monument(new DestroyableIntent { Anchor = Anchor });
 
-    private static MapIntent Cores =>
-        ProbeBoard.TwoTeams("Mirror Probe") with { Cores = ProbeBoard.Cores(new CoreIntent { Anchor = Anchor }) };
+    private static TestBoard Cores =>
+        new TestBoard(name: "Mirror Probe").Land(5, -10, 25, 10, 12).Core(new CoreIntent { Anchor = Anchor });
 
     /// <summary>Two inclusive spans are images of each other about the boundary at 0 when each one's low end
     /// pairs with the other's high end — <c>a.min + b.max == -1</c> both ways round.</summary>
