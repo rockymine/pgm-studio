@@ -2100,7 +2100,7 @@ public static class SketchRasterizer
         {
             if (id == main || size < floor) continue;
             var places = components.Where(entry => entry.Value == id).Select(entry => entry.Key).ToList();
-            if (places.All(place => ground.ClearAbove(place) != int.MaxValue)) continue;
+            if (!places.Any(ground.UnderSky)) continue;
             if (!places.Any(place => massesAt[place.Cell].Count > 1)) continue;   // beside, not above
             var seat = places.OrderBy(place => place.Y).ThenBy(place => place.Z).ThenBy(place => place.X).First();
             found.Add(new DetachedMass(size, seat.X, seat.Z, seat.Y));

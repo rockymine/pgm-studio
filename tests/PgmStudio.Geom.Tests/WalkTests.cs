@@ -489,6 +489,17 @@ public sealed class WalkTests
         var under = board.Stacks[(1, 0)];
         await Assert.That(under.Select(place => place.Y)).IsEquivalentTo(new[] { 11 });
         await Assert.That(board.ClearAbove(under[0])).IsEqualTo(4);
+        await Assert.That(board.RoofOver(under[0])).IsEqualTo(15);
+        await Assert.That(board.UnderSky(under[0])).IsFalse();
+    }
+
+    [Test]
+    public async Task A_place_with_nothing_stacked_over_it_is_under_open_sky()
+    {
+        var board = WalkGround.OfSpans([(0, 0, 0, 3)], []);
+        var place = board.Stacks[(0, 0)][0];
+        await Assert.That(board.RoofOver(place)).IsNull();
+        await Assert.That(board.UnderSky(place)).IsTrue();
     }
 
     /// <summary>A floor at feet height 1 on cell (0, 0), and a ledge at feet height 11 on cell (1, 0): a wall
