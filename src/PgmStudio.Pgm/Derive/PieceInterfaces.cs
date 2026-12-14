@@ -1,27 +1,15 @@
 namespace PgmStudio.Pgm.Derive;
 
-using PgmStudio.Pgm.Boards;
-
 /// <summary>
 /// The per-interface read: what happens along a piece edge, aggregated so a rule or a lint can quantify over
-/// it instead of re-deriving its own geometry. Three populations, because a piece edge takes part in three
-/// different relationships — a <see cref="Seam"/> where it meets another piece (length, height delta, a typed
-/// wall), a <see cref="Frontage"/> where it faces the contested crossing (how much of the edge the abutting
+/// it instead of re-deriving its own geometry. Two populations, because a piece edge takes part in two
+/// different relationships — a <see cref="Frontage"/> where it faces the contested crossing (how much of the edge the abutting
 /// build zones turn into frontline), and an <see cref="IslandGap"/> where its landmass confronts another
 /// across a bridged void (the strait a build region spans). Everything here is aggregation over
-/// <see cref="ContactGraph"/> and <see cref="BoardStructure"/> — the two derivations that already know the
-/// geometry — never a third computation of it.
+/// <see cref="BoardStructure"/>, never a second computation of its geometry.
 /// </summary>
 public static class PieceInterfaces
 {
-    /// <summary>A piece↔piece land interface with everything a rule asks about it in one place: the border
-    /// segment and its length (blocks), the surface step across it, the roles of both sides, and the wall
-    /// mark if the author seated one on it.</summary>
-    public sealed record Seam(
-        string A, string B, string RoleA, string RoleB, ContactKind Kind,
-        int X1, int Z1, int X2, int Z2, int Length, int SurfaceDelta,
-        bool Wall, string? WallChestPiece);
-
     /// <summary>One side of one authored piece, measured against the fanned board: how many blocks of the
     /// side are exposed (facing no other piece) and how many of those the abutting build zones turn into
     /// frontline. <see cref="FrontlineShare"/> is the fraction of the exposed run that is frontline — the
@@ -45,26 +33,6 @@ public static class PieceInterfaces
     /// <summary>A frontline run in block units: one island's contiguous void-facing face, its width (the
     /// longer extent of its bounding box) and where it stands.</summary>
     public sealed record FrontlineRun(int Team, int WidthBlocks, string Profile, int X1, int Z1, int X2, int Z2);
-
-    /// <summary>Every land/narrow seam of the plan, merged from the contact classification (which knows the
-    /// surface delta) and the interface segments (which know the border geometry and the wall marks).</summary>
-    public static IReadOnlyList<Seam> Seams(ContactGraph d)
-    {
-        var deltas = new Dictionary<(string, string), int>();
-        foreach (var c in d.Contacts) deltas[(c.A, c.B)] = c.SurfaceDelta;
-        var roleOf = d.Pieces.ToDictionary(p => p.Id, p => p.Role);
-
-        var seams = new List<Seam>();
-        foreach (var seg in d.InterfaceSegments)
-        {
-            if (!ContactGraph.IsLandInterface(seg.Kind)) continue;
-            seams.Add(new Seam(
-                seg.A, seg.B, roleOf.GetValueOrDefault(seg.A, ""), roleOf.GetValueOrDefault(seg.B, ""),
-                seg.Kind, seg.X1, seg.Z1, seg.X2, seg.Z2, seg.Length,
-                deltas.GetValueOrDefault((seg.A, seg.B)), seg.Wall, seg.WallChestPiece));
-        }
-        return seams;
-    }
 
     /// <summary>Per authored piece side: the exposed run and its frontline share. Reads the board's own
     /// cell-edge frontline classification (which knows contested from intra-team build) rather than

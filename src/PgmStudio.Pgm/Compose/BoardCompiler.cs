@@ -4,16 +4,15 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Pgm.Compose;
 
 /// <summary>
-/// Compiles a <see cref="BoardModel"/> one-way into the pair the downstream pipeline consumes: a
-/// <see cref="SketchLayout"/> (terrain — land-connected pieces unioned into rectilinear shapes, grouped into
-/// mirror islands) and a <see cref="MapIntent"/> (teams/spawns/wools/build fanned from the authored team-0
-/// unit by symmetry). Pure + deterministic: the same plan compiles to the same pair on the server and in the
-/// editor. What the compiled board breaks is asked of the sketch (<see cref="SketchPlayCheck"/>).
+/// The composer's last stage: compiles a <see cref="ComposedBoard"/> one way into a <see cref="SketchLayout"/>
+/// (land-connected pieces unioned into rectilinear shapes in the one mirrored group) and a <see cref="MapIntent"/>
+/// (teams, spawns, wools, build and structures fanned from the team-0 unit by symmetry). Pure and
+/// deterministic. What the compiled board breaks is asked of the sketch (<see cref="SketchPlayCheck"/>).
 /// </summary>
-public static class BoardCompiler
+internal static class BoardCompiler
 {
     // Team slot palette, in orbit order (2 teams → red/blue, 4 → red/blue/yellow/green).
     private static readonly (string Id, string Name, string Color)[] Palette =
@@ -24,10 +23,10 @@ public static class BoardCompiler
     /// instead, so pieces fuse only with the pieces it names alike and the shape takes that name as its anchor —
     /// how a composed board keeps its hub, its front line and each approach as shapes of their own. A piece it
     /// names nothing for fuses by its component as without it.</summary>
-    public static (SketchLayout Layout, MapIntent Intent) Compile(BoardModel plan, Func<string, string?>? shapeOf = null)
+    public static (SketchLayout Layout, MapIntent Intent) Compile(ComposedBoard plan, Func<string, string?>? shapeOf = null)
     {
-        // Declare the plan's negative space before reading it, so a compound's enclosed void is a buffer piece
-        // whether or not the author drew one (BoardVoids). Idempotent, so compiling twice changes nothing.
+        // Declare the board's negative space before reading it, so a compound's enclosed void is a buffer piece
+        // (BoardVoids).
         var declared = BoardVoids.Declare(plan);
         var d = ContactGraph.Build(declared);
         var layout = BuildLayout(declared, d, shapeOf);
@@ -63,16 +62,14 @@ public static class BoardCompiler
     private static string CutShapeId(string buffer, int ring) =>
         ring == 0 ? $"{buffer}-cut" : $"{buffer}-cut-{ring + 1}";
 
-    private static SketchLayout BuildLayout(BoardModel plan, ContactGraph d, Func<string, string?>? shapeOf)
+    private static SketchLayout BuildLayout(ComposedBoard plan, ContactGraph d, Func<string, string?>? shapeOf)
     {
         var shapes = new List<SketchShape>();
-        var islandShapes = new List<(bool Mirrors, string ShapeId)>();
+        var islandShapes = new List<string>();
 
         foreach (var component in d.Components)
         {
             var pieces = component.Select(id => d.Piece(id)!.Value).ToList();
-            if (pieces.Select(p => p.Mirrors).Distinct().Count() > 1)
-                throw new InvalidOperationException($"component [{string.Join(", ", component)}] mixes mirrored and non-mirrored pieces");
             var anchor = component.OrderBy(id => id, StringComparer.Ordinal).First();
             // one shape per distinct surface within the component (a stepped island → stacked plateaus), or per
             // surface and named shape where the caller names them; a group whose pieces fall into several
@@ -94,15 +91,14 @@ public static class BoardCompiler
                         Height = group.Key.Surface,
                         Vertices = [.. ring],
                     });
-                    islandShapes.Add((group.First().Mirrors, id));
+                    islandShapes.Add(id);
                 }
             }
         }
 
         // Buffers state the negative space (BoardVoids): each becomes a subtract shape, so the ground a compound
         // encircles stays void instead of taking the fill its outline implies. A buffer never takes terrain
-        // away from a piece — it is clipped to what no generating piece covers, which is what keeps it the
-        // inert annotation it has always been where it overlaps one.
+        // away from a piece: it is clipped to what no generating piece covers.
         var terrain = d.Pieces.Select(p => (p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
         foreach (var buffer in plan.Pieces.Where(p => p.Role == PieceRoles.Buffer))
         {
@@ -118,23 +114,15 @@ public static class BoardCompiler
                     Operation = "subtract",
                     Vertices = [.. ring],
                 });
-                islandShapes.Add((buffer.MirrorsOrDefault, id));
+                islandShapes.Add(id);
             }
         }
 
-        // islands = mirror groups: one per distinct mirrors flag (all-true seeds → a single "team" island)
-        var islands = new List<SketchGroup>();
-        foreach (var mirrors in islandShapes.Select(s => s.Mirrors).Distinct())
-        {
-            var ids = islandShapes.Where(s => s.Mirrors == mirrors).Select(s => s.ShapeId).ToList();
-            islands.Add(new SketchGroup
-            {
-                Id = mirrors ? "team" : "neutral",
-                Name = mirrors ? "Team island" : "Neutral",
-                Mirrors = mirrors,
-                ShapeIds = ids,
-            });
-        }
+        // every shape is the team unit's, so the layout holds one mirrored group
+        var islands = islandShapes.Count == 0 ? new List<SketchGroup>() :
+        [
+            new SketchGroup { Id = "team", Name = "Team island", Mirrors = true, ShapeIds = islandShapes },
+        ];
 
         return new SketchLayout
         {
@@ -172,7 +160,7 @@ public static class BoardCompiler
 
     // ── intent: teams/spawns/wools/build fanned from team 0 ─────────────────────────────────────────────
 
-    private static MapIntent BuildIntent(BoardModel plan, ContactGraph d, SketchLayout layout)
+    private static MapIntent BuildIntent(ComposedBoard plan, ContactGraph d, SketchLayout layout)
     {
         var order = d.Order;
         var teams = Palette.Take(Math.Max(1, order))
@@ -185,9 +173,9 @@ public static class BoardCompiler
 
         var spawns = new List<SpawnIntent>();
         for (var k = 0; k < order; k++)
-            for (var spawnIndex = 0; spawnIndex < plan.Placements.Spawns.Count; spawnIndex++)
+            for (var spawnIndex = 0; spawnIndex < plan.Spawns.Count; spawnIndex++)
             {
-                var s = plan.Placements.Spawns[spawnIndex];
+                var s = plan.Spawns[spawnIndex];
                 var piece = d.Piece(s.Piece);
                 if (piece is null) continue;
                 var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, s.At);
@@ -209,19 +197,6 @@ public static class BoardCompiler
                     Point = new Pt(px, piece.Value.Surface, pz),
                     // The whole spawn piece: the anti-grief zone, and the ground the room is framed on.
                     Protection = [new PgmRectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
-                    // The building on it, where the plan states one. It is fanned like the region is, so an
-                    // orbit image raises the same house on its own ground.
-                    House = FanFootprint(d, piece.Value.Rect, s.Footprint, k) is { } spawnHouse ? RoomHouse.Over(spawnHouse) : null,
-                    // Iron on a spawn-role piece rides the spawn — it resolves beside the room (WX8/WX9);
-                    // iron elsewhere keeps the legacy StructureIntent path below.
-                    Iron = piece.Value.Role == PieceRoles.Spawn
-                        ? [.. plan.Placements.Iron.Where(ir => ir.Piece == s.Piece).Select(ir =>
-                            {
-                                var (ix, iz) = BoardMarkers.Block(piece.Value.Rect, ir.At);
-                                var (fanX, fanZ) = d.FanPoint(ix, iz, k);
-                                return new Pt(fanX, piece.Value.Surface, fanZ);
-                            })]
-                        : [],
                     Yaw = FanYaw(d, bx, bz, fx, fz, k),
                     // A spawn's door is centred on its wall, and the wall is fanned the way the yaw beside it is:
                     // the region, the footprint and the iron all turn with the orbit, so a side stated in the
@@ -237,15 +212,14 @@ public static class BoardCompiler
         var wools = new List<WoolIntent>();
         var dyeCursor = 0;
         for (var k = 0; k < order; k++)
-            for (var i = 0; i < plan.Placements.Wools.Count; i++)
+            for (var i = 0; i < plan.Wools.Count; i++)
             {
-                var w = plan.Placements.Wools[i];
+                var w = plan.Wools[i];
                 var piece = d.Piece(w.Piece);
                 if (piece is null) continue;
                 var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, w.At);
                 var (px, pz) = d.FanPoint(bx, bz, k);
-                var color = !string.IsNullOrEmpty(w.Color) ? w.Color
-                    : i == 0 ? teams[k].Color
+                var color = i == 0 ? teams[k].Color
                     : PieceDefaults.Dyes[dyeCursor++ % PieceDefaults.Dyes.Length];
                 var room = d.FanRect(piece.Value.Rect, k);
                 // A wool-room ROLE piece opens a door at each entry interface (WX6); a wool on a plain piece
@@ -259,7 +233,6 @@ public static class BoardCompiler
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
                     Protection = [new PgmRectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)],
-                    House = FanFootprint(d, piece.Value.Rect, w.Footprint, k) is { } woolHouse ? RoomHouse.Over(woolHouse) : null,
                     Doors = isRoomPiece
                         ? [.. WoolEntrySegments(d, w.Piece).SelectMany(seg => EntryDoor(d, piece.Value.Rect, seg, k))]
                         : [],
@@ -272,113 +245,33 @@ public static class BoardCompiler
                         FanDoors(d, PieceDoors.ForWoolRoom(d, w.Piece, piece.Value.Rect), bx, bz, k));
             }
 
-        // destroyables: team-outer like wools — a destroyable is a goal one team defends, so an orbit image
-        // belongs to the team it lands on. No monument mapping: every other team breaks the same structure.
-        //
-        // Only at two teams (OB14). Outside that the markers compile to nothing: the validator already errors
-        // on such a plan, so the compile endpoint never reaches here, and the only caller that compiles an
-        // unvalidated plan is the structure preview — which must not draw four shared goals the export would
-        // refuse to build. Declining to fan them is not inventing an answer to the open design question; a
-        // preview of the forbidden thing would be.
-        var destroyables = new List<DestroyableIntent>();
-        for (var k = 0; k < order && order == 2; k++)
-            for (var i = 0; i < plan.Placements.Destroyables.Count; i++)
-            {
-                var b = plan.Placements.Destroyables[i];
-                if (ResolveGoalAnchor(plan, d, b.Piece, b.At) is not { } anchor) continue;
-                // The cell first, then the orbit image of the cell's own footprint: a goal is anchored on a
-                // block, fanning the position instead lands the two images a block apart on ground that
-                // mirrors exactly, and fanning the anchor alone carries an even-sided structure's lean into
-                // an image that should reverse it.
-                var style = DestroyableStyles.TryParse(b.Style, out var parsed) ? parsed : ObjectiveDefaults.Style;
-                var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style, b.Size);
-                var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Mode, 0, 0, k, styleWidth, styleDepth);
-                destroyables.Add(new DestroyableIntent
-                {
-                    Owner = teams[k].Id,
-                    Stamp = Stamp("destroyable", b.Id, i, k),
-                    Name = !string.IsNullOrEmpty(b.Name) ? b.Name : PieceDefaults.MonumentName(teams[k].Name, i),
-                    Style = !string.IsNullOrEmpty(b.Style) ? b.Style : DestroyableStyles.Slug(ObjectiveDefaults.Style),
-                    Size = b.Size,
-                    Core = b.Core,
-                    Materials = !string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials,
-                    Anchor = new Pt(px, anchor.Surface, pz),
-                    Layer = b.Layer,
-                    Float = b.Float ?? ObjectiveDefaults.DestroyableFloat,
-                });
-            }
-
-        // cores: the destroyable's fan with the casing's own knobs. Order-2 only, for the same reason (OB14).
-        var cores = new List<CoreIntent>();
-        for (var k = 0; k < order && order == 2; k++)
-            for (var i = 0; i < plan.Placements.Cores.Count; i++)
-            {
-                var c = plan.Placements.Cores[i];
-                if (ResolveGoalAnchor(plan, d, c.Piece, c.At) is not { } anchor) continue;
-                var casing = ObjectiveDefaults.CoreCasing(
-                    c.Lava ?? ObjectiveDefaults.CoreLava,
-                    c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
-                    c.OpenTop ?? false).Size;
-                var (coreWidth, coreDepth) = ObjectiveFootprint.Core(casing);
-                var (px, pz) = ObjectiveFootprint.ImageAnchor(
-                    anchor.X, anchor.Z, d.Mode, 0, 0, k, coreWidth, coreDepth);
-                cores.Add(new CoreIntent
-                {
-                    Owner = teams[k].Id,
-                    Stamp = Stamp("core", c.Id, i, k),
-                    Name = c.Name ?? "",                 // empty is correct: PGM names a core itself
-                    Anchor = new Pt(px, anchor.Surface, pz),
-                    Layer = c.Layer,
-                    Lava = c.Lava ?? ObjectiveDefaults.CoreLava,
-                    LavaHeight = c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
-                    OpenTop = c.OpenTop ?? false,
-                    Float = c.Float ?? ObjectiveDefaults.CoreFloat,
-                    Leak = c.Leak ?? ObjectiveDefaults.CoreLeak,
-                });
-            }
-
         // No MaxHeight: the ceiling is measured off the terrain the world build produces, not asserted from
         // plan space, so this leaves it unset for WorldBuilder to fill (BuildCeiling).
         var build = new BuildIntent
         {
-            Areas = FanRects(plan.BuildZones.Select(z => z.Rect), d).ConvertAll<PieceArea>(rect => rect),
-            Holes = FanRects(plan.BuildZones.SelectMany(z => z.Holes), d),
+            Areas = FanRects(plan.Zones.Select(z => z.Rect), d).ConvertAll<PieceArea>(rect => rect),
+            Holes = [],
         };
-
-        // Water lanes fan the same way build areas do, and stay out of the build intent on purpose: a lane
-        // that reached the buildable region would be open from the first tick, which is the one thing a lane
-        // must not be (docs/pgm/water-lanes.md). A lane's holes are dropped rather than carried — the
-        // shared fragment fills a flat region and has nowhere to put a cutout, so honouring one would promise
-        // something the export cannot deliver.
-        var laneRects = FanRects(plan.WaterLanes.Select(z => z.Rect), d);
-        var waterLanes = laneRects.Count > 0 ? new WaterLaneIntent { Rects = laneRects.ConvertAll<PieceArea>(rect => rect) } : null;
 
         // A nominal height over the nominal ground: the plan states neither the terrain that will roll under
         // the centre nor anything drawn over it, so this is a starting point rather than an answer. The
         // export seats the stand clear of what the world actually builds there and writes the height it
         // settled on back into the intent (EX5).
-        var observerY = plan.Globals.ObserverY ?? plan.Globals.Surface + 15;
+        var observerY = plan.Surface + 15;
 
-        var structures = BuildStructures(plan, d);
+        var structures = BuildStructures(d);
 
         var intent = PlayIds.Assign(new MapIntent
         {
             Teams = teams,
-            MaxPlayers = plan.Globals.MaxPlayers,
+            MaxPlayers = plan.MaxPlayers,
             Spawns = spawns,
             Wools = wools,
-            Destroyables = destroyables.Count > 0 ? destroyables : null,
-            Cores = cores.Count > 0 ? cores : null,
-            ControlPoints = ControlPoints(plan, d, spawns),
             Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
             Build = build,
-            WaterLanes = waterLanes,
             Meta = new MetaIntent
             {
-                Name = plan.Meta?.Name ?? "",
-                Authors = [.. plan.Meta?.Authors ?? []],
-                Contributors = [.. plan.Meta?.Contributors ?? []],
+                Name = plan.Name,
             },
             Structures = structures.IsEmpty ? null : structures,
         });
@@ -390,51 +283,12 @@ public static class BoardCompiler
         return intent;
     }
 
-    /// <summary>The capture points the plan is played for, placed. The plan states a count and nothing else,
-    /// because a point belongs to nobody and its position is therefore the board's answer rather than a
-    /// piece's (<see cref="ControlPointLayout"/>): the centre of symmetry, and a side point on the bisector
-    /// between two neighbouring spawns, fanned round the orbit the way every other marker here is.
-    ///
-    /// <para>Null where the plan asks for none, and where it asks for a count the orbit cannot build — which
-    /// the plan gate names rather than this silently rounding to one it can.</para></summary>
-    private static List<ControlPointIntent>? ControlPoints(BoardModel plan, ContactGraph d, List<SpawnIntent> spawns)
-    {
-        if (plan.Placements.ControlPoints is not { } count) return null;
-        if (spawns.FirstOrDefault() is not { } entry) return null;
-        if (ControlPointLayout.Primaries(count, d.Order, entry.Point.X, entry.Point.Z) is not { Count: > 0 } primaries)
-            return null;
-
-        var points = new List<ControlPointIntent>();
-        var seen = new List<(double X, double Z)>();
-        var index = 0;
-        foreach (var (primaryX, primaryZ) in primaries)
-        {
-            for (var k = 0; k < d.Order; k++)
-            {
-                var (x, z) = d.FanPoint(primaryX, primaryZ, k);
-                // The centre is its own image and every side point after the first is another's, so a fan
-                // that lands where a point already stands is the board saying it has this one already.
-                if (seen.Any(at => Math.Abs(at.X - x) < 0.5 && Math.Abs(at.Z - z) < 0.5)) continue;
-                seen.Add((x, z));
-                points.Add(new ControlPointIntent
-                {
-                    Stamp = Stamp("controlpoint", $"point{index}", index, k),
-                    // The plan's own flat nominal height, as every anchor here carries: a pad is cut into
-                    // whatever ground the build solves under it, and this is never read as its Y.
-                    Anchor = new Pt(x, plan.Globals.Surface, z),
-                });
-            }
-            index++;
-        }
-        return points.Count > 0 ? points : null;
-    }
-
-    // ── structures: entrance redstone, iron cubes, approach walls (ST1–ST4) ─────────────────────────────
+    // ── structures: entrance redstone and approach walls ────────────────────────────────────────────────
     //
     // Directives are computed once on the authored team-0 unit, then fanned to every orbit image in absolute
     // block coordinates (the world-export path stamps them verbatim). Fanning is deduplicated so a
     // self-symmetric directive lands once.
-    private static StructureIntent BuildStructures(BoardModel plan, ContactGraph d)
+    private static StructureIntent BuildStructures(ContactGraph d)
     {
         var s = new StructureIntent();
 
@@ -478,34 +332,6 @@ public static class BoardCompiler
                 if (lineSeen.Add((x1, z1, x2, z2)) && lineSeen.Add((x2, z2, x1, z1)))
                     s.RedstoneLines.Add(new RedstoneLine(x1, z1, x2, z2,
                         new StampId("redstoneline", entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
-            }
-        }
-
-        // ST2/ST3 iron cubes — one per iron marker; renew when the marker's piece is a spawn. Iron on a
-        // spawn-role piece that carries a spawn marker is absent here on purpose: it rides that
-        // SpawnIntent's Iron list and resolves beside the room (WX8).
-        var framedSpawnPieces = plan.Placements.Spawns
-            .Select(s => s.Piece).Where(id => d.Piece(id)?.Role == PieceRoles.Spawn).ToHashSet();
-        var ironSeen = new HashSet<(int, int)>();
-        for (var ironIndex = 0; ironIndex < plan.Placements.Iron.Count; ironIndex++)
-        {
-            var ir = plan.Placements.Iron[ironIndex];
-            if (framedSpawnPieces.Contains(ir.Piece)) continue;
-            var piece = d.Piece(ir.Piece);
-            if (piece is null) continue;
-            var (bx, bz) = BoardMarkers.Block(piece.Value.Rect, ir.At);
-            var renew = piece.Value.Role == PieceRoles.Spawn;
-            for (var k = 0; k < d.Order; k++)
-            {
-                // The piece bounds the cube, exactly as it bounds one beside a spawn room (WX8): a marker
-                // whose cube would hang off its own ground resolves unplaceable and stamps nothing (WX9),
-                // rather than writing four columns of iron into whatever is next to the piece.
-                var (px, pz) = d.FanPoint(bx, bz, k);
-                var fanned = d.FanRect(piece.Value.Rect, k);
-                var cube = RoomFrames.PlaceIron(px, pz, fanned);
-                if (!cube.Placeable) continue;
-                if (ironSeen.Add((cube.MinX, cube.MinZ)))
-                    s.IronCubes.Add(new IronCube(cube.MinX, cube.MinZ, renew, Stamp("ironcube", ir.Id, ironIndex, k)));
             }
         }
 
@@ -624,26 +450,6 @@ public static class BoardCompiler
     private static StampId Stamp(string kind, string authoredId, int index, int image)
         => new(kind, string.IsNullOrEmpty(authoredId) ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : authoredId, image);
 
-    // A destroyable's or a core's anchor in blocks. Downstream flooring and snapping is the export
-    // pipeline's job, so the raw value flows on.
-
-    // A destroyable's or a core's anchor — the one marker kind that may ride no piece at all. A named
-    // piece resolves exactly as every other marker's does; an empty one reads `at` as an absolute block
-    // offset from the symmetry centre, so a goal can stand on
-    // ground that exists only as an authored sketch shape with no plan piece behind it. `Surface` here is the
-    // plan's own flat nominal height — informational only, carried on the compiled intent for a caller with
-    // no built world to read yet — never the goal's real Y, which WorldBuilder resolves later against
-    // the terrain the modifiers actually left (Float is what measures that gap; see DestroyableIntent.Float).
-    // Null when a named piece does not resolve — the validator has already reported the dangling reference.
-    private static (double X, double Z, int Surface)? ResolveGoalAnchor(BoardModel plan, ContactGraph d, string pieceId, double[] at)
-    {
-        if (string.IsNullOrEmpty(pieceId)) return (at[0], at[1], plan.Globals.Surface);
-        var piece = d.Piece(pieceId);
-        if (piece is null) return null;
-        var (x, z) = BoardMarkers.Block(piece.Value.Rect, at);
-        return (x, z, piece.Value.Surface);
-    }
-
     // The direction a spawn's door actually opens: the authored facing, unless it points through a wall
     // that opens onto the void — a piece on the edge of the board whose door would be its only exit over
     // the drop. Resolved once on the authored (team-0) piece, in the piece's own local frame, so the result
@@ -652,15 +458,6 @@ public static class BoardCompiler
     //
     // A piece with no open side at all (an isolated island with no interface to anything) keeps the
     // authored facing — there is no safer wall to pick, and the marker still resolves to a door somewhere.
-    // The stated building, read off the authored piece and fanned onto this orbit image. Null where the
-    // placement states none, which leaves the shell to RoomFrames' own default (WX1).
-    private static PgmRectangle? FanFootprint(ContactGraph d, ColumnRect piece, double[]? footprint, int k)
-    {
-        if (BoardMarkers.Footprint(piece, footprint) is not { } stated) return null;
-        var fanned = d.FanRect(stated, k);
-        return new PgmRectangle(fanned.MinX, fanned.MinZ, fanned.MaxX, fanned.MaxZ);
-    }
-
     private static (int Dx, int Dz) BoardFacing(ContactGraph d, DerivedPiece piece, (int Dx, int Dz) authored)
     {
         var open = PieceDoors.OpenSides(d, piece);

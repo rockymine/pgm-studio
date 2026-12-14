@@ -1,13 +1,12 @@
 using PgmStudio.Pgm.Compose;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Render;
 
-/// <summary>The browse feed's board renderer: a composed plan renders to a self-contained SVG carrying the
-/// fanned pieces (rects) and the spawn markers (circles), and the render is deterministic for a fixed plan.</summary>
+/// <summary>The browse feed's board renderer: a composed board renders to a self-contained SVG carrying the
+/// fanned pieces (rects) and the spawn markers (circles), and the render is deterministic for a fixed board.</summary>
 public sealed class PlanBoardSvgTests
 {
     [Test]
@@ -50,13 +49,12 @@ public sealed class PlanBoardSvgTests
     [Test]
     public async Task Every_piece_carries_its_role_class_and_ground_roles_share_the_ground_ink()
     {
-        var plan = new BoardModel();
-        plan.Globals.Symmetry = "none";
-        plan.Pieces.Add(new BoardPiece { Id = "hub", Role = PieceRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
-        plan.Pieces.Add(new BoardPiece { Id = "frontline", Role = PieceRoles.Piece, Rect = new CellRect(4, 0, 4, 4) });
-        plan.Pieces.Add(new BoardPiece { Id = "wool-a", Role = PieceRoles.Piece, Rect = new CellRect(8, 0, 4, 4) });
-        plan.Pieces.Add(new BoardPiece { Id = "wool-a-room", Role = PieceRoles.WoolRoom, Rect = new CellRect(12, 0, 4, 4) });
-        plan.Pieces.Add(new BoardPiece { Id = "spawn-room", Role = PieceRoles.Spawn, Rect = new CellRect(16, 0, 4, 4) });
+        var plan = Board(
+            new BoardPiece("hub", PieceRoles.Piece, new CellRect(0, 0, 4, 4)),
+            new BoardPiece("frontline", PieceRoles.Piece, new CellRect(4, 0, 4, 4)),
+            new BoardPiece("wool-a", PieceRoles.Piece, new CellRect(8, 0, 4, 4)),
+            new BoardPiece("wool-a-room", PieceRoles.WoolRoom, new CellRect(12, 0, 4, 4)),
+            new BoardPiece("spawn-room", PieceRoles.Spawn, new CellRect(16, 0, 4, 4)));
 
         var svg = PlanBoardSvg.Render(plan);
 
@@ -69,18 +67,15 @@ public sealed class PlanBoardSvgTests
     }
 
     [Test]
-    public async Task A_zone_draws_as_a_dashed_outline_and_a_water_lane_draws_the_same()
+    public async Task A_zone_draws_as_a_dashed_outline()
     {
-        var plan = new BoardModel();
-        plan.Globals.Symmetry = "none";
-        plan.Pieces.Add(new BoardPiece { Id = "hub", Role = PieceRoles.Piece, Rect = new CellRect(0, 0, 4, 4) });
-        plan.Zones.Add(new BoardZone { Id = "bz-1", Rect = new CellRect(4, 0, 4, 4) });
-        plan.Zones.Add(new BoardZone { Id = "wl-1", Rect = new CellRect(8, 0, 4, 4), Kind = BoardZoneKinds.WaterLane });
+        var plan = Board(new BoardPiece("hub", PieceRoles.Piece, new CellRect(0, 0, 4, 4)));
+        plan.Zones.Add(new BoardZone("bz-1", new CellRect(4, 0, 4, 4)));
 
         var svg = PlanBoardSvg.Render(plan);
 
-        await Assert.That(svg.Split($"class='role-{BoardRoles.Zone}'").Length - 1).IsEqualTo(2);
-        await Assert.That(svg.Split("stroke-dasharray='5 3'").Length - 1).IsEqualTo(2);
+        await Assert.That(svg.Split($"class='role-{BoardRoles.Zone}'").Length - 1).IsEqualTo(1);
+        await Assert.That(svg.Split("stroke-dasharray='5 3'").Length - 1).IsEqualTo(1);
         await Assert.That(svg).DoesNotContain("Hatch");
     }
 
@@ -106,4 +101,7 @@ public sealed class PlanBoardSvgTests
         await Assert.That(svg).Contains("var(--board-ground,");
         await Assert.That(svg).Contains("var(--board-spawn-edge,");
     }
+
+    private static ComposedBoard Board(params BoardPiece[] pieces) =>
+        new() { Cell = 4, Symmetry = "none", Surface = 9, Pieces = [.. pieces] };
 }

@@ -101,13 +101,14 @@ public sealed class WallPlacerTests
         foreach (var players in new[] { 8, 20, 30 })
             for (ulong seed = 0; seed < 30; seed++)
             {
-                var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
-                wools += plan.Placements.Wools.Count;
+                var stages = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
+                var plan = stages.Plan;
+                wools += plan.Wools.Count;
                 var perWool = plan.Walls.GroupBy(w => string.Join("-", w.A.Split('-').Take(2))).ToList();
                 walled += perWool.Count;
                 foreach (var wool in perWool)
                     await Assert.That(wool.Count()).IsLessThanOrEqualTo(2).Because($"p{players} seed {seed} {wool.Key}");
-                var (layout, intent) = BoardCompiler.Compile(plan);
+                var (layout, intent) = ComposedSketch.Of(stages);
                 var findings = SketchSeamCheck.Check(JsonSerializer.Serialize(layout, SketchLayout.Json), intent, layout.Setup?.Board)
                     .Where(f => f.Rule is BoardRules.WallAtJunction or BoardRules.WallOnWoolRoom)
                     .Select(f => f.Message).ToList();

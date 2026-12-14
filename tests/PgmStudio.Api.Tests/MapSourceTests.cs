@@ -306,7 +306,7 @@ public sealed class MapSourceTests
         using var client = await FreshAsync();
         var refused = await client.PutAsJsonAsync("/api/map/nodoc/source", new
         {
-            plan = JsonDocument.Parse(Fixtures.Read("two-teams-two-wools.plan.json")).RootElement,
+            plan = JsonDocument.Parse("""{"globals":{"cell":5},"pieces":[]}""").RootElement,
             name = "nodoc",
         });
 

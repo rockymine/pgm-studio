@@ -22,7 +22,7 @@ public sealed class LayoutEvaluatorTests
     {
         // Composed plans pass the gate (no hard violation); their soft score is how authored-like they are —
         // nonzero is expected once soft terms score against the seed envelopes.
-        var plan = Composer.Compose(new ComposeRequest(12, seed: 1));
+        var plan = Composer.ComposeStages(new ComposeRequest(12, seed: 1));
         var eval = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default);
         await Assert.That(eval.IsValid).IsTrue();
         await Assert.That(eval.Violations.Any(v => v.RuleId == "STRUCT")).IsFalse();
@@ -62,7 +62,7 @@ public sealed class LayoutEvaluatorTests
         foreach (var players in new[] { 12, 20 })
             for (ulong seed = 1; seed <= 10; seed++)
             {
-                var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
+                var plan = Composer.ComposeStages(new ComposeRequest(players, seed: seed));
                 var ctx = BoardTestSupport.SketchContext(plan);
                 await Assert.That(LayoutEvaluator.Gate(ctx, EvaluationProfile.Default)).IsNull();
                 await Assert.That(LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default).IsValid).IsTrue();
@@ -78,9 +78,9 @@ public sealed class LayoutEvaluatorTests
         var sink = new CollectingSink();
         for (ulong seed = 1; seed <= 12; seed++)
         {
-            var withoutSink = Composer.Compose(new ComposeRequest(20, seed: seed));
-            var withSink = Composer.Compose(new ComposeRequest(20, seed: seed), sink);
-            await Assert.That(withSink.ToJson()).IsEqualTo(withoutSink.ToJson());
+            var withoutSink = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(20, seed: seed)));
+            var withSink = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(20, seed: seed), sink));
+            await Assert.That(withSink).IsEqualTo(withoutSink);
         }
         foreach (var r in sink.Records)
         {

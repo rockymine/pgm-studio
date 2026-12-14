@@ -52,10 +52,10 @@ A composed board is named by five values and no geometry.
 
 | Field | Default | Is |
 |---|---|---|
-| `players` | 12 | The team size, clamped 6–47. The only size input, and its job is to name a **size band** — nano 6–13, micro 14–21, milli 22–31, centi 32 and up — which is what the land budget and every structural ladder read. Two counts in one band compose the **same board** from the same seed, differing only in the plan's name and `maxPlayers` (`Composer.Label`), so the library holds a board once per band and a card is labelled with the count asked for. A count above centi's range is clamped into it because centi is the top of the ladder. |
+| `players` | 12 | The team size, clamped 6–47. The only size input, and its job is to name a **size band** — nano 6–13, micro 14–21, milli 22–31, centi 32 and up — which is what the land budget and every structural ladder read. Two counts in one band compose the **same board** from the same seed, differing only in the board's name and `maxPlayers` (`Composer.Label`), so the library holds a board once per band and a card is labelled with the count asked for. A count above centi's range is clamped into it because centi is the top of the ladder. |
 | `teams` | 2 | 2 or 4 at the type level. The library holds two-team boards only and the feed answers 400 `RQ1` on any other count, naming the field — a board that is not the one asked for is worse than no board. |
 | `symmetry` | `rot_180` | `rot_180` or `mirror_z`, the two the library holds. `mirror_x` and `rot_90` are legal `ComposeRequest` values but the feed answers 400. |
-| `cell` | 4 | Blocks per proxy cell — the plan grid's scale. The library holds the default cell only. |
+| `cell` | 4 | Blocks per proxy cell, the board grid's scale. The library holds the default cell only. |
 | `seed` | — | Any unsigned 64-bit integer. Drives every draw the composer makes; the library holds seeds from 0 up. |
 
 The feed holds players and symmetry fixed and pages through the library's boards for them, **best score first,
@@ -93,8 +93,8 @@ with a donut moves its spawn to the back edge's end nearer the donut. **Filling*
 and each neighbour to the width its own joint was granted. The finished unit is then **re-anchored on its
 face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
-**Assembly** turns labelled pieces into a plan, dropping the labels, and the plan is compiled to the sketch it
-is handed over as (below). The sketch is put to the evaluator's hard-term gate, read at the composer's own cell.
+**Assembly** turns labelled pieces into a `ComposedBoard`, dropping the labels, and the board is compiled to the
+sketch it is handed over as (below). The sketch is put to the evaluator's hard-term gate, read at the composer's own cell.
 
 A rejected attempt is resampled whole; sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). The gate is nine hard terms — structural integrity, the `PC-C` corner-contact
@@ -117,12 +117,12 @@ is two ways round its hole and takes **two walls**, one across each leg as near 
 qualifies, since one wall would leave the other way open. A unit with a donut stands its spawn behind the
 hub, at the end of the back edge nearer the donut, because a donut draws a unit lopsided toward its side.
 
-**What a compose hands over is a sketch, not a plan.** The plan is the composer's own working document: the
-gate is asked of it, and then it is compiled once into what a map is made from (`ComposedSketch`) — a sketch
+**What a compose hands over is a sketch.** The composed board is the composer's own working board, held in
+memory: it is compiled once into what a map is made from (`ComposedSketch`), and the gate is asked of that sketch — a sketch
 layout and the intent it is played by. The compile is `BoardCompiler`'s, told to fuse abutting pieces **by box**
 rather than by height. The hub's pieces are one shape, the front
 line's another, each wool approach and the spawn their own, each named for its box and its surface; a piece in no
-box — a mid stone — fuses with its own component as a plan's does. Every shape stays in the one mirrored group, so
+box — a mid stone — fuses with its own component. Every shape stays in the one mirrored group, so
 the Sketch tool moves the unit as a whole and a box is picked and reshaped alone.
 
 This is seed 2 at twelve players under `rot_180`, as `POST /api/compose/map` stores it:
@@ -179,8 +179,8 @@ is counted once per board however many of its wools take it.
 
 ## The board it composes
 
-**The composer works on a board: rectangles on a proxy grid and the play pieces the finished map is played by, in
-one document, which it compiles into the layout and the intent of the sketch it hands over.** The board is
+**The composer works on a board: rectangles on a proxy grid and the play pieces the finished map is played by,
+held in memory as a `ComposedBoard`, which it compiles into the layout and the intent of the sketch it hands over.** The board is
 neither a tool nor a progress, and nothing outside the generator writes one. It is composed as **one symmetry
 unit**: everything in it belongs to team 0, and the compile fans it into the other teams' images by the board's
 symmetry mode, so nothing in it is per-team.
@@ -198,8 +198,7 @@ one-way: nothing reads a layout or an intent back into a board.
 component each distinct surface becomes its own shape, so a stepped island emits stacked plateaus, and each
 shape is the rectilinear union outline of the rects at that height rather than the rects themselves — which is
 why abutting pieces of equal height arrive in the Sketch tool as a single polygon. Buffers become `subtract`
-shapes over whatever no generating piece covers. Islands are mirror groups: everything fanned lands in `team`,
-everything on-axis in `neutral`. The framing box is the extent of every terrain shape fanned across the orbit,
+shapes over whatever no generating piece covers. Every shape lands in the one mirrored group, `team`. The framing box is the extent of every terrain shape fanned across the orbit,
 one cell proud.
 
 **A compiled shape is named for the board, not for where it was emitted.** Its id is its component's
@@ -215,12 +214,12 @@ simply on something else. The ids also make the board legible: a compile that na
 `hub-t6-16` says two components at ten surfaces without opening the file.
 
 **Once the board is drawn, the sketch answers for it.** A finish is free to move what the board judged — a
-shape drawn across the strait bridges it, a quay narrows it — so a stored plan is asked nothing after the
+shape drawn across the strait bridges it, a quay narrows it — so the board is asked nothing after the
 compile: the strait is the sketch's own `CT12`, measured on the drawn ground (`docs/tools/sketch.md`).
 
 **A room is the intent's, and the layout says only how the ground meets it.** The compiled layout holds no
-rectangle for a spawn or a wool room: the Sketch tool draws each one from the intent, with its building — the
-placement's footprint, or `WX1`'s default where it states none (`docs/tools/sketch.md`). What the compile writes for the authored image of a
+rectangle for a spawn or a wool room: the Sketch tool draws each one from the intent, with `WX1`'s default
+building (`docs/tools/sketch.md`). What the compile writes for the authored image of a
 spawn-role or wool-room-role piece is its entry in the layout's `rooms` record, under the piece's id — the
 piece's surface as its top and the sides its doors stand on. A room's ground is held against the modifier
 stack, so the floor stays at the piece's own surface and the ground round it is shaped up to its edge.
@@ -229,37 +228,15 @@ stack, so the floor stays at the piece's own surface and the ground round it is 
 Each spawn fans to one per team, with its yaw fanned from the facing; each wool fans team-outer, its entries
 the room's land seams and build-zone frontages. Both carry the same two rectangles, and they say different
 things: **`Protection`** is the whole piece — the anti-grief region *and* the ground the room is framed on,
-rather than the stamped cube — and **`House`** is the building raised on it, one wing over the rectangle the
-placement states, or none where it states none and `WX1` defaults one. That is the split `ST9` and `ST10` cap separately. Destroyables and cores fan the same way but **only at orbit order 2**:
-PGM marks a goal shared whenever the team count is not two, and what a shared DTM goal should play like is
-undecided, so outside order 2 the validator refuses the board and the preview declines to draw it. The build
-intent carries the fanned build-zone areas and holes, and **no** `MaxHeight` — the ceiling is the world
-build's to measure; water lanes fan
-into their own list and stay out of the build intent. The observer sits at `(0, observerY, 0)`. The intent's
-`meta` carries the board's `meta.name`, `meta.authors` and `meta.contributors` across unchanged — a person is a
-bare name or `{name, contribution}`, as in the intent — so a board that credits someone compiles to an intent
-that does.
+rather than the stamped cube — and the building raised on it is `WX1`'s default, since a composed board states
+none. The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
+measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.
 
 The intent also carries the **structure directives** the world export stamps verbatim, computed on the
 authored unit and fanned in absolute block coordinates: the entrance redstone row inside each room along
-every entry seam, iron cubes, and the approach walls. When the
+every entry seam, and the approach walls. When the
 generator hands a board over it additionally pre-fills island team ownership (`IslandAssignment`) — a spawn's team
 owns its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
-
-### The seed boards
-
-The smallest board the composer compiles to a playable sketch needs one generating piece, one spawn marker, and — for a CTW map —
-a wool that is reachable from every capturing team's spawn by a route that does not pass through a spawn piece.
-`tests/fixtures/boards/two-teams-two-wools.plan.json` is that board at its plainest.
-
-**A board states the tiers and nothing finer.** A compile emits one polygon per distinct surface in each
-component and one rectangle per structural piece, named for its component and tier. The curves, a carved
-shape and the paint are added afterwards in the Sketch tool, and no board can state them.
-
-Two things bite an agent writing a document by hand. Rect arithmetic is in cells and pieces must genuinely
-abut to connect — a corner touch is not a connection, and a seam under 10 blocks is a narrow one. And a wool
-room is a cage: it wants an entry seam, a pad that fits its shell, and a spawn room large enough to seat one
-monument per wool its team will capture, all of which are refusals rather than warnings.
 
 ## The library
 
@@ -430,22 +407,9 @@ numbers with no error — `CLAUDE.md`'s runfile note is load-bearing before any 
 
 ## Where the rest is
 
-The board document's fields, every route, its body and the codes it fails with are in the schema at
+Every route, its body and the codes it fails with are in the schema at
 `/api/openapi/v1.json` under the `Generator` tag, and every refusal the composer raises
 is in `GET /api/rules`.
-
-## Worked requests
-
-Each request below is posted by a test and served as its route's example in the schema.
-
-```json RefusalDto
-{ "error": "plan not compilable",
-  "message": "destroyable 'destroyable-1' on 'wool-room' is 3×3 and reaches into the wool room on 'wool-room' — the room's own rules would cover the goal",
-  "findings": [
-    { "rule": "OB17", "severity": "refusal",
-      "message": "destroyable 'destroyable-1' on 'wool-room' is 3×3 and reaches into the wool room on 'wool-room' — the room's own rules would cover the goal",
-      "subjects": ["destroyable-1", "wool-room", "wool-room"] } ] }
-```
 
 ## Limits
 

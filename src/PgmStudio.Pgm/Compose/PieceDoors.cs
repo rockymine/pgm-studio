@@ -1,9 +1,8 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Derive;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Pgm.Compose;
 
 /// <summary>
 /// Which walls a role piece's room opens through (<c>WX6</c>). A room's doors are cut where its piece meets
