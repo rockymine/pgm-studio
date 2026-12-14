@@ -49,12 +49,27 @@ public sealed class ComposeEndpointsTests
 
         var card = cards[0];
         await Assert.That(card.Svg).Contains("<svg");
-        await Assert.That(first.Key!.Select(entry => entry.Label)).Contains("Build zone")
-            .Because("a card's picture carries no key, so the page carries it");
         await Assert.That(card.Descriptor.Players).IsEqualTo(10).Because("a card is labelled for the players asked");
         await Assert.That(card.Descriptor.ComposerVersion).IsEqualTo(ComposerVersion.Current)
             .Because("the card is stamped with the composer that made it, not a literal");
         await Assert.That(card.WoolCount).IsGreaterThan(0);
+    }
+
+    /// <summary>A stored picture that is not the one its layout draws now is redrawn, and only that one.</summary>
+    [Test]
+    public async Task A_stale_picture_is_redrawn_from_the_stored_layout()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        await FillAsync("nano", 2);
+        await using var db = new PgmDb(PgmDataOptions.ForConnectionString(ApiTestFactory.ConnectionString));
+        var store = new ComposedBoardStore(db);
+        var ids = await store.IdsAsync();
+        var current = (await store.PictureSourceAsync(ids[0]))!.Value.Svg;
+        await store.SetPictureAsync(ids[0], "<svg/>");
+
+        await Assert.That(await ComposedBoardLibrary.RedrawAsync(store)).IsEqualTo(1);
+        await Assert.That((await store.PictureSourceAsync(ids[0]))!.Value.Svg).IsEqualTo(current);
+        await Assert.That(await ComposedBoardLibrary.RedrawAsync(store)).IsEqualTo(0);
     }
 
     [Test]

@@ -308,35 +308,23 @@ filters against. Past 150 boards an absence is reported as an absence: a chip no
 dimmed, and an empty grid says *these players and symmetry don't produce it* rather than *no layout of the N for these settings
 matches these filters*. A library with nothing for the settings says it is still being generated.
 
-**A card is the board and its id.** The picture is the whole fanned board in a square frame on the
-theme's board ground (`--board-bg`: white in the light theme, near-black in the dark one), server-rendered from
-the same scene the PNG endpoint draws, in four inks. Spawn rooms are violet and wool rooms green, each a pale fill
-with a strong edge, in the hues the sketch's canvas draws those rooms in (`--canvas-role-spawn`,
-`--canvas-role-wool-room`: the page's `--board-spawn*` and `--board-wool*` tokens are `color-mix`es of them, so the
-two cannot drift apart); a build zone is a dashed blue outline; and everything else — hub, front line, approaches, any
-other piece — is one ground grey, a tint of the canvas's piece colour (`--canvas-role-piece`), so a board
-and the sketch's pieces read as one. Every half of the fan is drawn at full strength: the mirrored and rotated images are the same ground as the base
-unit, and no ink fades with the symmetry (a deliberate difference from the whitepaper's figures). The names of the grey roles
-live in the structure line of the detail drawer, not in colour. The inks are `PlanBoardPalette`'s
-`Ground`, `Spawn`, `WoolRoom` and `Zone`; each reads its `--board-*` tokens first (`--board-ground`,
-`--board-ground-edge`, `--board-spawn`, `--board-spawn-edge`, `--board-wool`, `--board-wool-edge`,
-`--board-zone`, `--board-iron`) and falls back to the paper values, which is why one SVG serves both themes. A
-water lane draws exactly as a build zone: the composer builds none, and the key has one outline.
-The picture carries no text: the page draws the key once above the grid (*Spawn*, *Wool room*, *Ground (rest)*,
-*Build zone*), from the `key` the feed returns. Under the picture the card shows only the layout's name,
-*Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the
-score, wool count and structure line are not on the card, and the score is shown nowhere on the page.
+**A card is the board and its id.** The picture is the ground of the board's sketch, the edges of its shapes, its spawn and wool rooms and its build
+zone, in a square
+frame on the theme's board ground (`--board-bg`). `LayoutPicture` draws it through the debug board
+(`docs/world-scan/read-backs.md`) with no numbers, rulers, legend, title or labels: tone is height and light, the
+void is dark, every image of the fan is ground like the base unit, each shape is outlined in a dark line, spawn
+rooms are tinted green and wool rooms purple, and the build zone is a blue outline at every symmetry image. Where a
+wool or a spawn point sits is not drawn. The picture is stored with the board, and
+each library fill redraws every stored picture that its layout no longer draws the same, so a stored board follows
+the renderer. Under it the card shows only the layout's name,
+*Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the score, wool count and
+structure line are not on the card, and the score is shown nowhere on the page.
 
-**The drawer is the larger view, and it can tint one role at a time.** Opening a card gives a drawer 600 px wide that
-reads top to bottom. The header carries the layout's name (*Layout {seed}*) as its title,
-with the close button at its right. Under it sit the picture, at most 48% of the viewport high; a *Highlight* row of six toggles (*Hubs*, *Front lines*,
-*Approaches*, *Spawns*, *Wool rooms*, *Build regions*) with the key below it; a written description of the layout;
-three facts (team size, wools per team, symmetry); and a footer with the one primary action, *Make a map*, a text button
-beside a note saying it makes a new map of the layout and opens it in the Sketch tool.
-Every piece in the SVG carries a `role-*` class from `BoardRoles` (`hub`, `frontline`, `approach`, `spawn`,
-`wool`, `other`, and `zone` for a zone), and a toggle adds `board-hl-{role}` to the picture's frame, which
-restyles those pieces in the accent by CSS: the picture is not requested again. None are on when the drawer
-opens, several may be on together, and the rest of the board stays as drawn.
+**The drawer is the larger view.** Opening a card gives a drawer 600 px wide that reads top to bottom. The header
+carries the layout's name (*Layout {seed}*) as its title, with the close button at its right. Under it sit the
+picture, at most 48% of the viewport high; a written description of the layout; three facts (team size, wools per
+team, symmetry); and a footer with the one primary action, *Make a map*, a text button beside a note saying it
+makes a new map of the layout and opens it in the Sketch tool.
 
 **The description is composed from the card.** `LayoutDescription.Of` (in `PgmStudio.Vocabulary`, beside the
 words it spells) turns the descriptor and the structural read into two or three plain sentences: the team count,
@@ -457,11 +445,6 @@ the feed carries soft distance only.
 **The census counts boards, not seeds.** Re-sieving the same request re-scans seeds already counted and adds
 them again, so the denominator inflates across a long session of chip-toggling. The proportions stay right;
 the absolute number does not, and it is the number the confidence threshold reads.
-
-**The picture is read with a key.** Every page that shows boards draws `PlanBoardPalette.Key` beside them,
-while the PNG an agent reads appends the same key under its raster (`B95`), on white paper in the light-theme
-inks. A card still answers *did this compose*, never *what is this*: the grey carries no role, so a reader cannot
-take a colour for an answer to the second question.
 
 **The board is not edited in the studio.** The Plan tool retired with the plan as a level (`RP131`, D8 and D9 in
 `docs/pgmvox-port.md`): a board is written by hand, by an agent or by the composer, and a map built from one is

@@ -8,7 +8,6 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Render;
 
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
@@ -82,7 +81,7 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
         if (await library.ServedVersionAsync(band, symmetry, ComposerVersion.Current, ComposedBoardLibrary.PerBand, ct)
             is not { } version)
         {
-            await Send.OkAsync(new ComposePage([], 0, true, 0, ComposedBoardLibrary.Census([]), BoardKey.Entries), ct);
+            await Send.OkAsync(new ComposePage([], 0, true, 0, ComposedBoardLibrary.Census([])), ct);
             return;
         }
 
@@ -95,8 +94,7 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
         var census = ComposedBoardLibrary.Census(await library.FormsAsync(version, band, symmetry, ct));
         var next = from + rows.Count;
         await Send.OkAsync(new ComposePage(
-            [.. rows.Select(row => ComposedBoardLibrary.CardOf(row, players))], next, next >= matching, matching, census,
-            BoardKey.Entries), ct);
+            [.. rows.Select(row => ComposedBoardLibrary.CardOf(row, players))], next, next >= matching, matching, census), ct);
     }
 
     private List<string> Csv(string key) =>
@@ -154,12 +152,4 @@ public sealed class ComposeMapEndpoint(
         }
         await Send.OkAsync(new OriginatedDto(slug), ct);
     }
-}
-
-/// <summary><see cref="PlanBoardPalette.Key"/> on the wire: what a page of board pictures is read by.</summary>
-internal static class BoardKey
-{
-    public static readonly IReadOnlyList<BoardKeyEntry> Entries =
-        [.. PlanBoardPalette.Key.Select(entry => new BoardKeyEntry(
-            entry.Label, entry.Ink.Name, PlanBoardPalette.Hex(entry.Ink.Fill), PlanBoardPalette.Hex(entry.Ink.Edge), entry.Dashed))];
 }

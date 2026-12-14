@@ -230,7 +230,8 @@ test("rect fills and strokes a world box, each half at its own alpha", () => {
   painter.rect({ min_x: 2, min_z: 3, max_x: 12, max_z: 8 },
     { fill: "#f00", fillAlpha: 0.2, stroke: "#0f0", strokeAlpha: 0.5, width: 2 });
   assert.deepEqual(drawn(painter, "fillRect"), [["fillRect", 2, 3, 10, 5, 0.2]]);
-  assert.deepEqual(drawn(painter, "strokeRect"), [["strokeRect", 2, 3, 10, 5, 0.5]]);
+  assert.deepEqual(drawn(painter, "strokeRect"), [["strokeRect", 3, 4, 8, 3, 0.5]],
+    "the 2-wide stroke is drawn 1 in from every side, so it covers nothing outside the box");
   assert.equal(painter.ctx.globalAlpha, 1, "the alpha in force is restored, not left on the context");
 });
 
@@ -321,12 +322,18 @@ test("a world transform maps the primitives, but not the stroke width", () => {
 test("circle takes a world radius; dot takes a surface or screen one", () => {
   const doubled = (x, z) => ({ x: x * 2, y: z * 2 });
   const painter = drawingPainter(CanvasPainter, { scale: 4, toSurface: doubled });
-  painter.circle(0, 0, 3, { stroke: "#fff" });
+  painter.circle(0, 0, 3, { fill: "#fff" });
   assert.equal(drawn(painter, "arc")[0][3], 6, "3 world units through a 2× world fit");
   painter.dot(0, 0, { radius: 5, fill: "#fff" });
   assert.equal(drawn(painter, "arc")[1][3], 5, "surface units — what an SVG r was");
   painter.dot(0, 0, { radiusPx: 8, fill: "#fff" });
   assert.equal(drawn(painter, "arc")[2][3], 2, "8 screen px at 4× zoom");
+});
+
+test("a circle's stroke runs half its width inside the rim, so it covers nothing outside", () => {
+  const painter = drawingPainter(CanvasPainter, { scale: 1 });
+  painter.circle(0, 0, 10, { fill: "#000", stroke: "#fff", width: 4 });
+  assert.deepEqual(drawn(painter, "arc").map(call => call[3]), [10, 8]);
 });
 
 test("image blits with smoothing off, and puts it back", () => {
