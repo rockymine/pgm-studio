@@ -55,6 +55,23 @@ public sealed class ComposeEndpointsTests
         await Assert.That(card.WoolCount).IsGreaterThan(0);
     }
 
+    /// <summary>A stored picture that is not the one its layout draws now is redrawn, and only that one.</summary>
+    [Test]
+    public async Task A_stale_picture_is_redrawn_from_the_stored_layout()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        await FillAsync("nano", 2);
+        await using var db = new PgmDb(PgmDataOptions.ForConnectionString(ApiTestFactory.ConnectionString));
+        var store = new ComposedBoardStore(db);
+        var ids = await store.IdsAsync();
+        var current = (await store.PictureSourceAsync(ids[0]))!.Value.Svg;
+        await store.SetPictureAsync(ids[0], "<svg/>");
+
+        await Assert.That(await ComposedBoardLibrary.RedrawAsync(store)).IsEqualTo(1);
+        await Assert.That((await store.PictureSourceAsync(ids[0]))!.Value.Svg).IsEqualTo(current);
+        await Assert.That(await ComposedBoardLibrary.RedrawAsync(store)).IsEqualTo(0);
+    }
+
     [Test]
     public async Task An_empty_library_answers_an_empty_page_and_composes_nothing()
     {

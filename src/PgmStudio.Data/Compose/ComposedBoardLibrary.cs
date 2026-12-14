@@ -134,15 +134,30 @@ public static class ComposedBoardLibrary
             complete &= (await store.SeedsAsync(ComposerVersion.Current, band, symmetry, ComposeRequest.DefaultCell, ct)).Count >= PerBand;
         if (complete && await store.DeleteOtherVersionsAsync(ComposerVersion.Current, ct) is > 0 and var dropped)
             log($"deleted {dropped} boards other composer versions made");
+        if (await RedrawAsync(store, ct) is > 0 and var redrawn)
+            log($"redrew the pictures of {redrawn} boards");
         return composed;
     }
 
     /// <summary>Pixels a block takes on a library card.</summary>
     private const int CardPixels = 2;
 
-    /// <summary>The picture of a stored board, drawn from its layout so every card shows the current picture.</summary>
-    private static string Picture(ComposedBoardRow row) =>
-        LayoutPicture.Svg(SketchLayout.Parse(row.LayoutJson)!, CardPixels);
+    /// <summary>Redraws the stored picture of every board whose picture is not the one its layout draws now, so
+    /// a change to the renderer reaches the boards already stored. Returns how many it redrew.</summary>
+    public static async Task<int> RedrawAsync(ComposedBoardStore store, CancellationToken ct = default)
+    {
+        var redrawn = 0;
+        foreach (var id in await store.IdsAsync(ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, stored)) continue;
+            var picture = LayoutPicture.Svg(SketchLayout.Parse(layoutJson)!, CardPixels);
+            if (picture == stored) continue;
+            await store.SetPictureAsync(id, picture, ct);
+            redrawn++;
+        }
+        return redrawn;
+    }
 
     /// <summary>The card for <paramref name="row"/>, labelled for <paramref name="players"/> per team.</summary>
     public static ComposeCard CardOf(ComposedBoardRow row, int players)
@@ -152,7 +167,7 @@ public static class ComposedBoardLibrary
             new ComposeRequestDto(players, Teams, row.Symmetry, row.Cell, row.Seed, row.ComposerVersion, ComposeDescriptor.CurrentSchema),
             row.Score, row.WoolCount,
             new StructureSummaryDto(Families(row.Wools), row.Hub, row.Frontline),
-            extras.HardTerms, extras.TopSoft, Picture(row), extras.Spend);
+            extras.HardTerms, extras.TopSoft, row.Svg, extras.Spend);
     }
 
     /// <summary>The sketch of <paramref name="row"/> a map is made from, labelled for <paramref name="players"/>

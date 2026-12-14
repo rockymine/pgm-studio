@@ -311,8 +311,9 @@ matches these filters*. A library with nothing for the settings says it is still
 **A card is the board and its id.** The picture is the ground of the board's sketch and nothing else, in a square
 frame on the theme's board ground (`--board-bg`). `LayoutPicture` draws it through the debug board
 (`docs/world-scan/read-backs.md`) with no numbers, rulers, legend, title or labels: tone is height and light, the
-void is dark, and every image of the fan is ground like the base unit. The picture is drawn from the stored
-layout each time a card is served, so it follows the renderer. Under it the card shows only the layout's name,
+void is dark, and every image of the fan is ground like the base unit. The picture is stored with the board, and
+each library fill redraws every stored picture that its layout no longer draws the same, so a stored board follows
+the renderer. Under it the card shows only the layout's name,
 *Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the score, wool count and
 structure line are not on the card, and the score is shown nowhere on the page.
 
