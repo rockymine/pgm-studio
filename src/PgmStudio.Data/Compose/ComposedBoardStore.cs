@@ -109,10 +109,10 @@ public sealed class ComposedBoardStore(PgmDb db)
     public Task<List<long>> IdsAsync(CancellationToken ct = default) =>
         db.ComposedBoards.OrderBy(row => row.Id).Select(row => row.Id).ToListAsync(ct);
 
-    /// <summary>One board's stored layout and picture.</summary>
-    public async Task<(string LayoutJson, string Svg)?> PictureSourceAsync(long id, CancellationToken ct = default) =>
-        await db.ComposedBoards.Where(row => row.Id == id).Select(row => new { row.LayoutJson, row.Svg }).FirstOrDefaultAsync(ct)
-            is { } found ? (found.LayoutJson, found.Svg) : null;
+    /// <summary>One board's stored layout, intent and picture.</summary>
+    public async Task<(string LayoutJson, string IntentJson, string Svg)?> PictureSourceAsync(long id, CancellationToken ct = default) =>
+        await db.ComposedBoards.Where(row => row.Id == id).Select(row => new { row.LayoutJson, row.IntentJson, row.Svg }).FirstOrDefaultAsync(ct)
+            is { } found ? (found.LayoutJson, found.IntentJson, found.Svg) : null;
 
     /// <summary>Stores a board's redrawn picture.</summary>
     public Task<int> SetPictureAsync(long id, string svg, CancellationToken ct = default) =>

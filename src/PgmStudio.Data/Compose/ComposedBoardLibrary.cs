@@ -92,7 +92,7 @@ public static class ComposedBoardLibrary
             CardJson = JsonSerializer.Serialize(extras, Json),
             LayoutJson = layoutJson,
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
-            Svg = LayoutPicture.Svg(sketch.Layout, CardPixels),
+            Svg = LayoutPicture.Svg(sketch, CardPixels),
             CreatedAt = DateTime.UtcNow,
         };
     }
@@ -150,8 +150,9 @@ public static class ComposedBoardLibrary
         foreach (var id in await store.IdsAsync(ct))
         {
             ct.ThrowIfCancellationRequested();
-            if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, stored)) continue;
-            var picture = LayoutPicture.Svg(SketchLayout.Parse(layoutJson)!, CardPixels);
+            if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, intentJson, stored)) continue;
+            var picture = LayoutPicture.Svg(SketchLayout.Parse(layoutJson)!,
+                JsonSerializer.Deserialize<MapIntent>(intentJson, MapArtifactStore.Json), CardPixels);
             if (picture == stored) continue;
             await store.SetPictureAsync(id, picture, ct);
             redrawn++;
