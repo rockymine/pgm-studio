@@ -25,6 +25,12 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             new QueryWord("cell", "Pixels a block takes, 2 to 64. Absent picks one from the width of the crop, large enough for every height to be read.", Min: 2, Max: 64),
             new QueryWord("from", "With `to`, draws the walk between the two as a route labelled with its length in blocks, `x,z`."),
             new QueryWord("to", "Where the walk ends, `x,z`."),
+            new QueryWord("numbers", "`0` leaves the heights off. Absent prints them."),
+            new QueryWord("legend", "`0` leaves the legend off. Absent draws it."),
+            new QueryWord("labels", "`0` leaves the labels of regions and marks off. Absent prints them."),
+            new QueryWord("grid", "`0` leaves the block grid off. Absent draws it."),
+            new QueryWord("highlight", "Tints block rectangles, `x0,z0,x1,z1` each with both corners included, several joined by `;`."),
+            new QueryWord("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
             new QueryWord("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked.")));
     }
 
@@ -61,9 +67,30 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
         var board = DebugBoards.Of(read);
         DebugBoards.AddWalk(board, read, Query<string?>("from", isRequired: false),
             Query<string?>("to", isRequired: false), Query<string?>("team", isRequired: false));
+        if (Query<string?>("highlight", isRequired: false) is { Length: > 0 } boxes)
+            foreach (var box in boxes.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                if (Crop(box) is { } rect)
+                    board.Columns(CellsOf(rect), "highlight", "#ff8c00", 0.5);
+        if (Query<string?>("path", isRequired: false) is { Length: > 0 } route)
+        {
+            var blocks = route.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(point => point.Split(','))
+                .Where(parts => parts.Length == 2 && int.TryParse(parts[0], out _) && int.TryParse(parts[1], out _))
+                .Select(parts => (X: int.Parse(parts[0]), Z: int.Parse(parts[1]))).ToList();
+            board.Path(blocks, "path", DebugColors.Attack);
+        }
+
+        bool On(string word) => Query<string?>(word, isRequired: false) is not ("0" or "false");
         var cell = Query<int?>("cell", isRequired: false) is { } pixels ? Math.Clamp(pixels, 2, 64) : 0;
-        await Send.StringAsync(DebugBoardSvg.Render(board, new DebugView(crop, cell)),
+        await Send.StringAsync(DebugBoardSvg.Render(board, new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), On("grid"))),
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
+    }
+
+    private static IEnumerable<(int X, int Z)> CellsOf(ColumnRect rect)
+    {
+        for (var x = rect.MinX; x < rect.MaxX; x++)
+            for (var z = rect.MinZ; z < rect.MaxZ; z++)
+                yield return (x, z);
     }
 
     /// <summary>Two corners, both included, as the block rectangle they span.</summary>

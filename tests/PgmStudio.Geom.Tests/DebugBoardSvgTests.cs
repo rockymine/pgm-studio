@@ -77,6 +77,47 @@ public sealed class DebugBoardSvgTests
         await Assert.That(CountOf(roofed, "fill='url(#roof)'")).IsGreaterThanOrEqualTo(1);
     }
 
+    /// <summary>A route can change colour segment by segment, and any set of columns is tinted, not only rectangles.</summary>
+    [Test]
+    public async Task A_route_takes_a_colour_per_segment_and_a_column_set_is_tinted()
+    {
+        var board = new DebugBoard { Heights = Hill() }
+            .Path([(1, 1), (2, 1), (3, 1)], "walk", "#e53935", segmentColors: ["", "#e53935", "#2e9d4a"])
+            .Columns([(5, 5), (6, 5), (9, 9)], "too steep", "#ff8c00");
+        var svg = DebugBoardSvg.Render(board);
+
+        await Assert.That(svg.Contains("stroke='#2e9d4a'")).IsTrue();
+        await Assert.That(svg.Contains("fill='#ff8c00' fill-opacity='0.5'")).IsTrue();
+        await Assert.That(svg.Contains("too steep")).IsTrue();
+    }
+
+    /// <summary>Heights, legend, labels and grid each switch off, so a mosaic tile or a screenshot carries only what is asked.</summary>
+    [Test]
+    public async Task Numbers_legend_labels_and_grid_switch_off()
+    {
+        var board = new DebugBoard { Heights = Hill(), Covered = new HashSet<(int X, int Z)> { (3, 3) } }
+            .Region(new ColumnRect(2, 2, 5, 5), "wool room", DebugColors.Wool);
+        var bare = DebugBoardSvg.Render(board, new DebugView(Numbers: false, Legend: false, Labels: false, Grid: false));
+
+        await Assert.That(bare.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
+        await Assert.That(bare.Contains("wool room")).IsFalse();
+        await Assert.That(bare.Contains("roofed:")).IsFalse();
+        await Assert.That(bare.Contains("stroke-opacity='0.13'")).IsFalse();
+    }
+
+    /// <summary>A mosaic numbers its tiles from 1 and keeps every tile's definitions apart, so one tile's clip cannot cut another.</summary>
+    [Test]
+    public async Task A_mosaic_numbers_its_tiles_and_keeps_their_ids_apart()
+    {
+        DebugTile Tile(string caption) => new(new DebugBoard { Heights = Hill() }, DebugView.Full, caption);
+        var svg = DebugMosaic.Render([Tile("first"), Tile("second"), Tile("third")], columns: 2);
+
+        await Assert.That(svg.Contains(">1</text>")).IsTrue();
+        await Assert.That(svg.Contains(">3</text>")).IsTrue();
+        await Assert.That(svg.Contains("id='t0-plot'") && svg.Contains("id='t2-plot'")).IsTrue();
+        await Assert.That(svg.Contains("second")).IsTrue();
+    }
+
     private static int CountOf(string text, string needle)
     {
         var count = 0;

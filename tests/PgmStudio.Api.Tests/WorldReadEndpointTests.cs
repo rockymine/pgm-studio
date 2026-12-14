@@ -181,7 +181,7 @@ public sealed class WorldReadEndpointTests
         var slug = await FinishedAsync(client);
 
         var whole = await client.GetAsync($"/api/map/{slug}/render/debug");
-        await Assert.That(whole.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(whole.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await whole.Content.ReadAsStringAsync());
         await Assert.That(whole.Content.Headers.ContentType!.MediaType).IsEqualTo("image/svg+xml");
         var svg = await whole.Content.ReadAsStringAsync();
         await Assert.That(svg).StartsWith("<svg");
@@ -190,6 +190,13 @@ public sealed class WorldReadEndpointTests
         var crop = await client.GetAsync($"/api/map/{slug}/render/debug?box=-6,-6,6,6");
         await Assert.That(crop.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(await crop.Content.ReadAsStringAsync()).Contains("font-weight='bold' text-anchor='middle'");
+
+        var layered = await client.GetAsync(
+            $"/api/map/{slug}/render/debug?box=-6,-6,6,6&numbers=0&legend=0&highlight=0,0,2,2&path=-5,-5;0,0;4,3");
+        await Assert.That(layered.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var layeredSvg = await layered.Content.ReadAsStringAsync();
+        await Assert.That(layeredSvg).Contains("fill='#ff8c00'");
+        await Assert.That(layeredSvg.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
 
         var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
         await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);

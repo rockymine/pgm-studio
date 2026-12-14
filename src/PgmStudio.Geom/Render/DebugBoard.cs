@@ -6,11 +6,21 @@ namespace PgmStudio.Geom.Render;
 /// <see cref="RegionSpan"/>.</summary>
 public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, bool Filled);
 
-/// <summary>A route drawn through the middles of its blocks: a walk, a sight line, a stroke.
-/// <paramref name="Roofed"/>, where given, marks the stations the route passes under a roof and draws them
-/// thicker and darker.</summary>
+/// <summary>A route drawn through the middles of its blocks: a walk, a sight line, a stroke.</summary>
+/// <param name="Blocks">The blocks the route visits, in order.</param>
+/// <param name="Label">What the route is, for the legend.</param>
+/// <param name="Color">The route's colour.</param>
+/// <param name="Dashed">Draw it dashed.</param>
+/// <param name="Roofed">Where given, whether the route is under a roof at each block; those segments are thicker.</param>
+/// <param name="SegmentColors">Where given, the colour of the segment that ends at each block, so one route can
+/// turn from red to green where a goal comes into sight. A missing or short list falls back to
+/// <paramref name="Color"/>.</param>
 public sealed record DebugPath(IReadOnlyList<(int X, int Z)> Blocks, string Label, string Color, bool Dashed,
-    IReadOnlyList<bool>? Roofed);
+    IReadOnlyList<bool>? Roofed, IReadOnlyList<string>? SegmentColors = null);
+
+/// <summary>A set of block columns tinted in one colour: the ground a rule found too steep, a hole, the columns a
+/// goal is seen from. Any set of columns, not only a rectangle.</summary>
+public sealed record DebugColumns(IReadOnlyCollection<(int X, int Z)> Blocks, string Label, string Color, double Opacity);
 
 /// <summary>A single block marked with a shape and a label: a monument, a seat, a spawn point.</summary>
 public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMarkShape Shape);
@@ -37,6 +47,7 @@ public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, strin
 /// </summary>
 public sealed class DebugBoard
 {
+    private readonly List<DebugColumns> columnSets = [];
     private readonly List<DebugRegion> regions = [];
     private readonly List<DebugPath> paths = [];
     private readonly List<DebugMark> marks = [];
@@ -54,10 +65,22 @@ public sealed class DebugBoard
     /// <summary>The title line drawn above the picture.</summary>
     public string Title { get; init; } = "";
 
+    public IReadOnlyList<DebugColumns> ColumnSets => columnSets;
     public IReadOnlyList<DebugRegion> Regions => regions;
     public IReadOnlyList<DebugPath> Paths => paths;
     public IReadOnlyList<DebugMark> Marks => marks;
     public IReadOnlyList<DebugDistance> Distances => distances;
+
+    /// <summary>Tints any set of block columns.</summary>
+    public DebugBoard Columns(IEnumerable<(int X, int Z)> blocks, string label, string color, double opacity = 0.5)
+    {
+        columnSets.Add(new DebugColumns([.. blocks], label, color, opacity));
+        return this;
+    }
+
+    /// <summary>Tints the blocks a PGM rectangle covers.</summary>
+    public DebugBoard Columns(PgmRectangle rectangle, string label, string color, double opacity = 0.5) =>
+        Columns(RegionSpan.Cells(rectangle), label, color, opacity);
 
     /// <summary>Outlines a block rectangle.</summary>
     public DebugBoard Region(ColumnRect blocks, string label, string color, bool filled = true)
@@ -72,9 +95,9 @@ public sealed class DebugBoard
 
     /// <summary>Draws a route through the middles of the blocks it visits.</summary>
     public DebugBoard Path(IReadOnlyList<(int X, int Z)> blocks, string label, string color,
-        bool dashed = false, IReadOnlyList<bool>? roofed = null)
+        bool dashed = false, IReadOnlyList<bool>? roofed = null, IReadOnlyList<string>? segmentColors = null)
     {
-        paths.Add(new DebugPath(blocks, label, color, dashed, roofed));
+        paths.Add(new DebugPath(blocks, label, color, dashed, roofed, segmentColors));
         return this;
     }
 
