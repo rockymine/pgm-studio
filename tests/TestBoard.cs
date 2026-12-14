@@ -8,8 +8,8 @@ namespace PgmStudio.Tests;
 /// <summary>
 /// A board stated the way the sketch tool states one: block rectangles of ground on the ground layer, in one
 /// group the symmetry copies, and an intent in which the first team's spawn, wools and goals are authored and
-/// <see cref="SymmetryExpander"/> fills every other team's. Red and blue play a two-image symmetry, and red,
-/// blue, green and yellow a quarter turn.
+/// <see cref="SymmetryExpander"/> fills every other team's. Red and blue play a two-image symmetry, red,
+/// blue, green and yellow a quarter turn, and red alone a board with no symmetry.
 /// </summary>
 internal sealed class TestBoard
 {
@@ -22,9 +22,12 @@ internal sealed class TestBoard
     public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24)
     {
         this.mirror = mirror;
-        var teams = Symmetry.Order(mirror) == 4
-            ? new[] { "red", "blue", "green", "yellow" }
-            : ["red", "blue"];
+        var teams = Symmetry.Order(mirror) switch
+        {
+            4 => new[] { "red", "blue", "green", "yellow" },
+            2 => ["red", "blue"],
+            _ => ["red"],
+        };
         intent = new MapIntent
         {
             Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
@@ -67,15 +70,18 @@ internal sealed class TestBoard
         return this;
     }
 
-    /// <summary>A wool of red's at <paramref name="at"/> in the room <paramref name="room"/>, with a door on each
-    /// of <paramref name="doors"/>.</summary>
-    public TestBoard Wool(PgmRectangle room, Pt at, params Side[] doors)
+    /// <summary>A red wool of red's at <paramref name="at"/> in the room <paramref name="room"/>, with a door on
+    /// each of <paramref name="doors"/>.</summary>
+    public TestBoard Wool(PgmRectangle room, Pt at, params Side[] doors) => Wool(room, at, "red", doors);
+
+    /// <summary>A wool of red's in <paramref name="color"/>, as <see cref="Wool(PgmRectangle, Pt, Side[])"/>.</summary>
+    public TestBoard Wool(PgmRectangle room, Pt at, string color, params Side[] doors)
     {
         intent = intent with
         {
             Wools = [.. intent.Wools ?? [], new WoolIntent
             {
-                Owner = "red", Color = "red", Protection = [room], Spawn = at,
+                Owner = "red", Color = color, Protection = [room], Spawn = at,
                 Doors = [.. doors.Select(StatedDoor.Centred)],
             }],
         };
@@ -93,6 +99,16 @@ internal sealed class TestBoard
     public TestBoard Core(CoreIntent red)
     {
         intent = intent with { Cores = [.. intent.Cores ?? [], red with { Owner = "red" }] };
+        return this;
+    }
+
+    /// <summary>A build zone over <paramref name="area"/>, copied onto every image.</summary>
+    public TestBoard Build(PgmRectangle area)
+    {
+        intent = intent with
+        {
+            Build = intent.Build! with { Areas = [.. intent.Build!.Areas, area] },
+        };
         return this;
     }
 
@@ -138,6 +154,22 @@ internal sealed class TestBoard
         return rooms.Count > 0 ? rooms : null;
     }
 
-    /// <summary>The intent the board states: every team's spawn, wools and goals, with ids.</summary>
-    public MapIntent Intent() => PlayIds.Assign(SymmetryExpander.Expand(intent));
+    /// <summary>The intent the board states: every team's spawn, wools and goals, with ids. The symmetry fills
+    /// only a team that states no goal, so each of red's goals is filled on its own and a team may own several.</summary>
+    public MapIntent Intent()
+    {
+        var destroyables = (intent.Destroyables ?? [])
+            .Select((goal, index) => goal with { Stamp = new StampId("destroyable", $"{index}", 0) })
+            .SelectMany(goal => SymmetryExpander.Expand(intent with { Destroyables = [goal] }).Destroyables!)
+            .ToList();
+        var cores = (intent.Cores ?? [])
+            .Select((core, index) => core with { Stamp = new StampId("core", $"{index}", 0) })
+            .SelectMany(core => SymmetryExpander.Expand(intent with { Cores = [core] }).Cores!)
+            .ToList();
+        return PlayIds.Assign(SymmetryExpander.Expand(intent) with
+        {
+            Destroyables = destroyables.Count > 0 ? destroyables : null,
+            Cores = cores.Count > 0 ? cores : null,
+        });
+    }
 }
