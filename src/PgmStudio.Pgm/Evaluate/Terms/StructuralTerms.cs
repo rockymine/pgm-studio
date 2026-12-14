@@ -4,7 +4,8 @@ using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
-/// <summary>Structural well-formedness: any refusal the validator reports
+/// <summary>Structural well-formedness: any refusal the board's own check reports, the plan validator for a plan
+/// and the sketch's play check for a board read off a sketch
 /// (different-surface overlap, a placement outside its piece, a wall off a real seam, a wool unreachable or
 /// only reachable through a spawn — SP1). These are the parse/topology errors <see cref="BoardValidator"/> owns;
 /// this term surfaces them so the same gate that scores layout rules also blocks a plan that does not compile.
@@ -34,7 +35,7 @@ public sealed class StructuralIntegrity : ILayoutTerm
     /// that refusal's own subjects rather than at the union. Empty for a plan the validator accepts.</summary>
     public static IEnumerable<Violation> Each(EvalContext ctx) =>
         ctx.Findings.Refusals.Select(refusal =>
-            new Violation(Term, refusal, TermEvidence.OffenderRects(ctx.Plan, refusal.SubjectIds)));
+            new Violation(Term, refusal, Offenders(ctx, refusal.SubjectIds)));
 
     public TermScore Measure(EvalContext ctx)
     {
@@ -45,8 +46,12 @@ public sealed class StructuralIntegrity : ILayoutTerm
         var message = errors.Count == 1
             ? errors[0].Message
             : $"{errors[0].Message}, and {Wording.Count(errors.Count - 1, "other structural problem")}";
-        return TermScores.Violated(this, message, subjects, TermEvidence.OffenderRects(ctx.Plan, subjects));
+        return TermScores.Violated(this, message, subjects, Offenders(ctx, subjects));
     }
+
+    /// <summary>The plan pieces the subjects name, drawn as offenders; nothing for a board with no plan.</summary>
+    internal static IReadOnlyList<Evidence> Offenders(EvalContext ctx, IReadOnlyList<string> subjects) =>
+        ctx.HasPlan ? TermEvidence.OffenderRects(ctx.Plan, subjects) : [];
 }
 
 /// <summary>A hard reject on the presence of a specific <see cref="BoardValidator"/> lint finding: the composer
@@ -66,6 +71,6 @@ public sealed class LintRejectTerm(string ruleId) : ILayoutTerm
         return finding is null
             ? TermScores.Clean(this)
             : TermScores.Violated(this, finding.Message, finding.SubjectIds,
-                TermEvidence.OffenderRects(ctx.Plan, finding.SubjectIds));
+                StructuralIntegrity.Offenders(ctx, finding.SubjectIds));
     }
 }

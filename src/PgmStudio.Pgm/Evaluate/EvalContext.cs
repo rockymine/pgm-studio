@@ -18,13 +18,20 @@ public sealed class EvalContext
 {
     private readonly BoardModel? _plan;
     private readonly ContactGraph? _contacts;
-    private readonly Findings? _findings;
+    private readonly Lazy<Findings> _findings;
 
     /// <summary>The plan the board was read off. A context read off another ground has none, and a term that
     /// asks for one is not a term that ground answers.</summary>
     public BoardModel Plan => _plan ?? throw NoPlan();
     public ContactGraph Contacts => _contacts ?? throw NoPlan();
-    public Findings Findings => _findings ?? throw NoPlan();
+
+    /// <summary>Whether a plan stands behind the board.</summary>
+    public bool HasPlan => _plan is not null;
+
+    /// <summary>What the board's own checks found: the plan validator's findings for a plan, and for a board
+    /// read off a sketch the sketch's play check. A term whose measure a check already takes reads its finding
+    /// here.</summary>
+    public Findings Findings => _findings.Value;
     public SeedEnvelopes Envelopes { get; }
 
     /// <summary>How many images the board's symmetry has, which is how many teams share it.</summary>
@@ -61,7 +68,7 @@ public sealed class EvalContext
     public PlanFlow.Result Flow => _flow.Value;
 
     private EvalContext(
-        BoardModel? plan, ContactGraph? contacts, Findings? findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
+        BoardModel? plan, ContactGraph? contacts, Lazy<Findings> findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
         int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
         Func<BoardStructure, MidBand?> mid, Func<PlanFlow.Result> flow)
     {
@@ -86,7 +93,7 @@ public sealed class EvalContext
         var contacts = ContactGraph.Build(plan);
         var findings = BoardValidator.Check(plan);
         var placed = plan.Placements;
-        return new EvalContext(plan, contacts, findings, envelopes ?? SeedEnvelopes.Empty,
+        return new EvalContext(plan, contacts, new Lazy<Findings>(findings), envelopes ?? SeedEnvelopes.Empty,
             Symmetry.Order(plan.Globals.Symmetry),
             new BoardGoals(placed.Wools.Count, placed.Destroyables.Count, placed.Cores.Count), plan.Globals.MaxPlayers,
             new Lazy<BoardStructure>(() => BoardDeriver.Derive(plan)),
@@ -96,11 +103,12 @@ public sealed class EvalContext
     }
 
     /// <summary>The context for a board read off a ground with no plan behind it: the terms that read only the
-    /// board's structure answer it, and one that asks for the plan is refused.</summary>
+    /// board's structure answer it, those taking a check's measure read <paramref name="findings"/>, and one that
+    /// asks for the plan is refused.</summary>
     public static EvalContext OfBoard(
         BoardStructure board, PlanNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
-        string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes) =>
-        new(null, null, null, envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
+        string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes, Func<Findings> findings) =>
+        new(null, null, new Lazy<Findings>(findings), envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
             new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
             structure => MidBand.Of(structure, mode), () => PlanFlow.Read(nav, () => board));
 

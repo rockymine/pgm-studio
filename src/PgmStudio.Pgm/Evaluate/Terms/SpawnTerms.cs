@@ -90,7 +90,8 @@ public sealed class SpawnWoolFloor : ILayoutTerm
 /// the land seams of the authored unit (<see cref="PieceInterfaces.Seams"/> — full-width or narrow), whose
 /// pieces are one team's, so every wool-room↔spawn seam it finds is a room against its own spawn. A corner
 /// touch shares no edge, and a room a third piece or a gap away from its spawn is the distance terms' to judge.
-/// Indicts both pieces and draws the shared edge.</summary>
+/// Indicts both pieces and draws the shared edge. A board with no plan reads the rooms themselves, as the sketch's
+/// board check measures them.</summary>
 public sealed class WoolRoomSpawnSeam : ILayoutTerm
 {
     public string Id => "wool-room-spawn-seam";
@@ -99,6 +100,7 @@ public sealed class WoolRoomSpawnSeam : ILayoutTerm
 
     public TermScore Measure(EvalContext ctx)
     {
+        if (!ctx.HasPlan) return TermScores.Raised(this, ctx);
         var seams = PieceInterfaces.Seams(ctx.Contacts)
             .Where(s => (s.RoleA, s.RoleB) is (PieceRoles.WoolRoom, PieceRoles.Spawn) or (PieceRoles.Spawn, PieceRoles.WoolRoom))
             .ToList();
