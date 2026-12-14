@@ -59,7 +59,7 @@ public sealed class EnclosedVoidCount : SoftTerm
 /// <summary>G5: every void gap a build region spans between two individual landmasses is a 10..20-block hop. The
 /// geometric crossing/bridge constructions guarantee the designed hops; this catches any incidental link the
 /// fanned zones create (and a zero-length weld, which is not a legal hop either). Reads the gap links off the
-/// contact graph — no shape names.</summary>
+/// contact graph — no shape names — and on a board with no plan the hops the sketch's board check measures.</summary>
 public sealed class GapHopBand : ILayoutTerm
 {
     public const int MinHop = 10;
@@ -71,6 +71,7 @@ public sealed class GapHopBand : ILayoutTerm
 
     public TermScore Measure(EvalContext ctx)
     {
+        if (!ctx.HasPlan) return TermScores.Raised(this, ctx);
         foreach (var g in ctx.Contacts.GapLinks)
             if (g.Hop != 0 && (g.Hop < MinHop || g.Hop > MaxHop))
             {

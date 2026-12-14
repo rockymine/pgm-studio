@@ -30,4 +30,11 @@ public static class TermScores
             : new(term.Id, term.Kind, distance,
                 new Violation(term.Id,
                     new Finding(term.RuleId, message, Severity.Complaint, Subjects: subjects, Measured: measured), evidence));
+
+    /// <summary>A hard term read off the finding a board's own check raised under the term's rule: violated with
+    /// that finding's sentence, subjects and number where the check raised one, clean where it raised none.</summary>
+    public static TermScore Raised(ILayoutTerm term, EvalContext ctx) =>
+        ctx.Findings.FirstOrDefault(finding => finding.Rule == term.RuleId) is { } raised
+            ? Violated(term, raised.Message, raised.SubjectIds, measured: raised.Measured)
+            : Clean(term);
 }

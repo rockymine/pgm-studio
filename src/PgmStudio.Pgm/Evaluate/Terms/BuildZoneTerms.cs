@@ -10,7 +10,8 @@ namespace PgmStudio.Pgm.Evaluate.Terms;
 /// <summary>BZ6: the mid build band never comes within two cells of a wool-carrying piece, across every orbit
 /// image pair — the band must not interface (or nearly interface) a wool. Fans the band and every wool piece to
 /// all images and measures the gap; an overlap or a &lt;2-cell separation on both axes fires. (Re-checked here
-/// rather than trusting the carve, since an isolation cut can move a wool after the band is laid.)</summary>
+/// rather than trusting the carve, since an isolation cut can move a wool after the band is laid.) A board with no
+/// plan reads the front-to-front build cells against each wool's room, as the sketch's board check measures them.</summary>
 public sealed class BandWoolClearance : ILayoutTerm
 {
     private const double MinClearanceCells = 2.0;
@@ -21,6 +22,7 @@ public sealed class BandWoolClearance : ILayoutTerm
 
     public TermScore Measure(EvalContext ctx)
     {
+        if (!ctx.HasPlan) return TermScores.Raised(this, ctx);
         var plan = ctx.Plan;
         var band = plan.Zones.FirstOrDefault(z => z.Id == "mid-band");
         if (band is null) return TermScores.Clean(this);

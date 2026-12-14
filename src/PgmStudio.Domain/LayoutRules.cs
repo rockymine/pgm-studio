@@ -221,9 +221,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolSpawnDistance = "WL13";
 
-    /// <summary>A wool's room piece touches the room piece of its team's spawn.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it no longer touches
-    /// the spawn's room piece, or add a piece to <c>pieces</c> between them.</remarks>
+    /// <summary>A wool's room touches the room of its team's spawn along an edge.</summary>
+    /// <remarks>Either move the wool's room until it no longer touches the spawn's room, or add a shape to
+    /// <c>shapes</c> between them.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolRoomTouchesSpawn = "WL14";
 
@@ -312,9 +312,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string ZoneTouchesSpawn = "BZ5";
 
-    /// <summary>The mid build region is less than 2 cells from a wool's room piece, in any symmetry copy.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c>, or move the wool in
-    /// <c>placements.wools</c> to another room piece, until the gap is at least 2 cells.</remarks>
+    /// <summary>The build region between the fronts is less than 10 blocks from a wool's room, in any symmetry
+    /// copy.</summary>
+    /// <remarks>Either shrink the <c>rect</c> of the build region between the fronts, or move the wool's room,
+    /// until the gap is at least 10 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string MidZoneNearWool = "BZ6";
 

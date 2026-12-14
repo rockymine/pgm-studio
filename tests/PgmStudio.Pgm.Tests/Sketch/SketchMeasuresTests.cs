@@ -70,6 +70,18 @@ public sealed class SketchMeasuresTests
     }
 
     [Test]
+    public async Task Every_hard_term_answers_a_board_read_off_no_plan()
+    {
+        foreach (var seed in Directory.GetFiles(BoardTestSupport.FixtureDir(), "*.plan.json").Select(Path.GetFileName).Order())
+        {
+            var (_, layout, intent) = Compiled(seed!);
+            if (SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board) is not { } sketched) continue;
+            foreach (var term in LayoutEvaluator.AllTerms.Where(term => term.Kind == TermKind.Hard))
+                await Assert.That(() => term.Measure(sketched)).ThrowsNothing().Because($"{term.Id} on {seed}");
+        }
+    }
+
+    [Test]
     public async Task A_board_read_off_no_plan_refuses_a_term_that_asks_for_one()
     {
         var (_, layout, intent) = Compiled("two-teams-one-wool.plan.json");

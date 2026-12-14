@@ -13,8 +13,9 @@ namespace PgmStudio.Pgm.Sketch;
 /// rectangles (<see cref="SketchGround"/>): a face's front line (<c>FR8</c>, <c>FR9</c>), the narrowest run of
 /// each gap beside a goal, beside a team's own ground and in a plain hole (<c>WL12</c>, <c>WL20</c>,
 /// <c>LN6</c>), the strait between the two teams of a wool board (<c>CT12</c>), a build area running past the
-/// last ground it docks (<c>BZ9</c>), two parts of the ground meeting only at a corner (<c>PC-C</c>), a board
-/// with no build area (<c>SP11</c>), a wool no capturing team's spawn can walk to (<c>PL9</c>) and one the front
+/// last ground it docks (<c>BZ9</c>), two parts of the ground meeting only at a corner (<c>PC-C</c>), a wool's
+/// room against its own team's spawn room (<c>WL14</c>) or near the build band between the fronts (<c>BZ6</c>),
+/// a board with no build area (<c>SP11</c>), a wool no capturing team's spawn can walk to (<c>PL9</c>) and one the front
 /// line reaches only through a spawn's room (<c>SP1</c>). Each is the
 /// rule the plan is asked under the same id, measured in blocks, and an owner it names is a group or a room.
 /// </summary>
@@ -36,7 +37,7 @@ public static class SketchBoardCheck
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardEdges.Check(structure, rooms, strait), .. ZoneReach.Check(structure, zoneOf), .. Hops(structure),
-            .. Corners(ground), .. Routes(ground, intent),
+            .. Corners(ground), .. RoomsAtSpawn(intent), .. BandNearWool(structure, intent), .. Routes(ground, intent),
         ]);
     }
 
@@ -113,6 +114,43 @@ public static class SketchBoardCheck
 
     private static IReadOnlyList<string> Owners(BoardGround ground, Columns part) =>
         [.. part.Select(column => ground.Filled[(column.X, column.Z)].Owner).Distinct().Order(StringComparer.Ordinal)];
+
+    // WL14 on the placed rooms: a wool's room sharing an edge with the room of a spawn of the team that owns it, at
+    // any image. A room the wool's team defends from its doorstep is not attacked through a lane.
+    private static IEnumerable<Finding> RoomsAtSpawn(MapIntent intent)
+    {
+        var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0)
+            .Select(spawn => (spawn.Id, spawn.Team, Room: Room(spawn.Protection))).ToList();
+        foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
+        {
+            var room = Room(wool.Protection);
+            foreach (var spawn in spawns.Where(spawn => spawn.Team == wool.Owner))
+                if (ShapeRelation.Of(room, spawn.Room) is { SharesEdge: true } relation)
+                    yield return new Finding(LayoutRules.WoolRoomTouchesSpawn,
+                        $"the room of wool '{wool.Id}' shares {Wording.Count(relation.EdgeLength, "block")} of edge with the "
+                        + $"room of spawn '{spawn.Id}' of its own team", Severity.Complaint, Subjects: [wool.Id, spawn.Id]);
+        }
+    }
+
+    /// <summary>How near the build band between two fronts may come to a wool's room, in blocks.</summary>
+    public const int BandWoolClearanceBlocks = 10;
+
+    // BZ6 on the board: the build cells joining two fronts reaching nearer than BandWoolClearanceBlocks to a wool's
+    // room at any image, which puts the room on the crossing rather than behind a lane.
+    private static IEnumerable<Finding> BandNearWool(BoardStructure board, MapIntent intent)
+    {
+        var band = Columns.Of(board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key));
+        if (band.IsEmpty) yield break;
+        foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
+            if (ShapeRelation.Of(band, Room(wool.Protection)) is var relation && relation.NearerThan(BandWoolClearanceBlocks))
+                yield return new Finding(LayoutRules.MidZoneNearWool,
+                    $"the build band between the fronts comes {relation.Gap} blocks from the room of wool '{wool.Id}', "
+                    + $"less than {BandWoolClearanceBlocks} blocks", Severity.Complaint, Subjects: [wool.Id],
+                    Measured: new Measurement(relation.Gap, Low: BandWoolClearanceBlocks));
+    }
+
+    private static Columns Room(IReadOnlyCollection<PgmRectangle> protection) =>
+        Columns.Of(protection.Select(RegionSpan.Blocks).ToList());
 
     // G5: the void between every two landmasses one build region touches, measured on the straight span between
     // their nearest cells, where that span runs inside the region and through no third landmass. A pair is asked
