@@ -112,7 +112,9 @@ rectangles. A mark is a labelled point. Edges draw block edges on the boundary b
 caller's.
 
 A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
-picture, flat where there is no height. A region given as a PGM rectangle is converted by `RegionSpan` inside the
+picture, flat where there is no height. `DebugView.Bare` draws the ground alone, edge to edge, with no numbers,
+labels, legend, grid or rulers; `LayoutPicture` draws a layout's ground that way for the Generator's and the shape
+catalog's cards. A region given as a PGM rectangle is converted by `RegionSpan` inside the
 board, so a caller never converts one.
 
 `DebugMosaic` puts many boards in one SVG. Each tile carries a large red number and a caption, and one legend

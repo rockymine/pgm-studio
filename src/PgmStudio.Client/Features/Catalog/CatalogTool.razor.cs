@@ -30,7 +30,6 @@ public partial class CatalogTool
     private IReadOnlyDictionary<string, int> byTier = new Dictionary<string, int>();
     private IReadOnlyDictionary<string, int> byFamily = new Dictionary<string, int>();
     private IReadOnlyDictionary<string, int> byKind = new Dictionary<string, int>();
-    private IReadOnlyList<BoardKeyEntry>? key;
     private int total;
     private bool loading = true;
     private string? error;
@@ -75,7 +74,6 @@ public partial class CatalogTool
             byTier = page.ByTier;
             byFamily = page.ByFamily;
             byKind = page.ByKind;
-            key = page.Key;
         }
         catch (HttpRequestException)
         {

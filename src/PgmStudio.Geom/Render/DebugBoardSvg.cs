@@ -18,6 +18,10 @@ public readonly record struct DebugView(ColumnRect? Crop = null, int CellPixels 
     /// <summary>The whole board with everything drawn. <c>new DebugView()</c> and <c>default</c> are not this: a
     /// struct's own constructor leaves every switch off.</summary>
     public static DebugView Full => new(null, 0);
+
+    /// <summary>The ground alone, edge to edge: no numbers, legend, labels, grid or rulers, and no margin round
+    /// the plot.</summary>
+    public static DebugView Bare(int cellPixels) => new(null, cellPixels, Numbers: false, Legend: false, Labels: false, Grid: false, Rulers: false);
 }
 
 /// <summary>A drawn board: the SVG, its size in pixels and the legend entries it names.</summary>
@@ -57,11 +61,14 @@ public static class DebugBoardSvg
         var plotWidth = crop.Width * cell;
         var plotHeight = crop.Depth * cell;
         var head = board.Title.Length > 0 ? 22 : 0;
-        // Without rulers the picture starts just inside the plot instead of at the ruler margin.
-        var offset = view.Rulers ? 0 : Margin - 4;
-        var width = plotWidth + Margin + 10 - offset;
+        // Without rulers the picture starts just inside the plot instead of at the ruler margin, and with nothing
+        // round the plot at all it is the plot alone.
+        var bare = !view.Rulers && shownLegend.Count == 0 && head == 0;
+        var offset = view.Rulers ? 0 : bare ? Margin : Margin - 4;
+        var tail = bare ? 0 : 10;
+        var width = plotWidth + Margin + tail - offset;
         var legendHeight = shownLegend.Count == 0 ? 0 : 10 + shownLegend.Count * 18;
-        var height = Margin + head + plotHeight + 10 + legendHeight - offset;
+        var height = Margin + head + plotHeight + tail + legendHeight - offset;
 
         var svg = new StringBuilder();
         svg.Append(CultureInfo.InvariantCulture,
@@ -78,7 +85,10 @@ public static class DebugBoardSvg
         svg.Append(CultureInfo.InvariantCulture, $"<g transform='translate(0 {head})'>");
         svg.Append("<g clip-path='url(#§plot)'>");
 
+        // Ground blocks meet edge to edge, so they are drawn without smoothing: a scaled-up picture shows no seams.
+        svg.Append("<g shape-rendering='crispEdges'>");
         DrawGround(svg, board, crop, cell, Left, Top);
+        svg.Append("</g>");
         DrawCovered(svg, board, crop, cell, Left, Top);
         foreach (var set in board.ColumnSets) DrawColumns(svg, set, crop, cell, Left, Top);
         if (view.Grid) DrawGrid(svg, crop, cell, plotWidth, plotHeight, Left, Top);

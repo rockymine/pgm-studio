@@ -65,17 +65,6 @@ public partial class GeneratorTool : IAsyncDisposable
     // ── detail dialog ─────────────────────────────────────────────────────────────
     private ComposeCard? detail;
 
-    // The roles the detail picture can tint, in the order a reader meets a layout: the middle out. Each is a
-    // `role-*` class on the pieces the renderer drew, so a toggle changes classes on the picture already inline.
-    private static readonly (string Role, string Label)[] HighlightRoles =
-    [
-        (BoardRoles.Hub, "Hubs"), (BoardRoles.Frontline, "Front lines"), (BoardRoles.Approach, "Approaches"),
-        (BoardRoles.Spawn, "Spawns"), (BoardRoles.Wool, "Wool rooms"), (BoardRoles.Zone, "Build regions"),
-    ];
-    private readonly HashSet<string> highlights = [];
-    private string HighlightClasses => string.Join(' ', highlights.Select(role => $"board-hl-{role}"));
-    private void ToggleHighlight(string role) { if (!highlights.Remove(role)) highlights.Add(role); }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await JS.InvokeVoidAsync("studio.icons");
@@ -123,7 +112,6 @@ public partial class GeneratorTool : IAsyncDisposable
                 matching = page.Matching;
                 atEnd = page.End;
                 SetCensus(page.Observed);
-                key = page.Key;
             }
         }
         catch { feedError = "Couldn't load the layouts. Reload the page to try again."; atEnd = true; }
@@ -133,7 +121,6 @@ public partial class GeneratorTool : IAsyncDisposable
     // ── the structural census (what the library holds for these settings) ─────────────────────────────
     // Every page carries the census over the whole library for the band and symmetry, before the filters.
     private readonly Dictionary<string, int> seenWools = [], seenHubs = [], seenFronts = [];
-    private IReadOnlyList<BoardKeyEntry>? key;
     private int censusBoards;
 
     /// <summary>How many boards must be held before a token's absence is worth reporting as absence rather than

@@ -13494,5 +13494,9 @@ these are the ones that shipped a map that could not be played as intended, and 
   the lit height of the ground with every block's height printed on a grid, roofed blocks hatched, the spawns,
   goals, wool rooms and regions outlined, and with `from` and `to` a walk with its length, thicker under a roof;
   `shapes=1` outlines every sketch shape, each symmetry copy apart.
+- **One picture for every board card.** Generator cards, shape catalog cards and the shape probe draw the ground of
+  the board's sketch through `LayoutPicture` and `DebugView.Bare`: no numbers, rulers, legend, title, labels or
+  roles. The plan renderer, its four inks, the role classes, the board key and the drawer's highlight toggles are
+  gone. `docs/tools/generator.md`.
   `box` crops and `cell` sets the pixels a block takes. `PgmStudio.Geom.Render.DebugBoard` holds the scene, so a
   sketch or a footprint with no built world draws the same picture flat. `docs/world-scan/read-backs.md`.

@@ -92,7 +92,7 @@ public static class ComposedBoardLibrary
             CardJson = JsonSerializer.Serialize(extras, Json),
             LayoutJson = layoutJson,
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
-            Svg = PlanBoardSvg.Render(stages.Plan),
+            Svg = LayoutPicture.Svg(sketch.Layout, CardPixels),
             CreatedAt = DateTime.UtcNow,
         };
     }
@@ -137,6 +137,13 @@ public static class ComposedBoardLibrary
         return composed;
     }
 
+    /// <summary>Pixels a block takes on a library card.</summary>
+    private const int CardPixels = 2;
+
+    /// <summary>The picture of a stored board, drawn from its layout so every card shows the current picture.</summary>
+    private static string Picture(ComposedBoardRow row) =>
+        LayoutPicture.Svg(SketchLayout.Parse(row.LayoutJson)!, CardPixels);
+
     /// <summary>The card for <paramref name="row"/>, labelled for <paramref name="players"/> per team.</summary>
     public static ComposeCard CardOf(ComposedBoardRow row, int players)
     {
@@ -145,7 +152,7 @@ public static class ComposedBoardLibrary
             new ComposeRequestDto(players, Teams, row.Symmetry, row.Cell, row.Seed, row.ComposerVersion, ComposeDescriptor.CurrentSchema),
             row.Score, row.WoolCount,
             new StructureSummaryDto(Families(row.Wools), row.Hub, row.Frontline),
-            extras.HardTerms, extras.TopSoft, row.Svg, extras.Spend);
+            extras.HardTerms, extras.TopSoft, Picture(row), extras.Spend);
     }
 
     /// <summary>The sketch of <paramref name="row"/> a map is made from, labelled for <paramref name="players"/>
