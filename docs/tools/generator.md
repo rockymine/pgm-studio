@@ -93,8 +93,8 @@ with a donut moves its spawn to the back edge's end nearer the donut. **Filling*
 and each neighbour to the width its own joint was granted. The finished unit is then **re-anchored on its
 face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
-**Assembly** turns labelled pieces into a plan, dropping the labels, and the plan is put to the evaluator's
-hard-term gate. A plan that passes is **handed over** as a sketch (below).
+**Assembly** turns labelled pieces into a plan, dropping the labels, and the plan is compiled to the sketch it
+is handed over as (below). The sketch is put to the evaluator's hard-term gate, read at the composer's own cell.
 
 A rejected attempt is resampled whole; sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). The gate is nine hard terms — structural integrity, the `PC-C` corner-contact
@@ -102,7 +102,9 @@ and `G2` narrow-corridor lints, the `G5` void-hop band, the mid band's two-cell 
 20-block spawn-to-wool floor (`WL2`) and the wool room that shares an edge with its own spawn (`WL14`; a composed
 wool unit is a room behind its own lane, so the second never fires on a composed board), and two floors on the crossing: the spawn at least 55 blocks by the walk
 from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term
-on at flat weight, and short-circuits on the first that fires. The two crossing floors are the author's
+on at flat weight, and short-circuits on the first that fires. Eight terms read the sketch. The `G5` hop is read off
+the composer's boxes (`BoxHops`), because the composer holds every two pieces a build band bridges to the band and
+a sketch knows only the nearest gap between two landmasses. The two crossing floors are the author's
 judgement of composed boards and bind them alone: the default profile the editor lint runs leaves them off.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps

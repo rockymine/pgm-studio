@@ -85,7 +85,8 @@ source, and each neighbour consumes the offer on its own joint (§4, §5). The *
 band from the frontline faces (§5). **Assembly** turns labeled pieces into a plan, and the labels drop
 here (§3). What comes next never looks at the plan directly: **derivation** reads it back as terrain
 and works out what the board actually is — islands, what links them, which voids are enclosed, where
-each front runs (§6). The **gate** judges *that* reading against the evaluator's hard terms, and a
+each front runs (§6). The **gate** compiles the plan to its sketch and judges the sketch's reading against the evaluator's hard
+terms (the void hop alone read off the composer's boxes), and a
 rejection resamples the whole attempt — sixty are allowed — so "nothing fits" is a signal rather than
 a crash (§7). **Realize** compiles the accepted plan and exports it.
 
@@ -1638,7 +1639,7 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 
 | Piece | Path | What |
 |---|---|---|
-| `Composer` | `Compose/Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms. |
+| `Composer` | `Compose/Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
 | `TeamUnitAllocator` | `Compose/TeamUnitAllocator.cs` | the allocate entry point: hub size, hub position (the unit's only absolute rect) and hub-form choice → `BoxLayout`. |
 | `UnitTuning` | `Compose/UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
 | `UnitRequests` · `NeighbourRequest` · `DockStyle` | `Compose/UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
