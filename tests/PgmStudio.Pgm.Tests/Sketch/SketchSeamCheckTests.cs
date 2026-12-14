@@ -144,7 +144,7 @@ public sealed class SketchSeamCheckTests
     }
 
     [Test]
-    public async Task A_spawn_whose_door_opens_on_the_void_has_no_ground_ahead()
+    public async Task A_spawn_whose_door_opens_on_the_void_has_void_at_its_door()
     {
         var findings = Check(intent => intent with
         {
@@ -152,7 +152,7 @@ public sealed class SketchSeamCheckTests
         });
 
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.SpawnDoorGround).Message)
-            .Contains("0 blocks of ground ahead of its north door");
+            .Contains("bare void 0 blocks from its north door");
     }
 
     [Test]
