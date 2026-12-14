@@ -270,4 +270,16 @@ public sealed class ComposerTests
         }
         return seen;
     }
+
+    /// <summary>Every board the composer hands over passes the gate it was accepted by, read again off its
+    /// stages.</summary>
+    [Test]
+    public async Task A_composed_board_passes_its_own_gate()
+    {
+        foreach (var players in new[] { 6, 16, 30 })
+        {
+            var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", 3, 5));
+            await Assert.That(Composer.Gate(stages.Plan, stages.Unit, stages.Envelope.Cell)).IsNull();
+        }
+    }
 }

@@ -66,13 +66,13 @@ page starts and `count` how many boards it returns (clamped 1–48; the page ask
 deterministic one chosen for that reason rather than the platform's, and no clock or identifier enters it.
 Sampling *order* is part of the promise: draws come off in one fixed sequence, so inserting a draw anywhere
 re-rolls every seed downstream of it. That is why any change to composition geometry bumps
-`ComposerVersion.Current` — `walled-5` today — and why the version rides on every library board.
+`ComposerVersion.Current` — `sketch-gated-1` today — and why the version rides on every library board.
 
 The descriptor is the card's identity and the whole of what making a map needs:
 
 ```json ComposeRequestDto
 { "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
-  "composerVersion": "walled-5", "schema": 1 }
+  "composerVersion": "sketch-gated-1", "schema": 1 }
 ```
 
 `schema` is the descriptor's own shape version, bumped if these fields change, so an old stored descriptor
@@ -102,9 +102,8 @@ and `G2` narrow-corridor lints, the `G5` void-hop band, the mid band's two-cell 
 20-block spawn-to-wool floor (`WL2`) and the wool room that shares an edge with its own spawn (`WL14`; a composed
 wool unit is a room behind its own lane, so the second never fires on a composed board), and two floors on the crossing: the spawn at least 55 blocks by the walk
 from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term
-on at flat weight, and short-circuits on the first that fires. Eight terms read the sketch. The `G5` hop is read off
-the composer's boxes (`BoxHops`), because the composer holds every two pieces a build band bridges to the band and
-a sketch knows only the nearest gap between two landmasses. The two crossing floors are the author's
+on at flat weight, and short-circuits on the first that fires. Every term reads the sketch, so the `G5` hop is the
+nearest gap between two landmasses a build area bridges. The two crossing floors are the author's
 judgement of composed boards and bind them alone: the default profile the editor lint runs leaves them off.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps

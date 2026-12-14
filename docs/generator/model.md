@@ -86,7 +86,7 @@ band from the frontline faces (§5). **Assembly** turns labeled pieces into a pl
 here (§3). What comes next never looks at the plan directly: **derivation** reads it back as terrain
 and works out what the board actually is — islands, what links them, which voids are enclosed, where
 each front runs (§6). The **gate** compiles the plan to its sketch and judges the sketch's reading against the evaluator's hard
-terms (the void hop alone read off the composer's boxes), and a
+terms, and a
 rejection resamples the whole attempt — sixty are allowed — so "nothing fits" is a signal rather than
 a crash (§7). **Realize** compiles the accepted plan and exports it.
 

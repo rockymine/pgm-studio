@@ -2,7 +2,6 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Evaluate.Terms;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using System.Text.Json;
@@ -117,24 +116,15 @@ public static class Composer
             $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry}', seed {request.Seed})");
     }
 
-    /// <summary>The acceptance gate: the composer profile's hard terms, in their order, on the sketch the plan
-    /// compiles to, read at the composer's own cell. The void hop (<c>G5</c>) is the one term read off the
-    /// composer's boxes instead, because the composer bounds the hop between every two pieces a build band
-    /// bridges and the sketch knows only the nearest gap between two landmasses (<see cref="BoxHops"/>).
-    /// Null when the board is accepted.</summary>
+    /// <summary>The acceptance gate: the composer profile's hard terms on the sketch the plan compiles to, read
+    /// at the composer's own cell. Null when the board is accepted.</summary>
     public static Violation? Gate(BoardModel plan, TeamUnit unit, int cell)
     {
         var (layout, intent) = ComposedSketch.Of(plan, unit);
         var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
         var sketch = SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, cell)
             ?? throw new InvalidOperationException("a composed plan compiled to a sketch that builds nothing");
-        foreach (var term in LayoutEvaluator.AllTerms)
-        {
-            if (term.Kind != TermKind.Hard || !EvaluationProfile.Composer.Enabled(term.Id)) continue;
-            var violation = term is GapHopBand hop ? BoxHops.Violation(plan, hop) : term.Measure(sketch).Violation;
-            if (violation is not null) return violation;
-        }
-        return null;
+        return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
     }
 
     /// <summary>The land a team unit holds, in cells — the distinct cells its pieces cover, so two pieces
