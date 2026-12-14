@@ -46,8 +46,8 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
   With a yes, a step after the `snow` stage lays it over the snow line and `PT6`'s tree half allows exactly one
   layer on a leaf top. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
-  makes.* `BoardVoids.Declare` mints marker ids as a side effect of `BoardModel.Parse`, so a composed board with an
-  enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.cs:622`).
+  makes.* `BoardVoids.Declare` names the markers only when it adds a buffer (`ComposedBoard.WithPieces`), so a
+  composed board with an enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.Stamp`).
   `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
   not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
 - [ ] **RP139 — What the retired port phases held that the one-system port list does not carry.** *Parked

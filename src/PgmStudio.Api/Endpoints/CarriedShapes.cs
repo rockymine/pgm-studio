@@ -43,7 +43,7 @@ internal sealed record Carried(
 /// description. A field whose encoding is open by design — the <c>map.xml</c> codec's, a diff's value — is
 /// not here, and <c>SchemaCompletenessTests</c> names each one.</para>
 ///
-/// <para>A converter is the other way a declared type stops saying what crosses: a plan's rectangle is four numbers in a row, and an author is a bare name or a record.
+/// <para>A converter is the other way a declared type stops saying what crosses: a cell rectangle is four numbers in a row, and an author is a bare name or a record.
 /// Those are published here too, as the converter reads them.</para>
 /// </summary>
 internal sealed class CarriedShapes : ISchemaProcessor
@@ -83,8 +83,6 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(StatedName), nameof(StatedName.Library), CarriedForm.Whole, [typeof(string), typeof(long)]),
 
         // What a converter reads in more than one shape: a person by name or by record.
-        new(typeof(BoardMeta), nameof(BoardMeta.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
-        new(typeof(BoardMeta), nameof(BoardMeta.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 

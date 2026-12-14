@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Compose;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Render;
@@ -11,20 +11,17 @@ namespace PgmStudio.Pgm.Render;
 internal static class PlanBoardScene
 {
     internal readonly record struct PieceFan(CellRect Rect, string Id, string Role, int K);
-    internal readonly record struct ZoneFan(CellRect Rect, bool Lane, int K);
-    internal readonly record struct MarkerFan(string Id, double X, double Z, string Kind, string? Color, int K);
+    internal readonly record struct ZoneFan(CellRect Rect, int K);
+    internal readonly record struct MarkerFan(string Id, double X, double Z, string Kind, int K);
 
-    /// <summary><see cref="ZoneHoles"/> are the cells a zone declares no-build — void whatever rect covers
-    /// them, which a picture may ignore and a walk may not.</summary>
-    internal sealed record Scene(List<PieceFan> Pieces, List<ZoneFan> Zones, List<MarkerFan> Markers,
-        HashSet<(int X, int Z)> ZoneHoles, int MinX, int MinZ, int Width, int Height);
+    internal sealed record Scene(List<PieceFan> Pieces, List<ZoneFan> Zones, List<MarkerFan> Markers, int MinX, int MinZ, int Width, int Height);
 
     /// <summary>Null when the plan has no drawable geometry at all — both renderers fall back to an empty
     /// canvas in that case.</summary>
-    public static Scene? Build(BoardModel plan)
+    public static Scene? Build(ComposedBoard plan)
     {
-        int order = Symmetry.Order(plan.Globals.Symmetry);
-        string[] axes = Symmetry.OrbitAxes(plan.Globals.Symmetry);
+        int order = Symmetry.Order(plan.Symmetry);
+        string[] axes = Symmetry.OrbitAxes(plan.Symmetry);
 
         // base-unit rect per piece id — a marker's `At` is an offset from its host piece's origin, so its
         // absolute cell is piece.PgmRectangle + At (the markerCell convention the world canvas uses).
@@ -39,18 +36,8 @@ internal static class PlanBoardScene
             for (var k = 0; k < order; k++) pieces.Add(new PieceFan(Fan(p.Rect, axes, k), p.Id, p.Role, k));
         }
         var zones = new List<ZoneFan>();
-        var zoneHoles = new HashSet<(int X, int Z)>();
         foreach (var z in plan.Zones)
-            for (var k = 0; k < order; k++)
-            {
-                zones.Add(new ZoneFan(Fan(z.Rect, axes, k), z.IsWaterLane, k));
-                foreach (var hole in z.Holes)
-                {
-                    var r = Fan(hole, axes, k);
-                    for (var x = r.X; x < r.X + r.Width; x++)
-                        for (var cz = r.Z; cz < r.Z + r.Height; cz++) zoneHoles.Add((x, cz));
-                }
-            }
+            for (var k = 0; k < order; k++) zones.Add(new ZoneFan(Fan(z.Rect, axes, k), k));
 
         var rects = pieces.Select(f => f.Rect).Concat(zones.Select(z => z.Rect)).ToList();
         if (rects.Count == 0) return null;
@@ -59,13 +46,10 @@ internal static class PlanBoardScene
         int maxX = rects.Max(r => r.X + r.Width), maxZ = rects.Max(r => r.Z + r.Height);
 
         var markers = new List<MarkerFan>();
-        foreach (var m in plan.Placements.Iron) FanMarker(markers, pieceRect, m, axes, order, plan.Globals.Cell, "iron", null);
-        foreach (var m in plan.Placements.Wools) FanMarker(markers, pieceRect, m, axes, order, plan.Globals.Cell, "wool", m.Color);
-        foreach (var m in plan.Placements.Spawns) FanMarker(markers, pieceRect, m, axes, order, plan.Globals.Cell, "spawn", null);
-        foreach (var m in plan.Placements.Destroyables) FanMarker(markers, pieceRect, m, axes, order, plan.Globals.Cell, "destroyable", null);
-        foreach (var m in plan.Placements.Cores) FanMarker(markers, pieceRect, m, axes, order, plan.Globals.Cell, "core", null);
+        foreach (var m in plan.Wools) FanMarker(markers, pieceRect, m.Id, m.Piece, m.At, axes, order, plan.Cell, "wool");
+        foreach (var m in plan.Spawns) FanMarker(markers, pieceRect, m.Id, m.Piece, m.At, axes, order, plan.Cell, "spawn");
 
-        return new Scene(pieces, zones, markers, zoneHoles, minX, minZ, maxX - minX, maxZ - minZ);
+        return new Scene(pieces, zones, markers, minX, minZ, maxX - minX, maxZ - minZ);
     }
 
     // a rect's k-th orbit image (identity at k=0; else the axis-aligned symmetry op about the axis line)
@@ -80,22 +64,19 @@ internal static class PlanBoardScene
     }
 
     private static void FanMarker(List<MarkerFan> markers, IReadOnlyDictionary<string, CellRect> pieceRect,
-        IBoardMarker marker, string[] axes, int order, int cell, string kind, string? color)
+        string id, string piece, double[] at, string[] axes, int order, int cell, string kind)
     {
-        var at = marker.At;
         if (at.Length < 2) return;
         // absolute base-unit cell = the host piece's origin plus the marker's block offset in cells, so a
-        // centred marker lands dead centre. A destroyable or a core may name no piece at all, in which
-        // case `At` is already absolute about the symmetry centre.
+        // centred marker lands dead centre.
         double bx, bz;
-        if (marker.Piece.Length == 0) { bx = at[0] / (double)cell; bz = at[1] / (double)cell; }
-        else if (pieceRect.TryGetValue(marker.Piece, out var rect)) (bx, bz) = BoardMarkers.Cell(rect, at, cell);
+        if (pieceRect.TryGetValue(piece, out var rect)) (bx, bz) = BoardMarkers.Cell(rect, at, cell);
         else return;
 
         for (var k = 0; k < order; k++)
         {
             var (px, pz) = k == 0 ? (bx, bz) : Symmetry.Apply(bx, bz, axes[k - 1], 0, 0);
-            markers.Add(new MarkerFan(marker.Id, px, pz, kind, color, k));
+            markers.Add(new MarkerFan(id, px, pz, kind, k));
         }
     }
 

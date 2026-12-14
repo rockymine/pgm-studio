@@ -1,10 +1,10 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Pgm.Compose;
 
-/// <summary>A piece resolved to block coordinates, with its plateau surface and mirror flag.</summary>
-public readonly record struct DerivedPiece(string Id, string Role, ColumnRect Rect, int Surface, bool Mirrors);
+/// <summary>A piece resolved to block coordinates, with its plateau surface.</summary>
+public readonly record struct DerivedPiece(string Id, string Role, ColumnRect Rect, int Surface);
 
 /// <summary>How two piece rects meet along a shared straight border (or fail to). Any positive shared border
 /// connects (a walkable land interface): <see cref="Land"/> is at least a corridor wide, <see cref="Narrow"/>
@@ -24,10 +24,9 @@ public sealed record GapLink(string A, string B, string Zone, int Hop);
 
 /// <summary>A buildable region: a connected group of build zones treated as one continuous surface a builder
 /// can traverse without landing on terrain. <see cref="ZoneIds"/> are the merged zones' ids; <see cref="Rects"/>
-/// their block rects; <see cref="Holes"/> the union of their no-build cutouts. Two zones join a region when
-/// they overlap or share a border segment of positive length (a bare corner touch does not merge — see
-/// <see cref="ContactGraph.RegionsMerge"/>).</summary>
-public sealed record BuildRegion(IReadOnlyList<string> ZoneIds, IReadOnlyList<ColumnRect> Rects, IReadOnlyList<ColumnRect> Holes);
+/// their block rects. Two zones join a region when they overlap or share a border segment of positive length;
+/// a bare corner touch does not merge.</summary>
+public sealed record BuildRegion(IReadOnlyList<string> ZoneIds, IReadOnlyList<ColumnRect> Rects);
 
 /// <summary>An edge/point contact between two pieces resolved to a block-space segment: the shared border for a
 /// land/narrow contact (a line), or the touch point for a corner (a degenerate segment). <see cref="Length"/>
@@ -43,17 +42,16 @@ public sealed record InterfaceSegment(
 public sealed record FrontlineEdge(string Piece, string Zone, int X1, int Z1, int X2, int Z2);
 
 /// <summary>
-/// The structure a plan implies but never stores: pieces in block coordinates, the pairwise land/gap
-/// connectivity, connected components (islands), the frontline (pieces facing a zone), and the fanned board
-/// graph reachability uses. Pure — computed from a <see cref="BoardModel"/>, cached on the instance.
+/// The structure a composed board implies: pieces in block coordinates, the pairwise land/gap connectivity,
+/// connected components (islands) and the frontline (pieces facing a zone). Pure, computed from a
+/// <see cref="ComposedBoard"/> and cached on the instance.
 /// </summary>
 public sealed class ContactGraph
 {
     /// <summary>Minimum lane width (blocks): a shared border at least this long is a full-width
     /// <see cref="ContactKind.Land"/> interface; a shorter positive border is a <see cref="ContactKind.Narrow"/>
-    /// seam — still a walkable connection, just too thin to fight through (corridor quality, not connectivity,
-    /// is judged later on the assembled footprint).</summary>
-    public const int CorridorMin = 10;
+    /// seam, still a walkable connection.</summary>
+    private const int CorridorMin = Sketch.SketchSeamCheck.CorridorMin;
 
     /// <summary>A contact whose kind forms a walkable land interface (any positive shared border): full-width
     /// land or a narrow seam. Corner (point) and disjoint contacts do not connect.</summary>
@@ -61,14 +59,10 @@ public sealed class ContactGraph
 
     /// <summary>Whether two pieces meeting this way are <b>one walkable landmass</b>: any positive shared
     /// border, or an overlap the two agree the height of. Two pieces claiming the same ground at different
-    /// heights have no coherent surface — <c>PL4</c> refuses such a plan — so that overlap joins nothing.
-    ///
-    /// <para>Every reader of piece adjacency asks this, <see cref="FannedGraph"/> included, so a board cannot
-    /// answer one way to the component read and another to the reachability one.</para></summary>
+    /// heights have no coherent surface, so that overlap joins nothing.</summary>
     public static bool Connects(ContactKind kind, int surfaceDelta) =>
         IsLandInterface(kind) || (kind == ContactKind.Overlap && surfaceDelta == 0);
 
-    public BoardModel Plan { get; }
     public int Cell { get; }
     public string Mode { get; }
     public IReadOnlyList<DerivedPiece> Pieces { get; }
@@ -95,18 +89,20 @@ public sealed class ContactGraph
 
     private readonly Dictionary<string, DerivedPiece> _byId;
 
-    private ContactGraph(BoardModel plan)
+    private readonly IReadOnlyList<WoolMarker> _wools;
+
+    private ContactGraph(ComposedBoard plan)
     {
-        Plan = plan;
-        Cell = plan.Globals.Cell;
-        Mode = plan.Globals.Symmetry;
+        _wools = plan.Wools;
+        Cell = plan.Cell;
+        Mode = plan.Symmetry;
 
         // Annotation pieces (buffers) mark empty space — they produce no terrain and take no part in
         // connectivity, so they never enter the derived structure. Filtering here is the single choke point
         // that keeps them out of Contacts/LandInterfaces/Components/Frontline/GapLinks/InterfaceSegments/
-        // FrontlineEdges and everything downstream (the fanned graph and the compiler). d.Plan keeps them.
+        // FrontlineEdges and the compiler.
         Pieces = plan.Pieces.Where(p => PieceRoles.IsGenerating(p.Role)).Select(p => new DerivedPiece(
-            p.Id, p.Role, ToBlock(p.Rect, Cell), p.Surface ?? plan.Globals.Surface, p.MirrorsOrDefault)).ToList();
+            p.Id, p.Role, ToBlock(p.Rect, Cell), p.Surface ?? plan.Surface)).ToList();
         _byId = Pieces.ToDictionary(p => p.Id);
 
         Contacts = ClassifyContacts(Pieces);
@@ -127,7 +123,7 @@ public sealed class ContactGraph
         FrontlineEdges = ComputeFrontlineEdges(plan, Cell, Pieces);
     }
 
-    public static ContactGraph Build(BoardModel plan) => new(plan);
+    public static ContactGraph Build(ComposedBoard plan) => new(plan);
 
     /// <summary>The derived piece for an id, or null when no generating piece carries it (a missing id or an
     /// annotation piece such as a buffer, which never enters the derived structure).</summary>
@@ -175,10 +171,10 @@ public sealed class ContactGraph
 
     // ── frontline + gap links (over build zones) ────────────────────────────────────────────────────────
 
-    private static HashSet<string> ComputeFrontline(BoardModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
+    private static HashSet<string> ComputeFrontline(ComposedBoard plan, int cell, IReadOnlyList<DerivedPiece> pieces)
     {
         var front = new HashSet<string>();
-        foreach (var z in plan.BuildZones)
+        foreach (var z in plan.Zones)
         {
             var zr = ToBlock(z.Rect, cell);
             foreach (var p in pieces)
@@ -192,9 +188,7 @@ public sealed class ContactGraph
     // across a chain of merged zones. Two pieces gap-link only across DIFFERENT land components (walkably
     // connected pieces need no void crossing) and only when a STRAIGHT nearest-edge span between them lies
     // inside the region's rectilinear area (union of the merged rects, minus holes) and crosses no third
-    // piece's interior. The straight-span rule keeps hop distance well-defined and the overlay drawable, and
-    // FannedGraph.Build's gap links are looser than it — they connect any two pieces the region touches with
-    // no straight-span test, since a player routes through the region interior freely.
+    // piece's interior. The straight-span rule keeps hop distance well-defined.
     private static List<GapLink> ComputeGapLinks(
         IReadOnlyList<BuildRegion> regions, IReadOnlyList<DerivedPiece> pieces, IReadOnlyList<IReadOnlyList<string>> components)
     {
@@ -213,7 +207,7 @@ public sealed class ContactGraph
                     var b = touching[j];
                     if (component[a.Id] == component[b.Id]) continue;
                     var (sx1, sz1, sx2, sz2) = NearestSegment(a.Rect, b.Rect);
-                    if (!SpanInsideRegion(sx1, sz1, sx2, sz2, region.Rects, region.Holes)) continue;
+                    if (!SpanInsideRegion(sx1, sz1, sx2, sz2, region.Rects)) continue;
                     if (pieces.Any(p => p.Id != a.Id && p.Id != b.Id && SegmentCrossesInterior(sx1, sz1, sx2, sz2, p.Rect))) continue;
                     links.Add(new GapLink(a.Id, b.Id, RegionZoneFor(region, sx1, sz1, sx2, sz2), VoidSpan(a.Rect, b.Rect)));
                 }
@@ -235,17 +229,16 @@ public sealed class ContactGraph
     }
 
     // The connecting span lies inside a buildable region when the (closed) region rects together cover the
-    // whole straight segment and it enters no no-build hole. Generalizes single-rect containment to a
+    // whole straight segment. Generalizes single-rect containment to a
     // rectilinear region: each rect clips a sub-interval [t] off the segment; their union must cover [0,1]
     // (a convex single rect makes endpoint containment sufficient, but a span that crosses a seam between two
     // merged rects needs the interval cover).
-    private static bool SpanInsideRegion(int x1, int z1, int x2, int z2, IReadOnlyList<ColumnRect> rects, IReadOnlyList<ColumnRect> holes)
+    private static bool SpanInsideRegion(int x1, int z1, int x2, int z2, IReadOnlyList<ColumnRect> rects)
     {
         var covered = new List<(double Lo, double Hi)>();
         foreach (var r in rects)
             if (ClipClosed(x1, z1, x2, z2, r, out var t0, out var t1)) covered.Add((t0, t1));
-        if (!CoversUnit(covered)) return false;
-        return !holes.Any(h => SegmentCrossesInterior(x1, z1, x2, z2, h));
+        return CoversUnit(covered);
     }
 
     // Liang–Barsky clip of a segment against a CLOSED rect (boundary counts as inside): the [t0,t1] sub-range
@@ -305,25 +298,24 @@ public sealed class ContactGraph
 
     // ── buildable regions (connected groups of build zones) ─────────────────────────────────────────────
 
-    private static List<BuildRegion> ComputeBuildRegions(BoardModel plan, int cell)
+    private static List<BuildRegion> ComputeBuildRegions(ComposedBoard plan, int cell)
     {
-        var zones = plan.BuildZones.ToList();
+        var zones = plan.Zones;
         var rects = zones.Select(z => ToBlock(z.Rect, cell)).ToList();
         var regions = new List<BuildRegion>();
         foreach (var group in MergeGroups(rects))
         {
             var ids = group.Select(i => zones[i].Id).ToList();
             var groupRects = group.Select(i => rects[i]).ToList();
-            var holes = group.SelectMany(i => zones[i].Holes.Select(h => ToBlock(h, cell))).ToList();
-            regions.Add(new BuildRegion(ids, groupRects, holes));
+            regions.Add(new BuildRegion(ids, groupRects));
         }
         return regions;
     }
 
-    /// <summary>Group rect indices into connected components where two rects join iff they
-    /// <see cref="RegionsMerge"/> (overlap or share a border segment of positive length). Groups list in
-    /// first-appearance order; used for both the authored gap-link regions and the fanned reachability board.</summary>
-    public static List<List<int>> MergeGroups(IReadOnlyList<ColumnRect> rects)
+    /// <summary>Group rect indices into connected components where two rects join iff they overlap or share a
+    /// border segment of positive length; a bare corner touch does not merge. Groups list in first-appearance
+    /// order.</summary>
+    private static List<List<int>> MergeGroups(IReadOnlyList<ColumnRect> rects)
     {
         var parent = Enumerable.Range(0, rects.Count).ToArray();
         int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
@@ -331,7 +323,7 @@ public sealed class ContactGraph
 
         for (var i = 0; i < rects.Count; i++)
             for (var j = i + 1; j < rects.Count; j++)
-                if (RegionsMerge(rects[i], rects[j])) Union(i, j);
+                if (ShapeRelation.Of(rects[i], rects[j]).Joins) Union(i, j);
 
         var order = new List<int>();
         var groups = new Dictionary<int, List<int>>();
@@ -343,12 +335,6 @@ public sealed class ContactGraph
         }
         return order.Select(r => groups[r]).ToList();
     }
-
-    /// <summary>Two build zones belong to the same buildable region when they overlap or share a border segment
-    /// of positive length. A bare corner touch (they meet at a single point) does NOT merge: a lone diagonal
-    /// block is not a continuous surface a builder can carry a bridge across, so corner-touching zones stay
-    /// distinct regions — the same one-block-diagonal rule that makes a piece corner contact not a connection.</summary>
-    public static bool RegionsMerge(ColumnRect a, ColumnRect b) => ShapeRelation.Of(a, b).Joins;
 
     // ── overlay geometry (block-space segments the editor draws) ────────────────────────────────────────
 
@@ -422,7 +408,7 @@ public sealed class ContactGraph
 
         var dist = new Dictionary<string, int>();
         var queue = new Queue<string>();
-        foreach (var w in Plan.Placements.Wools)
+        foreach (var w in _wools)
             if (adj.ContainsKey(w.Piece) && dist.TryAdd(w.Piece, 0)) queue.Enqueue(w.Piece);
         while (queue.Count > 0)
         {
@@ -461,10 +447,10 @@ public sealed class ContactGraph
         return (mid, mid);
     }
 
-    private static List<FrontlineEdge> ComputeFrontlineEdges(BoardModel plan, int cell, IReadOnlyList<DerivedPiece> pieces)
+    private static List<FrontlineEdge> ComputeFrontlineEdges(ComposedBoard plan, int cell, IReadOnlyList<DerivedPiece> pieces)
     {
         var list = new List<FrontlineEdge>();
-        foreach (var z in plan.BuildZones)
+        foreach (var z in plan.Zones)
         {
             var zr = ToBlock(z.Rect, cell);
             foreach (var p in pieces)

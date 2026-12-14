@@ -12,7 +12,7 @@ compiles into the first two, and no map holds it.
 
 | Level | Is | Document | Authored in |
 |---|---|---|---|
-| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `BoardModel` — `*.plan.json` | by the composer; compiled once |
+| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `ComposedBoard`, in memory only | by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
 | **The play** | teams, spawns, protections, build regions, objectives and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
@@ -22,7 +22,7 @@ layout cannot — that this rectangle is a wool room, that these two pieces shar
 state things a layout can, like a curve or a one-block step. The same is true upward: a layout knows where
 every block of ground is and has no idea what any of it is for. That is why a finished map needs the ground,
 the play and the map, and why no one of them is "the" map; the board, where there was one, is what the first
-two were compiled from, and is kept as history (`docs/tools/generator.md`, *The board it composes*).
+two were compiled from, and is not kept (`docs/tools/generator.md`, *The board it composes*).
 
 **The flow is one-way.** A plan compiles into a layout and an intent; a layout rasterizes into a world; an
 intent projects into the map document; the document writes out as `map.xml`. Nothing reads back up. There is
@@ -86,10 +86,9 @@ on a sketch-built map, the monuments themselves — and the `map.xml` is rendere
 why Configure drops its Wool monuments step on a map that came from a sketch: the answer is derived at build time
 rather than authored.
 
-**Plan → layout and intent.** The generator composes a plan and compiles it into both halves at once
-(`BoardCompiler`), and the compile is pure: the same plan always compiles to the same pair. Abutting pieces of
-equal height fuse into single polygons, so what arrives in Sketch is a board rather than a grid of rectangles.
-A plan is no longer imported into a map from outside.
+**Board → layout and intent.** The generator composes a board and compiles it into both halves at once
+(`BoardCompiler`), and the compile is pure: the same board always compiles to the same pair. Abutting pieces of
+one box fuse into single polygons, so what arrives in Sketch is a board rather than a grid of rectangles.
 
 **The credits are the metadata route's, and an intent naming nobody says nothing about them.** A compiled
 intent states `authors` and leaves it empty, which is not the same as stating that a map has none — so the

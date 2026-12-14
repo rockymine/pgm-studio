@@ -285,10 +285,9 @@ changing several at once made the boards worse.
   generator references `Domain` and `Geom`, and within `Pgm` it hands its board over as a sketch and an intent
   (`ComposedSketch`), so it reaches `Pgm.Sketch` and `Pgm.Authoring` too. A `PgmStudio.Compose` would make `Pgm`'s
   charter true again and the generator's own dependencies enforceable (it can reach the codec and nothing
-  notices). Against it: a rename across every citation, and `BoardCompiler` — the plan → layout + intent seam —
-  would sit on a project boundary rather than inside one. **Deferred (author): not yet**, because which side
-  `BoardCompiler` belongs to is not yet known, and it is the one thing the split turns on; the answer arrives when
-  the generator next needs a structural change. `docs/project-structure.md` §7.1.
+  notices). Against it: a rename across every citation. `BoardCompiler` is the composer's last stage in `Compose`,
+  so the board-to-sketch seam sits inside the generator. **Deferred (author): not yet**; it is taken when the
+  generator next needs a structural change. `docs/project-structure.md` §7.1.
 
 ## What a rule measures: the layout law the author ruled on
 
@@ -317,7 +316,7 @@ layout as the board that shows the over-warning is gone. They build on
   first. `docs/generator/rules-history.md`.
 
 - **G287 — A corridor is its size band's width.** `G2` is three numbers today: the size band's text, 10 blocks in
-  the plan check (`ContactGraph.CorridorMin`) and 2 cells in producibility. It is the composer's band width, a
+  the sketch check (`SketchSeamCheck.CorridorMin`) and the composer's contact kinds. It is the composer's band width, a
   multiple of 4: 8, 12, 16, 20, for generated wool layouts. What `G2` asks of a build region is open too: `LintG2`
   measures every entry in `zones` on its shorter side, while a region is cut against the front lines it lies
   between, so widening one moves it off them, and a mid region too thin says the front lines are too short
