@@ -40,7 +40,7 @@ public static class SketchSeamCheck
 
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
         {
-            var across = (int)Math.Round(Math.Min(zone.MaxX - zone.MinX, zone.MaxZ - zone.MinZ));
+            var across = RegionSpan.Blocks(zone.Rect).ShortSide;
             if (across < CorridorMin)
                 findings.Add(Complaint(LayoutRules.CorridorWidth,
                     $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {CorridorMin} blocks",

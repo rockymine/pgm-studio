@@ -110,15 +110,14 @@ public static class IntentCheck
             .Concat(wools.Where(wool => Authored(wool.Stamp)).Select(wool => (wool.Id, wool.Protection, wool.House)));
         foreach (var (id, protection, house) in rooms)
         {
-            if (house?.Bounds is { } building
-                && (building.MaxX - building.MinX > RoomFrames.FootprintCap || building.MaxZ - building.MinZ > RoomFrames.FootprintCap))
+            if (house?.Bounds is { } building && RegionSpan.Blocks(building).LongSide > RoomFrames.FootprintCap)
                 findings.Add(new Finding(LayoutRules.BuildingFootprint,
                     $"the building of '{id}' is {Span(building)} blocks, more than {RoomFrames.FootprintCap} by "
                     + $"{RoomFrames.FootprintCap} blocks", Severity.Complaint, Subjects: [id]));
             foreach (var region in protection)
             {
-                var (width, depth) = (region.MaxX - region.MinX, region.MaxZ - region.MinZ);
-                if (Math.Min(width, depth) <= RoomFrames.RegionCapAcross && Math.Max(width, depth) <= RoomFrames.RegionCapAlong)
+                var blocks = RegionSpan.Blocks(region);
+                if (blocks.ShortSide <= RoomFrames.RegionCapAcross && blocks.LongSide <= RoomFrames.RegionCapAlong)
                     continue;
                 findings.Add(new Finding(LayoutRules.RoomRegionSize,
                     $"the region of '{id}' is {Span(region)} blocks, more than {RoomFrames.RegionCapAcross} by "

@@ -1228,12 +1228,11 @@ public static class Decorator
 
         // A footprint below the floor is a wall with a roof, not a building — declined before any ground
         // is asked about, because no seat makes a 4-deep box a house.
-        var footprintX = plan.MaxX - plan.MinX + 1;
-        var footprintZ = plan.MaxZ - plan.MinZ + 1;
-        if (Math.Min(footprintX, footprintZ) < DressingRules.FootprintMin)
+        var planned = ColumnRect.Around([(plan.MinX, plan.MinZ), (plan.MaxX, plan.MaxZ)]);
+        if (planned.ShortSide < DressingRules.FootprintMin)
         {
             declined.Add(new Finding(DressingRules.FootprintFloor,
-                $"building '{house.Id}' has a footprint of {footprintX} by {footprintZ} blocks, less than "
+                $"building '{house.Id}' has a footprint of {planned.Width} by {planned.Depth} blocks, less than "
                 + $"{DressingRules.FootprintMin} blocks across its shorter side",
                 Severity.Decline, Subjects: [house.Id]));
             return [];
