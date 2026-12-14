@@ -35,7 +35,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         [ArtefactKinds.Gully] = "a sunk arm one or two blocks wide",
         [ArtefactKinds.StraightEdge] = $"a terrace edge keeping one line for {GroundArtefacts.StraightRun} blocks or more",
         [ArtefactKinds.EvenStairs] = $"{GroundArtefacts.StairTreads}+ equal treads, {GroundArtefacts.StairShortestTread}+ long",
-        [ArtefactKinds.Seam] = $"a step over {EdgeStep.Walked} where two build steps' ground meets",
+        [ArtefactKinds.Seam] = $"a step over {Step.MaxWalk} where two build steps' ground meets",
     };
 
     /// <summary>The word a kind is served under.</summary>

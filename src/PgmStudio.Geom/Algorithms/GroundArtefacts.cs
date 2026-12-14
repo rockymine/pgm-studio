@@ -37,7 +37,7 @@ public enum GroundArtefactKind
     /// <see cref="GroundArtefacts.StairShortestTread"/> long or more, rising one block at a time.</summary>
     EvenStairs,
 
-    /// <summary>The upper columns along a step no walk takes (<see cref="EdgeStep"/>) between ground two build steps
+    /// <summary>The upper columns along a step no walk takes (<see cref="Step"/>) between ground two build steps
     /// laid: one artefact a run of equal step between the same two.</summary>
     Seam,
 }
@@ -164,8 +164,8 @@ public static class GroundArtefacts
                 foreach (var (stepX, stepZ) in beside)
                 {
                     if (grid.At(x + stepX, z + stepZ) is not { } next || next >= here) continue;
-                    var step = EdgeStep.Of(here, [next]);
-                    if (EdgeStep.IsWalked(step) || laidBy(cellX + stepX, cellZ + stepZ) is not { } lower || lower == upper) continue;
+                    var step = Step.Of(here, [next]);
+                    if (Step.IsWalked(step) || laidBy(cellX + stepX, cellZ + stepZ) is not { } lower || lower == upper) continue;
                     var key = (upper, lower, step);
                     if (!runs.TryGetValue(key, out var cells)) runs[key] = cells = [];
                     cells[(cellX, cellZ)] = step;

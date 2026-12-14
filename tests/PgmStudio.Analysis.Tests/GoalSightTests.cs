@@ -84,7 +84,7 @@ public sealed class GoalSightTests
         var shortest = GoalSight.Read(goal, ground, Nothing, Nothing, [Red], WalkAim.Travel).Journeys.Single();
         var fewest = GoalSight.Read(goal, ground, Nothing, Nothing, [Red]).Journeys.Single();
         await Assert.That(Steepest(shortest)).IsEqualTo(6);
-        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Walk.FreeRise);
+        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Step.MaxWalk);
         await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);
     }
 

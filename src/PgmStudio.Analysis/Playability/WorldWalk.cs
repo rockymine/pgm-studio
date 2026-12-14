@@ -107,7 +107,7 @@ public static class WorldWalk
 
         bool Meet((int X, int Z) a, (int X, int Z) b) =>
             tops.TryGetValue(a, out var ats) && tops.TryGetValue(b, out var bts)
-            && ats.Any(at => bts.Any(bt => Math.Abs(at - bt) <= Walk.FreeRise));
+            && ats.Any(at => bts.Any(bt => Math.Abs(at - bt) <= Step.MaxWalk));
 
         static IEnumerable<(int X, int Z)> Steps((int X, int Z) cell)
         {

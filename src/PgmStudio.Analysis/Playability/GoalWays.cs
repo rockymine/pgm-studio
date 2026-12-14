@@ -62,7 +62,7 @@ public static class GoalWays
                 foreach (var near in Around)
                 foreach (var other in left.Where(other =>
                              other.X == run[i].X + near.X && other.Z == run[i].Z + near.Z
-                             && Math.Abs(other.Y - run[i].Y) <= Walk.ScrambleStep).ToList())
+                             && Math.Abs(other.Y - run[i].Y) <= Step.MaxClimb).ToList())
                 {
                     left.Remove(other);
                     run.Add(other);
@@ -79,5 +79,5 @@ public static class GoalWays
     /// <summary>Whether a player steps from one location to the next beside it: up no more than a scramble,
     /// down any fall, and with room overhead (<see cref="WalkGround.Steps"/>).</summary>
     private static bool Steps(WalkPlace from, WalkPlace to, WalkGround ground) =>
-        to.Y - from.Y <= Walk.ScrambleStep && ground.Steps(from, to);
+        to.Y - from.Y <= Step.MaxClimb && ground.Steps(from, to);
 }
