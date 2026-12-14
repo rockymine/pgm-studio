@@ -27,7 +27,7 @@ public static class StrokeRead
     /// <summary>One block of the walk down the centreline. <see cref="Ground"/> is the terrain's own recorded
     /// height, null over void; <see cref="Material"/> is the surface block under the station, named, or null
     /// where there is no ground; <see cref="Step"/> is the rise from the station before, and
-    /// <see cref="Word"/> is <see cref="Walk.StepWord"/>'s reading of it — <c>void</c> where there is no
+    /// <see cref="Word"/> is <see cref="Step.Word"/>'s reading of it — <c>void</c> where there is no
     /// ground to step onto.</summary>
     public readonly record struct Station(
         int X, int Z, int? Ground, bool Paved, string? Material, int? Step, string Word);
@@ -66,7 +66,7 @@ public static class StrokeRead
             int? step = before is { } prior && ground is { } here ? here - prior : null;
             stations.Add(new Station(cell.X, cell.Z, ground, paved.Contains(cell),
                 ground is null ? null : Material(built, cell, ground.Value),
-                step, ground is null ? "void" : step is { } delta ? Walk.StepWord(delta) : "walk"));
+                step, ground is null ? "void" : step is { } delta ? PgmStudio.Geom.Step.Word(delta) : "walk"));
             before = ground;
         }
 

@@ -305,7 +305,7 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G286 — A step a player cannot walk is 3 blocks.** `EL1`, `SP8`, `WL11` and `WX11` fire at 2. A 2-block step
   is fine where a block can be placed; 3 or more is the fault, on plan seams and above all out of a spawn. Lower
-  is always better, so a soft term prefers it. Read the thresholds from `Walk.FreeRise`/`Walk.ScrambleStep`
+  is always better, so a soft term prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
   rather than literals. `docs/generator/`.
 
 - **G301 — `CT12` measures a strait no build region spans.** `PieceInterfaces.IslandGaps`

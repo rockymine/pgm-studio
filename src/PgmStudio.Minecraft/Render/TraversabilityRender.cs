@@ -212,7 +212,7 @@ public static class TraversabilityRender
         var navigable = ground.Where(entry => entry.Value is not null).Select(entry => entry.Key).Concat(bridged).ToList();
 
         // Two navigable cells join only where the ground between them is ground rather than a wall: past
-        // Walk.WallRise a player goes round the face instead of up it, so a house, a cliff and a wall each
+        // Step.MaxSlope a player goes round the face instead of up it, so a house, a cliff and a wall each
         // stop the flood at their own foot. Without the bound every roof with headroom over it is a place to
         // stand and a route runs across the building — a board reads whole that a player cannot cross. A
         // bridged cell carries no height of its own, so it joins whatever it touches, which is what a build
@@ -221,7 +221,7 @@ public static class TraversabilityRender
                              .ToDictionary(entry => entry.Key, entry => entry.Value!.Value);
         bool Joins((int X, int Z) here, (int X, int Z) there) =>
             !standing.TryGetValue(here, out var a) || !standing.TryGetValue(there, out var b)
-            || Math.Abs(a - b) <= Walk.WallRise;
+            || Math.Abs(a - b) <= Step.MaxSlope;
 
         var components = GridComponents.Label(navigable, connectivity: 4, canJoin: Joins);
         var labelOf = new Dictionary<(int X, int Z), int>();

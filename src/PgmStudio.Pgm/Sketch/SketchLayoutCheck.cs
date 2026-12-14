@@ -185,7 +185,7 @@ public static class SketchLayoutCheck
             foreach (var (layerId, shape, end, x, z, top, drop) in SketchRasterizer.FlightsEndingAtADrop(layout))
                 findings.Add(new Finding(SketchRules.FlightEndsAtADrop,
                     $"shape '{shape}' on layer '{layerId}' ends its {end} end at ({x}, {z}) at course {top} "
-                    + $"with ground {drop} blocks below its last tread, more than {EdgeStep.Walked} block",
+                    + $"with ground {drop} blocks below its last tread, more than {Step.MaxWalk} block",
                     Severity.Complaint, Subjects: [shape]));
 
             // SK33 — a flat entry plate is levelled whatever stands there, so a shape laid in its way is cut down to it.
@@ -199,8 +199,8 @@ public static class SketchLayoutCheck
             foreach (var (shape, edge, edges, step, x, z) in SketchRasterizer.PlatesAtADrop(layout))
                 findings.Add(new Finding(SketchRules.PlateAtADrop,
                     $"the flat entry plate of shape '{shape}' at its edge {edge} meets ground {Wording.Count(step, "block")} above or "
-                    + $"below it at ({x}, {z}), more than {EdgeStep.Walked} block, along {Wording.Count(edges, "block edge")}",
-                    Severity.Complaint, Measured: new Measurement(step, High: EdgeStep.Walked), Subjects: [shape]));
+                    + $"below it at ({x}, {z}), more than {Step.MaxWalk} block, along {Wording.Count(edges, "block edge")}",
+                    Severity.Complaint, Measured: new Measurement(step, High: Step.MaxWalk), Subjects: [shape]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in SketchRasterizer.OverlappingLayerSpans(layout))

@@ -1703,7 +1703,7 @@ public static class SketchRasterizer
     }
 
     /// <summary>Each flat entry plate on the drawn half whose rim meets ground at a step no walk takes
-    /// (<see cref="EdgeStep"/>): the enclosing shape and the edge of its entry, how many block edges of the rim do,
+    /// (<see cref="Step"/>): the enclosing shape and the edge of its entry, how many block edges of the rim do,
     /// and the largest step with the cell beyond it. The rim is every edge between a plate cell and a column holding
     /// ground that no part of the enclosure writes; the step is taken from the plate's top to the ground as built.</summary>
     public static IEnumerable<(string Shape, int Edge, int Edges, int Step, int X, int Z)> PlatesAtADrop(SketchLayout? state)
@@ -1716,19 +1716,15 @@ public static class SketchRasterizer
             if (!stands.TryGetValue(run.Cell, out var stack)) stands[run.Cell] = stack = [];
             stack.Add(run.YTop);
         }
-        IReadOnlyList<(int X, int Z)> beside = Column.Steps(Neighbours.Four);
         foreach (var enclosure in built.Enclosures.Select(copies => copies[0]).Where(drawn => drawn.Laid.Contains(Enclosure.FlightsPart)))
         {
             var touched = enclosure.Touched.ToHashSet();
             foreach (var entry in enclosure.Entries.Where(entry => entry.Place.Count > 0))
             {
-                var drops = (from plate in entry.Place
-                             from step in beside
-                             let cell = (X: plate.Key.X + step.X, Z: plate.Key.Z + step.Z)
-                             where !touched.Contains(cell) && stands.ContainsKey(cell)
-                             let rise = EdgeStep.Of(plate.Value, stands[cell])
-                             where !EdgeStep.IsWalked(rise)
-                             select (Cell: cell, Step: rise)).ToList();
+                var drops = (from edge in BlockEdge.Leaving(entry.Place.Keys.Select(cell => (Column)cell), column => touched.Contains(column))
+                             let rise = Step.Across(edge, entry.Place[edge.Inside], stands)
+                             where rise is { } height && !Step.IsWalked(height)
+                             select (Cell: ((int X, int Z))edge.Outside, Step: rise!.Value)).ToList();
                 if (drops.Count == 0) continue;
                 var worst = drops.OrderByDescending(drop => drop.Step).ThenBy(drop => drop.Cell.X).ThenBy(drop => drop.Cell.Z).First();
                 yield return (entry.Shape, entry.Edge, drops.Count, worst.Step, worst.Cell.X, worst.Cell.Z);
@@ -1754,7 +1750,7 @@ public static class SketchRasterizer
                 var cell = (tread.X + step.X * k, tread.Z + step.Z * k);
                 if (own.ContainsKey(cell)) continue;                      // a cell of the flight itself
                 var here = tops.GetValueOrDefault(cell) ?? [0];
-                reached = EdgeStep.IsWalked(EdgeStep.Of(tread.Top, here));
+                reached = Step.IsWalked(Step.Of(tread.Top, here));
                 if (!reached) fall = tread.Top - here.Max();
                 break;                                                    // the first cell off is the answer
             }

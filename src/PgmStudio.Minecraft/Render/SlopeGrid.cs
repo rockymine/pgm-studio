@@ -3,9 +3,6 @@ using PgmStudio.Geom.Render;
 
 namespace PgmStudio.Minecraft.Render;
 
-/// <summary>How a step to a neighbour reads, by <see cref="Walk"/>'s own tiers.</summary>
-public enum SlopeClass { Walked, Scrambled, Barrier }
-
 /// <summary>
 /// The board's relief as a grid of steps: for each sampled cell, the worst height difference to a sampled
 /// neighbour, classed by the same tiers a walk is priced in. A cliff reads as a line of barrier cells, a ramp
@@ -22,9 +19,9 @@ public static class SlopeGrid
 
     /// <summary>The grid, its tallies and its faces, largest first and capped at twenty.</summary>
     public sealed record Result(int MinX, int MinZ, int Every, int Width, int Height,
-        SlopeClass?[] Classes, int Walked, int Scrambled, int Barrier, IReadOnlyList<Face> Faces)
+        StepKind?[] Classes, int Walked, int Scrambled, int Barrier, IReadOnlyList<Face> Faces)
     {
-        public SlopeClass? At(int col, int row) => Classes[row * Width + col];
+        public StepKind? At(int col, int row) => Classes[row * Width + col];
     }
 
     /// <summary>Null where the board has no ground column at all.</summary>
@@ -42,7 +39,7 @@ public static class SlopeGrid
             col < 0 || col >= width || row < 0 || row >= height ? null
             : surface.TryGetValue((minX + col * every, minZ + row * every), out var elevation) ? elevation : null;
 
-        var classes = new SlopeClass?[width * height];
+        var classes = new StepKind?[width * height];
         int walked = 0, scrambled = 0, barrier = 0;
         var offsets = Column.Steps(Neighbours.Four);
         for (var row = 0; row < height; row++)
@@ -55,13 +52,12 @@ public static class SlopeGrid
                     if (HeightAt(col + dCol, row + dRow) is { } neighbour)
                         worst = Math.Max(worst, Math.Abs(here - neighbour));
 
-                var stepClass = worst <= Walk.FreeRise ? SlopeClass.Walked
-                    : worst <= Walk.ScrambleStep ? SlopeClass.Scrambled : SlopeClass.Barrier;
+                var stepClass = Step.KindOf(worst);
                 classes[row * width + col] = stepClass;
                 switch (stepClass)
                 {
-                    case SlopeClass.Walked: walked++; break;
-                    case SlopeClass.Scrambled: scrambled++; break;
+                    case StepKind.Walk: walked++; break;
+                    case StepKind.Climb: scrambled++; break;
                     default: barrier++; break;
                 }
             }
@@ -72,7 +68,7 @@ public static class SlopeGrid
 
     /// <summary>The connected runs of barrier cells, 8-connected over the sampled grid, largest first, capped
     /// at twenty — the read that names <b>where</b> a relief is overdone rather than merely that it is.</summary>
-    private static List<Face> Faces(SlopeClass?[] classes, int width, int height, int minX, int minZ, int every)
+    private static List<Face> Faces(StepKind?[] classes, int width, int height, int minX, int minZ, int every)
     {
         var seen = new bool[classes.Length];
         var faces = new List<Face>();
@@ -80,7 +76,7 @@ public static class SlopeGrid
             for (var seedCol = 0; seedCol < width; seedCol++)
             {
                 var seedIndex = seedRow * width + seedCol;
-                if (seen[seedIndex] || classes[seedIndex] != SlopeClass.Barrier) continue;
+                if (seen[seedIndex] || classes[seedIndex] != StepKind.Wall) continue;
 
                 var component = new List<(int Col, int Row)>();
                 var queue = new Queue<(int Col, int Row)>();
@@ -97,7 +93,7 @@ public static class SlopeGrid
                             int neighbourCol = col + dCol, neighbourRow = row + dRow;
                             if (neighbourCol < 0 || neighbourCol >= width || neighbourRow < 0 || neighbourRow >= height) continue;
                             var index = neighbourRow * width + neighbourCol;
-                            if (seen[index] || classes[index] != SlopeClass.Barrier) continue;
+                            if (seen[index] || classes[index] != StepKind.Wall) continue;
                             seen[index] = true;
                             queue.Enqueue((neighbourCol, neighbourRow));
                         }
@@ -121,7 +117,7 @@ public static class SlopeGrid
             for (var col = 0; col < grid.Width; col++)
                 line.Append(grid.At(col, row) switch
                 {
-                    SlopeClass.Walked => '0', SlopeClass.Scrambled => '1', SlopeClass.Barrier => '2', _ => ' ',
+                    StepKind.Walk => '0', StepKind.Climb => '1', StepKind.Wall => '2', _ => ' ',
                 });
             rows.Add(line.ToString());
         }
@@ -137,14 +133,14 @@ public static class SlopeGrid
 
         static string Range(int lowInclusive, int highInclusive) =>
             lowInclusive == highInclusive ? lowInclusive.ToString() : $"{lowInclusive}-{highInclusive}";
-        text.Append($"KEY  . walked (rise 0-{Walk.FreeRise})  ")
-            .Append($": scrambled with a block (rise {Range(Walk.FreeRise + 1, Walk.ScrambleStep)})  ")
-            .Append($"# barrier (rise {Walk.ScrambleStep + 1}+)  space void\n");
+        text.Append($"KEY  . walked (rise 0-{Step.MaxWalk})  ")
+            .Append($": scrambled with a block (rise {Range(Step.MaxWalk + 1, Step.MaxClimb)})  ")
+            .Append($"# barrier (rise {Step.MaxClimb + 1}+)  space void\n");
 
         TextGrid.Frame(text, grid.MinX, grid.MinZ, grid.Width, grid.Height, grid.Every,
             (col, row) => grid.At(col, row) switch
             {
-                SlopeClass.Walked => '.', SlopeClass.Scrambled => ':', SlopeClass.Barrier => '#', _ => ' ',
+                StepKind.Walk => '.', StepKind.Climb => ':', StepKind.Wall => '#', _ => ' ',
             });
 
         var faceLine = grid.Faces.Count == 0 ? "faces: 0"

@@ -49,12 +49,12 @@ public static class WalkProfile
         return events;
     }
 
-    /// <summary>The word for the step into place <paramref name="index"/>: <see cref="Walk.StepWord"/>'s, or
+    /// <summary>The word for the step into place <paramref name="index"/>: <see cref="Step.Word"/>'s, or
     /// <see cref="WallWord"/> where a step that leaves a walk lands on or leaves a <c>wall</c> claim.</summary>
     private static string StepWordAt(WalkPath path, int index, WorldProvenance provenance)
     {
         var (before, here) = (path.Places[index - 1], path.Places[index]);
-        var word = Walk.StepWord(here.Y - before.Y);
+        var word = Step.Word(here.Y - before.Y);
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
