@@ -56,10 +56,8 @@ public sealed class EnclosedVoidCount : SoftTerm
         $"the layout has {value} holes";
 }
 
-/// <summary>G5: every void gap a build region spans between two individual landmasses is a 10..20-block hop. The
-/// geometric crossing/bridge constructions guarantee the designed hops; this catches any incidental link the
-/// fanned zones create (and a zero-length weld, which is not a legal hop either). Reads the gap links off the
-/// contact graph — no shape names — and on a board with no plan the hops the sketch's board check measures.</summary>
+/// <summary>G5: every void gap a build area bridges between two landmasses is a 10..20-block hop, measured
+/// between their nearest columns. Reads the hop the sketch's board check measures.</summary>
 public sealed class GapHopBand : ILayoutTerm
 {
     public const int MinHop = 10;
@@ -69,24 +67,7 @@ public sealed class GapHopBand : ILayoutTerm
     public string RuleId => LayoutRules.VoidHop;
     public TermKind Kind => TermKind.Hard;
 
-    public TermScore Measure(EvalContext ctx)
-    {
-        if (!ctx.HasPlan) return TermScores.Raised(this, ctx);
-        foreach (var g in ctx.Contacts.GapLinks)
-            if (g.Hop != 0 && (g.Hop < MinHop || g.Hop > MaxHop))
-            {
-                var evidence = TermEvidence.OffenderRects(ctx.Plan, [g.A, g.B]);
-                if (TermEvidence.Locate(ctx.Plan, g.A) is { } ra && TermEvidence.Locate(ctx.Plan, g.B) is { } rb)
-                {
-                    var (ax, az) = TermEvidence.Center(ra);
-                    var (bx, bz) = TermEvidence.Center(rb);
-                    evidence.Add(Ev.Measure(ax, az, bx, bz, $"hop {g.Hop} (band {MinHop}..{MaxHop})"));
-                }
-                return TermScores.Violated(this,
-                    $"gap hop {g.Hop} outside {MinHop}..{MaxHop} between '{g.A}' and '{g.B}'", [g.A, g.B], evidence);
-            }
-        return TermScores.Clean(this);
-    }
+    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
 }
 
 /// <summary>The share of a board's ground that <b>no journey reaches</b> — reachable, and on the way to

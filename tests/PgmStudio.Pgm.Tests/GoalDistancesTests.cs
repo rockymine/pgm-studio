@@ -31,7 +31,7 @@ public sealed class GoalDistancesTests
                                "style":"pillar-3","materials":"obsidian" } ] } }
         """);
 
-        var walks = GoalDistances.Read(plan);
+        var walks = GoalDistances.Read(BoardTestSupport.SketchContext(plan).GoalGround);
 
         await Assert.That(walks.Count).IsEqualTo(1);
         var walk = walks[0];
@@ -58,7 +58,7 @@ public sealed class GoalDistancesTests
                                "style":"pillar-3","materials":"obsidian" } ] } }
         """);
 
-        var walks = GoalDistances.Read(plan);
+        var walks = GoalDistances.Read(BoardTestSupport.SketchContext(plan).GoalGround);
 
         await Assert.That(walks.Count).IsEqualTo(1);
         await Assert.That(walks[0].OwnSpawnBlocks).IsNotNull();
@@ -82,7 +82,7 @@ public sealed class GoalDistancesTests
                                "style":"pillar-3","materials":"obsidian" } ] } }
         """);
 
-        var walks = GoalDistances.Read(plan);
+        var walks = GoalDistances.Read(BoardTestSupport.SketchContext(plan).GoalGround);
 
         await Assert.That(walks.Count).IsEqualTo(1);
         await Assert.That(walks[0].OwnSpawnBlocks).IsNull();
@@ -98,7 +98,7 @@ public sealed class GoalDistancesTests
           "placements":{ "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ] } }
         """);
 
-        await Assert.That(GoalDistances.Read(plan)).IsEmpty();
+        await Assert.That(GoalDistances.Read(BoardTestSupport.SketchContext(plan).GoalGround)).IsEmpty();
     }
 
     // ── the goal-to-goal walk (GO2, GO3) ──────────────────────────────────────────────────────────────
@@ -123,12 +123,12 @@ public sealed class GoalDistancesTests
     {
         // Two authored goals: one own pair, and three opposing ones — each against the other's image and
         // each against its own. Stating a pair twice would double-count it in the term that reads the list.
-        var pairs = GoalDistances.Pairs(TwoGoalLane());
+        var pairs = GoalDistances.Pairs(BoardTestSupport.SketchContext(TwoGoalLane()).GoalGround);
 
         await Assert.That(pairs.Count(pair => !pair.Opposing)).IsEqualTo(1);
         await Assert.That(pairs.Count(pair => pair.Opposing)).IsEqualTo(3);
         var own = pairs.Single(pair => !pair.Opposing);
-        await Assert.That(new[] { own.From, own.To }.Order().ToList()).IsEquivalentTo(["far", "near"]);
+        await Assert.That(new[] { own.From, own.To }.Order().ToList()).IsEquivalentTo(["destroyable-red", "destroyable-red-2"]);
     }
 
     [Test]
@@ -136,10 +136,10 @@ public sealed class GoalDistancesTests
     {
         // The geometry the two bands rest on: a team's own goals share a lane and the opposing pair spans
         // the board. Reading them off one closure is what stops the two rules disagreeing about a board.
-        var pairs = GoalDistances.Pairs(TwoGoalLane());
+        var pairs = GoalDistances.Pairs(BoardTestSupport.SketchContext(TwoGoalLane()).GoalGround);
 
         var beside = pairs.Single(pair => !pair.Opposing).Blocks!.Value;
-        var across = pairs.Single(pair => pair.Opposing && pair.From == "near" && pair.To == "near")
+        var across = pairs.Single(pair => pair.Opposing && pair.From == "destroyable-red" && pair.To == "destroyable-red")
                           .Blocks!.Value;
         await Assert.That(beside).IsGreaterThan(0);
         await Assert.That(across).IsGreaterThan(beside);
@@ -159,14 +159,14 @@ public sealed class GoalDistancesTests
             "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ],
             "destroyables":[
               { "id":"on-lane","piece":"lane","at":[5,20],"style":"pillar-3","materials":"obsidian" },
-              { "id":"nowhere","piece":"absent","at":[2000,2000],"style":"pillar-3","materials":"obsidian" } ] } }
+              { "id":"nowhere","piece":"","at":[400,400],"style":"pillar-3","materials":"obsidian" } ] } }
         """);
 
-        var pairs = GoalDistances.Pairs(plan);
+        var pairs = GoalDistances.Pairs(BoardTestSupport.SketchContext(plan).GoalGround);
 
         await Assert.That(pairs.Count(pair => !pair.Opposing)).IsEqualTo(1);
         await Assert.That(pairs.Count(pair => pair.Opposing)).IsEqualTo(3);
-        foreach (var pair in pairs.Where(pair => pair.From == "nowhere" || pair.To == "nowhere"))
+        foreach (var pair in pairs.Where(pair => pair.From == "destroyable-red-2" || pair.To == "destroyable-red-2"))
             await Assert.That(pair.Blocks).IsNull();
     }
 
@@ -187,13 +187,13 @@ public sealed class GoalDistancesTests
                                "style":"pillar-3","materials":"obsidian" } ] } }
         """);
 
-        var pairs = GoalDistances.Pairs(plan);
+        var pairs = GoalDistances.Pairs(BoardTestSupport.SketchContext(plan).GoalGround);
 
         await Assert.That(pairs.Any(pair => !pair.Opposing)).IsFalse();
         var across = pairs.Single();
         await Assert.That(across.Opposing).IsTrue();
-        await Assert.That(across.From).IsEqualTo("monument-1");
-        await Assert.That(across.To).IsEqualTo("monument-1");
+        await Assert.That(across.From).IsEqualTo("destroyable-red");
+        await Assert.That(across.To).IsEqualTo("destroyable-red");
         await Assert.That(across.Blocks!.Value).IsGreaterThan(0);
     }
 }

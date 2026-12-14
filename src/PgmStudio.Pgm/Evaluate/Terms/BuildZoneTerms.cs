@@ -7,54 +7,15 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
-/// <summary>BZ6: the mid build band never comes within two cells of a wool-carrying piece, across every orbit
-/// image pair — the band must not interface (or nearly interface) a wool. Fans the band and every wool piece to
-/// all images and measures the gap; an overlap or a &lt;2-cell separation on both axes fires. (Re-checked here
-/// rather than trusting the carve, since an isolation cut can move a wool after the band is laid.) A board with no
-/// plan reads the front-to-front build cells against each wool's room, as the sketch's board check measures them.</summary>
+/// <summary>BZ6: the build region between the fronts keeps its distance from every wool's room, in every symmetry
+/// copy. Reads the front-to-front build cells against each room, as the sketch's board check measures them.</summary>
 public sealed class BandWoolClearance : ILayoutTerm
 {
-    private const double MinClearanceCells = 2.0;
-
     public string Id => "band-wool-clearance";
     public string RuleId => LayoutRules.MidZoneNearWool;
     public TermKind Kind => TermKind.Hard;
 
-    public TermScore Measure(EvalContext ctx)
-    {
-        if (!ctx.HasPlan) return TermScores.Raised(this, ctx);
-        var plan = ctx.Plan;
-        var band = plan.Zones.FirstOrDefault(z => z.Id == "mid-band");
-        if (band is null) return TermScores.Clean(this);
-
-        var woolPieces = plan.Placements.Wools.Select(w => w.Piece).ToHashSet();
-        var order = Symmetry.Order(plan.Globals.Symmetry);
-        var axes = Symmetry.OrbitAxes(plan.Globals.Symmetry);
-
-        var bandImages = Enumerable.Range(0, order)
-            .Select(k => ComposeGeometry.FanImage(
-                band.Rect.X, band.Rect.Z, band.Rect.X + band.Rect.Width, band.Rect.Z + band.Rect.Height, axes, k))
-            .ToList();
-
-        foreach (var piece in plan.Pieces.Where(p => woolPieces.Contains(p.Id)))
-            for (var k = 0; k < order; k++)
-            {
-                var (px1, pz1, px2, pz2) = ComposeGeometry.FanImage(
-                    piece.Rect.X, piece.Rect.Z, piece.Rect.X + piece.Rect.Width, piece.Rect.Z + piece.Rect.Height, axes, k);
-                foreach (var b in bandImages)
-                {
-                    var ix = Math.Min(px2, b.X2) - Math.Max(px1, b.X1);
-                    var iz = Math.Min(pz2, b.Z2) - Math.Max(pz1, b.Z1);
-                    if (ix > -MinClearanceCells + 1e-9 && iz > -MinClearanceCells + 1e-9)
-                        return TermScores.Violated(this,
-                            $"mid band comes within {MinClearanceCells} cells of wool piece '{piece.Id}'",
-                            [piece.Id, band.Id],
-                            [Ev.Rect(EvidenceTags.Offender, piece.Rect), Ev.Rect(EvidenceTags.Context, band.Rect)]);
-                }
-            }
-
-        return TermScores.Clean(this);
-    }
+    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
 }
 
 /// <summary>MD7: the mid build region is at least <see cref="WidthFloorBlocks"/> wide across the fronts for the
@@ -115,15 +76,8 @@ public sealed class LongMiddle : ILayoutTerm
 /// front, with what a finding over it highlights. Null where there is none, or one with no width.</summary>
 internal sealed record MidBand(CellRect Rect, double Width, double Length, IReadOnlyList<string> Subjects)
 {
-    /// <summary>A composed plan's <c>mid-band</c> zone.</summary>
-    public static MidBand? Read(BoardModel plan)
-    {
-        if (plan.Zones.FirstOrDefault(z => z.Id == "mid-band") is not { } zone) return null;
-        return Measured(zone.Rect, plan.Globals.Symmetry, plan.Globals.Cell, [zone.Id]);
-    }
 
-    /// <summary>The rectangle round a board's front-to-front build cells: the region linking the two fronts,
-    /// which a composed plan names its mid band.</summary>
+    /// <summary>The rectangle round a board's front-to-front build cells: the region linking the two fronts.</summary>
     public static MidBand? Of(BoardStructure board, string? mode)
     {
         var band = board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key).ToList();
