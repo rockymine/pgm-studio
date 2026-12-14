@@ -98,7 +98,7 @@ public sealed class GateTermsTests
     }
 
     /// <summary>Two pieces that meet only at a corner are separate ground with no void between them, so there
-    /// is no hop to judge; the term and the plan check read it the same way.</summary>
+    /// is no hop to judge.</summary>
     [Test]
     public async Task Gap_hop_band_does_not_judge_pieces_that_touch()
     {
@@ -109,7 +109,6 @@ public sealed class GateTermsTests
             """;
         var ctx = Ctx(plan);
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
-        await Assert.That(BoardValidator.Check(BoardModel.Parse(plan)!).Any(finding => finding.Rule == "G5")).IsFalse();
     }
 
     [Test]

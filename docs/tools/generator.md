@@ -432,7 +432,7 @@ numbers with no error — `CLAUDE.md`'s runfile note is load-bearing before any 
 ## Where the rest is
 
 The board document's fields, every route, its body and the codes it fails with are in the schema at
-`/api/openapi/v1.json` under the `Generator` tag, and every refusal the composer and the board validator raise
+`/api/openapi/v1.json` under the `Generator` tag, and every refusal the composer raises
 is in `GET /api/rules`.
 
 ## Worked requests

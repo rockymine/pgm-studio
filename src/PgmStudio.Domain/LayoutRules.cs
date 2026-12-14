@@ -301,8 +301,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LongMiddle = "MD8";
 
-    /// <summary>A piece stands 2 or more blocks above or below another piece where they share an edge.</summary>
-    /// <remarks>Set the <c>surface</c> of the two pieces within 1 block of each other.</remarks>
+    /// <summary>Two shapes that touch along an edge differ by more than 1 block in height there.</summary>
+    /// <remarks>Either set the <c>height</c> of the two shapes in <c>shapes</c> within 1 block of each other, or move
+    /// one of the two until they no longer touch.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string UnwalkableStep = "EL1";
 

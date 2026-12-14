@@ -310,9 +310,9 @@ Both belong to the rule rather than to the finding: a category is fixed by the i
 several sites would otherwise have each of them restating what another already fixed, with nothing checking
 they agree. A caller joins on the id, which is what the catalogue is for.
 
-The family prefix is *not* the defect, though it reads like one at first. The five ids that all mean *a name
-that resolves to nothing* — `PL5` and `PL10` over the generator's board, `SK3` over the layout, `ED1` over the
-map document, `RQ4` over the request — look like one fault under five ids until their `fix` lines are read:
+The family prefix is *not* the defect, though it reads like one at first. The four ids that all mean *a name
+that resolves to nothing*, `PL10` over a style, `SK3` over the layout, `ED1` over the map document and `RQ4` over
+the request, look like one fault under four ids until their `fix` lines are read:
 each names a different document to go and change. One category, four documents, and the prefix is doing real
 work. Where two ids name one fault in one document they are one rule, and the duplicate is removed.
 

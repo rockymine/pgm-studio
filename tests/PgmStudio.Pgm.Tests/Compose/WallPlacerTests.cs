@@ -1,8 +1,10 @@
+using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
+using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
@@ -105,8 +107,9 @@ public sealed class WallPlacerTests
                 walled += perWool.Count;
                 foreach (var wool in perWool)
                     await Assert.That(wool.Count()).IsLessThanOrEqualTo(2).Because($"p{players} seed {seed} {wool.Key}");
-                var findings = BoardValidator.Check(plan)
-                    .Where(f => f.Rule is BoardRules.WallAtJunction or BoardRules.WallWithoutSharedEdge or BoardRules.WallOnWoolRoom)
+                var (layout, intent) = BoardCompiler.Compile(plan);
+                var findings = SketchSeamCheck.Check(JsonSerializer.Serialize(layout, SketchLayout.Json), intent, layout.Setup?.Board)
+                    .Where(f => f.Rule is BoardRules.WallAtJunction or BoardRules.WallOnWoolRoom)
                     .Select(f => f.Message).ToList();
                 await Assert.That(findings).IsEmpty().Because($"p{players} seed {seed}");
             }

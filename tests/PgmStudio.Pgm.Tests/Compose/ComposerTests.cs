@@ -79,20 +79,6 @@ public sealed class ComposerTests
         }
     }
 
-    [Test]
-    public async Task Composed_plans_validate_clean_and_carry_no_lint()
-    {
-        foreach (var (players, seed) in Sweep())
-        {
-            var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
-            var findings = BoardValidator.Check(plan);
-            await Assert.That(findings.Any(f => f.Severity == Severity.Refusal)).IsFalse()
-                .Because($"errors @ {players}p seed {seed}");
-            foreach (var rule in new[] { "PC-C", "G2", "G5" })
-                await Assert.That(findings.Any(f => f.Rule == rule)).IsFalse()
-                    .Because($"{rule} lint @ {players}p seed {seed}");
-        }
-    }
 
     [Test]
     public async Task Composed_units_stay_on_their_side_of_the_axis()

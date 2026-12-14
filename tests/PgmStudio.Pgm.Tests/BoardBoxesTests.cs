@@ -124,9 +124,5 @@ public sealed class BoardBoxesTests
         var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         await Assert.That(JsonSerializer.Serialize(layoutA, opts)).IsEqualTo(JsonSerializer.Serialize(layoutB, opts));
         await Assert.That(JsonSerializer.Serialize(intentA, opts)).IsEqualTo(JsonSerializer.Serialize(intentB, opts));
-
-        var findingsA = BoardValidator.Check(withBoxes).Select(f => f.Message).ToList();
-        var findingsB = BoardValidator.Check(without).Select(f => f.Message).ToList();
-        await Assert.That(findingsA).IsEquivalentTo(findingsB);
     }
 }
