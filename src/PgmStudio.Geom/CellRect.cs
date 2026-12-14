@@ -53,6 +53,14 @@ public readonly record struct CellRect(int X, int Z, int Width, int Height)
     /// <summary>The same extent moved by <c>(dx, dz)</c> cells.</summary>
     public CellRect Translate(int dx, int dz) => new(X + dx, Z + dz, Width, Height);
 
+    /// <summary>Every cell of the rect, x outer and z inner.</summary>
+    public IEnumerable<(int X, int Z)> Cells()
+    {
+        for (var x = X; x < MaxX; x++)
+            for (var z = Z; z < MaxZ; z++)
+                yield return (x, z);
+    }
+
     /// <summary>The wire form the plan format stores: <c>[x, z, w, h]</c>.</summary>
     public int[] ToArray() => [X, Z, Width, Height];
 

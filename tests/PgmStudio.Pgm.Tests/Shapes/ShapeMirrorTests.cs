@@ -28,7 +28,7 @@ public sealed class ShapeMirrorTests
     }
 
     private static CompoundForm? Derive(Compound a) =>
-        ShapeClassifier.Classify(UnitPieces.AsPlan(a, "wool-box"), "wa-room").Family;
+        ShapeClassifier.Classify(a).Family;
 
     // emitting SUCCEEDS -> classify reads back the requested family, no overlaps, and every piece's part
     // re-derived from topology equals the part the emitter stamped (the true mirror). Too-small boxes throw
