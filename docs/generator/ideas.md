@@ -91,8 +91,7 @@ changing several at once made the boards worse.
   blocking on it.
 
 - **G139 — The seat-separation law has no rule id.** It is a live, load-bearing composer law (`model.md` §5,
-  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through `Producibility` and a
-  `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
+  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through a `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
   it an id in the LN or WL family, or state why it is mechanism rather than law; `G124` is what it measures.
 
 - **B41 — Should a host's published capacity bound the grant it hands out?** An offer's `Width` is a *capacity*
@@ -307,7 +306,7 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G286 — A step a player cannot walk is 3 blocks.** `EL1`, `SP8`, `WL11` and `WX11` fire at 2. A 2-block step
   is fine where a block can be placed; 3 or more is the fault, on plan seams and above all out of a spawn. Lower
-  is always better, so a soft term prefers it. Read the thresholds from `Walk.FreeRise`/`Walk.ScrambleStep`
+  is always better, so a soft term prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
   rather than literals. `docs/generator/`.
 
 - **G301 — `CT12` measures a strait no build region spans.** `PieceInterfaces.IslandGaps`

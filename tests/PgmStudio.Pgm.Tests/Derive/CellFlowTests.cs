@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Derive;
@@ -11,35 +12,40 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// leads to.</summary>
 public sealed class CellFlowTests
 {
-    private static BoardPiece P(string id, int x, int z, int w, int h, string role = PieceRoles.Piece) =>
-        new() { Id = id, Role = role, Rect = new CellRect(x, z, w, h) };
+    private const int Cell = 5;
+
+    /// <summary>A rectangle of <paramref name="w"/> by <paramref name="h"/> cells from cell <paramref name="x"/>,
+    /// <paramref name="z"/>, in blocks.</summary>
+    private static PgmRectangle P(int x, int z, int w, int h) => new(x * Cell, z * Cell, (x + w) * Cell, (z + h) * Cell);
+
+    private static readonly PgmRectangle SpawnRoom = P(-2, -14, 4, 3);
+    private static readonly PgmRectangle BackRoom = P(-6, -11, 4, 4);
 
     // A lane from spawn to the enemy wool, with the two ends mirrored by rot_180. The spawn hangs off the
     // lane rather than sitting on the way to the room, because a route to a wool never crosses a spawn (SP1)
     // and a board whose only way in does is one no side can walk.
-    private static BoardModel Board(params BoardPiece[] extra)
+    private static TestBoard Ground(PgmRectangle room, Side[] spawnDoors, double yaw, params PgmRectangle[] extra)
     {
-        var plan = new BoardModel { Globals = new BoardGlobals { Cell = 5, Symmetry = "rot_180", Surface = 9 } };
-        plan.Pieces =
-        [
-            P("spawn", -2, -14, 4, 3, PieceRoles.Spawn),
-            P("lane", -2, -11, 4, 11),
-            P("room", -6, -11, 4, 4, PieceRoles.WoolRoom),
-            .. extra,
-        ];
-        plan.Placements.Spawns = [new SpawnMarker { Piece = "spawn", At = [2, 1] }];
-        plan.Placements.Wools = [new WoolMarker { Piece = "room", At = [2, 2] }];
-        return plan;
+        var board = new TestBoard();
+        foreach (var rect in new[] { SpawnRoom, P(-2, -11, 4, 11), room }.Concat(extra))
+            board.Land((int)rect.MinX, (int)rect.MinZ, (int)rect.MaxX, (int)rect.MaxZ, 9);
+        return board.Spawn(SpawnRoom, new Pt(SpawnRoom.MinX + 2, 9, SpawnRoom.MinZ + 1), yaw, spawnDoors);
     }
+
+    /// <summary>The lane board with its wool room behind the spawn, a door onto the lane, and
+    /// <paramref name="extra"/> ground.</summary>
+    private static TestBoard Board(params PgmRectangle[] extra) => Board(BackRoom, [Side.East], extra);
+
+    private static TestBoard Board(PgmRectangle room, Side[] roomDoors, params PgmRectangle[] extra) =>
+        Ground(room, [Side.South], 0, extra).Wool(room, new Pt(room.MinX + 2, 9, room.MinZ + 2), roomDoors);
 
     [Test]
     public async Task A_capture_board_is_read_for_routes_and_a_destroy_board_is_not()
     {
         await Assert.That(BoardTestSupport.SketchContext(Board()).Flow.Gamemode).IsEqualTo("ctw");
 
-        var destroy = Board();
-        destroy.Placements.Wools = [];
-        destroy.Placements.Destroyables = [new DestroyableMarker { Piece = "room", At = [2, 2] }];
+        var destroy = Ground(BackRoom, [Side.South], 0)
+            .Monument(new DestroyableIntent { Anchor = new Pt(BackRoom.MinX + 2, 9, BackRoom.MinZ + 2) });
         var read = BoardTestSupport.SketchContext(destroy).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("destroy");
         await Assert.That(read.Legs).IsEmpty().Because("a destroy board has no carry, so no route is invented");
@@ -47,10 +53,9 @@ public sealed class CellFlowTests
     }
 
     [Test]
-    public async Task A_plan_with_no_objective_says_so_rather_than_reading_nothing()
+    public async Task A_board_with_no_objective_says_so_rather_than_reading_nothing()
     {
-        var bare = Board();
-        bare.Placements.Wools = [];
+        var bare = Ground(BackRoom, [Side.South], 0);
         var read = BoardTestSupport.SketchContext(bare).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("none");
         await Assert.That(CellFlow.Describe(read)).Contains("no objective");
@@ -70,7 +75,7 @@ public sealed class CellFlowTests
     public async Task Ground_no_journey_reaches_is_named_with_its_shapes_and_where_it_is()
     {
         // a spur hanging off the lane, leading nowhere any objective is
-        var withSpur = Board(P("spur", -14, -8, 8, 5));
+        var withSpur = Board(BackRoom, [Side.East, Side.West], P(-14, -8, 8, 5));
         var read = BoardTestSupport.SketchContext(withSpur).Flow;
 
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
@@ -87,7 +92,7 @@ public sealed class CellFlowTests
     {
         // a stub arm off the lane, reaching past the corridor's detour tolerance but not far enough for its
         // tip to be worth 100 blocks
-        var read = BoardTestSupport.SketchContext(Board(P("arm", -5, -5, 3, 1))).Flow;
+        var read = BoardTestSupport.SketchContext(Board(P(-5, -5, 3, 1))).Flow;
 
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
         await Assert.That(read.DeadPlaces).IsEmpty().Because("no stretch of it clears the floor");
@@ -104,7 +109,9 @@ public sealed class CellFlowTests
         var oneLane = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
         // a back road off the defenders' spawn onto the far side of the room they hold, so the rotation no
         // longer has to come up the lane the attack arrives on
-        var withBack = BoardTestSupport.SketchContext(Board(P("back", -6, -14, 4, 3))).Flow.Legs.Single();
+        var back = Ground(BackRoom, [Side.South, Side.West], 45, P(-6, -14, 4, 3))
+            .Wool(BackRoom, new Pt(BackRoom.MinX + 2, 9, BackRoom.MinZ + 2), Side.East, Side.North);
+        var withBack = BoardTestSupport.SketchContext(back).Flow.Legs.Single();
 
         await Assert.That(oneLane.Interference).IsGreaterThan(0)
             .Because("with one lane the attack is on the ground the defence crosses");
@@ -135,8 +142,8 @@ public sealed class CellFlowTests
         var plan = Board();
         var leg = BoardTestSupport.SketchContext(plan).Flow.Legs.Single();
         // the lane alone is 11 cells of 5 blocks, so any honest walk to the far room is well past 11
-        await Assert.That(leg.Attack).IsGreaterThan(11 * plan.Globals.Cell);
-        await Assert.That(BoardTestSupport.SketchContext(plan).Flow.GroundBlocks % (plan.Globals.Cell * plan.Globals.Cell)).IsEqualTo(0);
+        await Assert.That(leg.Attack).IsGreaterThan(11 * Cell);
+        await Assert.That(BoardTestSupport.SketchContext(plan).Flow.GroundBlocks % (Cell * Cell)).IsEqualTo(0);
     }
 
     /// <summary><b>A defence is read at the door of the room it defends, not at the wool inside it.</b> A team
@@ -173,9 +180,7 @@ public sealed class CellFlowTests
         var behind = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
 
         // the same board with the room in front of the spawn instead of behind it
-        var forward = Board();
-        forward.Pieces = [.. forward.Pieces.Select(piece => piece.Id == "room"
-            ? P("room", -6, -6, 4, 4, PieceRoles.WoolRoom) : piece)];
+        var forward = Board(P(-6, -6, 4, 4), [Side.East]);
         var ahead = BoardTestSupport.SketchContext(forward).Flow.Legs.Single();
 
         await Assert.That(behind.Chase).IsGreaterThan(0);
@@ -220,8 +225,8 @@ public sealed class CellFlowTests
     {
         // two holes on the way in: one framed by a loop off the lane, one by a loop nearer the room
         var twin = Board(
-            P("loop-a", -6, -4, 2, 4), P("cap-a", -6, -4, 5, 1), P("foot-a", -6, -1, 5, 1),
-            P("loop-b", -6, -9, 2, 4), P("cap-b", -6, -9, 5, 1), P("foot-b", -6, -6, 5, 1));
+            P(-6, -4, 2, 4), P(-6, -4, 5, 1), P(-6, -1, 5, 1),
+            P(-6, -9, 2, 4), P(-6, -9, 5, 1), P(-6, -6, 5, 1));
         var leg = BoardTestSupport.SketchContext(twin).Flow.Legs.Single();
         var attack = leg.Of(CellFlow.Attacking)!;
 

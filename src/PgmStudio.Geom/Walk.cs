@@ -215,7 +215,7 @@ public sealed record WalkGround(
 /// <param name="Blocks">How many blocks the player must <b>place</b> to make the journey: one per block of
 /// climb over the free rise, and one per cell of void bridged. This is the number a kit budget is compared
 /// against.</param>
-/// <param name="Drops">How many times the route falls further than <see cref="Walk.FreeDrop"/>. A fall is
+/// <param name="Drops">How many times the route falls further than <see cref="Step.MaxSafeFall"/>. A fall is
 /// not a wall — every kit carries a water bucket — so it costs no block and refuses no route; it is counted
 /// because stopping to place and drink one is a delay the distance does not show.</param>
 /// <param name="WorstDrop">The deepest of those falls, in blocks. Zero when there are none.</param>
@@ -276,39 +276,7 @@ public static class Walk
     /// <summary>A diagonal step, in hundredths of a block — √2 to two places.</summary>
     public const int Diagonal = 141;
 
-    /// <summary>How far a player steps up for nothing. One block is a walk; two is a jump onto ground you
-    /// first have to make, so a rise of Δ costs Δ−1 blocks.</summary>
-    public const int FreeRise = 1;
-
-    /// <summary>The tallest step crossed by placing one block and climbing it: a scramble. Above it a step is
-    /// a face, whatever the walk charges to build up it. The game's number, not a tuning choice, and the one
-    /// every read that classes a step reads — a transect's words, a slope grid's
-    /// characters — so a step is the same kind of step wherever it is counted.</summary>
-    public const int ScrambleStep = 2;
-
-    /// <summary>The word for a signed step between two neighbouring places: <c>walk</c> up to
-    /// <see cref="FreeRise"/> either way, <c>scramble</c> up to <see cref="ScrambleStep"/>, <c>barrier</c>
-    /// above it, and <c>drop</c> for a fall past <see cref="FreeDrop"/>, where damage starts.</summary>
-    public static string StepWord(int delta) =>
-        delta > ScrambleStep ? "barrier"
-        : delta > FreeRise ? "scramble"
-        : delta < -FreeDrop ? "drop"
-        : "walk";
-
-    /// <summary>The tallest rise that still reads as ground rather than as a wall: more than five blocks is a
-    /// face a player goes round rather than up (author). A climb inside the bound is a slope, a bank or a
-    /// flight of steps; past it the two sides are separate places however much clearance stands over each.
-    ///
-    /// <para>Distinct from <see cref="FreeRise"/>, which is what a step costs — one block is free and the rest
-    /// is blocks placed. This is what a step <b>is</b>, and it is the bound a picture of where a player can
-    /// walk is drawn with: a house is not walked over.</para></summary>
-    public const int WallRise = 5;
-
-
-    /// <summary>How far a player falls for nothing. Four is where fall damage starts.</summary>
-    public const int FreeDrop = 3;
-
-    /// <summary>How many blocks of walking a block fallen past <see cref="FreeDrop"/> is worth when a route is
+    /// <summary>How many blocks of walking a block fallen past <see cref="Step.MaxSafeFall"/> is worth when a route is
     /// chosen, whatever the aim: a fall that hurts is taken only where it saves that much walking. It moves the
     /// choice and never the answer, which reports the route's own distance and its drops.</summary>
     public const int FallWeight = 2;
@@ -392,7 +360,7 @@ public static class Walk
     private readonly record struct WalkStep(WalkPlace Next, bool Diagonal, int Hundredths, int Rise, int Fall)
     {
         /// <summary>The blocks a player places to make the step: every block of rise over the free one.</summary>
-        public int Blocks => Math.Max(0, Rise - FreeRise);
+        public int Blocks => Math.Max(0, Rise - Step.MaxWalk);
     }
 
     /// <summary>Every place one step from <paramref name="place"/>, priced. The one definition of an edge in
@@ -499,7 +467,7 @@ public static class Walk
     /// <summary>The step from one place to a neighbouring one, or null where it does not fit under the
     /// clearance. Off a lift a player leaves from any height on it, and onto one arrives at any height on it
     /// and climbs to the place: of those, the step taken is the one placing fewest blocks, then falling least
-    /// past <see cref="FreeDrop"/>, then climbing least. Where neither place is on a lift it is the plain
+    /// past <see cref="Step.MaxSafeFall"/>, then climbing least. Where neither place is on a lift it is the plain
     /// step between their own heights.</summary>
     private static WalkStep? Priced(WalkPlace from, WalkPlace to, bool diagonal, WalkGround ground)
     {
@@ -518,15 +486,15 @@ public static class Walk
         for (var height = leaveLow; height <= leaveHigh; height++)
         {
             // Arrive inside the free band where the lift allows it, nearest the place; else at its nearer end.
-            var arrive = enterHigh < height - FreeDrop ? enterHigh
-                : enterLow > height + FreeRise ? enterLow
-                : Math.Clamp(to.Y, Math.Max(enterLow, height - FreeDrop), Math.Min(enterHigh, height + FreeRise));
+            var arrive = enterHigh < height - Step.MaxSafeFall ? enterHigh
+                : enterLow > height + Step.MaxWalk ? enterLow
+                : Math.Clamp(to.Y, Math.Max(enterLow, height - Step.MaxSafeFall), Math.Min(enterHigh, height + Step.MaxWalk));
             if (!ground.Fits(height, arrive, from, to)) continue;
 
             var climbed = Math.Abs(height - from.Y) + Math.Abs(arrive - to.Y);
             var step = new WalkStep(to, diagonal, flat + climbed * Straight,
                 Math.Max(0, arrive - height), Math.Max(0, height - arrive));
-            var key = (step.Blocks, step.Fall > FreeDrop ? step.Fall : 0, climbed);
+            var key = (step.Blocks, step.Fall > Step.MaxSafeFall ? step.Fall : 0, climbed);
             if (best is null || key.CompareTo(bestKey) < 0) (best, bestKey) = (step, key);
         }
         return best;
@@ -540,7 +508,7 @@ public static class Walk
     /// <para><paramref name="rise"/> is what separates two questions a board is asked. Unbounded — the default —
     /// a step is any the clearance admits, however high, because a player carries blocks and pays for the climb:
     /// that is whether anyone <b>can</b> get there, which is what a gate refusing an unreachable objective means.
-    /// Bounded to <see cref="FreeRise"/> it is whether the ground itself <b>joins</b>, since a rise the player
+    /// Bounded to <see cref="Step.MaxWalk"/> it is whether the ground itself <b>joins</b>, since a rise the player
     /// has to build is a way nobody drew. The bound applies to a fall too: a cliff a player can only drop off is
     /// not a connection between the two sides of it.</para>
     /// <para><b>rise</b> — The tallest step between two places, up or down, that counts as joining
@@ -788,7 +756,7 @@ public static class Walk
             var step = StepOf(from, to, ground)
                 ?? new WalkStep(to, diagonal, diagonal ? Diagonal : Straight,
                     Math.Max(0, to.Y - from.Y), Math.Max(0, from.Y - to.Y));
-            var (drops, worst) = step.Fall > FreeDrop
+            var (drops, worst) = step.Fall > Step.MaxSafeFall
                 ? (Drops + 1, Math.Max(WorstDrop, step.Fall))
                 : (Drops, WorstDrop);
             return new Tally(Hundredths + step.Hundredths, Blocks + StandingBlocks(to, ground) + step.Blocks,
@@ -852,9 +820,9 @@ public static class Walk
         }
         return came;
 
-        int FallCharge(WalkStep step) => step.Fall <= FreeDrop
+        int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
             ? 0
-            : (step.Fall - FreeDrop) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
+            : (step.Fall - Step.MaxSafeFall) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
 
         int Deficit(WalkPlace place)
             => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, 0));

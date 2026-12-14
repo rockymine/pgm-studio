@@ -6,10 +6,10 @@ namespace PgmStudio.Analysis.Playability;
 /// <param name="Rise">The median of how far each column round the goal lies under the seat, in blocks, over the
 /// columns that hold ground.</param>
 /// <param name="FallenShare">The share of the columns round the goal whose ground lies more than a scramble
-/// (<see cref="Walk.ScrambleStep"/>) under the seat, the void among them.</param>
+/// (<see cref="Step.MaxClimb"/>) under the seat, the void among them.</param>
 /// <param name="VoidShare">The share of those columns with no ground at all.</param>
 /// <param name="Columns">How many columns round the goal were read.</param>
-/// <param name="Platform">How many of them hold ground within a step (<see cref="Walk.FreeRise"/>) of the seat:
+/// <param name="Platform">How many of them hold ground within a step (<see cref="Step.MaxWalk"/>) of the seat:
 /// the ground a player stands on beside the goal.</param>
 public sealed record GoalRise(int Rise, double FallenShare, double VoidShare, int Columns, int Platform);
 
@@ -39,12 +39,12 @@ public static class GoalFooting
                 fallen++;
                 continue;
             }
-            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Walk.FreeRise)) platform++;
-            var under = floors.Where(place => place.Y <= seat.Y + Walk.FreeRise).Select(place => place.Y)
+            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Step.MaxWalk)) platform++;
+            var under = floors.Where(place => place.Y <= seat.Y + Step.MaxWalk).Select(place => place.Y)
                 .DefaultIfEmpty(seat.Y).Max();
             var drop = Math.Max(0, seat.Y - under);
             drops.Add(drop);
-            if (drop > Walk.ScrambleStep) fallen++;
+            if (drop > Step.MaxClimb) fallen++;
         }
         drops.Sort();
         return new GoalRise(drops.Count == 0 ? 0 : drops[drops.Count / 2], columns == 0 ? 0 : (double)fallen / columns,
@@ -53,7 +53,7 @@ public static class GoalFooting
 
     /// <summary>How much ground stands across a way at its <paramref name="index"/>th station, in blocks: the
     /// station itself and every column beside it square to the way's heading, out to <see cref="Crowding.Radius"/>
-    /// blocks of distance on either side, while each holds ground within a step (<see cref="Walk.FreeRise"/>) of
+    /// blocks of distance on either side, while each holds ground within a step (<see cref="Step.MaxWalk"/>) of
     /// the column before it, so a hillside beside the way is room and a ledge, a drop or a wall is not. On a
     /// diagonal heading each column beside is <see cref="Walk.Diagonal"/> hundredths of a block further out.
     /// Void a player may build over counts as ground, since the way there is as broad as the player builds it.</summary>
@@ -74,7 +74,7 @@ public static class GoalFooting
             {
                 var cell = (place.X - headZ * side * step, place.Z + headX * side * step);
                 if (!ground.Stacks.TryGetValue(cell, out var floors)) break;
-                var next = floors.Where(floor => Math.Abs(floor.Y - height) <= Walk.FreeRise)
+                var next = floors.Where(floor => Math.Abs(floor.Y - height) <= Step.MaxWalk)
                     .Select(floor => (int?)floor.Y).MinBy(y => Math.Abs(y!.Value - height));
                 if (next is not { } stood) break;
                 height = stood;
@@ -89,7 +89,7 @@ public static class GoalFooting
     {
         if (read.Rise is { } rise)
             yield return $"  ground within {GoalWays.Margin} blocks of the box lies {rise.Rise} under the seat (median), "
-                         + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Walk.ScrambleStep} under it, "
+                         + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Step.MaxClimb} under it, "
                          + $"{Percent(rise.VoidShare)} void, {rise.Platform} columns within a step of it";
         foreach (var way in read.Journeys)
             if (way.Narrowest is { } narrow)

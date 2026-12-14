@@ -166,10 +166,6 @@ family the emitter builds, its minimum box, and the knobs it accepts, so a famil
 a matching edit in the caller. Both endpoints answer **SVG text inside JSON**, so an agent gets markup it must
 render to look at; the numbers — `landCells`, `parts`, and the rejection — are what can be read directly.
 
-The question this page does *not* answer is whether the composer could have produced a particular box. That is
-the reproduction gate's (`tools/compose/reproduction-gate.cs`), which searches the declared menus by calling
-the real emitters and reports the nearest miss when nothing reproduces a box.
-
 ## Where the rest is
 
 Every route, its query words and the codes it fails with are in the schema at `/api/openapi/v1.json` under the

@@ -1,6 +1,8 @@
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Evaluate;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests.Evaluate;
 
@@ -11,11 +13,9 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 /// </summary>
 public sealed class LayoutEvaluatorTests
 {
-    private static readonly string ErrorPlanJson = """
-        {"plan":2,"globals":{"cell":1,"symmetry":"none"},
-         "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
-         "placements":{"wools":[{"piece":"w","at":[5,5]}]}}
-        """;
+    // A wool and no spawn: the board structural integrity refuses.
+    private static PgmStudio.Pgm.Evaluate.EvalContext ErrorBoard() => BoardTestSupport.SketchContext(
+        new TestBoard("none").Land(0, 0, 2, 2, 9).Wool(new PgmRectangle(0, 0, 2, 2), new Pt(5, 9, 5)), cell: 1);
 
     [Test]
     public async Task A_clean_composed_plan_is_valid_with_no_hard_violation()
@@ -31,8 +31,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task A_hard_violation_dominates_the_score_and_invalidates()
     {
-        var plan = BoardModel.Parse(ErrorPlanJson)!;
-        var eval = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default);
+        var eval = LayoutEvaluator.Evaluate(ErrorBoard(), EvaluationProfile.Default);
         await Assert.That(eval.IsValid).IsFalse();
         await Assert.That(eval.Score).IsGreaterThanOrEqualTo(LayoutEvaluator.HardPenalty);
         await Assert.That(eval.Violations.Any(v => v.RuleId == "STRUCT")).IsTrue();
@@ -41,7 +40,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task The_gate_returns_the_first_hard_violation()
     {
-        var violation = LayoutEvaluator.Gate(BoardTestSupport.SketchContext(ErrorPlanJson), EvaluationProfile.Default);
+        var violation = LayoutEvaluator.Gate(ErrorBoard(), EvaluationProfile.Default);
         await Assert.That(violation).IsNotNull();
         await Assert.That(violation!.RuleId).IsEqualTo("STRUCT");
     }
@@ -49,7 +48,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task Disabling_a_term_in_the_profile_skips_it()
     {
-        var ctx = BoardTestSupport.SketchContext(ErrorPlanJson);
+        var ctx = ErrorBoard();
         var profile = EvaluationProfile.Default.With("structural-integrity", enabled: false);
         await Assert.That(LayoutEvaluator.Gate(ctx, profile)).IsNull();
     }
