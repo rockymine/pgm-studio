@@ -123,21 +123,8 @@ public static class SketchBoardCheck
         [.. board.Islands[island].Select(cell => board.Filled[cell].Owner).Distinct().Order(StringComparer.Ordinal)];
 
     // The buildable cells in four-connected groups.
-    private static IEnumerable<HashSet<(int X, int Z)>> Regions(IReadOnlySet<(int, int)> build)
-    {
-        var left = build.ToHashSet();
-        while (left.Count > 0)
-        {
-            var start = left.First();
-            var region = new HashSet<(int X, int Z)> { start };
-            var queue = new Queue<(int, int)>([start]);
-            left.Remove(start);
-            while (queue.TryDequeue(out var cell))
-                foreach (var near in Geom.Cells.N4(cell))
-                    if (left.Remove(near)) { region.Add(near); queue.Enqueue(near); }
-            yield return region;
-        }
-    }
+    private static IEnumerable<HashSet<(int X, int Z)>> Regions(IReadOnlySet<(int, int)> build) =>
+        Columns.Of(build).Components().Select(region => region.Select(cell => (cell.X, cell.Z)).ToHashSet());
 
     // The two cells, one of each side, with the least void between them: the cells clear on each axis, or where
     // both axes are clear, the diagonal they make.

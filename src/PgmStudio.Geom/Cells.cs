@@ -166,40 +166,6 @@ public static class Cells
         static int Median(List<int> values) { values.Sort(); return values[values.Count / 2]; }
     }
 
-    /// <summary>How deep inside <paramref name="region"/> each of its cells lies — the 4-connected distance
-    /// to the nearest cell that is <b>not</b> in the region, counting anything outside
-    /// <paramref name="bounds"/> as not in it. A cell on the border answers 1, one step in answers 2.
-    ///
-    /// <para>This is the measure of how much room a route has either side of it. A walk that only minimises
-    /// length hugs every border it passes, because the border is the short way round — and on a board whose
-    /// borders are void, the short way is the exposed one. Charging for missing clearance is what pulls a
-    /// route onto the middle of the ground it is crossing.</para></summary>
-    public static Dictionary<(int X, int Z), int> Clearance(IReadOnlySet<(int X, int Z)> region, CellRect bounds)
-    {
-        var depth = new Dictionary<(int X, int Z), int>();
-        var queue = new Queue<(int X, int Z)>();
-
-        // Seed with every region cell that touches a non-region cell (or the bound), at depth 1.
-        foreach (var cell in region)
-        {
-            var edge = false;
-            foreach (var n in N4(cell))
-                if (!region.Contains(n)) { edge = true; break; }
-            if (!edge)
-                edge = cell.X <= bounds.X || cell.X >= bounds.MaxX - 1 || cell.Z <= bounds.Z || cell.Z >= bounds.MaxZ - 1;
-            if (edge) { depth[cell] = 1; queue.Enqueue(cell); }
-        }
-
-        while (queue.Count > 0)
-        {
-            var cell = queue.Dequeue();
-            var next = depth[cell] + 1;
-            foreach (var n in N4(cell))
-                if (region.Contains(n) && depth.TryAdd(n, next)) queue.Enqueue(n);
-        }
-        return depth;
-    }
-
     /// <summary>Snaps <paramref name="cell"/> onto <paramref name="within"/>: the cell itself when it is
     /// already a member, otherwise the nearest member found by searching outward ring by ring, up to
     /// <paramref name="radius"/> rings, using the <b>square</b> (Chebyshev) ring — every cell at

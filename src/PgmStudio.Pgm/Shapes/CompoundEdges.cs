@@ -162,40 +162,25 @@ public static class CompoundEdges
         // directions the compound walls it from (or enclosed outright)
         var spaces = new List<NegativeSpace>();
         var spaceOf = new Dictionary<(int, int), int>();
-        for (var x = minX; x <= maxX; x++)
-            for (var z = minZ; z <= maxZ; z++)
-            {
-                var seed = (x, z);
-                if (cells.Contains(seed) || spaceOf.ContainsKey(seed)) continue;
-                var comp = new HashSet<(int, int)> { seed };
-                var q = new Queue<(int, int)>();
-                q.Enqueue(seed);
-                spaceOf[seed] = spaces.Count;
-                while (q.Count > 0)
-                {
-                    var c = q.Dequeue();
-                    foreach (var n in Cells.N4(c))
-                    {
-                        if (n.Item1 < minX || n.Item1 > maxX || n.Item2 < minZ || n.Item2 > maxZ) continue;
-                        if (cells.Contains(n) || !comp.Add(n)) continue;
-                        spaceOf[n] = spaces.Count;
-                        q.Enqueue(n);
-                    }
-                }
-                var enclosed = comp.All(c => c.Item1 > minX && c.Item1 < maxX && c.Item2 > minZ && c.Item2 < maxZ);
-                var walled = new List<(int Dx, int Dz)>();
-                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                    if (comp.Any(c => cells.Contains((c.Item1 + dx, c.Item2 + dz)))) walled.Add((dx, dz));
-                var kind = NegativeSpaceKinds.Of(walled.Count, enclosed);
-                var mouths = Mouths(comp, walled, minX, minZ, maxX, maxZ);
-                var parts = Decompose(comp, cells, walled);
-                if (clearance is { } clear)
-                    parts = parts.SelectMany(p => SplitByClearance(p, clear)).ToList();
-                parts = parts.Select(p => p with { Front = TouchesAMouth(p.Rect, mouths, minX, minZ, maxX, maxZ) }).ToList();
-                spaces.Add(new NegativeSpace(
-                    kind, comp, walled.Count, WallsOf(comp, cells, owners), parts, SpaceForm(comp), mouths,
-                    Crossings(comp, cells, owners)));
-            }
+        var open = Columns.Where(new ColumnRect(minX, minZ, maxX + 1, maxZ + 1), column => !cells.Contains((column.X, column.Z)));
+        foreach (var space in open.Components().OrderBy(part => part.Min(column => (column.X, column.Z))))
+        {
+            var comp = space.Select(column => (column.X, column.Z)).ToHashSet();
+            foreach (var cell in comp) spaceOf[cell] = spaces.Count;
+            var enclosed = comp.All(c => c.Item1 > minX && c.Item1 < maxX && c.Item2 > minZ && c.Item2 < maxZ);
+            var walled = new List<(int Dx, int Dz)>();
+            foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
+                if (comp.Any(c => cells.Contains((c.Item1 + dx, c.Item2 + dz)))) walled.Add((dx, dz));
+            var kind = NegativeSpaceKinds.Of(walled.Count, enclosed);
+            var mouths = Mouths(comp, walled, minX, minZ, maxX, maxZ);
+            var parts = Decompose(comp, cells, walled);
+            if (clearance is { } clear)
+                parts = parts.SelectMany(p => SplitByClearance(p, clear)).ToList();
+            parts = parts.Select(p => p with { Front = TouchesAMouth(p.Rect, mouths, minX, minZ, maxX, maxZ) }).ToList();
+            spaces.Add(new NegativeSpace(
+                kind, comp, walled.Count, WallsOf(comp, cells, owners), parts, SpaceForm(comp), mouths,
+                Crossings(comp, cells, owners)));
+        }
 
         // boundary edges — every filled↔empty cell seam, classed by the space behind it (outside the bounding
         // box is open), the inner cell's ownership, and the clearance guard (the void cell just beyond the

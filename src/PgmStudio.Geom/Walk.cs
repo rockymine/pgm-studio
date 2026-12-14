@@ -568,6 +568,16 @@ public static class Walk
         return labels;
     }
 
+    /// <summary>How many edge steps each cell of the footprint lies from a cell outside it or from the edge of the
+    /// ground's bounds, counting from 1 at the border: the room a route has either side of it.</summary>
+    private static Dictionary<(int X, int Z), int> Clearance(WalkGround ground)
+    {
+        var bounds = ground.Bounds;
+        return Columns.Of(ground.Footprint)
+            .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ))
+            .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
+    }
+
     /// <summary>The cheapest journey from one cell to another under <paramref name="aim"/>, or null when
     /// there is none.</summary>
     public static WalkPath? Between(WalkPlace from, WalkPlace to, WalkGround ground,
@@ -704,7 +714,7 @@ public static class Walk
                     meeting[place.Cell] = place;
         if (meeting.Count == 0) return seats;
 
-        var clearance = Cells.Clearance(ground.Footprint, ground.Bounds);
+        var clearance = Clearance(ground);
         foreach (var stretch in Columns.Of(meeting.Keys).Components())
         {
             if (stretch.Count < floor) continue;
@@ -810,7 +820,7 @@ public static class Walk
         var comfort = Math.Max(0, ClearanceWanted / Math.Max(1, ground.BlocksPerCell));
         var clearance = comfort == 0
             ? []
-            : Cells.Clearance(ground.Footprint, ground.Bounds);
+            : Clearance(ground);
 
         var came = new Dictionary<WalkPlace, WalkPlace>();
         var best = new Dictionary<WalkPlace, (int Distance, int Blocks, int Deficit)>
