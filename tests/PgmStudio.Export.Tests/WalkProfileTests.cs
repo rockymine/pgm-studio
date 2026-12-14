@@ -7,7 +7,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// A walked route's own profile: the steps that are not a plain walk, classed the way
-/// <see cref="Walk.StepWord"/> classes them, and what the provenance record names beside the route.
+/// <see cref="Step.Word"/> classes them, and what the provenance record names beside the route.
 /// </summary>
 public sealed class WalkProfileTests
 {

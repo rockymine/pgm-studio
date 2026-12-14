@@ -314,24 +314,20 @@ public static class MapExportComposer
             var ground = layers?.GetValueOrDefault(identity) ?? surface;
             var floor = StructureStamper.FoundationLevel(ground, cells);
             int worst = 0, atX = 0, atZ = 0;
-            foreach (var (x, z) in cells)
-                foreach (var (nx, nz) in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
-                {
-                    if (footprint.Contains((nx, nz))) continue;
-                    // Only ground the board drew is measured against. A neighbour with no ground is where the
-                    // board stops, not a face the structure presents to it: there is nothing to bring up to
-                    // the building and nothing for a player to fail to climb. Comparing against it also has
-                    // no drop to state — the fall would be the floor's own height above y=0, which is the
-                    // structure's altitude wearing the name of a step.
-                    if (!ground.TryGetValue((nx, nz), out var beside)) continue;
-                    var drop = floor - beside;
-                    if (drop > worst) (worst, atX, atZ) = (drop, nx, nz);
-                }
+            foreach (var edge in BlockEdge.Leaving(cells.Select(cell => (Column)cell), column => footprint.Contains(column)))
+            {
+                // Only ground the board drew is measured against. A neighbour with no ground is where the
+                // board stops, not a face the structure presents to it: there is nothing to bring up to
+                // the building and nothing for a player to fail to climb.
+                if (!ground.TryGetValue(edge.Outside, out var beside)) continue;
+                var drop = floor - beside;
+                if (drop > worst) (worst, atX, atZ) = (drop, edge.Outside.X, edge.Outside.Z);
+            }
 
-            if (worst <= 1) continue;
+            if (Step.IsWalked(worst)) continue;
             findings.Add(new Finding(RoomFrameRules.StructureOnAPlinth,
                 $"{identity.Replace(":", " ")} stands {worst} blocks above the ground beside it at "
-                + $"({atX}, {atZ}), more than 1 block",
+                + $"({atX}, {atZ}), more than {Step.MaxWalk} block",
                 Severity.Complaint, Subjects: [identity], Edit: BenchEdit(identity, cells, floor)));
         }
         return findings;
