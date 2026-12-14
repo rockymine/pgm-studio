@@ -6,7 +6,6 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -20,27 +19,14 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ControlPointWorldTests
 {
-    // A plain two-team board. The plan supplies the ground; the points are stated on the intent, which is
-    // the surface an agent drives (PUT /api/map/{slug}/intent).
-    private const string Json = """
-        {
-          "plan": 2,
-          "meta": { "name": "Hill Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "field", "role": "piece", "rect": [-4, -4, 4, 4], "surface": 12 }
-          ]
-        }
-        """;
+    // A plain two-team board. The points are stated on the intent, which is the surface an agent drives
+    // (PUT /api/map/{slug}/intent).
+    private static SketchLayout Field() => ProbeBoard.Layout(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
 
-    private static BuiltWorld Build(params ControlPointIntent[] points)
-    {
-        var plan = BoardModel.Parse(Json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        return WorldBuilder.Build(
-            JsonSerializer.Serialize(layout, SketchLayout.Json),
-            intent with { ControlPoints = [.. points] });
-    }
+    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Hill Probe");
+
+    private static BuiltWorld Build(params ControlPointIntent[] points) =>
+        WorldBuilder.Build(Field().ToJson(), Probe with { ControlPoints = [.. points] });
 
     private static ControlPointIntent At(double x, double z, string name = "Middle")
         => new() { Name = name, Anchor = new Pt(x, 0, z), Size = 7 };
@@ -116,8 +102,7 @@ public sealed class ControlPointWorldTests
     /// alone — which is what an ordinary road is.</summary>
     private static BuiltWorld Paved(ControlPointIntent point, int acrossZ = 0)
     {
-        var plan = BoardModel.Parse(Json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
+        var layout = Field();
         layout.Dressing = JsonSerializer.Deserialize<JsonElement>(Minecraft.Dressing.DressingJson.Serialize(
             new Minecraft.Dressing.DressingDoc
             {
@@ -131,8 +116,7 @@ public sealed class ControlPointWorldTests
                     },
                 ],
             }));
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json),
-                                  intent with { ControlPoints = [point] });
+        return WorldBuilder.Build(layout.ToJson(), Probe with { ControlPoints = [point] });
     }
 
     // What a hill is: ground. If the pad floated the way a destroyable does, nobody could stand on it.
@@ -220,15 +204,13 @@ public sealed class ControlPointWorldTests
     [Test]
     public async Task A_centre_and_one_side_export_as_a_three_hill_koth_board()
     {
-        var plan = BoardModel.Parse(Json)!;
-        var (layout, compiled) = BoardCompiler.Compile(plan);
         // As an agent states it: the middle, and one side. The symmetry makes the third.
-        var authored = compiled with
+        var authored = Probe with
         {
             Symmetry = new SymmetryIntent { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
             ControlPoints = [At(0, 0, "Middle"), At(0, 12, "Side")],
         };
-        var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), authored);
+        var built = WorldBuilder.Build(Field().ToJson(), authored);
 
         var doc = new Dictionary<string, object?>();
         IntentGenerator.Apply(doc, built.ResolvedIntent);

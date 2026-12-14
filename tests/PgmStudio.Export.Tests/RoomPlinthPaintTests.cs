@@ -7,7 +7,6 @@ using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Export.Tests;
 
@@ -103,20 +102,7 @@ public sealed class RoomPlinthPaintTests
     [Test]
     public async Task A_built_rooms_floor_course_is_the_boards_ground_and_not_raw_stone()
     {
-        var plan = BoardModel.Parse("""
-            { "plan":2, "globals":{"symmetry":"mirror_z","surface":9,"cell":5},
-              "pieces":[
-                {"id":"spawn-a","role":"spawn","rect":[-8,-14,6,6],"surface":12},
-                {"id":"lane","role":"lane","rect":[-8,-8,16,16],"surface":20},
-                {"id":"wool-a","role":"wool-room","rect":[2,8,6,6],"surface":12}
-              ],
-              "placements":{
-                "spawns":[{"piece":"spawn-a","at":[2.5,2.5],"facing":"front"}],
-                "wools":[{"piece":"wool-a","at":[2.5,2.5]}]
-              } }
-            """)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-
+        var (layout, intent) = ProbeBoard.Rooms(spawnSurface: 12, woolSurface: 12);
         var doc = JsonNode.Parse(layout.ToJson())!.AsObject();
         doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(Crest()))! };
         doc["mapTheme"] = "crest";

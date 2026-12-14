@@ -1,8 +1,7 @@
-using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;
 
@@ -15,39 +14,17 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class MirrorCentreWorldTests
 {
-    private const string Destroyables = """
-        {
-          "plan": 2,
-          "meta": { "name": "Mirror Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "destroyables": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
 
-    private const string Cores = """
-        {
-          "plan": 2,
-          "meta": { "name": "Mirror Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "cores": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    private static readonly Pt Anchor = new(15, 12, 0);
 
-    private static BuiltWorld Build(string json)
-    {
-        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(json)!);
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
-    }
+    private static BuiltWorld Build(MapIntent intent) => WorldBuilder.Build(Island, intent);
+
+    private static MapIntent Destroyables =>
+        ProbeBoard.TwoTeams("Mirror Probe") with { Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = Anchor }) };
+
+    private static MapIntent Cores =>
+        ProbeBoard.TwoTeams("Mirror Probe") with { Cores = ProbeBoard.Cores(new CoreIntent { Anchor = Anchor }) };
 
     /// <summary>Two inclusive spans are images of each other about the boundary at 0 when each one's low end
     /// pairs with the other's high end — <c>a.min + b.max == -1</c> both ways round.</summary>

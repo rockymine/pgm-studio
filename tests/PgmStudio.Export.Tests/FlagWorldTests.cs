@@ -6,7 +6,6 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -18,25 +17,16 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class FlagWorldTests
 {
-    private const string Json = """
-        {
-          "plan": 2,
-          "meta": { "name": "Flag Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "field", "role": "piece", "rect": [-4, -4, 4, 4], "surface": 12 }
-          ]
-        }
-        """;
+    private static readonly string Field = ProbeBoard.Ground(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
+
+    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Flag Probe");
 
     private static FlagIntent Flag(params FlagPostIntent[] posts) =>
         new() { Name = "Flag", Color = "yellow", Posts = [.. posts] };
 
     private static BuiltWorld Build(FlagIntent flag)
     {
-        var plan = BoardModel.Parse(Json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent with { Flags = [flag] });
+        return WorldBuilder.Build(Field, Probe with { Flags = [flag] });
     }
 
     private static MapXml Written(BuiltWorld built)
@@ -124,10 +114,9 @@ public sealed class FlagWorldTests
     [Test]
     public async Task A_team_flag_fans_to_the_other_team_whose_banner_is_in_that_team_colour()
     {
-        var plan = BoardModel.Parse(Json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
+        var intent = Probe;
         var red = intent.Teams![0];
-        var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json),
+        var built = WorldBuilder.Build(Field,
             intent with { Flags = [new FlagIntent { Team = red.Id, Posts = [East] }] });
         var banners = FeatureExtractors.Banners(AnvilRegion.FromWorld(built.World)).ToList();
         var flags = built.ResolvedIntent.Flags!;

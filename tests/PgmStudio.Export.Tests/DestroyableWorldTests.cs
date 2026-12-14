@@ -5,7 +5,6 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -17,7 +16,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 
 /// <summary>
-/// End-to-end DTM: a plan carrying a destroyable marker → world + map.xml. The claim worth proving is OB8 —
+/// End-to-end DTM: a board stating a destroyable for each team, built to a world and a map.xml. The claim worth proving is OB8 —
 /// that the region the XML emits actually contains the blocks the world stamped. PGM builds a destroyable's
 /// goal from the blocks matching <c>materials</c> <i>inside</i> its region, and a region that misses them
 /// yields a zero-health goal it accepts with nothing louder than a log warning. So the check here is the one
@@ -25,37 +24,22 @@ using PgmStudio.Minecraft.Stamping;
 /// </summary>
 public sealed class DestroyableWorldTests
 {
-    // rot_180 → two teams, each getting one destroyable from the single authored marker. A generous piece
-    // keeps the structure clear of the terrain edge.
-    private const string Json = """
-        {
-          "plan": 2,
-          "meta": { "name": "DTM Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "destroyables": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    // Two teams, each getting one destroyable on its own turned image of a generous island, which keeps the
+    // structure clear of the terrain edge.
+    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
 
-    private static (VoxelWorld World, MapIntent Resolved) Build(string json)
+    private static readonly DestroyableIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
+
+    private static MapIntent Probe(DestroyableIntent red) =>
+        ProbeBoard.TwoTeams("DTM Probe") with { Destroyables = ProbeBoard.Monuments(red) };
+
+    private static (VoxelWorld World, MapIntent Resolved) Build(DestroyableIntent red)
     {
-        var built = Built(json);
+        var built = Built(red);
         return (built.World, built.ResolvedIntent);
     }
 
-    private static BuiltWorld Built(string json)
-    {
-        var plan = BoardModel.Parse(json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
-    }
-
-    // The authored marker, and the same marker restated with fields on it.
-    private const string Marker = """{ "piece": "bar-w", "at": [10, 10] }""";
+    private static BuiltWorld Built(DestroyableIntent red) => WorldBuilder.Build(Island, Probe(red));
 
     // ── the material a goal's size is built for (DC3) ──────────────────────────────────────────────
     [Test]
@@ -64,8 +48,7 @@ public sealed class DestroyableWorldTests
         // The fault this closes: three of the corpus's own generated boards carry 27 obsidian on a cube-3,
         // which is a grind rather than a raid. The world is built and the goal stands — in ender stone — so
         // it is a complaint, and the map.xml declares what was actually laid.
-        var built = Built(Json.Replace(Marker,
-            """{ "piece": "bar-w", "at": [10, 10], "style": "cube-3", "materials": "obsidian" }"""));
+        var built = Built(Marker with { Style = "cube-3", Materials = "obsidian" });
 
         var complaints = built.Declines.Where(f => f.Rule == ObjectiveRules.StyleMaterial).ToList();
         await Assert.That(complaints.Count).IsEqualTo(2);          // one per orbit image
@@ -83,15 +66,14 @@ public sealed class DestroyableWorldTests
     public async Task A_pillar_in_obsidian_draws_no_complaint()
     {
         // The default board: a pillar-3 in obsidian is exactly what obsidian is for, and half the corpus.
-        var built = Built(Json);
+        var built = Built(Marker);
         await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.StyleMaterial)).IsFalse();
     }
 
     [Test]
     public async Task A_material_the_studio_cannot_build_is_corrected_rather_than_written_through()
     {
-        var built = Built(Json.Replace(Marker,
-            """{ "piece": "bar-w", "at": [10, 10], "materials": "diamond block" }"""));
+        var built = Built(Marker with { Materials = "diamond block" });
 
         var complaint = built.Declines.First(f => f.Rule == ObjectiveRules.StyleMaterial);
         await Assert.That(complaint.Message).Contains("diamond block");
@@ -103,7 +85,7 @@ public sealed class DestroyableWorldTests
     [Test]
     public async Task Every_destroyables_region_contains_its_stamped_blocks()
     {
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         await Assert.That(resolved.Destroyables!.Count).IsEqualTo(2);
 
         var doc = new Dict();
@@ -136,7 +118,7 @@ public sealed class DestroyableWorldTests
     {
         // The gap is the point: a destroyable sits above the surface so breaking it means committing to the
         // climb. If the box ever rested on the ground this would find the terrain block instead of air.
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var box = resolved.Destroyables![0].Box!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY - 1, box.MinZ).Id).IsEqualTo(Blocks.Air);
         await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.Obsidian);
@@ -146,9 +128,7 @@ public sealed class DestroyableWorldTests
     [Test]
     public async Task The_material_the_author_named_is_the_block_that_lands()
     {
-        var (world, resolved) = Build(Json.Replace(
-            """{ "piece": "bar-w", "at": [10, 10] }""",
-            """{ "piece": "bar-w", "at": [10, 10], "style": "cube-3", "materials": "emerald block" }"""));
+        var (world, resolved) = Build(Marker with { Style = "cube-3", Materials = "emerald block" });
         var box = resolved.Destroyables![0].Box!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EmeraldBlock);
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((3, 3, 3));
@@ -159,7 +139,7 @@ public sealed class DestroyableWorldTests
     {
         // MG23: a one-block-thick 5×5 plate, seated three courses beneath the ground under the goal, so
         // the goal cannot be undermined from below — and a defence chest standing on the ground over it.
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         await Assert.That(resolved.Destroyables!.Count).IsEqualTo(2);
 
         foreach (var destroyable in resolved.Destroyables!)
@@ -190,7 +170,7 @@ public sealed class DestroyableWorldTests
         // the one the world build derived and wrote onto the intent, so this asserts the marker against what
         // the map actually declares rather than against a number restated here — the two agreeing is the
         // point. What the cap itself must be is asserted in BuildCeilingTests.
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var floorY = resolved.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
         foreach (var destroyable in resolved.Destroyables!)
@@ -202,32 +182,15 @@ public sealed class DestroyableWorldTests
         }
     }
 
-    // The demonstration: a destroyable rides an authored landform that carries no plan piece at all —
-    // the mesa's own shape, added the way Sketch actually authors one, with the marker naming only an
-    // absolute board position. The destroyable exists in the compiled intent although the piece lookup for
-    // an empty id finds nothing, and it lands at the
-    // height the "relief" left, not at any plan-nominal surface, because there is no piece to nominate one.
+    /// <summary>A floating goal is seated on the ground the world build solves under its column: the anchor
+    /// states y 9, the mesa under it stands 30 high, and the default float of 4 puts the goal at 34.</summary>
     [Test]
-    public async Task A_destroyable_needs_no_plan_piece_when_it_rides_an_authored_landform()
+    public async Task A_floating_goal_is_seated_on_the_ground_built_under_it_and_not_on_its_stated_height()
     {
-        const string json = """
-            {
-              "plan": 2,
-              "meta": { "name": "Mesa Probe" },
-              "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-              "pieces": [],
-              "placements": {
-                "destroyables": [ { "piece": "", "at": [10, 10] } ]
-              }
-            }
-            """;
-
-        var plan = BoardModel.Parse(json)!;
-        var (_, intent) = BoardCompiler.Compile(plan);
-        await Assert.That(intent.Destroyables!.Count).IsEqualTo(2);
-
-        // The mesa: one polygon added by hand after compile, standing for a Sketch-authored `raise` shape —
-        // no plan piece behind it, no plan tier manufactured to carry the marker.
+        var intent = ProbeBoard.TwoTeams("Mesa Probe") with
+        {
+            Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = new Pt(10, 9, 10) }),
+        };
         const string layoutJson = """
             {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
              "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
@@ -238,71 +201,14 @@ public sealed class DestroyableWorldTests
 
         var built = WorldBuilder.Build(layoutJson, intent);
         await Assert.That(built.ResolvedIntent.Destroyables!.Count).IsEqualTo(2);
-
         foreach (var destroyable in built.ResolvedIntent.Destroyables!)
-        {
-            var box = destroyable.Box!.Value;
-            // The mesa's surface top is y=30 (its height); the default float is 4, so the goal floats
-            // at 34 — the offset counted from the ground actually solved there, not from any plan surface
-            // (the plan carried no piece, so it had none to offer).
-            await Assert.That(box.MinY).IsEqualTo(34);
-        }
-    }
-
-    // The same demonstration against Ashen Quarry's own geometry (specs/ashen_quarry/ashen_quarry.plan.json):
-    // its mesa is the map the review found this defect on — a `raise` shape pushed back into the plan as a
-    // rectangular tier at surface 58 purely so `destroyable-2` had a piece to ride, then promoted back to a
-    // polygon to recover the outline it already had. Here the mesa is never a plan piece at all: its rect and
-    // surface stand for the authored polygon directly, and the marker names only the absolute position it
-    // held on the mesa (`piece: "mesa", at: [25, 27]`, cell 1 → block (-93, -67)).
-    [Test]
-    public async Task Ashen_Quarrys_mesa_goal_needs_no_manufactured_tier()
-    {
-        const string json = """
-            {
-              "plan": 2,
-              "meta": { "name": "Ashen Quarry mesa probe" },
-              "globals": { "cell": 1, "symmetry": "rot_180", "surface": 41, "headroom": 28 },
-              "pieces": [],
-              "placements": {
-                "destroyables": [
-                  { "piece": "", "at": [-93, -67], "style": "cube-4", "materials": "gold block",
-                    "float": 4, "name": "Mesa Monument" }
-                ]
-              }
-            }
-            """;
-
-        var plan = BoardModel.Parse(json)!;
-        var (_, intent) = BoardCompiler.Compile(plan);
-        await Assert.That(intent.Destroyables!.Count).IsEqualTo(2);
-
-        // The mesa's own footprint and surface (`mesa`: rect [-118,-94,50,54] → block [-118,-94]..[-68,-40],
-        // surface 58), authored as the polygon it actually is rather than demoted into the plan.
-        const string layoutJson = """
-            {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},
-             "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
-               {"id":"mesa","type":"rectangle","operation":"add",
-                "min_x":-118,"min_z":-94,"max_x":-68,"max_z":-40,"height":58}
-             ],"groups":[]} }]}
-            """;
-
-        var built = WorldBuilder.Build(layoutJson, intent);
-        await Assert.That(built.ResolvedIntent.Destroyables!.Count).IsEqualTo(2);
-
-        foreach (var mesaGoal in built.ResolvedIntent.Destroyables!)
-        {
-            await Assert.That(mesaGoal.Name).IsEqualTo("Mesa Monument");
-            // The mesa's surface, plus the default float — resolved from the polygon's own ground, with no
-            // plan piece in the picture at all.
-            await Assert.That(mesaGoal.Box!.Value.MinY).IsEqualTo(58 + 4);
-        }
+            await Assert.That(destroyable.Box!.Value.MinY).IsEqualTo(34);
     }
 
     [Test]
     public async Task The_exported_xml_carries_the_destroyables_and_reads_back()
     {
-        var (_, resolved) = Build(Json);
+        var (_, resolved) = Build(Marker);
         var doc = new Dict();
         IntentGenerator.Apply(doc, resolved);
 
@@ -325,25 +231,19 @@ public sealed class DestroyableWorldTests
     /// a plate resolving its own depth over that square takes the tallest column in it — which on
     /// <c>opus5-tiefkreuz</c> put a 5×5 sheet of bedrock at y26 over a monument at y11 and left the monument
     /// with no plate at all.</summary>
-    private const string Shelf = """
+    private static BuiltWorld Shelf() => WorldBuilder.Build(
+        ProbeBoard.Ground(40, 15,
+            ProbeBoard.Land("low-12", 10, -10, 35, 10, 12),
+            ProbeBoard.Land("high-30", 5, -10, 15, 10, 30)),
+        ProbeBoard.TwoTeams("Shelf Probe") with
         {
-          "plan": 2,
-          "meta": { "name": "Shelf Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 24 },
-          "pieces": [
-            { "id": "low",  "role": "piece", "rect": [2, -2, 5, 4], "surface": 12 },
-            { "id": "high", "role": "piece", "rect": [1, -2, 2, 4], "surface": 30 }
-          ],
-          "placements": {
-            "destroyables": [ { "piece": "low", "at": [6, 15], "style": "pillar-3" } ]
-          }
-        }
-        """;
+            Destroyables = ProbeBoard.Monuments(new DestroyableIntent { Anchor = new Pt(16, 12, 5), Style = "pillar-3" }),
+        });
 
     [Test]
     public async Task The_plate_is_buried_under_the_ground_the_goal_stands_on_and_not_under_the_tallest_column_it_spans()
     {
-        var built = Built(Shelf);
+        var built = Shelf();
         var world = built.World;
         var goals = built.ResolvedIntent.Destroyables!;
         await Assert.That(goals.Count).IsEqualTo(2).Because("rot_180 gives the authored marker two images");

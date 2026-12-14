@@ -5,7 +5,6 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -16,40 +15,26 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 
 /// <summary>
-/// End-to-end DTC: a plan carrying a core marker → world + map.xml. The claims worth proving are that the
+/// End-to-end DTC: a board stating a core for each team, built to a world and a map.xml. The claims worth proving are that the
 /// casing actually encloses lava (a core that leaks on its own, or never leaks, is not a goal) and that the
 /// emitted region contains both — the same OB8 check the destroyable path makes.
 /// </summary>
 public sealed class CoreWorldTests
 {
-    private const string Json = """
-        {
-          "plan": 2,
-          "meta": { "name": "DTC Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "cores": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    private static readonly string Island = ProbeBoard.Ground(30, 15, ProbeBoard.Land("bar-w-12", 5, -10, 25, 10, 12));
 
-    private const string Marker = """{ "piece": "bar-w", "at": [10, 10] }""";
+    private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
-    private static (VoxelWorld World, MapIntent Resolved) Build(string json)
+    private static (VoxelWorld World, MapIntent Resolved) Build(CoreIntent red)
     {
-        var plan = BoardModel.Parse(json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
+        var built = WorldBuilder.Build(Island, ProbeBoard.TwoTeams("DTC Probe") with { Cores = ProbeBoard.Cores(red) });
         return (built.World, built.ResolvedIntent);
     }
 
     [Test]
     public async Task The_default_casing_is_a_5x5x5_obsidian_shell_around_3x3x3_lava()
     {
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         await Assert.That(resolved.Cores!.Count).IsEqualTo(2);
         var box = resolved.Cores![0].Box!.Value;
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((5, 5, 5));
@@ -72,7 +57,7 @@ public sealed class CoreWorldTests
     public async Task The_lava_is_fully_enclosed_and_the_cap_is_on_by_default()
     {
         // 65% of corpus cores cap the lava; open-top is a real but minority style, hence a flag.
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var box = resolved.Cores![0].Box!.Value;
         var midX = (box.MinX + box.LastX) / 2;
         var midZ = (box.MinZ + box.LastZ) / 2;
@@ -85,8 +70,7 @@ public sealed class CoreWorldTests
     [Test]
     public async Task Open_top_lifts_the_lava_to_the_rim()
     {
-        var (world, resolved) = Build(Json.Replace(Marker,
-            """{ "piece": "bar-w", "at": [10, 10], "openTop": true }"""));
+        var (world, resolved) = Build(Marker with { OpenTop = true });
         var box = resolved.Cores![0].Box!.Value;
         var midX = (box.MinX + box.LastX) / 2;
         var midZ = (box.MinZ + box.LastZ) / 2;
@@ -96,7 +80,7 @@ public sealed class CoreWorldTests
     [Test]
     public async Task The_casing_floats_clear_of_the_terrain_so_leaked_lava_can_fall()
     {
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var box = resolved.Cores![0].Box!.Value;
         await Assert.That(world.GetBlock(box.MinX, box.MinY - 1, box.MinZ).Id).IsEqualTo(Blocks.Air);
     }
@@ -104,7 +88,7 @@ public sealed class CoreWorldTests
     [Test]
     public async Task Every_cores_region_contains_its_casing_and_its_lava()
     {
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var doc = new Dict();
         IntentGenerator.Apply(doc, resolved);
         var regions = (Dict)doc["regions"]!;
@@ -137,7 +121,7 @@ public sealed class CoreWorldTests
     {
         // MG24: the marker floats clear of BuildIntent.MaxHeight (globals surface 9 + headroom 11 = 20
         // here) — above build height, so it cannot be reached or griefed.
-        var (world, resolved) = Build(Json);
+        var (world, resolved) = Build(Marker);
         var floorY = resolved.Build!.MaxHeight!.Value + BuildCeiling.MarkerOver;
 
         foreach (var core in resolved.Cores!)
@@ -152,7 +136,7 @@ public sealed class CoreWorldTests
     [Test]
     public async Task The_exported_xml_carries_the_cores_and_reads_back_as_DTC()
     {
-        var (_, resolved) = Build(Json);
+        var (_, resolved) = Build(Marker);
         var doc = new Dict();
         IntentGenerator.Apply(doc, resolved);
 
@@ -165,9 +149,8 @@ public sealed class CoreWorldTests
         // Nothing declares a <gamemode>; the map reads as DTC off its modules alone.
         await Assert.That(reparsed.Gamemodes).IsEquivalentTo(new[] { Gamemodes.Dtc });
     }
-    /// <summary>A core assembled by hand — not through <see cref="BoardCompiler"/>, which fills every knob —
-    /// casts the same casing. The record's own defaults are the ones its plan-placement schema documents, so
-    /// a caller that omits a key gets the modal core rather than a casing of no size: a <c>&lt;core&gt;</c>
+    /// <summary>A core stating only its owner and anchor casts the default casing: a caller that omits a key
+    /// gets the modal core rather than a casing of no size: a <c>&lt;core&gt;</c>
     /// over a region holding nothing is a goal at zero health, and the export answers 200 for it.</summary>
     [Test]
     public async Task A_core_built_by_hand_casts_the_casing_its_schema_documents()

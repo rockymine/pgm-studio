@@ -4,7 +4,6 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export.Tests;
@@ -15,26 +14,18 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ScoreBoxWorldTests
 {
-    private const string Json = """
-        {
-          "plan": 2,
-          "meta": { "name": "Box Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "field", "role": "piece", "rect": [-4, -4, 4, 4], "surface": 12 }
-          ]
-        }
-        """;
+    private static readonly string Field = ProbeBoard.Ground(25, 25, ProbeBoard.Land("field-12", -20, -20, 0, 0, 12));
+
+    private static readonly MapIntent Probe = ProbeBoard.TwoTeams("Box Probe");
 
     // Sunk into the field, so the ground under the surface is what it has to clear.
     private static readonly BlockCuboid Sunk = BlockCuboid.FromLast(10, 9, -2, 13, 13, 1);
 
     private static BuiltWorld Build()
     {
-        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Json)!);
-        var team = intent.Teams![0].Id;
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json),
-            intent with { ScoreBoxes = [new ScoreBoxIntent { Team = team, Box = Sunk }] });
+        var team = Probe.Teams![0].Id;
+        return WorldBuilder.Build(Field,
+            Probe with { ScoreBoxes = [new ScoreBoxIntent { Team = team, Box = Sunk }] });
     }
 
     [Test]
