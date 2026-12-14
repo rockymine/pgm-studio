@@ -551,12 +551,12 @@ public static class PlayPieceMove
     private static Findings? RegionRefused(PgmRectangle placed, string id)
     {
         if (OffGrid(placed) is { } offGrid) return offGrid;
-        var (width, depth) = SpanOf(placed);
-        if (Math.Min(width, depth) < RoomFrames.MinFootprintSpan)
+        var blocks = RegionSpan.Blocks(placed);
+        if (blocks.ShortSide < RoomFrames.MinFootprintSpan)
             return Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
                 $"the region of '{id}' would be {Span(placed)} blocks, less than {RoomFrames.MinFootprintSpan} blocks "
                 + "across its shorter side", Field: "placed", Subjects: [id]));
-        if (Math.Min(width, depth) > RoomFrames.RegionCapAcross || Math.Max(width, depth) > RoomFrames.RegionCapAlong)
+        if (blocks.ShortSide > RoomFrames.RegionCapAcross || blocks.LongSide > RoomFrames.RegionCapAlong)
             return Findings.Of(new Finding(LayoutRules.RoomRegionSize,
                 $"the region of '{id}' would be {Span(placed)} blocks, more than {RoomFrames.RegionCapAcross} by "
                 + $"{RoomFrames.RegionCapAlong} blocks", Field: "placed", Subjects: [id]));
@@ -626,7 +626,7 @@ public static class PlayPieceMove
         foreach (var (id, _, house, marker) in rooms)
         {
             if (house is null) continue;
-            if (house.Rects().Any(wing => Math.Min(wing.MaxX - wing.MinX, wing.MaxZ - wing.MinZ) < RoomFrames.MinFootprintSpan))
+            if (house.Rects().Any(wing => RegionSpan.Blocks(wing).ShortSide < RoomFrames.MinFootprintSpan))
                 return (null, Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
                     $"a wing of the house of '{id}' would be less than {RoomFrames.MinFootprintSpan} blocks across",
                     Field: "placed", Subjects: [id])));

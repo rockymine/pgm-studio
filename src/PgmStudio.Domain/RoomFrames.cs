@@ -187,6 +187,8 @@ public sealed record RoomFrame(
 {
     public int Width => MaxX - MinX;
     public int Length => MaxZ - MinZ;
+    /// <summary>The columns the room stands on.</summary>
+    public ColumnRect Footprint => new(MinX, MinZ, MaxX, MaxZ);
 
     /// <summary>The interior floor — the footprint inside the walls, which is the whole footprint where no
     /// shell stands over it (<see cref="Wall"/> 0). It is the row the chests and the monuments seat in.</summary>
@@ -243,8 +245,7 @@ public static class RoomFrames
     public static int MinSpan(bool walled) => MinFootprintSpan + (walled ? WallCost : 0);
 
     /// <summary>Whether a footprint is too small to hold a room (WX2).</summary>
-    public static bool FootprintTooSmall(int width, int depth, bool walled) =>
-        width < MinSpan(walled) || depth < MinSpan(walled);
+    public static bool FootprintTooSmall(ColumnRect footprint, bool walled) => footprint.ShortSide < MinSpan(walled);
 
     /// <summary>The clean floor a piece keeps between its edge and the room it carries, on every side but
     /// the one the door opens through (WX1).</summary>
@@ -280,7 +281,7 @@ public static class RoomFrames
         for (var gap = DefaultDoorGap; gap > DefaultGap; gap--)
         {
             var candidate = With(gap);
-            if (!FootprintTooSmall(candidate.Width, candidate.Depth, walled)
+            if (!FootprintTooSmall(candidate, walled)
                 && Seats(candidate, markerX, markerZ, walled)) return candidate;
         }
         return With(DefaultGap);
@@ -376,12 +377,12 @@ public static class RoomFrames
         // a refusal: its pad, chests and monuments are what a room is, and they need the same floor either
         // way — so the building is simply not there and the rest is. WX2 therefore refuses one span only, the
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
-        var wall = shellBound && !FootprintTooSmall(maxX - minX, maxZ - minZ, walled: true) ? 1 : 0;
+        var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
 
-        if (FootprintTooSmall(maxX - minX, maxZ - minZ, walled: false))
+        if (FootprintTooSmall(room, walled: false))
         {
             refusal = new Finding(RoomFrameRules.FootprintTooSmall,
-                $"has a footprint {Math.Min(maxX - minX, maxZ - minZ)} blocks across its shorter side, "
+                $"has a footprint {room.ShortSide} blocks across its shorter side, "
                 + $"less than {MinFootprintSpan} blocks");
             return null;
         }

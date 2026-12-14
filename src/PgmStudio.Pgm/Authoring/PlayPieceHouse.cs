@@ -67,7 +67,7 @@ public static class PlayPieceHouse
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"wing {at} is not two corners with an x and a z each", Field: $"house.wings[{at}]"));
             var cells = RoomHouse.RectOf(house.Wings[at]);
-            if (cells.MaxX - cells.MinX < RoomFrames.MinFootprintSpan || cells.MaxZ - cells.MinZ < RoomFrames.MinFootprintSpan)
+            if (RegionSpan.Blocks(cells).ShortSide < RoomFrames.MinFootprintSpan)
                 return Findings.Of(new Finding(RoomFrameRules.FootprintTooSmall,
                     $"wing {at} is {cells.MaxX - cells.MinX:0} by {cells.MaxZ - cells.MinZ:0} blocks, less than "
                     + $"{RoomFrames.MinFootprintSpan} blocks across its shorter side", Field: $"house.wings[{at}]", Subjects: [id]));
