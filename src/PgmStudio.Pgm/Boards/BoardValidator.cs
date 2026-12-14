@@ -399,10 +399,6 @@ public static class BoardValidator
     /// <summary>A piece by its id, or the edge of the layout where a run reaches none.</summary>
     private static string Named(string pieceId) => pieceId.Length > 0 ? $"'{pieceId}'" : "the edge of the layout";
 
-    /// <summary>The edge of a band a measured number broke: "less than 10 blocks", "more than 20 blocks".</summary>
-    private static string Beyond(int value, int low, int high) =>
-        value < low ? $"less than {low} blocks" : $"more than {high} blocks";
-
     private static Finding Lint(string rule, string msg, params string[] subjects) =>
         new(rule, msg, Severity.Complaint, Subjects: subjects.Length > 0 ? subjects : null);
 
@@ -711,16 +707,8 @@ public static class BoardValidator
         }
     }
 
-    /// <summary>The lane mouth an approach wall bars, in blocks (<c>ST8</c>): narrower is a doorway, wider bars
-    /// a room rather than a lane.</summary>
-    public const int WallMouthMinBlocks = 10, WallMouthMaxBlocks = 20;
-
-    /// <summary>How far an approach wall stands in front of the wool room's entrance, in blocks (<c>ST8</c>):
-    /// about 15 is the seat.</summary>
-    public const int WallStandoffMinBlocks = 10, WallStandoffMaxBlocks = 20;
-
-    // ST8 — an approach wall's geometry: the interface it bars is a lane mouth (WallMouth*), and it stands in
-    // front of the wool room's entrance (WallStandoff*). The full-span clause needs no check: the compiler
+    // ST8 — an approach wall's geometry: the interface it bars is a lane mouth, and it stands in front of
+    // the wool room's entrance, both in ApproachWall's numbers. The full-span clause needs no check: the compiler
     // builds the wall across the whole interface.
     private static IEnumerable<Finding> LintSt8(BoardModel plan, ContactGraph d)
     {
@@ -731,10 +719,10 @@ public static class BoardValidator
             // that error would say one fault twice in two vocabularies
             if (wall.RoleA == PieceRoles.WoolRoom || wall.RoleB == PieceRoles.WoolRoom) continue;
 
-            if (wall.Length < WallMouthMinBlocks || wall.Length > WallMouthMaxBlocks)
+            if (wall.Length < ApproachWall.MouthMinBlocks || wall.Length > ApproachWall.MouthMaxBlocks)
                 yield return Lint(LayoutRules.ApproachWallEdgeLength,
                     $"approach wall between pieces '{wall.A}' and '{wall.B}' bars a shared edge {wall.Length} "
-                    + "blocks long, " + Beyond(wall.Length, WallMouthMinBlocks, WallMouthMaxBlocks), wall.A, wall.B);
+                    + "blocks long, " + Wording.Beyond(wall.Length, ApproachWall.MouthMinBlocks, ApproachWall.MouthMaxBlocks), wall.A, wall.B);
 
             // the entrance it defends: the nearest wool-room seam of either walled piece (an approach
             // touching two rooms defends the near one; the far room's distance means nothing). Only a wall
@@ -747,13 +735,13 @@ public static class BoardValidator
                 var approach = entry.RoleA == PieceRoles.WoolRoom ? entry.B : entry.A;
                 if (approach != wall.A && approach != wall.B) continue;
                 if ((wall.X1 == wall.X2) != (entry.X1 == entry.X2)) continue;   // perpendicular: a flank wall
-                var standoff = SegmentGap(wall.X1, wall.Z1, wall.X2, wall.Z2, entry.X1, entry.Z1, entry.X2, entry.Z2);
+                var standoff = ApproachWall.Standoff(wall.X1, wall.Z1, wall.X2, wall.Z2, entry.X1, entry.Z1, entry.X2, entry.Z2);
                 if (nearest is null || standoff < nearest) nearest = standoff;
             }
-            if (nearest is { } gap && (gap < WallStandoffMinBlocks || gap > WallStandoffMaxBlocks))
+            if (nearest is { } gap && (gap < ApproachWall.StandoffMinBlocks || gap > ApproachWall.StandoffMaxBlocks))
                 yield return Lint(LayoutRules.ApproachWallStandoff,
                     $"approach wall between pieces '{wall.A}' and '{wall.B}' stands {gap} blocks from the wool "
-                    + "room's entrance, " + Beyond(gap, WallStandoffMinBlocks, WallStandoffMaxBlocks), wall.A, wall.B);
+                    + "room's entrance, " + Wording.Beyond(gap, ApproachWall.StandoffMinBlocks, ApproachWall.StandoffMaxBlocks), wall.A, wall.B);
         }
     }
 
@@ -866,28 +854,8 @@ public static class BoardValidator
         static bool Covers(int lo, int hi, int at) => lo <= at && at < hi;
     }
 
-    /// <summary>The narrowest frontline a crossing may be, in blocks (the author's number). Under it a front
-    /// reads as a funnel whatever share of its face it takes, which is the half <c>FR8</c>'s share cannot
-    /// see.</summary>
-    public const int MinFrontlineBlocks = 15;
-
-    /// <summary>How wide a negative space between a wool room or a spawn and the frontline — or another goal —
-    /// must be, in blocks, the floor <c>WL12</c> measures against. A gap is crossed by jumping long before it is
-    /// crossed by building, and one the attack reaches from the front deletes the approach the board was drawn
-    /// around.</summary>
-    public const int MinGoalSpaceBlocks = 16;
-
-    /// <summary>The floor <c>WL20</c> measures between a wool room or a spawn and the team's own ground away
-    /// from the front — its hub, an approach — in blocks. The author's number: 12 is on the low end and not a
-    /// fault, since the side that jumps it is the one already standing there.</summary>
-    public const int MinGoalHomeSpaceBlocks = 12;
-
-    /// <summary>The floor <c>LN6</c> measures for a hole touching neither, in blocks: a hole in a team's own
-    /// ground is crossed on purpose and may be tighter than one beside a goal.</summary>
-    public const int MinPlainSpaceBlocks = 12;
-
     // FR8, FR9 and CT12 — the three reads that need the fanned raster board: a crossing spanning the face it
-    // docks against, a frontline at least MinFrontlineBlocks wide, and every bridged pair of islands 15–40
+    // docks against, a frontline at least BoardEdges.MinFrontlineBlocks wide, and every bridged pair of islands 15–40
     // blocks apart on a wool board. One delegate so the board is derived once; a plan the deriver cannot
     // read simply yields no board lint — the structural errors already name what is wrong with it.
     private static IEnumerable<Finding> LintBoardEdges(BoardModel plan, ContactGraph d)
@@ -899,109 +867,10 @@ public static class BoardValidator
         { return []; }
         var goalPieces = plan.Pieces.Where(piece => piece.Role is PieceRoles.WoolRoom or PieceRoles.Spawn)
             .Select(piece => piece.Id).ToHashSet(StringComparer.Ordinal);
-        return BoardEdges(board, goalPieces, plan.Placements.Wools.Count > 0 && Symmetry.Order(plan.Globals.Symmetry) == 2);
+        return BoardEdges.Check(board, goalPieces, plan.Placements.Wools.Count > 0 && Symmetry.Order(plan.Globals.Symmetry) == 2);
     }
 
-    /// <summary>The rules every board's structure answers, whatever ground it was read off: <c>FR8</c> and
-    /// <c>FR9</c> on each face's front line, <c>WL12</c>, <c>WL20</c> and <c>LN6</c> on each gap's narrowest
-    /// run, and, where <paramref name="strait"/> — a two-team board carrying wools — <c>CT12</c> on the strait.
-    /// <paramref name="goalOwners"/> are the owners a spawn or a wool room stands on.</summary>
-    public static IEnumerable<Finding> BoardEdges(BoardStructure board, IReadOnlySet<string> goalOwners, bool strait)
-    {
-
-        // A crossing spans the face it docks against on every authored board (shares read 1.00, worst
-        // incidental partial 0.40); the funnel fault reads 0.25 — a 10-block zone on an 80-block face. The
-        // floor sits between the two populations.
-        const int realCrossing = 10;
-        const double shareFloor = 1.0 / 3;
-        foreach (var face in PieceInterfaces.Frontages(board))
-        {
-            if (face.FrontlineBlocks >= realCrossing && face.FrontlineShare < shareFloor)
-                yield return Lint(LayoutRules.FrontlineShare,
-                    $"piece '{face.Piece}' has front line along {face.FrontlineBlocks} of the {face.ExposedBlocks} "
-                    + $"blocks of its {face.Side} side facing void, less than a third",
-                    new Measurement(face.FrontlineShare, Low: shareFloor), face.Piece);
-
-            // FR9 is the absolute floor FR8's share cannot see: a crossing narrow in blocks reads as a
-            // funnel however much of its face it takes, and a 10-block front on a 10-block face passes the
-            // share at 1.00. Only a face that has a frontline at all is asked.
-            if (face.FrontlineBlocks > 0 && face.FrontlineBlocks < MinFrontlineBlocks)
-                yield return Lint(LayoutRules.MinimumFrontline,
-                    $"piece '{face.Piece}' has {face.FrontlineBlocks} blocks of front line along its {face.Side} "
-                    + $"side, less than {MinFrontlineBlocks} blocks",
-                    new Measurement(face.FrontlineBlocks, Low: MinFrontlineBlocks), face.Piece);
-        }
-
-        // WL12, WL20 and LN6 — how narrow a gap is. The space reader measures every straight run the terrain
-        // closes at both ends, which is the line a player jumps, and names the piece at each end. A run any
-        // build zone covers is not asked: building over it is what the zone states. Three floors, all in
-        // blocks so they hold at any grid scale — a goal across from the frontline or another goal (WL12), a
-        // goal across from its team's own ground (WL20), and the narrowest run of a hole touching no goal
-        // (LN6).
-        var goalPieces = goalOwners;
-        var frontPieces = PieceInterfaces.Frontages(board).Where(face => face.FrontlineBlocks > 0)
-            .Select(face => face.Piece).ToHashSet(StringComparer.Ordinal);
-        var reported = new HashSet<(string, string, int)>();
-        foreach (var space in board.Spaces)
-        {
-            var hole = space.Kind == NegativeSpaceKinds.Hole;
-            var narrowest = space.Crossings.Count > 0 ? space.Crossings.Min(run => run.Cells) : 0;
-            foreach (var run in space.Crossings)
-            {
-                var beside = new[] { run.From, run.To }.Where(goalPieces.Contains).Distinct().ToList();
-                var across = new[] { run.From, run.To }.Where(end => !goalPieces.Contains(end)).ToList();
-                var exposed = beside.Count > 1 || across.Any(end => end.Length == 0 || frontPieces.Contains(end));
-                var (rule, floor) = beside.Count > 0
-                    ? exposed ? (LayoutRules.RoomFrontGapWidth, MinGoalSpaceBlocks)
-                        : (LayoutRules.RoomHomeGapWidth, MinGoalHomeSpaceBlocks)
-                    : hole && run.Cells == narrowest ? (LayoutRules.HoleWidth, MinPlainSpaceBlocks)
-                    : ("", 0);
-                if (floor == 0) continue;
-                var crossing = run.Cells * board.Cell;
-                if (crossing >= floor) continue;
-                // a run any build zone reaches is a crossing the board states, and building over it is the point
-                if (Enumerable.Range(0, run.Cells).Any(step => board.Build.Contains(
-                        (run.X + (run.AlongX ? step : 0), run.Z + (run.AlongX ? 0 : step))))) continue;
-                var pair = string.CompareOrdinal(run.From, run.To) <= 0 ? (run.From, run.To) : (run.To, run.From);
-                if (!reported.Add((pair.Item1, pair.Item2, crossing))) continue;
-
-                yield return Lint(rule,
-                    $"pieces {Named(run.From)} and {Named(run.To)} have a {(beside.Count > 0 ? "gap" : space.Kind)} "
-                    + $"{crossing} blocks across between them at cell ({run.X}, {run.Z}), less than {floor} blocks",
-                    new Measurement(crossing, Low: floor),
-                    [.. new[] { run.From, run.To }.Where(name => name.Length > 0).Distinct()]);
-            }
-        }
-
-        // CT12 judges the CTW strait: the direct crossing between the two team islands of a two-team wool
-        // board. Chains over stepping stones are not straits (each hop is G5's), and a mid island between
-        // the teams makes the crossing indirect by construction.
-        if (strait)
-            foreach (var gap in PieceInterfaces.IslandGaps(board))
-            {
-                if (!gap.Direct || gap.RoleA != "team" || gap.RoleB != "team") continue;
-                if (gap.Blocks is >= 15 and <= 40) continue;
-                yield return Lint(LayoutRules.TeamGapWidth,
-                    $"team sides of pieces {Wording.Ids(gap.PiecesA)} and of pieces {Wording.Ids(gap.PiecesB)} have a gap of "
-                    + $"{gap.Blocks} blocks between them, " + Beyond(gap.Blocks, 15, 40),
-                    new Measurement(gap.Blocks, 15, 40), [.. gap.PiecesA.Concat(gap.PiecesB)]);
-            }
-    }
-
-    /// <summary>BZ9's void half: a stretch of a build zone reaching past everything it docks. A crossing is
-    /// bounded by the ground it connects rather than by a width — it may cover only part of a face, it may be
-    /// wider than any one face where it docks the mirrored images at their corners (the shifted
-    /// <c>rot_180</c> form), and the span between two docked ends is the crossing itself and touches nothing
-    /// by definition. What it may not do is <b>overhang</b>: carry a stretch beyond the last ground it meets,
-    /// which connects nothing and reads as no man's land a player walks into and stops.
-    ///
-    /// <para>So the measure is not whether a line of the zone meets ground but whether it lies outside the
-    /// span of the lines that do: between two docked ends is the gap the zone exists to carry, and a zone
-    /// aimed across a hop it does not reach is <c>G5</c>'s question rather than this one. Measured across the
-    /// bridging axis — the one the zone's own contacts lie on — since that is where growing out means growing
-    /// sideways into nothing. Read over the <b>fanned</b> board, because half of what a zone docks is often an
-    /// image of what the plan states, and over the zone cells as connected regions, so an L- or T-shaped union
-    /// is judged as the one crossing it is.</para></summary>
+    // BZ9 over the plan's fanned board, its build zones named cell by cell.
     private static IEnumerable<Finding> LintZoneReach(BoardModel plan, ContactGraph d)
     {
         BoardStructure board;
@@ -1015,126 +884,12 @@ public static class BoardValidator
             for (var cx = zone.Rect.X; cx < zone.Rect.X + zone.Rect.Width; cx++)
                 for (var cz = zone.Rect.Z; cz < zone.Rect.Z + zone.Rect.Height; cz++)
                     zoneOf.TryAdd((cx, cz), zone.Id);
-        return ZoneReach(board, zoneOf);
-    }
-
-    /// <summary><c>BZ9</c> over any board: each connected region of the build cells <paramref name="zoneOf"/> names
-    /// by the zone it belongs to, and the stretch of it that runs past the last ground it docks.</summary>
-    public static IEnumerable<Finding> ZoneReach(BoardStructure board, IReadOnlyDictionary<(int X, int Z), string> zoneOf)
-    {
-        foreach (var region in Regions(zoneOf.Keys))
-        {
-            // A zone docked left and right bridges in x, so what may overhang is its extent in z, and the
-            // other way about. With no contact at all either answers the same thing — the whole region stands
-            // beyond ground — and x is taken so the report has an axis to name.
-            var (alongX, alongZ) = Contacts(region, board.Filled);
-            var acrossX = alongZ > alongX;
-            var overhang = Overhang(region, board.Filled, acrossX);
-            if (overhang.Count == 0) continue;
-            var axis = acrossX ? "x" : "z";
-
-            var zones = region.Select(cell => zoneOf[cell]).Distinct().OrderBy(id => id, StringComparer.Ordinal).ToList();
-            yield return Lint(LayoutRules.ZoneOverhang,
-                $"build region{(zones.Count > 1 ? "s" : "")} {Wording.Ids(zones)} {(zones.Count > 1 ? "run" : "runs")} "
-                + $"{overhang.Count * board.Cell} blocks past the last piece {(zones.Count > 1 ? "they touch" : "it touches")}, "
-                + $"at {axis} {Runs(overhang, board.Cell)}",
-                [.. zones]);
-        }
-    }
-
-    /// <summary>How much of a region's contact with the board lies on each axis — the read that says which way
-    /// the crossing bridges, and so which way it can overhang.</summary>
-    private static (int AlongX, int AlongZ) Contacts(
-        IEnumerable<(int X, int Z)> region, IReadOnlyDictionary<(int, int), (string PieceId, int K)> filled)
-    {
-        int alongX = 0, alongZ = 0;
-        foreach (var (x, z) in region)
-        {
-            if (filled.ContainsKey((x - 1, z))) alongX++;
-            if (filled.ContainsKey((x + 1, z))) alongX++;
-            if (filled.ContainsKey((x, z - 1))) alongZ++;
-            if (filled.ContainsKey((x, z + 1))) alongZ++;
-        }
-        return (alongX, alongZ);
-    }
-
-    /// <summary>The region's lines that stand outside the span of the lines meeting ground, along one axis.
-    /// A line between two that meet ground is the crossing itself; one beyond them all is the overhang.</summary>
-    private static List<int> Overhang(
-        IReadOnlyList<(int X, int Z)> region,
-        IReadOnlyDictionary<(int, int), (string PieceId, int K)> filled, bool alongX)
-    {
-        var lines = region.GroupBy(cell => alongX ? cell.X : cell.Z)
-                          .ToDictionary(line => line.Key, line => line.Any(cell => Touches(cell, filled)));
-        var docked = lines.Where(line => line.Value).Select(line => line.Key).ToList();
-        // Nothing docked at all: the whole region stands beyond ground, which is the same fault at its limit.
-        int from = docked.Count > 0 ? docked.Min() : int.MaxValue, to = docked.Count > 0 ? docked.Max() : int.MinValue;
-        return [.. lines.Keys.Where(line => line < from || line > to).OrderBy(line => line)];
-    }
-
-    /// <summary>The zone cells as connected regions, four-connected — one crossing per region, so an L or a T
-    /// drawn as several rectangles is judged as the shape it makes rather than rectangle by rectangle.</summary>
-    private static List<List<(int X, int Z)>> Regions(IEnumerable<(int X, int Z)> cells)
-    {
-        var left = new HashSet<(int X, int Z)>(cells);
-        var regions = new List<List<(int X, int Z)>>();
-        while (left.Count > 0)
-        {
-            var seed = left.First();
-            left.Remove(seed);
-            var region = new List<(int X, int Z)> { seed };
-            var queue = new Queue<(int X, int Z)>();
-            queue.Enqueue(seed);
-            while (queue.Count > 0)
-            {
-                var cell = queue.Dequeue();
-                foreach (var side in Sides(cell))
-                    if (left.Remove(side)) { region.Add(side); queue.Enqueue(side); }
-            }
-            regions.Add(region);
-        }
-        return regions;
-    }
-
-    /// <summary>Whether a cell has ground on any side of it, or under it — a zone lapping a piece is docked as
-    /// surely as one flush against it (FR1+FR2: overlapping terrain is allowed).</summary>
-    private static bool Touches((int X, int Z) cell, IReadOnlyDictionary<(int, int), (string PieceId, int K)> filled)
-        => filled.ContainsKey(cell) || Sides(cell).Any(filled.ContainsKey);
-
-    private static IEnumerable<(int X, int Z)> Sides((int X, int Z) cell)
-    {
-        yield return (cell.X - 1, cell.Z);
-        yield return (cell.X + 1, cell.Z);
-        yield return (cell.X, cell.Z - 1);
-        yield return (cell.X, cell.Z + 1);
-    }
-
-    /// <summary>Consecutive line indices as block extents — <c>-45..-20 and 15..45</c> — so a reader flies to
-    /// the stretch rather than counting cells off a rectangle.</summary>
-    private static string Runs(IReadOnlyList<int> lines, int cell)
-    {
-        var runs = new List<string>();
-        for (var i = 0; i < lines.Count; i++)
-        {
-            var from = lines[i];
-            while (i + 1 < lines.Count && lines[i + 1] == lines[i] + 1) i++;
-            runs.Add($"{from * cell}..{(lines[i] + 1) * cell}");
-        }
-        return runs.Count == 1 ? runs[0] : string.Join(" and ", runs);
+        return ZoneReach.Check(board, zoneOf);
     }
 
     // The board direction a spawn's first door opens toward: the door its room is cut with.
     private static (int X, int Z) DoorDirection(ContactGraph d, SpawnMarker spawn) =>
         PieceDoors.ForSpawn(d, spawn.Piece, spawn.Facing) is [var door, ..] ? door.Outward() : SpawnFacings.Direction(spawn.Facing);
-
-    // The rectilinear gap between two axis-aligned segments: the interval gap per axis, largest axis wins —
-    // for parallel segments that overlap laterally this is exactly the perpendicular standoff.
-    internal static int SegmentGap(int ax1, int az1, int ax2, int az2, int bx1, int bz1, int bx2, int bz2)
-    {
-        var gapX = Math.Max(0, Math.Max(Math.Min(bx1, bx2) - Math.Max(ax1, ax2), Math.Min(ax1, ax2) - Math.Max(bx1, bx2)));
-        var gapZ = Math.Max(0, Math.Max(Math.Min(bz1, bz2) - Math.Max(az1, az2), Math.Min(az1, az2) - Math.Max(bz1, bz2)));
-        return Math.Max(gapX, gapZ);
-    }
 
     // ── objective footprints (OB17) ─────────────────────────────────────────────────────────────────────
 

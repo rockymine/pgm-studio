@@ -90,10 +90,10 @@ public static class SketchSeamCheck
                 findings.Add(Complaint(BoardRules.WallAtJunction,
                     $"approach wall '{wall.Id}' has the ground of {Named(flank)} running past its end", Subjects(wall.Id, flank)));
             var mouth = line.Mouth(ground);
-            if (mouth < BoardValidator.WallMouthMinBlocks || mouth > BoardValidator.WallMouthMaxBlocks)
+            if (mouth < ApproachWall.MouthMinBlocks || mouth > ApproachWall.MouthMaxBlocks)
                 findings.Add(Complaint(LayoutRules.ApproachWallEdgeLength,
                     $"approach wall '{wall.Id}' bars a mouth {mouth} blocks across, "
-                    + Beyond(mouth, BoardValidator.WallMouthMinBlocks, BoardValidator.WallMouthMaxBlocks), wall.Id));
+                    + Wording.Beyond(mouth, ApproachWall.MouthMinBlocks, ApproachWall.MouthMaxBlocks), wall.Id));
 
             // The entrance it stands before: the nearest entry parallel to it and joined to it by unbroken ground
             // across the span they share; a wall barring a side approach defends a flank. Only the near half of
@@ -101,14 +101,14 @@ public static class SketchSeamCheck
             var alongX = Math.Abs(wall.End.X - wall.Start.X) >= Math.Abs(wall.End.Z - wall.Start.Z);
             var defended = entries
                 .Where(entry => entry.Side.Edge.AlongX() == alongX && Joined(wall, entry.Side, alongX, ground))
-                .Select(entry => (entry.Wool, Gap: BoardValidator.SegmentGap(wall.Start.X, wall.Start.Z, wall.End.X, wall.End.Z,
+                .Select(entry => (entry.Wool, Gap: ApproachWall.Standoff(wall.Start.X, wall.Start.Z, wall.End.X, wall.End.Z,
                     entry.Side.X1, entry.Side.Z1, entry.Side.X2, entry.Side.Z2)))
                 .OrderBy(entry => entry.Gap)
                 .FirstOrDefault();
-            if (defended.Wool is not null && defended.Gap < BoardValidator.WallStandoffMinBlocks)
+            if (defended.Wool is not null && defended.Gap < ApproachWall.StandoffMinBlocks)
                 findings.Add(Complaint(LayoutRules.ApproachWallStandoff,
                     $"approach wall '{wall.Id}' stands {defended.Gap} blocks from the entrance of wool '{defended.Wool}', "
-                    + $"less than {BoardValidator.WallStandoffMinBlocks} blocks", wall.Id, defended.Wool));
+                    + $"less than {ApproachWall.StandoffMinBlocks} blocks", wall.Id, defended.Wool));
         }
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
@@ -324,9 +324,6 @@ public static class SketchSeamCheck
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];
 
     private static string Named(string owner) => owner == SketchGround.GroundOwner ? "ground no group draws" : $"'{owner}'";
-
-    private static string Beyond(int value, int low, int high) =>
-        value < low ? $"less than {low} blocks" : $"more than {high} blocks";
 
     private static Finding Complaint(string rule, string message, params string[] subjects) =>
         new(rule, message, Severity.Complaint, Subjects: subjects);

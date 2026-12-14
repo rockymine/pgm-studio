@@ -35,7 +35,7 @@ public sealed class WallPlacerTests
         // the lane keeps its width on both sides of the wall, and the wall stands off the room by ST8's window
         await Assert.That(outer.Rect.Width).IsEqualTo(inner.Rect.Width);
         var standoff = (15 - inner.Rect.Z) * 4;
-        await Assert.That(standoff).IsBetween(BoardValidator.WallStandoffMinBlocks, BoardValidator.WallStandoffMaxBlocks);
+        await Assert.That(standoff).IsBetween(ApproachWall.StandoffMinBlocks, ApproachWall.StandoffMaxBlocks);
         // and on the lane, never at the hub's side, where the hub runs past both ends
         await Assert.That(outer.Id).IsNotEqualTo("hub-t1");
     }
