@@ -346,7 +346,7 @@ layout as the board that shows the over-warning is gone. They build on
 
 - **G138 — The composer accepts, it never chooses: a soft score has nowhere to act.** `Composer` takes the
   **first** plan that clears `LayoutEvaluator.Gate` and returns — no ranking, no best-of-K — and `Gate` runs hard
-  terms only. The compose path builds its context as `EvalContext.Build(plan)` with no envelopes, which defaults
+  terms only. The compose path builds its context off the compiled sketch with no envelopes, which defaults
   to `SeedEnvelopes.Empty`, so every soft term looks its band up, gets null, and stays dormant by design. **The
   authored envelopes have no causal influence on generated output**; they score boards after the fact, the
   library's card score among them. So any soft rule derived from `G118`'s verdicts is inert until this lands:

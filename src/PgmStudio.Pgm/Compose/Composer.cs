@@ -3,6 +3,8 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Sketch;
+using System.Text.Json;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
@@ -20,8 +22,8 @@ public sealed record ComposedStages(
 /// plan. The mid is one build band spanning the axis, docked <b>flush</b> against the unit's front faces — a
 /// flat front edge takes the build zone straight against it — carrying a row of shared stones astride the
 /// axis where the front hull affords them, so the fanned board is two units connected by the crossing and
-/// the ground in it. Every attempt's assembled plan must pass the
-/// <see cref="LayoutEvaluator"/> hard-terms gate — no structural errors, no WL2/PC-C/G2 lint, every void hop
+/// the ground in it. Every attempt's assembled plan, compiled to its sketch, must pass the
+/// <see cref="LayoutEvaluator"/> hard-terms gate (<see cref="Gate"/>) — no structural errors, no WL2/PC-C/G2 lint, every void hop
 /// in G5's band, the mid band clear of every wool by two cells (BZ6), the spawn and every wool far enough from
 /// the crossing (SP10, WL10) — or the whole attempt is resampled (an optional <see cref="IComposeRejectSink"/>
 /// captures why). Each wool approach gets one defence wall where a seam qualifies (<see cref="WallPlacer"/>).
@@ -99,7 +101,7 @@ public static class Composer
 
             var (walled, walls) = WallPlacer.Place(unit, envelope.Cell);
             var plan = Assemble(request, envelope, walled, mid, walls);
-            var violation = LayoutEvaluator.Gate(EvalContext.Build(plan), EvaluationProfile.Composer);
+            var violation = Gate(plan, walled, envelope.Cell);
             if (violation is not null)
             {
                 rejects?.Reject(new RejectRecord(
@@ -112,6 +114,17 @@ public static class Composer
         throw new ComposeException(
             $"composition could not assemble an acceptable plan within {ComposeAttempts} attempts " +
             $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry}', seed {request.Seed})");
+    }
+
+    /// <summary>The acceptance gate: the composer profile's hard terms on the sketch the plan compiles to, read
+    /// at the composer's own cell. Null when the board is accepted.</summary>
+    public static Violation? Gate(BoardModel plan, TeamUnit unit, int cell)
+    {
+        var (layout, intent) = ComposedSketch.Of(plan, unit);
+        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
+        var sketch = SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, cell)
+            ?? throw new InvalidOperationException("a composed plan compiled to a sketch that builds nothing");
+        return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
     }
 
     /// <summary>The land a team unit holds, in cells — the distinct cells its pieces cover, so two pieces
