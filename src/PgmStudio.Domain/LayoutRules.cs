@@ -139,9 +139,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Terrain)]
     public const string SpawnExitStep = "SP8";
 
-    /// <summary>The ground ahead of a spawn's door is less than 15 blocks long.</summary>
-    /// <remarks>Either move the spawn in <c>placements.spawns</c> until 15 blocks of ground lie ahead of its door,
-    /// add a piece to <c>pieces</c> between the door and the void, or set its <c>facing</c> toward ground.</remarks>
+    /// <summary>A spawn's door is less than 4 blocks from bare void, so a player leaving the spawn falls
+    /// off.</summary>
+    /// <remarks>Either add a piece to <c>pieces</c> or a build region to <c>zones</c> beside the door, or delete the
+    /// door from the <c>doors</c> of the spawn.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnDoorGround = "SP9";
 
@@ -182,8 +183,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontDistance = "WL10";
 
-    /// <summary>A wool's room piece stands 2 or more blocks above or below another piece where they share an
-    /// edge.</summary>
+    /// <summary>A wool's room piece stands 2 or more blocks above or below the piece ahead of its door where they
+    /// share an edge.</summary>
     /// <remarks>Set the <c>surface</c> of the wool's room piece and of the other piece within 1 block of each
     /// other.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Terrain)]
