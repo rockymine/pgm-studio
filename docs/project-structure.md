@@ -109,7 +109,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Api` | 172 | 24,302 | `Endpoints/` 84 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,014 | flat |
-| `Data` | 25 | 4,351 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
+| `Data` | 25 | 4,350 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 34 | 4,582 | flat |
 | `Export` | 35 | 7,281 | flat |
 | `Geom` | 95 | 11,255 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
