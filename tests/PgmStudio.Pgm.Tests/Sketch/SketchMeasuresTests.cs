@@ -40,6 +40,25 @@ public sealed class SketchMeasuresTests
     [Test]
     [Arguments("two-teams-one-wool.plan.json")]
     [Arguments("two-teams-two-wools.plan.json")]
+    [Arguments("four-team-wool-two-sided.plan.json")]
+    [Arguments("irregular-board-1.plan.json")]
+    public async Task A_floor_judges_on_its_sketch_what_it_judges_on_its_plan(string seed)
+    {
+        var (plan, layout, intent) = Compiled(seed);
+        var planned = EvalContext.Build(plan, SeedEnvelopes.Default);
+        var sketched = SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)!;
+
+        foreach (var term in SketchMeasures.Terms.Where(term => term.Kind == TermKind.Hard))
+        {
+            var (onSketch, onPlan) = (term.Measure(sketched).Violation, term.Measure(planned).Violation);
+            await Assert.That(onSketch is null).IsEqualTo(onPlan is null).Because($"{term.Id} on {seed}");
+            await Assert.That(onSketch?.Finding.Measured).IsEqualTo(onPlan?.Finding.Measured).Because($"{term.Id} on {seed}");
+        }
+    }
+
+    [Test]
+    [Arguments("two-teams-one-wool.plan.json")]
+    [Arguments("two-teams-two-wools.plan.json")]
     public async Task The_band_between_the_fronts_measures_as_the_plans_mid_band_does(string seed)
     {
         var (plan, layout, intent) = Compiled(seed);
