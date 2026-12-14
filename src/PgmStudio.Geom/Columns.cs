@@ -173,8 +173,9 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     /// <summary>How many edge steps each held column lies in from the set's rim, the rim answering 0. A column is
     /// on the rim when one of its <paramref name="rim"/> neighbours is not held, or lies outside
     /// <paramref name="within"/> where that is given; the count then runs inward across edge steps through held
-    /// columns.</summary>
-    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null)
+    /// columns. Where <paramref name="most"/> is given the count stops there, and a column further in is
+    /// left out.</summary>
+    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null, int? most = null)
     {
         var steps = new Dictionary<(int X, int Z), int>(Count);
         var frontier = new Queue<Column>();
@@ -187,6 +188,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         while (frontier.TryDequeue(out var column))
         {
             var next = steps[(column.X, column.Z)] + 1;
+            if (next > most) continue;
             foreach (var beside in column.Beside())
                 if (Contains(beside) && steps.TryAdd((beside.X, beside.Z), next)) frontier.Enqueue(beside);
         }
