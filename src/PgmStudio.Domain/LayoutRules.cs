@@ -34,10 +34,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneWidth = "LN1";
 
-    /// <summary>The longest straight run of same-width pieces joined end to end is not between 25 and 110
-    /// blocks.</summary>
-    /// <remarks>Either split the run with a turn or a change of width in <c>pieces</c>, or lengthen the <c>rect</c>
-    /// of a piece in <c>pieces</c> until the run is at least 25 blocks.</remarks>
+    /// <summary>The longest lane, a straight strip of ground of one width that joins other ground, is not between
+    /// 20 and 60 blocks.</summary>
+    /// <remarks>Either change the width of the lane partway along it, or move the ground it ends at until the lane
+    /// is between 20 and 60 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneLength = "LN2";
 

@@ -44,7 +44,7 @@ public static class LayoutEvaluator
         new FrontlineWidth(),
         new ThinMiddle(),
         new LongMiddle(),
-        new MaxChainLength(),
+        new LaneLength(),
         new LaneWidth(),
         new WoolWoolDistance(),
         new SpawnWoolDistance(),

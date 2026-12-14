@@ -88,7 +88,6 @@ public sealed class SketchMeasuresTests
         var context = SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)!;
 
         await Assert.That(() => context.Plan).Throws<InvalidOperationException>();
-        await Assert.That(() => new PgmStudio.Pgm.Evaluate.Terms.MaxChainLength().Value(context)).Throws<InvalidOperationException>();
     }
 
     [Test]

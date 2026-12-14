@@ -1,31 +1,41 @@
 using PgmStudio.Domain;
-using PgmStudio.Pgm.Compose;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
-/// <summary>LN2: a lane runs 20–50 blocks before a junction or dead end. Measured as the longest maximal chain
-/// of collinear, land-joined pieces (the same read the grower caps at). A chain far past the authored norm is
-/// the lane-bloat anti-pattern — length spent where width or an extra route belongs.</summary>
-public sealed class MaxChainLength : SoftTerm
+/// <summary>LN2: a lane runs 20 to 60 blocks. Measured as the longest lane of the board's ground: a
+/// straight strip that keeps one width between <see cref="NarrowestBlocks"/> and <see cref="WidestBlocks"/> along
+/// its whole length, at least twice as long as wide and joined to other ground (<see cref="Columns.Lanes"/>). A
+/// strip standing alone is an island and no lane; ground wider than a lane holds none. Null where the board has no
+/// lane.</summary>
+public sealed class LaneLength : SoftTerm
 {
-    public override string Id => "max-chain-length";
+    /// <summary>The narrowest a lane is, in blocks: the corridor floor <c>G2</c> holds every passage to.</summary>
+    public const int NarrowestBlocks = 10;
+
+    /// <summary>The widest a lane is, in blocks. Wider ground is open land, not a lane.</summary>
+    public const int WidestBlocks = 20;
+
+    public override string Id => "lane-length";
     public override string RuleId => LayoutRules.LaneLength;
 
-    // LN2 is an authored *cap* on lane length, not a distribution we widen to fit: traced real maps run much
-    // longer chains, so the band learns from the authored intent seeds only, not the traced corpus.
+    /// <summary>The author's band: 20 to 60 blocks.</summary>
+    public override Band? AuthoredBand => new Band(20, 60);
+
     public override bool LearnsFromTraced => false;
 
     public override double? Value(EvalContext ctx)
     {
-        var pieces = ctx.Plan.Pieces.Select(p => p.Rect).ToList();
-        if (pieces.Count == 0) return null;
-        return ComposeGeometry.MaxChainBlocks(ctx.Plan.Globals.Cell, pieces);
+        var board = ctx.Board;
+        var lanes = Columns.Of(board.Filled.Keys).Lanes(
+            (NarrowestBlocks + board.Cell - 1) / board.Cell, WidestBlocks / board.Cell);
+        if (lanes.Count == 0) return null;
+        return Math.Max(lanes[0].Width, lanes[0].Depth) * board.Cell;
     }
 
     public override MeasureUnit Unit => MeasureUnit.Blocks;
 
-    protected override string Reads(EvalContext ctx, string value) =>
-        $"the longest straight run of same-width pieces is {value} long";
+    protected override string Reads(EvalContext ctx, string value) => $"the longest lane is {value} long";
 }
 
 /// <summary>LN1: a wool lane runs about 10 blocks wide (15 on big maps). Measured as the narrowest lane on the

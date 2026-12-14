@@ -27,7 +27,7 @@ public sealed class RuleBandDriftTests
         ("fill-ratio", "G8", true),
         ("dead-share", "LN5", false),
         ("lane-width", "LN1", true),
-        ("max-chain-length", "LN2", true),
+        ("lane-length", "LN2", true),
         ("wool-wool-distance", "WL7", true),
         ("spawn-wool-distance", "WL13", true),
         ("spawn-wool-spread", "WL9", false),

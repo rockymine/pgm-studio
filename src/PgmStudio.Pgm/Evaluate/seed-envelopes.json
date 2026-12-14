@@ -43,10 +43,6 @@
     1,
     16
   ],
-  "max-chain-length": [
-    25,
-    110
-  ],
   "lane-width": [
     10,
     30
