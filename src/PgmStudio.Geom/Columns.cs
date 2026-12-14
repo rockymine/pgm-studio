@@ -165,6 +165,29 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return part;
     }
 
+    /// <summary>How many edge steps each held column lies in from the set's rim, the rim answering 0. A column is
+    /// on the rim when one of its <paramref name="rim"/> neighbours is not held, or lies outside
+    /// <paramref name="within"/> where that is given; the count then runs inward across edge steps through held
+    /// columns.</summary>
+    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null)
+    {
+        var steps = new Dictionary<(int X, int Z), int>(Count);
+        var frontier = new Queue<Column>();
+        foreach (var column in this)
+            if (column.Beside(rim).Any(next => !Contains(next) || (within is { } frame && !frame.Contains(next))))
+            {
+                steps[(column.X, column.Z)] = 0;
+                frontier.Enqueue(column);
+            }
+        while (frontier.TryDequeue(out var column))
+        {
+            var next = steps[(column.X, column.Z)] + 1;
+            foreach (var beside in column.Beside())
+                if (Contains(beside) && steps.TryAdd((beside.X, beside.Z), next)) frontier.Enqueue(beside);
+        }
+        return steps;
+    }
+
     /// <summary>The set's holes: every part of the columns it does not hold that no path of
     /// <paramref name="neighbours"/> steps through unheld columns joins to the outside. Holes come in the order of
     /// their first column. Edge steps are the default, so two columns of ground touching at a corner close a

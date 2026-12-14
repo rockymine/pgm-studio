@@ -225,4 +225,123 @@ public sealed class ColumnsTests
         await Assert.That(set.ToList()).IsEquivalentTo(new[] { new Column(5, 0), new Column(0, 1), new Column(1, 1) });
         await Assert.That(set.First()).IsEqualTo(new Column(5, 0));
     }
+
+    /// <summary>The count written out cell by cell as an oracle: seed every cell with an eight-neighbour outside
+    /// the set, then flood four-connected.</summary>
+    private static Dictionary<(int X, int Z), int> Original(HashSet<(int X, int Z)> region)
+    {
+        bool Holds(int x, int z) => region.Contains((x, z));
+        bool OnPerimeter(int x, int z)
+        {
+            if (!Holds(x, z)) return false;
+            for (var dx = -1; dx <= 1; dx++)
+                for (var dz = -1; dz <= 1; dz++)
+                    if ((dx != 0 || dz != 0) && !Holds(x + dx, z + dz)) return true;
+            return false;
+        }
+
+        var steps = new Dictionary<(int X, int Z), int>();
+        var queue = new Queue<(int X, int Z)>();
+        foreach (var (x, z) in region)
+            if (OnPerimeter(x, z)) { steps[(x, z)] = 0; queue.Enqueue((x, z)); }
+        while (queue.Count > 0)
+        {
+            var (x, z) = queue.Dequeue();
+            var next = steps[(x, z)] + 1;
+            foreach (var (nx, nz) in new[] { (x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1) })
+                if (Holds(nx, nz) && !steps.ContainsKey((nx, nz)))
+                {
+                    steps[(nx, nz)] = next;
+                    queue.Enqueue((nx, nz));
+                }
+        }
+        return steps;
+    }
+
+    private static HashSet<(int X, int Z)> Block(int minX, int minZ, int maxX, int maxZ)
+    {
+        var cells = new HashSet<(int X, int Z)>();
+        for (var x = minX; x <= maxX; x++)
+            for (var z = minZ; z <= maxZ; z++) cells.Add((x, z));
+        return cells;
+    }
+
+    [Test]
+    [Arguments("rectangle")]
+    [Arguments("ell")]
+    [Arguments("tee")]
+    [Arguments("holed")]
+    [Arguments("split")]
+    [Arguments("crook")]
+    public async Task Steps_in_answer_the_cell_by_cell_count(string shape)
+    {
+        var cells = shape switch
+        {
+            "rectangle" => Block(0, 0, 9, 6),
+            // Two arms meeting, so the cell in the crook has four orthogonal neighbours inside the set and is
+            // still on the outline — the case an orthogonal seed test gets wrong.
+            "ell" => [.. Block(0, 0, 10, 6), .. Block(0, 7, 5, 13)],
+            "tee" => [.. Block(0, 0, 12, 4), .. Block(4, 5, 8, 14)],
+            "holed" => [.. Block(0, 0, 10, 10).Except(Block(4, 4, 6, 6))],
+            "split" => [.. Block(0, 0, 4, 4), .. Block(20, 20, 26, 24)],
+            // Two blocks touching only at a corner: nothing steps diagonally, so the flood cannot cross.
+            "crook" => [.. Block(0, 0, 3, 3), .. Block(4, 4, 7, 7)],
+            _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+        };
+
+        var lifted = Columns.Of(cells).StepsIn(Neighbours.Eight);
+        var original = Original(cells);
+
+        await Assert.That((shape, lifted.Count)).IsEqualTo((shape, original.Count));
+        foreach (var (cell, step) in original)
+            await Assert.That((shape, cell, lifted.GetValueOrDefault(cell, -1))).IsEqualTo((shape, cell, step));
+    }
+
+    [Test]
+    public async Task The_edge_is_nought_and_the_count_grows_inward()
+    {
+        var steps = Columns.Of(Block(0, 0, 8, 8)).StepsIn(Neighbours.Eight);
+
+        await Assert.That(steps[(0, 0)]).IsEqualTo(0);      // a corner of the edge
+        await Assert.That(steps[(4, 0)]).IsEqualTo(0);      // mid-edge
+        await Assert.That(steps[(1, 1)]).IsEqualTo(1);
+        await Assert.That(steps[(4, 4)]).IsEqualTo(4);      // the middle of a 9x9
+        await Assert.That(steps.ContainsKey((9, 9))).IsFalse();   // outside the region
+    }
+
+    [Test]
+    public async Task A_cell_counts_to_the_edge_actually_nearest_it()
+    {
+        // Multi-source, not one seed at a time: the narrow arm of an L is two wide, so nothing in it is more
+        // than one step from a wall however far it runs from the hall.
+        HashSet<(int X, int Z)> ell = [.. Block(0, 0, 20, 20), .. Block(21, 0, 24, 3)];
+        var steps = Columns.Of(ell).StepsIn(Neighbours.Eight);
+
+        await Assert.That(steps[(23, 1)]).IsEqualTo(1);
+        await Assert.That(steps[(10, 10)]).IsEqualTo(10);
+    }
+
+    [Test]
+    public async Task The_answer_does_not_depend_on_the_order_the_cells_arrive_in()
+    {
+        HashSet<(int X, int Z)> shape = [.. Block(0, 0, 10, 6), .. Block(0, 7, 5, 13)];
+        var forward = Columns.Of(shape.OrderBy(c => c.X).ThenBy(c => c.Z).ToList()).StepsIn(Neighbours.Eight);
+        var backward = Columns.Of(shape.OrderByDescending(c => c.Z).ThenByDescending(c => c.X).ToList()).StepsIn(Neighbours.Eight);
+
+        await Assert.That(forward.Count).IsEqualTo(backward.Count);
+        foreach (var (cell, step) in forward)
+            await Assert.That((cell, backward.GetValueOrDefault(cell, -1))).IsEqualTo((cell, step));
+    }
+
+    /// <summary>A column at the edge of the frame it is read within counts as rim, as one beside an unheld
+    /// column does.</summary>
+    [Test]
+    public async Task A_frame_edge_is_rim_too()
+    {
+        var inside = Columns.Of(Block(0, 0, 9, 9)).StepsIn(within: new ColumnRect(0, 0, 5, 10));
+
+        await Assert.That(inside[(4, 5)]).IsEqualTo(0);
+        await Assert.That(inside[(3, 5)]).IsEqualTo(1);
+        await Assert.That(inside[(0, 5)]).IsEqualTo(0);
+    }
 }

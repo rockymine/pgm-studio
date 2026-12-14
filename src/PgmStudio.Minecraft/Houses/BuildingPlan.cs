@@ -1,5 +1,5 @@
-using PgmStudio.Geom;
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Minecraft.Houses;
@@ -461,11 +461,9 @@ public sealed class BuildingPlan
         return new PerimeterTrace(arc, turn, run);
     }
 
-    // Seeded from the outline and flooded four-connected inward — GridBoundary.StepsInward is that walk, and it
-    // seeds on the same eight-neighbour test OnPerimeter makes, over the same cells. Shared with the terrain
-    // raster rather than written twice: the arc a wall reads already comes from GridBoundary, and the inset is
-    // the other half of the same measurement.
-    private Dictionary<(int X, int Z), int> Step() => GridBoundary.StepsInward(Cells());
+    // Counted in from the outline, which is on the rim wherever an eight-neighbour is not held: the same test
+    // OnPerimeter makes over the same cells, and the same count the terrain raster reads.
+    private Dictionary<(int X, int Z), int> Step() => Columns.Of(Cells()).StepsIn(Neighbours.Eight);
 
     /// <summary>One walk of an outline: which arc index each boundary cell holds, and the bend and direction
     /// measured at each of those indices.</summary>

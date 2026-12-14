@@ -239,7 +239,7 @@ public sealed class WalkTests
 
         var walkable = Board(ground, new HashSet<(int X, int Z)>(),
             ground.ToDictionary(cell => cell, _ => 10), Cells.BoundingBox(ground));
-        var clearance = Cells.Clearance(ground, Cells.BoundingBox(ground));
+        var clearance = Columns.Of(ground).StepsIn();
 
         var travel = Walk.Between(At(walkable, (4, 15)), At(walkable, (23, 15)), walkable)!;
         var comfort = Walk.Between(At(walkable, (4, 15)), At(walkable, (23, 15)), walkable, WalkAim.Comfort)!;
