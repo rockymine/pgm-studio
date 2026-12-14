@@ -339,7 +339,7 @@ layout as the board that shows the over-warning is gone. They build on
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
   generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
-  a spawn piece and the BZ rules read every zone a plan states (`BoardValidator.cs`), so a rule zone needs a
+  a spawn piece and the BZ rules read every zone an intent states (`SketchSeamCheck`), so a rule zone needs a
   constant of its own in `LayoutRules`, its argument in the constant's `<remarks>`.
 
 ## Scoring: the evaluator and the flow read

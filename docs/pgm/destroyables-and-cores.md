@@ -661,12 +661,8 @@ the structure's **footprint** rather than by its marker — which is why a marke
 still be wrong, and why the check needs the same footprint the stamper builds (`ObjectiveFootprint`, below both
 the plan layer and the stamper for exactly that reason).
 
-An absolutely-placed goal has no plan-level footprint to judge in the first place — the plan carries no ground
-truth for it, only the sketch does, and the sketch is the one document the compiler never reads. The
-compile-time gate below is silent about it (`BoardValidator.Footprint` answers null, the same answer it gives a
-dangling piece reference, but for the opposite reason: there is deliberately no ground to check yet, not a typo
-to report); the export-time gate, over the ground the rasterizer actually produced, is where such a goal is
-checked for real, and it refuses a void placement exactly as it always has.
+The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
+goal included, and refuses a void placement.
 
 *Over the void* (`OB17`). The build slice applies `block_place=deny(void)` to the complement of the build areas, so
 blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
@@ -684,20 +680,16 @@ design error rather than a case to work around.
 *Inside a wool room* (`OB30`). The room carries its own enter/block rules for its owner, which a second objective
 sharing that ground inherits — and it reads as part of the room besides.
 
-The refusals are **errors, not lint**: the compile gate answers 422 on errors alone, so an agent driving the
-endpoint is stopped for every one of the three rather than shipping a map that cannot be won. The test against
+The refusals are **errors, not lint**, so an agent driving the export is stopped for every one of the three rather
+than shipping a map that cannot be won. The test against
 the *room frame* rather than the piece holding it matters — a spawn piece is often far larger than the room
 stamped on it, and refusing a goal at its far corner would be a refusal with no cause.
 
-**The rule is stated once and asked twice.** `ObjectivePlacement` (`Pgm/Plan`) holds it, and takes the two
-things a caller has to supply: what counts as land, and which stamped rooms are out of bounds. `BoardValidator`
-supplies the plan's pieces and the frames the compiler will stamp, which catches the fault before a build is
-spent. The second caller is `MapExportComposer`, over the ground the rasterizer actually produced — the only
-place a subtract, a modifier, or a sketch edited after its compile can be seen, since a plan that passed can
-still export a goal standing over a hole somebody carved afterwards, and a map begun in Sketch never reaches
-the compile gate at all. Every finding from either caller carries `OB17` or `OB30` as its rule id, and a wool
-monument with no ground under it, which only the export gate sees, carries `OB31`. The export gate
-answers **409**, matching the compile gate's refusal rather than the round-trip's plain 500.
+**The rule is stated once.** `ObjectivePlacement` (`Pgm/Plan`) holds it, and takes the two things a caller has to
+supply: what counts as land, and which stamped rooms are out of bounds. `MapExportComposer` asks it over the
+ground the rasterizer actually produced, the only place a subtract, a modifier or a later edit of the sketch can
+be seen. Every finding carries `OB17` or `OB30` as its rule id, and a wool monument with no ground under it
+carries `OB31`. The export gate answers **409** rather than the round-trip's plain 500.
 
 **A wool takes one monument for each capturing team (`OB32`).** Its monument is a block region named for the
 wool and the team, so a second monument stated for one team would name the region the first already holds. The

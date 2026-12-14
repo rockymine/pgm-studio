@@ -217,7 +217,7 @@ public sealed class RulesEndpointTests
         await Assert.That(both).Contains("WX6");
         await Assert.That(both).Contains("PL9");
         await Assert.That(both).DoesNotContain("EX1");        // the built world, not the board
-        await Assert.That(both).DoesNotContain("PL5");        // the board, but not an objective
+        await Assert.That(both).DoesNotContain("PC-C");       // the board, but not an objective
     }
 
     /// <summary>A word outside the closed set is refused rather than answered with nothing. An empty list is

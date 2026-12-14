@@ -50,17 +50,6 @@ public sealed class FannedGraphTests
         await Assert.That(Reaches(plan, "L", "R")).IsFalse();
     }
 
-    [Test]
-    public async Task The_pinwheel_seed_centre_chains_every_cross_team_wool_reachable()
-    {
-        // four-team-towers-big: the rot_90 pinwheel's centre zones from adjacent teams overlap/adjoin, forming
-        // shared buildable regions that bridge one team's frontline to the next. With region-union connectivity
-        // every cross-team wool is reachable (the per-zone model wrongly reported all 24 unreachable).
-        var plan = BoardModel.Parse(BoardTestSupport.ReadFixture("four-team-towers-big.plan.json"))!;
-        var reachErrors = BoardValidator.Check(plan)
-            .Count(f => f.Severity == Severity.Refusal && f.Message.Contains("unreachable"));
-        await Assert.That(reachErrors).IsEqualTo(0);
-    }
 
     // ── land edges: the rule the rect layer states ──────────────────────────────────────────────────────
     // Two pieces overlapping by two blocks in x, at the surfaces given. `none` symmetry holds the fan to one

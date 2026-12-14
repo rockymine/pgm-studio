@@ -58,18 +58,9 @@ public sealed class SketchSeamCheckTests
         LayoutRules.CorridorWidth, LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
         LayoutRules.WaterLaneOverGround, BoardRules.WallOnWoolRoom, BoardRules.WallAtJunction,
         LayoutRules.ApproachWallEdgeLength, LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
-        LayoutRules.SpawnExitStep, LayoutRules.WoolEntryStep, LayoutRules.WoolDoorGround,
+        LayoutRules.SpawnExitStep, LayoutRules.WoolEntryStep, LayoutRules.WoolDoorGround, LayoutRules.UnwalkableStep,
     ];
 
-    [Test]
-    public async Task The_compiled_board_breaks_the_seams_its_plan_breaks()
-    {
-        var plan = BoardValidator.Check(BoardModel.Parse(Banded)!).Where(finding => Seams.Contains(finding.Rule));
-
-        await Assert.That(Check(intent => intent).Select(finding => finding.Rule).Order())
-            .IsEquivalentTo(plan.Select(finding => finding.Rule).Order())
-            .Because("the strait runs up to both spawns' regions, which is the plan's BZ5 too");
-    }
 
     [Test]
     public async Task A_region_narrower_than_a_corridor_is_named_with_its_width()
@@ -110,6 +101,18 @@ public sealed class SketchSeamCheckTests
 
         await Assert.That(Check(intent => Lane(intent, 35)).Select(finding => finding.Rule)).Contains(LayoutRules.WaterLaneOverGround);
         await Assert.That(Check(intent => Lane(intent, 65)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WaterLaneOverGround);
+    }
+
+    [Test]
+    public async Task Ground_beside_the_quay_three_blocks_up_is_an_unwalkable_step_and_one_block_up_is_not()
+    {
+        string Ledge(int height) =>
+            $$"""{"id":"ledge","type":"rectangle","operation":"add","min_x":60,"min_z":-10,"max_x":70,"max_z":10,"height":{{height}}}""";
+
+        var steep = Check(intent => intent, Ledge(11)).Single(finding => finding.Rule == LayoutRules.UnwalkableStep);
+
+        await Assert.That(steep.Message).Contains("'ledge' and 'quay' step up to 3 blocks");
+        await Assert.That(Check(intent => intent, Ledge(9)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.UnwalkableStep);
     }
 
     [Test]

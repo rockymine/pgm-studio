@@ -87,13 +87,6 @@ public sealed class BoardDestroyablesTests
         await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Destroyables).IsNull();
     }
 
-    [Test]
-    public async Task A_marker_outside_its_piece_is_an_error()
-    {
-        var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", """{ "piece": "bar-w", "at": [45, 45] }""");
-        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-        await Assert.That(findings.Any(f => f.Severity == Severity.Refusal && f.Message.Contains("destroyable"))).IsTrue();
-    }
 
     // A destroyable is the one marker kind that may ride no piece at all — an empty `piece` reads `at`
     // as an absolute board position, so a goal can stand on ground that exists only as an authored sketch
@@ -128,32 +121,9 @@ public sealed class BoardDestroyablesTests
     // The compile-time gate has no ground truth for an absolute marker (the landform it will ride is
     // sketch geometry the plan never sees), so it must not report the piece-required error
     // an unknown/empty piece raises for any other marker.
-    [Test]
-    public async Task A_marker_with_no_piece_is_not_a_dangling_reference()
-    {
-        var json = Json.Replace("""{ "piece": "bar-w", "at": [5, 5] }""", """{ "piece": "", "at": [15, -20] }""");
-        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-        await Assert.That(findings.Any(f =>
-            f.Severity == Severity.Refusal && f.Message.Contains("unknown piece"))).IsFalse();
-    }
 
     // The absolute exception is destroyable/core only — every other marker kind still requires a real piece
     // (the system-wide question is wider; this narrows to the two goal markers).
-    [Test]
-    public async Task A_spawn_with_no_piece_is_still_a_dangling_reference()
-    {
-        var json = """
-            {
-              "plan": 2,
-              "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-              "pieces": [ { "id": "bar-w", "role": "piece", "rect": [0, 0, 2, 2], "surface": 12 } ],
-              "placements": { "spawns": [ { "piece": "", "at": [5, 5], "facing": "front" } ] }
-            }
-            """;
-        var findings = BoardValidator.Check(BoardModel.Parse(json)!);
-        await Assert.That(findings.Any(f =>
-            f.Severity == Severity.Refusal && f.Message.Contains("spawn names piece"))).IsTrue();
-    }
 
     [Test]
     [Arguments("rot_90", 4)]

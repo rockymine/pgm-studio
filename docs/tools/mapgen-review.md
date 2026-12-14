@@ -137,8 +137,8 @@ SP2, and its iron cube stands five blocks *behind* the spawn point — and insid
 protection rectangle, so it is a contested resource nobody may contest — against SP7. `B177` carries this,
 and it supplies the rule id `B169`'s dead-ground entry was missing: SP2.
 
-**The two rules fail differently, and only one of them is still missing.** SP2 is implemented —
-`BoardValidator` lints a spawn against the back half of its piece — and the sketch asks it too: `GET /map/{slug}/findings` answers it off the intent's
+**The two rules fail differently, and only one of them is still missing.** SP2 is implemented:
+`GET /map/{slug}/findings` answers it off the intent's
 spawns (`IntentCheck`), so the one read an authoring loop already makes carries it. A lint is still a complaint an author may ignore. SP7 has no code at all: it appears
 in `rules-history.md`, is served as prose by `GET /api/rules?rule=SP7`, and matches nothing in `src/`. Anything acting
 on this entry writes the SP7 check; writing a second SP2 is the failure mode.

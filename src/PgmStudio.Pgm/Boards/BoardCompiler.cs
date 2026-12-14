@@ -11,7 +11,7 @@ namespace PgmStudio.Pgm.Boards;
 /// <see cref="SketchLayout"/> (terrain — land-connected pieces unioned into rectilinear shapes, grouped into
 /// mirror islands) and a <see cref="MapIntent"/> (teams/spawns/wools/build fanned from the authored team-0
 /// unit by symmetry). Pure + deterministic: the same plan compiles to the same pair on the server and in the
-/// editor. The validator's errors are checked separately (see <see cref="BoardValidator"/>).
+/// editor. What the compiled board breaks is asked of the sketch (<see cref="SketchPlayCheck"/>).
 /// </summary>
 public static class BoardCompiler
 {
