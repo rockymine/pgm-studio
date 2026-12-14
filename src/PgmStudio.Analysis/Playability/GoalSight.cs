@@ -77,8 +77,7 @@ public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, in
 {
     /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
     public (int X, int Y, int Z)? Roof(WalkGround ground) =>
-        Seat is { } seat && ground.ClearAbove(seat) is var clear && clear != int.MaxValue
-            ? (seat.X, seat.Y + clear, seat.Z) : null;
+        Seat is { } seat && ground.RoofOver(seat) is { } roof ? (seat.X, roof, seat.Z) : null;
 }
 
 /// <summary>
@@ -127,7 +126,7 @@ public static class GoalSight
         var hiders = new List<(int X, int Y, int Z)>();
         foreach (var (place, cost) in field)
         {
-            if (ground.ClearAbove(place) == int.MaxValue && (skyCost is not { } best || Nearer(cost, best, fieldAim)))
+            if (ground.UnderSky(place) && (skyCost is not { } best || Nearer(cost, best, fieldAim)))
                 (skyCost, sky) = (cost, place);
             if (cost.Distance > Reach) continue;
             around++;
@@ -358,9 +357,9 @@ public static class GoalSight
         var switches = 0;
         for (var i = 0; i < places.Count; i++)
         {
-            var covered = ground.ClearAbove(places[i]) != int.MaxValue;
+            var covered = !ground.UnderSky(places[i]);
             if (covered) roofed++;
-            if (i > 0 && covered != (ground.ClearAbove(places[i - 1]) != int.MaxValue)) switches++;
+            if (i > 0 && covered == ground.UnderSky(places[i - 1])) switches++;
 
             var eye = Eye(places[i]);
             var next = places[Math.Min(i + LookAhead, places.Count - 1)];
