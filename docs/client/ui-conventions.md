@@ -83,8 +83,7 @@ a component does not offer — an event, an id, a class — gets a parameter on 
 beside it.
 
 **Data** — `Section` (`panel-section` plus its header, description, help, actions and footer), `SectionHeader`
-on its own, `BoardKey` (the four inks a page of server-drawn boards is read by, in the page's own `--board-*` tokens, drawn once beside
-them), `ListRow` (the list row with its swatch, label, tag, go-arrow and a `Trailing` slot for a control
+on its own, `ListRow` (the list row with its swatch, label, tag, go-arrow and a `Trailing` slot for a control
 the row carries), `DetailHeader` (an inspector head: icon, label, trailing badges), and `FilterPanel`
 (one titled block of a filter rail, below).
 

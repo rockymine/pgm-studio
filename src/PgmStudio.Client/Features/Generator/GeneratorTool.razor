@@ -87,7 +87,6 @@
         {
           <p class="gen-scanned"><strong>@matching</strong> of @censusBoards layouts match</p>
         }
-        <BoardKey Entries="key" />
       </div>
 
       <div class="gen-grid">
@@ -126,18 +125,7 @@
   {
     <SideDrawer Open="true" Wide="true" Title="@LayoutId(d)" Icon="layout-grid" OnClose="CloseDetail">
       <Body>
-        <div class="gen-detail-fig @HighlightClasses">@((MarkupString)d.Svg)</div>
-
-        <div class="gen-detail-controls">
-          <div class="gen-highlight" role="group" aria-label="Highlight">
-            <span class="gen-highlight-label">Highlight</span>
-            @foreach (var (role, label) in HighlightRoles)
-            {
-              <Chip Active="highlights.Contains(role)" OnClick="() => ToggleHighlight(role)">@label</Chip>
-            }
-          </div>
-          <BoardKey Entries="key" />
-        </div>
+        <div class="gen-detail-fig">@((MarkupString)d.Svg)</div>
 
         <p class="gen-detail-desc">
           @foreach (var part in Describe(d))

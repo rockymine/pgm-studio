@@ -92,7 +92,7 @@ public static class ComposedBoardLibrary
             CardJson = JsonSerializer.Serialize(extras, Json),
             LayoutJson = layoutJson,
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
-            Svg = PlanBoardSvg.Render(stages.Plan),
+            Svg = LayoutPicture.Svg(sketch, CardPixels),
             CreatedAt = DateTime.UtcNow,
         };
     }
@@ -134,7 +134,30 @@ public static class ComposedBoardLibrary
             complete &= (await store.SeedsAsync(ComposerVersion.Current, band, symmetry, ComposeRequest.DefaultCell, ct)).Count >= PerBand;
         if (complete && await store.DeleteOtherVersionsAsync(ComposerVersion.Current, ct) is > 0 and var dropped)
             log($"deleted {dropped} boards other composer versions made");
+        if (await RedrawAsync(store, ct) is > 0 and var redrawn)
+            log($"redrew the pictures of {redrawn} boards");
         return composed;
+    }
+
+    /// <summary>Pixels a block takes on a library card.</summary>
+    private const int CardPixels = 2;
+
+    /// <summary>Redraws the stored picture of every board whose picture is not the one its layout draws now, so
+    /// a change to the renderer reaches the boards already stored. Returns how many it redrew.</summary>
+    public static async Task<int> RedrawAsync(ComposedBoardStore store, CancellationToken ct = default)
+    {
+        var redrawn = 0;
+        foreach (var id in await store.IdsAsync(ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, intentJson, stored)) continue;
+            var picture = LayoutPicture.Svg(SketchLayout.Parse(layoutJson)!,
+                JsonSerializer.Deserialize<MapIntent>(intentJson, MapArtifactStore.Json), CardPixels);
+            if (picture == stored) continue;
+            await store.SetPictureAsync(id, picture, ct);
+            redrawn++;
+        }
+        return redrawn;
     }
 
     /// <summary>The card for <paramref name="row"/>, labelled for <paramref name="players"/> per team.</summary>

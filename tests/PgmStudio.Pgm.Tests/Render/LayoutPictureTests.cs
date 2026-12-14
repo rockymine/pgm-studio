@@ -1,0 +1,29 @@
+using PgmStudio.Geom.Render;
+using PgmStudio.Pgm.Compose;
+using PgmStudio.Pgm.Render;
+
+namespace PgmStudio.Pgm.Tests.Render;
+
+/// <summary>A layout's picture is its ground, its shapes' edges, its rooms and its build zone and nothing else: no numbers, labels, legend,
+/// title or rulers, and no margin round the plot.</summary>
+public sealed class LayoutPictureTests
+{
+    [Test]
+    public async Task A_composed_board_draws_as_its_ground_and_build_zone_alone()
+    {
+        var sketch = ComposedSketch.Of(Composer.ComposeStages(new ComposeRequest(10, seed: 1)));
+
+        var svg = LayoutPicture.Svg(sketch, 2);
+        var board = LayoutPicture.Of(sketch.Layout, sketch.Intent);
+
+        await Assert.That(board.Heights!.Count).IsGreaterThan(0);
+        await Assert.That(board.Regions.Count).IsGreaterThan(0).Because("the build zone is outlined");
+        await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Spawn)).IsEqualTo(2).Because("each team's spawn room is tinted");
+        await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Room))
+            .IsEqualTo(PgmStudio.Pgm.Authoring.SymmetryExpander.Expand(sketch.Intent).Wools!.Count).Because("each wool room is tinted");
+        await Assert.That(board.EdgeSets.Count).IsGreaterThan(0).Because("every shape is outlined");
+        await Assert.That(board.Regions.All(region => region.Color == DebugColors.BuildZone && !region.Filled)).IsTrue();
+        await Assert.That(svg.Contains("<text")).IsFalse().Because("a bare picture prints no number, label or legend");
+        await Assert.That(svg.Contains("viewBox='34 34 ")).IsTrue().Because("the picture starts at the plot, with no margin");
+    }
+}

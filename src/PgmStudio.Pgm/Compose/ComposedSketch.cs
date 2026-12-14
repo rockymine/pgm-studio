@@ -14,6 +14,13 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
 {
     public static ComposedSketch Of(ComposedStages stages) => Of(stages.Plan, stages.Unit);
 
+    /// <summary>The sketch a composed board compiles to, with no team unit to name its shapes by box.</summary>
+    public static ComposedSketch Of(ComposedBoard plan)
+    {
+        var (layout, intent) = BoardCompiler.Compile(plan);
+        return new ComposedSketch(layout, intent);
+    }
+
     /// <summary>The sketch a composed board compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
     public static ComposedSketch Of(ComposedBoard plan, TeamUnit unit)
     {

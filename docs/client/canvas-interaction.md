@@ -52,6 +52,10 @@ zone, an objective, a building, a dressing prop, a seam, rule evidence, a diff a
 `var(--canvas-…)` with no fallback beside it, so the stylesheet is the one source. An svg attribute takes the
 reference as it stands; the painter resolves it through `token` and drops its cache when `data-theme` moves.
 
+The painter strokes every closed shape inside its own area. A box and a circle draw their line half its width in
+from the edge, and a ring, a polygon and an ellipse clip a stroke twice as wide to themselves, so an outline never
+covers a block outside the region it draws.
+
 The per-kind tables name those tokens rather than colours: `OBJECTIVE_COLORS`, `BUILDING_COLORS`,
 `UNKNOWN_KIND_COLOR` and `REFUSED_COLOR` in `render/primitive-style.js`, `ROLE_FILL` and `PIECE_FILL` in
 `render/sketch-render.js`, and `KIND_STYLE` in `render/dressing-render.js`.

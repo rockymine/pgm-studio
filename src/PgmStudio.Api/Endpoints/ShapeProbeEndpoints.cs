@@ -19,8 +19,8 @@ namespace PgmStudio.Api.Endpoints;
 [Operation(Area.Shapes, "Emit one knob combination and report what came out")]
 public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult>
 {
-    /// <summary>The probe render scale — larger than a catalog card, since one shape has the panel to itself.</summary>
-    private const int ProbeScale = 12;
+    /// <summary>Pixels a block takes in the probe: larger than a catalog card, since one shape has the panel to itself.</summary>
+    private const int ProbeScale = 3;
 
     public override void Configure()
     {
@@ -72,7 +72,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
             return;
         }
 
-        var svg = PlanBoardSvg.Render(UnitPieces.AsPlan(compound, "probe"), ProbeScale);
+        var svg = LayoutPicture.Svg(UnitPieces.AsPlan(compound, "probe"), ProbeScale);
         var parts = compound.Pieces.Select(p => p.Part).ToList();
         await Send.ResponseAsync(
             new ShapeProbeResult(svg, null, BoxFiller.Land(compound), parts), cancellation: ct);
