@@ -227,8 +227,9 @@ public sealed record PreflightDto(
     IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<string> Log,
     TraversabilityDto? Traversability, BuildZoneReadDto? BuildZone = null);
 
-/// <summary>A run of blocks on one axis, half-open: <c>Min</c> the first block, <c>Max</c> one past the last, as a
-/// region's bounds are.</summary>
+/// <summary>A run of blocks on one axis, half-open, as a region's bounds are.</summary>
+/// <param name="Min">The first block.</param>
+/// <param name="Max">One past the last block.</param>
 public sealed record BlockSpanDto(int Min, int Max);
 
 /// <summary>How the two ends of one span stand against another's, in blocks.</summary>
