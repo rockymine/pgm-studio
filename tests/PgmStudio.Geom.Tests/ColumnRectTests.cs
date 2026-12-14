@@ -24,4 +24,15 @@ public sealed class ColumnRectTests
         await Assert.That((rect.LastX, rect.LastZ)).IsEqualTo((7, 2));
         await Assert.That((rect.MaxX, rect.MaxZ)).IsEqualTo((8, 3));
     }
+
+    /// <summary>The short and long side count blocks either way round.</summary>
+    [Test]
+    public async Task The_short_side_is_the_narrower_span_in_either_orientation()
+    {
+        var wide = new ColumnRect(0, 0, 12, 5);
+        var deep = new ColumnRect(0, 0, 5, 12);
+
+        await Assert.That((wide.ShortSide, wide.LongSide)).IsEqualTo((5, 12));
+        await Assert.That((deep.ShortSide, deep.LongSide)).IsEqualTo((5, 12));
+    }
 }

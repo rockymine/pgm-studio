@@ -11,6 +11,10 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
 {
     public int Width => MaxX - MinX;
     public int Depth => MaxZ - MinZ;
+    /// <summary>The span of its shorter side, in blocks.</summary>
+    public int ShortSide => Math.Min(Width, Depth);
+    /// <summary>The span of its longer side, in blocks.</summary>
+    public int LongSide => Math.Max(Width, Depth);
     /// <summary>The last column on the x axis, one before <see cref="MaxX"/>.</summary>
     public int LastX => MaxX - 1;
     /// <summary>The last column on the z axis, one before <see cref="MaxZ"/>.</summary>

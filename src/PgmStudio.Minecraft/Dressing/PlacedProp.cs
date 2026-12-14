@@ -546,9 +546,10 @@ public sealed record HouseProp : PlacedProp
                     $"wing {wing} is not two corners with an x and a z each",
                     Field: "wings", Subjects: [wing]));
             var (minX, minZ, maxX, maxZ) = Corners(corners);
-            if (maxX - minX + 1 < RoomFrames.MinFootprintSpan || maxZ - minZ + 1 < RoomFrames.MinFootprintSpan)
+            var footprint = ColumnRect.Around([(minX, minZ), (maxX, maxZ)]);
+            if (footprint.ShortSide < RoomFrames.MinFootprintSpan)
                 return Findings.Of(new Finding(HousePropRules.WingShape,
-                    $"wing {wing} is {maxX - minX + 1} by {maxZ - minZ + 1} blocks, less than "
+                    $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than "
                     + $"{RoomFrames.MinFootprintSpan} blocks across its shorter side",
                     Field: "wings", Subjects: [wing]));
         }

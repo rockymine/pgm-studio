@@ -44,7 +44,7 @@ public sealed class DebugBoardSvgTests
 
         await Assert.That(board.Regions[0].Blocks).IsEqualTo(new ColumnRect(2, 2, 6, 6));
         var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
-        await Assert.That(svg.Contains("width='40' height='40' fill='#8e44ad'")).IsTrue();
+        await Assert.That(svg.Contains("<rect x='55.25' y='55.25' width='37.5' height='37.5' fill='#8e44ad'")).IsTrue();
     }
 
     /// <summary>The gap between two rectangles is the clear blocks between them, not the distance of their corners.</summary>
@@ -131,21 +131,51 @@ public sealed class DebugBoardSvgTests
         var path = svg[..svg.IndexOf("' fill='none' stroke='#ff6f00'", StringComparison.Ordinal)];
         path = path[(path.LastIndexOf("<path d='", StringComparison.Ordinal) + "<path d='".Length)..];
         await Assert.That(CountOf(path, "M")).IsEqualTo(6);
-        await Assert.That(path.Contains("M34,34L74,34")).IsTrue(); // the north edge, four blocks long
+        await Assert.That(path.Contains("M34,34.75L74,34.75")).IsTrue(); // the north edge, four blocks long, inside
+        await Assert.That(path.Contains("M53.25,53.25L53.25,74")).IsTrue(); // the inner corner's upright reaches its corner block
+        await Assert.That(path.Contains("M53.25,53.25L74,53.25")).IsTrue();
         await Assert.That(svg.Contains(">land<")).IsTrue();
         await Assert.That(svg.Contains(">shape edge<")).IsTrue();
     }
 
-    /// <summary>A seam between two shapes is drawn once, on the boundary the two share.</summary>
+    /// <summary>An edge's stroke lies wholly on its inside column: the line runs half the stroke width in from the
+    /// boundary the two columns share, so it covers none of the outside column.</summary>
     [Test]
-    public async Task A_seam_is_drawn_on_the_boundary_between_its_two_columns()
+    public async Task An_edge_is_stroked_inside_its_inside_column()
     {
         var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 4, 4)] }
             .Edges([new BlockEdge(new Column(1, 0), new Column(2, 0)), new BlockEdge(new Column(1, 1), new Column(2, 1))], "seam", "#000000");
 
         var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
 
-        await Assert.That(svg.Contains("d='M54,34L54,54'")).IsTrue();
+        await Assert.That(svg.Contains("d='M53.25,34L53.25,54'")).IsTrue();
+        await Assert.That(svg.Contains("stroke-width='1.5'")).IsTrue();
+    }
+
+    /// <summary>A region's outline lies wholly inside the region's blocks: the rectangle is inset by half its stroke.</summary>
+    [Test]
+    public async Task A_region_outline_is_stroked_inside_its_blocks()
+    {
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 8, 8)] }
+            .Region(new ColumnRect(2, 2, 5, 5), "zone", "#0000ff", filled: false);
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        await Assert.That(svg.Contains("<rect x='55.25' y='55.25' width='27.5' height='27.5' fill='none' stroke='#0000ff' stroke-width='2.5'/>")).IsTrue();
+    }
+
+    /// <summary>A tinted set and a roofed run west of x 0 are drawn as wide as they are, as one east of it is.</summary>
+    [Test]
+    public async Task Columns_and_roofs_west_of_x_zero_are_drawn()
+    {
+        var west = new[] { (-6, 0), (-5, 0), (-4, 0) };
+        var board = new DebugBoard { Ground = [new ColumnRect(-8, -1, 2, 2)], Covered = new HashSet<(int X, int Z)>(west) }
+            .Columns(west, "hole", "#ff0000");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        await Assert.That(svg.Contains("width='30' height='10' fill='#ff0000'")).IsTrue();
+        await Assert.That(svg.Contains("width='30' height='10' fill='url(#roof)'")).IsTrue();
     }
 
     private static int CountOf(string text, string needle)

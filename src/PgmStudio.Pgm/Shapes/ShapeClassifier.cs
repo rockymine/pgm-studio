@@ -102,18 +102,20 @@ public static class ShapeClassifier
     /// <summary>Classify the open corridor a <paramref name="room"/> caps within a single unit's
     /// <paramref name="filled"/> terrain. The lane width <c>W</c> is the first cross-section; a cell is a
     /// JUNCTION if it sits in a filled <c>(W+1)×(W+1)</c> block (wider than the corridor); the non-junction
-    /// terrain reached from the room is the corridor, and its bends are the read.</summary>
+    /// terrain reached from the room is the corridor, and its bends are the read. The width answered is the
+    /// narrowest cross-section as measured; the trace takes it clamped to the lane widths the vocabulary has.</summary>
     public static (LaneRead Read, int Width) ClassifyOpen(Columns filled, Columns room)
     {
         var seeds = filled.Except(room).Intersect(room.Grown(1));
         if (seeds.IsEmpty) return (LaneRead.None, 0);
 
-        int w = LaneWidth(filled, seeds);
-        var lane = filled.Except(room).Except(filled.Squares(w + 1)).Reached(seeds);
-        if (lane.IsEmpty) return (LaneRead.Plaza, w);
+        var across = seeds.Min(filled.WidthAt);
+        var traced = LaneWidth(filled, seeds);
+        var lane = filled.Except(room).Except(filled.Squares(traced + 1)).Reached(seeds);
+        if (lane.IsEmpty) return (LaneRead.Plaza, across);
 
         int bends = lane.Bends();
-        return (bends == 0 ? LaneRead.I : bends == 1 ? LaneRead.L : bends == 2 ? LaneRead.Z : LaneRead.Complex, w);
+        return (bends == 0 ? LaneRead.I : bends == 1 ? LaneRead.L : bends == 2 ? LaneRead.Z : LaneRead.Complex, across);
     }
 
     /// <summary>The lane width a compound is read at: the narrowest of <paramref name="seeds"/>' widths across

@@ -108,11 +108,14 @@ blocks, such as ground too steep or a hole. A region outlines a rectangle. A pat
 take their own colour, so a walk can turn from red to green where a goal comes into sight, and whose roofed
 stretches are thicker. A distance is an arrow with a boxed label, and `Gap` draws the clear blocks between two
 rectangles. A mark is a labelled point. Edges draw block edges on the boundary between their two columns, so
-`Outline` draws the edge of any column set and a seam between two shapes is one stroke. Every colour is the
-caller's.
+`Outline` draws the edge of any column set and a seam between two shapes is one stroke. Every outline is stroked
+inside what it outlines: an edge's line lies on its inside column and a region's rectangle within its blocks, so no
+stroke covers a block beyond the ones it names. Every colour is the caller's.
 
 A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
-picture, flat where there is no height. A region given as a PGM rectangle is converted by `RegionSpan` inside the
+picture, flat where there is no height. `DebugView.Bare` draws the ground alone, edge to edge, with no numbers,
+labels, legend, grid or rulers; `LayoutPicture` draws a layout's ground, shape edges, spawn and wool rooms and build zone that way for the Generator's and the shape
+catalog's cards. A region given as a PGM rectangle is converted by `RegionSpan` inside the
 board, so a caller never converts one.
 
 `DebugMosaic` puts many boards in one SVG. Each tile carries a large red number and a caption, and one legend
