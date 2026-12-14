@@ -16,8 +16,9 @@ namespace PgmStudio.Pgm.Sketch;
 /// door (<c>SP9</c>), a step of two blocks or more at a spawn's door (<c>SP8</c>), at a wool room's entry
 /// (<c>WL11</c>) or where two shapes meet (<c>EL1</c>), and a wool room's door opening onto no ground (<c>WL21</c>). Each is measured in blocks; a piece is asked
 /// once, by its authored image. A spawn's door and a wool room's door are one measure: the way out is the side the
-/// door faces plus the halves of both flanks toward it, its step is the easiest crossing per owner of the ground
-/// there, and the ground ahead is counted straight out of the door's span. The rules judge the two apart.
+/// door faces plus the halves of both flanks toward it, each side judged alone, its step per owner of the ground
+/// there is the smallest step no side walks, and the ground ahead is counted straight out of the door's span. The
+/// rules judge the two apart.
 /// </summary>
 public static class SketchSeamCheck
 {
@@ -218,8 +219,8 @@ public static class SketchSeamCheck
         foreach (var side in Walls([PgmRectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
-    /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks, the width a room
-    /// cuts in an odd wall.</summary>
+    /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks where the centre is
+    /// a block's middle, four where it falls between two blocks.</summary>
     private const double DoorHalfSpan = 1.5;
 
     // A room's way out through one door: the side the door faces whole, and the blocks of each flank side past the
@@ -227,7 +228,8 @@ public static class SketchSeamCheck
     private static IEnumerable<Wall> DoorExit(IReadOnlyList<PgmRectangle> regions, Side door) =>
         Walls(regions).Select(side => Ahead(side, door, regions)).OfType<Wall>();
 
-    // Each owner of the ground outside a room's way out through a door whose easiest crossing is not walked.
+    // Each owner of the ground outside a room's way out through a door with a side it cannot walk, and the smallest
+    // such step.
     private static IEnumerable<(string Owner, int Step)> DoorSteps(
         IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
         DoorExit(regions, door.Edge).SelectMany(side => Steps(side, regions, ground, tops))
