@@ -15,4 +15,9 @@ public static class Wording
         var quoted = ids.Select(id => $"'{id}'").ToList();
         return quoted.Count <= 1 ? string.Concat(quoted) : $"{string.Join(", ", quoted[..^1])} and {quoted[^1]}";
     }
+
+    /// <summary>The edge of a band of blocks a measured number broke: "less than 10 blocks", "more than 20
+    /// blocks".</summary>
+    public static string Beyond(int value, int low, int high) =>
+        value < low ? $"less than {low} blocks" : $"more than {high} blocks";
 }

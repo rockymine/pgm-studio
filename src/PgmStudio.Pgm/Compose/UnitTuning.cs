@@ -98,10 +98,10 @@ public static class UnitTuning
     // ── the shape mix: which compounds a box may be ───────────────────────────────────────────────────────────
 
     /// <summary>The narrowest a composed hub hole is, in cells on a <paramref name="cell"/>-block grid:
-    /// <c>LN6</c>'s floor for a hole touching no goal (<see cref="BoardValidator.MinPlainSpaceBlocks"/>),
+    /// <c>LN6</c>'s floor for a hole touching no goal (<see cref="BoardEdges.MinPlainSpaceBlocks"/>),
     /// rounded up. A narrower hole is jumped rather than rounded, so it splits nothing.</summary>
     internal static int HubHoleCells(int cell) =>
-        (BoardValidator.MinPlainSpaceBlocks + cell - 1) / cell;
+        (BoardEdges.MinPlainSpaceBlocks + cell - 1) / cell;
 
     /// <summary>The smallest hub dimension a <b>ring</b> fits in at lane width
     /// <paramref name="laneWidth"/> — two walls and a hole of <see cref="HubHoleCells"/>. A hub at least this

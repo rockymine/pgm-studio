@@ -34,7 +34,7 @@ public static class SketchBoardCheck
             foreach (var cell in RegionSpan.Cells(area.Rect))
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
-            .. BoardValidator.BoardEdges(structure, rooms, strait), .. BoardValidator.ZoneReach(structure, zoneOf), .. Hops(structure),
+            .. BoardEdges.Check(structure, rooms, strait), .. ZoneReach.Check(structure, zoneOf), .. Hops(structure),
             .. Routes(ground, intent),
         ]);
     }
