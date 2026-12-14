@@ -422,8 +422,7 @@ what those settings produce. And **read `matching`**: it counts the whole librar
 so a strict conjunction says at once how rare it is.
 
 The composer is also reachable without the server. `tools/compose/` holds file-based scripts that reference
-`PgmStudio.Pgm` directly — `reproduction-gate.cs` checks every composed board reads back as producible, and
-`fingerprints.cs` with `unit-fingerprint.cs` are the determinism gate. They build the project rather than
+`PgmStudio.Pgm` directly: `fingerprints.cs` with `unit-fingerprint.cs` are the determinism gate. They build the project rather than
 talking to the API, which makes them the right tool for measuring a change to composition and the wrong one
 for fetching a board. Their cache is keyed on the
 *script*, so an unchanged script re-runs its old binary against old project output and reports pre-change
