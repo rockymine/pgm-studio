@@ -55,17 +55,14 @@ internal static class BoardTestSupport
             ?? throw new InvalidOperationException("the board builds no ground");
     }
 
-    /// <summary>The context the terms read a plan's compiled sketch in, at the plan's own cell.</summary>
-    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(string planJson, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null) =>
-        SketchContext(PgmStudio.Pgm.Boards.BoardModel.Parse(planJson)!, envelopes);
-
-    /// <inheritdoc cref="SketchContext(string, PgmStudio.Pgm.Evaluate.SeedEnvelopes?)"/>
-    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Pgm.Boards.BoardModel plan, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
+    /// <summary>The context the terms read a composed board's sketch in, at the board's own cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Pgm.Compose.ComposedStages stages,
+        PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
     {
-        var (layout, intent) = PgmStudio.Pgm.Boards.BoardCompiler.Compile(plan);
-        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
-        return SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, plan.Globals.Cell, envelopes)
-            ?? throw new InvalidOperationException("the plan compiles to no ground");
+        var sketch = PgmStudio.Pgm.Compose.ComposedSketch.Of(stages);
+        var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
+        return SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, stages.Plan.Cell, envelopes)
+            ?? throw new InvalidOperationException("the composed board builds no ground");
     }
 
     /// <summary>Canonicalise a ring (list of <c>[x,z]</c>) to a CCW cycle starting at its smallest vertex, so

@@ -22,7 +22,7 @@ public sealed class ShapeCatalogTests
         foreach (var shape in Catalog)
         {
             await Assert.That(shape.Plan.Pieces).IsNotEmpty();
-            await Assert.That(shape.Plan.Globals.Symmetry).IsEqualTo("none");
+            await Assert.That(shape.Plan.Symmetry).IsEqualTo("none");
             await Assert.That(shape.BoxW).IsGreaterThan(0);
             await Assert.That(shape.BoxH).IsGreaterThan(0);
         }

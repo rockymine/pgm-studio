@@ -5,7 +5,7 @@
 > and the score model are defined there.
 
 Direction doc for the `G`-series composer track. It reframes layout generation around an **evaluator**
-(a critic that scores a `plan.json`) instead of a generate-and-test sampler, and pins the model that
+(a critic that scores a board's sketch) instead of a generate-and-test sampler, and pins the model that
 makes the evaluator authorable: **author intent · derive structure · judge by property.** It sits
 above `docs/generator/rules-history.md` (the frozen rule content the evaluator scores against),
 `docs/generator/model.md` (the canonical model), and `docs/generator/seed-stats.md` (the measured
@@ -57,33 +57,34 @@ deterministic cost function, tuned against a labeled set.
 
 | Layer | What it is | Where it lives |
 | --- | --- | --- |
-| **Author intent** | the irreducible input a machine cannot recover | `plan.json` (frozen format) |
+| **Author intent** | the irreducible input a machine cannot recover | the sketch layout and its intent |
 | **Derive structure** | the structural roles + topology, computed | the *deriver* (in-memory, never serialized) |
 | **Judge by property** | metrics vs rules + authored envelopes | the *evaluator* (score + violations) |
 
 Everything the earlier design wanted to *author* (frontline, hub, lane, mid) moves to **derive**;
-everything the rules want to *check* moves to **judge**. `plan.json` stays exactly as the author-intent
+everything the rules want to *check* moves to **judge**. The sketch and its intent stay the author-intent
 layer. The confusion — "am I sure whether this is a frontline or a hub?" — is the signal: the things you
 are unsure how to label are exactly the things you should not be labeling; they are derived.
 
-## 3. The substrate — `plan.json` unchanged, read as tiles
+## 3. The substrate — the sketch, read as tiles
 
-`plan.json` is **frozen [decided]**. It already *is* the author-intent layer:
+The evaluator reads a board's **sketch layout and intent**, the documents every map is made from, at the cell
+it is asked at (`SketchMeasures.Context`). They already carry the author-intent layer:
 
-- **Geometry on the 5-block cell grid** (`pieces[].rect` in cells) — every piece is a union of 5×5-block
-  tiles by construction.
-- **Height** (`pieces[].surface` + `globals.surface`) — full block resolution, per piece.
-- **Intent markers** (`placements.wools` / `spawns`) — the objective + spawn anchors.
-- **Deliberate voids** (`zones[].holes` + `buffer` pieces) — on-purpose emptiness.
-- **Override channel** (`walls`) — an authored refinement over what the deriver would guess.
+- **Geometry** — the layout's shapes, rasterized to the cell grid.
+- **Height** — each shape's height, at full block resolution.
+- **Intent markers** — the intent's spawns, wools and goals.
+- **Deliberate voids** — subtract shapes over ground no shape adds.
+- **Override channel** — the intent's walls, an authored refinement over what the deriver would guess.
 
-The evaluator is a **new read-only consumer**: `plan.json → rasterize to 5×5-cell tiles → derive roles →
-measure → score`. The tile field and every derived role are computed views, never written back.
+The evaluator is a **read-only consumer**: `sketch → rasterize to cells → derive roles → measure → score`. The
+tile field and every derived role are computed views, never written back. A composed board is read the same
+way, through the sketch it compiles to (`ComposedSketch`).
 
 ### Resolution [decided]
 
-- **Atom = the 5×5-block cell** — the grid `plan.json` already uses. Existing seeds are *already*
-  tile-layouts at this resolution; adopting it is a reinterpretation, **not a migration**. A coarser 10×10
+- **Atom = the 5×5-block cell** — the grid the composer lays its boards on. A composed board is *already* a
+  tile layout at this resolution. A coarser 10×10
   atom would distort odd-sized authored pieces (a 2×3-cell room, a 3-wide turn) and corrupt the exact
   labeled ground truth the evaluator depends on — rejected.
 - **The "10×10 piece" survives as a derived region + a soft preference**, not a grid law. Fine grid (5×5)
@@ -119,9 +120,9 @@ not a liability the tile model must swallow.
   middle islands / stepping stones;
 - height-roles — tower / raised-room / climb (§6).
 
-**Roles stay minimal [decided].** `plan.json` roles are: anonymous `piece`; the intent-bearing
+**Roles stay minimal [decided].** A composed board's piece roles are: anonymous `piece`; the intent-bearing
 `wool-room` / `spawn`; the annotation `buffer`. The retired role names `lane` / `hub` / `mid` /
-`frontline` / `connector` **must not come back** — they are derived, so they must not live in the file. A
+`frontline` / `connector` **must not come back**: they are derived, so they are not stated. A
 minimal role set is the correct expression of "derive structure," not a gap.
 
 `connector` was a second annotation role, a template-composition mark for a reusable *fragment* with a
@@ -408,7 +409,7 @@ labeled layouts; do not block on it.
 ## 8. Where the generator fits [later]
 
 Build the evaluator **before** the generator — the opposite of today, where the rules are entangled in the
-generator. `plan.json` is the interface for the whole loop: the generator *emits* it, the evaluator *scores*
+generator. The sketch is the interface for the whole loop: the generator *emits* it, the evaluator *scores*
 it. It is the chromosome (search) or the solution (CP). Once the evaluator is trustworthy, the generator can
 be, in increasing order of effort:
 
@@ -427,8 +428,8 @@ produced. Do not encode a shape whitelist in the evaluator — that is the enume
 
 ## 9. Build order
 
-1. ~~**Tile reading**~~ — **landed**: `plan.json` rasterized to the cell field.
-2. ~~**Deriver**~~ — **landed in `src/`**: `ContactGraph` (rect layer) + `BoardDeriver` → `BoardStructure`
+1. ~~**Tile reading**~~ — **landed**: the sketch rasterized to the cell field.
+2. ~~**Deriver**~~ — **landed in `src/`**: `BoardDeriver` → `BoardStructure`
    (raster layer), in `PgmStudio.Pgm/Derive/`. Known-rough: the branch/residual cutoff over-calls residual on big/wide boards — the §5.3 knob, still
    the first thing to settle.
 3. ~~**Property terms**~~ — **landed**: `ILayoutTerm` implementations in `PgmStudio.Pgm/Evaluate/Terms/`,
@@ -449,6 +450,6 @@ rejects it outright on a hard-term violation (`model.md` §1), so steps 1–3 ar
 - **[open]** Declared vs computed voids (§6): does the author *assert* every deliberate hole, or only the
   ones the topology would otherwise flag? Leaning: author asserts, evaluator flags undeclared enclosed
   voids.
-- **[open]** Whether the deriver's `labels` override channel (§5) ever needs to be persisted in `plan.json`
-  or stays a side-file test fixture. Leaning: side-file, keep the plan format frozen.
+- **[open]** Whether the deriver's `labels` override channel (§5) ever needs to be persisted in the sketch
+  or stays a side-file test fixture. Leaning: side-file.
 - **[later]** The generator family (§8) — not chosen until the evaluator is trustworthy.

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
@@ -15,17 +16,17 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 /// </summary>
 public sealed class SketchBoardCheckTests
 {
-    private const string Banded = """
-    { "plan":2, "globals":{"cell":5,"symmetry":"rot_180"},
-      "pieces":[ {"id":"home","role":"spawn","rect":[-2,-5,4,2]} ],
-      "zones":[ {"id":"strait","rect":[-2,-3,4,6]} ],
-      "placements":{ "spawns":[ {"piece":"home","at":[10,5],"facing":"front"} ],
-                     "wools":[ {"piece":"home","at":[5,5]} ] } }
-    """;
+    // A spawn room 20 by 10 blocks on the north shore with a wool beside the spawn, and a build zone
+    // across the 30-block strait to its rot_180 image.
+    private static readonly PgmStudio.Tests.TestBoard Banded = new PgmStudio.Tests.TestBoard()
+        .Land(-10, -25, 10, -15, 9)
+        .Spawn(new PgmRectangle(-10, -25, 10, -15), new Pt(0, 9, -20), 0, Side.South)
+        .Wool(new PgmRectangle(-10, -25, 10, -15), new Pt(-5, 9, -20))
+        .Build(new PgmRectangle(-10, -15, 10, 15));
 
     private static (string Layout, MapIntent Intent) Compiled(params string[] extraShapes)
     {
-        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(Banded)!);
+        var (layout, intent) = (Banded.Layout(), Banded.Intent());
         var node = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(layout, SketchLayout.Json))!;
         var shapes = node["layers"]![0]!["layout"]!["shapes"]!.AsArray();
         foreach (var shape in extraShapes) shapes.Add(System.Text.Json.Nodes.JsonNode.Parse(shape));

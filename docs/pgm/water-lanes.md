@@ -236,8 +236,8 @@ the column is no longer void and the rule no longer bites (`new-map-authoring.md
 union never reaches.
 
 For the same reason a lane takes no part in the derivations that describe the **starting** board:
-gap connectivity, frontline, buildable regions, walkable surface and the fanned graph all read
-`BoardModel.BuildZones`, not `Zones`. Treating a lane as a connection would tell the lint the map is
+gap connectivity, frontline, buildable regions and the walkable surface all read the build
+areas, not the lanes. Treating a lane as a connection would tell the lint the map is
 joined up at a tick when it is not.
 
 One lint is the lane's own. **BZ12 — a water lane covers void, never terrain.** A water lane is a build zone
