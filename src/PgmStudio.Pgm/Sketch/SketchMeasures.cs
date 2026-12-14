@@ -26,6 +26,10 @@ public static class SketchMeasures
     /// a count or a width to mean what the band means.</summary>
     public const int CorpusCell = 5;
 
+    /// <summary>How far a marker may stand from the ground its walk runs over and still be seated on the nearest
+    /// of it, in blocks.</summary>
+    public const int MarkerSnapBlocks = 10;
+
     /// <summary>The terms asked: those reading the board's structure, and those walking a team's own ground or the
     /// fanned closure between its markers, and nothing of a plan. The floors are here as well as the bands they
     /// share a measure with, so a composed board can be gated on its sketch; <see cref="Check"/> asks only those
@@ -74,7 +78,7 @@ public static class SketchMeasures
         var own = ground.UnitFilled.Concat(AuthoredBuild(intent, board, ground)).ToHashSet();
         var ownGround = WalkGround.Over(own, ground.Cell);
         (int, int)? Seat(Pt point, IReadOnlySet<(int, int)> walkable) =>
-            Cells.SnapToWalkable(Coarse(point, ground.Cell), walkable, radius: 2);
+            Cells.SnapToWalkable(Coarse(point, ground.Cell), walkable, radius: CellFlow.CellsFor(MarkerSnapBlocks, ground.Cell));
         var walks = new BoardWalks(ownGround,
             [.. spawns.Select(spawn => new BoardMarker(spawn.Id, spawn.Id, Seat(spawn.Point, own)))],
             [.. wools.Select(wool => new BoardMarker(wool.Id, wool.Id, Seat(wool.Spawn, own)))]);

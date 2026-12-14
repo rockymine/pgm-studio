@@ -159,8 +159,8 @@ public sealed class CellFlowTests
         var leg = context.Flow.Legs.Single();
 
         // the wool, and the walk that ignores whose ground it is
-        var defenderSpawn = nav.Snap(nav.Waypoints().First(w => w.Kind == "spawn" && w.K == 1).Cell)!.Value;
-        var wool = nav.Snap(nav.Waypoints().First(w => w.Kind == "wool" && w.K == 1).Cell)!.Value;
+        var defenderSpawn = nav.Snap(nav.Waypoints().First(w => w.Kind == "spawn" && w.K == 1).Cell, 4)!.Value;
+        var wool = nav.Snap(nav.Waypoints().First(w => w.Kind == "wool" && w.K == 1).Cell, 4)!.Value;
         var shared = nav.Walkable();
         var through = Walk.Between(shared.Stand(defenderSpawn)!.Value, shared.Stand(wool)!.Value, shared)!;
 

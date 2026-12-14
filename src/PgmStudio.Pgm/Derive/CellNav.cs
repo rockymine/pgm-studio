@@ -128,7 +128,7 @@ public sealed class CellNav
 
     /// <summary>Snap a cell onto the navigable set: a place an author names need not stand on ground, and a walk from a cell that is not walkable
     /// answers nothing rather than answering about the nearest place that is.</summary>
-    public (int X, int Z)? Snap((int X, int Z) cell, int radius = 4) =>
+    public (int X, int Z)? Snap((int X, int Z) cell, int radius) =>
         Cells.SnapToWalkable(cell, Navigable, radius);
 
     /// <summary>A fanned owner name back to the id the sketch states (<c>piece-7#1</c> → <c>piece-7</c>) — what
