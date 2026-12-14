@@ -368,13 +368,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string ObjectiveSpawnDistance = "GO4";
 
-    /// <summary>A room piece in a box is not the room the generator builds, 2 cells deep at the end of a
-    /// lane.</summary>
-    /// <remarks>Either change the <c>rect</c> of the room piece in <c>pieces</c> to 2 cells deep at the end of the
-    /// lane, or shrink the <c>rect</c> of the box in <c>boxes</c> until it leaves the room out.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
-    public const string BoxRoomShape = "ST1";
-
     /// <summary>A 3 by 3 iron cube is not wholly inside a spawn's room piece.</summary>
     /// <remarks>Either move the iron in <c>placements.iron</c> until its cube lies wholly inside a spawn's room
     /// piece, or set the <c>role</c> of the piece it stands on to spawn.</remarks>

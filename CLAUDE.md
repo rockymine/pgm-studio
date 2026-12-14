@@ -275,7 +275,7 @@ nothing, since every finding they held was already written down.
 
 So a script earns a place in `tools/` only by being **re-run**, which is one of three things:
 
-- a **gate** that fails — `reproduction-gate`, `figure-check`, the fingerprints;
+- a **gate** that fails — `figure-check`, the fingerprints;
 - a **generator of a committed artifact** — `fingerprints` writes `composer-fingerprints.json`, `census.sh`
   writes `project-structure.md`'s size table, `seed-trees` the library seed folder's `trees.json`;
 - an **operational tool** the product needs — `seed-library` seeds a database from the library's seed folder.

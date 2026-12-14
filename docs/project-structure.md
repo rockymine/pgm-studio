@@ -110,14 +110,14 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,014 | flat |
 | `Data` | 25 | 4,350 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Domain` | 34 | 4,583 | flat |
+| `Domain` | 34 | 4,576 | flat |
 | `Export` | 35 | 7,277 | flat |
 | `Geom` | 95 | 11,312 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 112 | 8,285 | `Migrations/` 110 · 2 at root |
 | `Minecraft` | 125 | 26,408 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 38,820 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 13 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 3 · `Detect/` 1 · 14 at root |
-| `Vocabulary` | 60 | 4,136 | flat |
+| `Pgm` | 196 | 37,984 | `Authoring/` 42 · `Compose/` 36 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 12 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 3 · `Detect/` 1 · 14 at root |
+| `Vocabulary` | 59 | 4,111 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
@@ -258,8 +258,8 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are eight, and the count is the point** (`CLAUDE.md`, *Investigation
-stays local*): three gates over the composer in `compose/` (`reproduction-gate`, `fingerprints`,
+tools/<folder>/<script>.cs`. **There are seven, and the count is the point** (`CLAUDE.md`, *Investigation
+stays local*): two gates over the composer in `compose/` (`fingerprints`,
 `unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and four
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
 starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the

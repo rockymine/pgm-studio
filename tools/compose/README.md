@@ -1,6 +1,6 @@
 # tools/compose
 
-Three gates over the composer. All are file-based .NET 10 scripts that reference
+Two gates over the composer. All are file-based .NET 10 scripts that reference
 `PgmStudio.Pgm` directly (via the `#:project` directive); run them from the **repo
 root**. Each answers a question a running app cannot: whether the composer still
 produces what it produced yesterday.
@@ -8,7 +8,6 @@ produces what it produced yesterday.
 ```sh
 dotnet run tools/compose/fingerprints.cs
 dotnet run tools/compose/unit-fingerprint.cs
-dotnet run tools/compose/reproduction-gate.cs
 ```
 
 Rendering a composed board to look at it is not one of those questions — the studio
@@ -30,11 +29,6 @@ Hashes allocate→fill over every symmetry × preset × seed — box rects, hub 
 per-wool fill, every joint and its offer, the spawn facing, then every emitted piece.
 The check a refactor runs against: a pure structure pass must leave the total
 bit-identical, and a behavioural change should move exactly the presets it claims to.
-
-## `reproduction-gate.cs`
-
-Composes a board sweep and checks every board reads back as producible — no box the
-emitters cannot reproduce, no unit rule violated.
 
 ## Two traps
 

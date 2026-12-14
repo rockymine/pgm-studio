@@ -44,12 +44,6 @@ public sealed class BoardModel
     /// seam, since a cliff is whatever two heights meeting produce.</summary>
     [JsonPropertyName("walls")]      public List<BoardWall> Walls { get; set; } = [];
 
-    /// <summary>Optional authoring annotation: the typed <see cref="BoardBox"/> envelopes grouping the pieces
-    /// into the partition they realize. Like <see cref="Reference"/> it is read by authoring and reporting
-    /// tools only — the compiler, the validator and the derivers ignore it, so a plan's compiled output does
-    /// not depend on whether its boxes were drawn.</summary>
-    [JsonPropertyName("boxes")]      public List<BoardBox> Boxes { get; set; } = [];
-
     // Terrain-paint theming lives on the sketch model, not here:
     // the plan is the structural layer a generator emits, and paint is authored on the sketch where the
     // geometry is final. Any `themes`/`mapTheme`/`themeScopes` on a plan blob are simply ignored on parse.
@@ -99,7 +93,7 @@ public sealed class BoardModel
         if (Globals is null) throw new PgmStudio.Domain.DocumentFault("globals", "is null");
         foreach (var (field, list) in new (string, object?)[]
                  {
-                     ("pieces", Pieces), ("zones", Zones), ("boxes", Boxes), ("placements", Placements),
+                     ("pieces", Pieces), ("zones", Zones), ("placements", Placements),
                  })
             if (list is null) throw new PgmStudio.Domain.DocumentFault(field, "is null");
         foreach (var (field, list) in new (string, object?)[]
@@ -135,11 +129,10 @@ public sealed class BoardModel
 
     /// <summary>Fold legacy/unknown piece roles down to their canonical value, so plans authored under the
     /// earlier role model (<c>lane</c>/<c>hub</c>/<c>mid</c>) load cleanly as anonymous pieces, and unknown
-    /// box kinds and zone kinds down to theirs.</summary>
+    /// zone kinds down to theirs.</summary>
     private void Normalize()
     {
         foreach (var p in Pieces) p.Role = PieceRoles.Canonical(p.Role);
-        foreach (var b in Boxes) b.Kind = BoardBoxKinds.Canonical(b.Kind);
         foreach (var z in Zones) z.Kind = BoardZoneKinds.Stored(z.Kind);
         MintMarkerIds();
     }
@@ -322,35 +315,6 @@ public sealed class BoardZone
     [JsonIgnore] public string KindOrDefault => BoardZoneKinds.Canonical(Kind);
     [JsonIgnore] public bool IsWaterLane => KindOrDefault == BoardZoneKinds.WaterLane;
     [JsonIgnore] public bool IsBuild => !IsWaterLane;
-}
-
-/// <summary>A <b>box</b>: the typed envelope grouping the pieces that realize one part of the partition —
-/// a wool approach, the spawn, the hub compound, the frontline, the mid. <see cref="Rect"/> is <c>[x, z, w, h]</c>
-/// in cells, drawn around its members rather than filled by them (boxes may overlap; a box's contents need
-/// not fill it solid).
-///
-/// <para>Membership is by <b>containment</b> — every generating piece wholly inside the rect — unless
-/// <see cref="Members"/> names the pieces explicitly, which a composed partition writes so a picked board
-/// opens with exactly the grouping that produced it. Authoring annotation throughout: nothing downstream of
-/// the editor reads it (see <see cref="BoardModel.Boxes"/>), so drawing a box can never change what a plan
-/// compiles to.</para></summary>
-public sealed class BoardBox
-{
-    /// <summary>What the editor and the reporting tools call this box.</summary>
-    [JsonPropertyName("id")]      public string Id { get; set; } = "";
-
-    /// <summary>Which part of the partition its pieces realize — a spawn or wool approach, the hub compound they
-    /// seat on, the frontline that fronts it, or the mid between the fanned images.</summary>
-    [WordSet(typeof(BoardBoxKinds))]
-    [JsonPropertyName("kind")]    public string Kind { get; set; } = BoardBoxKinds.Mid;
-
-    /// <summary>The envelope, <c>[x, z, w, h]</c> in proxy cells, drawn around its members rather than filled
-    /// by them.</summary>
-    [JsonPropertyName("rect")]    public CellRect Rect { get; set; }
-
-    /// <summary>The member piece ids, when the grouping is stated rather than inferred; <c>null</c>/empty
-    /// leaves membership to containment.</summary>
-    [JsonPropertyName("members")] public List<string>? Members { get; set; }
 }
 
 /// <summary>

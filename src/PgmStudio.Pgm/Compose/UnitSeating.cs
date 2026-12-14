@@ -336,7 +336,7 @@ public static class UnitSeating
         if (sealing.Count > 0) placements = sealing;
 
         // Centred by default. Sliding the face along the edge is the funnel, and it costs the mid band slack
-        // (Composer.FrontHullSlackCells) — so it is a sampled exception, not what every seat does. Without this
+        // — so it is a sampled exception, not what every seat does. Without this
         // even a full-width face would land off-centre, since every overhanging position is legal too.
         if (!rng.NextBool(UnitTuning.ShiftedFaceChance))
         {

@@ -1,8 +1,9 @@
-using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Pgm.Boards;
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Pgm.Authoring;
+
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -15,39 +16,15 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class MirrorCentreWorldTests
 {
-    private const string Destroyables = """
-        {
-          "plan": 2,
-          "meta": { "name": "Mirror Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "destroyables": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    private static readonly Pt Anchor = new(15, 12, 0);
 
-    private const string Cores = """
-        {
-          "plan": 2,
-          "meta": { "name": "Mirror Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [
-            { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 }
-          ],
-          "placements": {
-            "cores": [ { "piece": "bar-w", "at": [10, 10] } ]
-          }
-        }
-        """;
+    private static BuiltWorld Build(TestBoard board) => WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-    private static BuiltWorld Build(string json)
-    {
-        var (layout, intent) = BoardCompiler.Compile(BoardModel.Parse(json)!);
-        return WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
-    }
+    private static TestBoard Destroyables =>
+        new TestBoard(name: "Mirror Probe").Land(5, -10, 25, 10, 12).Monument(new DestroyableIntent { Anchor = Anchor });
+
+    private static TestBoard Cores =>
+        new TestBoard(name: "Mirror Probe").Land(5, -10, 25, 10, 12).Core(new CoreIntent { Anchor = Anchor });
 
     /// <summary>Two inclusive spans are images of each other about the boundary at 0 when each one's low end
     /// pairs with the other's high end — <c>a.min + b.max == -1</c> both ways round.</summary>

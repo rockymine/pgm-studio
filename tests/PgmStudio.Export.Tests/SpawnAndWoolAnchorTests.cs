@@ -1,44 +1,35 @@
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Sketch;
+
+using PgmStudio.Geom;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// <b>Where a spawn and a wool actually end up.</b> <c>BoardCompiler</c> writes a Y onto both markers, and it
-/// is the piece's plan-space <c>Surface</c> — the flat nominal ground, the number the relief solve then
-/// abandons. Read as the answer, that is a bug: it is the same mistake the build ceiling made.
+/// <b>Where a spawn and a wool actually end up.</b> An intent states a Y on both markers, and the world build
+/// does not take it as the answer: it resolves both anchors against the terrain it has just laid,
+/// <c>FrameFloor</c> over the room's own footprint, the way the destroyable and core anchors resolve.
 ///
-/// <para>It is not the answer. The world build resolves both anchors against the terrain it has just
-/// laid — <c>FrameFloor</c> over the room's own footprint — exactly the way the
-/// destroyable and core anchors resolve, and the carried number never reaches the XML. <c>ResolveGoalAnchor</c>
-/// explains it for goals; these tests state it for the spawn and wool sites.</para>
-///
-/// <para>These two tests are that paragraph made checkable. The first shows the resolved Y is <b>derived</b>
-/// (it moves when the ground moves); the second shows it is <b>not the carried one</b> (it does not move when
-/// only that number does). Either alone would pass on a version that still read the plan's Y.</para>
+/// <para>The first test shows the resolved Y is <b>derived</b> (it moves when the ground moves); the second
+/// shows it is <b>not the stated one</b> (it does not move when only that number does).</para>
 /// </summary>
 public sealed class SpawnAndWoolAnchorTests
 {
-    // The two rooms sit apart on x, because mirror_z fans each piece across z=0: laid on the same x they
-    // would land on each other's ground and the higher surface would decide both floors, which measures the
-    // fixture rather than the rule.
-    private static BoardModel PlanAt(int spawnSurface, int woolSurface) => BoardModel.Parse($$"""
-        { "plan":2, "globals":{"symmetry":"mirror_z","surface":9,"cell":5},
-          "pieces":[
-            {"id":"spawn-a","role":"spawn","rect":[-8,-14,6,6],"surface":{{spawnSurface}}},
-            {"id":"lane","role":"lane","rect":[-8,-8,16,16],"surface":20},
-            {"id":"wool-a","role":"wool-room","rect":[2,8,6,6],"surface":{{woolSurface}}}
-          ],
-          "placements":{
-            "spawns":[{"piece":"spawn-a","at":[2.5,2.5],"facing":"front"}],
-            "wools":[{"piece":"wool-a","at":[2.5,2.5]}]
-          } }
-        """)!;
+    /// <summary>A mirrored CTW board in two heights: red's spawn room at the north west on ground
+    /// <paramref name="spawnSurface"/> high, red's wool room at the south east on ground
+    /// <paramref name="woolSurface"/> high, and a lane 20 high between them. The rooms sit apart on x, so
+    /// neither image lands on the other's ground.</summary>
+    internal static TestBoard Rooms(int spawnSurface, int woolSurface) => new TestBoard("mirror_z", name: "")
+        .Land(-40, -70, -10, -40, spawnSurface)
+        .Land(10, 40, 40, 70, woolSurface)
+        .Land(-40, -40, 40, 40, 20)
+        .Spawn(new PgmRectangle(-40, -70, -10, -40), new Pt(-37.5, spawnSurface, -67.5), 0, Side.South)
+        .Wool(new PgmRectangle(10, 40, 40, 70), new Pt(12.5, woolSurface, 42.5), Side.North);
 
-    private static (double Spawn, double Wool) Built(BoardModel plan, MapIntent? substitute = null)
+    private static (double Spawn, double Wool) Built(TestBoard board, MapIntent? substitute = null)
     {
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        var built = WorldBuilder.Build(layout.ToJson(), substitute ?? intent);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), substitute ?? board.Intent());
         return (built.ResolvedIntent.Spawns[0].Point.Y, built.ResolvedIntent.Wools![0].Spawn.Y);
     }
 
@@ -48,21 +39,20 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task Both_anchors_follow_the_ground_the_world_build_laid()
     {
-        var low = Built(PlanAt(spawnSurface: 12, woolSurface: 12));
-        var high = Built(PlanAt(spawnSurface: 30, woolSurface: 24));
+        var low = Built(Rooms(spawnSurface: 12, woolSurface: 12));
+        var high = Built(Rooms(spawnSurface: 30, woolSurface: 24));
 
         await Assert.That(high.Spawn - low.Spawn).IsEqualTo(18);   // 30 − 12
         await Assert.That(high.Wool - low.Wool).IsEqualTo(12);     // 24 − 12
     }
 
-    /// <summary>And neither reads the Y the compiler carried. The plan is compiled, then the number on both
-    /// markers is replaced with a lie before the world is built — same XZ, same pieces, same ground — and
-    /// nothing moves. A version that resolved a spawn from <c>piece.Surface</c> would answer 9 here.</summary>
+    /// <summary>And neither reads the Y the intent states. The number on both markers is replaced with a lie
+    /// before the world is built, same XZ and same ground, and nothing moves.</summary>
     [Test]
-    public async Task Neither_anchor_reads_the_nominal_height_the_compiler_carried()
+    public async Task Neither_anchor_reads_the_height_the_intent_states()
     {
-        var plan = PlanAt(spawnSurface: 30, woolSurface: 24);
-        var (_, honest) = BoardCompiler.Compile(plan);
+        var board = Rooms(spawnSurface: 30, woolSurface: 24);
+        var honest = board.Intent();
 
         var lying = honest with
         {
@@ -79,7 +69,7 @@ public sealed class SpawnAndWoolAnchorTests
             })],
         };
 
-        await Assert.That(Built(plan, lying)).IsEqualTo(Built(plan));
+        await Assert.That(Built(board, lying)).IsEqualTo(Built(board));
     }
 
     /// <summary>The resolved spawn and wool are the authored ones with the point moved: their id, layer,
@@ -87,9 +77,9 @@ public sealed class SpawnAndWoolAnchorTests
     [Test]
     public async Task The_resolved_spawn_and_wool_keep_what_they_were_stated_with()
     {
-        var (layout, intent) = BoardCompiler.Compile(PlanAt(spawnSurface: 12, woolSurface: 12));
-        var stated = PlayIds.Assign(intent);
-        var built = WorldBuilder.Build(layout.ToJson(), stated);
+        var board = Rooms(spawnSurface: 12, woolSurface: 12);
+        var stated = board.Intent();
+        var built = WorldBuilder.Build(board.Layout().ToJson(), stated);
 
         var spawn = built.ResolvedIntent.Spawns[0];
         var wool = built.ResolvedIntent.Wools![0];
