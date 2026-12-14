@@ -82,11 +82,6 @@ public static class LayoutEvaluator
         return new Evaluation(sum, scores);
     }
 
-    /// <summary>Build the context and evaluate a plan. Soft terms score against <paramref name="envelopes"/>,
-    /// defaulting to the checked-in <see cref="SeedEnvelopes.Default"/>.</summary>
-    public static Evaluation Evaluate(BoardModel plan, EvaluationProfile profile, SeedEnvelopes? envelopes = null) =>
-        Evaluate(EvalContext.Build(plan, envelopes ?? SeedEnvelopes.Default), profile);
-
     /// <summary>The composer's acceptance gate: run the enabled hard terms in order and return the first
     /// violation (or null to accept). Short-circuit — a rejected attempt costs only the terms up to its first
     /// failure, and the board is derived only once a term reading the crossing is reached.</summary>

@@ -109,14 +109,14 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Api` | 174 | 24,480 | `Endpoints/` 86 · `Services/` 67 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 34 | 4,062 | flat |
-| `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
+| `Data` | 26 | 4,407 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
 | `Domain` | 34 | 4,582 | flat |
 | `Export` | 35 | 7,281 | flat |
 | `Geom` | 95 | 11,255 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 7 · 38 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 111 | 8,164 | `Migrations/` 109 · 2 at root |
 | `Minecraft` | 125 | 26,412 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 203 | 40,549 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Boards/` 13 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
+| `Pgm` | 202 | 40,255 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 13 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
 | `Vocabulary` | 60 | 4,136 | flat |
 <!-- /census -->
 

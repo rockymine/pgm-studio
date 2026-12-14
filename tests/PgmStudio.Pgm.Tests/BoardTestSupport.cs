@@ -34,6 +34,19 @@ internal static class BoardTestSupport
 
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
 
+    /// <summary>The context the terms read a plan's compiled sketch in, at the plan's own cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(string planJson, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null) =>
+        SketchContext(PgmStudio.Pgm.Boards.BoardModel.Parse(planJson)!, envelopes);
+
+    /// <inheritdoc cref="SketchContext(string, PgmStudio.Pgm.Evaluate.SeedEnvelopes?)"/>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Pgm.Boards.BoardModel plan, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
+    {
+        var (layout, intent) = PgmStudio.Pgm.Boards.BoardCompiler.Compile(plan);
+        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
+        return SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, plan.Globals.Cell, envelopes)
+            ?? throw new InvalidOperationException("the plan compiles to no ground");
+    }
+
     /// <summary>Canonicalise a ring (list of <c>[x,z]</c>) to a CCW cycle starting at its smallest vertex, so
     /// two rings describing the same polygon compare equal regardless of start index or winding.</summary>
     public static string NormRing(IReadOnlyList<double[]> ring)

@@ -29,7 +29,7 @@ row the fill wrote (below); the feed has no way to compose a board on request.
 version is missing, up to `ComposedBoardLibrary.PerBand` — 500 — boards for each of the four size bands and
 the two symmetries the feed offers, seed 0 upward, and stores each as a `composed_board` row: the board as it is
 handed over — its sketch layout and its intent (*What a compose produces*, below) — the
-picture of the pieces the composer laid, its score, wool count and structure as columns the feed filters and
+picture of the pieces the composer laid, its score as the terms read that sketch, wool count and structure as columns the feed filters and
 orders on, and the rest of its card — the fired hard terms, the top three soft terms and the land spend — as
 `card_json`. A seed that composes nothing is skipped. Once every band and symmetry holds its 500, the
 boards any other composer version made are deleted; they are the composer's output under settings the library

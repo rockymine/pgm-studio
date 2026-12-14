@@ -30,12 +30,11 @@ public sealed class StructuralIntegrity : ILayoutTerm
     public string RuleId => Rule;
     public TermKind Kind => TermKind.Hard;
 
-    /// <summary>Every refusal the validator made, one violation each: the finding is the validator's own, so
-    /// the rule id and the sentence are the ones the plan validator refuses under, and the evidence points at
-    /// that refusal's own subjects rather than at the union. Empty for a plan the validator accepts.</summary>
+    /// <summary>Every refusal the sketch's play check made, one violation each, carrying the check's own rule id
+    /// and sentence. Empty for a board the check accepts.</summary>
     public static IEnumerable<Violation> Each(EvalContext ctx) =>
         ctx.Findings.Refusals.Select(refusal =>
-            new Violation(Term, refusal, Offenders(ctx, refusal.SubjectIds)));
+            new Violation(Term, refusal, []));
 
     public TermScore Measure(EvalContext ctx)
     {
@@ -46,12 +45,8 @@ public sealed class StructuralIntegrity : ILayoutTerm
         var message = errors.Count == 1
             ? errors[0].Message
             : $"{errors[0].Message}, and {Wording.Count(errors.Count - 1, "other structural problem")}";
-        return TermScores.Violated(this, message, subjects, Offenders(ctx, subjects));
+        return TermScores.Violated(this, message, subjects);
     }
-
-    /// <summary>The plan pieces the subjects name, drawn as offenders; nothing for a board with no plan.</summary>
-    internal static IReadOnlyList<Evidence> Offenders(EvalContext ctx, IReadOnlyList<string> subjects) =>
-        ctx.HasPlan ? TermEvidence.OffenderRects(ctx.Plan, subjects) : [];
 }
 
 /// <summary>A hard reject on the presence of a specific <see cref="BoardValidator"/> lint finding: the composer
@@ -65,12 +60,5 @@ public sealed class LintRejectTerm(string ruleId) : ILayoutTerm
     public string RuleId => ruleId;
     public TermKind Kind => TermKind.Hard;
 
-    public TermScore Measure(EvalContext ctx)
-    {
-        var finding = ctx.Findings.FirstOrDefault(f => f.Rule == ruleId);
-        return finding is null
-            ? TermScores.Clean(this)
-            : TermScores.Violated(this, finding.Message, finding.SubjectIds,
-                StructuralIntegrity.Offenders(ctx, finding.SubjectIds));
-    }
+    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
 }

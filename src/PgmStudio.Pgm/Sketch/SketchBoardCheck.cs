@@ -144,7 +144,7 @@ public static class SketchBoardCheck
         foreach (var wool in (intent.Wools ?? []).Where(wool => wool.Protection.Count > 0))
             if (ShapeRelation.Of(band, Room(wool.Protection)) is var relation && relation.NearerThan(BandWoolClearanceBlocks))
                 yield return new Finding(LayoutRules.MidZoneNearWool,
-                    $"the build band between the fronts comes {relation.Gap} blocks from the room of wool '{wool.Id}', "
+                    $"the build band between the fronts comes {Wording.Count(relation.Gap, "block")} from the room of wool '{wool.Id}', "
                     + $"less than {BandWoolClearanceBlocks} blocks", Severity.Complaint, Subjects: [wool.Id],
                     Measured: new Measurement(relation.Gap, Low: BandWoolClearanceBlocks));
     }

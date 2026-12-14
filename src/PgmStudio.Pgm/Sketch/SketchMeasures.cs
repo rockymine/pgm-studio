@@ -55,7 +55,8 @@ public static class SketchMeasures
     /// <summary>The context the terms read the sketch's board in: its structure at the corpus's cell, the team's
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
-    public static EvalContext? Context(string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = CorpusCell)
+    public static EvalContext? Context(
+        string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = CorpusCell, SeedEnvelopes? envelopes = null)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
@@ -107,7 +108,7 @@ public static class SketchMeasures
 
         return EvalContext.OfBoard(structure, PlanNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
-            intent.MaxPlayers, SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
+            intent.MaxPlayers, envelopes ?? SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
     /// <summary>The build cells of the areas the author placed rather than the symmetry carried.</summary>

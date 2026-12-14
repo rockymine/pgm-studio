@@ -23,7 +23,7 @@ public sealed class LayoutEvaluatorTests
         // Composed plans pass the gate (no hard violation); their soft score is how authored-like they are —
         // nonzero is expected once soft terms score against the seed envelopes.
         var plan = Composer.Compose(new ComposeRequest(12, seed: 1));
-        var eval = LayoutEvaluator.Evaluate(plan, EvaluationProfile.Default);
+        var eval = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default);
         await Assert.That(eval.IsValid).IsTrue();
         await Assert.That(eval.Violations.Any(v => v.RuleId == "STRUCT")).IsFalse();
     }
@@ -32,7 +32,7 @@ public sealed class LayoutEvaluatorTests
     public async Task A_hard_violation_dominates_the_score_and_invalidates()
     {
         var plan = BoardModel.Parse(ErrorPlanJson)!;
-        var eval = LayoutEvaluator.Evaluate(plan, EvaluationProfile.Default);
+        var eval = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default);
         await Assert.That(eval.IsValid).IsFalse();
         await Assert.That(eval.Score).IsGreaterThanOrEqualTo(LayoutEvaluator.HardPenalty);
         await Assert.That(eval.Violations.Any(v => v.RuleId == "STRUCT")).IsTrue();
@@ -41,7 +41,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task The_gate_returns_the_first_hard_violation()
     {
-        var violation = LayoutEvaluator.Gate(EvalContext.Build(BoardModel.Parse(ErrorPlanJson)!), EvaluationProfile.Default);
+        var violation = LayoutEvaluator.Gate(BoardTestSupport.SketchContext(ErrorPlanJson), EvaluationProfile.Default);
         await Assert.That(violation).IsNotNull();
         await Assert.That(violation!.RuleId).IsEqualTo("STRUCT");
     }
@@ -49,7 +49,7 @@ public sealed class LayoutEvaluatorTests
     [Test]
     public async Task Disabling_a_term_in_the_profile_skips_it()
     {
-        var ctx = EvalContext.Build(BoardModel.Parse(ErrorPlanJson)!);
+        var ctx = BoardTestSupport.SketchContext(ErrorPlanJson);
         var profile = EvaluationProfile.Default.With("structural-integrity", enabled: false);
         await Assert.That(LayoutEvaluator.Gate(ctx, profile)).IsNull();
     }
@@ -64,9 +64,9 @@ public sealed class LayoutEvaluatorTests
             for (ulong seed = 1; seed <= 10; seed++)
             {
                 var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
-                var ctx = EvalContext.Build(plan);
+                var ctx = BoardTestSupport.SketchContext(plan);
                 await Assert.That(LayoutEvaluator.Gate(ctx, EvaluationProfile.Default)).IsNull();
-                await Assert.That(LayoutEvaluator.Evaluate(plan, EvaluationProfile.Default).IsValid).IsTrue();
+                await Assert.That(LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(plan), EvaluationProfile.Default).IsValid).IsTrue();
             }
     }
 

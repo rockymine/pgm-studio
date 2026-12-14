@@ -11,31 +11,31 @@ namespace PgmStudio.Pgm.Tests.Evaluate;
 /// </summary>
 public sealed class GateTermsTests
 {
-    private static EvalContext Ctx(string json) => EvalContext.Build(BoardModel.Parse(json)!);
+    private static EvalContext Ctx(string json) => BoardTestSupport.SketchContext(json);
 
     // ── StructuralIntegrity (STRUCT) ────────────────────────────────────────────────────────────────────
 
     [Test]
-    public async Task Structural_integrity_fires_on_a_placement_outside_its_piece()
-    {
-        var ctx = Ctx("""
-            {"plan":2,"globals":{"cell":1,"symmetry":"none"},
-             "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
-             "placements":{"wools":[{"piece":"w","at":[5,5]}]}}
-            """);
-        var score = new StructuralIntegrity().Measure(ctx);
-        await Assert.That(score.Violation).IsNotNull();
-        await Assert.That(score.Violation!.RuleId).IsEqualTo("STRUCT");
-        await Assert.That(score.Violation!.Evidence!.OfType<EvidenceRect>().Any()).IsTrue();
-    }
-
-    [Test]
-    public async Task Structural_integrity_is_clean_on_an_in_bounds_placement()
+    public async Task Structural_integrity_fires_on_a_board_with_no_spawn()
     {
         var ctx = Ctx("""
             {"plan":2,"globals":{"cell":1,"symmetry":"none"},
              "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
              "placements":{"wools":[{"piece":"w","at":[1,1]}]}}
+            """);
+        var score = new StructuralIntegrity().Measure(ctx);
+        await Assert.That(score.Violation).IsNotNull();
+        await Assert.That(score.Violation!.RuleId).IsEqualTo("STRUCT");
+        await Assert.That(score.Violation!.Message).Contains("no spawn");
+    }
+
+    [Test]
+    public async Task Structural_integrity_is_clean_on_a_board_with_a_spawn_and_a_wool()
+    {
+        var ctx = Ctx("""
+            {"plan":2,"globals":{"cell":1,"symmetry":"none"},
+             "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
+             "placements":{"spawns":[{"piece":"w","at":[1,1],"facing":"front"}],"wools":[{"piece":"w","at":[1,1]}]}}
             """);
         await Assert.That(new StructuralIntegrity().Measure(ctx).Violation).IsNull();
     }
@@ -54,7 +54,7 @@ public sealed class GateTermsTests
         var score = new LintRejectTerm("G2").Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G2");
-        await Assert.That(score.Violation!.Subjects).Contains("z");
+        await Assert.That(score.Violation!.Subjects).Contains("build-1");
     }
 
     [Test]
@@ -94,10 +94,7 @@ public sealed class GateTermsTests
         var score = new GapHopBand().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G5");
-        // the hop draws itself: a dimension line labelled with the offending span
-        var measure = score.Violation!.Evidence!.OfType<EvidenceMeasure>().FirstOrDefault();
-        await Assert.That(measure).IsNotNull();
-        await Assert.That(measure!.Label).Contains("25");
+        await Assert.That(score.Violation!.Message).Contains("25 blocks");
     }
 
     /// <summary>Two pieces that meet only at a corner are separate ground with no void between them, so there
@@ -111,7 +108,6 @@ public sealed class GateTermsTests
              "zones":[{"id":"z","rect":[0,0,20,20]}]}
             """;
         var ctx = Ctx(plan);
-        await Assert.That(ctx.Contacts.GapLinks.Any(link => link.Hop == 0)).IsTrue();
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
         await Assert.That(BoardValidator.Check(BoardModel.Parse(plan)!).Any(finding => finding.Rule == "G5")).IsFalse();
     }
@@ -119,42 +115,34 @@ public sealed class GateTermsTests
     [Test]
     public async Task Gap_hop_band_is_clean_on_a_seed_with_in_band_hops()
     {
-        var ctx = EvalContext.Build(BoardModel.Parse(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"))!);
+        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"));
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
     }
 
     // ── BandWoolClearance (BZ6) ─────────────────────────────────────────────────────────────────────────
 
+    // A rot_180 board whose mid band joins the two fronts, with the wool's room `roomZ` blocks up the team's ground.
+    private static EvalContext Banded(int roomZ) => Ctx($$$"""
+        {"plan":2,"globals":{"cell":1,"symmetry":"rot_180"},
+         "pieces":[{"id":"team","role":"piece","rect":[-10,5,20,30]},{"id":"dye","role":"wool-room","rect":[-3,{{{roomZ}}},6,6]},
+                   {"id":"yard","role":"spawn","rect":[-5,28,10,6]}],
+         "zones":[{"id":"mid-band","rect":[-10,-5,20,10]}],
+         "placements":{"spawns":[{"piece":"yard","at":[5,3],"facing":"front"}],"wools":[{"piece":"dye","at":[3,3]}]}}
+        """);
+
     [Test]
-    public async Task Band_wool_clearance_fires_when_the_band_abuts_a_wool()
+    public async Task Band_wool_clearance_fires_when_the_band_comes_near_a_wool()
     {
-        // wool piece 0..2, mid-band 2..6 — the band touches the wool (0-cell clearance) → BZ6.
-        var ctx = Ctx("""
-            {"plan":2,"globals":{"cell":1,"symmetry":"none"},
-             "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
-             "zones":[{"id":"mid-band","rect":[2,0,4,2]}],
-             "placements":{"wools":[{"piece":"w","at":[1,1]}]}}
-            """);
-        var score = new BandWoolClearance().Measure(ctx);
+        var score = new BandWoolClearance().Measure(Banded(roomZ: 6));
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("BZ6");
-        // the wool (offender) and the band (context) are drawable rects
-        var rects = score.Violation!.Evidence!.OfType<EvidenceRect>().ToList();
-        await Assert.That(rects.Any(r => r.Tag == EvidenceTags.Offender)).IsTrue();
-        await Assert.That(rects.Any(r => r.Tag == EvidenceTags.Context)).IsTrue();
+        await Assert.That(score.Violation!.Message).Contains("1 block from the room");
     }
 
     [Test]
-    public async Task Band_wool_clearance_is_clean_at_exactly_two_cells()
+    public async Task Band_wool_clearance_is_clean_ten_blocks_clear_of_the_band()
     {
-        // wool piece 0..2, mid-band 4..8 — a full two-cell gap satisfies BZ6.
-        var ctx = Ctx("""
-            {"plan":2,"globals":{"cell":1,"symmetry":"none"},
-             "pieces":[{"id":"w","role":"piece","rect":[0,0,2,2]}],
-             "zones":[{"id":"mid-band","rect":[4,0,4,2]}],
-             "placements":{"wools":[{"piece":"w","at":[1,1]}]}}
-            """);
-        await Assert.That(new BandWoolClearance().Measure(ctx).Violation).IsNull();
+        await Assert.That(new BandWoolClearance().Measure(Banded(roomZ: 18)).Violation).IsNull();
     }
 
     // ── SpawnWoolFloor (WL2, surface distance) ──────────────────────────────────────────────────────────
@@ -246,20 +234,18 @@ public sealed class GateTermsTests
     [Test]
     public async Task A_wool_room_sharing_an_edge_with_its_spawn_is_invalid()
     {
-        var evaluation = LayoutEvaluator.Evaluate(Flanked(between: 0), EvaluationProfile.Default);
+        var evaluation = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(Flanked(between: 0)), EvaluationProfile.Default);
         await Assert.That(evaluation.IsValid).IsFalse();
         var seam = evaluation.Violations.SingleOrDefault(v => v.TermId == "wool-room-spawn-seam");
         await Assert.That(seam).IsNotNull();
         await Assert.That(seam!.RuleId).IsEqualTo("WL14");
-        await Assert.That(seam.Subjects).Contains("dye-w");
-        await Assert.That(seam.Subjects).Contains("dye-e");
-        await Assert.That(seam.Subjects).Contains("yard");
+        await Assert.That(seam.Subjects).Contains("spawn-red");
     }
 
     [Test]
     public async Task A_run_piece_between_the_wool_room_and_its_spawn_is_valid()
     {
-        var evaluation = LayoutEvaluator.Evaluate(Flanked(between: 4), EvaluationProfile.Default);
+        var evaluation = LayoutEvaluator.Evaluate(BoardTestSupport.SketchContext(Flanked(between: 4)), EvaluationProfile.Default);
         var seam = evaluation.Terms.SingleOrDefault(t => t.TermId == "wool-room-spawn-seam");
         await Assert.That(seam).IsNotNull();
         await Assert.That(seam!.Violation).IsNull();

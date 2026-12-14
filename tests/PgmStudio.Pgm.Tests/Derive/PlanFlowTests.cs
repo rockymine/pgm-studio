@@ -35,12 +35,12 @@ public sealed class PlanFlowTests
     [Test]
     public async Task A_capture_board_is_read_for_routes_and_a_destroy_board_is_not()
     {
-        await Assert.That(PlanFlow.Read(Board()).Gamemode).IsEqualTo("ctw");
+        await Assert.That(BoardTestSupport.SketchContext(Board()).Flow.Gamemode).IsEqualTo("ctw");
 
         var destroy = Board();
         destroy.Placements.Wools = [];
         destroy.Placements.Destroyables = [new DestroyableMarker { Piece = "room", At = [2, 2] }];
-        var read = PlanFlow.Read(destroy);
+        var read = BoardTestSupport.SketchContext(destroy).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("destroy");
         await Assert.That(read.Legs).IsEmpty().Because("a destroy board has no carry, so no route is invented");
         await Assert.That(PlanFlow.Describe(read)).Contains("not read for routes");
@@ -51,7 +51,7 @@ public sealed class PlanFlowTests
     {
         var bare = Board();
         bare.Placements.Wools = [];
-        var read = PlanFlow.Read(bare);
+        var read = BoardTestSupport.SketchContext(bare).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("none");
         await Assert.That(PlanFlow.Describe(read)).Contains("no objective");
     }
@@ -59,7 +59,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task The_leg_carries_both_walks_and_the_ratio_between_them()
     {
-        var leg = PlanFlow.Read(Board()).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
         await Assert.That(leg.Attack).IsGreaterThan(0);
         await Assert.That(leg.Defend).IsGreaterThan(0);
         await Assert.That(leg.Defend).IsLessThan(leg.Attack).Because("the defender starts nearer its own wool");
@@ -67,15 +67,15 @@ public sealed class PlanFlowTests
     }
 
     [Test]
-    public async Task Ground_no_journey_reaches_is_named_with_its_pieces_and_where_it_is()
+    public async Task Ground_no_journey_reaches_is_named_with_its_shapes_and_where_it_is()
     {
         // a spur hanging off the lane, leading nowhere any objective is
         var withSpur = Board(P("spur", -14, -8, 8, 5));
-        var read = PlanFlow.Read(withSpur);
+        var read = BoardTestSupport.SketchContext(withSpur).Flow;
 
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
         var place = read.DeadPlaces[0];
-        await Assert.That(place.Pieces.Any(p => p.StartsWith("spur"))).IsTrue();
+        await Assert.That(place.Pieces).IsNotEmpty();
         await Assert.That(place.Area).IsGreaterThanOrEqualTo(PlanFlow.PlaceFloor);
         await Assert.That(PlanFlow.Describe(read)).Contains("sit off every route");
     }
@@ -87,7 +87,7 @@ public sealed class PlanFlowTests
     {
         // a stub arm off the lane, reaching past the corridor's detour tolerance but not far enough for its
         // tip to be worth 100 blocks
-        var read = PlanFlow.Read(Board(P("arm", -5, -5, 3, 1)));
+        var read = BoardTestSupport.SketchContext(Board(P("arm", -5, -5, 3, 1))).Flow;
 
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
         await Assert.That(read.DeadPlaces).IsEmpty().Because("no stretch of it clears the floor");
@@ -101,10 +101,10 @@ public sealed class PlanFlowTests
     [Test]
     public async Task A_defence_with_its_own_road_collides_less_with_the_attack()
     {
-        var oneLane = PlanFlow.Read(Board()).Legs.Single();
+        var oneLane = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
         // a back road off the defenders' spawn onto the far side of the room they hold, so the rotation no
         // longer has to come up the lane the attack arrives on
-        var withBack = PlanFlow.Read(Board(P("back", -6, -14, 4, 3))).Legs.Single();
+        var withBack = BoardTestSupport.SketchContext(Board(P("back", -6, -14, 4, 3))).Flow.Legs.Single();
 
         await Assert.That(oneLane.Interference).IsGreaterThan(0)
             .Because("with one lane the attack is on the ground the defence crosses");
@@ -114,7 +114,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task A_board_every_journey_covers_says_so_plainly()
     {
-        var read = PlanFlow.Read(Board());
+        var read = BoardTestSupport.SketchContext(Board()).Flow;
         await Assert.That(read.DeadBlocks).IsEqualTo(0);
         await Assert.That(PlanFlow.Describe(read)).Contains("on somebody's way somewhere");
     }
@@ -122,21 +122,21 @@ public sealed class PlanFlowTests
     [Test]
     public async Task One_way_in_is_reported_as_one_road_to_hold()
     {
-        var leg = PlanFlow.Read(Board()).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
         await Assert.That(leg.Ways).IsEqualTo(1);
         await Assert.That(leg.Split).IsNull();
         await Assert.That(leg.SharedRoad).IsFalse().Because("there is no merge for the defender to share");
-        await Assert.That(PlanFlow.Describe(PlanFlow.Read(Board()))).Contains("One way in, end to end");
+        await Assert.That(PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow)).Contains("One way in, end to end");
     }
 
     [Test]
     public async Task Everything_it_states_is_in_blocks_not_cells()
     {
         var plan = Board();
-        var leg = PlanFlow.Read(plan).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(plan).Flow.Legs.Single();
         // the lane alone is 11 cells of 5 blocks, so any honest walk to the far room is well past 11
         await Assert.That(leg.Attack).IsGreaterThan(11 * plan.Globals.Cell);
-        await Assert.That(PlanFlow.Read(plan).GroundBlocks % (plan.Globals.Cell * plan.Globals.Cell)).IsEqualTo(0);
+        await Assert.That(BoardTestSupport.SketchContext(plan).Flow.GroundBlocks % (plan.Globals.Cell * plan.Globals.Cell)).IsEqualTo(0);
     }
 
     /// <summary><b>A defence is read at the door of the room it defends, not at the wool inside it.</b> A team
@@ -148,7 +148,7 @@ public sealed class PlanFlowTests
     {
         var plan = Board();
         var nav = PlanNav.Of(plan);
-        var leg = PlanFlow.Read(plan).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(plan).Flow.Legs.Single();
 
         // the wool, and the walk that ignores whose ground it is
         var defenderSpawn = nav.Snap(nav.Waypoints().First(w => w.Kind == "spawn" && w.K == 1).Cell)!.Value;
@@ -169,13 +169,13 @@ public sealed class PlanFlowTests
     [Test]
     public async Task A_chase_starts_at_the_crossing_and_may_beat_a_respawn_or_not()
     {
-        var behind = PlanFlow.Read(Board()).Legs.Single();
+        var behind = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
 
         // the same board with the room in front of the spawn instead of behind it
         var forward = Board();
         forward.Pieces = [.. forward.Pieces.Select(piece => piece.Id == "room"
             ? P("room", -6, -6, 4, 4, PieceRoles.WoolRoom) : piece)];
-        var ahead = PlanFlow.Read(forward).Legs.Single();
+        var ahead = BoardTestSupport.SketchContext(forward).Flow.Legs.Single();
 
         await Assert.That(behind.Chase).IsGreaterThan(0);
         await Assert.That(ahead.Chase).IsGreaterThan(0);
@@ -190,7 +190,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task The_account_names_where_the_defence_comes_from()
     {
-        await Assert.That(PlanFlow.Describe(PlanFlow.Read(Board())))
+        await Assert.That(PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow))
             .Contains("already at the crossing");
     }
 
@@ -200,7 +200,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task Each_side_reads_the_same_objective_over_its_own_ground()
     {
-        var leg = PlanFlow.Read(Board()).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
 
         await Assert.That(leg.Of(PlanFlow.Attacking)).IsNotNull();
         await Assert.That(leg.Of(PlanFlow.Defending)).IsNotNull();
@@ -221,7 +221,7 @@ public sealed class PlanFlowTests
         var twin = Board(
             P("loop-a", -6, -4, 2, 4), P("cap-a", -6, -4, 5, 1), P("foot-a", -6, -1, 5, 1),
             P("loop-b", -6, -9, 2, 4), P("cap-b", -6, -9, 5, 1), P("foot-b", -6, -6, 5, 1));
-        var leg = PlanFlow.Read(twin).Legs.Single();
+        var leg = BoardTestSupport.SketchContext(twin).Flow.Legs.Single();
         var attack = leg.Of(PlanFlow.Attacking)!;
 
         await Assert.That(attack.Forks.Count).IsGreaterThanOrEqualTo(2);
@@ -236,7 +236,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task The_account_names_each_decision_and_its_door()
     {
-        var said = PlanFlow.Describe(PlanFlow.Read(Board()));
+        var said = PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow);
 
         await Assert.That(said).Contains("Walking attack");
         await Assert.That(said).Contains("Walking defend");
