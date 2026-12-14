@@ -54,6 +54,10 @@ public static class BuildZoneFit
     /// <summary>The least slack, in blocks, a facing row's gap may exceed the zone's median gap by.</summary>
     public const int FacingSlack = 6;
 
+    /// <summary>How far, in blocks, a half's coast may stand behind or before its coast under the zone and still
+    /// belong to its front.</summary>
+    public const int HalfSlack = 3;
+
     /// <summary>How far along the axis, in blocks, a build zone off the centre line still counts as the middle
     /// one.</summary>
     private const int NearCentre = 30;
@@ -71,12 +75,15 @@ public static class BuildZoneFit
     /// <param name="IslandEnds">How the zone's ends stand inside the mid island's.</param>
     /// <param name="LowHalf">The front of the half on the low side of the axis between the teams.</param>
     /// <param name="HighHalf">The front of the half on the high side.</param>
-    /// <param name="Halves">How far the high half's front lies shifted up the axis from the low half's.</param>
+    /// <param name="Halves">How far the high half's front lies shifted up the axis from the low half's; null where
+    /// the teams lie diagonally, whose halves stand diagonally apart by design.</param>
+    /// <param name="Diagonal">Whether the teams' things lie diagonally apart, neither axis more than a quarter
+    /// longer than the other.</param>
     /// <param name="Joined">Whether ground joins the halves across enough of the front that no zone is needed.</param>
     public sealed record Reading(
         string Axis, (int Min, int Max) Front, (int Min, int Max) Zone, double Share, EdgeAlignment Ends,
         (int Min, int Max)? Island, EdgeAlignment? IslandEnds,
-        (int Min, int Max)? LowHalf, (int Min, int Max)? HighHalf, EdgeAlignment? Halves, bool Joined);
+        (int Min, int Max)? LowHalf, (int Min, int Max)? HighHalf, EdgeAlignment? Halves, bool Diagonal, bool Joined);
 
     /// <summary>Where the middle zone fails the front between <paramref name="first"/>'s things and
     /// <paramref name="second"/>'s, as complaints. Empty without a y=0 layer, without things on both sides, or
@@ -109,12 +116,14 @@ public static class BuildZoneFit
         private readonly Editability.Result zones;
         private readonly bool alongX;
         private readonly int centre;
+        private readonly bool diagonal;
 
-        private Frame(Editability.Result zones, bool alongX, int centre)
+        private Frame(Editability.Result zones, bool alongX, int centre, bool diagonal)
         {
             this.zones = zones;
             this.alongX = alongX;
             this.centre = centre;
+            this.diagonal = diagonal;
         }
 
         private int Along => alongX ? zones.Width : zones.Height;
@@ -135,11 +144,12 @@ public static class BuildZoneFit
             var mid = ((first.X + second.X) / 2, (first.Z + second.Z) / 2);
             int cx = (int)Math.Round(mid.Item1) - zones.MinX, cz = (int)Math.Round(mid.Item2) - zones.MinZ;
             bool alongX;
-            if (Math.Max(dx, dz) > 1.25 * Math.Min(dx, dz)) alongX = dx >= dz;
+            var diagonal = Math.Max(dx, dz) <= 1.25 * Math.Min(dx, dz);
+            if (!diagonal) alongX = dx >= dz;
             else alongX = GroundNear(zones, cx, true) < GroundNear(zones, cz, false);
             var centre = alongX ? cx : cz;
             if (centre < 0 || centre >= (alongX ? zones.Width : zones.Height)) return null;
-            return new Frame(zones, alongX, centre);
+            return new Frame(zones, alongX, centre, diagonal);
         }
 
         /// <summary>The ground on the five lines about a centre line: x lines where <paramref name="onX"/>.</summary>
@@ -227,8 +237,8 @@ public static class BuildZoneFit
                 EdgeAlignment.Of(frontSpan, zoneSpan),
                 islandSpan, islandSpan is { } islandAt ? EdgeAlignment.Of(islandAt, zoneSpan) : null,
                 lowHalf, highHalf,
-                lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
-                halvesJoined);
+                !diagonal && lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
+                diagonal, halvesJoined);
             if (halvesJoined) return (reading, Findings.None);
 
             var findings = new List<Finding>();
@@ -272,16 +282,15 @@ public static class BuildZoneFit
 
             (int Min, int Max) World(int lowRow, int highRow) => (WorldAcross(lowRow), WorldAcross(highRow) + 1);
 
-            // One half's front: the rows where its own coast stands within the facing distance of the centre,
-            // the runs of them that meet the zone, from the first such row to the last.
+            // One half's front: the rows where its own coast stands within HalfSlack of where it stands under
+            // the zone, the runs of them that meet the zone, from the first such row to the last.
             (int Min, int Max)? Half(Func<int, int?> reach)
             {
                 var under = zoneRows.Where(across => !joined[across]).Select(reach).OfType<int>().Order().ToList();
                 if (under.Count == 0) return null;
                 var halfMedian = under[under.Count / 2];
-                var halfSlack = Math.Max(FacingSlack, halfMedian / 4.0);
                 var near = Enumerable.Range(0, Across)
-                    .Select(across => joined[across] || reach(across) is { } distance && distance <= halfMedian + halfSlack).ToArray();
+                    .Select(across => joined[across] || reach(across) is { } distance && Math.Abs(distance - halfMedian) <= HalfSlack).ToArray();
                 var runs = Runs(near).Where(run => Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
                 return runs.Count == 0 ? null : World(runs.Min(run => run.Low), runs.Max(run => run.High));
             }

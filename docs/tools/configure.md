@@ -322,9 +322,10 @@ Halves joined by ground over at least 10 rows and half the front need no zone, a
 **The measures under the two complaints are served as numbers, judged by no limit.** The pre-flight's
 `buildZone` names the axis the front runs along, the front and the zone as half-open spans of blocks, the share of
 the front's rows the zone covers, and how the zone's ends stand inside the front's and the mid island's edges,
-positive inset and negative overhang. It also names each team's half of the front, its own coast's rows within
-the facing distance, and how far the high half lies shifted from the low one at each end; a pair of halves
-built one block apart reads 1 at both ends. Each offset is one `Geom.EdgeAlignment`, and the log carries the same
+positive inset and negative overhang. It also names each team's half of the front, the rows where its own coast stands within 3 blocks of where it
+stands under the zone, and how far the high half lies shifted from the low one at each end; a pair of halves
+built one block apart reads 1 at both ends. Teams lying diagonally apart stand apart by design, so there the
+shift is left out. Each offset is one `Geom.EdgeAlignment`, and the log carries the same
 reading as one line.
 
 **The void rule is the buildable region's own edge, and there is exactly one of it.** The generator wires

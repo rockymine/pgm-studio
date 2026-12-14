@@ -250,12 +250,14 @@ public sealed record AlignmentDto(int Low, int High);
 /// <param name="LowHalf">The front of the half on the low side of the axis between the teams.</param>
 /// <param name="HighHalf">The front of the half on the high side.</param>
 /// <param name="Halves">How far the high half's front lies shifted up the axis from the low half's, at each
-/// end.</param>
+/// end; null where the teams lie diagonally apart.</param>
+/// <param name="Diagonal">Whether the teams' things lie diagonally apart, which sets their halves apart by
+/// design.</param>
 /// <param name="Joined">Whether ground joins the halves across enough of the front that no zone is needed.</param>
 public sealed record BuildZoneReadDto(
     string Axis, BlockSpanDto Front, BlockSpanDto Zone, double Share, AlignmentDto Ends,
     BlockSpanDto? Island, AlignmentDto? IslandEnds,
-    BlockSpanDto? LowHalf, BlockSpanDto? HighHalf, AlignmentDto? Halves, bool Joined);
+    BlockSpanDto? LowHalf, BlockSpanDto? HighHalf, AlignmentDto? Halves, bool Diagonal, bool Joined);
 
 /// <summary>What one region is <em>for</em>, derived from what points at it rather than declared on it.</summary>
 /// <param name="Category">The editor group it is filed under.</param>

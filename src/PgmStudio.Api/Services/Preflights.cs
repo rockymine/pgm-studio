@@ -174,6 +174,7 @@ public static class Preflights
         if (reading.Island is { } island && reading.IslandEnds is { } islandEnds)
             parts.Add($"mid island {Blocks(island)}, ends inset {Ends(islandEnds)} from its edges");
         if (reading.Halves is { } halves) parts.Add($"halves shifted {Ends(halves)}");
+        if (reading.Diagonal) parts.Add("teams diagonally apart");
         if (reading.Joined) parts.Add("halves joined by ground");
         return $"Middle build area: {string.Join(", ", parts)}.";
     }
@@ -186,7 +187,7 @@ public static class Preflights
             Ends(reading.Ends), reading.Island is { } island ? Span(island) : null,
             reading.IslandEnds is { } islandEnds ? Ends(islandEnds) : null,
             reading.LowHalf is { } low ? Span(low) : null, reading.HighHalf is { } high ? Span(high) : null,
-            reading.Halves is { } halves ? Ends(halves) : null, reading.Joined);
+            reading.Halves is { } halves ? Ends(halves) : null, reading.Diagonal, reading.Joined);
     }
 
     // The middle build zone against the front the two teams' coasts offer (EZ8, EZ9). Each team stands where its

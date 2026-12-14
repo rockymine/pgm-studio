@@ -167,4 +167,19 @@ public sealed class BuildZoneFitTests
         await Assert.That(reading.Island).IsEqualTo((9, 19));
         await Assert.That(reading.IslandEnds).IsEqualTo(new EdgeAlignment(0, 0));
     }
+
+    [Test]
+    public async Task A_shoulder_set_back_from_the_coast_is_not_part_of_its_half()
+    {
+        // Both coasts face the zone over rows 6 to 17; the left half's land also runs on, five blocks further
+        // back, over rows 2 to 5.
+        string Row(int z) => z < 2 || z >= 20 ? new string('.', 40)
+            : (z <= 5 ? new string('#', 8) + new string('.', 5) : z <= 17 ? new string('#', 13) : new string('.', 13))
+              + (z >= 6 && z <= 17 ? new string('Z', 14) : new string('.', 14))
+              + (z >= 6 && z <= 17 ? new string('#', 13) : new string('.', 13));
+        var reading = Read([.. Enumerable.Range(0, 22).Select(Row)])!;
+
+        await Assert.That(reading.LowHalf).IsEqualTo((6, 18));
+        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(0, 0));
+    }
 }
