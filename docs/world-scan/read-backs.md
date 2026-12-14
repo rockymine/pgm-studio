@@ -294,7 +294,7 @@ where without it the same journey pillars the wall (`CarveWorldTests`).
 **`walk` also says which storey it stood on at every place, which steps it left a walk for, and what stands
 beside it.** `places` carries the route's own `y` at each cell — the storey the walk chose, not the ground a
 deck or a gallery roofs it with — and `steps` names every consecutive pair whose rise is not a plain walk: a
-scramble, a barrier or a drop, classed the way `PgmStudio.Geom.Walk.StepWord` classes any signed step, with
+scramble, a barrier or a drop, classed the way `PgmStudio.Geom.Step.Word` classes any signed step, with
 the totals `rises`, `falls` and `worstStep` over the whole route. A step onto or off a plan's `wall` claim
 reads `wall` instead: the bedrock courses are stated across the lane on purpose, so the climb is the wall's
 and `worstStep` leaves it out, answering the worst step the ground makes. `?beside=N` (0 to 6 cells, Chebyshev) adds
@@ -403,7 +403,7 @@ stands below them; every other kind needs all four neighbours, and a column besi
 judged, so nothing is found against a house.
 
 **A `seam` is where ground two build steps laid meets at a step no walk takes.** Its cells are the upper columns of
-every block edge between two steps whose tops differ by more than `EdgeStep.Walked`, the one step function the
+every block edge between two steps whose tops differ by more than `Step.MaxWalk`, the one step function the
 spawn door, the wool room entry, a flight's end and a flat entry plate's rim are measured with. One seam is a run of
 equal step between the same two steps, `size` is the step, and `beside` names the step that laid the lower side.
 
@@ -707,7 +707,7 @@ neither a column nor a picture states. A basin whose wall is a sheer eight-block
 as a set of true numbers that say nothing about the wall; the same two cells as neighbouring stations on a
 transect answer `BARRIER +8 at (-52, 0)`, which is unmissable where the numbers alone were not. Every station
 carries the ground, the storey a walker stands on, the line of any fluid and the highest block in its column, and the step
-from the one before it, classed the way `PgmStudio.Geom.Walk.StepWord` classes every step in the studio —
+from the one before it, classed the way `PgmStudio.Geom.Step.Word` classes every step in the studio —
 walked, scrambled, a barrier, or a drop.
 
 `topdown` keeps no Y at all — a riser, a ramp's step heights, a stamped room's floor and a goal's clearance
@@ -716,7 +716,7 @@ was visible in a section and invisible from above.
 
 **`traversability` joins two cells only where the ground between them is ground rather than a wall.** A roof
 carries two clear blocks of headroom like any other surface, so an unbounded flood climbs a house and runs a
-route over it — a road blocked by a building reads as one whole component. The bound is `Walk.WallRise`:
+route over it — a road blocked by a building reads as one whole component. The bound is `Step.MaxSlope`:
 more than five blocks of rise is a face a player goes round, not up, so a house, a cliff and a wall each stop
 the flood at their own foot while a bank, a ramp or a flight of steps still joins what it climbs between. A
 bridged cell carries no height of its own and joins whatever it touches, which is what a build zone means.

@@ -18,7 +18,7 @@ namespace PgmStudio.Contracts;
 /// <param name="Step">The rise from the previous station's <see cref="Surface"/> — null at the first station
 /// and wherever either side is void.</param>
 /// <param name="Word">What <see cref="Step"/> reads as: <c>walk</c>, <c>scramble</c>, <c>barrier</c> or
-/// <c>drop</c> the way <c>PgmStudio.Geom.Walk.StepWord</c> classes every step in the studio, or <c>void</c>
+/// <c>drop</c> the way <c>PgmStudio.Geom.Step.Word</c> classes every step in the studio, or <c>void</c>
 /// where there is no ground.</param>
 public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
     string? Standing, int? Step, string Word);
@@ -106,7 +106,7 @@ public sealed record StrokeReadDto(
 /// <param name="Z">The same, north–south.</param>
 /// <param name="Rise">The signed rise from the place before it, in blocks.</param>
 /// <param name="Word">What that rise reads as — <c>scramble</c>, <c>barrier</c> or <c>drop</c>, the word
-/// <c>PgmStudio.Geom.Walk.StepWord</c> gives every step in the studio, or <c>wall</c> where the step lands on
+/// <c>PgmStudio.Geom.Step.Word</c> gives every step in the studio, or <c>wall</c> where the step lands on
 /// or leaves a plan's wall.</param>
 public sealed record WalkStepDto(int X, int Z, int Rise, string Word);
 
