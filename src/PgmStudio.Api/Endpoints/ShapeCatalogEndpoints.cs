@@ -15,9 +15,12 @@ namespace PgmStudio.Api.Endpoints;
 [Operation(Area.Shapes, "List every shape as a card")]
 public sealed class ShapeCatalogEndpoint : EndpointWithoutRequest<CatalogPage>
 {
-    /// <summary>The card render scale — smaller than a board card because a shape is a handful of cells and the
-    /// grid shows dozens at once.</summary>
-    private const int CardScale = 7;
+    /// <summary>Pixels a block takes on a card: small, because the grid shows dozens at once.</summary>
+    private const int CardScale = 2;
+
+    /// <summary>Every card's picture, drawn once: the catalog is fixed, and drawing a card rasterizes its sketch.</summary>
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> Pictures =
+        new(() => ShapeCatalog.All().ToDictionary(shape => shape.Id, shape => LayoutPicture.Svg(shape.Plan, CardScale)));
 
     public override void Configure()
     {
@@ -42,7 +45,7 @@ public sealed class ShapeCatalogEndpoint : EndpointWithoutRequest<CatalogPage>
             .Where(s => families.Count == 0 || families.Contains(s.Family))
             .Select(s => new CatalogShapeDto(
                 s.Id, s.Kind, s.Family, TierToken(s.Tier), s.BoxW, s.BoxH, s.LaneWidth,
-                s.Knobs, s.Note, PlanBoardSvg.Render(s.Plan, CardScale)))
+                s.Knobs, s.Note, Pictures.Value[s.Id]))
             .ToList();
 
         var page = new CatalogPage(
@@ -50,8 +53,7 @@ public sealed class ShapeCatalogEndpoint : EndpointWithoutRequest<CatalogPage>
             all.Count,
             Tally(all, s => TierToken(s.Tier)),
             Tally(all, s => s.Family),
-            Tally(all, s => s.Kind),
-            BoardKey.Entries);
+            Tally(all, s => s.Kind));
         await Send.ResponseAsync(page, cancellation: ct);
     }
 

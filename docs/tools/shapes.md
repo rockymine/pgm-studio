@@ -102,10 +102,9 @@ admit it is `G81`.
 ## The grid
 
 Cards are laid out in pipeline-legibility order — straight, bent, branch, enclosing, then the compounds — so the
-grid reads as a progression rather than alphabetically. Each card is the shape in a square frame on the theme's board
-ground (white in the light theme), drawn in the same four inks as the Generator's boards (`generator.md`), then its family and the box it was emitted at, then tags for its tier, its kind, the lane width
-and any knobs set. A non-in-mix card adds the note explaining its tier. The pictures carry no text; the page
-draws the role and zone key once above the grid, from the `key` the catalog returns.
+grid reads as a progression rather than alphabetically. Each card is the shape's ground in a square frame on the theme's board
+ground, drawn as the Generator's boards are (`generator.md`), then its family and the box it was emitted at, then tags for its tier, its kind, the lane width
+and any knobs set. A non-in-mix card adds the note explaining its tier. The pictures carry no text.
 
 Three filters narrow it, each a set of ticked chips: *Kind* (the box kind), *Usage* (the reach tier), and *Shape family*. Each is any-of within itself and all-of across facets.
 The counts on the chips always describe the **whole** catalog rather than the filtered slice, so a chip says

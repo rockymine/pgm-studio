@@ -30,6 +30,7 @@
  *
  *     fill · fillAlpha · fillRule     the filled half; omit `fill` to skip it
  *     stroke · strokeAlpha · width    the stroked half; `width` is in SCREEN pixels at every zoom
+ *                                     a closed shape is stroked wholly inside its own area
  *     dash · cap · join               dash lengths are screen pixels too (an array, or "6 4")
  *     alpha                           the whole primitive, fill and stroke together
  *
@@ -204,7 +205,12 @@ export class CanvasPainter {
     const width = Math.abs(p2.x - p1.x), height = Math.abs(p2.y - p1.y);
     const ctx = this.#ctx, prev = ctx.globalAlpha;
     if (this.#useFill(style))   { ctx.globalAlpha = this.#alphaOf(style, style.fillAlpha);   ctx.fillRect(x, y, width, height); }
-    if (this.#useStroke(style)) { ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha); ctx.strokeRect(x, y, width, height); }
+    if (this.#useStroke(style)) {
+      // The stroke lies wholly inside the box: its centre line is half the width in from every side.
+      const inset = Math.min(ctx.lineWidth / 2, width / 2, height / 2);
+      ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha);
+      ctx.strokeRect(x + inset, y + inset, width - 2 * inset, height - 2 * inset);
+    }
     ctx.globalAlpha = prev;
   }
 
@@ -266,10 +272,13 @@ export class CanvasPainter {
   /** The radial region types (cylinder / circle / sphere): the ellipse inscribed in a world box. */
   ellipse(box, style = {}) {
     const p1 = this.#toSurface(box.min_x, box.min_z), p2 = this.#toSurface(box.max_x, box.max_z);
-    this.#ctx.beginPath();
-    this.#ctx.ellipse((p1.x + p2.x) / 2, (p1.y + p2.y) / 2,
-                      Math.abs(p2.x - p1.x) / 2, Math.abs(p2.y - p1.y) / 2, 0, 0, Math.PI * 2);
-    this.#paintCurrent(style);
+    const shape = new Path2D();
+    shape.ellipse((p1.x + p2.x) / 2, (p1.y + p2.y) / 2,
+                  Math.abs(p2.x - p1.x) / 2, Math.abs(p2.y - p1.y) / 2, 0, 0, Math.PI * 2);
+    const ctx = this.#ctx, prev = ctx.globalAlpha;
+    if (this.#useFill(style)) { ctx.globalAlpha = this.#alphaOf(style, style.fillAlpha); ctx.fill(shape); }
+    ctx.globalAlpha = prev;
+    this.#strokeInside(shape, "nonzero", style);
   }
 
   /** SVG path data already in surface coordinates — the seam the shared path builders come through. */
@@ -278,8 +287,8 @@ export class CanvasPainter {
     const shape = new Path2D(data);
     const ctx = this.#ctx, prev = ctx.globalAlpha;
     if (this.#useFill(style))   { ctx.globalAlpha = this.#alphaOf(style, style.fillAlpha);   ctx.fill(shape, style.fillRule ?? "nonzero"); }
-    if (this.#useStroke(style)) { ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha); ctx.stroke(shape); }
     ctx.globalAlpha = prev;
+    this.#strokeInside(shape, style.fillRule ?? "nonzero", style);
   }
 
   /** A closed ring of world points, with the same optional Bézier `controls` an authored shape carries. */
@@ -339,17 +348,37 @@ export class CanvasPainter {
   // ── style application ─────────────────────────────────────────────────────────
 
   #arc(x, y, radius, style) {
-    this.#ctx.beginPath();
-    this.#ctx.arc(x, y, radius, 0, Math.PI * 2);
-    this.#paintCurrent(style);
+    const ctx = this.#ctx, prev = ctx.globalAlpha;
+    if (this.#useFill(style)) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.globalAlpha = this.#alphaOf(style, style.fillAlpha);
+      ctx.fill();
+    }
+    if (this.#useStroke(style)) {
+      // The stroke lies wholly inside the circle: its centre line runs half the width in from the rim.
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(0, radius - ctx.lineWidth / 2), 0, Math.PI * 2);
+      ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = prev;
   }
 
-  /** Fill then stroke the path the caller just built, each at its own alpha. */
-  #paintCurrent(style) {
-    const ctx = this.#ctx, prev = ctx.globalAlpha;
-    if (this.#useFill(style))   { ctx.globalAlpha = this.#alphaOf(style, style.fillAlpha);   ctx.fill(style.fillRule ?? "nonzero"); }
-    if (this.#useStroke(style)) { ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha); ctx.stroke(); }
-    ctx.globalAlpha = prev;
+  /**
+   * Strokes a closed shape wholly inside its own area: the shape clips a stroke twice the width, so the outer
+   * half falls away and the outline covers none of the ground around the shape.
+   */
+  #strokeInside(shape, fillRule, style) {
+    const ctx = this.#ctx;
+    ctx.save();
+    if (this.#useStroke(style)) {
+      ctx.clip(shape, fillRule);
+      ctx.lineWidth *= 2;
+      ctx.globalAlpha = this.#alphaOf(style, style.strokeAlpha);
+      ctx.stroke(shape);
+    }
+    ctx.restore();
   }
 
   #strokeCurrent(style) {

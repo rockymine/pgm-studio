@@ -113,12 +113,6 @@ public partial class Design
         new("green", "#55FF55", "Green"), new("yellow", "#FFFF55", "Yellow"),
     ];
 
-    private static readonly IReadOnlyList<BoardKeyEntry> BoardKeySample =
-    [
-        new("Spawn", "spawn", "#ddd7f3", "#8f7bd6", false), new("Wool room", "wool", "#c5e7d5", "#3fae74", false),
-        new("Ground (rest)", "ground", "#e7eaee", "#a8b0b9", false), new("Build zone", "zone", "#0072b2", "#0072b2", true),
-    ];
-
     [Inject] private RuleBook Book { get; set; } = default!;
 
     /// <summary>A sample of the problem list, built on three real layout rules from <c>GET /api/rules</c> so each
