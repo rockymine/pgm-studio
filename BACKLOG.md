@@ -370,9 +370,9 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **G303 — The plan fixtures become sketches.** The composer gates on its compiled sketch and nothing stores a
-  plan, but the term and derivation tests still state their boards as plan JSON in `tests/fixtures/boards/` and
-  compile them. Make them sketch fixtures or inline boards, fold `two-teams-one-wool` into `two-teams-two-wools`,
+- [ ] **G303 — The inline term boards become sketches.** Every fixture file is a sketch the terms read directly,
+  but about 45 term tests still state their board as inline plan JSON and compile it through
+  `BoardTestSupport.SketchContext`. State them as sketches, fold `two-teams-one-wool` into `two-teams-two-wools`,
   and move `ContactGraph` and `PlanNav` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
 - [ ] **G304 — A soft term states its own band.** The bands live in `Evaluate/seed-envelopes.json`, loaded by

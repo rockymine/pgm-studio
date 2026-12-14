@@ -132,9 +132,9 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Triangle_terms_measure_the_teaching_seeds_and_score_them_inside_their_own_bands()
     {
-        // the two-wool teaching seed carries a real band + spawn, so all three triangle terms measure; and a
+        // the isolated-spawn seed carries a real band + spawn, so all three triangle terms measure; and a
         // teaching map sits inside the bands it taught, so each scores distance 0
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"), SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", SeedEnvelopes.Default);
         foreach (SoftTerm term in new SoftTerm[]
                  {
                      new SpawnWoolSpread(), new WoolFrontDistance(), new WoolFrontBalance(),
@@ -167,7 +167,7 @@ public sealed class SoftTermsTests
     public async Task Uncrossed_middle_void_fires_on_the_overstretched_middle_and_cites_ct9()
     {
         // the double frontline leaves a long contested middle void with no crossing route — the rotation failure.
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("overstretched-middle-void.plan.json"), SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("overstretched-middle-void", SeedEnvelopes.Default);
         var score = new UncrossedMiddleVoid().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT9");
@@ -180,7 +180,7 @@ public sealed class SoftTermsTests
     public async Task Uncrossed_middle_void_is_clean_once_the_middle_is_crossable(string seed)
     {
         // each resolution supplies a crossing (bridge zone / rotation stone / move-closer) → no uncrossed void.
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture($"{seed}.plan.json"), SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture(seed, SeedEnvelopes.Default);
         await Assert.That(new UncrossedMiddleVoid().Measure(ctx).Violation).IsNull();
     }
 
@@ -196,7 +196,7 @@ public sealed class SoftTermsTests
     {
         // two-teams-one-wool carries contested mid stones; scored against a no-stones band [0,0] → out of band.
         var env = SeedEnvelopes.Load("""{"neutral-stepping-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-one-wool.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("two-teams-one-wool", env);
         var score = new NeutralSteppingCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT4");
@@ -205,9 +205,9 @@ public sealed class SoftTermsTests
     [Test]
     public async Task Isolation_cut_count_fires_above_the_band_and_cites_ct5()
     {
-        // two-teams-two-wools cuts its team side (intra zones); scored against a no-cuts band [0,0] → out of band.
+        // isolated-spawn cuts its team side twice; scored against a no-cuts band [0,0] → out of band.
         var env = SeedEnvelopes.Load("""{"isolation-cut-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", env);
         var score = new IsolationCutCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT5");
@@ -217,7 +217,7 @@ public sealed class SoftTermsTests
     public async Task Band_count_reads_the_front_front_crossings()
     {
         // isolated-spawn is one channelled crossing → a single team↔team band (a shared count, not per-team).
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("isolated-spawn.plan.json"), SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", SeedEnvelopes.Default);
         await Assert.That(new BandCount().Value(ctx)).IsEqualTo(1.0);
     }
 
@@ -226,11 +226,11 @@ public sealed class SoftTermsTests
     {
         // the derived frontline profile matches the authored examples: isolated-spawn's faces are flush-straight,
         // two-teams-one-wool's step (offset).
-        var iso = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("isolated-spawn.plan.json")).Board.FrontlineRuns;
+        var iso = BoardTestSupport.SketchFixture("isolated-spawn").Board.FrontlineRuns;
         await Assert.That(iso).IsNotEmpty();
         await Assert.That(iso.All(r => r.Profile == "straight")).IsTrue();
 
-        var island = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-one-wool.plan.json")).Board.FrontlineRuns;
+        var island = BoardTestSupport.SketchFixture("two-teams-one-wool").Board.FrontlineRuns;
         await Assert.That(island.Any(r => r.Profile == "offset")).IsTrue();
     }
 
@@ -239,7 +239,7 @@ public sealed class SoftTermsTests
     {
         // four-teams-quarter-turn presents two faces per team; against a one-face band [0,1] → out of band.
         var env = SeedEnvelopes.Load("""{"frontline-count":[0,1]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("four-teams-quarter-turn.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("four-teams-quarter-turn", env);
         var score = new FrontlineCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR4");
@@ -250,7 +250,7 @@ public sealed class SoftTermsTests
     {
         // rotate-wide-frontline's broad face (12 cells) against a narrow band [1,2] → out of band.
         var env = SeedEnvelopes.Load("""{"frontline-width":[1,2]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("rotate-wide-frontline.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("rotate-wide-frontline", env);
         var score = new FrontlineWidth().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("FR6");
@@ -279,7 +279,7 @@ public sealed class SoftTermsTests
     {
         // a real seed's lane (10–20 blocks) scored against an absurd band [100,200] → far below → violation.
         var env = SeedEnvelopes.Load("""{"lane-width":[100,200]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("isolated-spawn", env);
         var score = new LaneWidth().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("LN1");
@@ -324,7 +324,7 @@ public sealed class SoftTermsTests
     {
         // two-teams-two-wools derives two enclosed voids; scored against a no-holes band [0,0] → out of band → violation.
         var env = SeedEnvelopes.Load("""{"enclosed-void-count":[0,0]}""");
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"), env);
+        var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools", env);
         var score = new EnclosedVoidCount().Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("CT8");
@@ -382,12 +382,12 @@ public sealed class SoftTermsTests
     // A seed defines the bands, so it lands in-band on every soft term by construction (the check guards term
     // bugs, not the seeds).
     [Test]
-    [Arguments("two-teams-two-wools")]
+    [Arguments("four-team-wool-two-sided")]
     [Arguments("isolated-spawn")]
     [Arguments("rotate-wide-frontline")]
     public async Task A_seed_lands_in_band_on_every_soft_term(string seed)
     {
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture($"{seed}.plan.json"), SeedEnvelopes.Default);
+        var ctx = BoardTestSupport.SketchFixture(seed, SeedEnvelopes.Default);
         foreach (var term in LayoutEvaluator.AllTerms.OfType<SoftTerm>())
             await Assert.That(term.Measure(ctx).Violation).IsNull();
     }

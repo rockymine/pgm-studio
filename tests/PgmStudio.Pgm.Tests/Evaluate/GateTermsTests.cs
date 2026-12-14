@@ -114,7 +114,7 @@ public sealed class GateTermsTests
     [Test]
     public async Task Gap_hop_band_is_clean_on_a_seed_with_in_band_hops()
     {
-        var ctx = BoardTestSupport.SketchContext(BoardTestSupport.ReadFixture("two-teams-two-wools.plan.json"));
+        var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools");
         await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
     }
 

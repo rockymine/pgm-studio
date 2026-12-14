@@ -1,0 +1,290 @@
+{
+  "teams": [
+    {
+      "id": "red",
+      "name": "Red",
+      "color": "red"
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "color": "blue"
+    }
+  ],
+  "maxPlayers": 12,
+  "spawns": [
+    {
+      "id": "spawn-red",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 0
+      },
+      "reflected": false,
+      "team": "red",
+      "point": {
+        "x": -20,
+        "y": 9,
+        "z": -85
+      },
+      "protection": [
+        {
+          "minX": -25,
+          "minZ": -90,
+          "maxX": -15,
+          "maxZ": -80
+        }
+      ],
+      "yaw": 0,
+      "doors": [
+        {
+          "edge": "south"
+        }
+      ],
+      "iron": []
+    },
+    {
+      "id": "spawn-blue",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 1
+      },
+      "reflected": false,
+      "team": "blue",
+      "point": {
+        "x": 20,
+        "y": 9,
+        "z": 85
+      },
+      "protection": [
+        {
+          "minX": 15,
+          "minZ": 80,
+          "maxX": 25,
+          "maxZ": 90
+        }
+      ],
+      "yaw": 180,
+      "doors": [
+        {
+          "edge": "north"
+        }
+      ],
+      "iron": []
+    }
+  ],
+  "observer": {
+    "point": {
+      "x": 0,
+      "y": 24,
+      "z": 0
+    },
+    "yaw": 0
+  },
+  "build": {
+    "areas": [
+      {
+        "minX": -20,
+        "minZ": -20,
+        "maxX": 20,
+        "maxZ": 20,
+        "id": "build-1"
+      }
+    ],
+    "holes": [],
+    "materials": []
+  },
+  "wools": [
+    {
+      "id": "wool-red-red",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 0
+      },
+      "reflected": false,
+      "owner": "red",
+      "color": "red",
+      "protection": [
+        {
+          "minX": 30,
+          "minZ": -70,
+          "maxX": 40,
+          "maxZ": -60
+        }
+      ],
+      "spawn": {
+        "x": 35,
+        "y": 9,
+        "z": -65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "west",
+          "x": 30,
+          "z": -65
+        }
+      ]
+    },
+    {
+      "id": "wool-red-orange",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-2",
+        "image": 0
+      },
+      "reflected": false,
+      "owner": "red",
+      "color": "orange",
+      "protection": [
+        {
+          "minX": -70,
+          "minZ": -70,
+          "maxX": -60,
+          "maxZ": -60
+        }
+      ],
+      "spawn": {
+        "x": -65,
+        "y": 9,
+        "z": -65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "east",
+          "x": -60,
+          "z": -65
+        }
+      ]
+    },
+    {
+      "id": "wool-blue-blue",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 1
+      },
+      "reflected": false,
+      "owner": "blue",
+      "color": "blue",
+      "protection": [
+        {
+          "minX": -40,
+          "minZ": 60,
+          "maxX": -30,
+          "maxZ": 70
+        }
+      ],
+      "spawn": {
+        "x": -35,
+        "y": 9,
+        "z": 65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "east",
+          "x": -30,
+          "z": 65
+        }
+      ]
+    },
+    {
+      "id": "wool-blue-light_blue",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-2",
+        "image": 1
+      },
+      "reflected": false,
+      "owner": "blue",
+      "color": "light_blue",
+      "protection": [
+        {
+          "minX": 60,
+          "minZ": 60,
+          "maxX": 70,
+          "maxZ": 70
+        }
+      ],
+      "spawn": {
+        "x": 65,
+        "y": 9,
+        "z": 65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "west",
+          "x": 60,
+          "z": 65
+        }
+      ]
+    }
+  ],
+  "gamemodes": [
+    "ctw"
+  ],
+  "meta": {
+    "name": "shifted-frontline-spanning-dock",
+    "created": "",
+    "authors": [],
+    "contributors": []
+  },
+  "islandTeams": {},
+  "structures": {
+    "redstoneLines": [
+      {
+        "x1": 30,
+        "z1": -70,
+        "x2": 30,
+        "z2": -61,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 0
+        }
+      },
+      {
+        "x1": -31,
+        "z1": 60,
+        "x2": -31,
+        "z2": 69,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 1
+        }
+      },
+      {
+        "x1": -61,
+        "z1": -70,
+        "x2": -61,
+        "z2": -61,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "1",
+          "image": 0
+        }
+      },
+      {
+        "x1": 60,
+        "z1": 60,
+        "x2": 60,
+        "z2": 69,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "1",
+          "image": 1
+        }
+      }
+    ],
+    "ironCubes": [],
+    "walls": [],
+    "chests": [],
+    "isEmpty": false
+  }
+}

@@ -248,7 +248,7 @@ owns its island, else a wool's owner, else neutral — so Configure opens pre-as
 
 ### The seed boards
 
-The smallest board that survives the validator needs one generating piece, one spawn marker, and — for a CTW map —
+The smallest board the composer compiles to a playable sketch needs one generating piece, one spawn marker, and — for a CTW map —
 a wool that is reachable from every capturing team's spawn by a route that does not pass through a spawn piece.
 `tests/fixtures/boards/two-teams-two-wools.plan.json` is that board at its plainest.
 
