@@ -2,9 +2,15 @@ namespace PgmStudio.Geom.Render;
 
 /// <summary>A rectangle of block columns drawn over the ground, outlined and tinted: a build zone, a wool room,
 /// a spawn, a landmass piece. The blocks are a <see cref="ColumnRect"/>, so a caller holding a PGM rectangle
-/// goes through <see cref="DebugBoard.Region(PgmRectangle, string, string, bool)"/>, which applies
+/// goes through <see cref="DebugBoard.Region(PgmRectangle, string, string, bool, string)"/>, which applies
 /// <see cref="RegionSpan"/>.</summary>
-public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, bool Filled);
+/// <param name="Blocks">The blocks it covers.</param>
+/// <param name="Label">The text drawn on it.</param>
+/// <param name="Color">Its outline and tint.</param>
+/// <param name="Filled">Whether it is tinted as well as outlined.</param>
+/// <param name="Kind">The legend's name for this kind of region, shared by every region of it, so a goal for each
+/// team is one legend row. Null names the region by its own label.</param>
+public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, bool Filled, string? Kind = null);
 
 /// <summary>A route drawn through the middles of its blocks: a walk, a sight line, a stroke.</summary>
 /// <param name="Blocks">The blocks the route visits, in order.</param>
@@ -84,15 +90,15 @@ public sealed class DebugBoard
         Columns(RegionSpan.Cells(rectangle), label, color, opacity);
 
     /// <summary>Outlines a block rectangle.</summary>
-    public DebugBoard Region(ColumnRect blocks, string label, string color, bool filled = true)
+    public DebugBoard Region(ColumnRect blocks, string label, string color, bool filled = true, string? kind = null)
     {
-        regions.Add(new DebugRegion(blocks, label, color, filled));
+        regions.Add(new DebugRegion(blocks, label, color, filled, kind));
         return this;
     }
 
     /// <summary>Outlines a PGM rectangle, covering the blocks <see cref="RegionSpan.Blocks(PgmRectangle)"/> names.</summary>
-    public DebugBoard Region(PgmRectangle rectangle, string label, string color, bool filled = true) =>
-        Region(RegionSpan.Blocks(rectangle), label, color, filled);
+    public DebugBoard Region(PgmRectangle rectangle, string label, string color, bool filled = true, string? kind = null) =>
+        Region(RegionSpan.Blocks(rectangle), label, color, filled, kind);
 
     /// <summary>Draws a route through the middles of the blocks it visits.</summary>
     public DebugBoard Path(IReadOnlyList<(int X, int Z)> blocks, string label, string color,

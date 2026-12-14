@@ -334,13 +334,14 @@ public static class DebugBoardSvg
         foreach (var label in board.ColumnSets.Select(set => (set.Color, set.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
         foreach (var key in board.Keys) legend.Add((key.Color, key.Text, false));
-        foreach (var label in board.Regions.Select(region => (region.Color, region.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+        foreach (var label in board.Regions.Select(region => (region.Color, Label: region.Kind ?? region.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
         foreach (var label in board.Paths.Select(path => (path.Color, path.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
         foreach (var label in board.Marks.Select(mark => (mark.Color, mark.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
-        return legend.Distinct().Take(12).ToList();
+        // One entry a text, so two regions of one kind (a goal for each team) are named once.
+        return legend.GroupBy(entry => entry.Item2).Select(group => group.First()).Take(12).ToList();
     }
 
     private static void DrawLegend(StringBuilder svg, List<(string Color, string Text, bool Hatch)> legend, int top)

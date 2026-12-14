@@ -43,7 +43,8 @@ public static class DebugMosaic
             top += height + Gutter;
         }
 
-        var legend = drawn.SelectMany(entry => entry.Drawing.Legend).Distinct().ToList();
+        var legend = drawn.SelectMany(entry => entry.Drawing.Legend)
+            .GroupBy(entry => entry.Text).Select(group => group.First()).ToList();
         var width = Gutter + columns * (tileWidth + Gutter);
         var legendTop = top + 4;
         var height2 = legendTop + legend.Count * 18 + (footnote.Length > 0 ? 24 : 0) + 8;

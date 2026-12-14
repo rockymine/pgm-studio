@@ -33,23 +33,43 @@ internal static class DebugBoards
             var kind = overlay.Label.Split(' ')[0];
             var color = kind == "apply" ? DebugColors.BuildZone : $"#{overlay.PackedRgb:x6}";
             var label = kind switch { "apply" => "region", "core" => "core", _ => overlay.Label };
-            board.Region(overlay.Box.Footprint, label, color, filled: overlay.Filled);
+            board.Region(overlay.Box.Footprint, label, color, filled: overlay.Filled, kind: kind == "apply" ? "region" : kind);
         }
 
         return board;
     }
 
-    /// <summary>The columns with a solid block at or over the head of someone standing on the terrain: a roof, a
-    /// canopy or an upper storey. A column's standing block is its terrain top, so the first block over it
-    /// that counts is two courses up.</summary>
+    /// <summary>The columns a player walking them stands under a roof, as the goal checks read a roof: the walk's
+    /// own headroom over each place it can stand on, with a thing held aloft, such as a goal's sky marker or a
+    /// cloud, read as open sky. A map with no projected document has no walk, so a block two courses over the
+    /// terrain's top stands in for it.</summary>
     private static HashSet<(int X, int Z)> CoveredColumns(BuiltRead read)
     {
         var covered = new HashSet<(int X, int Z)>();
+        if (read.Doc is { } doc && MapWalk.Built(read.Built, doc) is { Eyes: { } eyes } walk)
+        {
+            var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+            if (ground.Clear is { } clear)
+                foreach (var place in clear.Keys) covered.Add((place.X, place.Z));
+
+            // A goal's own blocks roof the ground under them, and no check reads that as a roof.
+            foreach (var goal in eyes.Goals)
+                covered.ExceptWith(Cells(goal.Box.Footprint));
+            return covered;
+        }
+
         var surface = read.Built.Surface;
         foreach (var (x, z, runs) in WorldColumns.Of(read.Built.World))
             if (surface.TryGetValue((x, z), out var top) && runs.Any(run => run.YBottom >= top + 2))
                 covered.Add((x, z));
         return covered;
+    }
+
+    private static IEnumerable<(int X, int Z)> Cells(ColumnRect rect)
+    {
+        for (var x = rect.MinX; x < rect.MaxX; x++)
+            for (var z = rect.MinZ; z < rect.MaxZ; z++)
+                yield return (x, z);
     }
 
     /// <summary>Draws the walk between two stated places as a route with its length in blocks; nothing where
@@ -87,7 +107,7 @@ internal static class DebugBoards
         {
             var goalRead = GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, GoalSight.Judged);
             var box = goal.Box.Footprint;
-            board.Region(box, $"{goal.Kind} {goal.Name}".Trim(), DebugColors.Monument, filled: false);
+            board.Region(box, "", DebugColors.Monument, filled: false, kind: goal.Kind);
             foreach (var journey in goalRead.Journeys)
             {
                 var stations = journey.Stations;
