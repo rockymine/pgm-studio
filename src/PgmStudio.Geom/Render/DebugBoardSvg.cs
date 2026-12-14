@@ -1,0 +1,411 @@
+using System.Globalization;
+using System.Text;
+
+namespace PgmStudio.Geom.Render;
+
+/// <summary>How a <see cref="DebugBoard"/> is framed: the blocks to show and the pixels a block takes.</summary>
+/// <param name="Crop">The blocks drawn, or null for the whole board. Anything outside is clipped.</param>
+/// <param name="CellPixels">Pixels a block takes; zero picks one from the crop's width, so a small crop is
+/// drawn large enough for every height to be read.</param>
+/// <param name="Numbers">Print each block's height.</param>
+/// <param name="Legend">Draw the legend under the picture.</param>
+/// <param name="Labels">Print the labels of regions and marks.</param>
+/// <param name="Grid">Draw the block grid; off unless asked for.</param>
+/// <param name="Rulers">Draw the coordinate rulers.</param>
+public readonly record struct DebugView(ColumnRect? Crop = null, int CellPixels = 0, bool Numbers = true,
+    bool Legend = true, bool Labels = true, bool Grid = false, bool Rulers = true)
+{
+    /// <summary>The whole board with everything drawn. <c>new DebugView()</c> and <c>default</c> are not this: a
+    /// struct's own constructor leaves every switch off.</summary>
+    public static DebugView Full => new(null, 0);
+}
+
+/// <summary>A drawn board: the SVG, its size in pixels and the legend entries it names.</summary>
+public sealed record DebugDrawing(string Svg, int Width, int Height, IReadOnlyList<(string Color, string Text, bool Hatch)> Legend);
+
+/// <summary>
+/// Draws a <see cref="DebugBoard"/> as an SVG. The ground is a lit height map: tone follows height and light
+/// falls from the north-west, so a slope reads as a slope and a flat as a flat. On top of it come the height
+/// of each block as a number (every block in a close crop, every few blocks in a wide one, always at absolute
+/// multiples so two crops of one board print the same numbers), a hatch over every roofed block, the
+/// rulers, and then block edges, regions, paths, distances and marks in that order.
+/// </summary>
+public static class DebugBoardSvg
+{
+    private const int Margin = 34;
+    private const int VoidRgb = 0x1d2030;
+    private const int FlatRgb = 0xb4b4b4;
+
+    public static string Render(DebugBoard board, DebugView view = default) => Draw(board, view == default ? DebugView.Full : view, "").Svg;
+
+    /// <summary>Draws a board. <paramref name="idPrefix"/> keeps the ids of its definitions apart when several
+    /// boards share one document, as in a mosaic.</summary>
+    public static DebugDrawing Draw(DebugBoard board, DebugView view, string idPrefix)
+    {
+        var crop = view.Crop ?? Extent(board);
+        if (crop.IsEmpty) crop = new ColumnRect(0, 0, 16, 16);
+        var cell = view.CellPixels > 0 ? view.CellPixels : AutoCell(crop.Width);
+        var numberEvery = NumberEvery(cell);
+
+        int Left(int x) => Margin + (x - crop.MinX) * cell;
+        int Top(int z) => Margin + (z - crop.MinZ) * cell;
+        double MiddleX(int x) => Margin + (x - crop.MinX + 0.5) * cell;
+        double MiddleZ(int z) => Margin + (z - crop.MinZ + 0.5) * cell;
+
+        var legend = LegendOf(board);
+        var shownLegend = view.Legend ? legend : [];
+        var plotWidth = crop.Width * cell;
+        var plotHeight = crop.Depth * cell;
+        var head = board.Title.Length > 0 ? 22 : 0;
+        // Without rulers the picture starts just inside the plot instead of at the ruler margin.
+        var offset = view.Rulers ? 0 : Margin - 4;
+        var width = plotWidth + Margin + 10 - offset;
+        var legendHeight = shownLegend.Count == 0 ? 0 : 10 + shownLegend.Count * 18;
+        var height = Margin + head + plotHeight + 10 + legendHeight - offset;
+
+        var svg = new StringBuilder();
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='{offset} {offset} {width} {height}' font-family='DejaVu Sans, Verdana, sans-serif'>");
+        svg.Append("<defs><pattern id='§roof' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>")
+           .Append("<rect width='8' height='8' fill='#7b2fa8' fill-opacity='0.22'/><line x1='0' y1='0' x2='0' y2='8' stroke='#7b2fa8' stroke-width='3' stroke-opacity='0.75'/></pattern>")
+           .Append("<marker id='§arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='context-stroke'/></marker>")
+           .Append(CultureInfo.InvariantCulture, $"<clipPath id='§plot'><rect x='{Margin}' y='{Margin}' width='{plotWidth}' height='{plotHeight}'/></clipPath></defs>");
+        svg.Append(CultureInfo.InvariantCulture, $"<rect x='{offset}' y='{offset}' width='{width}' height='{height}' fill='#ffffff'/>");
+        if (head > 0)
+            svg.Append(CultureInfo.InvariantCulture, $"<text x='{Margin}' y='20' font-size='15' font-weight='bold' fill='#111'>{Esc(board.Title)}</text>");
+
+        // Everything below is drawn in plot coordinates shifted down by the title's height.
+        svg.Append(CultureInfo.InvariantCulture, $"<g transform='translate(0 {head})'>");
+        svg.Append("<g clip-path='url(#§plot)'>");
+
+        DrawGround(svg, board, crop, cell, Left, Top);
+        DrawCovered(svg, board, crop, cell, Left, Top);
+        foreach (var set in board.ColumnSets) DrawColumns(svg, set, crop, cell, Left, Top);
+        if (view.Grid) DrawGrid(svg, crop, cell, plotWidth, plotHeight, Left, Top);
+        if (view.Numbers && board.Heights is not null) DrawNumbers(svg, board.Heights, crop, cell, numberEvery, Left, Top, MiddleX, MiddleZ);
+
+        foreach (var edges in board.EdgeSets) DrawEdges(svg, edges, cell, view.Labels, Left, Top);
+        foreach (var region in board.Regions) DrawRegion(svg, region, cell, view.Labels, Left, Top);
+        foreach (var path in board.Paths) DrawPath(svg, path, cell, MiddleX, MiddleZ);
+        foreach (var distance in board.Distances) DrawDistance(svg, distance, MiddleX, MiddleZ);
+        foreach (var mark in board.Marks) DrawMark(svg, mark, cell, view.Labels, MiddleX, MiddleZ);
+        svg.Append("</g>");
+
+        if (view.Rulers) DrawRulers(svg, crop, cell, plotWidth, plotHeight, Left, Top, MiddleX, MiddleZ);
+        svg.Append("</g>");
+
+        DrawLegend(svg, shownLegend, Margin + head + plotHeight + 18);
+        svg.Append("</svg>");
+        return new DebugDrawing(svg.ToString().Replace("§", idPrefix), width, height, legend);
+    }
+
+    /// <summary>The blocks a view shows: its crop, or the whole board.</summary>
+    internal static ColumnRect CropOf(DebugBoard board, DebugView view) => view.Crop ?? Extent(board);
+
+    private static ColumnRect Extent(DebugBoard board)
+    {
+        var bounds = new List<ColumnRect>(board.Ground);
+        if (board.Heights is { Count: > 0 } heights) bounds.Add(ColumnRect.Around(heights.Keys));
+        bounds.AddRange(board.Regions.Select(region => region.Blocks));
+        foreach (var path in board.Paths.Where(path => path.Blocks.Count > 0))
+            bounds.Add(ColumnRect.Around(path.Blocks));
+        foreach (var mark in board.Marks) bounds.Add(new ColumnRect(mark.X, mark.Z, mark.X + 1, mark.Z + 1));
+        foreach (var edges in board.EdgeSets.Where(set => set.Edges.Count > 0))
+            bounds.Add(ColumnRect.Around(edges.Edges.Select(edge => (edge.Inside.X, edge.Inside.Z))));
+        return bounds.Count == 0 ? default : bounds.Aggregate((all, next) => all.Around(next));
+    }
+
+    /// <summary>Pixels a block takes so a crop is large enough to read: 28 up to 48 blocks across, then less.</summary>
+    private static int AutoCell(int widthBlocks) => widthBlocks switch
+    {
+        <= 48 => 28,
+        <= 96 => 16,
+        <= 200 => 8,
+        <= 400 => 4,
+        _ => 2,
+    };
+
+    /// <summary>Blocks between printed heights: every block while a number fits in one, otherwise the smallest
+    /// step that leaves 24 pixels for it.</summary>
+    private static int NumberEvery(int cell) => cell >= 14 ? 1 : (24 + cell - 1) / cell;
+
+    private static void DrawGround(StringBuilder svg, DebugBoard board, ColumnRect crop, int cell,
+        Func<int, int> left, Func<int, int> top)
+    {
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<rect x='{left(crop.MinX)}' y='{top(crop.MinZ)}' width='{crop.Width * cell}' height='{crop.Depth * cell}' fill='#{VoidRgb:x6}'/>");
+
+        if (board.Heights is null)
+        {
+            foreach (var rect in board.Ground)
+                if (rect.Intersect(crop) is { } shown)
+                    svg.Append(CultureInfo.InvariantCulture,
+                        $"<rect x='{left(shown.MinX)}' y='{top(shown.MinZ)}' width='{shown.Width * cell}' height='{shown.Depth * cell}' fill='#{FlatRgb:x6}'/>");
+            return;
+        }
+
+        var heights = board.Heights;
+        int low = heights.Values.Min(), high = heights.Values.Max();
+        var span = Math.Max(1, high - low);
+
+        string? ColorAt(int x, int z)
+        {
+            if (!heights.TryGetValue((x, z), out var height)) return null;
+            var east = At(heights, x + 1, z, height) - At(heights, x - 1, z, height);
+            var south = At(heights, x, z + 1, height) - At(heights, x, z - 1, height);
+            var tone = 0.42 + 0.38 * (height - low) / span;
+            var lit = Math.Clamp(1 + 0.09 * (east + south), 0.45, 1.45);
+            var grey = Math.Clamp((int)Math.Round(255 * tone * lit), 0, 255);
+            return $"#{grey:x2}{grey:x2}{grey:x2}";
+        }
+
+        for (var z = crop.MinZ; z < crop.MaxZ; z++)
+        {
+            var runStart = crop.MinX;
+            string? runColor = null;
+            for (var x = crop.MinX; x <= crop.MaxX; x++)
+            {
+                var color = x < crop.MaxX ? ColorAt(x, z) : null;
+                if (x < crop.MaxX && color == runColor) continue;
+                if (runColor is not null)
+                    svg.Append(CultureInfo.InvariantCulture,
+                        $"<rect x='{left(runStart)}' y='{top(z)}' width='{(x - runStart) * cell}' height='{cell}' fill='{runColor}'/>");
+                runStart = x;
+                runColor = color;
+            }
+        }
+    }
+
+    private static int At(IReadOnlyDictionary<(int X, int Z), int> heights, int x, int z, int fallback) =>
+        heights.TryGetValue((x, z), out var height) ? height : fallback;
+
+    private static void DrawColumns(StringBuilder svg, DebugColumns set, ColumnRect crop, int cell,
+        Func<int, int> left, Func<int, int> top)
+    {
+        var blocks = set.Blocks as ISet<(int X, int Z)> ?? new HashSet<(int X, int Z)>(set.Blocks);
+        for (var z = crop.MinZ; z < crop.MaxZ; z++)
+        {
+            var runStart = -1;
+            for (var x = crop.MinX; x <= crop.MaxX; x++)
+            {
+                var inside = x < crop.MaxX && blocks.Contains((x, z));
+                if (inside && runStart < 0) runStart = x;
+                if (inside || runStart < 0) continue;
+                svg.Append(CultureInfo.InvariantCulture,
+                    $"<rect x='{left(runStart)}' y='{top(z)}' width='{(x - runStart) * cell}' height='{cell}' fill='{set.Color}' fill-opacity='{set.Opacity:0.##}'/>");
+                runStart = -1;
+            }
+        }
+    }
+
+    private static void DrawCovered(StringBuilder svg, DebugBoard board, ColumnRect crop, int cell,
+        Func<int, int> left, Func<int, int> top)
+    {
+        for (var z = crop.MinZ; z < crop.MaxZ; z++)
+        {
+            var runStart = -1;
+            for (var x = crop.MinX; x <= crop.MaxX; x++)
+            {
+                var covered = x < crop.MaxX && board.Covered.Contains((x, z));
+                if (covered && runStart < 0) runStart = x;
+                if (!covered && runStart >= 0)
+                {
+                    svg.Append(CultureInfo.InvariantCulture,
+                        $"<rect x='{left(runStart)}' y='{top(z)}' width='{(x - runStart) * cell}' height='{cell}' fill='url(#§roof)'/>");
+                    runStart = -1;
+                }
+            }
+        }
+    }
+
+    private static void DrawGrid(StringBuilder svg, ColumnRect crop, int cell, int plotWidth, int plotHeight,
+        Func<int, int> left, Func<int, int> top)
+    {
+        // A line at every block where a block is wide enough to be a cell, otherwise at every eighth block;
+        // every sixteenth is heavier so the 16-block chunk edges can be counted.
+        var every = cell >= 12 ? 1 : 8;
+        for (var x = crop.MinX; x <= crop.MaxX; x++)
+            if (x % every == 0) Line(svg, left(x), top(crop.MinZ), left(x), top(crop.MinZ) + plotHeight, x % 16 == 0);
+        for (var z = crop.MinZ; z <= crop.MaxZ; z++)
+            if (z % every == 0) Line(svg, left(crop.MinX), top(z), left(crop.MinX) + plotWidth, top(z), z % 16 == 0);
+    }
+
+    private static void Line(StringBuilder svg, int x1, int y1, int x2, int y2, bool heavy) =>
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<line x1='{x1}' y1='{y1}' x2='{x2}' y2='{y2}' stroke='#000' stroke-opacity='{(heavy ? 0.35 : 0.13)}' stroke-width='{(heavy ? 1.2 : 0.6)}'/>");
+
+    private static void DrawNumbers(StringBuilder svg, IReadOnlyDictionary<(int X, int Z), int> heights, ColumnRect crop,
+        int cell, int every, Func<int, int> left, Func<int, int> top, Func<int, double> middleX, Func<int, double> middleZ)
+    {
+        var size = every == 1 ? Math.Clamp(cell * 0.52, 9, 18) : 10;
+        for (var z = crop.MinZ; z < crop.MaxZ; z++)
+        {
+            if (z % every != 0) continue;
+            for (var x = crop.MinX; x < crop.MaxX; x++)
+            {
+                if (x % every != 0 || !heights.TryGetValue((x, z), out var height)) continue;
+                svg.Append(CultureInfo.InvariantCulture,
+                    $"<text x='{middleX(x):0.#}' y='{middleZ(z) + size * 0.35:0.#}' font-size='{size:0.#}' font-weight='bold' text-anchor='middle' fill='#fff' stroke='#000' stroke-width='{size * 0.22:0.#}' stroke-opacity='0.8' paint-order='stroke'>{height}</text>");
+            }
+        }
+    }
+
+    private static void DrawRegion(StringBuilder svg, DebugRegion region, int cell, bool labels, Func<int, int> left, Func<int, int> top)
+    {
+        var fill = region.Filled ? $"fill='{region.Color}' fill-opacity='0.2'" : "fill='none'";
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<rect x='{left(region.Blocks.MinX)}' y='{top(region.Blocks.MinZ)}' width='{region.Blocks.Width * cell}' height='{region.Blocks.Depth * cell}' {fill} stroke='{region.Color}' stroke-width='2.5'/>");
+        if (labels && region.Label.Length > 0)
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<text x='{left(region.Blocks.MinX) + 4}' y='{top(region.Blocks.MinZ) + 13}' font-size='12' font-weight='bold' fill='{region.Color}' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(region.Label)}</text>");
+    }
+
+    private static void DrawEdges(StringBuilder svg, DebugEdges set, int cell, bool labels, Func<int, int> left, Func<int, int> top)
+    {
+        if (set.Edges.Count == 0) return;
+        var dash = set.Dashed ? " stroke-dasharray='5 3'" : "";
+        var width = Math.Max(1.5, cell * 0.1);
+        var path = new StringBuilder();
+        foreach (var (fromX, fromZ, toX, toZ) in Lines(set.Edges))
+            path.Append(CultureInfo.InvariantCulture, $"M{left(fromX)},{top(fromZ)}L{left(toX)},{top(toZ)}");
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<path d='{path}' fill='none' stroke='{set.Color}' stroke-width='{width:0.#}' stroke-linecap='square'{dash}/>");
+        if (!labels || set.Tag.Length == 0) return;
+        var corner = set.Edges.Select(edge => edge.Inside).MinBy(column => (column.Z, column.X));
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<text x='{left(corner.X) + 3}' y='{top(corner.Z) + 11}' font-size='10' fill='{set.Color}' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(set.Tag)}</text>");
+    }
+
+    /// <summary>The block edges as lines between block corners, an edge that continues another in the same line
+    /// joined to it. A line across x runs west to east at one z, a line across z north to south at one x.</summary>
+    private static IEnumerable<(int FromX, int FromZ, int ToX, int ToZ)> Lines(IEnumerable<BlockEdge> edges)
+    {
+        // An edge between columns beside each other in x lies at the larger x, from z to z + 1; one between columns
+        // beside each other in z lies at the larger z, from x to x + 1.
+        var upright = new SortedSet<(int X, int Z)>();
+        var across = new SortedSet<(int Z, int X)>();
+        foreach (var edge in edges)
+        {
+            if (edge.Inside.Z == edge.Outside.Z) upright.Add((Math.Max(edge.Inside.X, edge.Outside.X), edge.Inside.Z));
+            else across.Add((Math.Max(edge.Inside.Z, edge.Outside.Z), edge.Inside.X));
+        }
+        foreach (var (x, fromZ, toZ) in Runs(upright)) yield return (x, fromZ, x, toZ);
+        foreach (var (z, fromX, toX) in Runs(across)) yield return (fromX, z, toX, z);
+    }
+
+    private static IEnumerable<(int Line, int From, int To)> Runs(SortedSet<(int Line, int At)> unit)
+    {
+        (int Line, int From, int To)? run = null;
+        foreach (var (line, at) in unit)
+        {
+            if (run is { } open && open.Line == line && open.To == at) { run = (line, open.From, at + 1); continue; }
+            if (run is { } done) yield return done;
+            run = (line, at, at + 1);
+        }
+        if (run is { } last) yield return last;
+    }
+
+    private static void DrawPath(StringBuilder svg, DebugPath path, int cell, Func<int, double> middleX, Func<int, double> middleZ)
+    {
+        if (path.Blocks.Count < 2) return;
+        var dash = path.Dashed ? " stroke-dasharray='6 4'" : "";
+        var thin = Math.Max(1.5, cell * 0.12);
+
+        // A roofed stretch is drawn thicker and darker, so where the walk goes under a roof is one look.
+        for (var index = 1; index < path.Blocks.Count; index++)
+        {
+            var roofed = path.Roofed is { } flags && index < flags.Count && flags[index];
+            var (from, to) = (path.Blocks[index - 1], path.Blocks[index]);
+            var color = path.SegmentColors is { } colors && index < colors.Count && colors[index].Length > 0 ? colors[index] : path.Color;
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<line x1='{middleX(from.X):0.#}' y1='{middleZ(from.Z):0.#}' x2='{middleX(to.X):0.#}' y2='{middleZ(to.Z):0.#}' stroke='{color}' stroke-width='{(roofed ? thin * 2 : thin):0.#}' stroke-opacity='{(roofed ? 1 : 0.8)}' stroke-linecap='round'{dash}/>");
+        }
+    }
+
+    private static void DrawDistance(StringBuilder svg, DebugDistance distance, Func<int, double> middleX, Func<int, double> middleZ)
+    {
+        double x1 = middleX(distance.From.X), y1 = middleZ(distance.From.Z);
+        double x2 = middleX(distance.To.X), y2 = middleZ(distance.To.Z);
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<line x1='{x1:0.#}' y1='{y1:0.#}' x2='{x2:0.#}' y2='{y2:0.#}' stroke='{distance.Color}' stroke-width='2' marker-start='url(#§arrow)' marker-end='url(#§arrow)'/>");
+        // The label sits in a white box on the line, bordered in the line's colour, so it reads over any ground.
+        if (distance.Label.Length > 0)
+        {
+            var boxWidth = distance.Label.Length * 7.2 + 8;
+            double middleBoxX = (x1 + x2) / 2, middleBoxY = (y1 + y2) / 2;
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<rect x='{middleBoxX - boxWidth / 2:0.#}' y='{middleBoxY - 9:0.#}' width='{boxWidth:0.#}' height='18' fill='#fff' stroke='{distance.Color}' stroke-width='1.5'/>");
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<text x='{middleBoxX:0.#}' y='{middleBoxY + 4.5:0.#}' font-size='12' font-weight='bold' text-anchor='middle' fill='{distance.Color}'>{Esc(distance.Label)}</text>");
+        }
+    }
+
+    private static void DrawMark(StringBuilder svg, DebugMark mark, int cell, bool labels, Func<int, double> middleX, Func<int, double> middleZ)
+    {
+        double x = middleX(mark.X), y = middleZ(mark.Z);
+        var radius = Math.Max(5, cell * 0.45);
+        svg.Append(mark.Shape switch
+        {
+            DebugMarkShape.Square => string.Create(CultureInfo.InvariantCulture,
+                $"<rect x='{x - radius:0.#}' y='{y - radius:0.#}' width='{radius * 2:0.#}' height='{radius * 2:0.#}' fill='{mark.Color}' fill-opacity='0.55' stroke='#000' stroke-width='2'/>"),
+            DebugMarkShape.Ring => string.Create(CultureInfo.InvariantCulture,
+                $"<circle cx='{x:0.#}' cy='{y:0.#}' r='{radius:0.#}' fill='none' stroke='{mark.Color}' stroke-width='3'/>"),
+            _ => string.Create(CultureInfo.InvariantCulture,
+                $"<circle cx='{x:0.#}' cy='{y:0.#}' r='{radius * 0.7:0.#}' fill='{mark.Color}' stroke='#000' stroke-width='1.5'/>"),
+        });
+        if (labels && mark.Label.Length > 0)
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<text x='{x + radius + 3:0.#}' y='{y + 4:0.#}' font-size='12' font-weight='bold' fill='#000' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(mark.Label)}</text>");
+    }
+
+    /// <summary>Coordinates along the top and left edge at absolute multiples, so a reader finds a block by
+    /// its x and z rather than by counting from the crop's corner.</summary>
+    private static void DrawRulers(StringBuilder svg, ColumnRect crop, int cell, int plotWidth, int plotHeight,
+        Func<int, int> left, Func<int, int> top, Func<int, double> middleX, Func<int, double> middleZ)
+    {
+        var step = Math.Max(1, (int)Math.Ceiling(46.0 / cell));
+        step = step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : step <= 10 ? 10 : step <= 16 ? 16 : step <= 32 ? 32 : 64;
+        for (var x = crop.MinX; x < crop.MaxX; x++)
+            if (x % step == 0)
+                svg.Append(CultureInfo.InvariantCulture,
+                    $"<text x='{middleX(x):0.#}' y='{Margin - 8}' font-size='11' text-anchor='middle' fill='#333'>{x}</text>");
+        for (var z = crop.MinZ; z < crop.MaxZ; z++)
+            if (z % step == 0)
+                svg.Append(CultureInfo.InvariantCulture,
+                    $"<text x='{Margin - 5}' y='{middleZ(z) + 4:0.#}' font-size='11' text-anchor='end' fill='#333'>{z}</text>");
+    }
+
+    private static List<(string Color, string Text, bool Hatch)> LegendOf(DebugBoard board)
+    {
+        var legend = new List<(string, string, bool)>();
+        if (board.Covered.Count > 0) legend.Add(("#7b2fa8", "roofed: a block over the head", true));
+        foreach (var label in board.ColumnSets.Select(set => (set.Color, set.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        foreach (var key in board.Keys) legend.Add((key.Color, key.Text, false));
+        foreach (var label in board.Regions.Select(region => (region.Color, Label: region.Kind ?? region.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        foreach (var label in board.EdgeSets.Select(set => (set.Color, set.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        foreach (var label in board.Paths.Select(path => (path.Color, path.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        foreach (var label in board.Marks.Select(mark => (mark.Color, mark.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        // One entry a text, so two regions of one kind (a goal for each team) are named once.
+        return legend.GroupBy(entry => entry.Item2).Select(group => group.First()).Take(12).ToList();
+    }
+
+    private static void DrawLegend(StringBuilder svg, List<(string Color, string Text, bool Hatch)> legend, int top)
+    {
+        var row = 0;
+        foreach (var (color, text, hatch) in legend)
+        {
+            var y = top + row++ * 18;
+            svg.Append(CultureInfo.InvariantCulture,
+                $"<rect x='{Margin}' y='{y - 10}' width='14' height='12' fill='{(hatch ? "url(#§roof)" : color)}' stroke='{color}' stroke-width='1.5'/>");
+            svg.Append(CultureInfo.InvariantCulture, $"<text x='{Margin + 22}' y='{y}' font-size='12' fill='#111'>{Esc(text)}</text>");
+        }
+    }
+
+    private static string Esc(string text) =>
+        text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("'", "&apos;");
+}

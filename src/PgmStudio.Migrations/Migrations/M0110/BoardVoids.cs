@@ -2,28 +2,14 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Migrations.Migrations.M0110;
 
-/// <summary>
-/// The compile step that gives a plan's negative space a name (docs/tools/generator.md). Terrain is
-/// stated by the pieces that generate it, so the ground a compound encircles and no piece covers — a ring hub's
-/// hole — is void by omission, and nothing in the document says so. This writes it down: every enclosed void
-/// becomes a <see cref="PieceRoles.Buffer"/> piece, the role that already means reserved empty space.
-///
-/// <para><b>A hole is never scenery.</b> What a compound encircles is ground players go round — the middle of a
-/// <c>donut</c> wool room, the yard of a ring hub — and a board's walls are drawn to guard it, so it is stated
-/// as negative space and a later shape that puts ground back in it is named (<c>SK13</c>).</para>
-///
-/// <para>An author may draw those buffers and need not: the step runs on every compile and adds whatever is
-/// missing, so a hole is declared whether or not anyone declared it. It is <b>idempotent</b> — a plan that
-/// already covers its voids is returned unchanged, and a buffer deleted from a generated plan comes back on
-/// the next compile.</para>
-/// </summary>
-public static class BoardVoids
+using PgmStudio.Pgm;
+using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Derive;
+
+internal static class BoardVoids
 {
-    /// <summary>The plan with a buffer piece over every enclosed void it does not already cover. Returns the
-    /// same instance when nothing is missing, so a caller can persist the result unconditionally and write
-    /// only when the plan actually gained something.</summary>
     public static BoardModel Declare(BoardModel plan)
     {
         var missing = Undeclared(plan);
@@ -48,8 +34,6 @@ public static class BoardVoids
         return declared;
     }
 
-    /// <summary>The enclosed voids no buffer covers yet, as cell rects paired with the mirror flag of the
-    /// compound enclosing them — what <see cref="Declare"/> adds. Empty when the plan declares everything.</summary>
     public static IReadOnlyList<(CellRect Rect, bool Mirrors)> Undeclared(BoardModel plan)
     {
         var graph = ContactGraph.Build(plan);

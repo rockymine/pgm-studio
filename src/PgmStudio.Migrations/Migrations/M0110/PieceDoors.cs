@@ -3,29 +3,16 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Migrations.Migrations.M0110;
 
-/// <summary>
-/// Which walls a role piece's room opens through (<c>WX6</c>). A room's doors are cut where its piece meets
-/// more board — a land seam with a neighbour, or a build-zone frontage — so a door always opens onto ground
-/// somebody can stand on, and a wall with nothing behind it stays shut.
-///
-/// <para>Both roles read the same abutment; what differs is how much of it becomes a door. A <b>wool room</b>
-/// takes one per entry segment, because every side an attacker can reach it from is a side they may come
-/// through. A <b>spawn</b> takes at most <see cref="SpawnMax"/> — a hall with a door on every wall is a
-/// crossroads rather than a room, and the two widest are where the team actually leaves.</para>
-/// </summary>
-public static class PieceDoors
+using PgmStudio.Pgm;
+using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Derive;
+
+internal static class PieceDoors
 {
-    /// <summary>The most doors a spawn room is cut with: one where the piece meets the board on a single
-    /// side, two where it meets it on more. A corner spawn earns both; nothing earns three.</summary>
     public const int SpawnMax = 2;
 
-    /// <summary>The walls a spawn room on this piece opens through, in the order they are cut. The piece's
-    /// open sides, widest opening first, at most <see cref="SpawnMax"/> of them; where two open equally wide
-    /// the one the player looks more nearly at is cut first, so the door they walk out of is
-    /// <c>Doors[0]</c>. A piece that meets nothing — an island with no interface at all — opens on the wall
-    /// its facing leans into, which is the one door it can still be given.</summary>
     public static List<Side> ForSpawn(ContactGraph d, string pieceId, string facing)
     {
         var direction = SpawnFacings.Direction(facing);
@@ -45,9 +32,6 @@ public static class PieceDoors
             Sides.Nearest(direction, Sides.All) is { } edge ? [edge] : [];
     }
 
-    /// <summary>Which sides of a wool room its entries stand on, one door per segment: the land seams and
-    /// frontline edges the room abuts, each a degenerate rect on one of its four boundary lines, so the side
-    /// is which line it lies on.</summary>
     public static List<Side> ForWoolRoom(ContactGraph d, string pieceId, ColumnRect room)
     {
         var edges = new List<Side>();
@@ -61,11 +45,6 @@ public static class PieceDoors
         return edges;
     }
 
-    /// <summary>The piece's sides that open onto more board rather than the void, each with the widest
-    /// opening found on it: a land or narrow interface with another piece, or a build-zone frontage. A side
-    /// earns its direction from where the opening's segment actually lies on the piece's own rect, not from
-    /// which piece is "bigger", so an opening on a piece's north edge marks north open regardless of what is
-    /// across it.</summary>
     public static Dictionary<Side, int> OpenSides(ContactGraph d, DerivedPiece piece)
     {
         var open = new Dictionary<Side, int>();

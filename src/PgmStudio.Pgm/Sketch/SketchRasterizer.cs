@@ -559,6 +559,20 @@ public static class SketchRasterizer
         return cells;
     }
 
+    /// <summary>The columns every shape on every layer covers, each symmetry image of it apart, as
+    /// <see cref="StackRelations"/> counts the images: what a picture outlines to show the shapes a sketch is drawn
+    /// from. A subtracting shape is listed too, with its operation.</summary>
+    public static IReadOnlyList<(string Layer, string Shape, string Operation, Geom.Columns Columns)> ShapeOutlines(SketchLayout? state)
+    {
+        var outlines = new List<(string, string, string, Geom.Columns)>();
+        var (cx, cz, axes) = FrameOf(state);
+        foreach (var layer in ResolveLayers(state))
+            foreach (var (shape, copy) in WithImages(layer, layer.Shapes, axes, cx, cz))
+                if (Geom.Columns.Of(CellsOf(copy)) is { IsEmpty: false } covered)
+                    outlines.Add((layer.Id!, shape.Id, shape.Operation, covered));
+        return outlines;
+    }
+
     /// <summary>Each shape of <paramref name="shapes"/> paired with itself and then, where its group mirrors or
     /// its layer has no groups, with each of its images under the axes.</summary>
     private static IEnumerable<(SketchShape Shape, SketchShape Copy)> WithImages(

@@ -4,11 +4,11 @@ using System.Text.Json.Serialization;
 namespace PgmStudio.Geom;
 
 /// <summary>
-/// Reads and writes a <see cref="CellRect"/> as the four-element array <c>[x, z, w, h]</c> the plan format
-/// has always stored, so giving the value a type does not move a byte of <c>plan.json</c>.
+/// Reads and writes a <see cref="CellRect"/> as the four-element array <c>[x, z, w, h]</c>, the form the
+/// stored plans the plans-to-sketches migration reads carry.
 ///
-/// <para>It hangs off the type itself rather than the DTO properties, so every consumer — the plan model,
-/// evidence, anything added later — agrees on the wire form by default.</para>
+/// <para>It hangs off the type itself rather than the properties, so every consumer agrees on the wire form by
+/// default.</para>
 /// </summary>
 public sealed class CellRectJsonConverter : JsonConverter<CellRect>
 {

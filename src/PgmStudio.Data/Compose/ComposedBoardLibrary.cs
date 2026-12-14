@@ -85,7 +85,7 @@ public static class ComposedBoardLibrary
             Cell = request.Cell,
             Seed = seed,
             Score = evaluation.Score,
-            WoolCount = stages.Plan.Placements.Wools.Count,
+            WoolCount = stages.Plan.Wools.Count,
             Wools = "," + string.Concat(summary.Wools.Select(family => StructureNames.Family(family) + ",")),
             Hub = StructureNames.Form(summary.Hub),
             Frontline = StructureNames.Form(summary.Frontline),

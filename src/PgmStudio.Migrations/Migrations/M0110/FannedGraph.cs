@@ -1,18 +1,12 @@
 using PgmStudio.Geom;
-namespace PgmStudio.Pgm.Boards;
+namespace PgmStudio.Migrations.Migrations.M0110;
 
-/// <summary>
-/// The whole symmetric board as a reachability graph: every piece fanned to each orbit image is a node, edges
-/// are land interfaces — the rect layer's own rule (<see cref="ContactGraph.Connects"/>) asked of fanned
-/// rects — and gap links, where a shared build zone spans the void. Reachability checks — capturing spawn →
-/// wool, and frontline → wool avoiding spawn pieces — run over it. Built from a <see cref="ContactGraph"/>;
-/// pure.
-/// </summary>
-public sealed class FannedGraph
+using PgmStudio.Pgm;
+using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Derive;
+
+internal sealed class FannedGraph
 {
-    /// <summary>One piece fanned to one orbit image. <see cref="Surface"/> is the piece's own plateau height,
-    /// carried because it is half of what decides whether two nodes are one landmass
-    /// (<see cref="ContactGraph.Connects"/>).</summary>
     public readonly record struct Node(int Team, string PieceId, ColumnRect Rect, int Surface)
     {
         public (int, string) Key => (Team, PieceId);

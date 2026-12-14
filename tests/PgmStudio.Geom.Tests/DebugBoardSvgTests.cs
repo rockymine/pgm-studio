@@ -1,0 +1,158 @@
+using PgmStudio.Geom.Render;
+
+namespace PgmStudio.Geom.Tests;
+
+public sealed class DebugBoardSvgTests
+{
+    private static Dictionary<(int X, int Z), int> Hill()
+    {
+        var heights = new Dictionary<(int X, int Z), int>();
+        for (var x = 0; x < 20; x++)
+            for (var z = 0; z < 20; z++)
+                heights[(x, z)] = 60 + Math.Max(0, 8 - (Math.Abs(x - 10) + Math.Abs(z - 10)) / 2);
+        return heights;
+    }
+
+    /// <summary>Every block of a close crop prints its own height, so a reader never estimates one from tone.</summary>
+    [Test]
+    public async Task A_close_crop_prints_the_height_of_every_block()
+    {
+        var board = new DebugBoard { Heights = Hill() };
+        var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(8, 8, 12, 12)));
+
+        await Assert.That(CountOf(svg, ">68<")).IsEqualTo(5); // the middle block and its four neighbours stand at 68
+        await Assert.That(CountOf(svg, "font-weight='bold' text-anchor='middle'")).IsEqualTo(16);
+    }
+
+    /// <summary>A wide crop thins the numbers to absolute multiples, so two crops of one board print the same block's number.</summary>
+    [Test]
+    public async Task A_wide_view_prints_heights_at_absolute_multiples()
+    {
+        var board = new DebugBoard { Heights = Hill() };
+        var whole = DebugBoardSvg.Render(board, new DebugView(CellPixels: 4));
+
+        await Assert.That(CountOf(whole, "font-weight='bold' text-anchor='middle'")).IsLessThan(400);
+        await Assert.That(CountOf(whole, "font-weight='bold' text-anchor='middle'")).IsGreaterThan(0);
+    }
+
+    /// <summary>A PGM rectangle covers the blocks min..max-1, so the drawn region is exactly its width in blocks.</summary>
+    [Test]
+    public async Task A_pgm_rectangle_covers_blocks_up_to_one_before_its_max()
+    {
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 16, 16)] }
+            .Region(new PgmRectangle(2, 2, 6, 6), "room", DebugColors.Room);
+
+        await Assert.That(board.Regions[0].Blocks).IsEqualTo(new ColumnRect(2, 2, 6, 6));
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+        await Assert.That(svg.Contains("width='40' height='40' fill='#8e44ad'")).IsTrue();
+    }
+
+    /// <summary>The gap between two rectangles is the clear blocks between them, not the distance of their corners.</summary>
+    [Test]
+    public async Task A_gap_counts_the_clear_blocks_between_two_rectangles()
+    {
+        var board = new DebugBoard()
+            .Gap(new ColumnRect(0, 0, 4, 4), new ColumnRect(7, 0, 10, 4))
+            .Gap(new ColumnRect(0, 0, 4, 4), new ColumnRect(4, 0, 8, 4));
+
+        await Assert.That(board.Distances.Count).IsEqualTo(1);
+        await Assert.That(board.Distances[0].Label).IsEqualTo("3 blocks");
+        await Assert.That(board.Distances[0].From).IsEqualTo((4, 2));
+        await Assert.That(board.Distances[0].To).IsEqualTo((6, 2));
+    }
+
+    /// <summary>Roofed blocks are drawn hatched and named in the legend, and a board with none says nothing of roofs.</summary>
+    [Test]
+    public async Task Roofed_blocks_are_hatched_and_named_in_the_legend()
+    {
+        var plain = DebugBoardSvg.Render(new DebugBoard { Heights = Hill() });
+        var roofed = DebugBoardSvg.Render(new DebugBoard
+        {
+            Heights = Hill(),
+            Covered = new HashSet<(int X, int Z)> { (3, 3), (4, 3) },
+        });
+
+        await Assert.That(plain.Contains("roofed:")).IsFalse();
+        await Assert.That(roofed.Contains("roofed:")).IsTrue();
+        await Assert.That(CountOf(roofed, "fill='url(#roof)'")).IsGreaterThanOrEqualTo(1);
+    }
+
+    /// <summary>A route can change colour segment by segment, and any set of columns is tinted, not only rectangles.</summary>
+    [Test]
+    public async Task A_route_takes_a_colour_per_segment_and_a_column_set_is_tinted()
+    {
+        var board = new DebugBoard { Heights = Hill() }
+            .Path([(1, 1), (2, 1), (3, 1)], "walk", "#e53935", segmentColors: ["", "#e53935", "#2e9d4a"])
+            .Columns([(5, 5), (6, 5), (9, 9)], "too steep", "#ff8c00");
+        var svg = DebugBoardSvg.Render(board);
+
+        await Assert.That(svg.Contains("stroke='#2e9d4a'")).IsTrue();
+        await Assert.That(svg.Contains("fill='#ff8c00' fill-opacity='0.5'")).IsTrue();
+        await Assert.That(svg.Contains("too steep")).IsTrue();
+    }
+
+    /// <summary>Heights, legend, labels and grid each switch off, so a mosaic tile or a screenshot carries only what is asked.</summary>
+    [Test]
+    public async Task Numbers_legend_labels_and_grid_switch_off()
+    {
+        var board = new DebugBoard { Heights = Hill(), Covered = new HashSet<(int X, int Z)> { (3, 3) } }
+            .Region(new ColumnRect(2, 2, 5, 5), "wool room", DebugColors.Wool);
+        var bare = DebugBoardSvg.Render(board, new DebugView(Numbers: false, Legend: false, Labels: false, Grid: false));
+
+        await Assert.That(bare.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
+        await Assert.That(bare.Contains("wool room")).IsFalse();
+        await Assert.That(bare.Contains("roofed:")).IsFalse();
+        await Assert.That(bare.Contains("stroke-opacity='0.13'")).IsFalse();
+    }
+
+    /// <summary>A mosaic numbers its tiles from 1 and keeps every tile's definitions apart, so one tile's clip cannot cut another.</summary>
+    [Test]
+    public async Task A_mosaic_numbers_its_tiles_and_keeps_their_ids_apart()
+    {
+        DebugTile Tile(string caption) => new(new DebugBoard { Heights = Hill() }, DebugView.Full, caption);
+        var svg = DebugMosaic.Render([Tile("first"), Tile("second"), Tile("third")], columns: 2);
+
+        await Assert.That(svg.Contains(">1</text>")).IsTrue();
+        await Assert.That(svg.Contains(">3</text>")).IsTrue();
+        await Assert.That(svg.Contains("id='t0-plot'") && svg.Contains("id='t2-plot'")).IsTrue();
+        await Assert.That(svg.Contains("second")).IsTrue();
+    }
+
+    /// <summary>An outline runs on the block boundaries, and edges in one line are one stroke: an L of columns is
+    /// six lines, its corners on whole block corners.</summary>
+    [Test]
+    public async Task An_outline_is_one_line_per_straight_run_of_its_boundary()
+    {
+        var shape = Columns.Of(new ColumnRect(0, 0, 4, 2)).Union(Columns.Of(new ColumnRect(0, 2, 2, 4)));
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 4, 4)] }.Outline(shape, "shape edge", "#ff6f00", tag: "land");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        var path = svg[..svg.IndexOf("' fill='none' stroke='#ff6f00'", StringComparison.Ordinal)];
+        path = path[(path.LastIndexOf("<path d='", StringComparison.Ordinal) + "<path d='".Length)..];
+        await Assert.That(CountOf(path, "M")).IsEqualTo(6);
+        await Assert.That(path.Contains("M34,34L74,34")).IsTrue(); // the north edge, four blocks long
+        await Assert.That(svg.Contains(">land<")).IsTrue();
+        await Assert.That(svg.Contains(">shape edge<")).IsTrue();
+    }
+
+    /// <summary>A seam between two shapes is drawn once, on the boundary the two share.</summary>
+    [Test]
+    public async Task A_seam_is_drawn_on_the_boundary_between_its_two_columns()
+    {
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 4, 4)] }
+            .Edges([new BlockEdge(new Column(1, 0), new Column(2, 0)), new BlockEdge(new Column(1, 1), new Column(2, 1))], "seam", "#000000");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        await Assert.That(svg.Contains("d='M54,34L54,54'")).IsTrue();
+    }
+
+    private static int CountOf(string text, string needle)
+    {
+        var count = 0;
+        for (var at = text.IndexOf(needle, StringComparison.Ordinal); at >= 0; at = text.IndexOf(needle, at + needle.Length, StringComparison.Ordinal))
+            count++;
+        return count;
+    }
+}

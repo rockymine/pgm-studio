@@ -8,7 +8,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 
 /// <summary>
 /// The full pipeline (envelope → band-only crossing → allocated + filled unit → carved mid → assembled
-/// <see cref="BoardModel"/>), swept across seeds and player counts. Every composed board must: reproduce
+/// <see cref="ComposedBoard"/>), swept across seeds and player counts. Every composed board must: reproduce
 /// byte-identically on a second compose; validate with ZERO errors; carry no PC-C/G2/G5 lint; dock its
 /// stone-free band flush against the front faces (zero overlap) spanning exactly the front-face hull; and be
 /// CONNECTED — a flood from the spawn over land + band reaches every fanned spawn image. Separate
@@ -27,7 +27,7 @@ public sealed class ComposerTests
 
     /// <summary>The land a plan's pieces cover, in cells — the distinct cells, so a shared run counts once.
     /// The same reading the spend gate takes off the team unit, read back off the assembled plan.</summary>
-    private static int UnitLandCells(BoardModel plan)
+    private static int UnitLandCells(ComposedBoard plan)
     {
         var cells = new HashSet<(int, int)>();
         foreach (var piece in plan.Pieces.Where(p => !PieceRoles.Annotations.Contains(p.Role)
@@ -73,9 +73,9 @@ public sealed class ComposerTests
     {
         foreach (var (players, seed) in Sweep())
         {
-            var a = Composer.Compose(new ComposeRequest(players, seed: seed));
-            var b = Composer.Compose(new ComposeRequest(players, seed: seed));
-            await Assert.That(a.ToJson()).IsEqualTo(b.ToJson());
+            var a = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(players, seed: seed)));
+            var b = ComposerFingerprint.SketchText(Composer.ComposeStages(new ComposeRequest(players, seed: seed)));
+            await Assert.That(a).IsEqualTo(b);
         }
     }
 
@@ -106,8 +106,8 @@ public sealed class ComposerTests
     public async Task Composed_meta_name_is_deterministic_and_carries_the_request()
     {
         var plan = Composer.Compose(new ComposeRequest(12, seed: 99));
-        await Assert.That(plan.Meta!.Name).Contains("12");
-        await Assert.That(plan.Meta!.Name).Contains("99");
+        await Assert.That(plan.Name).Contains("12");
+        await Assert.That(plan.Name).Contains("99");
     }
 
     [Test]
@@ -150,7 +150,7 @@ public sealed class ComposerTests
         // asserted until that placement is restored.)
         var counts = new HashSet<int>();
         for (ulong seed = 0; seed < 30; seed++)
-            counts.Add(Composer.Compose(new ComposeRequest(12, teams: 2, seed: seed)).Placements.Wools.Count);
+            counts.Add(Composer.Compose(new ComposeRequest(12, teams: 2, seed: seed)).Wools.Count);
         await Assert.That(counts.Contains(1)).IsTrue();
         await Assert.That(counts.Contains(2)).IsTrue();
     }

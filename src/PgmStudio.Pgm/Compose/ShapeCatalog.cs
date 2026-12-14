@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 
 namespace PgmStudio.Pgm.Compose;
@@ -27,7 +26,7 @@ public sealed record CatalogShape(
     int LaneWidth,
     IReadOnlyList<string> Knobs,
     string? Note,
-    BoardModel Plan);
+    ComposedBoard Plan);
 
 /// <summary>
 /// The vocabulary as data the studio can render — every form the pipeline can put in a

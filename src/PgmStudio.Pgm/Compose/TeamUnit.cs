@@ -1,15 +1,14 @@
 using PgmStudio.Geom;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
 
-/// <summary>A composed unit piece: a rect in cell coordinates (<see cref="Boards.BoardPiece.Rect"/> convention),
+/// <summary>A composed unit piece: a rect in cell coordinates (<see cref="BoardPiece.Rect"/> convention),
 /// the <see cref="Box"/> it fills, its map-level role, and its <see cref="Part"/> in its compound
 /// (<see cref="CompoundParts"/>). Part + box are the full label (<c>wool-a/entry</c>) the compose-side rules
 /// bind to. Labels are compose-internal: every compose move
-/// preserves them, and they drop only at <see cref="Composer"/> assembly (the written plan is label-free by
+/// preserves them, and they drop only at <see cref="Composer"/> assembly (the composed board is label-free by
 /// design).</summary>
 public sealed record UnitPiece(string Id, CellRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
 
@@ -19,7 +18,7 @@ public sealed record Marker(string Piece, double X, double Z);
 
 /// <summary>One team's half of the board, the team-0 unit the allocate→fill pipeline produces: its pieces, the marker its spawn stands at and the
 /// way the spawn faces (SP3: toward the enemy by default), and the markers its wools stand at — in plan cell
-/// coordinates, ready for <see cref="Composer"/> to assemble into a <see cref="Boards.BoardModel"/>.</summary>
+/// coordinates, ready for <see cref="Composer"/> to assemble into a <see cref="ComposedBoard"/>.</summary>
 public sealed record TeamUnit(
     IReadOnlyList<UnitPiece> Pieces, Marker Spawn, string SpawnFacing, IReadOnlyList<Marker> Wools);
 
@@ -58,20 +57,16 @@ public static class UnitPieces
     public static (List<UnitPiece> Pieces, Marker? Marker) Lay(Compound compound, Box box) =>
         Lay(compound, box.Rect.X, box.Rect.Z, box.Id, $"{box.Id}-room", box.Ref);
 
-    /// <summary>One <paramref name="compound"/> as a standalone <c>symmetry:none</c> plan, laid at the origin —
+    /// <summary>One <paramref name="compound"/> as a standalone <c>symmetry:none</c> board, laid at the origin —
     /// the form the classifier and the shape pages read. A compound with a room carries its wool marker.</summary>
-    public static BoardModel AsPlan(Compound compound, string name, string idPrefix = "wa")
+    public static ComposedBoard AsPlan(Compound compound, string name, string idPrefix = "wa")
     {
-        var plan = new BoardModel
-        {
-            Meta = new BoardMeta { Name = name },
-            Globals = new BoardGlobals { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9 },
-        };
+        var plan = new ComposedBoard { Cell = 5, Symmetry = "none", MaxPlayers = 12, Surface = 9, Name = name };
         var (pieces, marker) = Lay(compound, 0, 0, idPrefix, $"{idPrefix}-room", new BoxRef(idPrefix, BoxKind.Wool));
         foreach (var piece in pieces)
-            plan.Pieces.Add(new BoardPiece { Id = piece.Id, Role = piece.Role, Rect = piece.Rect });
+            plan.Pieces.Add(new BoardPiece(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)
-            plan.Placements.Wools.Add(new WoolMarker { Piece = marker.Piece, At = Composer.MarkerOffset(marker, plan.Globals.Cell) });
+            plan.Wools.Add(new WoolMarker(marker.Piece, Composer.MarkerOffset(marker, plan.Cell)));
         return plan;
     }
 }

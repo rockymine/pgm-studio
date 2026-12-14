@@ -25,6 +25,9 @@ public static class SketchSeamCheck
     /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
     public const int DoorVoidBlocks = 4;
 
+    /// <summary>The narrowest a lane, a build region or a water lane may be across, in blocks (G2).</summary>
+    public const int CorridorMin = 10;
+
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent, SymmetryIntent? board = null)
@@ -38,9 +41,9 @@ public static class SketchSeamCheck
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
         {
             var across = (int)Math.Round(Math.Min(zone.MaxX - zone.MinX, zone.MaxZ - zone.MinZ));
-            if (across < ContactGraph.CorridorMin)
+            if (across < CorridorMin)
                 findings.Add(Complaint(LayoutRules.CorridorWidth,
-                    $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {ContactGraph.CorridorMin} blocks",
+                    $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {CorridorMin} blocks",
                     zone.Id));
             var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => ShapeRelation.Of(region, zone.Rect).Joins))
                 .Select(spawn => spawn.Id).ToList();
