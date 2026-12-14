@@ -317,7 +317,15 @@ every run of rows facing each other at about the zone's own gap that meets the z
 apart with more than half of the void between them covered by neither a build region nor a stepping stone.
 `EZ9` names a mid build region whose two ends both stop more than 3 blocks, or 5 % of the front, short of the front's
 ends, unless both ends lie within 3 blocks of a mid island's edges, which a player reads as the zone's limit.
-Halves joined by ground over at least 10 rows and half the front need no zone, and the read stops there.
+Halves joined by ground over at least 10 rows and half the front need no zone, and nothing is raised there.
+
+**The measures under the two complaints are served as numbers, judged by no limit.** The pre-flight's
+`buildZone` names the axis the front runs along, the front and the zone as half-open spans of blocks, the share of
+the front's rows the zone covers, and how the zone's ends stand inside the front's and the mid island's edges,
+positive inset and negative overhang. It also names each team's half of the front, its own coast's rows within
+the facing distance, and how far the high half lies shifted from the low one at each end; a pair of halves
+built one block apart reads 1 at both ends. Each offset is one `Geom.EdgeAlignment`, and the log carries the same
+reading as one line.
 
 **The void rule is the buildable region's own edge, and there is exactly one of it.** The generator wires
 `block-place="block-place-void-filter"` with `block-break="block-break-void-filter"` over `not-build-area`,

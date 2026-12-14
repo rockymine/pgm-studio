@@ -13353,6 +13353,10 @@ these are the ones that shipped a map that could not be played as intended, and 
   part assignment, the footprint probe, the board deriver, the surface report and the walk's crossings ask
   `Columns` for parts and holes. `PgmRectangle.Around` is the one hull of a region's bounds, and the world
   views frame a room as the `ColumnRect` its blocks fill.
+- **How two shapes' ends line up is one measure, `Geom.EdgeAlignment` (RP153).** Two half-open spans answer
+  each end's offset, positive inset and negative overhang, and a rectangle answers one side's. The pre-flight's
+  `buildZone` serves the middle zone's reading through it: front, zone, share, ends against the front and the mid
+  island, each half's front and how far the halves lie shifted, with no limit on any of them.
 - **A side is one value, named in Bukkit's compass (RP153).** `Geom.Side` is north (low z), south, west (low x)
   or east, and `Sides` answers its outward step, axis, opposite, hand order and where a `BoxTurn` carries it; a
   room's wall, a door's edge, a shape's mouth and a prop's facing are all one. The wire, the stored documents, the

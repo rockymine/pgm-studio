@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
@@ -18,7 +19,11 @@ namespace PgmStudio.Analysis.Playability;
 /// the run, so a zone docked on one extrusion is held to that extrusion.</para>
 ///
 /// <para><b>Halves joined by ground need no zone.</b> Where one joined run is at least
-/// <see cref="JoinedColumns"/> wide and at least half the front, the read stops.</para>
+/// <see cref="JoinedColumns"/> wide and at least half the front, nothing is raised.</para>
+///
+/// <para><b>The measures are read before they are judged</b> (<see cref="Read"/>): the front and the zone across
+/// the axis, the share of the front the zone covers, how its ends stand against the front's and the mid island's
+/// (<see cref="EdgeAlignment"/>), and how far one team's half of the front lies shifted from the other's.</para>
 /// </summary>
 public static class BuildZoneFit
 {
@@ -53,15 +58,45 @@ public static class BuildZoneFit
     /// one.</summary>
     private const int NearCentre = 30;
 
+    /// <summary>
+    /// The middle zone measured against the front, in world blocks across the axis. Every span is half-open:
+    /// <c>Min</c> the first block, <c>Max</c> one past the last.
+    /// </summary>
+    /// <param name="Axis">The axis the front runs along, across the line between the teams: <c>x</c> or <c>z</c>.</param>
+    /// <param name="Front">The front the facing coasts offer.</param>
+    /// <param name="Zone">The middle build zone.</param>
+    /// <param name="Share">The share of the front's rows the zone covers.</param>
+    /// <param name="Ends">How the zone's ends stand inside the front's: positive inset, negative overhang.</param>
+    /// <param name="Island">The widest mid island at least <see cref="IslandAcross"/> wide, where there is one.</param>
+    /// <param name="IslandEnds">How the zone's ends stand inside the mid island's.</param>
+    /// <param name="LowHalf">The front of the half on the low side of the axis between the teams.</param>
+    /// <param name="HighHalf">The front of the half on the high side.</param>
+    /// <param name="Halves">How far the high half's front lies shifted up the axis from the low half's.</param>
+    /// <param name="Joined">Whether ground joins the halves across enough of the front that no zone is needed.</param>
+    public sealed record Reading(
+        string Axis, (int Min, int Max) Front, (int Min, int Max) Zone, double Share, EdgeAlignment Ends,
+        (int Min, int Max)? Island, EdgeAlignment? IslandEnds,
+        (int Min, int Max)? LowHalf, (int Min, int Max)? HighHalf, EdgeAlignment? Halves, bool Joined);
+
     /// <summary>Where the middle zone fails the front between <paramref name="first"/>'s things and
     /// <paramref name="second"/>'s, as complaints. Empty without a y=0 layer, without things on both sides, or
     /// without a build zone near the centre line.</summary>
     public static Findings Check(Editability.Result zones, IReadOnlyList<(double X, double Z)> first,
-                                 IReadOnlyList<(double X, double Z)> second)
+                                 IReadOnlyList<(double X, double Z)> second) =>
+        Measure(zones, first, second).Findings;
+
+    /// <summary>The middle zone's measures against the front, or null where <see cref="Check"/> has nothing to
+    /// read.</summary>
+    public static Reading? Read(Editability.Result zones, IReadOnlyList<(double X, double Z)> first,
+                                IReadOnlyList<(double X, double Z)> second) =>
+        Measure(zones, first, second).Reading;
+
+    private static (Reading? Reading, Findings Findings) Measure(Editability.Result zones,
+        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second)
     {
-        if (!zones.HasY0 || first.Count == 0 || second.Count == 0) return Findings.None;
+        if (!zones.HasY0 || first.Count == 0 || second.Count == 0) return (null, Findings.None);
         var frame = Frame.Of(zones, Mean(first), Mean(second));
-        return frame is null ? Findings.None : frame.Read();
+        return frame is null ? (null, Findings.None) : frame.Read();
     }
 
     private static (double X, double Z) Mean(IReadOnlyList<(double X, double Z)> points) =>
@@ -121,7 +156,7 @@ public static class BuildZoneFit
             return count;
         }
 
-        public Findings Read()
+        public (Reading? Reading, Findings Findings) Read()
         {
             var cells = Enumerable.Range(0, Across).SelectMany(across => Enumerable.Range(0, Along).Select(along => (along, across)));
 
@@ -130,9 +165,9 @@ public static class BuildZoneFit
                 .Select(cell => (X: cell.along, Z: cell.across)));
             int Distance(List<(int X, int Z)> piece) =>
                 piece.Any(cell => cell.X == centre) ? 0 : piece.Min(cell => Math.Abs(cell.X - centre));
-            if (pieces.Count == 0) return Findings.None;
+            if (pieces.Count == 0) return (null, Findings.None);
             var nearest = pieces.Min(Distance);
-            if (nearest > NearCentre) return Findings.None;
+            if (nearest > NearCentre) return (null, Findings.None);
             var middle = pieces.Where(piece => Distance(piece) <= (nearest == 0 ? 0 : nearest + 5)).SelectMany(piece => piece).ToList();
             int reachLow = middle.Min(cell => cell.X), reachHigh = middle.Max(cell => cell.X);
             int zoneLow = middle.Min(cell => cell.Z), zoneHigh = middle.Max(cell => cell.Z);
@@ -166,19 +201,35 @@ public static class BuildZoneFit
 
             var zoneRows = Enumerable.Range(zoneLow, zoneHigh - zoneLow + 1).Where(across => covered[across]).ToList();
             var gapsUnder = zoneRows.Where(Faced).Select(Gap).OrderBy(gap => gap).ToList();
-            if (gapsUnder.Count == 0 && !zoneRows.Any(across => joined[across])) return Findings.None;
+            if (gapsUnder.Count == 0 && !zoneRows.Any(across => joined[across])) return (null, Findings.None);
             var median = gapsUnder.Count == 0 ? 0 : gapsUnder[gapsUnder.Count / 2];
             var slack = Math.Max(FacingSlack, median / 4.0);
             var facing = Enumerable.Range(0, Across).Select(across => joined[across] || (Faced(across) && Gap(across) <= median + slack)).ToArray();
 
             var front = Runs(facing).Where(run => Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
-            if (front.Count == 0) return Findings.None;
+            if (front.Count == 0) return (null, Findings.None);
             int frontLow = front.Min(run => run.Low), frontHigh = front.Max(run => run.High);
             var frontWidth = frontHigh - frontLow + 1;
 
             var widestJoin = Runs(joined).Where(run => run.High >= frontLow && run.Low <= frontHigh)
                 .Select(run => Math.Min(run.High, frontHigh) - Math.Max(run.Low, frontLow) + 1).DefaultIfEmpty(0).Max();
-            if (widestJoin >= JoinedColumns && widestJoin * 2 >= frontWidth) return Findings.None;
+            var halvesJoined = widestJoin >= JoinedColumns && widestJoin * 2 >= frontWidth;
+
+            var island = stones.Where(range => range.High - range.Low + 1 >= IslandAcross)
+                .OrderByDescending(range => range.High - range.Low).FirstOrDefault();
+            var frontSpan = World(frontLow, frontHigh);
+            var zoneSpan = World(zoneLow, zoneHigh);
+            (int Min, int Max)? islandSpan = island == default ? null : World(island.Low, island.High);
+            var lowHalf = Half(across => low[across] >= 0 ? centre - low[across] : null);
+            var highHalf = Half(across => high[across] >= 0 ? high[across] - centre : null);
+            var reading = new Reading(AcrossAxis, frontSpan, zoneSpan,
+                Enumerable.Range(frontLow, frontWidth).Count(across => covered[across]) / (double)frontWidth,
+                EdgeAlignment.Of(frontSpan, zoneSpan),
+                islandSpan, islandSpan is { } islandAt ? EdgeAlignment.Of(islandAt, zoneSpan) : null,
+                lowHalf, highHalf,
+                lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
+                halvesJoined);
+            if (halvesJoined) return (reading, Findings.None);
 
             var findings = new List<Finding>();
 
@@ -208,8 +259,6 @@ public static class BuildZoneFit
             // A zone that stops short of the front at both ends, aligned with no mid island either.
             int insetLow = zoneLow - frontLow, insetHigh = frontHigh - zoneHigh;
             var allowed = Math.Max(EndSlack, EndShare * frontWidth);
-            var island = stones.Where(range => range.High - range.Low + 1 >= IslandAcross)
-                .OrderByDescending(range => range.High - range.Low).FirstOrDefault();
             var onIsland = island != default && Math.Abs(zoneLow - island.Low) <= IslandSlack
                                              && Math.Abs(island.High - zoneHigh) <= IslandSlack;
             if (Math.Min(insetLow, insetHigh) > allowed && !onIsland)
@@ -219,7 +268,23 @@ public static class BuildZoneFit
                     + $"at {WorldAcross(frontLow)} and {WorldAcross(frontHigh)}, more than {Wording.Count((int)Math.Floor(allowed), "block")}"
                     + (island != default ? $", and off the mid island's edges at {WorldAcross(island.Low)} and {WorldAcross(island.High)}" : ""),
                     Severity.Complaint, Subjects: [Subject(zoneLow)]));
-            return findings;
+            return (reading, findings);
+
+            (int Min, int Max) World(int lowRow, int highRow) => (WorldAcross(lowRow), WorldAcross(highRow) + 1);
+
+            // One half's front: the rows where its own coast stands within the facing distance of the centre,
+            // the runs of them that meet the zone, from the first such row to the last.
+            (int Min, int Max)? Half(Func<int, int?> reach)
+            {
+                var under = zoneRows.Where(across => !joined[across]).Select(reach).OfType<int>().Order().ToList();
+                if (under.Count == 0) return null;
+                var halfMedian = under[under.Count / 2];
+                var halfSlack = Math.Max(FacingSlack, halfMedian / 4.0);
+                var near = Enumerable.Range(0, Across)
+                    .Select(across => joined[across] || reach(across) is { } distance && distance <= halfMedian + halfSlack).ToArray();
+                var runs = Runs(near).Where(run => Enumerable.Range(run.Low, run.High - run.Low + 1).Any(across => covered[across])).ToList();
+                return runs.Count == 0 ? null : World(runs.Min(run => run.Low), runs.Max(run => run.High));
+            }
 
             string Subject(int across)
             {

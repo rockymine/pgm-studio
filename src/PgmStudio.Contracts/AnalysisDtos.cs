@@ -220,10 +220,41 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 /// <param name="Log">What the validate pass wrote, line by line.</param>
 /// <param name="Traversability">The connectivity read, carried so the mini-map draws without a second
 /// call.</param>
+/// <param name="BuildZone">The middle build zone measured against the front, or null where the map is not a void
+/// map, has no scan of its lowest layer or no build zone near its centre line.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
     IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<string> Log,
-    TraversabilityDto? Traversability);
+    TraversabilityDto? Traversability, BuildZoneReadDto? BuildZone = null);
+
+/// <summary>A run of blocks on one axis, half-open: <c>Min</c> the first block, <c>Max</c> one past the last, as a
+/// region's bounds are.</summary>
+public sealed record BlockSpanDto(int Min, int Max);
+
+/// <summary>How the two ends of one span stand against another's, in blocks.</summary>
+/// <param name="Low">The low end's offset.</param>
+/// <param name="High">The high end's offset.</param>
+public sealed record AlignmentDto(int Low, int High);
+
+/// <summary>The middle build zone measured against the front between the teams, in world blocks across the axis
+/// between them. Measures only: no limit judges them.</summary>
+/// <param name="Axis">The axis the front runs along: <c>x</c> or <c>z</c>.</param>
+/// <param name="Front">The front the facing coasts offer.</param>
+/// <param name="Zone">The middle build zone.</param>
+/// <param name="Share">The share of the front's rows the zone covers.</param>
+/// <param name="Ends">How the zone's ends stand inside the front's: positive inset, negative overhang.</param>
+/// <param name="Island">The widest mid island, where there is one.</param>
+/// <param name="IslandEnds">How the zone's ends stand inside the mid island's: positive inset, negative
+/// overhang.</param>
+/// <param name="LowHalf">The front of the half on the low side of the axis between the teams.</param>
+/// <param name="HighHalf">The front of the half on the high side.</param>
+/// <param name="Halves">How far the high half's front lies shifted up the axis from the low half's, at each
+/// end.</param>
+/// <param name="Joined">Whether ground joins the halves across enough of the front that no zone is needed.</param>
+public sealed record BuildZoneReadDto(
+    string Axis, BlockSpanDto Front, BlockSpanDto Zone, double Share, AlignmentDto Ends,
+    BlockSpanDto? Island, AlignmentDto? IslandEnds,
+    BlockSpanDto? LowHalf, BlockSpanDto? HighHalf, AlignmentDto? Halves, bool Joined);
 
 /// <summary>What one region is <em>for</em>, derived from what points at it rather than declared on it.</summary>
 /// <param name="Category">The editor group it is filed under.</param>

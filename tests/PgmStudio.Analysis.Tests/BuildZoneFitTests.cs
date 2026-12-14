@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
@@ -12,6 +13,18 @@ namespace PgmStudio.Analysis.Tests;
 public sealed class BuildZoneFitTests
 {
     private static IReadOnlyList<Finding> Fit(params string[] rows)
+    {
+        var (grid, first, second) = Board(rows);
+        return BuildZoneFit.Check(grid, first, second);
+    }
+
+    private static BuildZoneFit.Reading? Read(params string[] rows)
+    {
+        var (grid, first, second) = Board(rows);
+        return BuildZoneFit.Read(grid, first, second);
+    }
+
+    private static (Editability.Result Grid, (double, double)[] First, (double, double)[] Second) Board(string[] rows)
     {
         var floor = new HashSet<(int, int)>();
         var zones = new List<string>();
@@ -41,7 +54,7 @@ public sealed class BuildZoneFitTests
             """));
         var grid = Editability.Compute(doc, floor, (0, 0, rows[0].Length, rows.Length));
         var middle = rows.Length / 2.0;
-        return BuildZoneFit.Check(grid, [(1, middle)], [(rows[0].Length - 2, middle)]);
+        return (grid, [(1, middle)], [(rows[0].Length - 2, middle)]);
     }
 
     /// <summary>A board of <paramref name="height"/> rows: two coasts 14 blocks apart on rows 2 to
@@ -111,5 +124,47 @@ public sealed class BuildZoneFitTests
 
         await Assert.That(found.Any(f => f.Rule == EditZoneRules.ZoneShortOfFront)).IsTrue();
         await Assert.That(found.Any(f => f.Rule == EditZoneRules.CrossingWithoutZone)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_zone_short_of_a_straight_front_reads_its_insets_and_share()
+    {
+        var reading = Read(Straight(24, z => z is >= 9 and <= 14))!;
+
+        await Assert.That(reading.Axis).IsEqualTo("z");
+        await Assert.That(reading.Front).IsEqualTo((2, 22));
+        await Assert.That(reading.Zone).IsEqualTo((9, 15));
+        await Assert.That(reading.Ends).IsEqualTo(new EdgeAlignment(7, 7));
+        await Assert.That(reading.Share).IsEqualTo(0.3);
+        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(0, 0));
+    }
+
+    [Test]
+    public async Task Halves_set_off_from_each_other_read_their_shift()
+    {
+        // The left coast runs rows 2 to 19, the right one rows 6 to 23; the zone spans both.
+        string Row(int z) => z < 2 || z >= 24 ? new string('.', 40)
+            : (z <= 19 ? new string('#', 13) : new string('.', 13)) + new string('Z', 14)
+              + (z >= 6 ? new string('#', 13) : new string('.', 13));
+        var reading = Read([.. Enumerable.Range(0, 26).Select(Row)])!;
+
+        await Assert.That(reading.LowHalf).IsEqualTo((2, 20));
+        await Assert.That(reading.HighHalf).IsEqualTo((6, 24));
+        await Assert.That(reading.Halves).IsEqualTo(new EdgeAlignment(4, 4));
+        await Assert.That(reading.Front).IsEqualTo((6, 20));
+        await Assert.That(reading.Ends).IsEqualTo(new EdgeAlignment(-4, -4));
+    }
+
+    [Test]
+    public async Task A_zone_on_the_mid_islands_edges_reads_them_flush()
+    {
+        string Row(int z) => z < 2 || z >= 26 ? new string('.', 65)
+            : "##########" + (z is >= 9 and <= 18
+                ? new string('Z', 20) + "#####" + new string('Z', 20)
+                : new string('.', 45)) + "##########";
+        var reading = Read([.. Enumerable.Range(0, 28).Select(Row)])!;
+
+        await Assert.That(reading.Island).IsEqualTo((9, 19));
+        await Assert.That(reading.IslandEnds).IsEqualTo(new EdgeAlignment(0, 0));
     }
 }
