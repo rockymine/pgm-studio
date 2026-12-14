@@ -27,8 +27,6 @@ internal sealed class BoardModel
 
     [JsonPropertyName("walls")]      public List<BoardWall> Walls { get; set; } = [];
 
-    [JsonPropertyName("boxes")]      public List<BoardBox> Boxes { get; set; } = [];
-
     // Terrain-paint theming lives on the sketch model, not here:
     // the plan is the structural layer a generator emits, and paint is authored on the sketch where the
     // geometry is final. Any `themes`/`mapTheme`/`themeScopes` on a plan blob are simply ignored on parse.
@@ -61,7 +59,7 @@ internal sealed class BoardModel
         if (Globals is null) throw new PgmStudio.Domain.DocumentFault("globals", "is null");
         foreach (var (field, list) in new (string, object?)[]
                  {
-                     ("pieces", Pieces), ("zones", Zones), ("boxes", Boxes), ("placements", Placements),
+                     ("pieces", Pieces), ("zones", Zones), ("placements", Placements),
                  })
             if (list is null) throw new PgmStudio.Domain.DocumentFault(field, "is null");
         foreach (var (field, list) in new (string, object?)[]
@@ -98,7 +96,6 @@ internal sealed class BoardModel
     private void Normalize()
     {
         foreach (var p in Pieces) p.Role = PieceRoles.Canonical(p.Role);
-        foreach (var b in Boxes) b.Kind = BoardBoxKinds.Canonical(b.Kind);
         foreach (var z in Zones) z.Kind = BoardZoneKinds.Stored(z.Kind);
         MintMarkerIds();
     }
@@ -196,18 +193,6 @@ internal sealed class BoardZone
     [JsonIgnore] public string KindOrDefault => BoardZoneKinds.Canonical(Kind);
     [JsonIgnore] public bool IsWaterLane => KindOrDefault == BoardZoneKinds.WaterLane;
     [JsonIgnore] public bool IsBuild => !IsWaterLane;
-}
-
-internal sealed class BoardBox
-{
-    [JsonPropertyName("id")]      public string Id { get; set; } = "";
-
-    [WordSet(typeof(BoardBoxKinds))]
-    [JsonPropertyName("kind")]    public string Kind { get; set; } = BoardBoxKinds.Mid;
-
-    [JsonPropertyName("rect")]    public CellRect Rect { get; set; }
-
-    [JsonPropertyName("members")] public List<string>? Members { get; set; }
 }
 
 internal interface IBoardMarker
