@@ -59,7 +59,7 @@ public sealed class BoxFillerTests
         await Assert.That(rejection).IsNull();
         // land = every terrain cell + the room, and the family reads back as requested
         await Assert.That(BoxFiller.Land(filled!)).IsGreaterThan(0);
-        await Assert.That(ShapeClassifier.Classify(UnitPieces.AsPlan(filled!, "wool-box"), "wa-room").Family)
+        await Assert.That(ShapeClassifier.Classify(filled!).Family)
             .IsEqualTo(CompoundForm.L);
     }
 
@@ -107,7 +107,7 @@ public sealed class BoxFillerTests
                 var filled = BoxFiller.Fill(box, mouth, LaneWidth, family, out _);
                 await Assert.That(filled).IsNotNull();
 
-                await Assert.That(ShapeClassifier.Classify(UnitPieces.AsPlan(filled!, "wool-box"), "wa-room").Family)
+                await Assert.That(ShapeClassifier.Classify(filled!).Family)
                     .IsEqualTo(family);
 
                 // every piece stays inside the box footprint (box-local)

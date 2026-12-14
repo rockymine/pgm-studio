@@ -19,7 +19,7 @@ public sealed class EmitterPlacementKnobTests
 
     private static (CompoundForm? Family, bool Overlap) Read(Compound a)
     {
-        var (family, _) = ShapeClassifier.Classify(UnitPieces.AsPlan(a, "wool-box"), "wa-room");
+        var (family, _) = ShapeClassifier.Classify(a);
         var cells = new HashSet<(int, int)>();
         var overlap = false;
         foreach (var p in a.Pieces)

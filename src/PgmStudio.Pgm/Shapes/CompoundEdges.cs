@@ -223,7 +223,7 @@ public static class CompoundEdges
     // classifies to no compound)
     private static CompoundForm? SpaceForm(HashSet<(int, int)> comp)
     {
-        try { return ShapeClassifier.ClassifyCompound(comp); }
+        try { return ShapeClassifier.ClassifyCompound(Columns.Of(comp)); }
         catch (ArgumentException) { return null; }
     }
 

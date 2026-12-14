@@ -48,7 +48,7 @@ public sealed class CompoundMirrorTests
         {
             var compound = CompoundEmitter.SpineArms(laneWidth, arms);
             await Wellformed(compound);
-            var read = ShapeClassifier.ClassifyCompound(CellsOf(compound));
+            var read = ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(compound)));
             await Assert.That(read).IsEqualTo(CompoundForms.SpineWith(arms));
         }
     }
@@ -65,7 +65,7 @@ public sealed class CompoundMirrorTests
         foreach (var (compound, arms) in new[] { (pi, 2), (f, 2), (e, 3) })
         {
             await Wellformed(compound);
-            var read = ShapeClassifier.ClassifyCompound(CellsOf(compound));
+            var read = ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(compound)));
             await Assert.That(read).IsEqualTo(CompoundForms.SpineWith(arms));
         }
     }
@@ -77,7 +77,7 @@ public sealed class CompoundMirrorTests
     {
         var f = CompoundEmitter.SpineArms(spineLen: 14, barThickness: 4, arms: [(0, 4, 10), (8, 2, 4)]);
         await Wellformed(f);
-        var read = ShapeClassifier.ClassifyCompound(CellsOf(f));
+        var read = ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(f)));
         await Assert.That(read).IsEqualTo(CompoundForm.U);
     }
 
@@ -91,7 +91,7 @@ public sealed class CompoundMirrorTests
             for (var z = 0; z < rows.Length; z++)
                 for (var x = 0; x < rows[z].Length; x++)
                     if (rows[z][x] == 't') cells.Add((x, z));
-            await Assert.That(ShapeClassifier.ClassifyCompound(cells)).IsNull();
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(cells))).IsNull();
         }
     }
 
@@ -109,7 +109,7 @@ public sealed class CompoundMirrorTests
         {
             var compound = CompoundEmitter.Rectangle(4 * laneWidth, 3 * laneWidth);
             await Wellformed(compound);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(compound))).IsEqualTo(CompoundForm.I);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(compound)))).IsEqualTo(CompoundForm.I);
         }
     }
 
@@ -122,12 +122,12 @@ public sealed class CompoundMirrorTests
             var ring = CompoundEmitter.Donut(laneWidth, 4 * laneWidth, 4 * laneWidth);
             await Wellformed(ring);
             await Assert.That(Columns.Of(CellsOf(ring)).Holes().Count).IsEqualTo(1);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(ring))).IsEqualTo(CompoundForm.Donut);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(ring)))).IsEqualTo(CompoundForm.Donut);
 
             var p = CompoundEmitter.P(laneWidth, 4 * laneWidth, 4 * laneWidth);
             await Wellformed(p);
             await Assert.That(Columns.Of(CellsOf(p)).Holes().Count).IsEqualTo(1);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(p))).IsEqualTo(CompoundForm.P);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(p)))).IsEqualTo(CompoundForm.P);
         }
     }
 
@@ -140,12 +140,12 @@ public sealed class CompoundMirrorTests
             var dh = CompoundEmitter.DoubleHole(laneWidth, 5 * laneWidth, 6 * laneWidth);
             await Wellformed(dh);
             await Assert.That(Columns.Of(CellsOf(dh)).Holes().Count).IsEqualTo(2);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(dh))).IsEqualTo(CompoundForm.DoubleHole);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(dh)))).IsEqualTo(CompoundForm.DoubleHole);
 
             var twin = CompoundEmitter.TwoU(laneWidth, 4 * laneWidth);
             await Wellformed(twin);
             await Assert.That(Columns.Of(CellsOf(twin)).Holes().Count).IsEqualTo(2);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(twin))).IsEqualTo(CompoundForm.TwoU);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(twin)))).IsEqualTo(CompoundForm.TwoU);
         }
     }
 
@@ -159,7 +159,7 @@ public sealed class CompoundMirrorTests
             var g = CompoundEmitter.G(laneWidth, 4 * laneWidth, 4 * laneWidth, 6 * laneWidth);
             await Wellformed(g);
             await Assert.That(Columns.Of(CellsOf(g)).Holes().Count).IsEqualTo(1);   // only the ring is enclosed
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(g))).IsEqualTo(CompoundForm.G);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(g)))).IsEqualTo(CompoundForm.G);
         }
     }
 
@@ -175,7 +175,7 @@ public sealed class CompoundMirrorTests
         await Wellformed(equal);
         await Assert.That(holes.Count).IsEqualTo(2);
         await Assert.That(holes[0]).IsEqualTo(holes[1]);                         // the two holes are the same size
-        await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(equal))).IsEqualTo(CompoundForm.DoubleHole);
+        await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(equal)))).IsEqualTo(CompoundForm.DoubleHole);
 
         // variant: a shorter U slid down the edge, still two voids apart by the solid leg
         foreach (var uz in new[] { laneWidth, 2 * laneWidth, 3 * laneWidth })
@@ -183,7 +183,7 @@ public sealed class CompoundMirrorTests
             var dh = CompoundEmitter.DoubleHole(laneWidth, 5 * laneWidth, 8 * laneWidth, uW: 2 * laneWidth, uH: 3 * laneWidth, uz: uz);
             await Wellformed(dh);
             await Assert.That(Columns.Of(CellsOf(dh)).Holes().Count).IsEqualTo(2);
-            await Assert.That(ShapeClassifier.ClassifyCompound(CellsOf(dh))).IsEqualTo(CompoundForm.DoubleHole);
+            await Assert.That(ShapeClassifier.ClassifyCompound(Columns.Of(CellsOf(dh)))).IsEqualTo(CompoundForm.DoubleHole);
         }
     }
 }
