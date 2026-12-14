@@ -99,12 +99,17 @@ station, the same stations the goal checks read: `sight`, `roof`, `grade`, `brea
 rectangles and `path` draws a route through stated blocks, so a caller can point at any set of columns or any line
 without a new route.
 
+`shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on
+the boundaries of the blocks it covers. A shape that takes ground away is dashed.
+
 The renderer is `PgmStudio.Geom.Render.DebugBoardSvg` over a `DebugBoard`, which holds data only: the heights
 or, at a stage with no height, ground rectangles, and then any number of layers. A column set tints any set of
 blocks, such as ground too steep or a hole. A region outlines a rectangle. A path is a route whose segments each
 take their own colour, so a walk can turn from red to green where a goal comes into sight, and whose roofed
 stretches are thicker. A distance is an arrow with a boxed label, and `Gap` draws the clear blocks between two
-rectangles. A mark is a labelled point. Every colour is the caller's.
+rectangles. A mark is a labelled point. Edges draw block edges on the boundary between their two columns, so
+`Outline` draws the edge of any column set and a seam between two shapes is one stroke. Every colour is the
+caller's.
 
 A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
 picture, flat where there is no height. A region given as a PGM rectangle is converted by `RegionSpan` inside the

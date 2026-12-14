@@ -33,6 +33,15 @@ public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMa
 
 public enum DebugMarkShape { Dot, Square, Ring }
 
+/// <summary>Block edges drawn as lines on the boundary between the two columns of each: the outline of a shape, the
+/// seams where two shapes meet. Edges that run on in one line are drawn as one stroke.</summary>
+/// <param name="Edges">The edges, each between a column and the column beside it.</param>
+/// <param name="Label">The legend's name for this kind of edge, shared by every set of it.</param>
+/// <param name="Color">The lines' colour.</param>
+/// <param name="Dashed">Draw them dashed.</param>
+/// <param name="Tag">Text drawn at the north-west end of the edges, such as the id of the shape they outline.</param>
+public sealed record DebugEdges(IReadOnlyList<BlockEdge> Edges, string Label, string Color, bool Dashed, string Tag = "");
+
 /// <summary>A measured distance drawn as an arrow between two points on the ground, labelled in blocks.
 /// Both ends are block columns and are drawn at the middle of their block.</summary>
 public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, string Label, string Color);
@@ -59,6 +68,7 @@ public sealed class DebugBoard
     private readonly List<DebugPath> paths = [];
     private readonly List<DebugMark> marks = [];
     private readonly List<DebugDistance> distances = [];
+    private readonly List<DebugEdges> edgeSets = [];
 
     /// <summary>The ground top of every column that has ground, null where the stage has no height.</summary>
     public IReadOnlyDictionary<(int X, int Z), int>? Heights { get; init; }
@@ -77,6 +87,7 @@ public sealed class DebugBoard
     public IReadOnlyList<DebugPath> Paths => paths;
     public IReadOnlyList<DebugMark> Marks => marks;
     public IReadOnlyList<DebugDistance> Distances => distances;
+    public IReadOnlyList<DebugEdges> EdgeSets => edgeSets;
 
     /// <summary>Tints any set of block columns.</summary>
     public DebugBoard Columns(IEnumerable<(int X, int Z)> blocks, string label, string color, double opacity = 0.5)
@@ -99,6 +110,18 @@ public sealed class DebugBoard
     /// <summary>Outlines a PGM rectangle, covering the blocks <see cref="RegionSpan.Blocks(PgmRectangle)"/> names.</summary>
     public DebugBoard Region(PgmRectangle rectangle, string label, string color, bool filled = true, string? kind = null) =>
         Region(RegionSpan.Blocks(rectangle), label, color, filled, kind);
+
+    /// <summary>Draws block edges as lines on the boundary they cross.</summary>
+    public DebugBoard Edges(IEnumerable<BlockEdge> edges, string label, string color, bool dashed = false, string tag = "")
+    {
+        edgeSets.Add(new DebugEdges([.. edges], label, color, dashed, tag));
+        return this;
+    }
+
+    /// <summary>Draws the outline of a set of columns: every edge from a column of it to a column it does not hold,
+    /// round its outside and round every hole.</summary>
+    public DebugBoard Outline(Columns columns, string label, string color, bool dashed = false, string tag = "") =>
+        Edges(BlockEdge.Leaving(columns, columns.Contains), label, color, dashed, tag);
 
     /// <summary>Draws a route through the middles of the blocks it visits.</summary>
     public DebugBoard Path(IReadOnlyList<(int X, int Z)> blocks, string label, string color,

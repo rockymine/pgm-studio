@@ -118,6 +118,36 @@ public sealed class DebugBoardSvgTests
         await Assert.That(svg.Contains("second")).IsTrue();
     }
 
+    /// <summary>An outline runs on the block boundaries, and edges in one line are one stroke: an L of columns is
+    /// six lines, its corners on whole block corners.</summary>
+    [Test]
+    public async Task An_outline_is_one_line_per_straight_run_of_its_boundary()
+    {
+        var shape = Columns.Of(new ColumnRect(0, 0, 4, 2)).Union(Columns.Of(new ColumnRect(0, 2, 2, 4)));
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 4, 4)] }.Outline(shape, "shape edge", "#ff6f00", tag: "land");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        var path = svg[..svg.IndexOf("' fill='none' stroke='#ff6f00'", StringComparison.Ordinal)];
+        path = path[(path.LastIndexOf("<path d='", StringComparison.Ordinal) + "<path d='".Length)..];
+        await Assert.That(CountOf(path, "M")).IsEqualTo(6);
+        await Assert.That(path.Contains("M34,34L74,34")).IsTrue(); // the north edge, four blocks long
+        await Assert.That(svg.Contains(">land<")).IsTrue();
+        await Assert.That(svg.Contains(">shape edge<")).IsTrue();
+    }
+
+    /// <summary>A seam between two shapes is drawn once, on the boundary the two share.</summary>
+    [Test]
+    public async Task A_seam_is_drawn_on_the_boundary_between_its_two_columns()
+    {
+        var board = new DebugBoard { Ground = [new ColumnRect(0, 0, 4, 4)] }
+            .Edges([new BlockEdge(new Column(1, 0), new Column(2, 0)), new BlockEdge(new Column(1, 1), new Column(2, 1))], "seam", "#000000");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        await Assert.That(svg.Contains("d='M54,34L54,54'")).IsTrue();
+    }
+
     private static int CountOf(string text, string needle)
     {
         var count = 0;

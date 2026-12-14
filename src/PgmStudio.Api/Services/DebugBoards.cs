@@ -6,6 +6,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Render;
+using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Api.Services;
 
@@ -88,6 +89,20 @@ internal static class DebugBoards
         board.Mark(start.X, start.Z, "from", DebugColors.Spawn);
         board.Mark(end.X, end.Z, "to", DebugColors.Monument, DebugMarkShape.Square);
     }
+
+    /// <summary>Outlines every shape of the sketch the world is built from, each symmetry copy apart and tagged
+    /// with its id. Ground a shape adds is outlined solid and ground it takes away dashed.</summary>
+    public static void AddShapes(DebugBoard board, string layoutJson)
+    {
+        foreach (var (_, shape, operation, columns) in SketchRasterizer.ShapeOutlines(SketchLayout.Parse(layoutJson)))
+        {
+            var takes = operation == Vocabulary.ShapeOperations.Subtract;
+            board.Outline(columns, takes ? "shape taking ground away" : "shape edge", takes ? ShapeCut : ShapeEdge,
+                dashed: takes, tag: shape);
+        }
+    }
+
+    private const string ShapeEdge = "#ff6f00", ShapeCut = "#00acc1";
 
     public static readonly string[] Measures = ["sight", "roof", "grade", "breadth", "crowded"];
 

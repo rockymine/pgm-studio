@@ -13492,6 +13492,7 @@ these are the ones that shipped a map that could not be played as intended, and 
   offer them. `docs/tools/sketch.md`, `docs/tools/library.md`.
 - **One debug picture for every rule and finding (`WS104`).** `GET /api/map/{slug}/render/debug` answers an SVG:
   the lit height of the ground with every block's height printed on a grid, roofed blocks hatched, the spawns,
-  goals, wool rooms and regions outlined, and with `from` and `to` a walk with its length, thicker under a roof.
+  goals, wool rooms and regions outlined, and with `from` and `to` a walk with its length, thicker under a roof;
+  `shapes=1` outlines every sketch shape, each symmetry copy apart.
   `box` crops and `cell` sets the pixels a block takes. `PgmStudio.Geom.Render.DebugBoard` holds the scene, so a
   sketch or a footprint with no built world draws the same picture flat. `docs/world-scan/read-backs.md`.

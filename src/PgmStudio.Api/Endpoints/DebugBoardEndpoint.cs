@@ -12,7 +12,7 @@ namespace PgmStudio.Api.Endpoints;
 /// height of the ground in large numbers, every roofed block hatched, the spawns, goals and the map's regions,
 /// and optionally a walk drawn with its distance, as an SVG that scales. <c>box</c> frames a crop.</summary>
 [Queued]
-[Operation(Area.World, "Draw the debug board: heights, roofs, goals, regions and a walk")]
+[Operation(Area.World, "Draw the debug board: heights, roofs, goals, regions, shapes and a walk")]
 internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -36,13 +36,15 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
                 ["sight", "roof", "grade", "breadth", "crowded"]),
             new QueryWord("highlight", "Tints block rectangles, `x0,z0,x1,z1` each with both corners included, several joined by `;`."),
             new QueryWord("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
+            new QueryWord("shapes", "`1` outlines every shape the sketch is drawn from, each symmetry copy apart, "
+                + "labelled with its id; a shape that takes ground away is dashed. Absent leaves them off."),
             new QueryWord("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked.")));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
+        if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to draw",
                 [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
@@ -50,6 +52,7 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
+        var read = WorldReads.Build(map, documents);
         if (read.Built.Surface.Count == 0)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to draw",
@@ -85,6 +88,8 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             board.Path(blocks, "path", DebugColors.Attack);
         }
 
+        if (Query<string?>("shapes", isRequired: false) is "1" or "true")
+            DebugBoards.AddShapes(board, documents.LayoutJson);
         if (Query<string?>("steps", isRequired: false) is { Length: > 0 } measure)
         {
             if (!DebugBoards.Measures.Contains(measure))
