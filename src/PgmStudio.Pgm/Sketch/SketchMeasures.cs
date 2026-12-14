@@ -14,8 +14,10 @@ namespace PgmStudio.Pgm.Sketch;
 /// of the middle (<c>CT1</c>, <c>CT4</c>, <c>CT5</c>, <c>CT8</c>, <c>CT9</c>, <c>CT13</c>) and the narrowest lane to
 /// a wool room (<c>LN1</c>), the walks between its markers (<c>WL</c>, <c>GO</c>) and the band between the fronts
 /// (<c>MD7</c>, <c>MD8</c>), and the flow of a match over the board: ground no journey reaches and the two sides'
-/// routes laid over each other (<c>LN5</c>, <c>CT14</c>). Each is the evaluator's own term, held to the band the corpus taught it, and a
-/// value outside its band is said as a complaint carrying the number. Nothing is summed: a measure describes
+/// routes laid over each other (<c>LN5</c>, <c>CT14</c>), the share of the board that is land (<c>G8</c>), and the
+/// walking floors from a spawn to its nearest wool and from either to the crossing (<c>WL2</c>, <c>SP10</c>,
+/// <c>WL19</c>). Each is the evaluator's own term, held to the band the corpus taught it or to its floor, and a
+/// value outside either is said as a complaint carrying the number. Nothing is summed: a measure describes
 /// how the board will play, and the author weighs it.
 /// </summary>
 public static class SketchMeasures
@@ -25,10 +27,12 @@ public static class SketchMeasures
     public const int CorpusCell = 5;
 
     /// <summary>The terms asked: those reading the board's structure, and those walking a team's own ground or the
-    /// fanned closure between its markers, and nothing of a plan.</summary>
+    /// fanned closure between its markers, and nothing of a plan. The floors are here as well as the bands they
+    /// share a measure with, so a composed board can be gated on its sketch; <see cref="Check"/> asks only those
+    /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
-        new FrontlineCount(), new FrontlineWidth(), new BandCount(), new NeutralSteppingCount(), new TeamSteppingCount(),
+        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(), new FillRatio(), new FrontlineCount(), new FrontlineWidth(), new BandCount(), new NeutralSteppingCount(), new TeamSteppingCount(),
         new IsolationCutCount(), new EnclosedVoidCount(), new UncrossedMiddleVoid(), new LaneWidth(),
         new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
@@ -36,13 +40,15 @@ public static class SketchMeasures
         new ThinMiddle(), new LongMiddle(), new DeadShare(), new RouteInterference(),
     ];
 
-    /// <summary>What the board the layout and the intent build measures outside its bands; nothing where it builds
-    /// no ground.</summary>
+    /// <summary>What the board the layout and the intent build measures outside its bands and under its floors, each
+    /// a complaint; nothing where it builds no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent, SymmetryIntent? board = null)
     {
         if (Context(layoutJson, intent, board) is not { } context) return Findings.None;
         return new Findings([
-            .. Terms.Select(term => term.Measure(context).Violation).OfType<Violation>().Select(violation => violation.Finding),
+            .. Terms.Where(term => EvaluationProfile.Default.Enabled(term.Id))
+                .Select(term => term.Measure(context).Violation).OfType<Violation>()
+                .Select(violation => violation.Finding.AsComplaint()),
         ]);
     }
 

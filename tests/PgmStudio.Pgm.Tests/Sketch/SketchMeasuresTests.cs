@@ -38,6 +38,25 @@ public sealed class SketchMeasuresTests
     }
 
     [Test]
+    public async Task A_floor_judges_on_its_sketch_what_it_judges_on_its_plan()
+    {
+        var fired = 0;
+        foreach (var seed in Directory.GetFiles(BoardTestSupport.FixtureDir(), "*.plan.json").Select(Path.GetFileName).Order())
+        {
+            var (plan, layout, intent) = Compiled(seed!);
+            var planned = EvalContext.Build(plan, SeedEnvelopes.Default);
+            if (SketchMeasures.Context(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board) is not { } sketched) continue;
+            foreach (var term in SketchMeasures.Terms.Where(term => term.Kind == TermKind.Hard))
+            {
+                var (onSketch, onPlan) = (term.Measure(sketched).Violation, term.Measure(planned).Violation);
+                await Assert.That(onSketch?.Finding.Measured).IsEqualTo(onPlan?.Finding.Measured).Because($"{term.Id} on {seed}");
+                if (onPlan is not null) fired++;
+            }
+        }
+        await Assert.That(fired).IsGreaterThan(0);
+    }
+
+    [Test]
     [Arguments("two-teams-one-wool.plan.json")]
     [Arguments("two-teams-two-wools.plan.json")]
     public async Task The_band_between_the_fronts_measures_as_the_plans_mid_band_does(string seed)
