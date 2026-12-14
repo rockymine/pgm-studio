@@ -8,6 +8,34 @@ public sealed class ColumnsTests
             .Select(cell => new Column(cell.x, z))));
 
     [Test]
+    public async Task Bends_counts_the_inward_corners_of_the_outline()
+    {
+        await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).Bends()).IsEqualTo(0);
+        await Assert.That(Columns.Of(new ColumnRect(0, 0, 4, 4)).Bends()).IsEqualTo(0);
+        await Assert.That(Columns.Of([(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]).Bends()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task RunsAlong_counts_the_unbroken_runs_on_a_line()
+    {
+        var u = Columns.Of([(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]);
+        await Assert.That(u.RunsAlong(new ColumnRect(0, 0, 3, 1))).IsEqualTo(2);
+        await Assert.That(u.RunsAlong(new ColumnRect(0, 2, 3, 3))).IsEqualTo(1);
+        await Assert.That(u.RunsAlong(new ColumnRect(1, 0, 2, 3))).IsEqualTo(1);
+        await Assert.That(u.RunsAlong(new ColumnRect(5, 0, 6, 3))).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task HasFold_is_true_when_a_line_crosses_two_runs_and_false_for_staircases()
+    {
+        await Assert.That(Columns.Of([(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]).HasFold()).IsTrue();
+        await Assert.That(Columns.Of(new ColumnRect(0, 0, 3, 3)).HasFold()).IsFalse();
+        await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).HasFold()).IsFalse();
+        await Assert.That(Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 2)]).HasFold()).IsFalse();
+        await Assert.That(Columns.Of([(0, 0), (1, 0), (1, 1), (2, 1), (3, 1), (3, 0)]).HasFold()).IsTrue();
+    }
+
+    [Test]
     public async Task A_column_named_twice_is_held_once_and_the_bounds_end_one_past_the_last()
     {
         var set = Columns.Of([new Column(2, 3), new Column(2, 3), new Column(4, 5)]);

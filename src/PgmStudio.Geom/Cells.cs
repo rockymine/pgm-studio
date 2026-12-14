@@ -9,9 +9,9 @@ namespace PgmStudio.Geom;
 public sealed record Stretch(IReadOnlyList<(int X, int Z)> Cells, int Area, int CentroidX, int CentroidZ);
 
 /// <summary>
-/// Rectilinear cell-set substrate — the shared 4-connected raster primitives (neighbour iteration, flood fill,
-/// reflex-corner counting, fold detection, bounding box) that the shape classifier, the lane read, and the board
-/// deriver all read cell topology through.
+/// Rectilinear cell-set primitives over <c>(x, z)</c> pairs: neighbour iteration, flood fill, lines, stretches,
+/// the ways round a hole and the bounding box. The shape of a set (its parts, holes, bends and folds) is
+/// <see cref="Columns"/>'.
 /// Pure integer-grid geometry over <c>(x, z)</c> cells; references nothing above <c>Geom</c>.
 ///
 /// <para>Topology, not travel. How far a player walks and what route they take is <see cref="Walk"/>'s, which
@@ -176,55 +176,6 @@ public static class Cells
     public static (int X, int Z)? SnapToWalkable((int X, int Z) cell, IReadOnlySet<(int X, int Z)> within, int radius) =>
         ((Column)cell).NearestWithin(radius, column => within.Contains((column.X, column.Z))) is { } found
             ? (found.X, found.Z) : null;
-
-    /// <summary>The number of reflex (concave) corners of a cell set's outline — the bend count, read
-    /// width-independently (a lane and the same lane widened uniformly turn the same number of times).</summary>
-    public static int ReflexCorners(IReadOnlySet<(int, int)> cells)
-    {
-        var bounds = ColumnRect.Around(cells);
-        int mnx = bounds.MinX, mxx = bounds.MaxX, mnz = bounds.MinZ, mxz = bounds.MaxZ, r = 0;
-        for (var x = mnx; x <= mxx; x++)
-            for (var z = mnz; z <= mxz; z++)
-            {
-                int cnt = 0;
-                if (cells.Contains((x, z))) cnt++; if (cells.Contains((x - 1, z))) cnt++;
-                if (cells.Contains((x, z - 1))) cnt++; if (cells.Contains((x - 1, z - 1))) cnt++;
-                if (cnt == 3) r++;
-            }
-        return r;
-    }
-
-    /// <summary>True when the cell set doubles back on itself: some grid row or column meets it in two or more
-    /// runs (the set is not orthogonally convex). A fold wrapping a concavity always puts two separate runs on
-    /// the lines crossing that concavity; a staircase never does. A property of the cells alone, width-
-    /// independent — unlike a bounding-box-edge test, the verdict cannot flip merely because added neighbour
-    /// cells extend the bounding box.</summary>
-    public static bool HasFold(IReadOnlySet<(int, int)> cells)
-    {
-        if (cells.Count == 0) return false;
-        var b = BoundingBox(cells);
-        for (var z = b.Z; z < b.MaxZ; z++)
-        {
-            int runs = 0; var inRun = false;
-            for (var x = b.X; x < b.MaxX; x++)
-            {
-                if (cells.Contains((x, z))) { if (!inRun) { runs++; inRun = true; } }
-                else inRun = false;
-            }
-            if (runs >= 2) return true;
-        }
-        for (var x = b.X; x < b.MaxX; x++)
-        {
-            int runs = 0; var inRun = false;
-            for (var z = b.Z; z < b.MaxZ; z++)
-            {
-                if (cells.Contains((x, z))) { if (!inRun) { runs++; inRun = true; } }
-                else inRun = false;
-            }
-            if (runs >= 2) return true;
-        }
-        return false;
-    }
 
     /// <summary>True when the cell set has a <b>diagonal pinch</b>: some 2×2 window holds exactly the two
     /// diagonal cells filled and the other two empty, so the filled pair meets only at a point — there is no

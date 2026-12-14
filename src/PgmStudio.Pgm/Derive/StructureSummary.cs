@@ -35,15 +35,8 @@ public sealed record StructureSummary(
             var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
             var room = boxPieces.FirstOrDefault(p => p.Part == CompoundParts.Room);
             if (room is null) continue;
-            var filled = new HashSet<(int, int)>();
-            var roomCells = new HashSet<(int, int)>();
-            foreach (var p in boxPieces)
-                foreach (var c in CellsOf(p.Rect))
-                {
-                    filled.Add(c);
-                    if (p.Id == room.Id) roomCells.Add(c);
-                }
-            if (ShapeClassifier.Classify(filled, roomCells).Family is { } family) fams.Add(family);
+            var filled = Columns.Of(boxPieces.SelectMany(p => p.Rect.Cells()));
+            if (ShapeClassifier.Classify(filled, Columns.Of(room.Rect.Cells())).Family is { } family) fams.Add(family);
         }
         return fams;
     }
@@ -57,18 +50,8 @@ public sealed record StructureSummary(
     {
         var boxId = unit.Pieces.Where(p => p.Box.Kind == kind).Select(p => p.Box.Id).Distinct().FirstOrDefault();
         if (boxId is null) return null;
-        var cells = new HashSet<(int, int)>();
-        foreach (var p in unit.Pieces.Where(p => p.Box.Id == boxId))
-            foreach (var c in CellsOf(p.Rect))
-                cells.Add(c);
-        return cells.Count == 0 ? null : ShapeClassifier.ClassifyCompound(cells);
-    }
-
-    private static IEnumerable<(int, int)> CellsOf(CellRect rect)
-    {
-        for (var x = rect.X; x < rect.X + rect.Width; x++)
-            for (var z = rect.Z; z < rect.Z + rect.Height; z++)
-                yield return (x, z);
+        var cells = Columns.Of(unit.Pieces.Where(p => p.Box.Id == boxId).SelectMany(p => p.Rect.Cells()));
+        return cells.IsEmpty ? null : ShapeClassifier.ClassifyCompound(cells);
     }
 
     /// <summary>A stable, lowercase, order-independent key: <c>wools:donut,l|hub:donut|front:none</c>. Persisted

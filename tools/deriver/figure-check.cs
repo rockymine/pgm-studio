@@ -17,6 +17,7 @@
 //
 // Run: dotnet run tools/deriver/figure-check.cs
 // Exits non-zero naming every figure that does not classify as drawn.
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Shapes;
 using PgmStudio.Vocabulary;
 
@@ -127,12 +128,12 @@ foreach (var (label, grid) in figures)
             CompoundForm? family = name == "Isolated" ? null : Enum.Parse<CompoundForm>(name, ignoreCase: true);
             var filled = Cells(grid, 't', 'w');
             var wool = Cells(grid, 'w');
-            var (got, _) = ShapeClassifier.Classify(filled, wool);
+            var (got, _) = ShapeClassifier.Classify(Columns.Of(filled), Columns.Of(wool));
             (claim, read, ok) = (name, got?.ToString() ?? "Isolated", got == family);
         }
         else if (Enum.TryParse<CompoundForm>(name, ignoreCase: true, out var compound))
         {
-            var got = ShapeClassifier.ClassifyCompound(Cells(grid, 't'));
+            var got = ShapeClassifier.ClassifyCompound(Columns.Of(Cells(grid, 't')));
             (claim, read, ok) = (compound.ToString(), got?.ToString() ?? "no form", got == compound);
         }
         else if (NegativeSpaceKinds.All.Contains(name.ToLowerInvariant()))
