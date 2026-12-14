@@ -28,7 +28,7 @@ public sealed record DebugDrawing(string Svg, int Width, int Height, IReadOnlyLi
 /// falls from the north-west, so a slope reads as a slope and a flat as a flat. On top of it come the height
 /// of each block as a number (every block in a close crop, every few blocks in a wide one, always at absolute
 /// multiples so two crops of one board print the same numbers), a hatch over every roofed block, the
-/// rulers, and then regions, paths, distances and marks in that order.
+/// rulers, and then block edges, regions, paths, distances and marks in that order.
 /// </summary>
 public static class DebugBoardSvg
 {
@@ -84,6 +84,7 @@ public static class DebugBoardSvg
         if (view.Grid) DrawGrid(svg, crop, cell, plotWidth, plotHeight, Left, Top);
         if (view.Numbers && board.Heights is not null) DrawNumbers(svg, board.Heights, crop, cell, numberEvery, Left, Top, MiddleX, MiddleZ);
 
+        foreach (var edges in board.EdgeSets) DrawEdges(svg, edges, cell, view.Labels, Left, Top);
         foreach (var region in board.Regions) DrawRegion(svg, region, cell, view.Labels, Left, Top);
         foreach (var path in board.Paths) DrawPath(svg, path, cell, MiddleX, MiddleZ);
         foreach (var distance in board.Distances) DrawDistance(svg, distance, MiddleX, MiddleZ);
@@ -109,6 +110,8 @@ public static class DebugBoardSvg
         foreach (var path in board.Paths.Where(path => path.Blocks.Count > 0))
             bounds.Add(ColumnRect.Around(path.Blocks));
         foreach (var mark in board.Marks) bounds.Add(new ColumnRect(mark.X, mark.Z, mark.X + 1, mark.Z + 1));
+        foreach (var edges in board.EdgeSets.Where(set => set.Edges.Count > 0))
+            bounds.Add(ColumnRect.Around(edges.Edges.Select(edge => (edge.Inside.X, edge.Inside.Z))));
         return bounds.Count == 0 ? default : bounds.Aggregate((all, next) => all.Around(next));
     }
 
@@ -257,6 +260,51 @@ public static class DebugBoardSvg
                 $"<text x='{left(region.Blocks.MinX) + 4}' y='{top(region.Blocks.MinZ) + 13}' font-size='12' font-weight='bold' fill='{region.Color}' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(region.Label)}</text>");
     }
 
+    private static void DrawEdges(StringBuilder svg, DebugEdges set, int cell, bool labels, Func<int, int> left, Func<int, int> top)
+    {
+        if (set.Edges.Count == 0) return;
+        var dash = set.Dashed ? " stroke-dasharray='5 3'" : "";
+        var width = Math.Max(1.5, cell * 0.1);
+        var path = new StringBuilder();
+        foreach (var (fromX, fromZ, toX, toZ) in Lines(set.Edges))
+            path.Append(CultureInfo.InvariantCulture, $"M{left(fromX)},{top(fromZ)}L{left(toX)},{top(toZ)}");
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<path d='{path}' fill='none' stroke='{set.Color}' stroke-width='{width:0.#}' stroke-linecap='square'{dash}/>");
+        if (!labels || set.Tag.Length == 0) return;
+        var corner = set.Edges.Select(edge => edge.Inside).MinBy(column => (column.Z, column.X));
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<text x='{left(corner.X) + 3}' y='{top(corner.Z) + 11}' font-size='10' fill='{set.Color}' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(set.Tag)}</text>");
+    }
+
+    /// <summary>The block edges as lines between block corners, an edge that continues another in the same line
+    /// joined to it. A line across x runs west to east at one z, a line across z north to south at one x.</summary>
+    private static IEnumerable<(int FromX, int FromZ, int ToX, int ToZ)> Lines(IEnumerable<BlockEdge> edges)
+    {
+        // An edge between columns beside each other in x lies at the larger x, from z to z + 1; one between columns
+        // beside each other in z lies at the larger z, from x to x + 1.
+        var upright = new SortedSet<(int X, int Z)>();
+        var across = new SortedSet<(int Z, int X)>();
+        foreach (var edge in edges)
+        {
+            if (edge.Inside.Z == edge.Outside.Z) upright.Add((Math.Max(edge.Inside.X, edge.Outside.X), edge.Inside.Z));
+            else across.Add((Math.Max(edge.Inside.Z, edge.Outside.Z), edge.Inside.X));
+        }
+        foreach (var (x, fromZ, toZ) in Runs(upright)) yield return (x, fromZ, x, toZ);
+        foreach (var (z, fromX, toX) in Runs(across)) yield return (fromX, z, toX, z);
+    }
+
+    private static IEnumerable<(int Line, int From, int To)> Runs(SortedSet<(int Line, int At)> unit)
+    {
+        (int Line, int From, int To)? run = null;
+        foreach (var (line, at) in unit)
+        {
+            if (run is { } open && open.Line == line && open.To == at) { run = (line, open.From, at + 1); continue; }
+            if (run is { } done) yield return done;
+            run = (line, at, at + 1);
+        }
+        if (run is { } last) yield return last;
+    }
+
     private static void DrawPath(StringBuilder svg, DebugPath path, int cell, Func<int, double> middleX, Func<int, double> middleZ)
     {
         if (path.Blocks.Count < 2) return;
@@ -335,6 +383,8 @@ public static class DebugBoardSvg
             legend.Add((label.Color, label.Label, false));
         foreach (var key in board.Keys) legend.Add((key.Color, key.Text, false));
         foreach (var label in board.Regions.Select(region => (region.Color, Label: region.Kind ?? region.Label)).Distinct().Where(pair => pair.Label.Length > 0))
+            legend.Add((label.Color, label.Label, false));
+        foreach (var label in board.EdgeSets.Select(set => (set.Color, set.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
         foreach (var label in board.Paths.Select(path => (path.Color, path.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
