@@ -2,7 +2,7 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 using FluentMigrator;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Migrations.Migrations.M0110;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Migrations.Migrations;
@@ -13,6 +13,8 @@ namespace PgmStudio.Migrations.Migrations;
 /// version it was stored under and, for a map's plan, the map's slug. Then the <c>plan</c> table, the maps'
 /// <c>plan_json</c> documents and <c>map.plan_source_id</c> go. A plan that does not read or compile stops the
 /// migration. Down restores the empty plan table and column and keeps no archived sketch.
+/// <para>A plan is read and compiled by the plan reader and compiler in <c>M0110/</c>, which only this
+/// migration uses.</para>
 /// </summary>
 [Migration(110, "Plans become sketches")]
 public sealed class M0110_PlansBecomeSketches : Migration
