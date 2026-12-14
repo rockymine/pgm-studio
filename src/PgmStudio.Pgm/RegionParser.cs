@@ -181,7 +181,7 @@ internal sealed class RegionParser
         var max = Xml.Coords2(Xml.Get(elem, "max", "0,0"));
         var r = new Region { Id = regionId, Type = "rectangle", MinX = min[0], MinZ = min[1], MaxX = max[0], MaxZ = max[1] };
         if (min[0] is { } a && min[1] is { } b && max[0] is { } c && max[1] is { } d)
-            r.Bounds2d = Bounds2d.Of(a, b, c, d);
+            r.Bounds2d = PgmRectangle.Spanning(a, b, c, d);
         return r;
     }
 
@@ -215,7 +215,7 @@ internal sealed class RegionParser
             MaxX = maxC[0], MaxY = maxC[1], MaxZ = maxC[2],
         };
         if (minC[0] is { } a && minC[2] is { } b && maxC[0] is { } c && maxC[2] is { } d)
-            r.Bounds2d = Bounds2d.Of(a, b, c, d);
+            r.Bounds2d = PgmRectangle.Spanning(a, b, c, d);
         return r;
     }
 
@@ -234,7 +234,7 @@ internal sealed class RegionParser
             BaseX = Xml.Or0(b[0]), BaseY = Xml.Or0(b[1]), BaseZ = Xml.Or0(b[2]),
             Radius = radius, Height = height,
         };
-        r.Bounds2d = Bounds2d.Of(Xml.Or0(b[0]) - radius, Xml.Or0(b[2]) - radius, Xml.Or0(b[0]) + radius, Xml.Or0(b[2]) + radius);
+        r.Bounds2d = PgmRectangle.Spanning(Xml.Or0(b[0]) - radius, Xml.Or0(b[2]) - radius, Xml.Or0(b[0]) + radius, Xml.Or0(b[2]) + radius);
         return r;
     }
 
@@ -243,7 +243,7 @@ internal sealed class RegionParser
         var c = Xml.Coords2(Xml.Get(elem, "center", "0,0"));
         var radius = double.Parse(Xml.Get(elem, "radius", "0"), CultureInfo.InvariantCulture);
         var r = new Region { Id = regionId, Type = "circle", CenterX = Xml.Or0(c[0]), CenterZ = Xml.Or0(c[1]), Radius = radius };
-        r.Bounds2d = Bounds2d.Of(Xml.Or0(c[0]) - radius, Xml.Or0(c[1]) - radius, Xml.Or0(c[0]) + radius, Xml.Or0(c[1]) + radius);
+        r.Bounds2d = PgmRectangle.Spanning(Xml.Or0(c[0]) - radius, Xml.Or0(c[1]) - radius, Xml.Or0(c[0]) + radius, Xml.Or0(c[1]) + radius);
         return r;
     }
 
@@ -256,7 +256,7 @@ internal sealed class RegionParser
             Id = regionId, Type = "sphere",
             OriginX = Xml.Or0(o[0]), OriginY = Xml.Or0(o[1]), OriginZ = Xml.Or0(o[2]), Radius = radius,
         };
-        r.Bounds2d = Bounds2d.Of(Xml.Or0(o[0]) - radius, Xml.Or0(o[2]) - radius, Xml.Or0(o[0]) + radius, Xml.Or0(o[2]) + radius);
+        r.Bounds2d = PgmRectangle.Spanning(Xml.Or0(o[0]) - radius, Xml.Or0(o[2]) - radius, Xml.Or0(o[0]) + radius, Xml.Or0(o[2]) + radius);
         return r;
     }
 
@@ -264,7 +264,7 @@ internal sealed class RegionParser
     {
         var c = Xml.Coords3(NonEmpty(Xml.BlockVector(elem), "0,0,0"));
         var r = new Region { Id = regionId, Type = "block", PosX = Xml.Or0(c[0]), PosY = Xml.Or0(c[1]), PosZ = Xml.Or0(c[2]) };
-        r.Bounds2d = Bounds2d.Of(Xml.Or0(c[0]), Xml.Or0(c[2]), Xml.Or0(c[0]) + 1, Xml.Or0(c[2]) + 1);
+        r.Bounds2d = PgmRectangle.Spanning(Xml.Or0(c[0]), Xml.Or0(c[2]), Xml.Or0(c[0]) + 1, Xml.Or0(c[2]) + 1);
         return r;
     }
 
@@ -272,7 +272,7 @@ internal sealed class RegionParser
     {
         var c = Xml.Coords3(NonEmpty(Xml.Text(elem), "0,0,0"));
         var r = new Region { Id = regionId, Type = "point", PosX = Xml.Or0(c[0]), PosY = Xml.Or0(c[1]), PosZ = Xml.Or0(c[2]) };
-        r.Bounds2d = Bounds2d.Of(Xml.Or0(c[0]) - 0.5, Xml.Or0(c[2]) - 0.5, Xml.Or0(c[0]) + 0.5, Xml.Or0(c[2]) + 0.5);
+        r.Bounds2d = PgmRectangle.Spanning(Xml.Or0(c[0]) - 0.5, Xml.Or0(c[2]) - 0.5, Xml.Or0(c[0]) + 0.5, Xml.Or0(c[2]) + 0.5);
         return r;
     }
 
@@ -360,13 +360,13 @@ internal sealed class RegionParser
     }
 
     // ── bounds helpers ──────────────────────────────────────────────────────────────
-    private Bounds2d? UnionBounds(List<string> childIds)
-        => RegionBoundsDeriver.Union(childIds.Select(cid => _registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Bounds2d>());
+    private PgmRectangle? UnionBounds(List<string> childIds)
+        => RegionBoundsDeriver.Union(childIds.Select(cid => _registry.GetValueOrDefault(cid)?.Bounds2d).OfType<PgmRectangle>());
 
-    private Bounds2d? TranslateBounds(string sourceId, double dx, double dz)
-        => _registry.GetValueOrDefault(sourceId)?.Bounds2d is { } b ? RegionBoundsDeriver.Translate(b, dx, dz) : null;
+    private PgmRectangle? TranslateBounds(string sourceId, double dx, double dz)
+        => _registry.GetValueOrDefault(sourceId)?.Bounds2d is { } b ? b.Shifted(dx, dz) : null;
 
-    private Bounds2d? MirrorBounds(string sourceId, double nx, double nz, double ox, double oz)
+    private PgmRectangle? MirrorBounds(string sourceId, double nx, double nz, double ox, double oz)
         => _registry.GetValueOrDefault(sourceId)?.Bounds2d is { } b ? RegionBoundsDeriver.Mirror(b, nx, nz, ox, oz) : null;
 
     private static string NonEmpty(string s, string def) => string.IsNullOrEmpty(s) ? def : s;

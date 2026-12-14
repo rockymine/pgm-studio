@@ -80,11 +80,12 @@ public partial class WoolSpawnStep
     /// which the objectives step seeds on the wool found in the world.</summary>
     private async Task<WoolSourceDto?> ChestForAsync(W.Wool w)
     {
+        var room = w.HasRoom ? PgmRectangle.Around(w.Rooms) : default;
         var bounds = w.HasRoom
             ? new JsonObject
             {
-                ["min_x"] = w.Rooms.Min(r => r.MinX), ["min_z"] = w.Rooms.Min(r => r.MinZ),
-                ["max_x"] = w.Rooms.Max(r => r.MaxX), ["max_z"] = w.Rooms.Max(r => r.MaxZ),
+                ["min_x"] = room.MinX, ["min_z"] = room.MinZ,
+                ["max_x"] = room.MaxX, ["max_z"] = room.MaxZ,
             }
             : new JsonObject
             {

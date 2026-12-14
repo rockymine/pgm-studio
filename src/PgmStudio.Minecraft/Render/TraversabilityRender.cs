@@ -176,9 +176,8 @@ public static class TraversabilityRender
                 : "no-build-zone";
             if (reason is null) continue;
 
-            found.Add(new Stranded(standingCells.Count,
-                standingCells.Min(cell => cell.X), standingCells.Min(cell => cell.Z),
-                standingCells.Max(cell => cell.X), standingCells.Max(cell => cell.Z), floor, reason));
+            var patch = ColumnRect.Around(standingCells.Select(cell => (cell.X, cell.Z)));
+            found.Add(new Stranded(standingCells.Count, patch.MinX, patch.MinZ, patch.LastX, patch.LastZ, floor, reason));
         }
         return [.. found.OrderByDescending(patch => patch.Cells)];
     }

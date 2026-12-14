@@ -215,7 +215,8 @@ public static class Cells
     /// width-independently (a lane and the same lane widened uniformly turn the same number of times).</summary>
     public static int ReflexCorners(IReadOnlySet<(int, int)> cells)
     {
-        int mnx = cells.Min(c => c.Item1), mxx = cells.Max(c => c.Item1) + 1, mnz = cells.Min(c => c.Item2), mxz = cells.Max(c => c.Item2) + 1, r = 0;
+        var bounds = ColumnRect.Around(cells);
+        int mnx = bounds.MinX, mxx = bounds.MaxX, mnz = bounds.MinZ, mxz = bounds.MaxZ, r = 0;
         for (var x = mnx; x <= mxx; x++)
             for (var z = mnz; z <= mxz; z++)
             {

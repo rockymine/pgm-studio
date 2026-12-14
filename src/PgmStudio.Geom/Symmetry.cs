@@ -196,13 +196,8 @@ public static class Symmetry
             Cell(minX, minZ, mode, cx, cz, k), Cell(minX, maxZ, mode, cx, cz, k),
             Cell(maxX, minZ, mode, cx, cz, k), Cell(maxX, maxZ, mode, cx, cz, k),
         ];
-        int nx = int.MaxValue, nz = int.MaxValue, xx = int.MinValue, xz = int.MinValue;
-        foreach (var (x, z) in corners)
-        {
-            nx = Math.Min(nx, x); nz = Math.Min(nz, z);
-            xx = Math.Max(xx, x); xz = Math.Max(xz, z);
-        }
-        return (nx, nz, xx, xz);
+        var bounds = ColumnRect.Around(corners);
+        return (bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ);
     }
 
     /// <summary>The <c>k</c>-th orbit image of an axis-aligned rectangle: transform the four corners and
@@ -246,12 +241,7 @@ public static class Symmetry
         double minX, double minZ, double maxX, double maxZ, Func<double, double, (double X, double Z)> turn)
     {
         (double x, double z)[] corners = [turn(minX, minZ), turn(minX, maxZ), turn(maxX, minZ), turn(maxX, maxZ)];
-        double nx = double.MaxValue, nz = double.MaxValue, xx = double.MinValue, xz = double.MinValue;
-        foreach (var (x, z) in corners)
-        {
-            nx = Math.Min(nx, x); nz = Math.Min(nz, z);
-            xx = Math.Max(xx, x); xz = Math.Max(xz, z);
-        }
-        return (nx, nz, xx, xz);
+        var bounds = PgmRectangle.Around(corners);
+        return (bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
     }
 }

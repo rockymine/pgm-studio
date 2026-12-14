@@ -750,8 +750,7 @@ public sealed record RoomHouse
 
     /// <summary>The rectangle round every wing, max-exclusive; null for a house with no wing.</summary>
     [JsonIgnore]
-    public PgmRectangle? Bounds => Wings.Count == 0 ? null : Wings.Select(RectOf).Aggregate((all, wing) => new PgmRectangle(
-        Math.Min(all.MinX, wing.MinX), Math.Min(all.MinZ, wing.MinZ), Math.Max(all.MaxX, wing.MaxX), Math.Max(all.MaxZ, wing.MaxZ)));
+    public PgmRectangle? Bounds => Wings.Count == 0 ? null : PgmRectangle.Around(Wings.Select(RectOf));
 
     /// <summary>The cells each wing covers, max-exclusive, the room first.</summary>
     public IEnumerable<PgmRectangle> Rects() => Wings.Select(RectOf);
@@ -779,9 +778,9 @@ public sealed record RoomHouse
     /// <summary>The cells a wing covers, max-exclusive; its corners are floored and inclusive.</summary>
     public static PgmRectangle RectOf(AuthoredWing wing)
     {
-        double x1 = wing.Corners[0][0], z1 = wing.Corners[0][1], x2 = wing.Corners[1][0], z2 = wing.Corners[1][1];
-        return new PgmRectangle(Math.Floor(Math.Min(x1, x2)), Math.Floor(Math.Min(z1, z2)),
-            Math.Floor(Math.Max(x1, x2)) + 1, Math.Floor(Math.Max(z1, z2)) + 1);
+        var corners = PgmRectangle.Spanning(Math.Floor(wing.Corners[0][0]), Math.Floor(wing.Corners[0][1]),
+            Math.Floor(wing.Corners[1][0]), Math.Floor(wing.Corners[1][1]));
+        return corners with { MaxX = corners.MaxX + 1, MaxZ = corners.MaxZ + 1 };
     }
 
     private static AuthoredWing Wing(PgmRectangle cells) =>

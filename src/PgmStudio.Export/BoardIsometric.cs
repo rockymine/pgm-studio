@@ -291,9 +291,9 @@ public static class BoardIsometric
         }
         foreach (var heights in columns.Values) heights.Sort();
 
-        int lowX = columns.Keys.Min(cell => cell.X) - 1, lowZ = columns.Keys.Min(cell => cell.Z) - 1;
+        var plan = ColumnRect.Around(columns.Keys).Grown(1);
+        int lowX = plan.MinX, lowZ = plan.MinZ, spanX = plan.Width, spanZ = plan.Depth;
         var lowY = columns.Values.Min(heights => heights[0]) - 1;
-        int spanX = columns.Keys.Max(cell => cell.X) - lowX + 2, spanZ = columns.Keys.Max(cell => cell.Z) - lowZ + 2;
         var spanY = columns.Values.Max(heights => heights[^1]) - lowY + 2;
         long plane = (long)spanX * spanZ, size = plane * spanY;
 

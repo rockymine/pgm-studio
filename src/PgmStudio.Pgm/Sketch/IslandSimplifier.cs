@@ -30,12 +30,7 @@ public static class IslandSimplifier
         foreach (var h in simp.Holes)
             shapes.Add(Poly($"hole{hid++}", h, "subtract"));
 
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
-        foreach (var p in simp.Exterior)
-        {
-            minX = Math.Min(minX, p[0]); maxX = Math.Max(maxX, p[0]);
-            minZ = Math.Min(minZ, p[1]); maxZ = Math.Max(maxZ, p[1]);
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(simp.Exterior.Select(p => (p[0], p[1])));
 
         var layout = new SketchLayout
         {
@@ -54,7 +49,7 @@ public static class IslandSimplifier
     {
         var shapes = new List<SketchShape>();
         var groups = new List<SketchGroup>();
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
+        var vertices = new List<(double X, double Z)>();
         foreach (var (id, ext, holes) in islands)
         {
             var islandShapes = SketchLayout.Stack(Simplify(ext, holes, tolerance).Layout)[0].Shapes;
@@ -63,13 +58,14 @@ public static class IslandSimplifier
             {
                 s.Id = $"i{id}_{s.Id}";
                 shapes.Add(s);
-                foreach (var v in s.Vertices ?? []) { minX = Math.Min(minX, v[0]); maxX = Math.Max(maxX, v[0]); minZ = Math.Min(minZ, v[1]); maxZ = Math.Max(maxZ, v[1]); }
+                vertices.AddRange((s.Vertices ?? []).Select(v => (v[0], v[1])));
             }
             groups.Add(new SketchGroup { Id = $"i{id}", Name = $"Island {id}", Mirrors = false, ShapeIds = [.. islandShapes.Select(s => s.Id)] });
         }
+        var centre = vertices.Count > 0 ? PgmRectangle.Around(vertices) : default;
         return new SketchLayout
         {
-            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = shapes.Count > 0 ? (minX + maxX) / 2 : 0, Cz = shapes.Count > 0 ? (minZ + maxZ) / 2 : 0 } },
+            Setup = new SketchSetup { MirrorMode = "none", Center = new SketchCenter { Cx = (centre.MinX + centre.MaxX) / 2, Cz = (centre.MinZ + centre.MaxZ) / 2 } },
             Layers = [SketchLayer.Ground(shapes, groups)],
         };
     }

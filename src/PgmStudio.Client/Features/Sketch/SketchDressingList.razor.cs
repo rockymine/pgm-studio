@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using PgmStudio.Geom;
 
 using PgmStudio.Vocabulary;
 
@@ -181,9 +182,8 @@ public partial class SketchDressingList
     {
         var points = Points(prop);
         if (points.Count == 0) return "";
-        var width = points.Max(point => point.X) - points.Min(point => point.X);
-        var depth = points.Max(point => point.Z) - points.Min(point => point.Z);
-        return $"{Whole(width)} × {Whole(depth)}";
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(points);
+        return $"{Whole(maxX - minX)} × {Whole(maxZ - minZ)}";
     }
 
     private static List<(double X, double Z)> Points(JsonElement prop)
@@ -204,20 +204,18 @@ public partial class SketchDressingList
         if (!prop.TryGetProperty("wings", out var wings) || wings.ValueKind != JsonValueKind.Array
             || wings.GetArrayLength() == 0) return "";
 
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
+        var spanned = new List<(double X, double Z)>();
         foreach (var wing in wings.EnumerateArray())
         {
             if (!wing.TryGetProperty("corners", out var corners) || corners.ValueKind != JsonValueKind.Array) continue;
             foreach (var corner in corners.EnumerateArray())
             {
                 if (corner.ValueKind != JsonValueKind.Array || corner.GetArrayLength() < 2) continue;
-                var x = Math.Floor(corner[0].GetDouble());
-                var z = Math.Floor(corner[1].GetDouble());
-                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-                minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
+                spanned.Add((Math.Floor(corner[0].GetDouble()), Math.Floor(corner[1].GetDouble())));
             }
         }
-        if (minX > maxX || minZ > maxZ) return "";
+        if (spanned.Count == 0) return "";
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(spanned);
         return $"{(int)(maxX - minX) + 1} × {(int)(maxZ - minZ) + 1}";
     }
 

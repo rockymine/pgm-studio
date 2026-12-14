@@ -55,7 +55,7 @@ public sealed class ZoneGeneratorTests
         await Assert.That(RulesOver(map, "zone-lobby-red").Single().EnterFilter).IsEqualTo("red-team");
         await Assert.That(RulesOver(map, "zone-lobby-blue").Single().EnterFilter).IsEqualTo("blue-team");
         var blue = map.Regions["zone-lobby-blue"];
-        await Assert.That((blue.Bounds2d!.MinX, blue.Bounds2d.MaxX)).IsEqualTo((-28.0, -20.0));
+        await Assert.That((blue.Bounds2d!.Value.MinX, blue.Bounds2d.Value.MaxX)).IsEqualTo((-28.0, -20.0));
     }
 
     [Test]

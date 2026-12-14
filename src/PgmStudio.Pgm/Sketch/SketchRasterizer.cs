@@ -819,9 +819,8 @@ public static class SketchRasterizer
         var surfaces = new Dictionary<string, HeightField>(StringComparer.Ordinal);
         foreach (var (groupId, cells) in cellsOfGroup)
         {
-            int minX = cells.Min(cell => cell.X), minZ = cells.Min(cell => cell.Z);
-            var footprint = new Footprint(minX, minZ,
-                cells.Max(cell => cell.X) - minX + 1, cells.Max(cell => cell.Z) - minZ + 1);
+            var bounds = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
+            var footprint = new Footprint(bounds.MinX, bounds.MinZ, bounds.Width, bounds.Depth);
             footprint.Add(cells.Select(cell => (cell.X, cell.Z)));
             var blocks = new int[footprint.Cells];
             var continuous = new double[footprint.Cells];
@@ -2391,12 +2390,7 @@ public static class SketchRasterizer
     private static IEnumerable<(int, int)> RasterRing(List<double[]> ring)
     {
         if (ring.Count < 3) yield break;
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
-        foreach (var p in ring)
-        {
-            minX = Math.Min(minX, p[0]); maxX = Math.Max(maxX, p[0]);
-            minZ = Math.Min(minZ, p[1]); maxZ = Math.Max(maxZ, p[1]);
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring.Select(p => (p[0], p[1])));
         int x0 = (int)Math.Floor(minX), x1 = (int)Math.Ceiling(maxX) - 1;
         int z0 = (int)Math.Floor(minZ), z1 = (int)Math.Ceiling(maxZ) - 1;
         var inside = Polygon.CentresInside(ring, x0, z0, x1, z1);

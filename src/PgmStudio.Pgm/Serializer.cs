@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Pgm.Editing;
 
 namespace PgmStudio.Pgm;
@@ -66,7 +67,7 @@ public static class Serializer
 
     private static object? C(double? v) => Coord.Encode(v);
 
-    private static Dict EncodeBounds2d(Bounds2d b) => new()
+    private static Dict EncodeBounds2d(PgmRectangle b) => new()
     {
         ["min"] = new Dict { ["x"] = C(b.MinX), ["z"] = C(b.MinZ) },
         ["max"] = new Dict { ["x"] = C(b.MaxX), ["z"] = C(b.MaxZ) },
@@ -75,7 +76,7 @@ public static class Serializer
     private static Dict EncodeRegion(Region r)
     {
         var b = new Dict { ["id"] = r.Id, ["type"] = r.Type };
-        if (r.Bounds2d is not null) b["bounds_2d"] = EncodeBounds2d(r.Bounds2d);
+        if (r.Bounds2d is { } bounds) b["bounds_2d"] = EncodeBounds2d(bounds);
 
         switch (r.Type)
         {

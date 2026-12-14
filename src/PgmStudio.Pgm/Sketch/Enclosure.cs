@@ -671,7 +671,8 @@ public sealed record Enclosure(
         var rest = inside.Where(cell => !openings.Any(opening => opening.Contains(cell))).ToHashSet();
         foreach (var opening in openings)
         {
-            var extent = Math.Max(opening.Max(cell => cell.X) - opening.Min(cell => cell.X), opening.Max(cell => cell.Z) - opening.Min(cell => cell.Z)) + 1;
+            var bounds = ColumnRect.Around(opening);
+            var extent = Math.Max(bounds.Width, bounds.Depth);
             var reach = opening.Max(cell => Distance(cell, rest, extent));
             if (reach > extent) continue;
             var most = Math.Max(reach, wall);

@@ -57,4 +57,42 @@ public sealed class PgmRectangleTests
         await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 4.5))).IsTrue();
         await Assert.That(room.Holds(new PgmRectangle(-4.5, 0, 0, 5))).IsFalse();
     }
+
+    /// <summary>Two corners given in any order span the same bounds.</summary>
+    [Test]
+    public async Task Two_corners_span_the_same_bounds_in_either_order()
+    {
+        var expected = new PgmRectangle(-3, 2, 5, 9.5);
+
+        await Assert.That(PgmRectangle.Spanning(5, 9.5, -3, 2)).IsEqualTo(expected);
+        await Assert.That(PgmRectangle.Spanning(-3, 9.5, 5, 2)).IsEqualTo(expected);
+    }
+
+    /// <summary>The bounds round points reach the outermost point on each side, and round rectangles their
+    /// outermost edges; neither answers for nothing.</summary>
+    [Test]
+    public async Task Bounds_round_points_and_rectangles_reach_the_outermost_and_refuse_nothing()
+    {
+        (double X, double Z)[] points = [(2, 7), (-1.5, 3), (4, -2)];
+        await Assert.That(PgmRectangle.Around(points)).IsEqualTo(new PgmRectangle(-1.5, -2, 4, 7));
+        await Assert.That(PgmRectangle.Around(new[] { new[] { 2.0, 7.0 }, new[] { -1.5, 3.0 } }))
+            .IsEqualTo(new PgmRectangle(-1.5, 3, 2, 7));
+
+        PgmRectangle[] rooms = [new(0, 0, 4, 4), new(6, -2, 9, 3)];
+        await Assert.That(PgmRectangle.Around(rooms)).IsEqualTo(new PgmRectangle(0, -2, 9, 4));
+        await Assert.That(rooms[0].Around(rooms[1])).IsEqualTo(new PgmRectangle(0, -2, 9, 4));
+
+        await Assert.That(() => PgmRectangle.Around(Array.Empty<PgmRectangle>())).Throws<ArgumentException>();
+        await Assert.That(() => PgmRectangle.Around(Array.Empty<(double, double)>())).Throws<ArgumentException>();
+    }
+
+    /// <summary>Growing adds the margin on every side, and shifting moves both corners alike.</summary>
+    [Test]
+    public async Task Growing_widens_every_side_and_shifting_keeps_the_size()
+    {
+        var rect = new PgmRectangle(1, 2, 5, 8);
+
+        await Assert.That(rect.Grown(1.5)).IsEqualTo(new PgmRectangle(-0.5, 0.5, 6.5, 9.5));
+        await Assert.That(rect.Shifted(-3, 4)).IsEqualTo(new PgmRectangle(-2, 6, 2, 12));
+    }
 }

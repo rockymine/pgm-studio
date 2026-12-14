@@ -169,10 +169,8 @@ public sealed class BuildingPlan
     {
         ArgumentOutOfRangeException.ThrowIfZero(wings.Count);
         this.wings = [.. wings];
-        MinX = wings.Min(wing => wing.MinX);
-        MinZ = wings.Min(wing => wing.MinZ);
-        MaxX = wings.Max(wing => wing.MaxX);
-        MaxZ = wings.Max(wing => wing.MaxZ);
+        var bounds = ColumnRect.Around(wings.SelectMany(wing => new[] { (wing.MinX, wing.MinZ), (wing.MaxX, wing.MaxZ) }));
+        (MinX, MinZ, MaxX, MaxZ) = (bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ);
     }
 
     /// <summary>The rectangles the plan is made of, in the order they were given.</summary>

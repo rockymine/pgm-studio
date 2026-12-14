@@ -209,9 +209,9 @@ public static class StructureFinder
             // does not read as a slope.
             var spread = ring.Count > 4 ? ring[(int)(ring.Count * 0.9)] - ring[(int)(ring.Count * 0.1)] : 0;
 
+            var bounds = ColumnRect.Around(component.Select(cell => (cell.X, cell.Z)));
             structures.Add(new Structure(
-                component.Min(cell => cell.X), component.Max(cell => cell.X),
-                component.Min(cell => cell.Z), component.Max(cell => cell.Z),
+                bounds.MinX, bounds.LastX, bounds.MinZ, bounds.LastZ,
                 component.Count, roofs[0], roofs[^1],
                 groundLevel, spread, bases[bases.Count / 2] - groundLevel, string.Join(", ", materials)));
         }

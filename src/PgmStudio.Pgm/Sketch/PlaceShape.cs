@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Sketch;
@@ -85,10 +86,9 @@ public static class PlaceShape
                 if (place.Floor is { } level) heights = [level];
                 break;
             case PlaceShapes.Box when points.Length == 2 && enclosed:
-                var (low, high) = ((Math.Min(points[0][0], points[1][0]), Math.Min(points[0][1], points[1][1])),
-                                   (Math.Max(points[0][0], points[1][0]), Math.Max(points[0][1], points[1][1])));
+                var box = PgmRectangle.Spanning(points[0][0], points[0][1], points[1][0], points[1][1]);
                 shape["type"] = ShapeKinds.Polygon;
-                shape["vertices"] = Vertices([[low.Item1, low.Item2], [high.Item1, low.Item2], [high.Item1, high.Item2], [low.Item1, high.Item2]]);
+                shape["vertices"] = Vertices([[box.MinX, box.MinZ], [box.MaxX, box.MinZ], [box.MaxX, box.MaxZ], [box.MinX, box.MaxZ]]);
                 heights = [place.Floor!.Value];
                 break;
             case PlaceShapes.Box when points.Length == 2:

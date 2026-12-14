@@ -100,15 +100,15 @@ public partial class ReviewPreflightStep
         if (islands.Count == 0 && bridges.Count == 0 && points.Count == 0) return null;
 
         // Bbox over everything drawn, with a small margin so nothing touches the edge.
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
-        void Grow(double x, double z) { minX = Math.Min(minX, x); minZ = Math.Min(minZ, z); maxX = Math.Max(maxX, x); maxZ = Math.Max(maxZ, z); }
-        void GrowZone(Zone z) { Grow(z.X, z.Z); Grow(z.X + z.W, z.Z + z.H); }
-        foreach (var (_, bx) in islands) { Grow(bx.MinX, bx.MinZ); Grow(bx.MaxX, bx.MaxZ); }
-        foreach (var b in bridges) { Grow(b.X, b.Z); Grow(b.X + b.W, b.Z + b.H); }
+        var drawn = new List<(double X, double Z)>();
+        void GrowZone(Zone z) { drawn.Add((z.X, z.Z)); drawn.Add((z.X + z.W, z.Z + z.H)); }
+        foreach (var (_, bx) in islands) { drawn.Add((bx.MinX, bx.MinZ)); drawn.Add((bx.MaxX, bx.MaxZ)); }
+        foreach (var b in bridges) { drawn.Add((b.X, b.Z)); drawn.Add((b.X + b.W, b.Z + b.H)); }
         foreach (var z in protections) GrowZone(z);
         foreach (var z in rooms) GrowZone(z);
-        foreach (var mo in monuments) Grow(mo.X, mo.Z);
-        foreach (var p in points) Grow(p.X, p.Z);
+        foreach (var mo in monuments) drawn.Add((mo.X, mo.Z));
+        foreach (var p in points) drawn.Add((p.X, p.Z));
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(drawn);
 
         var m = Math.Max(4, Math.Max(maxX - minX, maxZ - minZ) * 0.04);
         minX -= m; minZ -= m; maxX += m; maxZ += m;
@@ -181,7 +181,7 @@ public partial class ReviewPreflightStep
                 var s = string.Join(" ", pts.Select(p => $"{F(p.Item1)},{F(p.Item2)}"));
                 var bx = isl.Bounds.Count >= 4
                     ? new PgmRectangle(isl.Bounds[0], isl.Bounds[1], isl.Bounds[2], isl.Bounds[3])
-                    : new PgmRectangle(pts.Min(p => p.Item1), pts.Min(p => p.Item2), pts.Max(p => p.Item1), pts.Max(p => p.Item2));
+                    : PgmRectangle.Around(pts);
                 result.Add((s, bx));
             }
         }
@@ -199,8 +199,8 @@ public partial class ReviewPreflightStep
             foreach (var a in areas.OfType<JsonObject>())
             {
                 double N(string k) => a[k] is JsonValue v && v.TryGetValue(out double d) ? d : 0;
-                authored.Add((Math.Min(N("minX"), N("maxX")), Math.Min(N("minZ"), N("maxZ")),
-                              Math.Max(N("minX"), N("maxX")), Math.Max(N("minZ"), N("maxZ"))));
+                var (minX, minZ, maxX, maxZ) = PgmRectangle.Spanning(N("minX"), N("minZ"), N("maxX"), N("maxZ"));
+                authored.Add((minX, minZ, maxX, maxZ));
             }
 
         var (mode, cx, cz) = Symmetry();

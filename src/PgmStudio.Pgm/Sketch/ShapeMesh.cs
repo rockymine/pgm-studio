@@ -103,9 +103,8 @@ public static class ShapeMesh
             }
         if (points.Count == 0) return courses;
 
-        int minX = columns.Min(cell => cell.X) - BlurReach, maxX = columns.Max(cell => cell.X) + BlurReach;
-        int minZ = columns.Min(cell => cell.Z) - BlurReach, maxZ = columns.Max(cell => cell.Z) + BlurReach;
-        int width = maxX - minX + 1, depth = maxZ - minZ + 1;
+        var grid = ColumnRect.Around(columns.Select(cell => (cell.X, cell.Z))).Grown(BlurReach);
+        int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
 
         // A column is read at its centre, which the grid's own corner is moved to.
         var seen = new HashSet<(long, long)>();

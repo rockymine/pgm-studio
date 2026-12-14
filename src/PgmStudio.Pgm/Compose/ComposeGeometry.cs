@@ -57,7 +57,7 @@ public static class ComposeGeometry
         if (k == 0) return (x1, z1, x2, z2);
         (double x, double z)[] corners = [(x1, z1), (x1, z2), (x2, z1), (x2, z2)];
         var axis = axes[k - 1];
-        var pts = corners.Select(c => Symmetry.Apply(c.x, c.z, axis, 0, 0)).ToList();
-        return (pts.Min(p => p.X), pts.Min(p => p.Z), pts.Max(p => p.X), pts.Max(p => p.Z));
+        var image = PgmRectangle.Around(corners.Select(c => Symmetry.Apply(c.x, c.z, axis, 0, 0)));
+        return (image.MinX, image.MinZ, image.MaxX, image.MaxZ);
     }
 }

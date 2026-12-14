@@ -170,11 +170,12 @@ public partial class SpawnStep
     private (double X, double Z) MapMiddle()
     {
         if (symMode is not null) return (symCx, symCz);
-        double minX = double.PositiveInfinity, minZ = double.PositiveInfinity, maxX = double.NegativeInfinity, maxZ = double.NegativeInfinity;
-        foreach (var isl in islands)
-            foreach (var p in isl.Ring())
-            { minX = Math.Min(minX, p[0]); maxX = Math.Max(maxX, p[0]); minZ = Math.Min(minZ, p[1]); maxZ = Math.Max(maxZ, p[1]); }
-        if (!double.IsInfinity(minX)) return ((minX + maxX) / 2, (minZ + maxZ) / 2);
+        var corners = islands.SelectMany(isl => isl.Ring()).Select(p => (p[0], p[1])).ToList();
+        if (corners.Count > 0)
+        {
+            var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(corners);
+            return ((minX + maxX) / 2, (minZ + maxZ) / 2);
+        }
         if (spawns.Count > 0) return (spawns.Average(s => s.X), spawns.Average(s => s.Z));
         return (0, 0);
     }

@@ -112,13 +112,12 @@ internal static class SketchSolids
     }
 
     /// <summary>The plan box the shape fits in, or null where it has no volume.</summary>
-    public static (double MinX, double MinZ, double MaxX, double MaxZ)? Bounds(SketchShape shape)
+    public static PgmRectangle? Bounds(SketchShape shape)
     {
         if (BodyOf(shape) is { IsEmpty: false } body) return body.PlanBounds();
         if (shape.Type != ShapeKinds.Arch || shape.Vertices is not { Length: > 0 } vertices) return null;
         var reach = Math.Abs(shape.Radius ?? 0);
-        return (vertices.Min(point => point[0]) - reach, vertices.Min(point => point[1]) - reach,
-                vertices.Max(point => point[0]) + reach, vertices.Max(point => point[1]) + reach);
+        return PgmRectangle.Around(vertices.Select(point => (point[0], point[1]))).Grown(reach);
     }
 
     /// <summary>The highest course the shape builds to: where its top stands, one over the highest block.</summary>

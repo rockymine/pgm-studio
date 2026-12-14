@@ -82,21 +82,21 @@ public static class DressingPreview
         var (world, _) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
         var (from, to) = Inside(span);
 
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue, maxY = GroundTop;
+        var maxY = GroundTop;
+        var stood = new HashSet<(int X, int Z)>();
         for (var z = from; z <= to; z++)
         for (var x = from; x <= to; x++)
             for (var y = GroundTop; y < GroundTop + SkyCourses; y++)
             {
                 if (world.GetBlock(x, y, z).Id == Blocks.Air) continue;
-                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-                minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
+                stood.Add((x, z));
                 maxY = Math.Max(maxY, y);
             }
 
-        if (minX > maxX) { minX = maxX = minZ = maxZ = span / 2; }
+        var extent = stood.Count == 0 ? new ColumnRect(span / 2, span / 2, span / 2 + 1, span / 2 + 1) : ColumnRect.Around(stood);
         return (world, BlockCuboid.FromLast(
-            Math.Max(from, minX - StandingRing), GroundFrom, Math.Max(from, minZ - StandingRing),
-            Math.Min(to, maxX + StandingRing), maxY, Math.Min(to, maxZ + StandingRing)));
+            Math.Max(from, extent.MinX - StandingRing), GroundFrom, Math.Max(from, extent.MinZ - StandingRing),
+            Math.Min(to, extent.LastX + StandingRing), maxY, Math.Min(to, extent.LastZ + StandingRing)));
     }
 
     /// <summary>The ground a textured card stands a prop on: one course of grass over dirt, with nothing the
@@ -291,8 +291,7 @@ public static class DressingPreview
     private static List<double[]> Recentre(IReadOnlyList<double[]> points, int x, int z)
     {
         if (points.Count == 0) return [];
-        double minX = points.Min(point => point[0]), maxX = points.Max(point => point[0]);
-        double minZ = points.Min(point => point[1]), maxZ = points.Max(point => point[1]);
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(points);
         double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
         return [.. points.Select(point => new[] { point[0] + dx, point[1] + dz })];
     }
@@ -304,8 +303,7 @@ public static class DressingPreview
     {
         if (wings.Count == 0) return [];
         var corners = wings.SelectMany(wing => wing.Corners).ToList();
-        double minX = corners.Min(point => point[0]), maxX = corners.Max(point => point[0]);
-        double minZ = corners.Min(point => point[1]), maxZ = corners.Max(point => point[1]);
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(corners);
         double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
         return [.. wings.Select(wing => wing with
         {

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Api.Services;
 
@@ -43,13 +44,9 @@ internal static class MapBounds
         var arr = jd.RootElement;
         if (arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0) return null;
 
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
-        foreach (var e in arr.EnumerateArray())
-        {
-            var b = e.GetProperty("bounds");
-            minX = Math.Min(minX, b[0].GetDouble()); minZ = Math.Min(minZ, b[1].GetDouble());
-            maxX = Math.Max(maxX, b[2].GetDouble()); maxZ = Math.Max(maxZ, b[3].GetDouble());
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(arr.EnumerateArray()
+            .Select(island => island.GetProperty("bounds"))
+            .Select(b => new PgmRectangle(b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble())));
         var dict = new Dict { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ };
         return ((minX, minZ, maxX, maxZ), dict);
     }

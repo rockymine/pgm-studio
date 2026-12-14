@@ -63,10 +63,8 @@ public static class Underside
 
         // The sources are the air cells that touch the footprint, which is where the nearest air always is;
         // the one-cell margin holds the ones off the bounding box.
-        var minX = tops.Keys.Min(cell => cell.X) - 1;
-        var minZ = tops.Keys.Min(cell => cell.Z) - 1;
-        var width = tops.Keys.Max(cell => cell.X) - minX + 2;
-        var depth = tops.Keys.Max(cell => cell.Z) - minZ + 2;
+        var grid = ColumnRect.Around(tops.Keys).Grown(1);
+        int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
         var openAir = new bool[width * depth];
         var sheerAir = new bool[width * depth];
         for (var cell = 0; cell < openAir.Length; cell++)

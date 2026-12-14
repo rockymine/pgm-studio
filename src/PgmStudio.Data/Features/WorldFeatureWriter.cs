@@ -253,15 +253,9 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
     // saved at scan and read back as the canvas frame + the analysis clip box. Null when there are no cells.
     private static JsonObject? SurfaceBbox(IEnumerable<(int X, int Z)> cells)
     {
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-        var any = false;
-        foreach (var (x, z) in cells)
-        {
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-            any = true;
-        }
-        return any ? new JsonObject { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ } : null;
+        if (!cells.Any()) return null;
+        var extent = ColumnRect.Around(cells);
+        return new JsonObject { ["min_x"] = extent.MinX, ["min_z"] = extent.MinZ, ["max_x"] = extent.LastX, ["max_z"] = extent.LastZ };
     }
 
     private async Task DeleteAsync(long mapId, CancellationToken ct)

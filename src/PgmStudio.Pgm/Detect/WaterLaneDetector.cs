@@ -292,10 +292,5 @@ public static class WaterLaneDetector
     private static bool Overlaps(PgmRectangle a, PgmRectangle b) => ShapeRelation.Of(a, b).Overlaps;
 
     private static PgmRectangle RectOf(Region region)
-    {
-        var bounds = region.Bounds2d;
-        if (bounds is not null) return new PgmRectangle(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
-        double minX = region.MinX ?? 0, minZ = region.MinZ ?? 0, maxX = region.MaxX ?? 0, maxZ = region.MaxZ ?? 0;
-        return new PgmRectangle(Math.Min(minX, maxX), Math.Min(minZ, maxZ), Math.Max(minX, maxX), Math.Max(minZ, maxZ));
-    }
+        => region.Bounds2d ?? PgmRectangle.Spanning(region.MinX ?? 0, region.MinZ ?? 0, region.MaxX ?? 0, region.MaxZ ?? 0);
 }

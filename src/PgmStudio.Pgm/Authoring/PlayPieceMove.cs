@@ -523,7 +523,7 @@ public static class PlayPieceMove
         {
             var (ax, az) = Turned(r.MinX, r.MinZ);
             var (bx, bz) = Turned(r.MaxX, r.MaxZ);
-            return new PgmRectangle(Math.Min(ax, bx), Math.Min(az, bz), Math.Max(ax, bx), Math.Max(az, bz));
+            return PgmRectangle.Spanning(ax, az, bx, bz);
         }
 
         public Pt Point(Pt p)

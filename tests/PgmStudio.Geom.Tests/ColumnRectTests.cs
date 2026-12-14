@@ -14,4 +14,14 @@ public sealed class ColumnRectTests
         await Assert.That(box.Contains(4, 10, 7)).IsFalse();
         await Assert.That(box.Contains(3, 10, 8)).IsFalse();
     }
+
+    /// <summary>The last column on each axis is one before the half-open end.</summary>
+    [Test]
+    public async Task The_last_column_is_one_before_the_end()
+    {
+        var rect = ColumnRect.Around([(3, -4), (7, 2)]);
+
+        await Assert.That((rect.LastX, rect.LastZ)).IsEqualTo((7, 2));
+        await Assert.That((rect.MaxX, rect.MaxZ)).IsEqualTo((8, 3));
+    }
 }

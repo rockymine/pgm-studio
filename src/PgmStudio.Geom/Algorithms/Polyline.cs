@@ -67,12 +67,7 @@ public static class Polyline
     {
         if (centerline.Count < 2 || radius <= 0) yield break;
 
-        double minX = double.MaxValue, maxX = double.MinValue, minZ = double.MaxValue, maxZ = double.MinValue;
-        foreach (var point in centerline)
-        {
-            minX = Math.Min(minX, point[0]); maxX = Math.Max(maxX, point[0]);
-            minZ = Math.Min(minZ, point[1]); maxZ = Math.Max(maxZ, point[1]);
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(centerline);
         // A per-cell radius can only widen the band, and never past double the nominal — the scan covers that.
         var reach = radius * 2 + 2;
         for (var z = (int)Math.Floor(minZ - reach); z <= (int)Math.Ceiling(maxZ + reach); z++)

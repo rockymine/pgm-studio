@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -25,8 +26,9 @@ public static class BuildRecordText
             }
             var cells = step.Spans.Keys;
             var courses = $"{step.Spans.Values.Min(span => span.Floor)}..{step.Spans.Values.Max(span => span.TopCourse)}";
-            var xs = $"{cells.Min(cell => cell.X)}..{cells.Max(cell => cell.X)}";
-            var zs = $"{cells.Min(cell => cell.Z)}..{cells.Max(cell => cell.Z)}";
+            var laid = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
+            var xs = $"{laid.MinX}..{laid.LastX}";
+            var zs = $"{laid.MinZ}..{laid.LastZ}";
             written.AppendLine($"{index + 1,3}  {step.Stage,-24} {step.Spans.Count,8}  {courses,-9}  {xs,-11}  {zs,-11}");
         }
         var painted = provenance.Painted
