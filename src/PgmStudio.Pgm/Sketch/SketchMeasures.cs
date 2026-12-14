@@ -95,18 +95,18 @@ public static class SketchMeasures
                 [.. enemy.OfType<(int, int)>()]);
         }
 
-        var pois = new List<PlanPoi>();
+        var pois = new List<CellPoi>();
         void Poi(string id, string kind, StampId stamp, Pt point)
         {
             var (x, z) = Coarse(point, ground.Cell);
-            pois.Add(new PlanPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
+            pois.Add(new CellPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
         }
         foreach (var spawn in intent.Spawns) Poi(spawn.Id, "spawn", spawn.Stamp, spawn.Point);
         foreach (var wool in intent.Wools ?? []) Poi(wool.Id, "wool", wool.Stamp, wool.Spawn);
         foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
         foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
 
-        return EvalContext.OfBoard(structure, PlanNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
+        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
             intent.MaxPlayers, envelopes ?? SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
     }

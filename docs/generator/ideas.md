@@ -375,7 +375,7 @@ layout as the board that shows the over-warning is gone. They build on
   so it either has the depth for a yard or states a footprint small enough to open one, then re-record whatever
   `docs/generator/seed-stats.md` measures off them.
 
-- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `PlanFlow` reads flow at piece
+- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `CellFlow` reads flow at piece
   fidelity — per objective and demand set the routes, a fork per door (`RouteFork`), the ribbon each side walks,
   the interference between them (`route-interference`) and the ground no journey reaches (`dead-share`) — over
   `Cells.WaysRound`, `Cells.RayCut` and `Cells.MinVertexCut`. Open is the substrate it was designed to stand on,

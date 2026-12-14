@@ -8,8 +8,8 @@ namespace PgmStudio.Pgm.Derive;
 /// each choice is made. <b>A fork belongs to a demand set</b> — the same hole answers differently to a side
 /// walking in and a side walking back out with the wool, because those are different choices over one piece
 /// of ground.</summary>
-/// <param name="Demand">Who is walking and why — one of <see cref="PlanFlow.Attacking"/>,
-/// <see cref="PlanFlow.Defending"/>, <see cref="PlanFlow.Chasing"/>, <see cref="PlanFlow.Returning"/>.</param>
+/// <param name="Demand">Who is walking and why — one of <see cref="CellFlow.Attacking"/>,
+/// <see cref="CellFlow.Defending"/>, <see cref="CellFlow.Chasing"/>, <see cref="CellFlow.Returning"/>.</param>
 /// <param name="Distance">How far it is for them, in blocks.</param>
 /// <param name="Ways">Distinct routes, kept when the piece sequence differs.</param>
 /// <param name="Forks">Their decisions, one per door, ordered as the walk meets them.</param>
@@ -43,18 +43,18 @@ public sealed record FlowLeg(
     public Approach? Of(string demand) => Approaches.FirstOrDefault(one => one.Demand == demand);
 
     /// <summary>The attacker's walk from their own spawn.</summary>
-    public int Attack => Of(PlanFlow.Attacking)?.Distance ?? 0;
+    public int Attack => Of(CellFlow.Attacking)?.Distance ?? 0;
 
     /// <summary>The defender's walk from theirs — the same goal, from the other side, ending at the door of
     /// the room they defend because they may not enter it.</summary>
-    public int Defend => Of(PlanFlow.Defending)?.Distance ?? 0;
+    public int Defend => Of(CellFlow.Defending)?.Distance ?? 0;
 
     /// <summary>The same walk from the nearest crossing instead: a player already at the frontline who sees
     /// the attack and turns is defending too, and starts from somewhere a respawn never does.</summary>
-    public int Chase => Of(PlanFlow.Chasing)?.Distance ?? 0;
+    public int Chase => Of(CellFlow.Chasing)?.Distance ?? 0;
 
     /// <summary>Distinct routes in, kept when the piece sequence differs.</summary>
-    public int Ways => Of(PlanFlow.Attacking)?.Ways ?? 0;
+    public int Ways => Of(CellFlow.Attacking)?.Ways ?? 0;
 
     /// <summary>How far the defender travels against how far the attacker does. The corpus reads match length
     /// off this before anything else geometric: under a quarter runs a median 7.6 minutes against 3.9 over
@@ -74,7 +74,7 @@ public sealed record DeadPlace(int Area, int CentroidX, int CentroidZ, IReadOnly
 /// relation to them describe. A destroy board has no carry and its own account, so this reports its dead
 /// ground and stays quiet about flow rather than inventing a reading for it.</para>
 /// </summary>
-public static class PlanFlow
+public static class CellFlow
 {
     /// <summary>How far off its own ground a crossing seat may sit and still be somewhere a player of that
     /// side was standing — the width of the crossing itself, in cells.</summary>
@@ -129,7 +129,7 @@ public static class PlanFlow
 
     /// <summary>The flow over <paramref name="nav"/>, the board's structure derived by <paramref name="board"/>
     /// where a leg asks which holes a defence may round.</summary>
-    public static Result Read(PlanNav nav, Func<BoardStructure> board)
+    public static Result Read(CellNav nav, Func<BoardStructure> board)
     {
         var cell = nav.Cell;
         var goals = nav.Waypoints().Where(w => w.Kind is "wool" or "destroyable" or "core").ToList();
@@ -163,7 +163,7 @@ public static class PlanFlow
             stretch.CentroidX * cell,
             stretch.CentroidZ * cell,
             // named by how much of the stretch each piece is, so the first one read is the one to act on
-            [.. stretch.Cells.Select(c => PlanNav.BaseId(nav.PieceAt.GetValueOrDefault(c, "—")))
+            [.. stretch.Cells.Select(c => CellNav.BaseId(nav.PieceAt.GetValueOrDefault(c, "—")))
                 .Where(n => n != "—")
                 .GroupBy(n => n).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => $"{g.Key} ({g.Count() * perCell})")])).ToList();
@@ -184,13 +184,13 @@ public static class PlanFlow
     /// wool room it defends (<c>docs/pgm/filter-patterns.md</c> §1.2), so a defence's walk ends at the room's
     /// <b>doorstep</b> — the nearest cell of its own ground touching the room — and that is the number the
     /// side is read at. Where the objective is not barred this is <see cref="Reach"/>.</summary>
-    private static int ReachDoorstep(PlanNav nav, WalkGround theirs, (int X, int Z) from, (int X, int Z) to)
+    private static int ReachDoorstep(CellNav nav, WalkGround theirs, (int X, int Z) from, (int X, int Z) to)
         => Doorstep(nav, theirs, from, to) is { } door ? Reach(theirs, from, door) : 0;
 
     /// <summary>The cell a side's walk to <paramref name="to"/> actually ends on: the objective itself where
     /// they may stand there, and otherwise the nearest cell of their own ground touching the room it sits in.
     /// Null where they can reach neither.</summary>
-    private static (int X, int Z)? Doorstep(PlanNav nav, WalkGround theirs,
+    private static (int X, int Z)? Doorstep(CellNav nav, WalkGround theirs,
         (int X, int Z) from, (int X, int Z) to)
     {
         if (theirs.Stand(from) is not { } start) return null;
@@ -209,7 +209,7 @@ public static class PlanFlow
     /// <summary>The ground a defence rotates on: its own, less the neutral crossing. Bridging the middle to
     /// come round behind its own hole is not a rotation, so a hole the crossing forms is not a door of
     /// theirs — which is the same answer the deriver's <c>frontline</c> and <c>middle</c> classes give.</summary>
-    private static WalkGround Homeward(PlanNav nav, BoardStructure board, int team)
+    private static WalkGround Homeward(CellNav nav, BoardStructure board, int team)
     {
         var theirs = nav.For(team);
         var crossing = theirs.Footprint
@@ -220,7 +220,7 @@ public static class PlanFlow
             : theirs.Narrowed(theirs.Footprint.Where(cell => !crossing.Contains(cell)).ToHashSet());
     }
 
-    private static List<FlowLeg> Legs(PlanNav nav, Func<BoardStructure> derive, int cell)
+    private static List<FlowLeg> Legs(CellNav nav, Func<BoardStructure> derive, int cell)
     {
         // The deriver already classifies every enclosed void by what its boundary touches, which is what says
         // whether a hole is one a defence may round or one the crossing forms.
@@ -247,19 +247,19 @@ public static class PlanFlow
             // Each side reads the same objective over the ground it walks. The attack and the run home cross
             // to take and to carry; a rotation stays home and does not bridge the crossing to do it.
             var approaches = new List<Approach>();
-            var attacking = PlanRoutes.Read(nav, from, to, attacker.K);
+            var attacking = CellRoutes.Read(nav, from, to, attacker.K);
             if (attacking.Shortest is not { } attack) continue;
             approaches.Add(new Approach(Attacking, attack, attacking.Options.Count, attacking.Forks));
 
             var home = Doorstep(nav, ours, to, from);
-            if (home is { } den2 && PlanRoutes.Read(nav, to, den2, attacker.K) is { Shortest: { } back } run)
+            if (home is { } den2 && CellRoutes.Read(nav, to, den2, attacker.K) is { Shortest: { } back } run)
                 approaches.Add(new Approach(Returning, back, run.Options.Count, run.Forks));
 
             // A defence ends at the door of the room it defends, so that is what its route read walks to.
             var homeward = Homeward(nav, board, defender.K);
             var door = Doorstep(nav, homeward, den, to);
             if (door is { } stop0
-                && PlanRoutes.Read(nav, den, stop0, defender.K, homeward) is { Shortest: { } held } rotation)
+                && CellRoutes.Read(nav, den, stop0, defender.K, homeward) is { Shortest: { } held } rotation)
                 approaches.Add(new Approach(Defending, held, rotation.Options.Count, rotation.Forks));
 
             // A defence is not only somebody who just spawned: whoever was at the crossing when the attack
@@ -270,7 +270,7 @@ public static class PlanFlow
                 .Select(seat => Cells.SnapToWalkable(seat.Cell, homeward.Footprint, SnapToOwn))
                 .Where(seat => seat is not null)
                 .Select(seat => Doorstep(nav, homeward, seat!.Value, to) is { } stop
-                    ? PlanRoutes.Read(nav, seat.Value, stop, defender.K, homeward) : null)
+                    ? CellRoutes.Read(nav, seat.Value, stop, defender.K, homeward) : null)
                 .Where(read => read?.Shortest is > 0)
                 .OrderBy(read => read!.Shortest).FirstOrDefault();
             if (chase is { Shortest: { } turned })
@@ -323,7 +323,7 @@ public static class PlanFlow
     /// <summary>How wide the ground is where a journey passes through it: the narrower of the cell's own
     /// horizontal and vertical run. A split or a merge is a place players meet, and one no wider than a
     /// doorway is a queue rather than a fight.</summary>
-    private static int Width(PlanNav nav, (int X, int Z) at) => Columns.Of(nav.Navigable).WidthAt(at);
+    private static int Width(CellNav nav, (int X, int Z) at) => Columns.Of(nav.Navigable).WidthAt(at);
 
     /// <summary>The account in prose: what the board asks of each side, and what that leaves unused. Written
     /// to be read before the picture, because a render says <em>where</em> ground is dead and only the flow

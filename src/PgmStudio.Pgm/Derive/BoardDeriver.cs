@@ -5,81 +5,13 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Derive;
 
-/// <summary>Derives the raster-layer <see cref="BoardStructure"/> from a plan: fans every piece/zone to
-/// the full board in cell space and computes structure from geometry + markers (islands, anchor roles,
+/// <summary>Derives the raster-layer <see cref="BoardStructure"/> from a board's ground in cells: computes structure
+/// from geometry + markers (islands, anchor roles,
 /// stepping stones, build-zone kinds/widths/interfaces, wool lanes + approaches, frontline/intra/self edges,
-/// the mid form, and enclosed voids). Pure over a <see cref="BoardModel"/>; the raster substrate routes
+/// the mid form, and enclosed voids). Pure over a <see cref="BoardGround"/>; the raster substrate routes
 /// through <see cref="Cells"/>.</summary>
 public static class BoardDeriver
 {
-    /// <summary>The ground the plan's fanned pieces cover, in world blocks: the board as the plan states it,
-    /// before a sketch edit moves a coast. Null for a plan the deriver cannot read, which the plan's own
-    /// structural findings already name.</summary>
-    public static HashSet<(int X, int Z)>? GroundBlocks(BoardModel plan)
-    {
-        BoardStructure board;
-        try { board = Derive(plan); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
-                                       or NullReferenceException or IndexOutOfRangeException or KeyNotFoundException)
-        { return null; }
-
-        var blocks = new HashSet<(int X, int Z)>();
-        foreach (var (cx, cz) in board.Filled.Keys)
-            for (var dx = 0; dx < board.Cell; dx++)
-                for (var dz = 0; dz < board.Cell; dz++)
-                    blocks.Add((cx * board.Cell + dx, cz * board.Cell + dz));
-        return blocks;
-    }
-
-    /// <summary>The structure of the board the plan's fanned pieces and zones make.</summary>
-    public static BoardStructure Derive(BoardModel plan) => Derive(Ground(plan));
-
-    /// <summary>The ground a plan states, in cells: every non-buffer piece fanned to each orbit image, its zones
-    /// and their holes, its buffers as declared voids, and each wool's room at every image.</summary>
-    public static BoardGround Ground(BoardModel plan)
-    {
-        int order = Symmetry.Order(plan.Globals.Symmetry);
-        string[] axes = Symmetry.OrbitAxes(plan.Globals.Symmetry);
-
-        var filled = new Dictionary<(int, int), (string Owner, int K)>();
-        var build = new HashSet<(int, int)>();
-        var declaredVoid = new HashSet<(int, int)>();
-        foreach (var p in plan.Pieces.Where(p => p.Role == PieceRoles.Buffer))
-            foreach (var c in FanCells(p.Rect, axes, order)) declaredVoid.Add(c);
-        foreach (var p in plan.Pieces)
-        {
-            if (p.Role == PieceRoles.Buffer) continue;
-            for (var k = 0; k < order; k++)
-                foreach (var c in FanCellsK(p.Rect, axes, k)) filled[c] = (p.Id, k);
-        }
-        foreach (var z in plan.BuildZones)
-        {
-            foreach (var c in FanCells(z.Rect, axes, order)) build.Add(c);
-            foreach (var h in z.Holes) foreach (var c in FanCells(h, axes, order)) declaredVoid.Add(c);
-        }
-
-        var spawnOwners = plan.Placements.Spawns.Select(s => s.Piece)
-            .Concat(plan.Pieces.Where(p => p.Role == PieceRoles.Spawn).Select(p => p.Id)).ToHashSet();
-        var woolOwners = plan.Placements.Wools.Select(w => w.Piece)
-            .Concat(plan.Pieces.Where(p => p.Role == PieceRoles.WoolRoom).Select(p => p.Id)).ToHashSet();
-
-        var woolRooms = new List<BoardWoolRoom>();
-        for (var k = 0; k < order; k++)
-            for (var at = 0; at < plan.Placements.Wools.Count; at++)
-            {
-                var w = plan.Placements.Wools[at];
-                if (plan.Pieces.FirstOrDefault(p => p.Id == w.Piece) is not { } piece) continue;
-                var (markerX, markerZ) = MarkerCell(piece.Rect, w.At, plan.Globals.Cell, k, axes);
-                woolRooms.Add(new BoardWoolRoom(at, k, FanCellsK(piece.Rect, axes, k).ToHashSet(), markerX, markerZ));
-            }
-
-        var unit = new HashSet<(int, int)>();
-        foreach (var p in plan.Pieces.Where(p => p.Role != PieceRoles.Buffer))
-            foreach (var c in FanCellsK(p.Rect, axes, 0)) unit.Add(c);
-
-        return new BoardGround(plan.Globals.Cell, filled, build, declaredVoid, spawnOwners, woolOwners, woolRooms, unit);
-    }
-
     /// <summary>The structure of the board <paramref name="ground"/> makes: islands and their roles, stepping
     /// stones, the build zones and what they link, wool approaches, lanes and shapes, the front, intra and self
     /// edges and the runs they make, enclosed voids and the negative spaces between the owners.</summary>
@@ -557,36 +489,5 @@ public static class BoardDeriver
         yield return ((x - 1, z), (x, z, x, z + 1));
         yield return ((x, z + 1), (x, z + 1, x + 1, z + 1));
         yield return ((x, z - 1), (x, z, x + 1, z));
-    }
-
-    // fan a cell rect to EVERY orbit image, yielding all cells
-    private static IEnumerable<(int, int)> FanCells(CellRect rect, string[] axes, int order)
-    {
-        for (var k = 0; k < order; k++) foreach (var c in FanCellsK(rect, axes, k)) yield return c;
-    }
-
-    // fan a cell rect to the k-th orbit image (identity at k=0), yielding its cells
-    private static IEnumerable<(int, int)> FanCellsK(CellRect rect, string[] axes, int k)
-    {
-        int x = rect.X, z = rect.Z, w = rect.Width, h = rect.Height;
-        int x1, z1, x2, z2;
-        if (k == 0) { x1 = x; z1 = z; x2 = x + w; z2 = z + h; }
-        else
-        {
-            var axis = axes[k - 1];
-            var pts = new[] { (x, z), (x + w, z), (x, z + h), (x + w, z + h) }
-                .Select(p => Symmetry.Apply(p.Item1, p.Item2, axis, 0, 0)).ToList();
-            x1 = (int)Math.Round(pts.Min(p => p.X)); z1 = (int)Math.Round(pts.Min(p => p.Z));
-            x2 = (int)Math.Round(pts.Max(p => p.X)); z2 = (int)Math.Round(pts.Max(p => p.Z));
-        }
-        for (var cx = x1; cx < x2; cx++) for (var cz = z1; cz < z2; cz++) yield return (cx, cz);
-    }
-
-    // a marker's cell coordinate at image k — the piece's origin plus its block offset in cells, fanned
-    public static (double X, double Z) MarkerCell(CellRect rect, double[] at, int cell, int k, string[] axes)
-    {
-        var (cx, cz) = BoardMarkers.Cell(rect, at, cell);
-        if (k > 0) { var (fx, fz) = Symmetry.Apply(cx, cz, axes[k - 1], 0, 0); cx = fx; cz = fz; }
-        return (cx, cz);   // in cells; caller scales by cell
     }
 }

@@ -73,7 +73,7 @@ public sealed record Journey(
 /// route committed to the other side. Two survivors is a choice. Options are kept when the <b>piece
 /// sequence</b> genuinely differs, because two walks a cell apart are one way described twice.</para>
 /// </summary>
-public static class PlanRoutes
+public static class CellRoutes
 {
     /// <summary>How much longer than the shortest a route may be and still be one people walk — the corridor
     /// slack the flow reading is stated in.</summary>
@@ -94,7 +94,7 @@ public static class PlanRoutes
     /// walker's own — a defence rotating behind its own hole does not bridge the neutral crossing to do it.
     /// Null walks the walker's whole ground.</param>
     /// <param name="slack">How much longer than the shortest another way may be and still count as one.</param>
-    public static Journey Read(PlanNav nav, (int X, int Z) from, (int X, int Z) to,
+    public static Journey Read(CellNav nav, (int X, int Z) from, (int X, int Z) to,
         int? walker = null, WalkGround? over = null, double slack = CorridorSlack)
     {
         var ground = over ?? (walker is { } team ? nav.For(team) : nav.Walkable());
@@ -140,7 +140,7 @@ public static class PlanRoutes
     ///
     /// <para>A door separating the route in two places answers twice, because it is two choices over one
     /// hole.</para></summary>
-    private static List<RouteFork> Forks(PlanNav nav, WalkGround ground, IReadOnlyList<HoleRead> holes,
+    private static List<RouteFork> Forks(CellNav nav, WalkGround ground, IReadOnlyList<HoleRead> holes,
         WalkPlace start, WalkPlace goal, WalkPath direct, IReadOnlySet<(int X, int Z)> within,
         (int X, int Z) from, (int X, int Z) to)
     {
@@ -185,7 +185,7 @@ public static class PlanRoutes
     /// <summary>Every hole the board carries, read against this journey. A hole is <em>on</em> the corridor
     /// when the ribbon runs against its border — a route that never comes near a hole is not choosing a side
     /// of it, and a ray cast from a distant hole cuts ground this journey never sees.</summary>
-    private static List<HoleRead> ReadHoles(PlanNav nav, IReadOnlySet<(int X, int Z)> corridor,
+    private static List<HoleRead> ReadHoles(CellNav nav, IReadOnlySet<(int X, int Z)> corridor,
         (int X, int Z) from, (int X, int Z) to, IReadOnlySet<(int X, int Z)> within)
     {
         var reads = new List<HoleRead>();
@@ -236,7 +236,7 @@ public static class PlanRoutes
         return open;
     }
 
-    private static RouteOption Option(string label, WalkPath walked, PlanNav nav)
+    private static RouteOption Option(string label, WalkPath walked, CellNav nav)
     {
         var path = walked.Cells.Select(cell => (cell.X, cell.Z)).ToList();
         var pieces = new List<string>();

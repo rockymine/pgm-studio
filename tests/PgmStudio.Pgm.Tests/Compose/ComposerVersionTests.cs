@@ -54,17 +54,17 @@ public sealed class ComposerVersionTests
     }
 
     /// <summary>The digest is a function of the request alone — composing the same request twice gives the same
-    /// plan. Without this the guard above could fail for a reason that has nothing to do with a version.</summary>
+    /// sketch. Without this the guard above could fail for a reason that has nothing to do with a version.</summary>
     [Test]
-    public async Task Composing_the_same_request_twice_gives_the_same_plan()
+    public async Task Composing_the_same_request_twice_gives_the_same_sketch()
     {
         foreach (var request in ComposerFingerprint.Requests().Take(4))
         {
             string first, second;
             try
             {
-                first = Composer.ComposeStages(request).Plan.ToJson();
-                second = Composer.ComposeStages(request).Plan.ToJson();
+                first = ComposerFingerprint.SketchText(Composer.ComposeStages(request));
+                second = ComposerFingerprint.SketchText(Composer.ComposeStages(request));
             }
             catch (ComposeException) { continue; }
             await Assert.That(second).IsEqualTo(first)
