@@ -1,19 +1,6 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Domain;
-
-/// <summary>A normalized 2D footprint (min ≤ max), the parser's derived <c>bounds_2d</c>.</summary>
-public sealed class Bounds2d
-{
-    public double MinX, MinZ, MaxX, MaxZ;
-
-    /// <summary>Build a normalized bounds (min always ≤ max) — mirrors regions._b2d.</summary>
-    public static Bounds2d Of(double minX, double minZ, double maxX, double maxZ) => new()
-    {
-        MinX = Math.Min(minX, maxX),
-        MinZ = Math.Min(minZ, maxZ),
-        MaxX = Math.Max(minX, maxX),
-        MaxZ = Math.Max(minZ, maxZ),
-    };
-}
 
 /// <summary>
 /// A PGM region, flat across all 17 types (discriminated by <see cref="Type"/>). Only the
@@ -25,7 +12,8 @@ public sealed class Region
 {
     public string Id = "";
     public string Type = "unknown";
-    public Bounds2d? Bounds2d;
+    /// <summary>The footprint the region spans, the parser's derived <c>bounds_2d</c>; null where none is known.</summary>
+    public PgmRectangle? Bounds2d;
 
     // cuboid / rectangle (rectangle uses only the X/Z pair)
     public double? MinX, MinY, MinZ, MaxX, MaxY, MaxZ;

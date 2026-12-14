@@ -71,7 +71,8 @@ public static class ShapeClassifier
         //    (the corner clamp). One face bridging two stubs is a wool perched on a bar, not clamped (§7), so
         //    require two distinct faces; a dead-end cap grips one face and a self-connected shape doesn't split,
         //    so neither is a clamp.
-        int rminx = room.Min(c => c.Item1), rmaxx = room.Max(c => c.Item1), rminz = room.Min(c => c.Item2), rmaxz = room.Max(c => c.Item2);
+        var roomBounds = ColumnRect.Around(room);
+        int rminx = roomBounds.MinX, rmaxx = roomBounds.LastX, rminz = roomBounds.MinZ, rmaxz = roomBounds.LastZ;
         bool Side(int x0, int x1, int z0, int z1) { for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) if (terr.Contains((x, z))) return true; return false; }
         bool top = Side(rminx, rmaxx, rminz - 1, rminz - 1), bot = Side(rminx, rmaxx, rmaxz + 1, rmaxz + 1);
         bool left = Side(rminx - 1, rminx - 1, rminz, rmaxz), right = Side(rmaxx + 1, rmaxx + 1, rminz, rmaxz);

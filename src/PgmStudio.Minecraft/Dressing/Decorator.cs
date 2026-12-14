@@ -998,12 +998,7 @@ public static class Decorator
     private static IEnumerable<(int X, int Z)> Inside(List<double[]> ring, DressingSymmetry symmetry, int image)
     {
         var turned = symmetry.ImageRing(ring, image);
-        double minX = double.MaxValue, maxX = double.MinValue, minZ = double.MaxValue, maxZ = double.MinValue;
-        foreach (var point in turned)
-        {
-            minX = Math.Min(minX, point[0]); maxX = Math.Max(maxX, point[0]);
-            minZ = Math.Min(minZ, point[1]); maxZ = Math.Max(maxZ, point[1]);
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(turned);
         for (var z = (int)Math.Floor(minZ); z <= (int)Math.Ceiling(maxZ); z++)
         for (var x = (int)Math.Floor(minX); x <= (int)Math.Ceiling(maxX); x++)
             if (Polygon.PointInRing(x + 0.5, z + 0.5, turned)) yield return (x, z);
@@ -1440,11 +1435,8 @@ public static class Decorator
     /// use.</summary>
     private static Footing Footing(BuildingPlan image, HouseStyle style)
     {
-        var stamped = ClaimedCells(image, style);
-        return new(stamped.Min(cell => cell.X), stamped.Min(cell => cell.Z),
-                   stamped.Max(cell => cell.X), stamped.Max(cell => cell.Z),
-                   image.Wings.Min(wing => wing.MinX), image.Wings.Min(wing => wing.MinZ),
-                   image.Wings.Max(wing => wing.MaxX), image.Wings.Max(wing => wing.MaxZ));
+        var stamped = ColumnRect.Around(ClaimedCells(image, style).Select(cell => (cell.X, cell.Z)));
+        return new(stamped.MinX, stamped.MinZ, stamped.LastX, stamped.LastZ, image.MinX, image.MinZ, image.MaxX, image.MaxZ);
     }
 
     /// <summary>Every column one raised image of a building covers: each wing's own rectangle grown by what

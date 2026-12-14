@@ -213,8 +213,8 @@ public static class WorldViews
     private static WorldView? Overview(IReadOnlyDictionary<(int X, int Z), int> surface)
     {
         if (surface.Count == 0) return null;
-        int minX = surface.Keys.Min(cell => cell.X), maxX = surface.Keys.Max(cell => cell.X);
-        int minZ = surface.Keys.Min(cell => cell.Z), maxZ = surface.Keys.Max(cell => cell.Z);
+        var bounds = ColumnRect.Around(surface.Keys);
+        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
         int centreX = (minX + maxX) / 2, centreZ = (minZ + maxZ) / 2;
         var top = surface.Values.Max();
         var wide = maxX - minX >= maxZ - minZ;
@@ -240,8 +240,8 @@ public static class WorldViews
     {
         var surface = built.Surface;
         if (surface.Count == 0) return null;
-        int minX = surface.Keys.Min(cell => cell.X), maxX = surface.Keys.Max(cell => cell.X);
-        int minZ = surface.Keys.Min(cell => cell.Z), maxZ = surface.Keys.Max(cell => cell.Z);
+        var bounds = ColumnRect.Around(surface.Keys);
+        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
         int centreX = (minX + maxX) / 2, centreZ = (minZ + maxZ) / 2;
         var over = Math.Max((maxX - minX + 1) / 2.0 / AboveAcross, (maxZ - minZ + 1) / 2.0 / AboveDown) + 4;
         var height = Math.Min(surface.Values.Max() + over, HighestEye);
@@ -256,9 +256,10 @@ public static class WorldViews
 
     /// <summary>The middle of the board's ground, which a building is seen from the side facing.</summary>
     private static (double X, double Z) Middle(IReadOnlyDictionary<(int X, int Z), int> surface) =>
-        surface.Count == 0 ? (0, 0)
-            : ((surface.Keys.Min(cell => cell.X) + surface.Keys.Max(cell => cell.X)) / 2.0,
-               (surface.Keys.Min(cell => cell.Z) + surface.Keys.Max(cell => cell.Z)) / 2.0);
+        surface.Count == 0 ? (0, 0) : Middle(ColumnRect.Around(surface.Keys));
+
+    private static (double X, double Z) Middle(ColumnRect bounds) =>
+        ((bounds.MinX + bounds.LastX) / 2.0, (bounds.MinZ + bounds.LastZ) / 2.0);
 
     private static WorldView At(string id, string name, Pt anchor) =>
         new(id, name, (int)Math.Floor(anchor.X), (int)Math.Floor(anchor.Z));

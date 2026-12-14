@@ -142,37 +142,37 @@ public static class Deserializer
                 var rb = AsDict(Req(d, "bounds_2d"));
                 var mn = AsDict(rb["min"]); var mx = AsDict(rb["max"]);
                 r.MinX = Cd(mn["x"]); r.MinZ = Cd(mn["z"]); r.MaxX = Cd(mx["x"]); r.MaxZ = Cd(mx["z"]);
-                if (r.MinX is { } a && r.MinZ is { } b && r.MaxX is { } c && r.MaxZ is { } e) r.Bounds2d = Bounds2d.Of(a, b, c, e);
+                if (r.MinX is { } a && r.MinZ is { } b && r.MaxX is { } c && r.MaxZ is { } e) r.Bounds2d = PgmRectangle.Spanning(a, b, c, e);
                 break;
             case "cuboid":
                 var cmn = AsDict(Req(d, "min")); var cmx = AsDict(Req(d, "max"));
                 r.MinX = Cd(cmn["x"]); r.MinY = Cd(cmn["y"]); r.MinZ = Cd(cmn["z"]);
                 r.MaxX = Cd(cmx["x"]); r.MaxY = Cd(cmx["y"]); r.MaxZ = Cd(cmx["z"]);
-                if (r.MinX is { } a2 && r.MinZ is { } b2 && r.MaxX is { } c2 && r.MaxZ is { } e2) r.Bounds2d = Bounds2d.Of(a2, b2, c2, e2);
+                if (r.MinX is { } a2 && r.MinZ is { } b2 && r.MaxX is { } c2 && r.MaxZ is { } e2) r.Bounds2d = PgmRectangle.Spanning(a2, b2, c2, e2);
                 break;
             case "cylinder":
                 var cb = AsDict(Req(d, "base"));
                 r.BaseX = Cd(cb["x"]); r.BaseY = Cd(cb["y"]); r.BaseZ = Cd(cb["z"]);
                 r.Radius = Cd(Req(d, "radius"));
                 if (d.ContainsKey("height")) r.Height = Cd(d["height"]);
-                r.Bounds2d = Bounds2d.Of(Or0(r.BaseX) - Or0(r.Radius), Or0(r.BaseZ) - Or0(r.Radius), Or0(r.BaseX) + Or0(r.Radius), Or0(r.BaseZ) + Or0(r.Radius));
+                r.Bounds2d = PgmRectangle.Spanning(Or0(r.BaseX) - Or0(r.Radius), Or0(r.BaseZ) - Or0(r.Radius), Or0(r.BaseX) + Or0(r.Radius), Or0(r.BaseZ) + Or0(r.Radius));
                 break;
             case "circle":
                 var cc = AsDict(Req(d, "center"));
                 r.CenterX = Cd(cc["x"]); r.CenterZ = Cd(cc["z"]); r.Radius = Cd(Req(d, "radius"));
-                r.Bounds2d = Bounds2d.Of(Or0(r.CenterX) - Or0(r.Radius), Or0(r.CenterZ) - Or0(r.Radius), Or0(r.CenterX) + Or0(r.Radius), Or0(r.CenterZ) + Or0(r.Radius));
+                r.Bounds2d = PgmRectangle.Spanning(Or0(r.CenterX) - Or0(r.Radius), Or0(r.CenterZ) - Or0(r.Radius), Or0(r.CenterX) + Or0(r.Radius), Or0(r.CenterZ) + Or0(r.Radius));
                 break;
             case "sphere":
                 var so = AsDict(Req(d, "origin"));
                 r.OriginX = Cd(so["x"]); r.OriginY = Cd(so["y"]); r.OriginZ = Cd(so["z"]); r.Radius = Cd(Req(d, "radius"));
-                r.Bounds2d = Bounds2d.Of(Or0(r.OriginX) - Or0(r.Radius), Or0(r.OriginZ) - Or0(r.Radius), Or0(r.OriginX) + Or0(r.Radius), Or0(r.OriginZ) + Or0(r.Radius));
+                r.Bounds2d = PgmRectangle.Spanning(Or0(r.OriginX) - Or0(r.Radius), Or0(r.OriginZ) - Or0(r.Radius), Or0(r.OriginX) + Or0(r.Radius), Or0(r.OriginZ) + Or0(r.Radius));
                 break;
             case "block" or "point":
                 var p = AsDict(Req(d, "position"));
                 r.PosX = Cd(p["x"]); r.PosY = Cd(p["y"]); r.PosZ = Cd(p["z"]);
                 r.Bounds2d = type == "block"
-                    ? Bounds2d.Of(Or0(r.PosX), Or0(r.PosZ), Or0(r.PosX) + 1, Or0(r.PosZ) + 1)
-                    : Bounds2d.Of(Or0(r.PosX) - 0.5, Or0(r.PosZ) - 0.5, Or0(r.PosX) + 0.5, Or0(r.PosZ) + 0.5);
+                    ? PgmRectangle.Spanning(Or0(r.PosX), Or0(r.PosZ), Or0(r.PosX) + 1, Or0(r.PosZ) + 1)
+                    : PgmRectangle.Spanning(Or0(r.PosX) - 0.5, Or0(r.PosZ) - 0.5, Or0(r.PosX) + 0.5, Or0(r.PosZ) + 0.5);
                 break;
             case "union" or "negative" or "complement" or "intersect":
                 r.Children = ListOf(d, "children").Select(x => (string)x!).ToList();

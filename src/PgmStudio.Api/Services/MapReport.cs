@@ -284,9 +284,7 @@ internal sealed class MapReport(
 
     /// <summary>The board's own extent, the ground's least and greatest x and z.</summary>
     private static (int MinX, int MinZ, int MaxX, int MaxZ)? Extent(IReadOnlyDictionary<(int X, int Z), int> surface) =>
-        surface.Count == 0 ? null
-            : (surface.Keys.Min(cell => cell.X), surface.Keys.Min(cell => cell.Z),
-               surface.Keys.Max(cell => cell.X), surface.Keys.Max(cell => cell.Z));
+        surface.Count == 0 ? null : Last(ColumnRect.Around(surface.Keys));
 
     /// <summary>Every thing on the board a transect is worth taking through, by the box it stands in: the
     /// spawns and the goals as the build placed them, every house, fluid and boulder the dressing placed — its
@@ -311,23 +309,20 @@ internal sealed class MapReport(
                      claim.Owner.Image == 0 && claim.Cells.Count > 0
                      && claim.Owner.Kind is PropKinds.House or PropKinds.Fluid or PropKinds.Boulder))
             yield return ($"{claim.Owner.Kind} {claim.Owner.Unit}",
-                (claim.Cells.Min(cell => cell.X), claim.Cells.Min(cell => cell.Z),
-                 claim.Cells.Max(cell => cell.X), claim.Cells.Max(cell => cell.Z)));
+                Last(ColumnRect.Around(claim.Cells.Select(cell => (cell.X, cell.Z)))));
 
         var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })
                                                 .ToDictionary(layer => layer.Id!, layer => layer.Thing!, StringComparer.Ordinal);
         foreach (var thing in (built.Columns ?? []).Where(segment => thingOf.ContainsKey(segment.Layer))
                                                    .GroupBy(segment => thingOf[segment.Layer]))
             yield return ($"thing {thing.Key}",
-                (thing.Min(segment => segment.X), thing.Min(segment => segment.Z),
-                 thing.Max(segment => segment.X), thing.Max(segment => segment.Z)));
+                Last(ColumnRect.Around(thing.Select(segment => (segment.X, segment.Z)))));
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(PgmRectangle rect)
-    {
-        var blocks = RegionSpan.Blocks(rect);
-        return (blocks.MinX, blocks.MinZ, blocks.MaxX - 1, blocks.MaxZ - 1);
-    }
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(PgmRectangle rect) => Last(RegionSpan.Blocks(rect));
+
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Last(ColumnRect columns) =>
+        (columns.MinX, columns.MinZ, columns.LastX, columns.LastZ);
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(BlockCuboid box) => (box.MinX, box.MinZ, box.LastX, box.LastZ);
 

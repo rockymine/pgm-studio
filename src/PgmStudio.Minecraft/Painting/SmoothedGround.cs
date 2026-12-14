@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Minecraft.Painting;
 
 /// <summary>A layer's ground averaged round each column — the datum a following height stack measures its bands
@@ -31,13 +33,8 @@ public sealed class SmoothedGround
         public static Table Of(IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
         {
             if (surfaceTop.Count == 0) return new Table(0, 0, 0, 0, [0], [0]);
-            int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-            foreach (var (cell, _) in surfaceTop)
-            {
-                minX = Math.Min(minX, cell.X); maxX = Math.Max(maxX, cell.X);
-                minZ = Math.Min(minZ, cell.Z); maxZ = Math.Max(maxZ, cell.Z);
-            }
-            int width = maxX - minX + 1, depth = maxZ - minZ + 1, stride = depth + 1;
+            var bounds = ColumnRect.Around(surfaceTop.Keys);
+            int minX = bounds.MinX, minZ = bounds.MinZ, width = bounds.Width, depth = bounds.Depth, stride = depth + 1;
             var tops = new long[(width + 1) * stride];
             var cells = new int[(width + 1) * stride];
             for (var i = 1; i <= width; i++)

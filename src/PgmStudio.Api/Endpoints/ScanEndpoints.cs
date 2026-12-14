@@ -6,6 +6,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 
 namespace PgmStudio.Api.Endpoints;
@@ -23,7 +24,7 @@ internal static class BlockPixels
         var xs = new int[cells.Count];
         var zs = new int[cells.Count];
         var colors = new string[cells.Count];
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        var (minX, minZ, maxX, maxZ) = Extent(cells);
         for (var i = 0; i < cells.Count; i++)
         {
             var c = cells[i];
@@ -31,10 +32,15 @@ internal static class BlockPixels
             // BlockPalette.Hex is an array read returning a shared string, so a per-call cache would cost
             // more than it saves.
             colors[i] = BlockPalette.Hex(c.BlockId, c.BlockData);
-            if (c.X < minX) minX = c.X; if (c.X > maxX) maxX = c.X;
-            if (c.Z < minZ) minZ = c.Z; if (c.Z > maxZ) maxZ = c.Z;
         }
         return new BlockPixelsDto(minX, minZ, maxX, maxZ, Xs: xs, Zs: zs, Colors: colors);
+    }
+
+    /// <summary>The first and last column of the cells' bounding box on each axis; the cells must not be empty.</summary>
+    private static (int MinX, int MinZ, int LastX, int LastZ) Extent(IReadOnlyList<SurfaceCell> cells)
+    {
+        var extent = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
+        return (extent.MinX, extent.MinZ, extent.LastX, extent.LastZ);
     }
 
     /// <summary>The payload for no cells at all — a degenerate zero-span box, so a client can decode it with
@@ -74,12 +80,7 @@ internal static class BlockPixels
     /// <summary>The run encoding, or null when the footprint's bounding box is too large to raster.</summary>
     private static BlockPixelsDto? RunPixels(IReadOnlyList<SurfaceCell> cells, Func<SurfaceCell, string> colourOf)
     {
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-        foreach (var c in cells)
-        {
-            if (c.X < minX) minX = c.X; if (c.X > maxX) maxX = c.X;
-            if (c.Z < minZ) minZ = c.Z; if (c.Z > maxZ) maxZ = c.Z;
-        }
+        var (minX, minZ, maxX, maxZ) = Extent(cells);
         long width = (long)maxX - minX + 1, height = (long)maxZ - minZ + 1;
         if (width * height > MaxRunRasterCells) return null;
 
@@ -124,7 +125,7 @@ internal static class BlockPixels
         var xs = new int[cells.Count];
         var zs = new int[cells.Count];
         var idx = new int[cells.Count];
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        var (minX, minZ, maxX, maxZ) = Extent(cells);
         for (var i = 0; i < cells.Count; i++)
         {
             var c = cells[i];
@@ -136,8 +137,6 @@ internal static class BlockPixels
                 palette.Add(hex);
             }
             idx[i] = slot;
-            if (c.X < minX) minX = c.X; if (c.X > maxX) maxX = c.X;
-            if (c.Z < minZ) minZ = c.Z; if (c.Z > maxZ) maxZ = c.Z;
         }
         return new BlockPixelsDto(minX, minZ, maxX, maxZ, Xs: xs, Zs: zs, Palette: palette, ColorIdx: idx);
     }

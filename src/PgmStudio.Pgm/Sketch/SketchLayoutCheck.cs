@@ -520,7 +520,7 @@ public static class SketchLayoutCheck
     {
         var mode = SketchLayout.MirrorModeOf(layout);
         double centerX = layout.Setup?.Center?.Cx ?? 0, centerZ = layout.Setup?.Center?.Cz ?? 0;
-        var extent = (MinX: double.MaxValue, MinZ: double.MaxValue, MaxX: double.MinValue, MaxZ: double.MinValue);
+        var covered = new List<PgmRectangle>();
 
         foreach (var (shape, _) in Shapes(layout))
         {
@@ -528,10 +528,16 @@ public static class SketchLayoutCheck
             // The shape as drawn, then one image per orbit axis. Read through OrbitAxes rather than through
             // Symmetry.Point's k, whose image index only varies for rot_90 — a mirror's k=0 is already the
             // mirrored copy, so counting images that way loses the half the author actually drew.
-            Cover(box);
-            foreach (var axis in Symmetry.OrbitAxes(mode)) Cover(Symmetry.ApplyRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, axis, centerX, centerZ));
+            covered.Add(box);
+            foreach (var axis in Symmetry.OrbitAxes(mode))
+            {
+                var (minX, minZ, maxX, maxZ) = Symmetry.ApplyRect(box.MinX, box.MinZ, box.MaxX, box.MaxZ, axis, centerX, centerZ);
+                covered.Add(new PgmRectangle(minX, minZ, maxX, maxZ));
+            }
         }
 
+        if (covered.Count == 0) return null;
+        var extent = PgmRectangle.Around(covered);
         if (extent.MaxX <= extent.MinX || Columns(extent) is not { } columns
             || columns <= SketchRules.MaxBoardColumns) return null;
 
@@ -539,10 +545,6 @@ public static class SketchLayoutCheck
             $"the layout spans {Span(extent.MaxX - extent.MinX)} by {Span(extent.MaxZ - extent.MinZ)} columns "
             + $"across its symmetry copies, {columns:N0} columns, more than {SketchRules.MaxBoardColumns:N0} "
             + "columns");
-
-        void Cover((double MinX, double MinZ, double MaxX, double MaxZ) box)
-            => extent = (Math.Min(extent.MinX, box.MinX), Math.Min(extent.MinZ, box.MinZ),
-                         Math.Max(extent.MaxX, box.MaxX), Math.Max(extent.MaxZ, box.MaxZ));
     }
 
     // Every shape the layout carries, with the path to it — the layers a stacked sketch holds, and the
@@ -665,14 +667,13 @@ public static class SketchLayoutCheck
         return true;
     }
 
-    private static (double MinX, double MinZ, double MaxX, double MaxZ)? Bounds(SketchShape shape) => shape.Type switch
+    private static PgmRectangle? Bounds(SketchShape shape) => shape.Type switch
     {
-        ShapeKinds.Rectangle => (Math.Min(shape.MinX ?? 0, shape.MaxX ?? 0), Math.Min(shape.MinZ ?? 0, shape.MaxZ ?? 0),
-                        Math.Max(shape.MinX ?? 0, shape.MaxX ?? 0), Math.Max(shape.MinZ ?? 0, shape.MaxZ ?? 0)),
-        ShapeKinds.Circle => Around(shape.CenterX ?? 0, shape.CenterZ ?? 0, Math.Abs(shape.Radius ?? 0)),
+        ShapeKinds.Rectangle => PgmRectangle.Spanning(shape.MinX ?? 0, shape.MinZ ?? 0, shape.MaxX ?? 0, shape.MaxZ ?? 0),
+        ShapeKinds.Circle => new PgmRectangle(shape.CenterX ?? 0, shape.CenterZ ?? 0, shape.CenterX ?? 0, shape.CenterZ ?? 0)
+            .Grown(Math.Abs(shape.Radius ?? 0)),
         ShapeKinds.Polygon or ShapeKinds.Lasso or ShapeKinds.Polyline => shape.Vertices is { Length: > 0 } vertices
-            ? (vertices.Min(v => v[0]) - Reach(shape), vertices.Min(v => v[1]) - Reach(shape),
-               vertices.Max(v => v[0]) + Reach(shape), vertices.Max(v => v[1]) + Reach(shape))
+            ? PgmRectangle.Around(vertices.Select(v => (v[0], v[1]))).Grown(Reach(shape))
             : null,
         _ => SketchSolids.Is(shape) ? SketchSolids.Bounds(shape) : null,
     };
@@ -696,12 +697,9 @@ public static class SketchLayoutCheck
 
     private static double Reach(SketchShape shape) => shape.Type == ShapeKinds.Polyline ? Math.Abs(shape.Radius ?? 0) : 0;
 
-    private static (double, double, double, double) Around(double x, double z, double radius)
-        => (x - radius, z - radius, x + radius, z + radius);
-
     // The columns an extent covers, saturating rather than overflowing: a board stated in millions of blocks
     // per side is refused for its size, not answered with a wrapped negative.
-    private static double? Columns((double MinX, double MinZ, double MaxX, double MaxZ) extent)
+    private static double? Columns(PgmRectangle extent)
     {
         var columns = (extent.MaxX - extent.MinX) * (extent.MaxZ - extent.MinZ);
         return double.IsFinite(columns) ? columns : double.MaxValue;

@@ -49,11 +49,8 @@ public static class ClaimRaster
         Func<int, int, KeepOut?> keptClearAt, Func<int, int, bool> goalClearanceAt)
     {
         if (surface.Count == 0) return new Grid(0, 0, 0, 0, []);
-        var minX = surface.Keys.Min(cell => cell.X);
-        var maxX = surface.Keys.Max(cell => cell.X);
-        var minZ = surface.Keys.Min(cell => cell.Z);
-        var maxZ = surface.Keys.Max(cell => cell.Z);
-        var width = maxX - minX + 1;
+        var bounds = ColumnRect.Around(surface.Keys);
+        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ, width = bounds.Width;
         var claimed = ClaimedClasses(placements);
 
         var rows = new List<string>(maxZ - minZ + 1);
@@ -243,9 +240,8 @@ public static class ClaimRaster
         for (var column = 0; column < grid.Width; column++)
             if (At(grid.Rows[row][column]) == Structure) built.Add((column, row));
 
-        var footings = GridComponents.Label(built).Select(component => Footing.OfStamp(
-            component.Min(cell => cell.X), component.Min(cell => cell.Z),
-            component.Max(cell => cell.X), component.Max(cell => cell.Z), Eave)).ToList();
+        var footings = GridComponents.Label(built).Select(component => ColumnRect.Around(component))
+            .Select(stamp => Footing.OfStamp(stamp.MinX, stamp.MinZ, stamp.LastX, stamp.LastZ, Eave)).ToList();
         return [.. Passage.Grouped(footings).Select(pair => pair.Group).Distinct()];
     }
 

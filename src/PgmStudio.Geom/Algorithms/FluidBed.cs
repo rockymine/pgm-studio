@@ -193,12 +193,7 @@ public static class FluidBed
     private static IEnumerable<(int X, int Z, double Inset)> RingCells(
         IReadOnlyList<double[]> ring, double edge, uint seed)
     {
-        double minX = double.MaxValue, maxX = double.MinValue, minZ = double.MaxValue, maxZ = double.MinValue;
-        foreach (var point in ring)
-        {
-            minX = Math.Min(minX, point[0]); maxX = Math.Max(maxX, point[0]);
-            minZ = Math.Min(minZ, point[1]); maxZ = Math.Max(maxZ, point[1]);
-        }
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
         var slack = Math.Max(0, edge) + 1;
         var outline = Cast(ring);
         for (var x = (int)Math.Floor(minX - slack); x <= (int)Math.Ceiling(maxX + slack); x++)

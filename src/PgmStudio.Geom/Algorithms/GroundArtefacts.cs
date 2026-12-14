@@ -184,8 +184,8 @@ public static class GroundArtefacts
         piece.Sort();
         double meanX = piece.Average(cell => cell.X), meanZ = piece.Average(cell => cell.Z);
         var at = piece.MinBy(cell => (cell.X - meanX) * (cell.X - meanX) + (cell.Z - meanZ) * (cell.Z - meanZ));
-        return new GroundArtefact(kind, piece, at, surface[at],
-            piece.Min(cell => cell.X), piece.Min(cell => cell.Z), piece.Max(cell => cell.X), piece.Max(cell => cell.Z),
+        var bounds = ColumnRect.Around(piece);
+        return new GroundArtefact(kind, piece, at, surface[at], bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ,
             piece.Max(cell => measures[cell]));
     }
 
@@ -377,9 +377,8 @@ public static class GroundArtefacts
 
         public static Grid Of(IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround)
         {
-            int minX = surface.Keys.Min(cell => cell.X), maxX = surface.Keys.Max(cell => cell.X);
-            int minZ = surface.Keys.Min(cell => cell.Z), maxZ = surface.Keys.Max(cell => cell.Z);
-            int width = maxX - minX + 1, depth = maxZ - minZ + 1;
+            var bounds = ColumnRect.Around(surface.Keys);
+            int minX = bounds.MinX, minZ = bounds.MinZ, width = bounds.Width, depth = bounds.Depth;
             var tops = new int?[width * depth];
             var held = new bool[width * depth];
             foreach (var ((x, z), top) in surface)

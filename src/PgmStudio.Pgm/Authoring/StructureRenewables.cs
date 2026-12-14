@@ -40,7 +40,7 @@ public static class StructureRenewables
             {
                 Id = id, Type = "rectangle",
                 MinX = c.MinX, MinZ = c.MinZ, MaxX = c.MaxX, MaxZ = c.MaxZ,
-                Bounds2d = Bounds2d.Of(c.MinX, c.MinZ, c.MaxX, c.MaxZ),
+                Bounds2d = PgmRectangle.Spanning(c.MinX, c.MinZ, c.MaxX, c.MaxZ),
             };
             childIds.Add(id);
         }

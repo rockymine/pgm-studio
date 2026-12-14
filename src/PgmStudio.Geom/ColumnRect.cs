@@ -11,6 +11,10 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
 {
     public int Width => MaxX - MinX;
     public int Depth => MaxZ - MinZ;
+    /// <summary>The last column on the x axis, one before <see cref="MaxX"/>.</summary>
+    public int LastX => MaxX - 1;
+    /// <summary>The last column on the z axis, one before <see cref="MaxZ"/>.</summary>
+    public int LastZ => MaxZ - 1;
     public double CenterX => (MinX + MaxX) / 2.0;
     public double CenterZ => (MinZ + MaxZ) / 2.0;
 

@@ -64,9 +64,9 @@ public sealed record Solid(
     /// <summary>The highest y the body reaches.</summary>
     public double Highest => OriginY + Reach(0, 1, 0);
 
-    /// <summary>The plan box the body fits in: <c>(MinX, MinZ, MaxX, MaxZ)</c>.</summary>
-    public (double MinX, double MinZ, double MaxX, double MaxZ) PlanBounds()
-        => (CentreX - Reach(-1, 0, 0), CentreZ - Reach(0, 0, -1), CentreX + Reach(1, 0, 0), CentreZ + Reach(0, 0, 1));
+    /// <summary>The plan box the body fits in.</summary>
+    public PgmRectangle PlanBounds()
+        => new(CentreX - Reach(-1, 0, 0), CentreZ - Reach(0, 0, -1), CentreX + Reach(1, 0, 0), CentreZ + Reach(0, 0, 1));
 
     /// <summary>Every run of solid blocks, as the blocks <c>[Floor, Top)</c> at <c>(X, Z)</c>, column by
     /// column and lowest run first within a column. A run below the world's floor is cut at it, and one that

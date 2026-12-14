@@ -533,7 +533,7 @@ internal static class GridReads
     public static int DefaultEvery(IReadOnlyDictionary<(int X, int Z), int> surface)
     {
         if (surface.Count == 0) return 1;
-        var width = surface.Keys.Max(cell => cell.X) - surface.Keys.Min(cell => cell.X) + 1;
+        var width = ColumnRect.Around(surface.Keys).Width;
         for (var every = 1; every < 8; every++)
             if ((width + every - 1) / every <= 100) return every;
         return 8;

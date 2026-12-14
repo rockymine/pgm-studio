@@ -342,8 +342,8 @@ public static class MapExportComposer
     /// under it. It does not fan under the symmetry: every image of a structure states its own.</summary>
     private static DocumentEdit BenchEdit(string identity, List<(int X, int Z)> cells, int floor)
     {
-        int minX = cells.Min(cell => cell.X) - 2, maxX = cells.Max(cell => cell.X) + 2;
-        int minZ = cells.Min(cell => cell.Z) - 2, maxZ = cells.Max(cell => cell.Z) + 2;
+        var bench = ColumnRect.Around(cells).Grown(2);
+        int minX = bench.MinX, minZ = bench.MinZ, maxX = bench.LastX, maxZ = bench.LastZ;
         var unit = identity.Split(':') is { Length: 3 } parts ? $"{parts[1]}-{parts[2]}" : identity;
         return DocumentEdit.Of(DocumentNames.Layout, "modifiers", DocumentEdit.Add,
             new

@@ -42,13 +42,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     {
         var list = columns as IReadOnlyCollection<Column> ?? columns.ToList();
         if (list.Count == 0) return Empty;
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-        foreach (var column in list)
-        {
-            minX = Math.Min(minX, column.X); maxX = Math.Max(maxX, column.X);
-            minZ = Math.Min(minZ, column.Z); maxZ = Math.Max(maxZ, column.Z);
-        }
-        var frame = new ColumnRect(minX, minZ, maxX + 1, maxZ + 1);
+        var frame = ColumnRect.Around(list.Select(column => (column.X, column.Z)));
         var bits = new ulong[Words(frame)];
         foreach (var column in list) Set(bits, Index(frame, column.X, column.Z));
         return Trimmed(frame, bits);
@@ -313,20 +307,19 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     /// <summary>The set held by <paramref name="bits"/> over <paramref name="frame"/>, re-framed to the
     /// smallest rectangle round its columns so that two equal sets carry equal frames.</summary>
+    private static IEnumerable<(int X, int Z)> Set(ColumnRect frame, ulong[] bits)
+    {
+        for (var z = frame.MinZ; z < frame.MaxZ; z++)
+            for (var x = frame.MinX; x < frame.MaxX; x++)
+                if (Get(bits, Index(frame, x, z))) yield return (x, z);
+    }
+
     private static Columns Trimmed(ColumnRect frame, ulong[] bits)
     {
         var count = 0;
         foreach (var word in bits) count += BitOperations.PopCount(word);
         if (count == 0) return Empty;
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
-        for (var z = frame.MinZ; z < frame.MaxZ; z++)
-            for (var x = frame.MinX; x < frame.MaxX; x++)
-            {
-                if (!Get(bits, Index(frame, x, z))) continue;
-                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-                minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
-            }
-        var tight = new ColumnRect(minX, minZ, maxX + 1, maxZ + 1);
+        var tight = ColumnRect.Around(Set(frame, bits));
         if (tight == frame) return new Columns(frame, bits, count);
         var tightBits = new ulong[Words(tight)];
         for (var z = tight.MinZ; z < tight.MaxZ; z++)

@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Pgm.Tests;
@@ -8,7 +9,7 @@ namespace PgmStudio.Pgm.Tests;
 /// a document no JSON writer accepts.</summary>
 public sealed class RegionBoundsDeriverTests
 {
-    private static Bounds2d Open(double minX, double minZ, double maxX, double maxZ) => Bounds2d.Of(minX, minZ, maxX, maxZ);
+    private static PgmRectangle Open(double minX, double minZ, double maxX, double maxZ) => PgmRectangle.Spanning(minX, minZ, maxX, maxZ);
 
     [Test]
     public async Task A_mirror_across_z_flips_an_unbounded_side_and_keeps_the_other_axis()
@@ -42,7 +43,7 @@ public sealed class RegionBoundsDeriverTests
             + """<union id="both"><region id="north"/><region id="south"/></union>"""
             + "</regions></map>");
 
-        await Assert.That(map.Regions["south"].Bounds2d!.MinZ).IsEqualTo(38);
+        await Assert.That(map.Regions["south"].Bounds2d!.Value.MinZ).IsEqualTo(38);
         await Assert.That(() => System.Text.Json.JsonSerializer.Serialize(Serializer.ToDict(map))).ThrowsNothing();
     }
 
@@ -56,7 +57,7 @@ public sealed class RegionBoundsDeriverTests
         };
         RegionBoundsDeriver.Derive(registry);
 
-        var south = registry["south"].Bounds2d!;
+        var south = registry["south"].Bounds2d!.Value;
         await Assert.That(south.MinZ).IsEqualTo(38);
         await Assert.That(double.IsPositiveInfinity(south.MaxZ)).IsTrue();
     }

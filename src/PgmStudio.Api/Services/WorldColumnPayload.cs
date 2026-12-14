@@ -30,7 +30,7 @@ public static class WorldColumnPayload
         // colour the tint resolved to and shares a slot with every other column that came out the same.
         var tinted = new Dictionary<string, int>(StringComparer.Ordinal);
         var cols = new List<int>();
-        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        var drawn = new List<(int X, int Z)>();
 
         var layers = new List<string>();
         var layerOf = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -62,12 +62,12 @@ public static class WorldColumnPayload
                 cols.Add(drawnOn is null ? -1 : layerOf[drawnOn]);
             }
 
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            drawn.Add((x, z));
         }
 
         if (cols.Count == 0) return Empty();
-        return new WorldColumnsDto(palette, cols, minX, minZ, maxX, maxZ, layers);
+        var extent = ColumnRect.Around(drawn);
+        return new WorldColumnsDto(palette, cols, extent.MinX, extent.MinZ, extent.LastX, extent.LastZ, layers);
     }
 
     /// <summary>The payload for a world with nothing in it — an empty run list over a degenerate box, so the

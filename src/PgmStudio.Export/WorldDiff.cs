@@ -98,9 +98,9 @@ public sealed record WorldDiff(
             .ToHashSet();
         if (columns.Count == 0) return null;
 
-        int minX = columns.Min(cell => cell.X), maxX = columns.Max(cell => cell.X);
-        int minZ = columns.Min(cell => cell.Z), maxZ = columns.Max(cell => cell.Z);
-        int wide = maxX - minX + 1, high = maxZ - minZ + 1;
+        var bounds = ColumnRect.Around(columns.Select(cell => (cell.X, cell.Z)));
+        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
+        int wide = bounds.Width, high = bounds.Depth;
         var pixels = new byte[wide * high * 3];
         Raster.FillRect(pixels, wide, high, 0, 0, wide, high, RenderCategories.VoidRgb);
 

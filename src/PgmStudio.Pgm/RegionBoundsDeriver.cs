@@ -35,47 +35,36 @@ public static class RegionBoundsDeriver
         }
     }
 
-    private static Bounds2d? UnionBounds(List<string>? childIds, IReadOnlyDictionary<string, Region> registry)
+    private static PgmRectangle? UnionBounds(List<string>? childIds, IReadOnlyDictionary<string, Region> registry)
         => childIds is null ? null
-            : Union(childIds.Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<Bounds2d>());
+            : Union(childIds.Select(cid => registry.GetValueOrDefault(cid)?.Bounds2d).OfType<PgmRectangle>());
 
-    private static Bounds2d? MirrorBounds(Region m, IReadOnlyDictionary<string, Region> registry)
+    private static PgmRectangle? MirrorBounds(Region m, IReadOnlyDictionary<string, Region> registry)
         => m.SourceId is { } sid && registry.GetValueOrDefault(sid)?.Bounds2d is { } b
             ? Mirror(b, m.NormalX ?? 0, m.NormalZ ?? 0, m.OriginX ?? 0, m.OriginZ ?? 0)
             : null;
 
-    private static Bounds2d? TranslateBounds(Region t, IReadOnlyDictionary<string, Region> registry)
+    private static PgmRectangle? TranslateBounds(Region t, IReadOnlyDictionary<string, Region> registry)
         => t.SourceId is { } sid && registry.GetValueOrDefault(sid)?.Bounds2d is { } b
-            ? Translate(b, t.OffsetX ?? 0, t.OffsetZ ?? 0)
+            ? b.Shifted(t.OffsetX ?? 0, t.OffsetZ ?? 0)
             : null;
 
     /// <summary>The box around every child box; null where there is none.</summary>
-    public static Bounds2d? Union(IEnumerable<Bounds2d> boxes)
-    {
-        double minX = double.PositiveInfinity, minZ = double.PositiveInfinity;
-        double maxX = double.NegativeInfinity, maxZ = double.NegativeInfinity;
-        var found = false;
-        foreach (var b in boxes)
-        {
-            minX = Math.Min(minX, b.MinX); minZ = Math.Min(minZ, b.MinZ);
-            maxX = Math.Max(maxX, b.MaxX); maxZ = Math.Max(maxZ, b.MaxZ);
-            found = true;
-        }
-        return found ? Bounds2d.Of(minX, minZ, maxX, maxZ) : null;
-    }
+    public static PgmRectangle? Union(IEnumerable<PgmRectangle> boxes)
+        => boxes.ToList() is { Count: > 0 } held ? PgmRectangle.Around(held) : null;
 
     /// <summary>The source box reflected across the mirror plane (PGM <c>&lt;mirror&gt;</c>): all four corners
     /// through the canonical <see cref="Symmetry"/> transform, then re-bound — exact for axis-aligned and 45°
     /// normals. An unbounded side cannot go through the corner transform (it multiplies a zero component by
     /// infinity), so an axis-aligned normal flips its own axis alone and a diagonal one leaves the reflection
     /// unbounded.</summary>
-    public static Bounds2d Mirror(Bounds2d b, double nx, double nz, double ox, double oz)
+    public static PgmRectangle Mirror(PgmRectangle b, double nx, double nz, double ox, double oz)
     {
         if (double.IsInfinity(b.MinX) || double.IsInfinity(b.MinZ) || double.IsInfinity(b.MaxX) || double.IsInfinity(b.MaxZ))
         {
-            if (nz == 0 && nx != 0) return Bounds2d.Of(2 * ox - b.MaxX, b.MinZ, 2 * ox - b.MinX, b.MaxZ);
-            if (nx == 0 && nz != 0) return Bounds2d.Of(b.MinX, 2 * oz - b.MaxZ, b.MaxX, 2 * oz - b.MinZ);
-            return Bounds2d.Of(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            if (nz == 0 && nx != 0) return PgmRectangle.Spanning(2 * ox - b.MaxX, b.MinZ, 2 * ox - b.MinX, b.MaxZ);
+            if (nx == 0 && nz != 0) return PgmRectangle.Spanning(b.MinX, 2 * oz - b.MaxZ, b.MaxX, 2 * oz - b.MinZ);
+            return PgmRectangle.Spanning(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
         }
         var c = new[]
         {
@@ -84,10 +73,6 @@ public static class RegionBoundsDeriver
             Symmetry.ReflectPoint(b.MaxX, b.MinZ, nx, nz, ox, oz),
             Symmetry.ReflectPoint(b.MaxX, b.MaxZ, nx, nz, ox, oz),
         };
-        return Bounds2d.Of(c.Min(p => p.X), c.Min(p => p.Z), c.Max(p => p.X), c.Max(p => p.Z));
+        return PgmRectangle.Around(c);
     }
-
-    /// <summary>The source box moved by the offset.</summary>
-    public static Bounds2d Translate(Bounds2d b, double dx, double dz)
-        => Bounds2d.Of(b.MinX + dx, b.MinZ + dz, b.MaxX + dx, b.MaxZ + dz);
 }
