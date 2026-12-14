@@ -12,16 +12,18 @@ namespace PgmStudio.Pgm.Sketch;
 /// (<see cref="SketchGround"/>): a region narrower than a corridor (<c>G2</c>), a region or lane against a spawn
 /// (<c>BZ5</c>), regions stitched into one rectangle (<c>BZ11</c>), a lane over ground (<c>BZ12</c>), a wall
 /// against a wool's room (<c>PL13</c>) or with ground running past its end (<c>PL17</c>), the mouth a wall bars
-/// (<c>ST8</c>) and a wall crowding the entrance it stands before (<c>ST11</c>), the ground ahead of a spawn's
+/// (<c>ST8</c>) and a wall crowding the entrance it stands before (<c>ST11</c>), bare void near a spawn's
 /// door (<c>SP9</c>), a step of two blocks or more at a spawn's door (<c>SP8</c>), at a wool room's entry
 /// (<c>WL11</c>) or where two shapes meet (<c>EL1</c>), and a wool room's door opening onto no ground (<c>WL21</c>). Each is measured in blocks; a piece is asked
-/// once, by its authored image. A wool room's entries are
-/// the sides of its region its doors open through, a wool stating none taking the one its build gives it.
+/// once, by its authored image. A spawn's door and a wool room's door are one measure: the way out is the side the
+/// door faces plus the halves of both flanks toward it, each side judged alone, its step per owner of the ground
+/// there is the smallest step no side walks, and the nearest bare void is searched out from the door's span. The
+/// rules judge the two apart.
 /// </summary>
 public static class SketchSeamCheck
 {
-    /// <summary>The ground a spawn's door must open onto before bare void, in blocks.</summary>
-    public const int DoorGroundBlocks = 15;
+    /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
+    public const int DoorVoidBlocks = 4;
 
     /// <summary>The narrowest a lane, a build region or a water lane may be across, in blocks (G2).</summary>
     public const int CorridorMin = 10;
@@ -116,31 +118,29 @@ public static class SketchSeamCheck
         }
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
-            if (spawn.AskedDoors() is [var asked, ..] && asked.Edge is var door)
-                foreach (var side in Walls(spawn.Protection).Select(side => Ahead(side, door, spawn.Protection)).OfType<Wall>())
-                    foreach (var (owner, step) in Steps(side, spawn.Protection, ground, tops))
-                        findings.Add(Complaint(LayoutRules.SpawnExitStep,
-                            $"spawn '{spawn.Id}' steps {step} blocks to the ground of {Named(owner)} ahead of its {door.Word()} door, "
-                            + $"more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(spawn.Id, owner)));
+            foreach (var door in spawn.AskedDoors())
+            {
+                foreach (var (owner, step) in DoorSteps(spawn.Protection, door, ground, tops))
+                    findings.Add(Complaint(LayoutRules.SpawnExitStep,
+                        $"spawn '{spawn.Id}' steps {step} blocks to the ground of {Named(owner)} ahead of its {door.Edge.Word()} door, "
+                        + $"more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(spawn.Id, owner)));
+                if (VoidNear(spawn.Protection, door, ground) is { } near)
+                    findings.Add(Complaint(LayoutRules.SpawnDoorGround,
+                        $"spawn '{spawn.Id}' has bare void {near} blocks from its {door.Edge.Word()} door, nearer than {DoorVoidBlocks} blocks",
+                        new Measurement(near, Low: DoorVoidBlocks), spawn.Id));
+            }
 
-        foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp)))
-        {
-            foreach (var side in Entries(wool))
-                foreach (var (owner, step) in Steps(side, wool.Protection, ground, TopsOf(wool.Layer)))
-                    findings.Add(Complaint(LayoutRules.WoolEntryStep,
-                        $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {side.Edge.Word()} "
-                        + $"entry, more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(wool.Id, owner)));
+        foreach (var wool in (intent.Wools ?? []).Where(wool => Authored(wool.Stamp) && wool.Protection.Count > 0))
             foreach (var door in StatedDoor.Asked(wool.Doors))
-                if (!Opens(wool.Protection, door, ground))
+            {
+                foreach (var (owner, step) in DoorSteps(wool.Protection, door, ground, TopsOf(wool.Layer)))
+                    findings.Add(Complaint(LayoutRules.WoolEntryStep,
+                        $"the room of wool '{wool.Id}' steps {step} blocks to the ground of {Named(owner)} at its {door.Edge.Word()} "
+                        + $"entry, more than {Step.MaxWalk} block", new Measurement(step, High: Step.MaxWalk), Subjects(wool.Id, owner)));
+                if (!OpensOnGround(wool.Protection, door, ground))
                     findings.Add(Complaint(LayoutRules.WoolDoorGround,
                         $"the room of wool '{wool.Id}' has its {door.Edge.Word()} door opening onto no ground", wool.Id));
-        }
-
-        foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
-            if (spawn.AskedDoors() is [var asked, ..] && asked.Edge is var door && Ahead(spawn, door, ground) is var ahead && ahead < DoorGroundBlocks)
-                findings.Add(Complaint(LayoutRules.SpawnDoorGround,
-                    $"spawn '{spawn.Id}' has {ahead} blocks of ground ahead of its {door.Word()} door, less than {DoorGroundBlocks} blocks",
-                    spawn.Id));
+            }
         return findings;
     }
 
@@ -222,19 +222,54 @@ public static class SketchSeamCheck
         foreach (var side in Walls([PgmRectangle.Around(wool.Protection)]).Where(side => edges.Contains(side.Edge))) yield return side;
     }
 
-    // Whether ground or a build area lies just outside a door, within a block either side of its centre.
-    private static bool Opens(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground)
+    /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks where the centre is
+    /// a block's middle, four where it falls between two blocks.</summary>
+    private const double DoorHalfSpan = 1.5;
+
+    // A room's way out through one door: the side the door faces whole, and the blocks of each flank side past the
+    // middle of the room toward the door. The same edges for a spawn and a wool room.
+    private static IEnumerable<Wall> DoorExit(IReadOnlyList<PgmRectangle> regions, Side door) =>
+        Walls(regions).Select(side => Ahead(side, door, regions)).OfType<Wall>();
+
+    // Each owner of the ground outside a room's way out through a door with a side it cannot walk, and the smallest
+    // such step.
+    private static IEnumerable<(string Owner, int Step)> DoorSteps(
+        IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+        DoorExit(regions, door.Edge).SelectMany(side => Steps(side, regions, ground, tops))
+            .GroupBy(crossing => crossing.Owner)
+            .Select(group => (group.Key, group.Min(crossing => crossing.Step)));
+
+    // The blocks just outside a door: the side it faces, within DoorHalfSpan of its centre, stepped past the room's
+    // own regions.
+    private static IEnumerable<Column> DoorSpan(IReadOnlyList<PgmRectangle> regions, AskedDoor door)
     {
         var side = Walls([PgmRectangle.Around(regions)]).First(side => side.Edge == door.Edge);
-        var middle = side.Edge.AlongX() ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0;
-        var centre = door.Along ?? middle;
-        return side.Blocks.Any(pair =>
+        var alongX = side.Edge.AlongX();
+        var centre = door.Along ?? (alongX ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0);
+        var (dirX, dirZ) = door.Edge.Outward();
+        foreach (var (_, outside) in side.Blocks)
         {
-            var along = side.Edge.AlongX() ? pair.Outside.Item1 + 0.5 : pair.Outside.Item2 + 0.5;
-            return Math.Abs(along - centre) <= 1.5 && !Within(regions, pair.Outside)
-                && (ground.Filled.ContainsKey(pair.Outside) || ground.Build.Contains(pair.Outside));
-        });
+            if (Math.Abs((alongX ? outside.Item1 : outside.Item2) + 0.5 - centre) > DoorHalfSpan) continue;
+            var (x, z) = outside;
+            while (Within(regions, (x, z))) { x += dirX; z += dirZ; }
+            yield return new Column(x, z);
+        }
     }
+
+    private static bool Stands(BoardGround ground, Column column) =>
+        ground.Filled.ContainsKey((column.X, column.Z)) || ground.Build.Contains((column.X, column.Z));
+
+    // Whether ground or a build area lies just outside a door.
+    private static bool OpensOnGround(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground) =>
+        DoorSpan(regions, door).Any(column => Stands(ground, column));
+
+    // How near bare void comes to a door, in blocks: the square rings searched out from each block just outside it,
+    // the room's own regions apart, ring 0 being the block itself; null where none lies nearer than DoorVoidBlocks.
+    private static int? VoidNear(IReadOnlyList<PgmRectangle> regions, AskedDoor door, BoardGround ground) =>
+        DoorSpan(regions, door)
+            .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !Within(regions, (near.X, near.Z)) && !Stands(ground, near))
+                is { } empty ? Math.Max(Math.Abs(empty.X - column.X), Math.Abs(empty.Z - column.Z)) : (int?)null)
+            .Min();
 
     // Each owner of the ground outside a side whose easiest crossing steps two blocks or more, with that step: a
     // block along the side a player crosses at one block or less is the way in, however steep the rest is.
@@ -266,23 +301,6 @@ public static class SketchSeamCheck
 
     private static bool Within(IReadOnlyList<PgmRectangle> regions, (int X, int Z) cell) =>
         regions.Any(region => RegionSpan.HoldsBlock(region, cell.X, cell.Z));
-
-    // Steps out of the spawn's own region along its door, then counts ground and buildable cells until bare void.
-    private static int Ahead(SpawnIntent spawn, Side door, BoardGround ground)
-    {
-        var (dirX, dirZ) = door.Outward();
-        var (x, z) = (spawn.Point.X, spawn.Point.Z);
-        bool Inside(PgmRectangle region) => RegionSpan.HoldsBlock(region, (int)Math.Floor(x), (int)Math.Floor(z));
-        while (spawn.Protection.Any(Inside)) { x += dirX; z += dirZ; }
-        var ahead = 0;
-        while (ahead < DoorGroundBlocks)
-        {
-            var cell = ((int)Math.Floor(x), (int)Math.Floor(z));
-            if (!ground.Filled.ContainsKey(cell) && !ground.Build.Contains(cell)) break;
-            ahead++; x += dirX; z += dirZ;
-        }
-        return ahead;
-    }
 
     /// <summary>The line between a wall's ends, sampled in blocks along it and half a block out on each face. A wall
     /// that bends bars the approach its ends span, so that line is what the seam is asked of.</summary>
