@@ -79,20 +79,6 @@ public sealed class ComposerTests
         }
     }
 
-    [Test]
-    public async Task Composed_plans_validate_clean_and_carry_no_lint()
-    {
-        foreach (var (players, seed) in Sweep())
-        {
-            var plan = Composer.Compose(new ComposeRequest(players, seed: seed));
-            var findings = BoardValidator.Check(plan);
-            await Assert.That(findings.Any(f => f.Severity == Severity.Refusal)).IsFalse()
-                .Because($"errors @ {players}p seed {seed}");
-            foreach (var rule in new[] { "PC-C", "G2", "G5" })
-                await Assert.That(findings.Any(f => f.Rule == rule)).IsFalse()
-                    .Because($"{rule} lint @ {players}p seed {seed}");
-        }
-    }
 
     [Test]
     public async Task Composed_units_stay_on_their_side_of_the_axis()
@@ -269,5 +255,17 @@ public sealed class ComposerTests
                 if (walk.Contains(n) && seen.Add(n)) q.Enqueue(n);
         }
         return seen;
+    }
+
+    /// <summary>Every board the composer hands over passes the gate it was accepted by, read again off its
+    /// stages.</summary>
+    [Test]
+    public async Task A_composed_board_passes_its_own_gate()
+    {
+        foreach (var players in new[] { 6, 16, 30 })
+        {
+            var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", 3, 5));
+            await Assert.That(Composer.Gate(stages.Plan, stages.Unit, stages.Envelope.Cell)).IsNull();
+        }
     }
 }

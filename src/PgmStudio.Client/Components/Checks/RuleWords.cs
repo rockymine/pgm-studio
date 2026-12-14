@@ -74,7 +74,7 @@ public static partial class RuleWords
         ["neutral-stepping-count"] = "Neutral stepping stones", ["team-stepping-count"] = "Team stepping stones",
         ["band-count"] = "Bands across the mid", ["isolation-cut-count"] = "Cuts that isolate ground",
         ["uncrossed-middle-void"] = "Mid gaps nobody crosses", ["frontline-count"] = "Front lines",
-        ["frontline-width"] = "Front line width", ["max-chain-length"] = "Longest chain of pieces",
+        ["frontline-width"] = "Front line width", ["lane-length"] = "Longest lane",
         ["lane-width"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
         ["spawn-wool-distance"] = "Spawn to wool", ["spawn-wool-spread"] = "Spawn-to-wool spread",
         ["wool-front-distance"] = "Wool to front line", ["wool-front-balance"] = "Wool-to-front balance",

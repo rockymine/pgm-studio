@@ -5,10 +5,8 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Render;
 
 /// <summary>
-/// The fanned board geometry <see cref="PlanBoardSvg"/> and <see cref="PlanBoardPng"/> both draw — every
-/// piece/zone/marker expanded to its full symmetry orbit, in cell space. Built once so the vector and raster
-/// renders can never draw two different boards: a plan has one true geometry, and pixel placement (scale, pad,
-/// stroke) is the only thing either renderer is free to decide for itself.
+/// The fanned board geometry <see cref="PlanBoardSvg"/> draws: every piece, zone and marker expanded to its full
+/// symmetry orbit, in cell space.
 /// </summary>
 internal static class PlanBoardScene
 {

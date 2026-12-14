@@ -4,7 +4,6 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -13,20 +12,20 @@ using PgmStudio.Minecraft.Stamping;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// End-to-end structure stamping (docs/generator/rules-history.md ST1–ST4): compiles the isolated-spawn plan
-/// seed → world and reads block ids back to confirm each directive landed — a wool-room bedrock column, the
+/// End-to-end structure stamping (docs/generator/rules-history.md ST1–ST4): builds the isolated-spawn sketch
+/// fixture into a world and reads block ids back to confirm each directive landed — a wool-room bedrock column, the
 /// entrance redstone row + torches, the renewable iron cube, and the approach wall rising to approach+4. The
-/// compiled <see cref="StructureIntent"/> supplies the coordinates, so the assertions track the seed geometry.
+/// fixture's <see cref="StructureIntent"/> supplies the coordinates, so the assertions track the seed geometry.
 /// </summary>
 public sealed class IsolatedSpawnStructuresWorldTests
 {
-    private static string SeedPath()
+    private static string SeedPath(string file)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "boards", "isolated-spawn.plan.json")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "boards", file)))
             dir = dir.Parent;
-        if (dir is null) throw new FileNotFoundException("isolated-spawn.plan.json not found above " + AppContext.BaseDirectory);
-        return Path.Combine(dir.FullName, "tests", "fixtures", "boards", "isolated-spawn.plan.json");
+        if (dir is null) throw new FileNotFoundException(file + " not found above " + AppContext.BaseDirectory);
+        return Path.Combine(dir.FullName, "tests", "fixtures", "boards", file);
     }
 
     /// <summary>The Y an iron cube rests at: the surface across its footprint, as the stamper resolves it —
@@ -41,9 +40,8 @@ public sealed class IsolatedSpawnStructuresWorldTests
 
     private static (VoxelWorld World, MapIntent Resolved, IReadOnlyDictionary<(int X, int Z), int> Surface) Build()
     {
-        var plan = BoardModel.Parse(File.ReadAllText(SeedPath()))!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
+        var layoutJson = File.ReadAllText(SeedPath("isolated-spawn.layout.json"));
+        var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(SeedPath("isolated-spawn.intent.json")), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var built = WorldBuilder.Build(layoutJson, intent);
         var surface = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson)).SurfaceTop;
         return (built.World, built.ResolvedIntent, surface);

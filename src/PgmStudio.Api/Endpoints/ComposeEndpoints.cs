@@ -5,7 +5,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Compose;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
-using PgmStudio.Data.Plan;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Boards;
@@ -154,85 +153,6 @@ public sealed class ComposeMapEndpoint(
             return;
         }
         await Send.OkAsync(new OriginatedDto(slug), ct);
-    }
-}
-
-/// <summary>GET /api/plans/{id}/svg — draw a stored plan row as the board SVG a plan is drawn in. 404 when the plan
-/// is missing.</summary>
-[Operation(Area.Generator, "Draw a stored plan as a picture in vector form")]
-public sealed class PlanSvgEndpoint(PlanStore store) : EndpointWithoutRequest<SvgDto>
-{
-    public override void Configure() { Get("/plans/{id}/svg"); Description(b => b.Refuses(404, 422)); }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var row = await store.GetByIdAsync(Route<long>("id"), ct);
-        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = BoardModel.Parse(row.PlanJson);
-        if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
-        await Send.OkAsync(new SvgDto(PlanBoardSvg.Render(plan)), ct);
-    }
-}
-
-/// <summary>GET /api/plans/{id}/ascii — the same fanned board as a grid of characters, one per proxy cell.
-///
-/// <para>A plan is a list of rectangles measured in cells, and most of what goes wrong with one is a
-/// <b>relation between two of them</b> — a landform wider than the band that reaches it, a wall on the only
-/// throat. A picture of the built world cannot show a relation between two rectangles, because by then they
-/// are terrain; a grid puts them on the same rows. It is also the one render a caller with no image reader
-/// can act on, which is why it answers <c>text/plain</c> rather than a JSON wrapper.</para>
-///
-/// <para><c>?every=N</c> draws one character per N cells, for a board wider than a terminal. 404 when the
-/// plan is missing, 422 when the stored document cannot be read.</para></summary>
-[Operation(Area.Generator, "Draw a stored plan as a grid of characters")]
-public sealed class PlanAsciiEndpoint(PlanStore store) : EndpointWithoutRequest
-{
-    /// <summary>The <c>every</c> word.</summary>
-    private static readonly QueryWord Every = new("every",
-        "Draw one character for every this many cells, each the top-left cell of its block, so a board too wide "
-        + "for a terminal still fits one. Absent is 1.", Min: 1);
-
-    public override void Configure()
-    {
-        Get("/plans/{id}/ascii");
-        Description(b => b.PlainText().Refuses(404, 422).Reads(Every));
-    }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var row = await store.GetByIdAsync(Route<long>("id"), ct);
-        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = BoardModel.Parse(row.PlanJson);
-        if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
-
-        HttpContext.Response.ContentType = "text/plain; charset=utf-8";
-        await HttpContext.Response.WriteAsync(PlanBoardAscii.Render(plan, every: Query<int?>("every", false) ?? 1), ct);
-    }
-}
-
-/// <summary>GET /api/plans/{id}/png — the same fanned board as <see cref="PlanSvgEndpoint"/>, rasterized: a
-/// picture an image reader can actually open, where the vector card cannot be. Draws off
-/// <see cref="PlanBoardScene"/>, the geometry the SVG endpoint shares, so the two can never disagree about
-/// what the plan looks like. 404 when the plan is missing.</summary>
-[Operation(Area.Generator, "Draw a stored plan as a picture")]
-public sealed class PlanPngEndpoint(PlanStore store) : EndpointWithoutRequest
-{
-    public override void Configure()
-    {
-        Get("/plans/{id}/png");
-        Description(b => b.Png().Refuses(404, 422));
-    }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var row = await store.GetByIdAsync(Route<long>("id"), ct);
-        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "stored plan", ct); return; }
-        var plan = BoardModel.Parse(row.PlanJson);
-        if (plan is null) { await Refusals.StoredUnreadableAsync(HttpContext, "plan", ct); return; }
-
-        var png = PlanBoardPng.Render(plan);
-        HttpContext.Response.ContentType = "image/png";
-        await HttpContext.Response.Body.WriteAsync(png, ct);
     }
 }
 

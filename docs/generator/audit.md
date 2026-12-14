@@ -152,11 +152,11 @@ whose author rulings are already filed — `G2` (G287), `G5` and `CT12` (G285), 
 | `FR4` | 1 to 3 team approaches, one only if it is wide | counts frontline faces per team against a learned band |
 | `G8` | land per team of 2250, 4025, 7075 and 8730 by size band | the share of its frame the ground fills, a learned band, with ground off every route its own rule (`LN5`); the land budget is only the composer's spend gate |
 | `LN1` | a 10-block base, capped about 16 in front of a wool | the narrowest wool lane against a learned band; no cap |
-| `LN2` | 20 to 50 blocks to a junction or dead end | a learned band of 25 to 110; `ComposeGeometry.LaneChainMaxBlocks` is read by nothing |
+| `LN2` | 20 to 50 blocks to a junction or dead end | the longest straight strip of one width, 10 to 20 blocks wide and joined to other ground, against the author's band of 20 to 60 |
 | `BZ6`, `MD7` | the middle build zone | on a plan, only a zone whose id is `mid-band`, so a hand-drawn plan's middle is never judged; on a sketch `MD7` and `MD8` read the board's front-to-front build cells, and `BZ6` is not asked |
 | `SP1` | the route may pass a spawn on a wide lane | walks piece to piece, so passing beside a spawn on its own piece counts as through it |
 | `SP2` | the spawn at the back of its lane | the back half of the spawn's own piece |
-| `ST1` | the wool room's region, cage and entry lines | only producibility cites it, for a box room that differs from the composer's 2-cell room |
+| `ST1` | the wool room's region, cage and entry lines | no check; the composer lays the 2-cell room itself |
 | `ST8` | about 15 blocks in front of the entrance | anywhere from 10 to 20 |
 | `WL7` | a working minimum of 45 blocks | a learned band only |
 | `WL12`, `WL20`, `LN6` | bays and holes beside a goal, and holes beside none | a goal's straight crossings over any void, and a hole's narrowest; a bay touching no goal is not checked |

@@ -38,7 +38,7 @@ public sealed class MapChangesMigrationTests
                 db.Execute("INSERT INTO map (slug, name, stage, created_at, updated_at, revision) VALUES ('bare', 'Bare', 'edit', NOW(), NOW(), 1)");
             }
 
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 109);
             await using (var db = TestDb.Connect())
             {
                 await Assert.That(db.Execute<long>("SELECT last_number FROM map_change_sequence WHERE map_slug = 'weir'"))

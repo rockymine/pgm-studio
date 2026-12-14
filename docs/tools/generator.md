@@ -29,7 +29,7 @@ row the fill wrote (below); the feed has no way to compose a board on request.
 version is missing, up to `ComposedBoardLibrary.PerBand` — 500 — boards for each of the four size bands and
 the two symmetries the feed offers, seed 0 upward, and stores each as a `composed_board` row: the board as it is
 handed over — its sketch layout and its intent (*What a compose produces*, below) — the
-picture of the pieces the composer laid, its score, wool count and structure as columns the feed filters and
+picture of the pieces the composer laid, its score as the terms read that sketch, wool count and structure as columns the feed filters and
 orders on, and the rest of its card — the fired hard terms, the top three soft terms and the land spend — as
 `card_json`. A seed that composes nothing is skipped. Once every band and symmetry holds its 500, the
 boards any other composer version made are deleted; they are the composer's output under settings the library
@@ -66,13 +66,13 @@ page starts and `count` how many boards it returns (clamped 1–48; the page ask
 deterministic one chosen for that reason rather than the platform's, and no clock or identifier enters it.
 Sampling *order* is part of the promise: draws come off in one fixed sequence, so inserting a draw anywhere
 re-rolls every seed downstream of it. That is why any change to composition geometry bumps
-`ComposerVersion.Current` — `walled-5` today — and why the version rides on every library board.
+`ComposerVersion.Current` — `sketch-gated-1` today — and why the version rides on every library board.
 
 The descriptor is the card's identity and the whole of what making a map needs:
 
 ```json ComposeRequestDto
 { "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
-  "composerVersion": "walled-5", "schema": 1 }
+  "composerVersion": "sketch-gated-1", "schema": 1 }
 ```
 
 `schema` is the descriptor's own shape version, bumped if these fields change, so an old stored descriptor
@@ -93,8 +93,8 @@ with a donut moves its spawn to the back edge's end nearer the donut. **Filling*
 and each neighbour to the width its own joint was granted. The finished unit is then **re-anchored on its
 face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
-**Assembly** turns labelled pieces into a plan, dropping the labels, and the plan is put to the evaluator's
-hard-term gate. A plan that passes is **handed over** as a sketch (below).
+**Assembly** turns labelled pieces into a plan, dropping the labels, and the plan is compiled to the sketch it
+is handed over as (below). The sketch is put to the evaluator's hard-term gate, read at the composer's own cell.
 
 A rejected attempt is resampled whole; sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). The gate is nine hard terms — structural integrity, the `PC-C` corner-contact
@@ -102,7 +102,8 @@ and `G2` narrow-corridor lints, the `G5` void-hop band, the mid band's two-cell 
 20-block spawn-to-wool floor (`WL2`) and the wool room that shares an edge with its own spawn (`WL14`; a composed
 wool unit is a room behind its own lane, so the second never fires on a composed board), and two floors on the crossing: the spawn at least 55 blocks by the walk
 from the build band (`SP10`) and every wool at least 59 (`WL19`). It runs the **composer profile**, every term
-on at flat weight, and short-circuits on the first that fires. The two crossing floors are the author's
+on at flat weight, and short-circuits on the first that fires. Every term reads the sketch, so the `G5` hop is the
+nearest gap between two landmasses a build area bridges. The two crossing floors are the author's
 judgement of composed boards and bind them alone: the default profile the editor lint runs leaves them off.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps
@@ -184,10 +185,9 @@ neither a tool nor a progress, and nothing outside the generator writes one. It 
 unit**: everything in it belongs to team 0, and the compile fans it into the other teams' images by the board's
 symmetry mode, so nothing in it is per-team.
 
-**Stored plans are history.** A map that was once built from a plan keeps it as its `plan_json` artifact, and the
-`plan` table keeps the rows the generator's candidates and imported plans were stored as. Both are read back
-exactly as stored — `GET /map/{slug}/plan`, `GET /plans`, `GET /plans/{id}` and its renders — and nothing else
-reads them: a map's findings are asked of its intent and its sketch.
+**Nothing stores a plan.** The board lives only while the composer works on it, and what the studio keeps is the
+sketch it compiles to. The plans stored before are kept as the sketches they build, in `sketch_archive`, and no
+route reads them.
 
 ### What the board compiles to
 
@@ -248,7 +248,7 @@ owns its island, else a wool's owner, else neutral — so Configure opens pre-as
 
 ### The seed boards
 
-The smallest board that survives the validator needs one generating piece, one spawn marker, and — for a CTW map —
+The smallest board the composer compiles to a playable sketch needs one generating piece, one spawn marker, and — for a CTW map —
 a wool that is reachable from every capturing team's spawn by a route that does not pass through a spawn piece.
 `tests/fixtures/boards/two-teams-two-wools.plan.json` is that board at its plainest.
 
@@ -422,8 +422,7 @@ what those settings produce. And **read `matching`**: it counts the whole librar
 so a strict conjunction says at once how rare it is.
 
 The composer is also reachable without the server. `tools/compose/` holds file-based scripts that reference
-`PgmStudio.Pgm` directly — `reproduction-gate.cs` checks every composed board reads back as producible, and
-`fingerprints.cs` with `unit-fingerprint.cs` are the determinism gate. They build the project rather than
+`PgmStudio.Pgm` directly: `fingerprints.cs` with `unit-fingerprint.cs` are the determinism gate. They build the project rather than
 talking to the API, which makes them the right tool for measuring a change to composition and the wrong one
 for fetching a board. Their cache is keyed on the
 *script*, so an unchanged script re-runs its old binary against old project output and reports pre-change
@@ -432,7 +431,7 @@ numbers with no error — `CLAUDE.md`'s runfile note is load-bearing before any 
 ## Where the rest is
 
 The board document's fields, every route, its body and the codes it fails with are in the schema at
-`/api/openapi/v1.json` under the `Generator` tag, and every refusal the composer and the board validator raise
+`/api/openapi/v1.json` under the `Generator` tag, and every refusal the composer raises
 is in `GET /api/rules`.
 
 ## Worked requests

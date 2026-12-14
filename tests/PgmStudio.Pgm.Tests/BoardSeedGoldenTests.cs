@@ -16,6 +16,41 @@ public sealed class BoardSeedGoldenTests
     private static (SketchLayout Layout, MapIntent Intent) Compile(string name) =>
         BoardCompiler.Compile(BoardModel.Parse(BoardTestSupport.ReadFixture($"{name}.plan.json"))!);
 
+    // The three hand-authored sketches; every other plan's sketch is the compiler's own output.
+    private static readonly HashSet<string> HandAuthored = ["two-teams-one-wool", "two-teams-two-wools", "four-teams-quarter-turn"];
+
+    private static readonly System.Text.Json.JsonSerializerOptions Written = new(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>Every other plan compiles to the sketch checked in beside it, byte for byte, so a term test that reads
+    /// the sketch reads what the composer would hand it. With <c>UPDATE_SKETCH_FIXTURES=1</c> the test writes them.</summary>
+    [Test]
+    public async Task Every_other_plan_compiles_to_the_sketch_beside_it()
+    {
+        var update = Environment.GetEnvironmentVariable("UPDATE_SKETCH_FIXTURES") == "1";
+        var stale = new List<string>();
+        foreach (var path in Directory.GetFiles(BoardTestSupport.FixtureDir(), "*.plan.json").Order(StringComparer.Ordinal))
+        {
+            var name = Path.GetFileName(path).Replace(".plan.json", "");
+            if (HandAuthored.Contains(name)) continue;
+            var (layout, intent) = Compile(name);
+            var layoutText = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(layout, SketchLayout.Json))!
+                .ToJsonString(Written) + "\n";
+            var intentText = System.Text.Json.JsonSerializer.Serialize(intent, Written) + "\n";
+            foreach (var (file, text) in new[] { ($"{name}.layout.json", layoutText), ($"{name}.intent.json", intentText) })
+            {
+                var target = Path.Combine(BoardTestSupport.FixtureDir(), file);
+                if (File.Exists(target) && File.ReadAllText(target) == text) continue;
+                if (update) File.WriteAllText(target, text);
+                else stale.Add(file);
+            }
+        }
+        await Assert.That(stale).IsEmpty().Because("run the Pgm tests with UPDATE_SKETCH_FIXTURES=1 after a deliberate compiler change");
+    }
+
     // ── layout (all three: shapes + islands + setup are exact modulo ring winding/start) ────────────────
 
     [Test]

@@ -59,13 +59,6 @@ public static class SeatGeometry
     /// <summary>Two plan-cell rects overlap iff they intersect on both axes (abutment is not overlap).</summary>
     internal static bool Overlap(CellRect first, CellRect second) => ShapeRelation.Of(first, second).Overlaps;
 
-    /// <summary>The box edge opposite <c>e</c> — a neighbour's mouth faces the hub across it.</summary>
-    internal static Side Opposite(Side edge) => edge switch
-    {
-        Side.North => Side.South, Side.South => Side.North,
-        Side.West => Side.East, _ => Side.West,
-    };
-
     /// <summary>The hub↔neighbour joint over a ready-made <paramref name="shared"/> stretch (the abutment of an
     /// overhanging dock), giving the consumer <paramref name="laneWidth"/> across it — the consumer's selection, not
     /// the hub's published capacity (<see cref="BoxJoint.Width"/>).</summary>

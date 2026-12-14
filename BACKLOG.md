@@ -370,14 +370,11 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **G303 — The composer gates on the sketch, and the plan stage goes.** The board is already stated by the
-  sketch it compiles to, and the evaluator reads it twice: `Composer.cs:102` gates a `BoardModel` through
-  `EvalContext.Build(plan)`, and `SketchMeasures` asks the same terms of the sketch through `EvalContext.OfBoard`.
-  Gate the candidate on its compiled sketch, then retire `BoardModel` as a stored shape: the `/api/plans` routes,
-  `/plans/{id}/svg|ascii|png`, the map's `PlanJson` artifact, with a migration that carries every stored plan
-  row's map forward. The plan fixtures in `tests/fixtures/boards/` become sketch fixtures or inline boards, and
-  `two-teams-one-wool` folds into `two-teams-two-wools`. Every composed board must come out byte-identical.
-  `docs/generator/model.md`, `docs/tools/generator.md`.
+- [ ] **G303 — The inline term boards become sketches.** Every fixture file is a sketch the terms read directly,
+  but about 45 term tests still state their board as inline plan JSON and compile it through
+  `BoardTestSupport.SketchContext`. State them as sketches, fold `two-teams-one-wool` into `two-teams-two-wools`,
+  and move `ContactGraph` and `CellNav` onto the shared geometry. Every composed board must come out
+  byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
 - [ ] **G304 — A soft term states its own band.** The bands live in `Evaluate/seed-envelopes.json`, loaded by
   `SeedEnvelopes.Default`, and nothing regenerates them. Move each band next to its term as an authored value,
   the way `goal-spawn-ratio` already states `[3.0, 4.0]`, delete the JSON and its embedded resource, and drop

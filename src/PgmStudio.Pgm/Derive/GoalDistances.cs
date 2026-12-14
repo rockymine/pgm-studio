@@ -39,9 +39,6 @@ public static class GoalDistances
 
     /// <summary>Every destroyable and core's walks, or empty where the symmetry is not order 2 (the only
     /// order those goals compile at) or the plan has no destroy goal or no spawn.</summary>
-    public static List<GoalWalk> Read(BoardModel plan) => Read(Ground(plan));
-
-    /// <inheritdoc cref="Read(BoardModel)"/>
     public static List<GoalWalk> Read(GoalGround? board)
     {
         if (board is null) return [];
@@ -73,9 +70,6 @@ public static class GoalDistances
     /// included — a monument and its mirror are the pair every symmetric board carries, and the one the
     /// contest is usually measured by. By symmetry the walk from A to B's image equals the walk from B to
     /// A's, so the pair is stated once.</para></summary>
-    public static List<GoalPair> Pairs(BoardModel plan) => Pairs(Ground(plan));
-
-    /// <inheritdoc cref="Pairs(BoardModel)"/>
     public static List<GoalPair> Pairs(GoalGround? board)
     {
         if (board is null) return [];
@@ -128,75 +122,8 @@ public static class GoalDistances
 
     }
 
-    /// <summary>The closure a plan's goals are measured over, or null where there is nothing to measure:
-    /// a symmetry that is not order 2 (the only order these goals compile at), no destroy goal, or no
-    /// spawn to walk from.</summary>
-    public static GoalGround? Ground(BoardModel plan)
-    {
-        var mode = plan.Globals.Symmetry;
-        if (Symmetry.Order(mode) != 2) return null;
-
-        var placed = new List<(string Id, string Kind, string Piece, double[] At)>();
-        foreach (var destroyable in plan.Placements.Destroyables)
-            placed.Add((destroyable.Id, "destroyable", destroyable.Piece, destroyable.At));
-        foreach (var core in plan.Placements.Cores)
-            placed.Add((core.Id, "core", core.Piece, core.At));
-        if (placed.Count == 0 || plan.Placements.Spawns.Count == 0) return null;
-
-        // The fanned closure: both orbit images of every generating piece and every build zone. Distances
-        // here cross the team boundary (the enemy's spawn to this team's goal), so the un-fanned surface
-        // the intra-team terms walk would cut the route at the axis.
-        var walkable = new HashSet<(int, int)>();
-        foreach (var piece in plan.Pieces)
-            if (!PieceRoles.IsAnnotation(piece.Role))
-                AddFanned(walkable, piece.Rect, mode);
-        foreach (var zone in plan.BuildZones)
-            AddFanned(walkable, zone.Rect, mode);
-
-        // Spawn cells per orbit image: image 0 is the authored team, image 1 its opponent.
-        List<(int X, int Z)> own = [], enemy = [];
-        foreach (var spawn in plan.Placements.Spawns)
-        {
-            if (SurfaceNav.MarkerCell(plan, spawn.Piece, spawn.At, walkable) is not { } authored) continue;
-            own.Add(authored);
-            if (Snap(ImageCell(authored, mode), walkable) is { } opposed) enemy.Add(opposed);
-        }
-        if (own.Count == 0) return null;
-
-        var goals = new List<GoalSeat>(placed.Count);
-        foreach (var (id, kind, piece, at) in placed)
-        {
-            var cell = SurfaceNav.MarkerCell(plan, piece, at, walkable);
-            var image = cell is { } seated ? Snap(ImageCell(seated, mode), walkable) : null;
-            goals.Add(new GoalSeat(id, kind, piece, cell, image));
-        }
-        return new GoalGround(WalkGround.Over(walkable, plan.Globals.Cell), goals, own, enemy);
-    }
-
     /// <summary>One goal as the closure holds it: what it is, the owner a finding highlights for it, where it
     /// stands, and where the other team's copy of it stands. Either is null where the closure has no walkable
     /// cell for it.</summary>
     public sealed record GoalSeat(string Id, string Kind, string Owner, (int X, int Z)? Cell, (int X, int Z)? Image);
-
-    // A cell under the second orbit image: carry its centre through the point fan and floor back to a cell,
-    // which is exact for every order-2 mode (a rect corner fan would need the same rounding either way).
-    private static (int, int) ImageCell((int X, int Z) cell, string? mode)
-    {
-        var (imageX, imageZ) = Symmetry.Point(cell.X + 0.5, cell.Z + 0.5, mode, 0, 0, 1);
-        return ((int)Math.Floor(imageX), (int)Math.Floor(imageZ));
-    }
-
-    private static (int, int)? Snap((int, int) cell, IReadOnlySet<(int, int)> within) =>
-        Cells.SnapToWalkable(cell, within, radius: 2);
-
-    private static void AddFanned(HashSet<(int, int)> set, CellRect rect, string? mode)
-    {
-        for (var imageIndex = 0; imageIndex < 2; imageIndex++)
-            for (var x = rect.X; x < rect.X + rect.Width; x++)
-                for (var z = rect.Z; z < rect.Z + rect.Height; z++)
-                {
-                    if (imageIndex == 0) { set.Add((x, z)); continue; }
-                    set.Add(ImageCell((x, z), mode));
-                }
-    }
 }

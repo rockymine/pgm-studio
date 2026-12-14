@@ -13,10 +13,13 @@ namespace PgmStudio.Pgm.Compose;
 /// </summary>
 public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
 {
-    public static ComposedSketch Of(ComposedStages stages)
+    public static ComposedSketch Of(ComposedStages stages) => Of(stages.Plan, stages.Unit);
+
+    /// <summary>The sketch a plan compiles to, each piece of <paramref name="unit"/> drawn as its box.</summary>
+    public static ComposedSketch Of(BoardModel plan, TeamUnit unit)
     {
-        var boxOf = stages.Unit.Pieces.ToDictionary(piece => piece.Id, piece => BoxLayout.KeyOf(piece).Id);
-        var (layout, intent) = BoardCompiler.Compile(stages.Plan, id => boxOf.GetValueOrDefault(id));
+        var boxOf = unit.Pieces.ToDictionary(piece => piece.Id, piece => BoxLayout.KeyOf(piece).Id);
+        var (layout, intent) = BoardCompiler.Compile(plan, id => boxOf.GetValueOrDefault(id));
         return new ComposedSketch(layout, intent);
     }
 }

@@ -238,7 +238,7 @@ public static class UnitSeating
             return SeatGeometry.SideEdge(frame, toward) is Side.North or Side.West
                 ? spawn.Along / 2.0
                 : edgeLen - spawn.Along / 2.0;
-        var lateral = edge != frontEdge && edge != SeatGeometry.Opposite(frontEdge);
+        var lateral = edge != frontEdge && edge != frontEdge.Opposite();
         return lateral ? HoleCentre(edge, hub, holes) ?? edgeLen / 2.0 : null;
     }
 
@@ -336,7 +336,7 @@ public static class UnitSeating
         if (sealing.Count > 0) placements = sealing;
 
         // Centred by default. Sliding the face along the edge is the funnel, and it costs the mid band slack
-        // (Composer.FrontHullSlackCells) — so it is a sampled exception, not what every seat does. Without this
+        // — so it is a sampled exception, not what every seat does. Without this
         // even a full-width face would land off-centre, since every overhanging position is legal too.
         if (!rng.NextBool(UnitTuning.ShiftedFaceChance))
         {
@@ -413,7 +413,7 @@ public static class UnitSeating
         IReadOnlyList<EdgeInterval> runs, int edgeLen, NeighbourRequest request, WoolFill fill, Side edge,
         CellRect hubRect, IReadOnlyList<Box> seated, int laneWidth, int separationCells, ComposeRng rng)
     {
-        var mouth = SeatGeometry.Opposite(edge);
+        var mouth = edge.Opposite();
         var probeRect = edge is Side.North or Side.South ? new CellRect(0, 0, request.Along, request.Depth) : new CellRect(0, 0, request.Depth, request.Along);
         var placements = new List<(CellRect Box, bool Flip)>();
         foreach (var flip in new[] { false, true })

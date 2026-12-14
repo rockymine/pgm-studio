@@ -85,7 +85,8 @@ source, and each neighbour consumes the offer on its own joint (§4, §5). The *
 band from the frontline faces (§5). **Assembly** turns labeled pieces into a plan, and the labels drop
 here (§3). What comes next never looks at the plan directly: **derivation** reads it back as terrain
 and works out what the board actually is — islands, what links them, which voids are enclosed, where
-each front runs (§6). The **gate** judges *that* reading against the evaluator's hard terms, and a
+each front runs (§6). The **gate** compiles the plan to its sketch and judges the sketch's reading against the evaluator's hard
+terms, and a
 rejection resamples the whole attempt — sixty are allowed — so "nothing fits" is a signal rather than
 a crash (§7). **Realize** compiles the accepted plan and exports it.
 
@@ -818,43 +819,6 @@ a compound through `ClassifyCompound`, a form through `ShapeClassifier`, a negat
 `CompoundEdges` — so a figure that does not read as labelled is a failure rather than something a reader
 has to catch. It reads the figures from the document rather than holding copies, which is what stops
 the two drifting apart.
-
-**Classification says what a shape is; it does not say the generator could have made it.** Those are
-different questions, and the second one — *could the composer have produced this?* — is what an author
-asking why their hand-drawn box will not reproduce actually needs. Identity is only a hint toward it: a
-ring with one-cell walls still reads as the `G` it topologically is, even at a width no `G` is emittable
-at. `Producibility` answers the real question, and it is worth understanding how, because the method is
-what keeps it honest.
-
-It answers **by search, never by inverse**. The parameter space is already written down as data — the
-hub and frontline form menus, the wool production forms, the spawn sizes, the wall and lane widths —
-and every emitter is a pure function of an explicit tuple with no sampling inside it, since the sampling
-lives one level up in the allocator. So the search enumerates the tuples those tables admit, calls **the
-real emitters**, and compares the resulting cell masks against the box. Nothing about a rule is restated
-here, which is the point: adding a hub form makes it producible for free, where a hand-written parameter
-recovery would have to be taught the new form and could silently disagree with the emitter it was
-imitating.
-
-When nothing reproduces a box, the enumeration has already produced the answer to *why*. The **nearest
-miss** is the candidate differing in the fewest cells, reported as the cells it emits that the box lacks
-and the cells the box has that it does not — which says where the drawn geometry left the parameter space
-without needing a bespoke analyser per form. Alongside it sit the emitters' own refusal reasons and a
-measurement of the mask against the very constants the emitters read. Terrain and room are compared
-**separately**, because a box whose corridor reproduces but whose room does not is a different answer
-worth stating on its own: the room carries export semantics rather than being more terrain.
-
-Some findings are properties of the **arrangement** rather than of any one box — the parallel-fronts
-guard, the frontline's face demand, the seat-separation law — and those are asked of the composer's own
-predicates rather than reimplemented. Both halves are reported, since a plan can have every box
-individually producible and still be arranged in a way the composer would never draw.
-
-One number in it is a coverage guarantee rather than a tuning choice. Where a sampler is the only thing
-that knows its own laws, its **range** is collected by running it rather than by restating the laws, and
-the sweep draws fifty thousand seeds. Most spaces saturate within fifty; the frontline's two-leg layout
-does not, because its bay, end recess, offset and split are drawn independently — on a twenty-cell spine
-that is some three hundred and ninety outcomes whose rarest first appears around seed five thousand.
-Under-drawing it would report a layout the composer really draws as unproducible, which is the one
-failure this must not have.
 
 ---
 
@@ -1638,7 +1602,7 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 
 | Piece | Path | What |
 |---|---|---|
-| `Composer` | `Compose/Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms. |
+| `Composer` | `Compose/Composer.cs` | `Compose(ComposeRequest)` — the entry point: envelope → crossing → allocate → fill → carve → wall → assemble, gated by the evaluator's hard terms on the compiled sketch (`Gate`). |
 | `TeamUnitAllocator` | `Compose/TeamUnitAllocator.cs` | the allocate entry point: hub size, hub position (the unit's only absolute rect) and hub-form choice → `BoxLayout`. |
 | `UnitTuning` | `Compose/UnitTuning.cs` | the size ladders, the shape mix, the seat clearances, and the placement plan (`UnitPlan`) they feed. |
 | `UnitRequests` · `NeighbourRequest` · `DockStyle` | `Compose/UnitRequests.cs` | what hangs off the hub, sized coordinate-free, and the dock style each request implies. |
@@ -1650,7 +1614,6 @@ Where each concept lives (paths under `src/PgmStudio.Pgm/` unless noted):
 | `Envelope` → `ComposeEnvelope` | `Compose/Envelope.cs` | the budget: player count → land-per-team, board extent, unit bounds (§2.2). |
 | `ComposeRequest` | `Compose/ComposeRequest.cs` | the compose input, validated at construction (§2.1). |
 | `UnitPlacement` | `Compose/UnitPlacement.cs` | re-anchors the finished unit on its **face** before the band is derived. |
-| `Producibility` | `Compose/Producibility.cs` | "could the composer have produced this?" — answered by search over the declared menus, not by inverse. |
 | `WoolBoxEmitter` | `Compose/WoolBoxEmitter.cs` | the wool binding over `ShapeEmitter` — fits a form to a wool box and returns its compound. |
 | `SpawnBoxEmitter` | `Compose/SpawnBoxEmitter.cs` | the spawn binding: profile {I, L} + `Fill`, returning the compound whose room the spawn stands in. |
 | `HubBoxEmitter` | `Compose/HubBoxEmitter.cs` | the **hub**: `Fill` builds its compound, with no room, and `Offers` reads the per-run `EdgeOffer`s it publishes as the constraint source. |
@@ -1671,7 +1634,6 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 | Piece | Path | What |
 |---|---|---|
 | the shape mirror | `tests/PgmStudio.Pgm.Tests/Shapes/` | emit↔derive + part-template + width-independence, as tests (§4, *Derivation and classification*). |
-| `reproduction-gate.cs` | `tools/compose/` | every composed board reads back as producible — no box the emitters cannot reproduce. |
 | `fingerprints.cs` · `unit-fingerprint.cs` | `tools/compose/` | the recorded composer fingerprints; and the allocate→fill hash a refactor must leave bit-identical. |
 | `figure-check.cs` | `tools/deriver/` | pushes this document's own ASCII figures back through the classifier that names them. |
 

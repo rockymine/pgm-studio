@@ -8,23 +8,18 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Evaluate;
 
 /// <summary>
-/// The derived-once context every term reads: the plan, its <see cref="ContactGraph"/> (the rect-layer
-/// adjacency), the structural <see cref="Finding"/>s (parse/overlap/reachability), the raster-layer
-/// <see cref="BoardStructure"/> (islands, zone kinds, holes, lanes), and the authored metric bands. A term
-/// never re-derives any of these — it reads them here. <see cref="Board"/> is computed lazily, so a hard-only
-/// gate (which needs the board for no term) never pays for the raster derive on its resample loop.
+/// The derived-once context every term reads: the board's own check findings, the raster-layer
+/// <see cref="BoardStructure"/> (islands, zone kinds, holes, lanes), its walks and flow, and the authored metric
+/// bands. A term never re-derives any of these — it reads them here. Each is computed lazily, so a term that
+/// reads none of them never pays for it.
 /// </summary>
 public sealed class EvalContext
 {
-    private readonly BoardModel? _plan;
-    private readonly ContactGraph? _contacts;
-    private readonly Findings? _findings;
+    private readonly Lazy<Findings> _findings;
 
-    /// <summary>The plan the board was read off. A context read off another ground has none, and a term that
-    /// asks for one is not a term that ground answers.</summary>
-    public BoardModel Plan => _plan ?? throw NoPlan();
-    public ContactGraph Contacts => _contacts ?? throw NoPlan();
-    public Findings Findings => _findings ?? throw NoPlan();
+    /// <summary>What the board's own checks found, the sketch's play check. A term whose measure a check already
+    /// takes reads its finding here.</summary>
+    public Findings Findings => _findings.Value;
     public SeedEnvelopes Envelopes { get; }
 
     /// <summary>How many images the board's symmetry has, which is how many teams share it.</summary>
@@ -45,7 +40,7 @@ public sealed class EvalContext
     private readonly Lazy<BoardStructure> _board;
     public BoardStructure Board => _board.Value;
 
-    private readonly Lazy<PlanFlow.Result> _flow;
+    private readonly Lazy<CellFlow.Result> _flow;
     private readonly Lazy<BoardWalks> _walks;
     private readonly Lazy<GoalDistances.GoalGround?> _goalGround;
 
@@ -58,20 +53,22 @@ public sealed class EvalContext
     /// <summary>What the board asks of the two sides: each demand set's walk, its decisions, and the ground no
     /// journey reaches. Lazy for the same reason <see cref="Board"/> is — a hard-only gate never pays for a
     /// traversal it does not read.</summary>
-    public PlanFlow.Result Flow => _flow.Value;
+    public CellFlow.Result Flow => _flow.Value;
+
+    /// <summary>The board's cells the flow is read over.</summary>
+    public CellNav Nav { get; }
 
     private EvalContext(
-        BoardModel? plan, ContactGraph? contacts, Findings? findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
+        Lazy<Findings> findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
         int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
-        Func<BoardStructure, MidBand?> mid, Func<PlanFlow.Result> flow)
+        Func<BoardStructure, MidBand?> mid, CellNav nav)
     {
-        _flow = new Lazy<PlanFlow.Result>(flow);
+        Nav = nav;
+        _flow = new Lazy<CellFlow.Result>(() => CellFlow.Read(nav, () => board.Value));
         MaxPlayers = maxPlayers;
         _mid = new Lazy<MidBand?>(() => mid(board.Value));
         _walks = walks;
         _goalGround = goalGround;
-        _plan = plan;
-        _contacts = contacts;
         _findings = findings;
         Envelopes = envelopes;
         Order = order;
@@ -79,33 +76,14 @@ public sealed class EvalContext
         _board = board;
     }
 
-    /// <summary>Build the context for a plan, deriving the contact graph and running the structural validator
-    /// once. Pass the authored <paramref name="envelopes"/> for soft scoring; omit for a hard-only gate.</summary>
-    public static EvalContext Build(BoardModel plan, SeedEnvelopes? envelopes = null)
-    {
-        var contacts = ContactGraph.Build(plan);
-        var findings = BoardValidator.Check(plan);
-        var placed = plan.Placements;
-        return new EvalContext(plan, contacts, findings, envelopes ?? SeedEnvelopes.Empty,
-            Symmetry.Order(plan.Globals.Symmetry),
-            new BoardGoals(placed.Wools.Count, placed.Destroyables.Count, placed.Cores.Count), plan.Globals.MaxPlayers,
-            new Lazy<BoardStructure>(() => BoardDeriver.Derive(plan)),
-            new Lazy<BoardWalks>(() => BoardWalks.Of(plan)),
-            new Lazy<GoalDistances.GoalGround?>(() => GoalDistances.Ground(plan)),
-            _ => MidBand.Read(plan), () => PlanFlow.Read(plan));
-    }
-
-    /// <summary>The context for a board read off a ground with no plan behind it: the terms that read only the
-    /// board's structure answer it, and one that asks for the plan is refused.</summary>
+    /// <summary>The context for a board: the terms read its structure, its walks and its flow, and those taking a
+    /// check's measure read <paramref name="findings"/>.</summary>
     public static EvalContext OfBoard(
-        BoardStructure board, PlanNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
-        string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes) =>
-        new(null, null, null, envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
+        BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
+        string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes, Func<Findings> findings) =>
+        new(new Lazy<Findings>(findings), envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
             new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
-            structure => MidBand.Of(structure, mode), () => PlanFlow.Read(nav, () => board));
-
-    private static InvalidOperationException NoPlan() =>
-        new("this board was read off a ground with no plan behind it");
+            structure => MidBand.Of(structure, mode), nav);
 }
 
 /// <summary>What a board is played for: how many wools, destroyables and cores it carries.</summary>

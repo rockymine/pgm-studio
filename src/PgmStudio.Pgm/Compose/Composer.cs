@@ -3,6 +3,8 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Boards;
+using PgmStudio.Pgm.Sketch;
+using System.Text.Json;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Compose;
@@ -20,8 +22,8 @@ public sealed record ComposedStages(
 /// plan. The mid is one build band spanning the axis, docked <b>flush</b> against the unit's front faces — a
 /// flat front edge takes the build zone straight against it — carrying a row of shared stones astride the
 /// axis where the front hull affords them, so the fanned board is two units connected by the crossing and
-/// the ground in it. Every attempt's assembled plan must pass the
-/// <see cref="LayoutEvaluator"/> hard-terms gate — no structural errors, no WL2/PC-C/G2 lint, every void hop
+/// the ground in it. Every attempt's assembled plan, compiled to its sketch, must pass the
+/// <see cref="LayoutEvaluator"/> hard-terms gate (<see cref="Gate"/>) — no structural errors, no WL2/PC-C/G2 lint, every void hop
 /// in G5's band, the mid band clear of every wool by two cells (BZ6), the spawn and every wool far enough from
 /// the crossing (SP10, WL10) — or the whole attempt is resampled (an optional <see cref="IComposeRejectSink"/>
 /// captures why). Each wool approach gets one defence wall where a seam qualifies (<see cref="WallPlacer"/>).
@@ -29,20 +31,6 @@ public sealed record ComposedStages(
 public static class Composer
 {
     private const int ComposeAttempts = 60;
-
-    /// <summary>The lateral slack the mid band may carry over the front it docks, in cells
-    /// (<see cref="FrontHullSlackCells"/>). Zero admits every front whose hull is symmetric about the axis — the
-    /// twin front with unequal legs, the asymmetric hub form — which a per-face test refuses. A small
-    /// positive cap additionally admits a narrow front slid off-centre, at the cost of the band reaching past it
-    /// by that much; the slack is <c>2 ×</c> the front hull's offset from the axis, so this allows one cell of
-    /// offset per cell of cap, halved.
-    ///
-    /// <para>This bounds an <b>authored</b> plan (the BZ9 finding in <see cref="Producibility"/>), which may draw
-    /// its front anywhere. The composer does not consult it: it centres the unit on its face
-    /// (<see cref="UnitPlacement.CentreFaceOnAxis"/>) and the face's span is even
-    /// (<see cref="TeamUnitAllocator"/>), so a composed front's residual offset is at most half a cell — one cell
-    /// of slack against a cap of four, which is why nothing resamples against it.</para></summary>
-    internal const int FrontSlackCapCells = 4;
 
     public static BoardModel Compose(ComposeRequest request, IComposeRejectSink? rejects = null) =>
         ComposeStages(request, rejects).Plan;
@@ -77,8 +65,7 @@ public static class Composer
             var unit = UnitPlacement.CentreFaceOnAxis(filled, envelope.Symmetry);
             // no parallel-fronts resample is needed: under a laterally-flipping symmetry a front sitting off
             // the axis would make the band overflow past the faces it docks, but centring the unit on its face
-            // leaves a residual offset of half a cell at most. The rule still binds authored
-            // plans, which may draw a front anywhere; it is read back there (BZ9).
+            // leaves a residual offset of half a cell at most.
 
             // the spend gate: what the unit actually built, against the band's budget. The allocator aims in box
             // footprints, which is all it has before a fill exists, and a holed compound's land is a fifth less than
@@ -99,7 +86,7 @@ public static class Composer
 
             var (walled, walls) = WallPlacer.Place(unit, envelope.Cell);
             var plan = Assemble(request, envelope, walled, mid, walls);
-            var violation = LayoutEvaluator.Gate(EvalContext.Build(plan), EvaluationProfile.Composer);
+            var violation = Gate(plan, walled, envelope.Cell);
             if (violation is not null)
             {
                 rejects?.Reject(new RejectRecord(
@@ -114,6 +101,17 @@ public static class Composer
             $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry}', seed {request.Seed})");
     }
 
+    /// <summary>The acceptance gate: the composer profile's hard terms on the sketch the plan compiles to, read
+    /// at the composer's own cell. Null when the board is accepted.</summary>
+    public static Violation? Gate(BoardModel plan, TeamUnit unit, int cell)
+    {
+        var (layout, intent) = ComposedSketch.Of(plan, unit);
+        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
+        var sketch = SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, cell)
+            ?? throw new InvalidOperationException("a composed plan compiled to a sketch that builds nothing");
+        return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
+    }
+
     /// <summary>The land a team unit holds, in cells — the distinct cells its pieces cover, so two pieces
     /// meeting on a shared run count the overlap once. This is the currency the band's budget is stated in and
     /// the one the corpus was measured in: ground a player stands on, not the boxes it was seated in.</summary>
@@ -125,36 +123,6 @@ public static class Composer
                 for (var z = piece.Rect.Z; z < piece.Rect.Z + piece.Rect.Height; z++)
                     cells.Add((x, z));
         return cells.Count;
-    }
-
-    /// <summary>
-    /// The lateral <b>slack</b> the mid band carries because the unit's front faces are not centred on the axis,
-    /// in cells — the parallel-fronts requirement, measured rather than assumed.
-    ///
-    /// <para><see cref="MidCarver.TryCarve"/> spans the band across the hull of <em>both</em> images' faces, so
-    /// the band is self-symmetric by construction and an off-centre front never makes it impossible — it makes it
-    /// <b>wider than the front it docks</b>, which is precisely what BZ9 bounds ("fit to the crossing it serves,
-    /// no slack"). This measures that excess: zero when the faces' hull is symmetric about the axis, growing as
-    /// the front slides off it.</para>
-    ///
-    /// <para>The measure is the hull's offset, not a per-face mirror test: asking every face to have its mirror
-    /// among the faces is something only a centred front can satisfy, and would reject every shifted or asymmetrically
-    /// legged front outright, including ones whose hull is perfectly symmetric and which cost the band nothing.
-    /// The hull is what the band actually reads.</para>
-    ///
-    /// <para>Takes the <paramref name="frame"/> rather than a symmetry string because a composed unit always grows
-    /// on the +u side while an authored one may be drawn on either, and reading the front off the wrong side
-    /// measures the back of the unit.</para>
-    /// </summary>
-    internal static int FrontHullSlackCells(Frame frame, IEnumerable<CellRect> rects)
-    {
-        var uv = rects.Select(frame.FromRect).ToList();
-        if (uv.Count == 0) return 0;
-        var minU = uv.Min(r => r.UMin);
-        var faces = uv.Where(r => r.UMin == minU).Select(r => (Lo: r.VMin, Hi: r.VMin + r.VSpan)).ToList();
-        int ownLo = faces.Min(f => f.Lo), ownHi = faces.Max(f => f.Hi);
-        // the band takes the hull of the faces and their mirrors; its excess over the unit's own hull is the slack
-        return Math.Max(ownHi, -ownLo) - Math.Min(ownLo, -ownHi) - (ownHi - ownLo);
     }
 
     /// <summary>The intent of a composed board with the player count it is for written into its name and its

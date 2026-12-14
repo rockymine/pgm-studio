@@ -60,7 +60,12 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         var filled = rects.Where(rect => !rect.IsEmpty).ToList();
         if (filled.Count == 0) return Empty;
         var frame = filled.Aggregate((all, rect) => all.Around(rect));
-        return Where(frame, column => filled.Any(rect => rect.Contains(column)));
+        var bits = new ulong[Words(frame)];
+        foreach (var rect in filled)
+            for (var z = rect.MinZ; z < rect.MaxZ; z++)
+                for (var x = rect.MinX; x < rect.MaxX; x++)
+                    Set(bits, Index(frame, x, z));
+        return Trimmed(frame, bits);
     }
 
     /// <summary>The columns of <paramref name="frame"/> for which <paramref name="holds"/> answers true.</summary>
@@ -239,6 +244,54 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
                 column => current.Contains(column) && column.Beside(neighbours).All(current.Contains));
         }
         return shrunk;
+    }
+
+    /// <summary>The lanes of the set: straight strips that keep one width, between <paramref name="minWidth"/>
+    /// and <paramref name="maxWidth"/>, along their whole length, at least twice as long as wide, and joined to
+    /// other held columns. A strip runs while every cross-section along it is the same unbroken run, so it ends
+    /// where the set widens, narrows or shifts, and where land meets its side. A strip that is a part of the set
+    /// on its own is an island, not a lane. Longest first.</summary>
+    public IReadOnlyList<ColumnRect> Lanes(int minWidth, int maxWidth)
+    {
+        if (IsEmpty) return [];
+        var strips = new List<ColumnRect>();
+        Strips(alongX: true, minWidth, maxWidth, strips);
+        Strips(alongX: false, minWidth, maxWidth, strips);
+        var parts = Components();
+        return [.. strips
+            .Where(strip => parts.First(part => part.Contains(strip.MinX, strip.MinZ)).Count > strip.Width * strip.Depth)
+            .OrderByDescending(strip => Math.Max(strip.Width, strip.Depth)).ThenBy(strip => strip.MinZ).ThenBy(strip => strip.MinX)];
+    }
+
+    // Every strip along one axis: the cross-section runs at each line, each run carried forward while the next
+    // line holds the identical run, closed where it does not.
+    private void Strips(bool alongX, int minWidth, int maxWidth, List<ColumnRect> strips)
+    {
+        int lineMin = alongX ? _frame.MinX : _frame.MinZ, lineMax = alongX ? _frame.MaxX : _frame.MaxZ;
+        int crossMin = alongX ? _frame.MinZ : _frame.MinX, crossMax = alongX ? _frame.MaxZ : _frame.MaxX;
+        var open = new Dictionary<(int From, int To), int>();
+        for (var line = lineMin; line <= lineMax; line++)
+        {
+            var runs = new HashSet<(int From, int To)>();
+            if (line < lineMax)
+                for (var cross = crossMin; cross < crossMax; cross++)
+                {
+                    if (!Held(line, cross)) continue;
+                    var from = cross;
+                    while (cross < crossMax && Held(line, cross)) cross++;
+                    runs.Add((from, cross));
+                }
+            foreach (var (run, start) in open.Where(entry => !runs.Contains(entry.Key)).ToList())
+            {
+                open.Remove(run);
+                int width = run.To - run.From, length = line - start;
+                if (width < minWidth || width > maxWidth || length < 2 * width) continue;
+                strips.Add(alongX ? new ColumnRect(start, run.From, line, run.To) : new ColumnRect(run.From, start, run.To, line));
+            }
+            foreach (var run in runs) open.TryAdd(run, line);
+        }
+
+        bool Held(int line, int cross) => alongX ? Contains(line, cross) : Contains(cross, line);
     }
 
     /// <summary>How wide the set is across <paramref name="column"/>: the shorter of the unbroken runs of held

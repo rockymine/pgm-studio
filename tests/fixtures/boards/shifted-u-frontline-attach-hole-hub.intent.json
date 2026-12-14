@@ -1,0 +1,322 @@
+{
+  "teams": [
+    {
+      "id": "red",
+      "name": "Red",
+      "color": "red"
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "color": "blue"
+    }
+  ],
+  "maxPlayers": 12,
+  "spawns": [
+    {
+      "id": "spawn-red",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 0
+      },
+      "reflected": false,
+      "team": "red",
+      "point": {
+        "x": 12.5,
+        "y": 9,
+        "z": -75
+      },
+      "protection": [
+        {
+          "minX": 5,
+          "minZ": -80,
+          "maxX": 20,
+          "maxZ": -70
+        }
+      ],
+      "yaw": 0,
+      "doors": [
+        {
+          "edge": "south"
+        }
+      ],
+      "iron": []
+    },
+    {
+      "id": "spawn-blue",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 1
+      },
+      "reflected": false,
+      "team": "blue",
+      "point": {
+        "x": -12.5,
+        "y": 9,
+        "z": 75
+      },
+      "protection": [
+        {
+          "minX": -20,
+          "minZ": 70,
+          "maxX": -5,
+          "maxZ": 80
+        }
+      ],
+      "yaw": 180,
+      "doors": [
+        {
+          "edge": "north"
+        }
+      ],
+      "iron": []
+    }
+  ],
+  "observer": {
+    "point": {
+      "x": 0,
+      "y": 24,
+      "z": 0
+    },
+    "yaw": 0
+  },
+  "build": {
+    "areas": [
+      {
+        "minX": -20,
+        "minZ": -15,
+        "maxX": 20,
+        "maxZ": 15,
+        "id": "build-1"
+      }
+    ],
+    "holes": [],
+    "materials": []
+  },
+  "wools": [
+    {
+      "id": "wool-red-red",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 0
+      },
+      "reflected": false,
+      "owner": "red",
+      "color": "red",
+      "protection": [
+        {
+          "minX": -40,
+          "minZ": -70,
+          "maxX": -30,
+          "maxZ": -60
+        }
+      ],
+      "spawn": {
+        "x": -35,
+        "y": 9,
+        "z": -65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "east",
+          "x": -30,
+          "z": -65
+        },
+        {
+          "edge": "south",
+          "x": -35,
+          "z": -60
+        }
+      ]
+    },
+    {
+      "id": "wool-red-orange",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-2",
+        "image": 0
+      },
+      "reflected": false,
+      "owner": "red",
+      "color": "orange",
+      "protection": [
+        {
+          "minX": 45,
+          "minZ": -40,
+          "maxX": 55,
+          "maxZ": -30
+        }
+      ],
+      "spawn": {
+        "x": 50,
+        "y": 9,
+        "z": -35
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "north",
+          "x": 50,
+          "z": -40
+        }
+      ]
+    },
+    {
+      "id": "wool-blue-blue",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 1
+      },
+      "reflected": false,
+      "owner": "blue",
+      "color": "blue",
+      "protection": [
+        {
+          "minX": 30,
+          "minZ": 60,
+          "maxX": 40,
+          "maxZ": 70
+        }
+      ],
+      "spawn": {
+        "x": 35,
+        "y": 9,
+        "z": 65
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "west",
+          "x": 30,
+          "z": 65
+        },
+        {
+          "edge": "north",
+          "x": 35,
+          "z": 60
+        }
+      ]
+    },
+    {
+      "id": "wool-blue-light_blue",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-2",
+        "image": 1
+      },
+      "reflected": false,
+      "owner": "blue",
+      "color": "light_blue",
+      "protection": [
+        {
+          "minX": -55,
+          "minZ": 30,
+          "maxX": -45,
+          "maxZ": 40
+        }
+      ],
+      "spawn": {
+        "x": -50,
+        "y": 9,
+        "z": 35
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "south",
+          "x": -50,
+          "z": 40
+        }
+      ]
+    }
+  ],
+  "gamemodes": [
+    "ctw"
+  ],
+  "meta": {
+    "name": "shifted-u-frontline-attach-hole-hub",
+    "created": "",
+    "authors": [],
+    "contributors": []
+  },
+  "islandTeams": {},
+  "structures": {
+    "redstoneLines": [
+      {
+        "x1": -31,
+        "z1": -70,
+        "x2": -31,
+        "z2": -61,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 0
+        }
+      },
+      {
+        "x1": 30,
+        "z1": 60,
+        "x2": 30,
+        "z2": 69,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 1
+        }
+      },
+      {
+        "x1": -40,
+        "z1": -61,
+        "x2": -31,
+        "z2": -61,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "1",
+          "image": 0
+        }
+      },
+      {
+        "x1": 30,
+        "z1": 60,
+        "x2": 39,
+        "z2": 60,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "1",
+          "image": 1
+        }
+      },
+      {
+        "x1": 45,
+        "z1": -40,
+        "x2": 54,
+        "z2": -40,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "2",
+          "image": 0
+        }
+      },
+      {
+        "x1": -55,
+        "z1": 39,
+        "x2": -46,
+        "z2": 39,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "2",
+          "image": 1
+        }
+      }
+    ],
+    "ironCubes": [],
+    "walls": [],
+    "chests": [],
+    "isEmpty": false
+  }
+}

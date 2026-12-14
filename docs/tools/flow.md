@@ -421,7 +421,6 @@ separately addressable.
 
 | Document | Type | Where it lives | Read · written at |
 |---|---|---|---|
-| plan | `BoardModel` | its own layer, kept as history where a map was planned | `GET /map/{slug}/plan`; the `/plans` rows are read-only history. |
 | refinement | `Refinement` | its own layer, as the map's source stated it | `GET /map/{slug}/refinement`, `PUT /map/{slug}/source` |
 | places | `PlacesDocument` | its own layer, an admin's to write; a source that states none keeps the map's | `GET·PUT /map/{slug}/places`, `PUT /map/{slug}/source` |
 | sketch layout | `SketchLayout` | its own layer, whole | `GET·PUT /map/{slug}/sketch` |

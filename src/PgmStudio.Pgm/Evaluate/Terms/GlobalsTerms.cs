@@ -56,10 +56,8 @@ public sealed class EnclosedVoidCount : SoftTerm
         $"the layout has {value} holes";
 }
 
-/// <summary>G5: every void gap a build region spans between two individual landmasses is a 10..20-block hop. The
-/// geometric crossing/bridge constructions guarantee the designed hops; this catches any incidental link the
-/// fanned zones create (and a zero-length weld, which is not a legal hop either). Reads the gap links off the
-/// contact graph — no shape names.</summary>
+/// <summary>G5: every void gap a build area bridges between two landmasses is a 10..20-block hop, measured
+/// between their nearest columns. Reads the hop the sketch's board check measures.</summary>
 public sealed class GapHopBand : ILayoutTerm
 {
     public const int MinHop = 10;
@@ -69,23 +67,7 @@ public sealed class GapHopBand : ILayoutTerm
     public string RuleId => LayoutRules.VoidHop;
     public TermKind Kind => TermKind.Hard;
 
-    public TermScore Measure(EvalContext ctx)
-    {
-        foreach (var g in ctx.Contacts.GapLinks)
-            if (g.Hop != 0 && (g.Hop < MinHop || g.Hop > MaxHop))
-            {
-                var evidence = TermEvidence.OffenderRects(ctx.Plan, [g.A, g.B]);
-                if (TermEvidence.Locate(ctx.Plan, g.A) is { } ra && TermEvidence.Locate(ctx.Plan, g.B) is { } rb)
-                {
-                    var (ax, az) = TermEvidence.Center(ra);
-                    var (bx, bz) = TermEvidence.Center(rb);
-                    evidence.Add(Ev.Measure(ax, az, bx, bz, $"hop {g.Hop} (band {MinHop}..{MaxHop})"));
-                }
-                return TermScores.Violated(this,
-                    $"gap hop {g.Hop} outside {MinHop}..{MaxHop} between '{g.A}' and '{g.B}'", [g.A, g.B], evidence);
-            }
-        return TermScores.Clean(this);
-    }
+    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
 }
 
 /// <summary>The share of a board's ground that <b>no journey reaches</b> — reachable, and on the way to
@@ -96,7 +78,7 @@ public sealed class GapHopBand : ILayoutTerm
 /// there is for the people on it; this says how much of that board the match actually spends, and a high
 /// share is a board bigger than the thing it plays rather than a board with a big number in its globals.</para>
 ///
-/// <para>A global scalar, so there is no one rectangle to point at — <c>PlanFlow</c>'s own read names the
+/// <para>A global scalar, so there is no one rectangle to point at — <c>CellFlow</c>'s own read names the
 /// patches with their coordinates, which is what an author acts on. Null where the plan states no objective,
 /// since a board with nowhere to go has no journey to be off.</para></summary>
 public sealed class DeadShare : SoftTerm
@@ -122,7 +104,7 @@ public sealed class DeadShare : SoftTerm
 /// whether taking one buys anything, and this does. A board whose ways in all collide with the reinforcement
 /// lane offers no approach that misses it, whatever its route count reads; a board where the share falls is
 /// one on which going round is worth its distance. A global scalar, so there is no single rectangle to point
-/// at — <c>PlanFlow</c>'s own read gives it per objective, which is what an author acts on.</para>
+/// at — <c>CellFlow</c>'s own read gives it per objective, which is what an author acts on.</para>
 ///
 /// <para>Null where the plan states no leg to read: both spawns and an enemy wool are needed before two
 /// routes can be laid over each other, and a board with one route has no collision rather than a collision

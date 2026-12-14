@@ -61,7 +61,11 @@ public static class ComposedBoardLibrary
         catch (ComposeException) { return null; }
 
         var profile = EvaluationProfile.Composer;
-        var evaluation = LayoutEvaluator.Evaluate(stages.Plan, profile);
+        var sketch = ComposedSketch.Of(stages);
+        var layoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json);
+        var board = SketchMeasures.Context(layoutJson, sketch.Intent, sketch.Layout.Setup?.Board, request.Cell);
+        if (board is null) return null;
+        var evaluation = LayoutEvaluator.Evaluate(board, profile);
         var summary = StructureSummary.Derive(stages.Unit);
         var extras = new ComposedBoardExtras(
             [.. evaluation.Terms.Where(term => term.Kind == TermKind.Hard && term.Violation is not null).Select(term => term.TermId)],
@@ -72,7 +76,6 @@ public static class ComposedBoardLibrary
                     .OrderByDescending(term => term.Contribution).Take(3),
             ],
             Spend(stages));
-        var sketch = ComposedSketch.Of(stages);
 
         return new ComposedBoardRow
         {
@@ -87,7 +90,7 @@ public static class ComposedBoardLibrary
             Hub = StructureNames.Form(summary.Hub),
             Frontline = StructureNames.Form(summary.Frontline),
             CardJson = JsonSerializer.Serialize(extras, Json),
-            LayoutJson = JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json),
+            LayoutJson = layoutJson,
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
             Svg = PlanBoardSvg.Render(stages.Plan),
             CreatedAt = DateTime.UtcNow,

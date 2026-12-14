@@ -13,9 +13,9 @@ namespace PgmStudio.Pgm.Sketch;
 /// (<c>BZ5</c>), regions stitched into one rectangle (<c>BZ11</c>), a lane over ground (<c>BZ12</c>), a wall
 /// against a wool's room (<c>PL13</c>) or with ground running past its end (<c>PL17</c>), the mouth a wall bars
 /// (<c>ST8</c>) and a wall crowding the entrance it stands before (<c>ST11</c>), the ground ahead of a spawn's
-/// door (<c>SP9</c>), and a step of two blocks or more at a spawn's door (<c>SP8</c>) or a wool room's entry
-/// (<c>WL11</c>), and a wool room's door opening onto no ground (<c>WL21</c>). Each is the rule the plan is asked
-/// under the same id, measured in blocks; a piece is asked once, by its authored image. A wool room's entries are
+/// door (<c>SP9</c>), a step of two blocks or more at a spawn's door (<c>SP8</c>), at a wool room's entry
+/// (<c>WL11</c>) or where two shapes meet (<c>EL1</c>), and a wool room's door opening onto no ground (<c>WL21</c>). Each is measured in blocks; a piece is asked
+/// once, by its authored image. A wool room's entries are
 /// the sides of its region its doors open through, a wool stating none taking the one its build gives it.
 /// </summary>
 public static class SketchSeamCheck
@@ -64,6 +64,7 @@ public static class SketchSeamCheck
             if (!own.TryGetValue((column.X, column.Z), out var ownTop) || column.YTop > ownTop) own[(column.X, column.Z)] = column.YTop;
         }
         var halls = HallFloors(layoutJson);
+        findings.AddRange(ShapeSteps(layoutJson, intent, byLayer));
         IReadOnlyDictionary<(int X, int Z), int> TopsOf(string? layer) =>
             layer is not { Length: > 0 } named ? tops
             : halls.TryGetValue(named, out var hall) ? hall
@@ -90,10 +91,10 @@ public static class SketchSeamCheck
                 findings.Add(Complaint(BoardRules.WallAtJunction,
                     $"approach wall '{wall.Id}' has the ground of {Named(flank)} running past its end", Subjects(wall.Id, flank)));
             var mouth = line.Mouth(ground);
-            if (mouth < BoardValidator.WallMouthMinBlocks || mouth > BoardValidator.WallMouthMaxBlocks)
+            if (mouth < ApproachWall.MouthMinBlocks || mouth > ApproachWall.MouthMaxBlocks)
                 findings.Add(Complaint(LayoutRules.ApproachWallEdgeLength,
                     $"approach wall '{wall.Id}' bars a mouth {mouth} blocks across, "
-                    + Beyond(mouth, BoardValidator.WallMouthMinBlocks, BoardValidator.WallMouthMaxBlocks), wall.Id));
+                    + Wording.Beyond(mouth, ApproachWall.MouthMinBlocks, ApproachWall.MouthMaxBlocks), wall.Id));
 
             // The entrance it stands before: the nearest entry parallel to it and joined to it by unbroken ground
             // across the span they share; a wall barring a side approach defends a flank. Only the near half of
@@ -101,14 +102,14 @@ public static class SketchSeamCheck
             var alongX = Math.Abs(wall.End.X - wall.Start.X) >= Math.Abs(wall.End.Z - wall.Start.Z);
             var defended = entries
                 .Where(entry => entry.Side.Edge.AlongX() == alongX && Joined(wall, entry.Side, alongX, ground))
-                .Select(entry => (entry.Wool, Gap: BoardValidator.SegmentGap(wall.Start.X, wall.Start.Z, wall.End.X, wall.End.Z,
+                .Select(entry => (entry.Wool, Gap: ApproachWall.Standoff(wall.Start.X, wall.Start.Z, wall.End.X, wall.End.Z,
                     entry.Side.X1, entry.Side.Z1, entry.Side.X2, entry.Side.Z2)))
                 .OrderBy(entry => entry.Gap)
                 .FirstOrDefault();
-            if (defended.Wool is not null && defended.Gap < BoardValidator.WallStandoffMinBlocks)
+            if (defended.Wool is not null && defended.Gap < ApproachWall.StandoffMinBlocks)
                 findings.Add(Complaint(LayoutRules.ApproachWallStandoff,
                     $"approach wall '{wall.Id}' stands {defended.Gap} blocks from the entrance of wool '{defended.Wool}', "
-                    + $"less than {BoardValidator.WallStandoffMinBlocks} blocks", wall.Id, defended.Wool));
+                    + $"less than {ApproachWall.StandoffMinBlocks} blocks", wall.Id, defended.Wool));
         }
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
@@ -325,8 +326,36 @@ public static class SketchSeamCheck
 
     private static string Named(string owner) => owner == SketchGround.GroundOwner ? "ground no group draws" : $"'{owner}'";
 
-    private static string Beyond(int value, int low, int high) =>
-        value < low ? $"less than {low} blocks" : $"more than {high} blocks";
+    // EL1: two terrain shapes on one layer meeting along a block edge where their tops differ by more than a
+    // walked step, one finding per pair of shapes. The doors of spawns and wool rooms are SP8's and WL11's, so a
+    // column inside a spawn's or a wool's region is left to them; a pair is named once, by its shape ids.
+    private static IEnumerable<Finding> ShapeSteps(
+        string layoutJson, MapIntent intent, IReadOnlyDictionary<string, Dictionary<(int X, int Z), int>> byLayer)
+    {
+        var rooms = intent.Spawns.SelectMany(spawn => spawn.Protection)
+            .Concat((intent.Wools ?? []).SelectMany(wool => wool.Protection)).ToList();
+        var seams = new Dictionary<(string Layer, string A, string B), (int Steepest, int Edges)>();
+        var owners = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null);
+        foreach (var ((layer, x, z), (shape, _)) in owners)
+        {
+            if (!byLayer.TryGetValue(layer, out var layerTops) || !layerTops.TryGetValue((x, z), out var top)) continue;
+            foreach (var (nextX, nextZ) in new[] { (x + 1, z), (x, z + 1) })
+            {
+                if (!owners.TryGetValue((layer, nextX, nextZ), out var next) || next.Shape == shape) continue;
+                if (!layerTops.TryGetValue((nextX, nextZ), out var nextTop)) continue;
+                var step = Math.Abs(top - nextTop);
+                if (EdgeStep.IsWalked(step) || Within(rooms, (x, z)) || Within(rooms, (nextX, nextZ))) continue;
+                var key = string.CompareOrdinal(shape, next.Shape) < 0 ? (layer, shape, next.Shape) : (layer, next.Shape, shape);
+                var (steepest, edges) = seams.GetValueOrDefault(key);
+                seams[key] = (Math.Max(steepest, step), edges + 1);
+            }
+        }
+        foreach (var ((_, a, b), (steepest, edges)) in seams.OrderBy(seam => seam.Key))
+            yield return Complaint(LayoutRules.UnwalkableStep,
+                $"shapes '{a}' and '{b}' step up to {Wording.Count(steepest, "block")} where they meet, more than "
+                + $"{EdgeStep.Walked} block, along {Wording.Count(edges, "block edge")}",
+                new Measurement(steepest, High: EdgeStep.Walked), a, b);
+    }
 
     private static Finding Complaint(string rule, string message, params string[] subjects) =>
         new(rule, message, Severity.Complaint, Subjects: subjects);

@@ -7,38 +7,29 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Analysis.Suggest;
+
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// Core detection scored against ground truth that exists <b>by construction</b>: a plan states where a core
+/// Core detection scored against ground truth that exists <b>by construction</b>: a board states where a core
 /// is, the pipeline builds the world, and the detector has to find it there. The corpus can only ever say
 /// "83% of candidates matched a declared core"; this says "the core we placed at this anchor, with the casing
 /// we asked for, is proposed with those exact parameters" — which is the claim the suggestion UI relies on.
 /// </summary>
 public sealed class CoreSuggesterWorldTests
 {
-    private static string Plan(string cores, string extra = "") => $$"""
-        {
-          "plan": 2,
-          "meta": { "name": "Core Detection Probe" },
-          "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-          "pieces": [ { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4], "surface": 12 } ],
-          "placements": { "cores": [ {{cores}} ] }
-          {{extra}}
-        }
-        """;
+    private static readonly CoreIntent Marker = new() { Anchor = new Pt(15, 12, 0) };
 
-    private static (List<CoreSuggestion> Found, MapIntent Resolved) Detect(string json)
+    private static (List<CoreSuggestion> Found, MapIntent Resolved) Detect(CoreIntent red)
     {
-        var plan = BoardModel.Parse(json)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
+        var board = new TestBoard(name: "Core Detection Probe").Land(5, -10, 25, 10, 12).Core(red);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
-        // The plan's world is small and bounded, so sampling it is cheaper than teaching VoxelWorld to enumerate.
+        // The board's world is small and bounded, so sampling it is cheaper than teaching VoxelWorld to enumerate.
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -120; x <= 120; x++)
             for (var z = -120; z <= 120; z++)
@@ -51,9 +42,9 @@ public sealed class CoreSuggesterWorldTests
     }
 
     [Test]
-    public async Task Every_core_the_plan_placed_is_proposed_where_it_was_placed()
+    public async Task Every_core_the_board_placed_is_proposed_where_it_was_placed()
     {
-        var (found, resolved) = Detect(Plan("""{ "piece": "bar-w", "at": [10, 10] }"""));
+        var (found, resolved) = Detect(Marker);
 
         // rot_180 fans one authored marker into two cores; both must be found and neither invented.
         await Assert.That(resolved.Cores!.Count).IsEqualTo(2);
@@ -64,18 +55,18 @@ public sealed class CoreSuggesterWorldTests
             var box = core.Box!.Value;
             var match = found.SingleOrDefault(suggestion => suggestion.Casing == box);
             await Assert.That(match).IsNotNull()
-                .Because($"no core proposed at the casing the plan built ({box}); proposed "
+                .Because($"no core proposed at the casing the board built ({box}); proposed "
                          + string.Join(" | ", found.Select(f => f.Casing.ToString())));
         }
     }
 
     [Test]
-    public async Task The_proposed_parameters_are_the_ones_the_plan_asked_for()
+    public async Task The_proposed_parameters_are_the_ones_the_board_asked_for()
     {
-        var (found, _) = Detect(Plan("""{ "piece": "bar-w", "at": [10, 10] }"""));
+        var (found, _) = Detect(Marker);
         var core = found[0];
 
-        // The compiler's defaults: 5×5×5 casing, shell 1, a 3×3×3 lava interior, capped.
+        // The intent's defaults: 5×5×5 casing, shell 1, a 3×3×3 lava interior, capped.
         await Assert.That((core.Casing.Width, core.Casing.Height, core.Casing.Depth)).IsEqualTo((5, 5, 5));
         await Assert.That(core.LavaBlocks).IsEqualTo(27);
         await Assert.That(core.Shell).IsEqualTo(1);
@@ -87,7 +78,7 @@ public sealed class CoreSuggesterWorldTests
     {
         // The flag has to survive the round trip, because it is the difference between a goal players can see
         // into and one they must breach.
-        var (found, _) = Detect(Plan("""{ "piece": "bar-w", "at": [10, 10], "openTop": true, "float": 6, "leak": 5 }"""));
+        var (found, _) = Detect(Marker with { OpenTop = true, Float = 6, Leak = 5 });
 
         await Assert.That(found).IsNotEmpty();
         await Assert.That(found.All(core => core.OpenTop)).IsTrue();
@@ -96,7 +87,7 @@ public sealed class CoreSuggesterWorldTests
     /// <summary><b>A thicker shell is measured, not assumed.</b> The studio's own cores are one block of wall
     /// by construction — the author states the lava and the casing follows — but a scanned map is whatever
     /// its own author built, and that is what this detector is for. So the casing is stamped straight into a
-    /// world rather than asked of a plan, which cannot state one.</summary>
+    /// world rather than asked of an intent, which cannot state one.</summary>
     [Test]
     public async Task A_thicker_shell_is_measured_not_assumed()
     {
@@ -118,19 +109,12 @@ public sealed class CoreSuggesterWorldTests
     }
 
     [Test]
-    public async Task A_plan_with_no_core_yields_no_proposal()
+    public async Task A_board_with_no_core_yields_no_proposal()
     {
-        // The terrain, spawn platforms and structures a plan builds must not read as a sealed lava container.
-        var plan = BoardModel.Parse("""
-            {
-              "plan": 2,
-              "globals": { "cell": 5, "symmetry": "rot_180", "surface": 9, "headroom": 11 },
-              "pieces": [ { "id": "bar-w", "role": "piece", "rect": [1, -2, 4, 4] } ],
-              "placements": { "spawns": [ { "piece": "bar-w", "at": [10, 10], "facing": "front" } ] }
-            }
-            """)!;
-        var (layout, intent) = BoardCompiler.Compile(plan);
-        var built = WorldBuilder.Build(JsonSerializer.Serialize(layout, SketchLayout.Json), intent);
+        // The terrain, spawn platforms and structures a board builds must not read as a sealed lava container.
+        var board = new TestBoard(name: "").Land(5, -10, 25, 10, 9)
+            .Spawn(new PgmRectangle(5, -10, 25, 10), new Pt(15, 9, 0), 180, Side.North);
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
 
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -120; x <= 120; x++)

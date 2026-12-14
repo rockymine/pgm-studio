@@ -165,7 +165,6 @@ PgmStudio.Api.Services.Drawings.Configure(builder.Configuration);
 builder.Services.AddSingleton<PgmStudio.Api.Services.AgentHandoff>();
 builder.Services.AddHttpClient(PgmStudio.Api.Services.AgentHandoff.ClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHostedService<PgmStudio.Api.Services.NotePictureSweep>();
-builder.Services.AddScoped<PgmStudio.Data.Plan.PlanStore>();
 builder.Services.AddScoped<PgmStudio.Data.Compose.ComposedBoardStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.ThemeStore>();
 builder.Services.AddScoped<PgmStudio.Api.Services.ThemeLibrary>();

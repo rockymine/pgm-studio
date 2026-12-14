@@ -1,6 +1,6 @@
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;
-using PgmStudio.Pgm.Boards;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -13,21 +13,12 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class GoalTermsTests
 {
-    private static EvalContext Context(string json) => EvalContext.Build(BoardModel.Parse(json)!);
+    private static EvalContext Context(TestBoard board) => BoardTestSupport.SketchContext(board);
 
     // One lane down +z with the spawn at the back and a monument on it — the destroy topology from the
     // GoalDistances tests, with the monument's position the knob the two cases turn.
-    private static string LanePlan(double monumentZ) => $$"""
-        { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
-          "pieces":[
-            { "id":"spawn","role":"spawn","rect":[-1,8,2,2],"surface":13 },
-            { "id":"lane","role":"piece","rect":[-1,0,2,8] },
-            { "id":"mid","role":"piece","rect":[-1,-2,2,2] } ],
-          "placements":{
-            "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ],
-            "destroyables":[ { "id":"monument-1","piece":"lane","at":[5,{{monumentZ * 5}}],
-                               "style":"pillar-3","materials":"obsidian" } ] } }
-        """;
+    private static TestBoard LanePlan(double monumentZ) =>
+        GoalDistancesTests.Lane().Monument(GoalDistancesTests.Pillar(0, monumentZ * 5));
 
     [Test]
     public async Task A_goal_too_near_the_lanes_front_fires_GO1_under_the_band()
@@ -57,7 +48,7 @@ public sealed class GoalTermsTests
     public async Task A_goal_at_the_banded_ratio_scores_clean_with_no_envelopes_loaded()
     {
         // Monument in the lane's back third: the own walk is short, the enemy's is most of the lane, and
-        // the ratio lands inside [3, 4] (≈3.75 here). EvalContext.Build with no envelopes proves the band
+        // the ratio lands inside [3, 4] (≈3.75 here). A context with no envelopes proves the band
         // is the term's own — an authored ruling, live before any envelope file exists.
         var score = new GoalSpawnRatio().Measure(Context(LanePlan(monumentZ: 5)));
 
@@ -67,17 +58,8 @@ public sealed class GoalTermsTests
 
     // A lane long enough (30 cells = 150 blocks) that a monument's own-spawn walk can land clear of GO4's
     // band on either side, not just the shorter LanePlan's own-spawn range.
-    private static string LongLanePlan(double monumentZ) => $$"""
-        { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
-          "pieces":[
-            { "id":"spawn","role":"spawn","rect":[-1,30,2,2],"surface":13 },
-            { "id":"lane","role":"piece","rect":[-1,0,2,30] },
-            { "id":"mid","role":"piece","rect":[-1,-2,2,2] } ],
-          "placements":{
-            "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ],
-            "destroyables":[ { "id":"monument-1","piece":"lane","at":[5,{{monumentZ * 5}}],
-                               "style":"pillar-3","materials":"obsidian" } ] } }
-        """;
+    private static TestBoard LongLanePlan(double monumentZ) =>
+        GoalDistancesTests.Lane(length: 150).Monument(GoalDistancesTests.Pillar(0, monumentZ * 5));
 
     [Test]
     public async Task A_goal_on_the_spawns_doorstep_fires_GO4_under_the_band()
@@ -103,7 +85,7 @@ public sealed class GoalTermsTests
     [Test]
     public async Task A_goal_at_a_banded_own_spawn_distance_scores_clean_with_no_envelopes_loaded()
     {
-        // Own-spawn walk reads 80 blocks, inside [40, 90]. EvalContext.Build with no envelopes proves the
+        // Own-spawn walk reads 80 blocks, inside [40, 90]. A context with no envelopes proves the
         // band is the term's own — an authored ruling, live before any envelope file exists.
         var score = new GoalSpawnDistance().Measure(Context(LongLanePlan(monumentZ: 15)));
 
@@ -112,7 +94,7 @@ public sealed class GoalTermsTests
     }
 
     [Test]
-    public async Task A_plan_with_no_destroy_goal_is_not_GO1s_business()
+    public async Task A_board_with_no_destroy_goal_is_not_GO1s_business()
     {
         var score = new GoalSpawnRatio().Measure(Context(NoGoalPlan));
 
@@ -121,7 +103,7 @@ public sealed class GoalTermsTests
     }
 
     [Test]
-    public async Task A_plan_with_no_destroy_goal_is_not_GO4s_business()
+    public async Task A_board_with_no_destroy_goal_is_not_GO4s_business()
     {
         var score = new GoalSpawnDistance().Measure(Context(NoGoalPlan));
 
@@ -129,43 +111,21 @@ public sealed class GoalTermsTests
         await Assert.That(score.Distance).IsEqualTo(0);
     }
 
-    private const string NoGoalPlan = """
-        { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
-          "pieces":[ { "id":"spawn","role":"spawn","rect":[-1,8,2,2],"surface":13 },
-                     { "id":"lane","role":"piece","rect":[-1,0,2,8] } ],
-          "placements":{ "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ] } }
-        """;
+    private static readonly TestBoard NoGoalPlan = GoalDistancesTests.Lane(fromZ: 0);
     // ── GO2 and GO3: goal against goal ────────────────────────────────────────────────────────────────
 
     // A lane carrying two of a team's goals at the stated cells. On a rot_180 lane a goal's own image sits
     // as far the other side of the axis, so where the pair stands sets both bands at once: the own walk is
     // the gap between them and the opposing walks run through `mid`.
-    private static string PairPlan(double near, double far, int laneCells) => $$"""
-        { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
-          "pieces":[
-            { "id":"spawn","role":"spawn","rect":[-1,{{laneCells}},2,2],"surface":13 },
-            { "id":"lane","role":"piece","rect":[-1,0,2,{{laneCells}}] },
-            { "id":"mid","role":"piece","rect":[-1,-2,2,2] } ],
-          "placements":{
-            "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ],
-            "destroyables":[
-              { "id":"near","piece":"lane","at":[5,{{near * 5}}],"style":"pillar-3","materials":"obsidian" },
-              { "id":"far","piece":"lane","at":[5,{{far * 5}}],"style":"pillar-3","materials":"obsidian" } ] } }
-        """;
+    private static TestBoard PairPlan(double near, double far, int laneCells) =>
+        GoalDistancesTests.Lane(length: laneCells * 5)
+            .Monument(GoalDistancesTests.Pillar(0, near * 5))
+            .Monument(GoalDistancesTests.Pillar(0, far * 5));
 
     // One goal a team, the ordinary destroy board: no own pair for GO2, and exactly one opposing pair —
     // the monument against its own mirror — for GO3 to read.
-    private static string SoloPlan(double monumentZ, int laneCells) => $$"""
-        { "plan":2, "globals":{"cell":5,"symmetry":"rot_180","surface":9},
-          "pieces":[
-            { "id":"spawn","role":"spawn","rect":[-1,{{laneCells}},2,2],"surface":13 },
-            { "id":"lane","role":"piece","rect":[-1,0,2,{{laneCells}}] },
-            { "id":"mid","role":"piece","rect":[-1,-2,2,2] } ],
-          "placements":{
-            "spawns":[ { "id":"spawn-1","piece":"spawn","at":[5,5],"facing":"front" } ],
-            "destroyables":[ { "id":"monument-1","piece":"lane","at":[5,{{monumentZ * 5}}],
-                               "style":"pillar-3","materials":"obsidian" } ] } }
-        """;
+    private static TestBoard SoloPlan(double monumentZ, int laneCells) =>
+        GoalDistancesTests.Lane(length: laneCells * 5).Monument(GoalDistancesTests.Pillar(0, monumentZ * 5));
 
     [Test]
     public async Task Two_goals_a_team_defends_from_one_spot_fire_GO2_under_the_band()

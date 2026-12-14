@@ -29,12 +29,6 @@ public sealed class BoardCoresTests
     private static List<CoreIntent> Compile(string json) =>
         BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores!;
 
-    private static IReadOnlyList<Finding> Validate(string json) =>
-        BoardValidator.Check(BoardModel.Parse(json)!);
-
-    private static bool Errors(IReadOnlyList<Finding> f, string contains) =>
-        f.Any(x => x.Severity == Severity.Refusal && x.Message.Contains(contains));
-
     [Test]
     public async Task One_authored_marker_fans_to_one_core_per_team()
     {
@@ -131,12 +125,6 @@ public sealed class BoardCoresTests
         await Assert.That(BoardCompiler.Compile(BoardModel.Parse(json)!).Intent.Cores).IsNull();
     }
 
-    [Test]
-    public async Task A_marker_outside_its_piece_is_an_error()
-    {
-        var json = Json.Replace(Marker, """{ "piece": "bar-w", "at": [45, 45] }""");
-        await Assert.That(Errors(Validate(json), "core")).IsTrue();
-    }
 
     // A core is the destroyable's absolute-addressing exception, proved separately here because the two
     // markers resolve through independent loops in `BoardCompiler` and a fix to one does not imply the other.
@@ -155,10 +143,4 @@ public sealed class BoardCoresTests
         await Assert.That(c[0].Anchor.Z + c[1].Anchor.Z).IsEqualTo(-1);
     }
 
-    [Test]
-    public async Task A_core_with_no_piece_is_not_a_dangling_reference()
-    {
-        var json = Json.Replace(Marker, """{ "piece": "", "at": [-10, 30] }""");
-        await Assert.That(Errors(Validate(json), "unknown piece")).IsFalse();
-    }
 }

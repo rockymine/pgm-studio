@@ -14,8 +14,10 @@ namespace PgmStudio.Pgm.Sketch;
 /// of the middle (<c>CT1</c>, <c>CT4</c>, <c>CT5</c>, <c>CT8</c>, <c>CT9</c>, <c>CT13</c>) and the narrowest lane to
 /// a wool room (<c>LN1</c>), the walks between its markers (<c>WL</c>, <c>GO</c>) and the band between the fronts
 /// (<c>MD7</c>, <c>MD8</c>), and the flow of a match over the board: ground no journey reaches and the two sides'
-/// routes laid over each other (<c>LN5</c>, <c>CT14</c>). Each is the evaluator's own term, held to the band the corpus taught it, and a
-/// value outside its band is said as a complaint carrying the number. Nothing is summed: a measure describes
+/// routes laid over each other (<c>LN5</c>, <c>CT14</c>), the share of the board that is land (<c>G8</c>), and the
+/// walking floors from a spawn to its nearest wool and from either to the crossing (<c>WL2</c>, <c>SP10</c>,
+/// <c>WL19</c>). Each is the evaluator's own term, held to the band the corpus taught it or to its floor, and a
+/// value outside either is said as a complaint carrying the number. Nothing is summed: a measure describes
 /// how the board will play, and the author weighs it.
 /// </summary>
 public static class SketchMeasures
@@ -25,33 +27,38 @@ public static class SketchMeasures
     public const int CorpusCell = 5;
 
     /// <summary>The terms asked: those reading the board's structure, and those walking a team's own ground or the
-    /// fanned closure between its markers, and nothing of a plan.</summary>
+    /// fanned closure between its markers, and nothing of a plan. The floors are here as well as the bands they
+    /// share a measure with, so a composed board can be gated on its sketch; <see cref="Check"/> asks only those
+    /// <see cref="EvaluationProfile.Default"/> holds an authored board to.</summary>
     public static readonly IReadOnlyList<ILayoutTerm> Terms =
     [
-        new FrontlineCount(), new FrontlineWidth(), new BandCount(), new NeutralSteppingCount(), new TeamSteppingCount(),
-        new IsolationCutCount(), new EnclosedVoidCount(), new UncrossedMiddleVoid(), new LaneWidth(),
+        new SpawnWoolFloor(), new SpawnFrontFloor(), new WoolFrontFloor(), new FillRatio(), new FrontlineCount(), new FrontlineWidth(), new BandCount(), new NeutralSteppingCount(), new TeamSteppingCount(),
+        new IsolationCutCount(), new EnclosedVoidCount(), new UncrossedMiddleVoid(), new LaneWidth(), new LaneLength(),
         new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
         new ThinMiddle(), new LongMiddle(), new DeadShare(), new RouteInterference(),
     ];
 
-    /// <summary>What the board the layout and the intent build measures outside its bands; nothing where it builds
-    /// no ground.</summary>
+    /// <summary>What the board the layout and the intent build measures outside its bands and under its floors, each
+    /// a complaint; nothing where it builds no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent, SymmetryIntent? board = null)
     {
         if (Context(layoutJson, intent, board) is not { } context) return Findings.None;
         return new Findings([
-            .. Terms.Select(term => term.Measure(context).Violation).OfType<Violation>().Select(violation => violation.Finding),
+            .. Terms.Where(term => EvaluationProfile.Default.Enabled(term.Id))
+                .Select(term => term.Measure(context).Violation).OfType<Violation>()
+                .Select(violation => violation.Finding.AsComplaint()),
         ]);
     }
 
     /// <summary>The context the terms read the sketch's board in: its structure at the corpus's cell, the team's
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
-    public static EvalContext? Context(string layoutJson, MapIntent intent, SymmetryIntent? board = null)
+    public static EvalContext? Context(
+        string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = CorpusCell, SeedEnvelopes? envelopes = null)
     {
-        if (SketchGround.Of(layoutJson, intent, CorpusCell) is not { } ground) return null;
+        if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
         try { structure = BoardDeriver.Derive(ground); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
@@ -88,20 +95,20 @@ public static class SketchMeasures
                 [.. enemy.OfType<(int, int)>()]);
         }
 
-        var pois = new List<PlanPoi>();
+        var pois = new List<CellPoi>();
         void Poi(string id, string kind, StampId stamp, Pt point)
         {
             var (x, z) = Coarse(point, ground.Cell);
-            pois.Add(new PlanPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
+            pois.Add(new CellPoi(string.IsNullOrEmpty(stamp.Unit) ? id : stamp.Unit, kind, stamp.Image, x, z));
         }
         foreach (var spawn in intent.Spawns) Poi(spawn.Id, "spawn", spawn.Stamp, spawn.Point);
         foreach (var wool in intent.Wools ?? []) Poi(wool.Id, "wool", wool.Stamp, wool.Spawn);
         foreach (var goal in intent.Destroyables ?? []) Poi(goal.Id, "destroyable", goal.Stamp, goal.Anchor);
         foreach (var core in intent.Cores ?? []) Poi(core.Id, "core", core.Stamp, core.Anchor);
 
-        return EvalContext.OfBoard(structure, PlanNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
+        return EvalContext.OfBoard(structure, CellNav.Of(ground, pois), walks, goalGround, teams, (intent.Symmetry ?? board)?.Mode,
             new BoardGoals(wools.Count, goals.Count(goal => goal.Kind == "destroyable"), goals.Count(goal => goal.Kind == "core")),
-            intent.MaxPlayers, SeedEnvelopes.Default);
+            intent.MaxPlayers, envelopes ?? SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
     /// <summary>The build cells of the areas the author placed rather than the symmetry carried.</summary>

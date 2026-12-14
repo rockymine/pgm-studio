@@ -5,8 +5,8 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests;
 
-/// <summary>Shared helpers for the plan tests: locating the <c>tests/fixtures/boards</c> corpus, loading the
-/// checked-in seed pairs, and normalising a polygon ring so it compares winding- and start-independent.</summary>
+/// <summary>Shared helpers for the board tests: locating the <c>tests/fixtures/boards</c> corpus, loading the
+/// checked-in sketches, and normalising a polygon ring so it compares winding- and start-independent.</summary>
 internal static class BoardTestSupport
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
@@ -33,6 +33,40 @@ internal static class BoardTestSupport
         JsonSerializer.Deserialize<MapIntent>(ReadFixture(file), Web)!;
 
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
+
+    /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
+    /// <c>&lt;name&gt;.intent.json</c>, at the corpus's cell, with <paramref name="change"/> made to its intent.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null,
+        Func<MapIntent, MapIntent>? change = null)
+    {
+        var layoutJson = ReadFixture($"{name}.layout.json");
+        var intent = LoadIntent($"{name}.intent.json");
+        return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board,
+                SketchMeasures.CorpusCell, envelopes)
+            ?? throw new InvalidOperationException($"{name} builds no ground");
+    }
+
+    /// <summary>The context the terms read a test board in, at <paramref name="cell"/> blocks a cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Tests.TestBoard board,
+        PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null, int cell = 5)
+    {
+        var layout = board.Layout();
+        return SketchMeasures.Context(layout.ToJson(), board.Intent(), layout.Setup?.Board, cell, envelopes)
+            ?? throw new InvalidOperationException("the board builds no ground");
+    }
+
+    /// <summary>The context the terms read a plan's compiled sketch in, at the plan's own cell.</summary>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(string planJson, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null) =>
+        SketchContext(PgmStudio.Pgm.Boards.BoardModel.Parse(planJson)!, envelopes);
+
+    /// <inheritdoc cref="SketchContext(string, PgmStudio.Pgm.Evaluate.SeedEnvelopes?)"/>
+    public static PgmStudio.Pgm.Evaluate.EvalContext SketchContext(PgmStudio.Pgm.Boards.BoardModel plan, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null)
+    {
+        var (layout, intent) = PgmStudio.Pgm.Boards.BoardCompiler.Compile(plan);
+        var layoutJson = JsonSerializer.Serialize(layout, SketchLayout.Json);
+        return SketchMeasures.Context(layoutJson, intent, layout.Setup?.Board, plan.Globals.Cell, envelopes)
+            ?? throw new InvalidOperationException("the plan compiles to no ground");
+    }
 
     /// <summary>Canonicalise a ring (list of <c>[x,z]</c>) to a CCW cycle starting at its smallest vertex, so
     /// two rings describing the same polygon compare equal regardless of start index or winding.</summary>

@@ -81,22 +81,6 @@ public sealed class FindingMessageTests
         await Assert.That(wrong).IsEmpty();
     }
 
-    /// <summary>A plan check's lint names the thing it is about by its id, as every message the plan checks
-    /// write opens with one.</summary>
-    [Test]
-    public async Task Every_plan_check_names_its_thing()
-    {
-        var path = Path.Combine(Source(), "PgmStudio.Pgm", "Boards", "BoardValidator.cs");
-        var unnamed = Messages(File.ReadAllText(path), "Lint")
-            .Where(message => !message.Text.Contains("'{}'", StringComparison.Ordinal) && !NamesThroughAHelper.IsMatch(message.Raw))
-            .Select(message => $"BoardValidator.cs:{message.Line} \"{message.Text}\"");
-
-        await Assert.That(unnamed).IsEmpty();
-    }
-
-    /// <summary>The helpers that write ids already quoted: a list of them, or a piece that may be the edge.</summary>
-    private static readonly Regex NamesThroughAHelper = new(@"\b(Wording\.Ids|Named)\(");
-
     private static string Source()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

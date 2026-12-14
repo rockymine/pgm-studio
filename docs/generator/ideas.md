@@ -91,8 +91,7 @@ changing several at once made the boards worse.
   blocking on it.
 
 - **G139 — The seat-separation law has no rule id.** It is a live, load-bearing composer law (`model.md` §5,
-  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through `Producibility` and a
-  `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
+  *What keeps neighbours apart*, enforced in the allocator's seat step and surfaced through a `Contracts` DTO) that `rules-history.md` does not mention, so nothing can cite it and no evaluator term scores it. Give
   it an id in the LN or WL family, or state why it is mechanism rather than law; `G124` is what it measures.
 
 - **B41 — Should a host's published capacity bound the grant it hands out?** An offer's `Width` is a *capacity*
@@ -339,14 +338,14 @@ layout as the board that shows the over-warning is gone. They build on
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
   generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching
-  a spawn piece and the BZ rules read every zone a plan states (`BoardValidator.cs`), so a rule zone needs a
+  a spawn piece and the BZ rules read every zone an intent states (`SketchSeamCheck`), so a rule zone needs a
   constant of its own in `LayoutRules`, its argument in the constant's `<remarks>`.
 
 ## Scoring: the evaluator and the flow read
 
 - **G138 — The composer accepts, it never chooses: a soft score has nowhere to act.** `Composer` takes the
   **first** plan that clears `LayoutEvaluator.Gate` and returns — no ranking, no best-of-K — and `Gate` runs hard
-  terms only. The compose path builds its context as `EvalContext.Build(plan)` with no envelopes, which defaults
+  terms only. The compose path builds its context off the compiled sketch with no envelopes, which defaults
   to `SeedEnvelopes.Empty`, so every soft term looks its band up, gets null, and stays dormant by design. **The
   authored envelopes have no causal influence on generated output**; they score boards after the fact, the
   library's card score among them. So any soft rule derived from `G118`'s verdicts is inert until this lands:
@@ -375,7 +374,7 @@ layout as the board that shows the over-warning is gone. They build on
   so it either has the depth for a yard or states a footprint small enough to open one, then re-record whatever
   `docs/generator/seed-stats.md` measures off them.
 
-- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `PlanFlow` reads flow at piece
+- **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `CellFlow` reads flow at piece
   fidelity — per objective and demand set the routes, a fork per door (`RouteFork`), the ribbon each side walks,
   the interference between them (`route-interference`) and the ground no journey reaches (`dead-share`) — over
   `Cells.WaysRound`, `Cells.RayCut` and `Cells.MinVertexCut`. Open is the substrate it was designed to stand on,

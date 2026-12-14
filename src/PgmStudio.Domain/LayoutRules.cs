@@ -34,10 +34,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneWidth = "LN1";
 
-    /// <summary>The longest straight run of same-width pieces joined end to end is not between 25 and 110
-    /// blocks.</summary>
-    /// <remarks>Either split the run with a turn or a change of width in <c>pieces</c>, or lengthen the <c>rect</c>
-    /// of a piece in <c>pieces</c> until the run is at least 25 blocks.</remarks>
+    /// <summary>The longest lane, a straight strip of ground of one width that joins other ground, is not between
+    /// 20 and 60 blocks.</summary>
+    /// <remarks>Either change the width of the lane partway along it, or move the ground it ends at until the lane
+    /// is between 20 and 60 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LaneLength = "LN2";
 
@@ -221,9 +221,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolSpawnDistance = "WL13";
 
-    /// <summary>A wool's room piece touches the room piece of its team's spawn.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it no longer touches
-    /// the spawn's room piece, or add a piece to <c>pieces</c> between them.</remarks>
+    /// <summary>A wool's room touches the room of its team's spawn along an edge.</summary>
+    /// <remarks>Either move the wool's room until it no longer touches the spawn's room, or add a shape to
+    /// <c>shapes</c> between them.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolRoomTouchesSpawn = "WL14";
 
@@ -301,8 +301,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string LongMiddle = "MD8";
 
-    /// <summary>A piece stands 2 or more blocks above or below another piece where they share an edge.</summary>
-    /// <remarks>Set the <c>surface</c> of the two pieces within 1 block of each other.</remarks>
+    /// <summary>Two shapes that touch along an edge differ by more than 1 block in height there.</summary>
+    /// <remarks>Either set the <c>height</c> of the two shapes in <c>shapes</c> within 1 block of each other, or move
+    /// one of the two until they no longer touch.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string UnwalkableStep = "EL1";
 
@@ -312,9 +313,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string ZoneTouchesSpawn = "BZ5";
 
-    /// <summary>The mid build region is less than 2 cells from a wool's room piece, in any symmetry copy.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c>, or move the wool in
-    /// <c>placements.wools</c> to another room piece, until the gap is at least 2 cells.</remarks>
+    /// <summary>The build region between the fronts is less than 10 blocks from a wool's room, in any symmetry
+    /// copy.</summary>
+    /// <remarks>Either shrink the <c>rect</c> of the build region between the fronts, or move the wool's room,
+    /// until the gap is at least 10 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string MidZoneNearWool = "BZ6";
 
@@ -365,13 +367,6 @@ public static class LayoutRules
     /// blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string ObjectiveSpawnDistance = "GO4";
-
-    /// <summary>A room piece in a box is not the room the generator builds, 2 cells deep at the end of a
-    /// lane.</summary>
-    /// <remarks>Either change the <c>rect</c> of the room piece in <c>pieces</c> to 2 cells deep at the end of the
-    /// lane, or shrink the <c>rect</c> of the box in <c>boxes</c> until it leaves the room out.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
-    public const string BoxRoomShape = "ST1";
 
     /// <summary>A 3 by 3 iron cube is not wholly inside a spawn's room piece.</summary>
     /// <remarks>Either move the iron in <c>placements.iron</c> until its cube lies wholly inside a spawn's room

@@ -1,0 +1,403 @@
+{
+  "teams": [
+    {
+      "id": "red",
+      "name": "Red",
+      "color": "red"
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "color": "blue"
+    }
+  ],
+  "maxPlayers": 30,
+  "spawns": [
+    {
+      "id": "spawn-red",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 0
+      },
+      "reflected": false,
+      "team": "red",
+      "point": {
+        "x": 65,
+        "y": 9,
+        "z": -20
+      },
+      "protection": [
+        {
+          "minX": 60,
+          "minZ": -45,
+          "maxX": 75,
+          "maxZ": -15
+        }
+      ],
+      "yaw": 90,
+      "doors": [
+        {
+          "edge": "west"
+        }
+      ],
+      "iron": [
+        {
+          "x": 70,
+          "y": 9,
+          "z": -40
+        }
+      ]
+    },
+    {
+      "id": "spawn-blue",
+      "stamp": {
+        "kind": "spawn",
+        "unit": "spawn-1",
+        "image": 1
+      },
+      "reflected": false,
+      "team": "blue",
+      "point": {
+        "x": -65,
+        "y": 9,
+        "z": 20
+      },
+      "protection": [
+        {
+          "minX": -75,
+          "minZ": 15,
+          "maxX": -60,
+          "maxZ": 45
+        }
+      ],
+      "yaw": 270,
+      "doors": [
+        {
+          "edge": "east"
+        }
+      ],
+      "iron": [
+        {
+          "x": -70,
+          "y": 9,
+          "z": 40
+        }
+      ]
+    }
+  ],
+  "observer": {
+    "point": {
+      "x": 0,
+      "y": 24,
+      "z": 0
+    },
+    "yaw": 0
+  },
+  "build": {
+    "areas": [
+      {
+        "minX": -30,
+        "minZ": -25,
+        "maxX": -15,
+        "maxZ": 0,
+        "id": "build-1"
+      },
+      {
+        "minX": 15,
+        "minZ": 0,
+        "maxX": 30,
+        "maxZ": 25,
+        "id": "build-2"
+      },
+      {
+        "minX": 15,
+        "minZ": -10,
+        "maxX": 30,
+        "maxZ": 0,
+        "id": "build-3"
+      },
+      {
+        "minX": -30,
+        "minZ": 0,
+        "maxX": -15,
+        "maxZ": 10,
+        "id": "build-4"
+      }
+    ],
+    "holes": [],
+    "materials": []
+  },
+  "wools": [
+    {
+      "id": "wool-red-red",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 0
+      },
+      "reflected": false,
+      "owner": "red",
+      "color": "red",
+      "protection": [
+        {
+          "minX": -30,
+          "minZ": -130,
+          "maxX": -15,
+          "maxZ": -115
+        }
+      ],
+      "spawn": {
+        "x": -25,
+        "y": 17,
+        "z": -125
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "south",
+          "x": -22.5,
+          "z": -115
+        }
+      ]
+    },
+    {
+      "id": "wool-blue-blue",
+      "stamp": {
+        "kind": "wool",
+        "unit": "wool-1",
+        "image": 1
+      },
+      "reflected": false,
+      "owner": "blue",
+      "color": "blue",
+      "protection": [
+        {
+          "minX": 15,
+          "minZ": 115,
+          "maxX": 30,
+          "maxZ": 130
+        }
+      ],
+      "spawn": {
+        "x": 25,
+        "y": 17,
+        "z": 125
+      },
+      "monuments": [],
+      "doors": [
+        {
+          "edge": "north",
+          "x": 22.5,
+          "z": 115
+        }
+      ]
+    }
+  ],
+  "gamemodes": [
+    "ctw"
+  ],
+  "meta": {
+    "name": "big-board-wool-two-sided-plaza-parallel-mid",
+    "created": "",
+    "authors": [],
+    "contributors": []
+  },
+  "islandTeams": {},
+  "structures": {
+    "redstoneLines": [
+      {
+        "x1": -30,
+        "z1": -116,
+        "x2": -16,
+        "z2": -116,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 0
+        }
+      },
+      {
+        "x1": 15,
+        "z1": 115,
+        "x2": 29,
+        "z2": 115,
+        "stamp": {
+          "kind": "redstoneline",
+          "unit": "0",
+          "image": 1
+        }
+      }
+    ],
+    "ironCubes": [],
+    "walls": [
+      {
+        "points": [
+          [
+            -30,
+            -85
+          ],
+          [
+            -15,
+            -85
+          ]
+        ],
+        "topY": 17,
+        "stamp": {
+          "kind": "wall",
+          "unit": "0",
+          "image": 0
+        },
+        "id": "wall-1"
+      },
+      {
+        "points": [
+          [
+            15,
+            85
+          ],
+          [
+            30,
+            85
+          ]
+        ],
+        "topY": 17,
+        "stamp": {
+          "kind": "wall",
+          "unit": "0",
+          "image": 1
+        },
+        "id": "wall-2"
+      },
+      {
+        "points": [
+          [
+            0,
+            -105
+          ],
+          [
+            0,
+            -90
+          ]
+        ],
+        "topY": 17,
+        "stamp": {
+          "kind": "wall",
+          "unit": "1",
+          "image": 0
+        },
+        "id": "wall-3"
+      },
+      {
+        "points": [
+          [
+            0,
+            90
+          ],
+          [
+            0,
+            105
+          ]
+        ],
+        "topY": 17,
+        "stamp": {
+          "kind": "wall",
+          "unit": "1",
+          "image": 1
+        },
+        "id": "wall-4"
+      }
+    ],
+    "chests": [
+      {
+        "x": -25,
+        "z": -84,
+        "facing": "south",
+        "stamp": {
+          "kind": "chest",
+          "unit": "0-0",
+          "image": 0
+        },
+        "id": "chest-1"
+      },
+      {
+        "x": -20,
+        "z": -84,
+        "facing": "south",
+        "stamp": {
+          "kind": "chest",
+          "unit": "0-1",
+          "image": 0
+        },
+        "id": "chest-2"
+      },
+      {
+        "x": 20,
+        "z": 83,
+        "facing": "north",
+        "stamp": {
+          "kind": "chest",
+          "unit": "0-0",
+          "image": 1
+        },
+        "id": "chest-3"
+      },
+      {
+        "x": 25,
+        "z": 83,
+        "facing": "north",
+        "stamp": {
+          "kind": "chest",
+          "unit": "0-1",
+          "image": 1
+        },
+        "id": "chest-4"
+      },
+      {
+        "x": 1,
+        "z": -100,
+        "facing": "east",
+        "stamp": {
+          "kind": "chest",
+          "unit": "1-0",
+          "image": 0
+        },
+        "id": "chest-5"
+      },
+      {
+        "x": 1,
+        "z": -95,
+        "facing": "east",
+        "stamp": {
+          "kind": "chest",
+          "unit": "1-1",
+          "image": 0
+        },
+        "id": "chest-6"
+      },
+      {
+        "x": -2,
+        "z": 95,
+        "facing": "west",
+        "stamp": {
+          "kind": "chest",
+          "unit": "1-0",
+          "image": 1
+        },
+        "id": "chest-7"
+      },
+      {
+        "x": -2,
+        "z": 100,
+        "facing": "west",
+        "stamp": {
+          "kind": "chest",
+          "unit": "1-1",
+          "image": 1
+        },
+        "id": "chest-8"
+      }
+    ],
+    "isEmpty": false
+  }
+}

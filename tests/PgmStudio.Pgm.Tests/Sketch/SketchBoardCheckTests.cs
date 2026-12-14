@@ -145,6 +145,54 @@ public sealed class SketchBoardCheckTests
     }
 
     [Test]
+    public async Task Ground_meeting_the_island_only_at_a_corner_is_a_corner_contact()
+    {
+        List<Finding> Islet(int minZ)
+        {
+            var (layout, intent) = Compiled(
+                $$"""
+                {"id":"islet","type":"rectangle","operation":"add","min_x":10,"min_z":{{minZ}},"max_x":30,"max_z":{{minZ + 10}},"height":8}
+                """);
+            return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
+        }
+
+        var (bare, bareIntent) = Compiled();
+        await Assert.That(SketchBoardCheck.Check(bare, bareIntent).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact);
+        await Assert.That(Islet(-35).Single(finding => finding.Rule == BoardRules.CornerContact).Message)
+            .Contains("touch only at the corner between columns (10, -26) and (9, -25)");
+        await Assert.That(Islet(-25).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)
+            .Because("an islet along the island's edge is one part of the ground with it");
+        await Assert.That(Islet(-36).Select(finding => finding.Rule)).DoesNotContain(BoardRules.CornerContact)
+            .Because("a block of void between the corners is a gap, not a touch");
+    }
+
+    [Test]
+    public async Task A_wool_room_beside_its_own_spawns_room_is_found_on_the_rooms()
+    {
+        var (layout, intent) = Compiled();
+        var red = intent.Wools!.Single(wool => wool.Owner == "red");
+        var beside = intent with
+        {
+            Wools = [.. intent.Wools!.Select(wool => wool == red ? wool with { Protection = [new Geom.PgmRectangle(10, -25, 20, -15)] } : wool)],
+        };
+
+        await Assert.That(SketchBoardCheck.Check(layout, intent).Select(finding => finding.Rule))
+            .DoesNotContain(LayoutRules.WoolRoomTouchesSpawn).Because("a room inside the spawn's room shares no edge with it");
+        await Assert.That(SketchBoardCheck.Check(layout, beside).Single(finding => finding.Rule == LayoutRules.WoolRoomTouchesSpawn).Message)
+            .Contains("shares 10 blocks of edge with the room of spawn 'spawn-red'");
+    }
+
+    [Test]
+    public async Task The_build_band_reaching_a_wool_room_is_measured_off_the_room()
+    {
+        var (layout, intent) = Compiled();
+
+        var near = SketchBoardCheck.Check(layout, intent).Where(finding => finding.Rule == LayoutRules.MidZoneNearWool).ToList();
+        await Assert.That(near.Count).IsEqualTo(2).Because("the strait's build area meets both teams' rooms");
+        await Assert.That(near.All(finding => finding.Measured!.Value == 0)).IsTrue();
+    }
+
+    [Test]
     public async Task A_layout_that_builds_nothing_has_no_board_to_read()
     {
         await Assert.That(SketchGround.Of("""{"layers":[]}""", new MapIntent())).IsNull();

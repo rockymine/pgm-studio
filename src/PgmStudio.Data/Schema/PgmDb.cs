@@ -68,7 +68,6 @@ public sealed class PgmDb : DataConnection
     public ITable<MapChangeSequenceRow> MapChangeSequences => this.GetTable<MapChangeSequenceRow>();
     public ITable<SymmetryRow> Symmetries => this.GetTable<SymmetryRow>();
     public ITable<MinecraftPlayerRow> MinecraftPlayers => this.GetTable<MinecraftPlayerRow>();
-    public ITable<PlanRow> Plans => this.GetTable<PlanRow>();
     public ITable<StyleRow> Styles => this.GetTable<StyleRow>();
     public ITable<ThemeRow> Themes => this.GetTable<ThemeRow>();
     public ITable<ThemeBucketRow> ThemeBuckets => this.GetTable<ThemeBucketRow>();

@@ -106,18 +106,18 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,898 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 176 | 24,750 | `Endpoints/` 87 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 174 | 24,572 | `Endpoints/` 85 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Client` | 292 | 33,089 | `Features/` 153 (nested) · `Components/` 108 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
-| `Contracts` | 34 | 4,062 | flat |
-| `Data` | 26 | 4,404 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 · `Plan/` 1 |
-| `Domain` | 34 | 4,581 | flat |
+| `Contracts` | 33 | 4,014 | flat |
+| `Data` | 25 | 4,350 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
+| `Domain` | 34 | 4,576 | flat |
 | `Export` | 35 | 7,281 | flat |
-| `Geom` | 98 | 11,852 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
+| `Geom` | 98 | 11,905 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 111 | 8,164 | `Migrations/` 109 · 2 at root |
+| `Migrations` | 112 | 8,285 | `Migrations/` 110 · 2 at root |
 | `Minecraft` | 125 | 26,421 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 200 | 40,463 | `Authoring/` 42 · `Compose/` 39 (nested) · `Sketch/` 34 · `Evaluate/` 24 (nested) · `Editing/` 11 · `Boards/` 10 · `Derive/` 10 · `Shapes/` 10 · `Render/` 5 · `Detect/` 1 · 14 at root |
-| `Vocabulary` | 60 | 4,131 | flat |
+| `Pgm` | 196 | 37,986 | `Authoring/` 42 · `Compose/` 36 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Boards/` 12 · `Editing/` 11 · `Derive/` 10 · `Shapes/` 10 · `Render/` 3 · `Detect/` 1 · 14 at root |
+| `Vocabulary` | 59 | 4,111 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
@@ -154,7 +154,7 @@ The friction is that their names do not announce the order they come in.
 
 | # | Representation | Lives in | Is |
 |---|---|---|---|
-| 1 | `BoardModel` (`plan_json`) | `Pgm/Plan` | the coarse cell grid — the composer's working document, and a planned map's history |
+| 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Pgm/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Pgm/Authoring` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Domain/MapModel.cs` | what a finished map *is*, parsed and typed |
@@ -182,7 +182,7 @@ genuinely differs: the type a blob deserializes to, and the default a map with n
 The flow between them is the one `docs/tools/flow.md` describes from the map's side:
 
 ```
- plan_json ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
+ BoardModel ──BoardCompiler──> sketch_layout_json ─┬─SketchRasterizer──> world geometry ──> Anvil world
                              + map_intent_json   │
                                                  └──Generators──> Dict doc ──MapWriter──> rows ──> MariaDB
  map.xml ──MapParser──> MapXml ──Serializer──> Dict doc ──┘                    │
@@ -258,8 +258,8 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are eight, and the count is the point** (`CLAUDE.md`, *Investigation
-stays local*): three gates over the composer in `compose/` (`reproduction-gate`, `fingerprints`,
+tools/<folder>/<script>.cs`. **There are seven, and the count is the point** (`CLAUDE.md`, *Investigation
+stays local*): two gates over the composer in `compose/` (`fingerprints`,
 `unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and four
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
 starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
@@ -281,7 +281,10 @@ unit, Caddyfile and environment the machine was set up from. Nothing builds it; 
 it is for.
 
 **Fixtures are not here.** The board documents the tests read live in `tests/fixtures/boards/`, each named
-for what it fixes. A board small enough to state in a test is written inline in that test; only a board too
+for what it fixes. A board is a sketch, its `.layout.json` and `.intent.json`, and the terms, the export and the
+API read it as one. A `.plan.json` beside it is the composer's working document for the same board, read only by
+the composer's and the compiler's own tests, and every sketch the compiler writes is held to its plan by
+`BoardSeedGoldenTests`. A board small enough to state in a test is written inline in that test; only a board too
 large for that, or one several tests share, is a file.
 
 The bar is the same one the scripts face, asked the other way: a fixture stays if it is **read** and could not

@@ -89,19 +89,4 @@ public sealed class BoardMarkerIdTests
             await Assert.That(marker.Id).IsNotEmpty();
     }
 
-    [Test]
-    public async Task A_refused_objective_is_named_by_its_marker_not_only_by_its_piece()
-    {
-        // The point of the ids: an OB17 refusal is about one marker, and pulsing the whole piece under it
-        // says the wrong thing about which one is wrong.
-        var plan = Plan("""
-        { "plan":2, "globals":{"cell":1,"symmetry":"rot_180"},
-          "pieces":[ {"id":"land","role":"piece","rect":[0,0,20,20]} ],
-          "placements":{ "cores":[ {"id":"heart","piece":"land","at":[19,10],"size":5} ] } }
-        """);
-        var finding = BoardValidator.Check(plan)
-            .First(f => f.Severity == Severity.Refusal && f.Message.Contains("has void under part of it"));
-        await Assert.That(finding.SubjectIds).Contains("heart");
-        await Assert.That(finding.Message).Contains("'heart'");
-    }
 }

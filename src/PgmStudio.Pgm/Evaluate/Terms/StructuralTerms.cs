@@ -4,17 +4,11 @@ using PgmStudio.Pgm.Boards;
 
 namespace PgmStudio.Pgm.Evaluate.Terms;
 
-/// <summary>Structural well-formedness: any refusal the validator reports
-/// (different-surface overlap, a placement outside its piece, a wall off a real seam, a wool unreachable or
-/// only reachable through a spawn — SP1). These are the parse/topology errors <see cref="BoardValidator"/> owns;
-/// this term surfaces them so the same gate that scores layout rules also blocks a plan that does not compile.
+/// <summary>Structural well-formedness: any refusal the sketch's play check reports, so the gate that scores the
+/// layout terms also blocks a board that cannot be played.
 ///
-/// <para><b>It has two readings, and they answer different questions.</b> <see cref="Measure"/> is the score:
-/// one hard violation however many refusals fired, because a plan that does not compile costs the flat hard
-/// penalty once. <see cref="Each"/> is the report: one violation per refusal, keeping the <c>PL</c> id it was
-/// refused under and pointing at its own subjects, which is what a caller answers a reader with. Scoring the
-/// itemised list would charge a plan twice for one fault; reporting the aggregate would tell an author a count
-/// where the validator gave them sentences.</para></summary>
+/// <para><see cref="Measure"/> is the score, one hard violation however many refusals fired.
+/// <see cref="Each"/> is the report, one violation per refusal under the rule it was refused by.</para></summary>
 public sealed class StructuralIntegrity : ILayoutTerm
 {
     /// <remarks>Not a rule of its own: the id the evaluator gives the structural set when it scores as one hard
@@ -29,12 +23,11 @@ public sealed class StructuralIntegrity : ILayoutTerm
     public string RuleId => Rule;
     public TermKind Kind => TermKind.Hard;
 
-    /// <summary>Every refusal the validator made, one violation each: the finding is the validator's own, so
-    /// the rule id and the sentence are the ones the plan validator refuses under, and the evidence points at
-    /// that refusal's own subjects rather than at the union. Empty for a plan the validator accepts.</summary>
+    /// <summary>Every refusal the sketch's play check made, one violation each, carrying the check's own rule id
+    /// and sentence. Empty for a board the check accepts.</summary>
     public static IEnumerable<Violation> Each(EvalContext ctx) =>
         ctx.Findings.Refusals.Select(refusal =>
-            new Violation(Term, refusal, TermEvidence.OffenderRects(ctx.Plan, refusal.SubjectIds)));
+            new Violation(Term, refusal, []));
 
     public TermScore Measure(EvalContext ctx)
     {
@@ -45,27 +38,17 @@ public sealed class StructuralIntegrity : ILayoutTerm
         var message = errors.Count == 1
             ? errors[0].Message
             : $"{errors[0].Message}, and {Wording.Count(errors.Count - 1, "other structural problem")}";
-        return TermScores.Violated(this, message, subjects, TermEvidence.OffenderRects(ctx.Plan, subjects));
+        return TermScores.Violated(this, message, subjects);
     }
 }
 
-/// <summary>A hard reject on the presence of a specific <see cref="BoardValidator"/> lint finding: the composer
-/// resamples rather than emit a plan carrying it. One instance per rejected rule id (the composer gate rejects
-/// on <c>WL2</c>, <c>PC-C</c>, <c>G2</c> — the geometric constructions almost always satisfy them, but a
-/// resample beats emitting a lint). The lint computation stays in <see cref="BoardValidator"/>; this term only
-/// reads the finding it produced.</summary>
+/// <summary>A hard reject on a finding the sketch's play check raises under one rule: the composer resamples
+/// rather than emit a board carrying it. One instance per rejected rule id.</summary>
 public sealed class LintRejectTerm(string ruleId) : ILayoutTerm
 {
     public string Id => $"lint-{ruleId.ToLowerInvariant()}";
     public string RuleId => ruleId;
     public TermKind Kind => TermKind.Hard;
 
-    public TermScore Measure(EvalContext ctx)
-    {
-        var finding = ctx.Findings.FirstOrDefault(f => f.Rule == ruleId);
-        return finding is null
-            ? TermScores.Clean(this)
-            : TermScores.Violated(this, finding.Message, finding.SubjectIds,
-                TermEvidence.OffenderRects(ctx.Plan, finding.SubjectIds));
-    }
+    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
 }
