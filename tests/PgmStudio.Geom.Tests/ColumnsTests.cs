@@ -386,6 +386,17 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task A_capped_count_agrees_up_to_the_cap_and_leaves_out_what_lies_further_in()
+    {
+        var region = Columns.Of(Block(0, 0, 8, 8));
+        var full = region.StepsIn(Neighbours.Eight);
+        var capped = region.StepsIn(Neighbours.Eight, most: 2);
+
+        foreach (var (cell, step) in full)
+            await Assert.That((cell, capped.GetValueOrDefault(cell, -1))).IsEqualTo((cell, step <= 2 ? step : -1));
+    }
+
+    [Test]
     public async Task A_cell_counts_to_the_edge_actually_nearest_it()
     {
         // Multi-source, not one seed at a time: the narrow arm of an L is two wide, so nothing in it is more

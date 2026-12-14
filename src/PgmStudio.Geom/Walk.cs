@@ -1,4 +1,6 @@
-﻿namespace PgmStudio.Geom;
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+namespace PgmStudio.Geom;
 
 /// <summary>The ground one walk runs over, at whichever fidelity the caller has.
 ///
@@ -42,12 +44,18 @@ public sealed record WalkGround(
 
     /// <summary>The places of each cell, lowest first. A stacked column holds more than one, and this is what
     /// the step out of a cell walks: a neighbour is a place in an adjacent cell, not the adjacent cell.</summary>
-    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Stacks { get; } = Stack(Union(Ground, Bridgeable));
+    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Stacks => _stacks ??= Stack(Passable);
+
+    private Dictionary<(int X, int Z), WalkPlace[]>? _stacks;
+
+    /// <summary>Stacks already known, such as a wider ground's stacks with the dropped places left out.</summary>
+    private Dictionary<(int X, int Z), WalkPlace[]>? KnownStacks { init => _stacks = value; }
 
     /// <summary>Every cell holding at least one place — the projection a clearance read and a picture take,
     /// and the only place the storey is deliberately discarded.</summary>
-    public IReadOnlySet<(int X, int Z)> Footprint { get; } =
-        Union(Ground, Bridgeable).Select(place => place.Cell).ToHashSet();
+    public IReadOnlySet<(int X, int Z)> Footprint => _footprint ??= [.. Passable.Select(place => place.Cell)];
+
+    private HashSet<(int X, int Z)>? _footprint;
 
     /// <summary>Whether this walk takes running jumps (<see cref="Jump"/>): true on ground read from a world's
     /// own blocks, where a cell with no place is a gap; false on a plan's cells, where it may be a wall.</summary>
@@ -56,7 +64,13 @@ public sealed record WalkGround(
     /// <summary>The ground a world has, cell by cell, before any walk narrowed it — what a jump asks whether a
     /// cell is a gap of. A cell an <c>enter</c> rule bars a team from is still ground underfoot, and a build
     /// zone over the void is still a gap.</summary>
-    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Floors { get; init; } = Stack(Ground);
+    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Floors
+    {
+        get => _floors ??= Stack(Ground);
+        init => _floors = value;
+    }
+
+    private IReadOnlyDictionary<(int X, int Z), WalkPlace[]>? _floors;
 
     /// <summary>Every solid span of each cell, as <c>(floor, top course)</c>, where the ground was read from
     /// a world's blocks — what a jump's line has to pass clear of, a crown over a gap included. Null on ground
@@ -129,9 +143,23 @@ public sealed record WalkGround(
         return all;
     }
 
-    private static Dictionary<(int X, int Z), WalkPlace[]> Stack(IEnumerable<WalkPlace> places) =>
-        places.GroupBy(place => place.Cell)
-              .ToDictionary(group => group.Key, group => group.OrderBy(place => place.Y).ToArray());
+    private static Dictionary<(int X, int Z), WalkPlace[]> Stack(IEnumerable<WalkPlace> places)
+    {
+        var cells = new Dictionary<(int X, int Z), List<WalkPlace>>();
+        foreach (var place in places)
+        {
+            if (!cells.TryGetValue(place.Cell, out var stack)) cells[place.Cell] = stack = [];
+            stack.Add(place);
+        }
+        var stacks = new Dictionary<(int X, int Z), WalkPlace[]>(cells.Count);
+        foreach (var (cell, stack) in cells)
+        {
+            var sorted = stack.ToArray();
+            if (sorted.Length > 1) Array.Sort(sorted, (one, other) => one.Y.CompareTo(other.Y));
+            stacks[cell] = sorted;
+        }
+        return stacks;
+    }
 
     /// <summary>The same ground restricted to the cells in <paramref name="keep"/>, every storey of each — a
     /// way deliberately cut to ask whether another one exists.</summary>
@@ -141,10 +169,17 @@ public sealed record WalkGround(
     /// when some are out of bounds for this walk in particular, such as the storeys an <c>enter</c> rule bars
     /// a team from. Constructed rather than copied, because <see cref="Passable"/> is captured once and
     /// <c>with</c> would carry the wider set through.</summary>
-    public WalkGround Narrowed(Func<WalkPlace, bool> keep) => new(
-        new HashSet<WalkPlace>(Ground.Where(keep)),
-        new HashSet<WalkPlace>(Bridgeable.Where(keep)),
-        Bounds, BlocksPerCell, Water, Clear, Lifts) { Jumps = Jumps, Floors = Floors, Solid = Solid };
+    public WalkGround Narrowed(Func<WalkPlace, bool> keep)
+    {
+        var stacks = new Dictionary<(int X, int Z), WalkPlace[]>(Stacks.Count);
+        foreach (var (cell, stack) in Stacks)
+            if (Array.FindAll(stack, place => keep(place)) is { Length: > 0 } kept) stacks[cell] = kept;
+        return new(
+            new HashSet<WalkPlace>(Ground.Where(keep)),
+            new HashSet<WalkPlace>(Bridgeable.Where(keep)),
+            Bounds, BlocksPerCell, Water, Clear, Lifts)
+        { Jumps = Jumps, Floors = Floors, Solid = Solid, KnownStacks = stacks };
+    }
 
     /// <summary>The board a set of solid spans makes: every place a player can stand in them, with the room
     /// over each. Nothing is bridgeable — a caller that knows where a block may be placed adds that itself —
@@ -375,6 +410,14 @@ public static class Walk
     /// running jump from a gap's rim (<see cref="Leap"/>).</summary>
     private static IEnumerable<WalkStep> Steps(WalkPlace place, WalkGround ground)
     {
+        var steps = new List<WalkStep>();
+        AddSteps(place, ground, steps);
+        return steps;
+    }
+
+    /// <summary><see cref="Steps"/> into a list the caller holds, in the same order.</summary>
+    private static void AddSteps(WalkPlace place, WalkGround ground, List<WalkStep> steps)
+    {
         foreach (var (dx, dz) in Sides)
         {
             var side = (X: place.X + dx, Z: place.Z + dz);
@@ -387,15 +430,15 @@ public static class Walk
                     || !ground.Footprint.Contains((place.X, place.Z + dz)))) continue;
 
             foreach (var next in stack)
-                if (Priced(place, next, dx != 0 && dz != 0, ground) is { } step) yield return step;
+                if (Priced(place, next, dx != 0 && dz != 0, ground) is { } step) steps.Add(step);
         }
 
-        if (!Leaps(place, ground)) yield break;
+        if (!Leaps(place, ground)) return;
         foreach (var offset in JumpOffsets.Values)
         {
             if (!ground.Stacks.TryGetValue((place.X + offset.X, place.Z + offset.Z), out var landing)) continue;
             foreach (var next in landing)
-                if (Leap(place, next, offset, ground) is { } step) yield return step;
+                if (Leap(place, next, offset, ground) is { } step) steps.Add(step);
         }
     }
 
@@ -544,13 +587,31 @@ public static class Walk
 
     /// <summary>How many edge steps each cell of the footprint lies from a cell outside it or from the edge of the
     /// ground's bounds, counting from 1 at the border: the room a route has either side of it.</summary>
-    private static Dictionary<(int X, int Z), int> Clearance(WalkGround ground)
-    {
-        var bounds = ground.Bounds;
-        return Columns.Of(ground.Footprint)
-            .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ))
-            .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
-    }
+    private static Dictionary<(int X, int Z), int> Clearance(WalkGround ground) =>
+        Clearances.GetValue(ground, board =>
+        {
+            var bounds = board.Bounds;
+            return Columns.Of(board.Footprint)
+                .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ))
+                .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
+        });
+
+    /// <summary>Each ground's clearance, read once however many walks are solved over it. Keyed by the
+    /// instance, so a narrowed or copied ground reads its own.</summary>
+    private static readonly ConditionalWeakTable<WalkGround, Dictionary<(int X, int Z), int>> Clearances = new();
+
+    /// <summary>The clearance a solve weighs, counted only as far as <paramref name="wanted"/>: a cell further in
+    /// than that is left out and reads as wanted, since the solve asks only how far short of it a cell falls.</summary>
+    private static Dictionary<(int X, int Z), int> ClearanceUpTo(WalkGround ground, int wanted) =>
+        ShortClearances.GetValue(ground, board =>
+        {
+            var bounds = board.Bounds;
+            return Columns.Of(board.Footprint)
+                .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ), most: wanted - 1)
+                .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
+        });
+
+    private static readonly ConditionalWeakTable<WalkGround, Dictionary<(int X, int Z), int>> ShortClearances = new();
 
     /// <summary>The cheapest journey from one cell to another under <paramref name="aim"/>, or null when
     /// there is none.</summary>
@@ -778,6 +839,10 @@ public static class Walk
     private static int StandingBlocks(WalkPlace place, WalkGround ground)
         => ground.Ground.Contains(place) ? 0 : ground.Bridgeable.Contains(place) ? 1 : 0;
 
+    /// <summary>A place's entry in a solve: its best cost so far, the place it was reached from, and whether it
+    /// is settled.</summary>
+    private record struct SolveNode((int Distance, int Blocks, int Deficit) Cost, WalkPlace Came, bool Settled);
+
     /// <summary>Dijkstra over the eight-neighbourhood, ordered by <paramref name="aim"/>, returning each
     /// reached cell's predecessor. Stops early once <paramref name="target"/> is settled, if one is given.
     ///
@@ -794,36 +859,45 @@ public static class Walk
         var comfort = Math.Max(0, ClearanceWanted / Math.Max(1, ground.BlocksPerCell));
         var clearance = comfort == 0
             ? []
-            : Clearance(ground);
+            : ClearanceUpTo(ground, comfort);
 
-        var came = new Dictionary<WalkPlace, WalkPlace>();
-        var best = new Dictionary<WalkPlace, (int Distance, int Blocks, int Deficit)>
+        // One entry per place reached: its best cost so far, where it was reached from, and whether it is
+        // settled, so a step asks the table once.
+        var nodes = new Dictionary<WalkPlace, SolveNode>(ground.Passable.Count)
         {
-            [from] = (0, StandingBlocks(from, ground), Deficit(from)),
+            [from] = new((0, StandingBlocks(from, ground), Deficit(from)), from, false),
         };
-        var settled = new HashSet<WalkPlace>();
         var queue = new PriorityQueue<WalkPlace, (int, int, int)>();
-        queue.Enqueue(from, Rank(best[from]));
+        queue.Enqueue(from, Rank(nodes[from].Cost));
+        var steps = new List<WalkStep>(16);
 
         while (queue.TryDequeue(out var place, out _))
         {
-            if (!settled.Add(place)) continue;
+            ref var settling = ref CollectionsMarshal.GetValueRefOrNullRef(nodes, place);
+            if (settling.Settled) continue;
+            settling.Settled = true;
             if (target is { } goal && place == goal) break;
-            var here = best[place];
+            var here = settling.Cost;
 
-            foreach (var step in Steps(place, ground))
+            steps.Clear();
+            AddSteps(place, ground, steps);
+            foreach (var step in steps)
             {
                 var next = step.Next;
-                if (settled.Contains(next)) continue;
+                ref var known = ref CollectionsMarshal.GetValueRefOrAddDefault(nodes, next, out var seen);
+                if (seen && known.Settled) continue;
                 var blocks = here.Blocks + StandingBlocks(next, ground) + step.Blocks;
                 var candidate = (here.Distance + step.Hundredths + FallCharge(step), blocks,
                     Math.Max(here.Deficit, Deficit(next)));
-                if (best.TryGetValue(next, out var known) && Rank(known).CompareTo(Rank(candidate)) <= 0) continue;
-                best[next] = candidate;
-                came[next] = place;
+                if (seen && Rank(known.Cost).CompareTo(Rank(candidate)) <= 0) continue;
+                known = new SolveNode(candidate, place, false);
                 queue.Enqueue(next, Rank(candidate));
             }
         }
+
+        var came = new Dictionary<WalkPlace, WalkPlace>(nodes.Count);
+        foreach (var (reached, node) in nodes)
+            if (reached != from) came[reached] = node.Came;
         return came;
 
         int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
@@ -831,7 +905,7 @@ public static class Walk
             : (step.Fall - Step.MaxSafeFall) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
 
         int Deficit(WalkPlace place)
-            => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, 0));
+            => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, comfort));
 
         (int, int, int) Rank((int Distance, int Blocks, int Deficit) cost) => aim switch
         {

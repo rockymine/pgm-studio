@@ -116,6 +116,9 @@ public static class CellRoutes
         var seen = new HashSet<string> { Signature(options[0]) };
 
         var holes = ReadHoles(nav, corridor, from, to, within);
+        // Each hole on the corridor that offers two ways, walked once on each side of its cut: the walk past
+        // the ray cast forward from it, then the one past the ray cast back.
+        var rounds = new Dictionary<(int Hole, bool Forward), WalkPath?>();
         foreach (var hole in holes.Where(h => h.OnCorridor && h.Ways == 2))
         {
             var cells = nav.Holes[hole.Index];
@@ -123,7 +126,8 @@ public static class CellRoutes
             foreach (var (forward, side) in Sides(horizontal))
             {
                 var open = Without(within, Cells.RayCut(cells, nav.Bounds, horizontal, forward), from, to);
-                if (Walk.Between(start, goal, ground.Narrowed(open)) is not { } path) continue;
+                var walked = rounds[(hole.Index, forward)] = Walk.Between(start, goal, ground.Narrowed(open));
+                if (walked is not { } path) continue;
                 var option = Option($"hole {hole.Index}: {side}", path, nav);
                 if (seen.Add(Signature(option))) options.Add(option);
             }
@@ -131,7 +135,7 @@ public static class CellRoutes
 
         options.Sort((a, b) => a.Length.CompareTo(b.Length));
         return new Journey(from, to, shortest, options, corridor, share, holes,
-            Forks(nav, ground, holes, start, goal, direct, within, from, to));
+            Forks(ground, holes, rounds, direct));
     }
 
     /// <summary>Every decision the journey carries, one per door it may pass either side of. The shortest
@@ -141,22 +145,18 @@ public static class CellRoutes
     ///
     /// <para>A door separating the route in two places answers twice, because it is two choices over one
     /// hole.</para></summary>
-    private static List<RouteFork> Forks(CellNav nav, WalkGround ground, IReadOnlyList<HoleRead> holes,
-        WalkPlace start, WalkPlace goal, WalkPath direct, IReadOnlySet<(int X, int Z)> within,
-        (int X, int Z) from, (int X, int Z) to)
+    private static List<RouteFork> Forks(WalkGround ground, IReadOnlyList<HoleRead> holes,
+        IReadOnlyDictionary<(int Hole, bool Forward), WalkPath?> rounds, WalkPath direct)
     {
         var forks = new List<RouteFork>();
         var lead = direct.Cells.Select(cell => (cell.X, cell.Z)).ToList();
 
         foreach (var hole in holes.Where(read => read.OnCorridor && read.Ways == 2))
         {
-            var cells = nav.Holes[hole.Index];
-            var horizontal = hole.RayAxis == "x";
             WalkPath? other = null;
             foreach (var forward in (bool[])[true, false])
             {
-                var open = Without(within, Cells.RayCut(cells, nav.Bounds, horizontal, forward), from, to);
-                if (Walk.Between(start, goal, ground.Narrowed(open)) is not { } walked) continue;
+                if (rounds[(hole.Index, forward)] is not { } walked) continue;
                 if (walked.Cells.Select(cell => (cell.X, cell.Z)).SequenceEqual(lead)) continue;
                 other = walked;
                 break;
