@@ -78,7 +78,7 @@ public sealed class GapHopBand : ILayoutTerm
 /// there is for the people on it; this says how much of that board the match actually spends, and a high
 /// share is a board bigger than the thing it plays rather than a board with a big number in its globals.</para>
 ///
-/// <para>A global scalar, so there is no one rectangle to point at — <c>PlanFlow</c>'s own read names the
+/// <para>A global scalar, so there is no one rectangle to point at — <c>CellFlow</c>'s own read names the
 /// patches with their coordinates, which is what an author acts on. Null where the plan states no objective,
 /// since a board with nowhere to go has no journey to be off.</para></summary>
 public sealed class DeadShare : SoftTerm
@@ -104,7 +104,7 @@ public sealed class DeadShare : SoftTerm
 /// whether taking one buys anything, and this does. A board whose ways in all collide with the reinforcement
 /// lane offers no approach that misses it, whatever its route count reads; a board where the share falls is
 /// one on which going round is worth its distance. A global scalar, so there is no single rectangle to point
-/// at — <c>PlanFlow</c>'s own read gives it per objective, which is what an author acts on.</para>
+/// at — <c>CellFlow</c>'s own read gives it per objective, which is what an author acts on.</para>
 ///
 /// <para>Null where the plan states no leg to read: both spawns and an enemy wool are needed before two
 /// routes can be laid over each other, and a board with one route has no collision rather than a collision

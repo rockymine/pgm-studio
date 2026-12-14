@@ -110,7 +110,7 @@ the next one.
 
 **A walk is narrowed to the side making it.** An `enter` rule keeps a team off ground, so the ground one
 side walks is not the ground another does: `WorldWalk.For` narrows a built world's walk by the rules the map
-states, and `PlanNav.For` narrows the plan tier's by the two the studio writes into every map it compiles —
+states, and `CellNav.For` narrows the cell tier's by the two the studio writes into every map it compiles —
 a team may not enter another team's **spawn**, and may not enter the **wool room it defends**
 (`docs/pgm/filter-patterns.md` §1.1, §1.2). A marker is snapped on the shared ground and looked up on the
 narrowed one, because snapping on the narrowed one slides a barred objective sideways and reports the walk to

@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// and meet, and what that leaves nobody going to. Asserted on boards whose answer is known by construction —
 /// a defence that must use the attackers' road against one that can come round behind, and a spur nothing
 /// leads to.</summary>
-public sealed class PlanFlowTests
+public sealed class CellFlowTests
 {
     private static BoardPiece P(string id, int x, int z, int w, int h, string role = PieceRoles.Piece) =>
         new() { Id = id, Role = role, Rect = new CellRect(x, z, w, h) };
@@ -43,7 +43,7 @@ public sealed class PlanFlowTests
         var read = BoardTestSupport.SketchContext(destroy).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("destroy");
         await Assert.That(read.Legs).IsEmpty().Because("a destroy board has no carry, so no route is invented");
-        await Assert.That(PlanFlow.Describe(read)).Contains("not read for routes");
+        await Assert.That(CellFlow.Describe(read)).Contains("not read for routes");
     }
 
     [Test]
@@ -53,7 +53,7 @@ public sealed class PlanFlowTests
         bare.Placements.Wools = [];
         var read = BoardTestSupport.SketchContext(bare).Flow;
         await Assert.That(read.Gamemode).IsEqualTo("none");
-        await Assert.That(PlanFlow.Describe(read)).Contains("no objective");
+        await Assert.That(CellFlow.Describe(read)).Contains("no objective");
     }
 
     [Test]
@@ -76,8 +76,8 @@ public sealed class PlanFlowTests
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
         var place = read.DeadPlaces[0];
         await Assert.That(place.Pieces).IsNotEmpty();
-        await Assert.That(place.Area).IsGreaterThanOrEqualTo(PlanFlow.PlaceFloor);
-        await Assert.That(PlanFlow.Describe(read)).Contains("sit off every route");
+        await Assert.That(place.Area).IsGreaterThanOrEqualTo(CellFlow.PlaceFloor);
+        await Assert.That(CellFlow.Describe(read)).Contains("sit off every route");
     }
 
     /// <summary>A stretch too small to be a place is reported as a count. A read naming three places and
@@ -92,7 +92,7 @@ public sealed class PlanFlowTests
         await Assert.That(read.DeadBlocks).IsGreaterThan(0);
         await Assert.That(read.DeadPlaces).IsEmpty().Because("no stretch of it clears the floor");
         await Assert.That(read.UnnamedDeadPlaces).IsGreaterThan(0);
-        await Assert.That(PlanFlow.Describe(read)).Contains("under 100 blocks");
+        await Assert.That(CellFlow.Describe(read)).Contains("under 100 blocks");
     }
 
     /// <summary>Counting ways in does not say whether taking one buys anything, and this does. A defence with
@@ -116,7 +116,7 @@ public sealed class PlanFlowTests
     {
         var read = BoardTestSupport.SketchContext(Board()).Flow;
         await Assert.That(read.DeadBlocks).IsEqualTo(0);
-        await Assert.That(PlanFlow.Describe(read)).Contains("on somebody's way somewhere");
+        await Assert.That(CellFlow.Describe(read)).Contains("on somebody's way somewhere");
     }
 
     [Test]
@@ -126,7 +126,7 @@ public sealed class PlanFlowTests
         await Assert.That(leg.Ways).IsEqualTo(1);
         await Assert.That(leg.Split).IsNull();
         await Assert.That(leg.SharedRoad).IsFalse().Because("there is no merge for the defender to share");
-        await Assert.That(PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow)).Contains("One way in, end to end");
+        await Assert.That(CellFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow)).Contains("One way in, end to end");
     }
 
     [Test]
@@ -147,8 +147,9 @@ public sealed class PlanFlowTests
     public async Task A_defence_is_read_at_the_door_of_the_room_it_defends()
     {
         var plan = Board();
-        var nav = PlanNav.Of(plan);
-        var leg = BoardTestSupport.SketchContext(plan).Flow.Legs.Single();
+        var context = BoardTestSupport.SketchContext(plan);
+        var nav = context.Nav;
+        var leg = context.Flow.Legs.Single();
 
         // the wool, and the walk that ignores whose ground it is
         var defenderSpawn = nav.Snap(nav.Waypoints().First(w => w.Kind == "spawn" && w.K == 1).Cell)!.Value;
@@ -190,7 +191,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task The_account_names_where_the_defence_comes_from()
     {
-        await Assert.That(PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow))
+        await Assert.That(CellFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow))
             .Contains("already at the crossing");
     }
 
@@ -202,11 +203,11 @@ public sealed class PlanFlowTests
     {
         var leg = BoardTestSupport.SketchContext(Board()).Flow.Legs.Single();
 
-        await Assert.That(leg.Of(PlanFlow.Attacking)).IsNotNull();
-        await Assert.That(leg.Of(PlanFlow.Defending)).IsNotNull();
-        await Assert.That(leg.Of(PlanFlow.Returning)).IsNotNull();
-        await Assert.That(leg.Attack).IsEqualTo(leg.Of(PlanFlow.Attacking)!.Distance);
-        await Assert.That(leg.Defend).IsEqualTo(leg.Of(PlanFlow.Defending)!.Distance);
+        await Assert.That(leg.Of(CellFlow.Attacking)).IsNotNull();
+        await Assert.That(leg.Of(CellFlow.Defending)).IsNotNull();
+        await Assert.That(leg.Of(CellFlow.Returning)).IsNotNull();
+        await Assert.That(leg.Attack).IsEqualTo(leg.Of(CellFlow.Attacking)!.Distance);
+        await Assert.That(leg.Defend).IsEqualTo(leg.Of(CellFlow.Defending)!.Distance);
         await Assert.That(leg.Approaches.Select(one => one.Demand).Distinct().Count())
             .IsEqualTo(leg.Approaches.Count).Because("one reading per demand set");
     }
@@ -222,7 +223,7 @@ public sealed class PlanFlowTests
             P("loop-a", -6, -4, 2, 4), P("cap-a", -6, -4, 5, 1), P("foot-a", -6, -1, 5, 1),
             P("loop-b", -6, -9, 2, 4), P("cap-b", -6, -9, 5, 1), P("foot-b", -6, -6, 5, 1));
         var leg = BoardTestSupport.SketchContext(twin).Flow.Legs.Single();
-        var attack = leg.Of(PlanFlow.Attacking)!;
+        var attack = leg.Of(CellFlow.Attacking)!;
 
         await Assert.That(attack.Forks.Count).IsGreaterThanOrEqualTo(2);
         await Assert.That(attack.Forks.Select(fork => fork.Hole).Distinct().Count())
@@ -236,7 +237,7 @@ public sealed class PlanFlowTests
     [Test]
     public async Task The_account_names_each_decision_and_its_door()
     {
-        var said = PlanFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow);
+        var said = CellFlow.Describe(BoardTestSupport.SketchContext(Board()).Flow);
 
         await Assert.That(said).Contains("Walking attack");
         await Assert.That(said).Contains("Walking defend");

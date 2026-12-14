@@ -49,7 +49,7 @@ public static class ComposerFingerprint
     /// <summary>The key a request is recorded under: <c>12p/rot_180/s3</c>.</summary>
     public static string Key(ComposeRequest r) => $"{r.PlayersPerTeam}p/{r.Symmetry}/s{r.Seed}";
 
-    /// <summary>Compose every <see cref="Requests"/> entry and digest its plan. A request the composer refuses
+    /// <summary>Compose every <see cref="Requests"/> entry and digest the sketch it hands over. A request the composer refuses
     /// records <c>refused</c> — a change from refusing to composing (or back) is itself a geometry change.</summary>
     public static ComposerFingerprintFile Compute()
     {
@@ -57,15 +57,24 @@ public static class ComposerFingerprint
         foreach (var request in Requests())
         {
             string digest;
-            try { digest = Digest(Composer.ComposeStages(request).Plan.ToJson()); }
+            try { digest = Digest(SketchText(Composer.ComposeStages(request))); }
             catch (ComposeException) { digest = "refused"; }
             boards[Key(request)] = digest;
         }
         return new ComposerFingerprintFile(ComposerVersion.Current, boards);
     }
 
-    private static string Digest(string planJson) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(planJson)))[..16];
+    /// <summary>The sketch a composed board is handed over as, layout then intent, in the one serialization the
+    /// digest reads.</summary>
+    public static string SketchText(ComposedStages stages)
+    {
+        var sketch = ComposedSketch.Of(stages);
+        return JsonSerializer.Serialize(sketch.Layout, Sketch.SketchLayout.Json) + "\n"
+            + JsonSerializer.Serialize(sketch.Intent, Sketch.SketchLayout.Json);
+    }
+
+    private static string Digest(string sketchText) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sketchText)))[..16];
 
     /// <summary>The recorded digest, relative to the repo root.</summary>
     public static readonly string[] FilePath = ["tools", "compose", "composer-fingerprints.json"];
@@ -73,8 +82,8 @@ public static class ComposerFingerprint
     /// <summary>How the record is written. <c>NewLine</c> is pinned so the writer emits what the repository
     /// stores: <c>.gitattributes</c> holds this file at LF and would normalise it anyway, so this is not what
     /// keeps the committed bytes right — it only spares a regeneration on Windows from leaving a file that
-    /// reads as modified with an empty diff. The pin that matters is <c>BoardModel.Json</c>'s, which git never
-    /// sees, because the digest below hashes a string rather than a file.</summary>
+    /// reads as modified with an empty diff. The digest hashes a string rather than a file, so git never sees
+    /// the bytes it reads.</summary>
     public static readonly JsonSerializerOptions Json =
         new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
 }

@@ -40,7 +40,7 @@ public sealed class EvalContext
     private readonly Lazy<BoardStructure> _board;
     public BoardStructure Board => _board.Value;
 
-    private readonly Lazy<PlanFlow.Result> _flow;
+    private readonly Lazy<CellFlow.Result> _flow;
     private readonly Lazy<BoardWalks> _walks;
     private readonly Lazy<GoalDistances.GoalGround?> _goalGround;
 
@@ -53,14 +53,18 @@ public sealed class EvalContext
     /// <summary>What the board asks of the two sides: each demand set's walk, its decisions, and the ground no
     /// journey reaches. Lazy for the same reason <see cref="Board"/> is — a hard-only gate never pays for a
     /// traversal it does not read.</summary>
-    public PlanFlow.Result Flow => _flow.Value;
+    public CellFlow.Result Flow => _flow.Value;
+
+    /// <summary>The board's cells the flow is read over.</summary>
+    public CellNav Nav { get; }
 
     private EvalContext(
         Lazy<Findings> findings, SeedEnvelopes envelopes, int order, BoardGoals goals,
         int maxPlayers, Lazy<BoardStructure> board, Lazy<BoardWalks> walks, Lazy<GoalDistances.GoalGround?> goalGround,
-        Func<BoardStructure, MidBand?> mid, Func<PlanFlow.Result> flow)
+        Func<BoardStructure, MidBand?> mid, CellNav nav)
     {
-        _flow = new Lazy<PlanFlow.Result>(flow);
+        Nav = nav;
+        _flow = new Lazy<CellFlow.Result>(() => CellFlow.Read(nav, () => board.Value));
         MaxPlayers = maxPlayers;
         _mid = new Lazy<MidBand?>(() => mid(board.Value));
         _walks = walks;
@@ -75,11 +79,11 @@ public sealed class EvalContext
     /// <summary>The context for a board: the terms read its structure, its walks and its flow, and those taking a
     /// check's measure read <paramref name="findings"/>.</summary>
     public static EvalContext OfBoard(
-        BoardStructure board, PlanNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
+        BoardStructure board, CellNav nav, BoardWalks walks, GoalDistances.GoalGround? goalGround, int order,
         string? mode, BoardGoals goals, int maxPlayers, SeedEnvelopes envelopes, Func<Findings> findings) =>
         new(new Lazy<Findings>(findings), envelopes, order, goals, maxPlayers, new Lazy<BoardStructure>(() => board),
             new Lazy<BoardWalks>(() => walks), new Lazy<GoalDistances.GoalGround?>(() => goalGround),
-            structure => MidBand.Of(structure, mode), () => PlanFlow.Read(nav, () => board));
+            structure => MidBand.Of(structure, mode), nav);
 }
 
 /// <summary>What a board is played for: how many wools, destroyables and cores it carries.</summary>

@@ -2,8 +2,8 @@ namespace PgmStudio.Pgm.Derive;
 
 /// <summary>The ground a board's structure is read off, in cells of <see cref="Cell"/> blocks: what stands, who
 /// owns each cell and which team's image it is, where building is allowed, the voids an author declared, which
-/// owners host a spawn or a wool, every wool room at every image, and the authored image's own terrain. A plan
-/// states one (<see cref="BoardDeriver.Ground"/>), and <see cref="BoardDeriver.Derive(BoardGround)"/> reads any.</summary>
+/// owners host a spawn or a wool, every wool room at every image, and the authored image's own terrain. A sketch
+/// states one (<see cref="Sketch.SketchGround"/>), and <see cref="BoardDeriver.Derive(BoardGround)"/> reads it.</summary>
 /// <param name="Cell">How many blocks a cell spans.</param>
 /// <param name="Filled">Every standing cell, with the owner a finding names it by and the orbit image it is,
 /// which is the team it belongs to.</param>
