@@ -308,11 +308,13 @@ filters against. Past 150 boards an absence is reported as an absence: a chip no
 dimmed, and an empty grid says *these players and symmetry don't produce it* rather than *no layout of the N for these settings
 matches these filters*. A library with nothing for the settings says it is still being generated.
 
-**A card is the board and its id.** The picture is the ground of the board's sketch and its build zone, in a square
+**A card is the board and its id.** The picture is the ground of the board's sketch, the edges of its shapes, its spawn and wool rooms and its build
+zone, in a square
 frame on the theme's board ground (`--board-bg`). `LayoutPicture` draws it through the debug board
 (`docs/world-scan/read-backs.md`) with no numbers, rulers, legend, title or labels: tone is height and light, the
-void is dark, every image of the fan is ground like the base unit, and the build zone is a blue outline at every
-symmetry image. The picture is stored with the board, and
+void is dark, every image of the fan is ground like the base unit, each shape is outlined in a dark line, spawn
+rooms are tinted green and wool rooms purple, and the build zone is a blue outline at every symmetry image. Where a
+wool or a spawn point sits is not drawn. The picture is stored with the board, and
 each library fill redraws every stored picture that its layout no longer draws the same, so a stored board follows
 the renderer. Under it the card shows only the layout's name,
 *Layout {seed}*, in the same name label the library's cards carry (`PictureCard`); the score, wool count and

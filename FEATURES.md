@@ -13495,7 +13495,7 @@ these are the ones that shipped a map that could not be played as intended, and 
   goals, wool rooms and regions outlined, and with `from` and `to` a walk with its length, thicker under a roof;
   `shapes=1` outlines every sketch shape, each symmetry copy apart.
 - **One picture for every board card.** Generator cards, shape catalog cards and the shape probe draw the ground of
-  the board's sketch and its build zone outline through `LayoutPicture` and `DebugView.Bare`: no numbers, rulers, legend, title, labels or
+  the board's sketch, its shape edges, spawn and wool rooms and build zone outline through `LayoutPicture` and `DebugView.Bare`: no numbers, rulers, legend, title, labels or
   roles; a library fill redraws every stored picture the renderer now draws differently. The plan renderer, its four inks, the role classes, the board key and the drawer's highlight toggles are
   gone. `docs/tools/generator.md`.
   `box` crops and `cell` sets the pixels a block takes. `PgmStudio.Geom.Render.DebugBoard` holds the scene, so a

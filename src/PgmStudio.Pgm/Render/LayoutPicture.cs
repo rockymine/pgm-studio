@@ -2,18 +2,23 @@ using PgmStudio.Geom.Render;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Compose;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Render;
 
 /// <summary>
-/// The picture of a layout and nothing else: the ground its sketch raises, lit by height, on the void, with the
-/// build zone outlined, drawn by <see cref="DebugBoardSvg"/> with no numbers, rulers, legend, title or labels. A
+/// The picture of a layout and nothing else: the ground its sketch raises, lit by height, on the void, the edges of
+/// the shapes it is drawn from, the spawn and wool rooms tinted and the build zone outlined, drawn by <see cref="DebugBoardSvg"/> with no numbers, rulers, legend, title or labels. A
 /// card, a probe and a library board are drawn this way, so a board reads the same wherever it is shown.
 /// </summary>
 public static class LayoutPicture
 {
+    /// <summary>The edge every shape is outlined in: darker than the ground, so the shapes read without colour.</summary>
+    private const string ShapeEdge = "#3b4150";
+
     /// <summary>The ground of <paramref name="layout"/> as a <see cref="DebugBoard"/>: the top of every column it
-    /// raises, and the build areas of <paramref name="intent"/> at every symmetry image as outlines.</summary>
+    /// raises with every shape's edge, and the spawn rooms, wool rooms and build areas of <paramref name="intent"/>
+    /// at every symmetry image.</summary>
     public static DebugBoard Of(SketchLayout layout, MapIntent? intent = null)
     {
         var board = new DebugBoard
@@ -21,7 +26,23 @@ public static class LayoutPicture
             Heights = SketchRasterizer.Courses(SketchRasterizer.RasterizeColumns(layout))
                 .ToDictionary(column => column.Key, column => column.Value.TopCourse),
         };
-        var areas = intent is null ? [] : SymmetryExpander.Expand(intent).Build?.Areas ?? [];
+        foreach (var (_, _, _, columns) in SketchRasterizer.ShapeOutlines(layout))
+            board.Outline(columns, "", ShapeEdge);
+        if (intent is null) return board;
+
+        foreach (var room in RoomShapes.Of(intent, layout.Rooms))
+        {
+            var color = room.Role switch
+            {
+                StructuralRoles.Spawn => DebugColors.Spawn,
+                StructuralRoles.WoolRoom => DebugColors.Room,
+                _ => null,
+            };
+            if (color is null || SketchRasterizer.CoveredBy(room) is not { IsEmpty: false } columns) continue;
+            board.Columns(columns.Select(column => (column.X, column.Z)), "", color, 0.45);
+            board.Outline(columns, "", color);
+        }
+        var areas = SymmetryExpander.Expand(intent).Build?.Areas ?? [];
         foreach (var area in areas) board.Region(area.Rect, "", DebugColors.BuildZone, filled: false);
         return board;
     }

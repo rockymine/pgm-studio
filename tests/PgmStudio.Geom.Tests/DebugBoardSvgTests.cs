@@ -148,6 +148,20 @@ public sealed class DebugBoardSvgTests
         await Assert.That(svg.Contains("d='M54,34L54,54'")).IsTrue();
     }
 
+    /// <summary>A tinted set and a roofed run west of x 0 are drawn as wide as they are, as one east of it is.</summary>
+    [Test]
+    public async Task Columns_and_roofs_west_of_x_zero_are_drawn()
+    {
+        var west = new[] { (-6, 0), (-5, 0), (-4, 0) };
+        var board = new DebugBoard { Ground = [new ColumnRect(-8, -1, 2, 2)], Covered = new HashSet<(int X, int Z)>(west) }
+            .Columns(west, "hole", "#ff0000");
+
+        var svg = DebugBoardSvg.Render(board, new DebugView(CellPixels: 10));
+
+        await Assert.That(svg.Contains("width='30' height='10' fill='#ff0000'")).IsTrue();
+        await Assert.That(svg.Contains("width='30' height='10' fill='url(#roof)'")).IsTrue();
+    }
+
     private static int CountOf(string text, string needle)
     {
         var count = 0;

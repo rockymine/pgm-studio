@@ -195,15 +195,15 @@ public static class DebugBoardSvg
         var blocks = set.Blocks as ISet<(int X, int Z)> ?? new HashSet<(int X, int Z)>(set.Blocks);
         for (var z = crop.MinZ; z < crop.MaxZ; z++)
         {
-            var runStart = -1;
+            int? runStart = null;
             for (var x = crop.MinX; x <= crop.MaxX; x++)
             {
                 var inside = x < crop.MaxX && blocks.Contains((x, z));
-                if (inside && runStart < 0) runStart = x;
-                if (inside || runStart < 0) continue;
+                runStart ??= inside ? x : null;
+                if (inside || runStart is not { } start) continue;
                 svg.Append(CultureInfo.InvariantCulture,
-                    $"<rect x='{left(runStart)}' y='{top(z)}' width='{(x - runStart) * cell}' height='{cell}' fill='{set.Color}' fill-opacity='{set.Opacity:0.##}'/>");
-                runStart = -1;
+                    $"<rect x='{left(start)}' y='{top(z)}' width='{(x - start) * cell}' height='{cell}' fill='{set.Color}' fill-opacity='{set.Opacity:0.##}'/>");
+                runStart = null;
             }
         }
     }
@@ -213,16 +213,16 @@ public static class DebugBoardSvg
     {
         for (var z = crop.MinZ; z < crop.MaxZ; z++)
         {
-            var runStart = -1;
+            int? runStart = null;
             for (var x = crop.MinX; x <= crop.MaxX; x++)
             {
                 var covered = x < crop.MaxX && board.Covered.Contains((x, z));
-                if (covered && runStart < 0) runStart = x;
-                if (!covered && runStart >= 0)
+                runStart ??= covered ? x : null;
+                if (!covered && runStart is { } start)
                 {
                     svg.Append(CultureInfo.InvariantCulture,
-                        $"<rect x='{left(runStart)}' y='{top(z)}' width='{(x - runStart) * cell}' height='{cell}' fill='url(#§roof)'/>");
-                    runStart = -1;
+                        $"<rect x='{left(start)}' y='{top(z)}' width='{(x - start) * cell}' height='{cell}' fill='url(#§roof)'/>");
+                    runStart = null;
                 }
             }
         }
