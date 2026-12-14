@@ -1374,7 +1374,7 @@ public static class WorldBuilder
     /// hand-authored intent never passes through one.</para></summary>
     private static Finding? OversizedRoom(string kind, string owner, RoomFrame frame)
     {
-        if (frame.Width <= RoomFrames.FootprintCap && frame.Length <= RoomFrames.FootprintCap) return null;
+        if (frame.Footprint.LongSide <= RoomFrames.FootprintCap) return null;
         return new Finding(RoomFrameRules.RoomIsAField,
             $"the {kind} room for '{owner}' is {frame.Width} by {frame.Length} blocks, "
             + $"more than {RoomFrames.FootprintCap} by {RoomFrames.FootprintCap} blocks",
