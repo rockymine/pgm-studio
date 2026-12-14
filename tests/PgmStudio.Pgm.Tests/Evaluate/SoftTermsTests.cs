@@ -299,10 +299,24 @@ public sealed class SoftTermsTests
     }
 
     [Test]
-    public async Task Max_chain_length_learns_from_the_authored_seeds_only()
+    public async Task Lane_length_reads_the_strip_of_one_width_that_leaves_the_ground()
     {
-        // LN2 is an authored cap: the band is anchored to intent, not widened by the traced real maps.
-        await Assert.That(new MaxChainLength().LearnsFromTraced).IsFalse();
+        // a 30-block square with a 10-wide strip leaving it 70 blocks east, and a 10-wide islet that joins nothing
+        var ctx = Ctx("""
+            {"plan":2,"globals":{"cell":1,"symmetry":"none"},
+             "pieces":[{"id":"hub","role":"piece","rect":[0,0,30,30]},{"id":"lane","role":"piece","rect":[30,10,70,10]},
+                       {"id":"islet","role":"piece","rect":[0,60,10,90]}]}
+            """, SeedEnvelopes.Empty);
+        var term = new LaneLength();
+        await Assert.That(term.Value(ctx)).IsEqualTo(70);
+        await Assert.That(term.Measure(ctx).Violation!.Finding.Rule).IsEqualTo("LN2");
+    }
+
+    [Test]
+    public async Task Lane_length_is_held_to_the_authors_band()
+    {
+        await Assert.That(new LaneLength().AuthoredBand).IsEqualTo(new Band(20, 60));
+        await Assert.That(new LaneLength().LearnsFromTraced).IsFalse();
     }
 
     [Test]
