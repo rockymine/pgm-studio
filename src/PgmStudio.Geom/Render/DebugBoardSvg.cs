@@ -10,10 +10,10 @@ namespace PgmStudio.Geom.Render;
 /// <param name="Numbers">Print each block's height.</param>
 /// <param name="Legend">Draw the legend under the picture.</param>
 /// <param name="Labels">Print the labels of regions and marks.</param>
-/// <param name="Grid">Draw the block grid.</param>
+/// <param name="Grid">Draw the block grid; off unless asked for.</param>
 /// <param name="Rulers">Draw the coordinate rulers.</param>
 public readonly record struct DebugView(ColumnRect? Crop = null, int CellPixels = 0, bool Numbers = true,
-    bool Legend = true, bool Labels = true, bool Grid = true, bool Rulers = true)
+    bool Legend = true, bool Labels = true, bool Grid = false, bool Rulers = true)
 {
     /// <summary>The whole board with everything drawn. <c>new DebugView()</c> and <c>default</c> are not this: a
     /// struct's own constructor leaves every switch off.</summary>
@@ -333,6 +333,7 @@ public static class DebugBoardSvg
         if (board.Covered.Count > 0) legend.Add(("#7b2fa8", "roofed: a block over the head", true));
         foreach (var label in board.ColumnSets.Select(set => (set.Color, set.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
+        foreach (var key in board.Keys) legend.Add((key.Color, key.Text, false));
         foreach (var label in board.Regions.Select(region => (region.Color, region.Label)).Distinct().Where(pair => pair.Label.Length > 0))
             legend.Add((label.Color, label.Label, false));
         foreach (var label in board.Paths.Select(path => (path.Color, path.Label)).Distinct().Where(pair => pair.Label.Length > 0))

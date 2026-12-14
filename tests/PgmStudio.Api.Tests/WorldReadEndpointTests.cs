@@ -198,6 +198,15 @@ public sealed class WorldReadEndpointTests
         await Assert.That(layeredSvg).Contains("fill='#ff8c00'");
         await Assert.That(layeredSvg.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
 
+        foreach (var measure in (string[])["sight", "roof", "grade", "breadth", "crowded"])
+        {
+            var stepped = await client.GetAsync($"/api/map/{slug}/render/debug?steps={measure}&grid=1");
+            await Assert.That(stepped.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(measure);
+            if (measure == "sight" && Environment.GetEnvironmentVariable("DEBUG_SVG_OUT") is { Length: > 0 } outSteps) File.WriteAllText(outSteps + ".steps", await stepped.Content.ReadAsStringAsync());
+        }
+        var unknown = await client.GetAsync($"/api/map/{slug}/render/debug?steps=nothing");
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
         var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
         await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }

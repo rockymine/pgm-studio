@@ -47,6 +47,7 @@ public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, strin
 /// </summary>
 public sealed class DebugBoard
 {
+    private readonly List<(string Color, string Text)> keys = [];
     private readonly List<DebugColumns> columnSets = [];
     private readonly List<DebugRegion> regions = [];
     private readonly List<DebugPath> paths = [];
@@ -106,6 +107,16 @@ public sealed class DebugBoard
         marks.Add(new DebugMark(x, z, label, color, shape));
         return this;
     }
+
+    /// <summary>A legend entry for something drawn without a label of its own, such as the colours a route's
+    /// segments take.</summary>
+    public DebugBoard Key(string color, string text)
+    {
+        keys.Add((color, text));
+        return this;
+    }
+
+    public IReadOnlyList<(string Color, string Text)> Keys => keys;
 
     /// <summary>An arrow between two blocks labelled with a text the caller measured, such as a walk distance.</summary>
     public DebugBoard Distance((int X, int Z) from, (int X, int Z) to, string label, string color = DebugColors.Measure)

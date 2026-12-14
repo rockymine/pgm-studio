@@ -28,7 +28,12 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             new QueryWord("numbers", "`0` leaves the heights off. Absent prints them."),
             new QueryWord("legend", "`0` leaves the legend off. Absent draws it."),
             new QueryWord("labels", "`0` leaves the labels of regions and marks off. Absent prints them."),
-            new QueryWord("grid", "`0` leaves the block grid off. Absent draws it."),
+            new QueryWord("grid", "`1` draws the block grid. Absent leaves it off."),
+            new QueryWord("steps", "Draws the way every spawn walks to every goal, each step coloured by one measurement: "
+                + "`sight` green where an eye facing ahead sees the goal and red where it does not, `roof` where the "
+                + "way runs under a roof, `grade` by how steep it is, `breadth` by how much ground is across it, "
+                + "`crowded` by how much of the space beside it is blocked. Goals are outlined.",
+                ["sight", "roof", "grade", "breadth", "crowded"]),
             new QueryWord("highlight", "Tints block rectangles, `x0,z0,x1,z1` each with both corners included, several joined by `;`."),
             new QueryWord("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
             new QueryWord("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked.")));
@@ -80,9 +85,21 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
             board.Path(blocks, "path", DebugColors.Attack);
         }
 
+        if (Query<string?>("steps", isRequired: false) is { Length: > 0 } measure)
+        {
+            if (!DebugBoards.Measures.Contains(measure))
+            {
+                await Refusals.WriteAsync(HttpContext, 400, "unknown measure",
+                    [new Vocabulary.Finding(RequestRules.Unreadable,
+                        $"`steps` is one of {string.Join(", ", DebugBoards.Measures)}", Field: "steps")], ct);
+                return;
+            }
+            DebugBoards.AddSteps(board, read, measure);
+        }
+
         bool On(string word) => Query<string?>(word, isRequired: false) is not ("0" or "false");
         var cell = Query<int?>("cell", isRequired: false) is { } pixels ? Math.Clamp(pixels, 2, 64) : 0;
-        await Send.StringAsync(DebugBoardSvg.Render(board, new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), On("grid"))),
+        await Send.StringAsync(DebugBoardSvg.Render(board, new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), Query<string?>("grid", isRequired: false) is "1" or "true")),
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
     }
 

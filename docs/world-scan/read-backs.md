@@ -92,7 +92,10 @@ the blocks `RegionBoxes` gives, and with `from` and `to` the walk between two pl
 blocks and drawn thicker where it runs under a roof. `box=x0,z0,x1,z1` crops (both corners included) and `cell`
 sets the pixels a block takes; unasked, a crop up to 48 blocks across is drawn at 28 pixels a block.
 
-Switches turn parts off: `numbers=0` the heights, `legend=0`, `labels=0` and `grid=0`. `highlight` tints block
+Switches turn parts off: `numbers=0` the heights, `legend=0` and `labels=0`; the block grid is off unless `grid=1`.
+
+`steps` draws the way each spawn walks to each goal one segment per station, coloured by one measurement of that
+station, the same stations the goal checks read: `sight`, `roof`, `grade`, `breadth` or `crowded`. `highlight` tints block
 rectangles and `path` draws a route through stated blocks, so a caller can point at any set of columns or any line
 without a new route.
 

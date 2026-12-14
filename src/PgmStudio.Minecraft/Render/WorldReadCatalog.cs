@@ -243,7 +243,7 @@ public static class WorldReadCatalog
             + "with every block's height printed large on a grid, every block with a roof over a player's head "
             + "hatched, the spawns, goals, wool rooms and the map's regions outlined with their labels, and with "
             + "`from` and `to` the walk between two places drawn as a route with its length in blocks, thicker "
-            + "where it runs under a roof. `box` crops to the blocks of interest and `cell` sets the pixels a block takes.",
+            + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, crowded). `box` crops to the blocks of interest and `cell` sets the pixels a block takes.",
             "Block colours are never drawn: tone is height and light, colour belongs to the overlays. Over a wide "
             + "crop the heights thin to absolute multiples of a step."),
 

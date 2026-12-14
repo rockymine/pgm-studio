@@ -1,5 +1,7 @@
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Analysis.Scan;
+using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
@@ -66,4 +68,57 @@ internal static class DebugBoards
         board.Mark(start.X, start.Z, "from", DebugColors.Spawn);
         board.Mark(end.X, end.Z, "to", DebugColors.Monument, DebugMarkShape.Square);
     }
+
+    public static readonly string[] Measures = ["sight", "roof", "grade", "breadth", "crowded"];
+
+    /// <summary>Draws the way each spawn walks to each goal, one segment per station of the way, coloured by one
+    /// measurement of that station, and outlines each goal. The stations are the ones the goal checks read, so a
+    /// colour here is the number a complaint was raised on.</summary>
+    public static void AddSteps(DebugBoard board, BuiltRead read, string measure)
+    {
+        if (read.Doc is not { } doc) return;
+        var walk = MapWalk.Built(read.Built, doc);
+        if (walk.Eyes is not { } eyes) return;
+        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
+            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+
+        foreach (var goal in eyes.Goals.Concat(eyes.Rooms))
+        {
+            var goalRead = GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, GoalSight.Judged);
+            var box = goal.Box.Footprint;
+            board.Region(box, $"{goal.Kind} {goal.Name}".Trim(), DebugColors.Monument, filled: false);
+            foreach (var journey in goalRead.Journeys)
+            {
+                var stations = journey.Stations;
+                if (stations.Count < 2) continue;
+                var colors = stations.Select(station => Color(measure, station)).ToList();
+                var roofed = stations.Select(station => station.Roofed).ToList();
+                board.Path([.. stations.Select(station => (station.Place.X, station.Place.Z))],
+                    "", DebugColors.Attack, roofed: roofed, segmentColors: colors);
+            }
+        }
+
+        foreach (var (color, text) in Key(measure)) board.Key(color, text);
+    }
+
+    private const string Good = "#2e9d4a", Bad = "#e53935", Warn = "#f0a000", Quiet = "#777777", Roof = "#7b2fa8";
+
+    private static string Color(string measure, JourneyStation station) => measure switch
+    {
+        "sight" => station.SeenAhead ? Good : Bad,
+        "roof" => station.Roofed ? Roof : Quiet,
+        "grade" => Math.Abs(station.Grade) >= 35 ? Bad : Math.Abs(station.Grade) >= 20 ? Warn : Good,
+        "breadth" => station.Breadth < 3 ? Bad : station.Breadth < 5 ? Warn : Good,
+        _ => station.Crowded >= 0.5 ? Bad : station.Crowded >= 0.25 ? Warn : Good,
+    };
+
+    private static (string Color, string Text)[] Key(string measure) => measure switch
+    {
+        "sight" => [(Good, "goal in sight ahead"), (Bad, "goal not in sight")],
+        "roof" => [(Roof, "under a roof"), (Quiet, "open sky")],
+        "grade" => [(Good, "under 20 degrees"), (Warn, "20 to 34 degrees"), (Bad, "35 degrees or more")],
+        "breadth" => [(Good, "5 blocks or more across"), (Warn, "3 or 4 across"), (Bad, "under 3 across")],
+        _ => [(Good, "under a quarter blocked"), (Warn, "a quarter to a half blocked"), (Bad, "half or more blocked")],
+    };
 }
