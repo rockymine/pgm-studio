@@ -20,6 +20,10 @@ public readonly record struct Column(int X, int Z)
     /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
 
+    /// <summary>The fewest steps from this column to <paramref name="other"/>, diagonal steps allowed: the larger of
+    /// the two axis spans, so a column beside or on a corner is one step away and the column itself none.</summary>
+    public int StepsTo(Column other) => Math.Max(Math.Abs(other.X - X), Math.Abs(other.Z - Z));
+
     /// <summary>The straight-line distance between the two columns' centres, in blocks.</summary>
     public double DistanceTo(Column other)
     {
@@ -37,8 +41,8 @@ public readonly record struct Column(int X, int Z)
             for (var dz = -ring; dz <= ring; dz++)
                 for (var dx = -ring; dx <= ring; dx++)
                 {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != ring) continue;
                     var candidate = new Column(X + dx, Z + dz);
+                    if (StepsTo(candidate) != ring) continue;
                     if (holds(candidate)) return candidate;
                 }
         return null;

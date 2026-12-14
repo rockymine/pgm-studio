@@ -112,7 +112,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 25 | 4,386 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 34 | 4,578 | flat |
 | `Export` | 35 | 7,276 | flat |
-| `Geom` | 98 | 12,101 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
+| `Geom` | 98 | 12,105 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 118 | 9,972 | `Migrations/` 116 (nested) · 2 at root |
 | `Minecraft` | 125 | 26,417 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
