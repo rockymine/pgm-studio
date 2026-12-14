@@ -94,6 +94,12 @@ public sealed record WalkGround(
     /// stacked over it.</summary>
     public int ClearAbove(WalkPlace place) => Clear?.GetValueOrDefault(place, int.MaxValue) ?? int.MaxValue;
 
+    /// <summary>The height of the first solid block over a place, or null where the place is under open sky.</summary>
+    public int? RoofOver(WalkPlace place) => ClearAbove(place) is var clear and not int.MaxValue ? place.Y + clear : null;
+
+    /// <summary>Whether nothing solid stands over a place.</summary>
+    public bool UnderSky(WalkPlace place) => RoofOver(place) is null;
+
     /// <summary>Whether one place is a step from another. A player builds up through open air and falls down
     /// through it, so the span between two places has to fit under the clearance of the lower one: a gallery
     /// roofed sixteen blocks up is not a step from a deck twenty-six blocks over it, and the same gallery
@@ -448,7 +454,7 @@ public static class Walk
                     return null;
             }
             else if (ground.Floors.TryGetValue(cell, out var under)
-                && under.Any(place => ground.ClearAbove(place) is var room and not int.MaxValue && place.Y + room < body))
+                && under.Any(place => ground.RoofOver(place) is { } roof && roof < body))
                 return null;
         }
         var across = (int)Math.Round(Math.Sqrt(offset.X * offset.X + offset.Z * offset.Z) * Straight);
