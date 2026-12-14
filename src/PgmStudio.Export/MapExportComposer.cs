@@ -375,19 +375,18 @@ public static class MapExportComposer
     public static Findings CheckGoalPlacement(
         IReadOnlyList<ColumnSegment> columns, MapIntent goals, RoomShells shells)
     {
-        var groundColumns = columns.Select(column => (column.X, column.Z)).ToHashSet();
-        bool IsLand(int x, int z) => groundColumns.Contains((x, z));
-        var findings = ObjectivePlacement.Check(PlacedGoals(goals), IsLand, KeepOuts(goals, shells)).ToList();
+        var land = Columns.Of(columns.Select(column => (column.X, column.Z)));
+        var findings = ObjectivePlacement.Check(PlacedGoals(goals), land, KeepOuts(goals, shells)).ToList();
 
         // A wool monument over the void the same way: it is not a PlacedGoal — its room is its own keep-out,
         // which the footprint check would misread as the goal reaching into it — but a monument with no
         // column under it can be neither reached nor won, and only this gate sees the resolved location.
         foreach (var wool in goals.Wools ?? [])
             foreach (var monument in wool.Monuments)
-                if (!IsLand((int)Math.Floor(monument.Location.X), (int)Math.Floor(monument.Location.Z)))
+                if (Column.Holding(monument.Location.X, monument.Location.Z) is var under && !land.Contains(under))
                     findings.Add(new Finding(ObjectiveRules.WoolMonumentOverVoid,
                         $"wool monument of '{monument.Team}' on the wool of '{wool.Owner}' has void under it at "
-                        + $"({(int)Math.Floor(monument.Location.X)}, {(int)Math.Floor(monument.Location.Z)})",
+                        + $"({under.X}, {under.Z})",
                         Subjects: [wool.Owner]));
 
         findings.AddRange(GoalsSharingGround(goals));

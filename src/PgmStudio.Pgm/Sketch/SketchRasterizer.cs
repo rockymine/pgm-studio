@@ -2119,8 +2119,8 @@ public static class SketchRasterizer
 
         var thingOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
         var segments = RasterizeColumns(state);
-        var ground = segments.Where(segment => !thingOf.ContainsKey(segment.Layer))
-                             .Select(segment => segment.Cell).ToHashSet();
+        var ground = Geom.Columns.Of(segments.Where(segment => !thingOf.ContainsKey(segment.Layer))
+                                        .Select(segment => segment.Cell));
 
         var cells = new Dictionary<string, HashSet<(int X, int Z)>>(StringComparer.Ordinal);
         foreach (var segment in segments)
@@ -2130,7 +2130,7 @@ public static class SketchRasterizer
                 here.Add(segment.Cell);
             }
 
-        return [.. cells.Where(entry => !entry.Value.Any(ground.Contains))
+        return [.. cells.Where(entry => !Geom.Columns.Of(entry.Value).Overlaps(ground))
                         .Select(entry => (entry.Key, entry.Value.Count))
                         .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Key, StringComparer.Ordinal)];
     }

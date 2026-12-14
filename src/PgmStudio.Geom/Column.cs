@@ -13,6 +13,10 @@ public readonly record struct Column(int X, int Z)
         foreach (var (dx, dz) in Steps(neighbours)) yield return new Column(X + dx, Z + dz);
     }
 
+    /// <summary>The column holding a point: the block whose span from its corner to one past it contains the
+    /// point, the block PGM reads a location as standing in.</summary>
+    public static Column Holding(double x, double z) => new((int)Math.Floor(x), (int)Math.Floor(z));
+
     /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
 

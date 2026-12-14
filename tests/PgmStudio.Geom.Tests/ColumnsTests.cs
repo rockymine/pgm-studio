@@ -8,6 +8,14 @@ public sealed class ColumnsTests
             .Select(cell => new Column(cell.x, z))));
 
     [Test]
+    public async Task A_point_is_held_by_the_column_whose_block_span_contains_it()
+    {
+        await Assert.That(Column.Holding(3.5, 7.0)).IsEqualTo(new Column(3, 7));
+        await Assert.That(Column.Holding(-0.5, -3.0)).IsEqualTo(new Column(-1, -3));
+        await Assert.That(Column.Holding(-2.99, 0.99)).IsEqualTo(new Column(-3, 0));
+    }
+
+    [Test]
     public async Task Bends_counts_the_inward_corners_of_the_outline()
     {
         await Assert.That(Columns.Of(new ColumnRect(0, 0, 5, 1)).Bends()).IsEqualTo(0);
