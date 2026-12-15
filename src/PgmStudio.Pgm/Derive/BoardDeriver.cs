@@ -24,22 +24,9 @@ public static class BoardDeriver
         bool IsWool((int, int) c) => ground.WoolOwners.Contains(filled[c].Owner);
 
         // islands — 4-connected components of filled cells
+        var islands = PartsInOrder(filled.Keys);
         var islandOf = new Dictionary<(int, int), int>();
-        var islands = new List<HashSet<(int, int)>>();
-        foreach (var start in filled.Keys)
-        {
-            if (islandOf.ContainsKey(start)) continue;
-            var comp = new HashSet<(int, int)>();
-            var q = new Queue<(int, int)>();
-            q.Enqueue(start); islandOf[start] = islands.Count;
-            while (q.Count > 0)
-            {
-                var cur = q.Dequeue(); comp.Add(cur);
-                foreach (var nb in Cells.N4(cur))
-                    if (filled.ContainsKey(nb) && !islandOf.ContainsKey(nb)) { islandOf[nb] = islands.Count; q.Enqueue(nb); }
-            }
-            islands.Add(comp);
-        }
+        for (var i = 0; i < islands.Count; i++) foreach (var cell in islands[i]) islandOf[cell] = i;
 
         // anchor role per island — team (spawn) / objective (wool, no spawn) / neutral (in build) / decorative
         var roles = new string[islands.Count];
@@ -90,20 +77,10 @@ public static class BoardDeriver
         // region bridging out to it stays a frontline, not an intra interface. The edges these regions present
         // are intra-team interfaces — the deliberate internal gap where a piece was chopped off and bridged back
         // to slow attackers (the isolation cut), a learnable pattern for the builder.
+        var regions = PartsInOrder(build.Where(cell => !filled.ContainsKey(cell)));
+        var regionCount = regions.Count;
         var regionOf = new Dictionary<(int, int), int>();
-        var regionCount = 0;
-        foreach (var b in build)
-        {
-            if (filled.ContainsKey(b) || regionOf.ContainsKey(b)) continue;   // buildVoid cells only
-            var q = new Queue<(int, int)>(); q.Enqueue(b); regionOf[b] = regionCount;
-            while (q.Count > 0)
-            {
-                var cur = q.Dequeue();
-                foreach (var nb in Cells.N4(cur))
-                    if (build.Contains(nb) && !filled.ContainsKey(nb) && !regionOf.ContainsKey(nb)) { regionOf[nb] = regionCount; q.Enqueue(nb); }
-            }
-            regionCount++;
-        }
+        for (var r = 0; r < regionCount; r++) foreach (var cell in regions[r]) regionOf[cell] = r;
         var regionIslands = Enumerable.Range(0, regionCount).Select(_ => new HashSet<int>()).ToArray();
         foreach (var (cell, r) in regionOf)
             foreach (var nb in Cells.N4(cell)) if (filled.ContainsKey(nb)) regionIslands[r].Add(islandOf[nb]);
@@ -367,16 +344,9 @@ public static class BoardDeriver
         // rotation pocket ("rotary device") near the frontline — walled by twin frontlines on some sides and the
         // mid build band on the others — register as enclosed, instead of leaking to the border through the band.
         // Declared when the pocket overlaps a buffer / zone-hole; else an undeclared void (the buffer worklist).
-        var all = filled.Keys.Concat(build).Concat(declaredVoid).ToList();
-        int minX = all.Min(c => c.Item1) - 1, maxX = all.Max(c => c.Item1) + 1;
-        int minZ = all.Min(c => c.Item2) - 1, maxZ = all.Max(c => c.Item2) + 1;
-        bool TrueVoid((int, int) c) => !filled.ContainsKey(c) && !build.Contains(c)
-            && c.Item1 >= minX && c.Item1 <= maxX && c.Item2 >= minZ && c.Item2 <= maxZ;
-        var outside = new HashSet<(int, int)>();
-        var oq = new Queue<(int, int)>();
-        for (var x = minX; x <= maxX; x++) foreach (var c in new[] { (x, minZ), (x, maxZ) }) if (TrueVoid(c) && outside.Add(c)) oq.Enqueue(c);
-        for (var z = minZ; z <= maxZ; z++) foreach (var c in new[] { (minX, z), (maxX, z) }) if (TrueVoid(c) && outside.Add(c)) oq.Enqueue(c);
-        while (oq.Count > 0) { var cur = oq.Dequeue(); foreach (var nb in Cells.N4(cur)) if (TrueVoid(nb) && outside.Add(nb)) oq.Enqueue(nb); }
+        var holes = Columns.Of(filled.Keys.Concat(build)).Holes()
+            .Select(hole => hole.Select(column => (column.X, column.Z)).ToHashSet())
+            .OrderBy(hole => hole.Min()).ToList();
 
         // a hole is classified by WHAT its boundary touches (never by size — the corpus is ground truth). The
         // discriminators are all already derived: how many teams the boundary reaches (terrain ownership first),
@@ -387,53 +357,47 @@ public static class BoardDeriver
         //   frontline — one team's terrain but touching frontline build: the team's exposed edge on the crossing.
         //   middle    — reaches >=2 teams, or floats in pure build: the contested crossing / arena.
         var voids = new List<(HashSet<(int, int)> Cells, bool Declared, string Class, int CrossRoutes)>();
-        var seenVoid = new HashSet<(int, int)>();
-        for (var x = minX; x <= maxX; x++)
-            for (var z = minZ; z <= maxZ; z++)
-            {
-                var s = (x, z);
-                if (!TrueVoid(s) || outside.Contains(s) || seenVoid.Contains(s)) continue;
-                var comp = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); q.Enqueue(s); seenVoid.Add(s);
-                while (q.Count > 0) { var cur = q.Dequeue(); comp.Add(cur); foreach (var nb in Cells.N4(cur)) if (TrueVoid(nb) && !outside.Contains(nb) && seenVoid.Add(nb)) q.Enqueue(nb); }
-                bool declared = comp.Any(declaredVoid.Contains);   // a buffer / zone-hole marks this pocket deliberate
-                // report EVERY enclosed void, any size — the authored seeds are ground truth, and they carry
-                // intended holes as small as 1x2 cells (mirror-tiny-map-cliff, rotate-wide-frontline). Never let a
-                // size rule override the corpus.
-                var terrTeams = new HashSet<int>(); var buildTeams = new HashSet<int>();
-                bool touchesBuild = false, touchesFrontline = false;
-                var borderRegions = new HashSet<int>();   // distinct build zones ringing the hole
-                foreach (var c in comp)
-                    foreach (var nb in Cells.N4(c))
+        foreach (var comp in holes)
+        {
+            bool declared = comp.Any(declaredVoid.Contains);   // a buffer / zone-hole marks this pocket deliberate
+            // report EVERY enclosed void, any size — the authored seeds are ground truth, and they carry
+            // intended holes as small as 1x2 cells (mirror-tiny-map-cliff, rotate-wide-frontline). Never let a
+            // size rule override the corpus.
+            var terrTeams = new HashSet<int>(); var buildTeams = new HashSet<int>();
+            bool touchesBuild = false, touchesFrontline = false;
+            var borderRegions = new HashSet<int>();   // distinct build zones ringing the hole
+            foreach (var c in comp)
+                foreach (var nb in Cells.N4(c))
+                {
+                    if (comp.Contains(nb)) continue;
+                    if (filled.ContainsKey(nb))
                     {
-                        if (comp.Contains(nb)) continue;
-                        if (filled.ContainsKey(nb))
-                        {
-                            // only ANCHORED terrain (spawn/wool) confers team ownership — a neutral stepping stone
-                            // has no real team (its orbit-image label is arbitrary, and a centre island shared by
-                            // both images carries a single fixed value), which would otherwise break mirror symmetry.
-                            int isl = islandOf[nb];
-                            if (hasSpawnI[isl] || hasWoolI[isl]) terrTeams.Add(islandTeam[isl]);
-                        }
-                        else if (build.Contains(nb) && regionOf.TryGetValue(nb, out var r))
-                        {
-                            touchesBuild = true;
-                            borderRegions.Add(r);
-                            if (!intraTeam[r]) touchesFrontline = true;   // a frontline (non-intra) build region
-                            foreach (var i in regionIslands[r]) buildTeams.Add(islandTeam[i]);
-                        }
+                        // only ANCHORED terrain (spawn/wool) confers team ownership — a neutral stepping stone
+                        // has no real team (its orbit-image label is arbitrary, and a centre island shared by
+                        // both images carries a single fixed value), which would otherwise break mirror symmetry.
+                        int isl = islandOf[nb];
+                        if (hasSpawnI[isl] || hasWoolI[isl]) terrTeams.Add(islandTeam[isl]);
                     }
-                bool contested = terrTeams.Count >= 2
-                    || (terrTeams.Count == 0 && (touchesFrontline || buildTeams.Count >= 2));
-                string cls = contested ? "middle"
-                    : !touchesBuild ? "encased"
-                    : touchesFrontline ? "frontline"
-                    : "gap";
-                // routes around the hole — distinct CROSSING zones (front-front / neutral-neutral) ringing it. On a
-                // middle hole this is the "parallel ways": big-board's central hole has two front-front crossings
-                // flanking it (2 parallel routes), four-team-towers' centre is ringed by four neutral-neutral links.
-                int crossRoutes = borderRegions.Count(r => zoneKind[r] is "front-front" or "neutral-neutral");
-                voids.Add((comp, declared, cls, crossRoutes));
-            }
+                    else if (build.Contains(nb) && regionOf.TryGetValue(nb, out var r))
+                    {
+                        touchesBuild = true;
+                        borderRegions.Add(r);
+                        if (!intraTeam[r]) touchesFrontline = true;   // a frontline (non-intra) build region
+                        foreach (var i in regionIslands[r]) buildTeams.Add(islandTeam[i]);
+                    }
+                }
+            bool contested = terrTeams.Count >= 2
+                || (terrTeams.Count == 0 && (touchesFrontline || buildTeams.Count >= 2));
+            string cls = contested ? "middle"
+                : !touchesBuild ? "encased"
+                : touchesFrontline ? "frontline"
+                : "gap";
+            // routes around the hole — distinct CROSSING zones (front-front / neutral-neutral) ringing it. On a
+            // middle hole this is the "parallel ways": big-board's central hole has two front-front crossings
+            // flanking it (2 parallel routes), four-team-towers' centre is ringed by four neutral-neutral links.
+            int crossRoutes = borderRegions.Count(r => zoneKind[r] is "front-front" or "neutral-neutral");
+            voids.Add((comp, declared, cls, crossRoutes));
+        }
 
         var zones = Enumerable.Range(0, regionCount)
             .Select(r => (Kind: zoneKind[r], Neutrals: zoneNeutral[r], Width: zoneWidth[r], IfaceMin: zoneIfaceMin[r], IfaceMax: zoneIfaceMax[r]))
@@ -446,6 +410,21 @@ public static class BoardDeriver
             filled.ToDictionary(entry => entry.Key, entry => entry.Value.Owner)).Spaces;
 
         return new BoardStructure(ground.Cell, filled, build, buildKindOf, zones, midForm, islands, islandOf, roles, steppingKind, approaches, woolShapes, frontEdges, intraEdges, selfEdges, laneCells, redstoneEdges, voids, frontlineRuns, spaces);
+    }
+
+    /// <summary>The edge-connected parts of <paramref name="cells"/>, in the order it first names a cell of each, every
+    /// part starting with that cell.</summary>
+    internal static List<HashSet<(int, int)>> PartsInOrder(IEnumerable<(int, int)> cells)
+    {
+        var order = new Dictionary<(int, int), int>();
+        foreach (var cell in cells) order.TryAdd(cell, order.Count);
+        return Columns.Of(order.Keys).Components()
+            .Select(part =>
+            {
+                var first = part.Select(column => (column.X, column.Z)).MinBy(cell => order[cell]);
+                return (First: order[first], Cells: new HashSet<(int, int)> { first }.Concat(part.Select(column => (column.X, column.Z))).ToHashSet());
+            })
+            .OrderBy(part => part.First).Select(part => part.Cells).ToList();
     }
 
     // group frontline segments into runs — a run is one island's contiguous void-facing face (segments joined by
