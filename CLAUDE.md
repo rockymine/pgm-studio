@@ -306,34 +306,27 @@ harnesses live under `tools/`, not `tests/` — and only where they meet the bar
   joint records a selection, and one name for both hid that they are different quantities.
 
 ## Code comments
-Comments stay **purely functional** — what the code does and why, in the present tense, about the code as it
-stands.
+**A comment states what a caller needs and nothing else: what the code answers, what it refuses, and which
+outside rule it obeys.** It never says why. A reason worth keeping becomes code (a name, a type, a constant, a
+test, a rule with an id); a reason that justifies a second copy or a workaround becomes a task on the board;
+every other reason is deleted, and it does not move to `docs/` either. The urge to explain a design in a
+comment is the signal: it usually means a duplication is being built and argued for.
 
-**A comment never carries history. Ever.** Not what the code used to do, not how many sites there used to be,
-not what was wrong before, not what a refactor replaced, not "this used to be…", "each had grown its own…",
-"until now…", "the old…", "N of them did X". History lives in **git** — in the commit message, in
-`FEATURES.md`, in the task board — and a docstring is not any of those. A comment recounting the state a
-change removed is worse than no comment: it describes a system nobody reading the file can see, it goes stale
-the moment the next change lands, and it buries the sentence a reader actually came for under an account of a
-problem that no longer exists. The reason a thing is shaped the way it is can always be stated as a **fact
-about the shape** — *the ids live in the lowest project every caller reaches, because a second `const`
-aliasing one that exists is two rules* — with no before-and-after in it.
+**The rules are code, and `tools/text-check.cs` checks them.** `PgmStudio.Vocabulary.Writing` holds them beside
+the writing rules, `dotnet run tools/text-check.cs --code [--changed <ref>] <path>` reports them, and CI gates
+every comment a pull request touches. A `*Rules` constant's docstring is exempt: its `<summary>` and
+`<remarks>` **are** the `/api/rules` payload, and `RuleTextTests` holds them.
 
-**A comment is shorter than the code it describes, or it is in the wrong file.** A docstring says what a
-reader needs at the call site: what this does, what it answers, what it refuses. The *argument* for a design
-— why this shape and not that one, what the corpus said, which alternative was weighed — is a document's job,
-and `docs/` is named for subjects so that there is somewhere to put it. Comments are **27% of `src/`**
-(19,306 lines), and the offenders are the ones where the case for a decision was written above the code that
-implements it. Two things are deliberately not this: a `*Rules` constant's `<summary>` and `<remarks>` **are**
-the `/api/rules` payload, so their length is the answer's length; and a `Traps` note earning its place by
-having cost hours. Everything else: state it, then stop.
+- a member summary is one sentence of 20 words, a type summary 25, a `param` or `returns` 12;
+- no `para` and no `remarks`, and no docstring on a private member;
+- a member's docstring has no more lines than its code;
+- a line comment names its outside source: PGM, Minecraft, a library, the compiler;
+- no reason words (because, would, otherwise), no comparison with another type, no ten words another file's
+  comment holds, and no history, contrast, dashes or task ids.
 
-Also **never** an attribution to what a piece of code was ported from, and **never** an implementation-phase
-or task id (`NS`, `N00`, `B8`, `P5`, `ND2`, …). A rule id (`G1`–`G8`, `ST10`, a `*Rules` constant) is not
-a task id: it names a refusal the code raises, and a comment may cite it.
-
-The same rule already governs prose under `docs/` — *How a document is written*: state mechanism as fact, no
-changelog. It is one rule, and the two halves are not allowed to disagree.
+**Shortening a project is its own pull request.** The gate holds what changes; a sweep takes one whole project
+to zero and adds that folder to a CI step that gates it whole. A sweep deletes far more than it rewrites, and a
+comment that compared two types leaves a task naming the duplication.
 
 ## Reporting findings
 **A world finding needs coordinates.** Report what a scan or an analysis found as a per-item table with the

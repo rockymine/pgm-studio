@@ -1,4 +1,5 @@
 #:project ../src/PgmStudio.Vocabulary/PgmStudio.Vocabulary.csproj
+#:package Microsoft.CodeAnalysis.CSharp@4.14.0
 // Holds markdown to the studio's writing rules: PgmStudio.Vocabulary.Writing, the same rules and surfaces the rule
 // texts, the glossary and the screens are tested against. A prose paragraph is a DocParagraph; a list item, a table
 // row and a heading are a DocFragment. A fenced block is skipped.
@@ -9,13 +10,22 @@
 // clone beside this one from its maps/INDEX.md and specs/. A name that is also a word the studio's own source uses
 // as a literal is left alone. A file in another repository, such as pgm-studio-mapgen, may name maps.
 //
-// Run:  dotnet run tools/text-check.cs [--gate] [--summary] [--only rule,rule] [path ...]
+// A C# file is read for its comments: each docstring's summary and params, each block of line comments. With
+// --code a folder is read for *.cs too, and --changed <ref> holds the code to the comments on lines changed since
+// the merge base with <ref>, which is how CI gates a pull request. A const string shaped like a rule id is skipped:
+// its docstring is the rule's text in GET /api/rules, which RuleTextTests holds.
+//
+// Run:  dotnet run tools/text-check.cs [--gate] [--summary] [--only rule,rule] [--code] [--changed <ref>] [path ...]
 //       dotnet run tools/text-check.cs --rules
 //       dotnet run tools/text-check.cs --preserved <before> <after>
 // A path is a file or a folder, read for *.md. Without --gate it reports and exits 0; with it, any fault exits 1.
 // --only holds the run to the named rules (--rules lists them), so a repository can gate a rule at a time.
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using PgmStudio.Vocabulary;
 
 var studioRoot = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string
@@ -41,14 +51,22 @@ var gate = args.Contains("--gate");
 var onlyAt = Array.IndexOf(args, "--only");
 var only = onlyAt >= 0 ? args[onlyAt + 1].Split(',').ToHashSet() : null;
 var summaryOnly = args.Contains("--summary");
-var paths = args.Where((arg, index) => !arg.StartsWith("--", StringComparison.Ordinal) && (onlyAt < 0 || index != onlyAt + 1)).ToList();
+var readCode = args.Contains("--code");
+var changedAt = Array.IndexOf(args, "--changed");
+var valueAt = new HashSet<int> { onlyAt + 1, changedAt + 1 };
+var paths = args.Where((arg, index) => !arg.StartsWith("--", StringComparison.Ordinal) && !valueAt.Contains(index)).ToList();
 if (paths.Count == 0) paths.Add(Directory.GetCurrentDirectory());
 
 var files = paths.SelectMany(path => Directory.Exists(path)
-        ? Directory.EnumerateFiles(path, "*.md", SearchOption.AllDirectories)
+        ? Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
+            .Where(file => file.EndsWith(".md", StringComparison.Ordinal) || (readCode && file.EndsWith(".cs", StringComparison.Ordinal)))
             .Where(file => !file.Contains("/node_modules/") && !file.Contains("/bin/") && !file.Contains("/obj/"))
         : [path])
     .Select(Path.GetFullPath).Distinct().Order().ToList();
+var codeFiles = files.Where(file => file.EndsWith(".cs", StringComparison.Ordinal)).ToList();
+var comments = codeFiles.ToDictionary(file => file, file => CodeComments.Read(File.ReadAllText(file)));
+var changed = changedAt >= 0 ? ChangedLines(args[changedAt + 1], codeFiles) : null;
+var shingles = CodeComments.ShingleOwners(comments);
 
 // The task board may name the map a task came from, so the agent that takes the task can look at the cause.
 HashSet<string> boardFiles = ["BACKLOG.md", "TODO.md"];
@@ -61,6 +79,16 @@ foreach (var file in files)
     var inStudio = file.StartsWith(studioRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     var namesMaps = !inStudio || boardFiles.Contains(Path.GetRelativePath(studioRoot, file));
     var faults = new List<(int Line, WritingFault Fault)>();
+    if (comments.TryGetValue(file, out var fileComments))
+    {
+        foreach (var comment in fileComments)
+        {
+            if (changed is not null && !comment.Lines.Any(line => changed.GetValueOrDefault(file)?.Contains(line) == true)) continue;
+            foreach (var fault in CodeComments.Faults(comment, file, shingles))
+                if (only is null || only.Contains(fault.Rule.Id)) faults.Add((comment.Line, fault));
+        }
+    }
+    else
     foreach (var (line, text, isParagraph) in Blocks(File.ReadAllText(file)))
     {
         var surface = isParagraph ? TextSurfaces.DocParagraph : TextSurfaces.DocFragment;
@@ -84,6 +112,44 @@ Console.WriteLine($"{files.Count} file(s), {faulty} with faults: "
 return gate && totals.Count > 0 ? 1 : 0;
 
 static string Limit(int value) => value == int.MaxValue ? "-" : value.ToString();
+
+// The lines each file gained or changed since the merge base with the given ref, working tree included.
+static Dictionary<string, HashSet<int>> ChangedLines(string reference, IReadOnlyList<string> files)
+{
+    string Git(params string[] arguments)
+    {
+        var start = new ProcessStartInfo("git") { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var git = Process.Start(start)!;
+        var output = git.StandardOutput.ReadToEnd();
+        git.WaitForExit();
+        if (git.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed");
+        return output;
+    }
+    var top = Git("rev-parse", "--show-toplevel").Trim();
+    var mergeBase = Git("merge-base", reference, "HEAD").Trim();
+    var changed = new Dictionary<string, HashSet<int>>();
+    string? current = null;
+    foreach (var line in Git("diff", "-U0", "--no-color", "--no-ext-diff", mergeBase, "--", "*.cs").Split('\n'))
+    {
+        if (line.StartsWith("+++ ", StringComparison.Ordinal))
+            current = line == "+++ /dev/null" ? null : Path.GetFullPath(Path.Combine(top, line[6..]));
+        else if (current is not null && line.StartsWith("@@", StringComparison.Ordinal))
+        {
+            var hunk = Regex.Match(line, @"\+(\d+)(?:,(\d+))?");
+            var first = int.Parse(hunk.Groups[1].Value);
+            var count = hunk.Groups[2].Success ? int.Parse(hunk.Groups[2].Value) : 1;
+            if (!changed.TryGetValue(current, out var set)) changed[current] = set = [];
+            for (var number = first; number < first + count; number++) set.Add(number);
+        }
+    }
+    foreach (var untracked in Git("ls-files", "--others", "--exclude-standard", "--", "*.cs").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+    {
+        var path = Path.GetFullPath(Path.Combine(top, untracked));
+        changed[path] = [.. Enumerable.Range(1, File.ReadAllLines(path).Length + 1)];
+    }
+    return changed;
+}
 
 // Every block of a markdown file outside a fenced block, with the line it starts on and whether it is a prose
 // paragraph. A list item, a table row, a heading and a quote are each read alone as a fragment.
@@ -165,4 +231,177 @@ static bool Preserved(string before, string after)
     }
     Console.WriteLine($"preserved: {was.Count} distinct words, none lost");
     return true;
+}
+
+// One comment in a C# file: a docstring or a block of line comments, with the lines it covers.
+sealed record CodeComment(int Line, IReadOnlyList<int> Lines, CommentKind Kind, IReadOnlyList<(TextSurface Surface, string Text)> Parts,
+    bool IsPrivate, bool HasParagraphs, int CodeLines, string Words);
+
+enum CommentKind { TypeDoc, MemberDoc, LineComment }
+
+static class CodeComments
+{
+    private static readonly Regex RuleIdShape = new(@"^[A-Z]{1,3}(?:-[A-Z]+|[0-9]+)$");
+
+    private static readonly Regex ToolDirective = new(@"^(?:<auto-generated|ReSharper |language=|prettier-ignore|noinspection)");
+
+    private const int ShingleWords = 10;
+
+    // Every docstring and every line-comment block the source holds, in order.
+    public static List<CodeComment> Read(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var root = tree.GetRoot();
+        int LineOf(int position) => tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Line + 1;
+        var found = new List<CodeComment>();
+
+        foreach (var member in root.DescendantNodes().OfType<MemberDeclarationSyntax>())
+        {
+            var doc = member.GetLeadingTrivia().Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstOrDefault();
+            if (doc is null || IsRuleConstant(member)) continue;
+            var isType = member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax;
+            var parts = new List<(TextSurface, string)>();
+            var paragraphs = false;
+            foreach (var element in doc.Content.OfType<XmlElementSyntax>())
+            {
+                var name = element.StartTag.Name.ToString();
+                if (name == "remarks") paragraphs = true;
+                if (element.DescendantNodes().OfType<XmlElementSyntax>().Any(inner => inner.StartTag.Name.ToString() == "para")) paragraphs = true;
+                var surface = name switch
+                {
+                    "summary" => isType ? TextSurfaces.CodeTypeSummary : TextSurfaces.CodeMemberSummary,
+                    "param" or "typeparam" or "returns" => TextSurfaces.CodeParam,
+                    _ => null,
+                };
+                if (surface is not null) parts.Add((surface, Text(element)));
+            }
+            var first = LineOf(doc.SpanStart);
+            var last = LineOf(doc.Span.End - 1);
+            var codeLines = isType ? 0 : LineOf(member.Span.End) - LineOf(member.SpanStart) + 1;
+            found.Add(new(first, [.. Enumerable.Range(first, last - first + 1), LineOf(member.SpanStart)],
+                isType ? CommentKind.TypeDoc : CommentKind.MemberDoc, parts, IsPrivate(member), paragraphs, codeLines,
+                string.Join(' ', parts.Select(part => part.Item2))));
+        }
+
+        var block = new List<(int Line, string Text)>();
+        void Close()
+        {
+            if (block.Count == 0) return;
+            var text = string.Join(' ', block.Select(entry => entry.Text)).Trim();
+            if (text.Length > 0 && !ToolDirective.IsMatch(text))
+                found.Add(new(block[0].Line, [.. block.Select(entry => entry.Line)], CommentKind.LineComment,
+                    [(TextSurfaces.CodeLineComment, text)], false, false, 0, text));
+            block.Clear();
+        }
+        foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: false))
+        {
+            if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)) continue;
+            var line = LineOf(trivia.SpanStart);
+            var ownLine = trivia.Token.GetAllTrivia().Any() && source.LastIndexOf('\n', Math.Max(0, trivia.SpanStart - 1)) is var start
+                && source[(start + 1)..trivia.SpanStart].Trim().Length == 0;
+            if (block.Count > 0 && (!ownLine || block[^1].Line != line - 1)) Close();
+            var text = trivia.ToString();
+            text = text.StartsWith("//", StringComparison.Ordinal) ? text[2..] : text.Trim('/', '*');
+            block.Add((line, Regex.Replace(text, @"[─━═]+", " ").Trim()));
+            if (!ownLine) Close();
+        }
+        Close();
+        return [.. found.OrderBy(comment => comment.Line)];
+    }
+
+    // The faults one comment has: its shape first, then the writing rules of each part.
+    public static IEnumerable<WritingFault> Faults(CodeComment comment, string file, IReadOnlyDictionary<string, HashSet<string>> shingles)
+    {
+        if (comment.IsPrivate)
+        {
+            yield return new(Writing.PrivateDoc, "a docstring on a private member");
+            yield break;
+        }
+        if (comment.Kind == CommentKind.LineComment && !Writing.ForeignSource.IsMatch(comment.Words))
+            yield return new(Writing.Foreign, Excerpt(comment.Words));
+        if (comment.HasParagraphs) yield return new(Writing.Paragraphs, "a para or a remarks");
+        var docLines = comment.Lines.Count - 1;
+        if (comment.Kind == CommentKind.MemberDoc && docLines > comment.CodeLines)
+            yield return new(Writing.LongerThanCode, $"{docLines} lines over {comment.CodeLines} of code");
+        foreach (var (surface, text) in comment.Parts)
+            foreach (var fault in Writing.Check(text, surface))
+                yield return fault;
+        foreach (var shingle in Shingles(comment.Words))
+            if (shingles.TryGetValue(shingle, out var owners) && owners.Any(owner => owner != file))
+            {
+                yield return new(Writing.Repeated, $"'{shingle}' also in {Path.GetFileName(owners.First(owner => owner != file))}");
+                break;
+            }
+    }
+
+    // Which files hold each ten-word run of comment text.
+    public static Dictionary<string, HashSet<string>> ShingleOwners(IReadOnlyDictionary<string, List<CodeComment>> comments)
+    {
+        var owners = new Dictionary<string, HashSet<string>>();
+        foreach (var (file, list) in comments)
+            foreach (var comment in list.Where(comment => !comment.IsPrivate))
+                foreach (var shingle in Shingles(comment.Words))
+                {
+                    if (!owners.TryGetValue(shingle, out var set)) owners[shingle] = set = [];
+                    set.Add(file);
+                }
+        return owners;
+    }
+
+    private static IEnumerable<string> Shingles(string text)
+    {
+        var words = Regex.Matches(Writing.Prose(text).ToLowerInvariant(), "[a-z']+").Select(match => match.Value).ToList();
+        for (var index = 0; index + ShingleWords <= words.Count; index++)
+            yield return string.Join(' ', words.Skip(index).Take(ShingleWords));
+    }
+
+    private static string Excerpt(string text) => text.Length <= 60 ? text : text[..57] + "...";
+
+    // An element's text: a cref as its last name, code in backticks, every run of space as one.
+    private static string Text(XmlElementSyntax element)
+    {
+        var text = new System.Text.StringBuilder();
+        foreach (var node in element.Content)
+            Append(node, text);
+        return Regex.Replace(text.ToString(), @"\s+", " ").Trim();
+    }
+
+    private static void Append(XmlNodeSyntax node, System.Text.StringBuilder text)
+    {
+        switch (node)
+        {
+            case XmlTextSyntax run:
+                foreach (var token in run.TextTokens)
+                    text.Append(token.IsKind(SyntaxKind.XmlTextLiteralNewLineToken) ? " " : token.Text);
+                break;
+            case XmlEmptyElementSyntax empty:
+                var cref = empty.Attributes.OfType<XmlCrefAttributeSyntax>().FirstOrDefault();
+                var name = empty.Attributes.OfType<XmlNameAttributeSyntax>().FirstOrDefault();
+                if (cref is not null) text.Append(' ').Append(cref.Cref.ToString().Split('(')[0].Split('.')[^1]).Append(' ');
+                else if (name is not null) text.Append(' ').Append(name.Identifier).Append(' ');
+                break;
+            case XmlElementSyntax inner when inner.StartTag.Name.ToString() is "c" or "code":
+                text.Append(" `").Append(string.Concat(inner.Content.Select(part => part.ToString())).Replace("`", "")).Append("` ");
+                break;
+            case XmlElementSyntax inner:
+                foreach (var part in inner.Content) Append(part, text);
+                break;
+        }
+    }
+
+    private static bool IsRuleConstant(MemberDeclarationSyntax member) =>
+        member is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)
+        && field.Declaration.Variables.Any(variable => variable.Initializer?.Value is LiteralExpressionSyntax literal
+            && literal.Token.Value is string id && RuleIdShape.IsMatch(id));
+
+    // A member with no access modifier is private, except in an interface or an enum.
+    private static bool IsPrivate(MemberDeclarationSyntax member)
+    {
+        if (member is EnumMemberDeclarationSyntax || member.Parent is InterfaceDeclarationSyntax) return false;
+        var modifiers = member.Modifiers;
+        if (modifiers.Any(SyntaxKind.PublicKeyword) || modifiers.Any(SyntaxKind.InternalKeyword)) return false;
+        if (modifiers.Any(SyntaxKind.ProtectedKeyword)) return modifiers.Any(SyntaxKind.PrivateKeyword);
+        if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax && member.Parent is not TypeDeclarationSyntax) return false;
+        return true;
+    }
 }
