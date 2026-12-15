@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 
@@ -51,7 +52,7 @@ public sealed class GroundLayingTests
         await Assert.That(layings["shapes"]).IsEqualTo(BuildStepKinds.Shapes);
         await Assert.That(layings["shape mesa"]).IsEqualTo(BuildStepKinds.Place);
         await Assert.That(layings["modifier hill"]).IsEqualTo(BuildStepKinds.Modifier);
-        await Assert.That(layings.Where(laying => laying.Key.StartsWith("fix ", StringComparison.Ordinal))
+        await Assert.That(layings.Where(laying => StageNames.Is(laying.Key, StageNames.Fix))
             .All(laying => laying.Value == BuildStepKinds.Fix)).IsTrue();
     }
 }

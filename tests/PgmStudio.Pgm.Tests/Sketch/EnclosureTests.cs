@@ -303,7 +303,7 @@ public sealed class EnclosureTests
     {
         var board = rise == 0 ? Board() : Flighted(rise, "rot_180");
         var history = SketchRasterizer.GroundHistory(board);
-        var stages = history.Select(stage => stage.Stage).Where(stage => stage.StartsWith("enclose ", StringComparison.Ordinal)).ToList();
+        var stages = history.Select(stage => stage.Stage).Where(stage => StageNames.Is(stage, StageNames.Enclose)).ToList();
 
         await Assert.That(stages).IsEquivalentTo(Enclosure.Parts.Take(parts).Select(part => $"enclose lane {part}"));
 

@@ -162,7 +162,7 @@ public sealed record Enclosure(
     public static string PartsLayerOf(string id) => $"enclosure {id}";
 
     /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
-    public string StageOf(string part) => $"enclose {Id} {part}";
+    public string StageOf(string part) => StageNames.Of(StageNames.Enclose, $"{Id} {part}");
 
     /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, the
     /// flights where an entry has one and the cheeks where a flight has them.</summary>
