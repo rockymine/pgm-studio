@@ -171,7 +171,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
 - [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
-  on routes seats its outer ring on paving (`src/PgmStudio.Minecraft/Dressing/Decorator.cs:2211`), and its buried
+  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/Decorator.cs:2211`), and its buried
   cells there write over the paved course, as they write over a block an earlier prop of the same pass set
   (`:2017`): the build record holds neither until the props stage closes. The pass keeps the blocks it has laid,
   and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving

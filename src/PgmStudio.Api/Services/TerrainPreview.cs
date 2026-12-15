@@ -2,14 +2,13 @@ using System.Text.Json;
 using PgmStudio.Data.Features;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Views;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 
 namespace PgmStudio.Api.Services;
 

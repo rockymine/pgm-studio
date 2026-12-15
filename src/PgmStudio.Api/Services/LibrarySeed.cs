@@ -9,10 +9,10 @@ using PgmStudio.Domain;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Library;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Library;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

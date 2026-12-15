@@ -2,7 +2,7 @@ using PgmStudio.Api.Access;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Contracts;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

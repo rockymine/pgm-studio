@@ -4,9 +4,9 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Library;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Library;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;

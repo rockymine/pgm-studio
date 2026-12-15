@@ -1,6 +1,7 @@
 using System.Text;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Scan;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 

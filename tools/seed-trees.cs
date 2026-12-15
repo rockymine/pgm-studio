@@ -28,7 +28,7 @@
 // named <kind>-<n>, numbered through the world in row order and along x, so rows of one kind share one count.
 // A row opens for a wool tree as well, whether or not --wool files it, so the rows are the world's rather than
 // the run's and one flag does not move every row behind it.
-// The cut is written to --json=<file>, the seed folder's src/PgmStudio.Minecraft/Library/trees.json where none is
+// The cut is written to --json=<file>, the seed folder's src/PgmStudio.Build/Library/trees.json where none is
 // named: every tree under its name, with the foot it stands on in the world and the recipe the library answers for
 // it, one body row to a line so a re-cut diffs by the block. The library seed matches a stored tree by its cut — the
 // world it came from and the foot it stood on — so a re-cut updates the same rows, a relabelled row renames them,
@@ -40,7 +40,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 
 var positional = args.Where(arg => !arg.StartsWith("--")).ToList();
@@ -56,7 +56,7 @@ var builder = args.Where(arg => arg.StartsWith("--builder=")).Select(arg => arg[
     .LastOrDefault(named => named.Length > 0);
 var dry = args.Contains("--dry");
 var snapshot = args.Where(arg => arg.StartsWith("--json=")).Select(arg => arg["--json=".Length..].Trim())
-    .LastOrDefault(path => path.Length > 0) ?? "src/PgmStudio.Minecraft/Library/trees.json";
+    .LastOrDefault(path => path.Length > 0) ?? "src/PgmStudio.Build/Library/trees.json";
 
 // ── the world's tree blocks ─────────────────────────────────────────────────────────────────────────
 var regionDir = Directory.Exists(Path.Combine(worldDir, "region")) ? Path.Combine(worldDir, "region") : worldDir;

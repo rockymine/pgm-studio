@@ -5,7 +5,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 
 namespace PgmStudio.Export.Tests;
 

@@ -3,9 +3,9 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Library;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Library;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

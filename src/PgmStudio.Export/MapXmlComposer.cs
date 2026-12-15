@@ -28,8 +28,9 @@ public static class MapXmlComposer
     }
 
     /// <summary>The map's XML. <paramref name="worldBlocks"/> is every block id the map's world holds, which
-    /// an intent map's <c>itemremove</c> reads its clutter from (<see cref="BlockDrops"/>); null where the world
-    /// was never censused.</summary>
+    /// an intent map's <c>itemremove</c> lists the drops that build nothing
+    /// (<see cref="BlockDrops.NonBuilding(IEnumerable{int})"/>), so a player who breaks through the scenery does
+    /// not walk off with it; null where the world was never censused.</summary>
     public static string Compose(Dict doc, bool isIntent, IReadOnlyCollection<int>? worldBlocks,
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)>? renewableCubes = null)
@@ -37,7 +38,7 @@ public static class MapXmlComposer
         var mx = Deserializer.FromDict(doc);
         if (isIntent)
         {
-            MapStandards.Apply(mx, worldBlocks is null ? null : BlockDrops.Clutter(worldBlocks));
+            MapStandards.Apply(mx, worldBlocks is null ? null : BlockDrops.NonBuilding(worldBlocks));
             WaterLaneGenerator.EnsureInclude(mx);
             // Both renewable passes find ore living in a spawn and neither can see the other's, so the
             // spawns' block protection is stated once over the union — see SpawnOreProtection.

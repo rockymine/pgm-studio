@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

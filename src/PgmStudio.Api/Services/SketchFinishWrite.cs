@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Api.Services;
 

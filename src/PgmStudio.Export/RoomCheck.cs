@@ -1,8 +1,9 @@
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 

@@ -1,7 +1,8 @@
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 
@@ -124,7 +125,7 @@ public sealed class ChecksTests
         built.World.SetBlock(5, top + 4, 5, Minecraft.Palette.Blocks.SnowLayer, 0);
         for (var y = 0; y < 3; y++) built.World.SetBlock(-12, built.Surface[(-12, -12)] + y, -12, Minecraft.Palette.Blocks.SnowBlock, 0);
 
-        var snow = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == Minecraft.Painting.TerrainThemeRules.SnowOffGround).ToList();
+        var snow = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == Build.Painting.TerrainThemeRules.SnowOffGround).ToList();
 
         await Assert.That(snow.Count).IsEqualTo(2);
         await Assert.That(snow.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
@@ -145,6 +146,6 @@ public sealed class ChecksTests
             built.World.GetBlock(entry.Key.X, entry.Value, entry.Key.Z).Id == Minecraft.Palette.Blocks.SnowLayer);
         await Assert.That(built.Dressing.Trees).IsGreaterThan(0);
         await Assert.That(snowy).IsGreaterThan(built.Surface.Count / 2);
-        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == Minecraft.Painting.TerrainThemeRules.SnowOffGround)).IsFalse();
+        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == Build.Painting.TerrainThemeRules.SnowOffGround)).IsFalse();
     }
 }

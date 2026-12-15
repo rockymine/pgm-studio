@@ -2,7 +2,7 @@ using System.Text.Json;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;

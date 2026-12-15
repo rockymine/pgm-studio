@@ -1,10 +1,9 @@
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 

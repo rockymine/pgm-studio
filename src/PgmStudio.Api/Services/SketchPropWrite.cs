@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Api.Services;
 

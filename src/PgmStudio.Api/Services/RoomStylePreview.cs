@@ -2,12 +2,12 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Views;
+using PgmStudio.Build.Views;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 
 namespace PgmStudio.Api.Services;
 

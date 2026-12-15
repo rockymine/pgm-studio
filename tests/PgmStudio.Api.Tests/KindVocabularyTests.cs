@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 

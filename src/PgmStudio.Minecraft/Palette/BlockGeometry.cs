@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
 
 namespace PgmStudio.Minecraft.Palette;
 

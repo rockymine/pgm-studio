@@ -9,6 +9,7 @@ using PgmStudio.Pgm.Authoring;
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.World;
 
 /// <summary>
 /// The ground a built board is walked over is the world the export writes: what stands in it is what a player

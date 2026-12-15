@@ -1,5 +1,6 @@
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests.Authoring;
 

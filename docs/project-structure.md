@@ -10,23 +10,23 @@ still hold. `B119` cut the first new one since the original shape settled: `PgmS
 world builder, the destroy/core/wool placement gate and the `map.xml` composer — pulled out of `Api/Services`
 into its own project, so a driver that only writes a region folder no longer has to reference ASP.NET Core,
 FastEndpoints and the DB layer to reach it. The friction elsewhere is no longer between projects but *inside*
-two of them: `Pgm` holds two different things under one name, and `Minecraft` is large enough that a flat
-root stopped saying what anything was for, which `A7` folded. Both are internal folds, not boundary moves.
+one of them: `Pgm` holds two different things under one name.
 
 ## 1. The dependency graph
 
 Every arrow points at something the project is allowed to reach; read it bottom-up.
 
 ```
-  Api  (composition root — refs Data · Pgm · Analysis · Minecraft · Contracts · Export · Migrations · Client)
+  Api  (composition root — refs Data · Pgm · Analysis · Build · Contracts · Export · Migrations · Client)
    │
    ├── Client  ──> Contracts, Geom                       (Blazor WASM)
-   ├── Data    ──> Domain, Contracts, Pgm, Minecraft, Analysis
-   ├── Export  ──> Domain, Analysis, Minecraft, Pgm       (the export path — world build + map.xml, no DB)
+   ├── Data    ──> Domain, Contracts, Pgm, Build, Analysis
+   ├── Export  ──> Domain, Analysis, Build, Pgm           (the export path — world build + map.xml, no DB)
    ├── Pgm     ──> Domain, Geom, World
    ├── Analysis──> Domain, Geom
-   ├── Minecraft ──> Domain, Geom, World
-   ├── World   ──> Vocabulary                            (the build record: one step of how a world was built)
+   ├── Build   ──> Domain, Geom, World, Minecraft         (what the studio builds and reads in a world)
+   ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
+   ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Contracts ──> Vocabulary                          (the words the DTOs are written in)
    └── Domain  ──> Geom, Vocabulary                      (the shapes its rules measure over · the finding)
 
@@ -43,11 +43,11 @@ is geometry, so it moved to the leaf both halves reach, and `Domain` took the re
 edge points the way the sentence does: what a shape *is*, below what a map *means*.
 
 **`Vocabulary` is the same move for the words, and `RP28` added it.** A `Finding` is raised by gates in
-`Minecraft`, `Pgm`, `Analysis` and `Export`, answered by `Api`, and rendered by the WASM client — three
+`Build`, `Pgm`, `Analysis` and `Export`, answered by `Api`, and rendered by the WASM client — three
 parties with no project above `Domain` that all three reach, so the record in `Domain` grew a hand-written
 wire mirror in `Contracts` and two hand-built dictionaries below `Api`, and the three drifted. The closed
 string vocabularies had the same shape of problem from the other side: `MaterialKind` is the value the
-editor, the HTTP surface and the `style.kind` column must spell identically, and `Minecraft`, which writes
+editor, the HTTP surface and the `style.kind` column must spell identically, and `Build`, which writes
 that value, cannot see `Contracts`. Both are now in a leaf that references nothing, so the record is
 serialized rather than mirrored and the words are named rather than re-typed. `Contracts` keeps the DTOs and
 takes the leaf as its one reference; `Client` still reaches nothing but `Contracts`, `Geom` and, through the
@@ -61,11 +61,12 @@ record in `Pgm` mirroring the DTO.
 
 **`World` holds the build record, the one account of which step laid which columns.** A `BuildStep` names its
 stage, its kind (a `BuildStepKinds` word), the courses it laid, the thing and part it belongs to and the ground it
-holds. The sketch's ground history in `Pgm` and the world's provenance in `Minecraft` are both lists of it, so the
-build hands the sketch's steps to the world as they are. It references `Vocabulary` alone, for the kind words,
-and sits below both projects that write a step.
+holds. The sketch's ground history in `Pgm` and the world's provenance (`WorldProvenance`, with its sidecar file)
+are both lists of it, so the build hands the sketch's steps to the world as they are. The provenance also records
+which thing claimed each column (`StampId`) and what the paint stage chose there. `World` references
+`Vocabulary` alone, for the kind and bucket words, and sits below both projects that write a step.
 
-**`Export` added no edge and inverted none.** Every project it reaches (`Domain`, `Analysis`, `Minecraft`,
+**`Export` added no edge and inverted none.** Every project it reaches (`Domain`, `Analysis`, `Build`,
 `Pgm`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:
 `Api` reaches the same set of projects through one more hop, and the export path is reachable from a script
 that wants it without the web host it would never start.
@@ -88,7 +89,7 @@ Both are checked by the `.csproj` files rather than by convention: `Analysis` ha
 | Kind | Projects | Charter |
 |---|---|---|
 | **Pure leaves** | `Geom`, `Vocabulary`, `Migrations` (and `Contracts`, over `Vocabulary` alone; `Domain`, over those two) | geometry algorithms and the shapes measured in them · the finding shape and the closed word sets · the DB schema · wire DTOs · PGM entities and the rules over them |
-| **Format and domain logic** | `Pgm`, `Analysis`, `Minecraft` | the `map.xml` codec *and* the layout generator · NTS-backed derivations · Anvil world reading and writing |
+| **Format and domain logic** | `Pgm`, `Analysis`, `Minecraft`, `Build` | the `map.xml` codec *and* the layout generator · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · what the studio builds and reads in a world |
 | **Persistence and ingest** | `Data`, `Import` | the DB codec, repositories and stores · the parquet→relational CLI |
 | **The export path** | `Export` | sketch layout + intent → voxel world + `map.xml`, DB-free — what every driver needs and nothing else |
 | **Presentation** | `Client`, `Api` | the Blazor UI · the FastEndpoints composition root |
@@ -113,19 +114,20 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | Project | Files | Lines | Internal shape |
 |---|---|---|---|
 | `Analysis` | 31 | 5,893 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
-| `Api` | 174 | 24,582 | `Endpoints/` 85 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Api` | 174 | 24,584 | `Endpoints/` 85 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
+| `Build` | 97 | 21,578 | `Render/` 20 · `Painting/` 19 · `Stamping/` 18 · `Dressing/` 17 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 33,025 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,001 | flat |
-| `Data` | 25 | 4,386 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Domain` | 34 | 4,578 | flat |
-| `Export` | 35 | 7,274 | flat |
+| `Data` | 25 | 4,387 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
+| `Domain` | 33 | 4,530 | flat |
+| `Export` | 35 | 7,279 | flat |
 | `Geom` | 98 | 12,195 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 118 | 9,972 | `Migrations/` 116 (nested) · 2 at root |
-| `Minecraft` | 125 | 26,398 | `Render/` 24 · `Palette/` 18 · `Stamping/` 18 · `Painting/` 17 · `Dressing/` 16 · `Anvil/` 13 · `Houses/` 11 · `Views/` 5 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Pgm` | 193 | 36,683 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 58 | 4,139 | flat |
-| `World` | 1 | 54 | flat |
+| `Migrations` | 118 | 9,973 | `Migrations/` 116 (nested) · 2 at root |
+| `Minecraft` | 27 | 4,224 | `Palette/` 15 · `Anvil/` 6 · `Textures/` 6 |
+| `Pgm` | 193 | 36,694 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Vocabulary` | 58 | 4,143 | flat |
+| `World` | 4 | 709 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
@@ -137,23 +139,32 @@ touches no XML at all. It reads only `Domain` and `Geom`, so it would stand on i
 new edge: the boundary it already respects is exactly the one it would get. Whether to split it is §7.1; what
 is not in question is that one charter sentence does not cover the project.
 
-**`Minecraft` is folded by what a file is *for* rather than by what it is** (`A7`), the same shape `Pgm`,
-`Analysis` and `Data` have. Six folders, plus the three already broken out:
-**`Anvil/`** reads and writes the world on disk (regions, chunks, `level.dat`, the provenance sidecar, the
-layer and feature extractors); **`Palette/`** is the block vocabulary (ids, families, geometry, roles,
-variants, the recipes and the material names); **`Stamping/`** writes structures into a world (rooms, cubes,
-objectives, chests, signs, markers, the claim each one records); **`Houses/`** is the building family, which is
-large enough to be its own subject (the plan, the style, the presets, the stamper, windows, roofs, wing
-joints); **`Painting/`** is the terrain painter and its profile/theme family; **`Suggest/`** reads a built
-world back into the plain facts a derivation needs — blocks by position, and the signs, armour stands and
-wool-bearing item frames that carry an author's words. What those facts *mean* — a monument, a core, the
-confidence behind each — is `Analysis/Suggest/`, because a derivation does not belong beside the format it
-happened to be read out of. `Dressing/`, `Render/` and `Views/` were already broken out.
+**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, never
+`Domain`, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
+memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
+block vocabulary (ids, colours, variants, materials, families, geometry, roles, biomes and tints, and the items
+a broken block drops that build nothing); **`Textures/`** is how the game draws a block (its sprites, faces and
+shape inside its cell, read from the client jar). Another game or another studio over the same game would
+reuse it as it is.
 
-The folder is `Palette/` rather than `Blocks/` for a reason worth recording: `Blocks.cs` declares a class
-called `Blocks`, and a namespace of that name shadows it — `Blocks.Gravel` stops compiling the moment
-`PgmStudio.Minecraft.Blocks` exists as a namespace. A folder name is a namespace, so it competes with every
-type name in the project.
+**`Build` is what the studio builds over it and reads back, folded by what a file is for** (`A7`). Its
+building folders come first.
+**`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
+one records); **`Houses/`** is the building family (the plan, the style, the presets, the stamper, windows,
+roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
+family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
+**`Library/`** is the seed folder.
+
+Its reading folders follow. **`Scan/`** reads a built world back against what the studio
+laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** and **`Views/`** draw the reads.
+
+**`Suggest/`** reads a built world back into the plain facts a derivation needs, blocks by position and the
+signs, armour stands and wool-bearing item frames that carry an author's words. What those facts *mean* is
+`Analysis/Suggest/`, because a derivation does not belong beside the format it happened to be read out of.
+
+The block vocabulary folder is `Palette/` because `Blocks.cs` declares a class called `Blocks`, and a
+namespace of that name shadows it: `Blocks.Gravel` stops compiling the moment `PgmStudio.Minecraft.Blocks`
+exists as a namespace. A folder name is a namespace, so it competes with every type name in the project.
 
 ## 4. Seven representations of "a map"
 
@@ -234,10 +245,11 @@ and the harness; its `FromJson` is the production codec.
 | `Geom` | **Exemplary.** Zero project references and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | none |
 | `Domain` | **Earns its place**, now as the shared-rule leaf as much as the entity one (§2). | a header line saying so |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | a header line distinguishing it from `Domain` |
-| `World` | **New and small.** The build record both `Pgm` and `Minecraft` write, below both. | none |
+| `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |
 | `Migrations` | **Clean** — one file per migration, in order. | none |
-| `Minecraft` | **Folded (`A7`).** Six folders by what a file is for, plus the three already broken out (§3). | none |
+| `Minecraft` | **Pure.** What the game fixes, three folders, `Geom` its only reference (§3). | none |
+| `Build` | **Folded (`A7`).** Folders by what a file is for (§3). | the reads move out with the measures and statements |
 | `Import` | **Clean, identity blurred.** It is parquet→relational replay; it is *not* the world scan, which lives in `Data/Features/WorldFeatureWriter`. | the distinction stated in its own header |
 | `Pgm` | **Two charters in one project** (§3). Both halves are internally well-shaped. | the split decision, §7.1 |
 | `Analysis` | **Right internal shape** — `Region/`, `Layer/`, `Playability/`, `Footprint/`, `Suggest/`. | none |
@@ -257,7 +269,7 @@ file-based scripts `dotnet run` builds on demand, and three folders hold no code
 
 | Tool | References | Is |
 |---|---|---|
-| `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Minecraft` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
+| `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Build` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
 `MapXmlComposer` sat inside `Api` until `B119`, which meant a script wanting to build a world carried
@@ -326,8 +338,8 @@ camelCase convention. This is *why* `MapIntent` can live in `Pgm` without breaki
 is unchecked in both directions. If it bites, the fix is an intent DTO in `Contracts` shared by both sides;
 until then it is a deliberate trade of safety for decoupling.
 
-**7.5 — Two ingest pathways.** `Import` replays parquet → rows as a CLI and references neither `Minecraft` nor
+**7.5 — Two ingest pathways.** `Import` replays parquet → rows as a CLI and references neither `Build` nor
 `Analysis`; `Data/Features/WorldFeatureWriter` scans an Anvil world → rows and pulls both, driven by `Api`. So
 "how a world becomes rows" has two implementations. **Recommendation: leave it split.** `WorldFeatureWriter`
-is DB-write-shaped and sits beside the rows it writes, and unifying would drag `Minecraft` and `Analysis` into
+is DB-write-shaped and sits beside the rows it writes, and unifying would drag `Build` and `Analysis` into
 the replay CLI for no boundary gain — a project-boundary refactor, not a fold.

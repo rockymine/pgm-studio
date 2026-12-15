@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;

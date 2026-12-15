@@ -1,5 +1,5 @@
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Export;

@@ -85,7 +85,7 @@ gate's point→component resolver (`LabelAt`) already searches a radius-3 neighb
   check-then-mutate race — but the mutated fields are not the fields the gate certified, and
   sub-block movement is far inside the resolver's slack.
 - *Enforced:* `Analysis/Playability/NavPoints.cs`, `Traversability.cs` (`ComponentOf`),
-  `Minecraft/Stamping/PositionSnap.cs`.
+  `Build/Stamping/PositionSnap.cs`.
 
 ### A destroyable/core gates traversability the way a wool does
 `NavPoints.Of` reads destroyable and core region centres alongside spawns and wools, and every goal

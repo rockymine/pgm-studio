@@ -1,11 +1,11 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Build.Scan;
 
 /// <summary>
 /// The ground a walk runs over on a board the studio built from its own layout — the one every connectivity
@@ -14,7 +14,7 @@ using Dict = Dictionary<string, object?>;
 ///
 /// <para>What stands is read off the <b>world</b>, not off the rasterizer's columns, which are the terrain a
 /// build stood on and hold no house, tree, pool or structure. A tree's and a boulder's blocks and a bed of lava
-/// are kept apart (<see cref="WorldColumns.ForWalk"/>): solid, so they block and roof, and never a place to
+/// are kept apart (<see cref="LaidColumns.ForWalk"/>): solid, so they block and roof, and never a place to
 /// stand. Where a block may be laid across is the map document's own answer (<see cref="BridgeableColumns"/>),
 /// the pass the editability read and the reach picture take, so a walk bridges exactly what a player may.</para>
 ///
@@ -47,7 +47,7 @@ public static class BuiltWalk
             : (built.WoolDoors ?? new HashSet<(int X, int Y, int Z)>())
                 .Where(block => zones.BreakableAt((block.X, block.Z))).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
-            WorldColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
+            LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
         if (zones is null) return (WorldWalk.OfBuilt(ground, props, [], water, lifts), null);
 

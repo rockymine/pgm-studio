@@ -1,17 +1,15 @@
 namespace PgmStudio.Minecraft.Palette;
 
 /// <summary>
-/// What breaking a block puts in a player's inventory and has no use there: the <b>clutter</b> a map's
-/// <c>&lt;itemremove&gt;</c> lists so a player who breaks their way through the scenery does not walk off with it.
+/// What breaking a block puts in a player's inventory that builds nothing: the items that are not a full block.
 ///
-/// <para>Two things are clutter. A block that does not fill its cube (<see cref="BlockRoles.IsFullCube"/>) — a
-/// flower, a button, a torch, a fence, a stair — drops itself, which builds nothing. And some blocks of either
-/// shape drop an item that is not a block at all: leaves a sapling and an apple, gravel flint, tall grass seeds.
-/// A full block dropping itself is building material and is never clutter, so stone, dirt, logs and planks
-/// stay; a block whose drop is a full block (grass to dirt, stone to cobblestone) yields nothing here.</para>
+/// <para>Two things build nothing. A block that does not fill its cube (<see cref="BlockRoles.IsFullCube"/>) — a
+/// flower, a button, a torch, a fence, a stair — drops itself. And some blocks of either shape drop an item that
+/// is not a block at all: leaves a sapling and an apple, gravel flint, tall grass seeds. A full block dropping
+/// itself or another full block (grass to dirt, stone to cobblestone) yields nothing here.</para>
 ///
-/// <para>Names are PGM's material names, the ones an <c>&lt;item&gt;</c> is written with. A block that may
-/// also drop itself under silk touch is listed by its ordinary drop, since no kit carries the enchantment.</para>
+/// <para>Names are Bukkit's material names. A block that may also drop itself under silk touch is listed by its
+/// ordinary drop.</para>
 /// </summary>
 public static class BlockDrops
 {
@@ -99,9 +97,9 @@ public static class BlockDrops
         [153] = ["quartz"],                     // quartz ore
     };
 
-    /// <summary>The clutter breaking <paramref name="blockId"/> yields: its own item where it is not a full
-    /// block, and any item that is not a block. Empty for a full block that drops a block.</summary>
-    public static IEnumerable<string> Clutter(int blockId)
+    /// <summary>The items breaking <paramref name="blockId"/> yields that build nothing: its own item where it is
+    /// not a full block, and any item that is not a block. Empty for a full block that drops a block.</summary>
+    public static IEnumerable<string> NonBuilding(int blockId)
     {
         if (ItemDrops.TryGetValue(blockId, out var items))
             foreach (var item in items) yield return item;
@@ -109,8 +107,8 @@ public static class BlockDrops
             foreach (var item in own) yield return item;
     }
 
-    /// <summary>The clutter a world holding <paramref name="blockIds"/> can yield, each item once, in the order
-    /// the block ids are given.</summary>
-    public static List<string> Clutter(IEnumerable<int> blockIds) =>
-        blockIds.SelectMany(Clutter).Distinct().ToList();
+    /// <summary>The items that build nothing a world holding <paramref name="blockIds"/> can yield, each item
+    /// once, in the order the block ids are given.</summary>
+    public static List<string> NonBuilding(IEnumerable<int> blockIds) =>
+        blockIds.SelectMany(NonBuilding).Distinct().ToList();
 }

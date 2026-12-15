@@ -2,8 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Minecraft.Painting;
-using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;

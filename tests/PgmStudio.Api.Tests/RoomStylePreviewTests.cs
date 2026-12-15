@@ -1,7 +1,6 @@
 using PgmStudio.Api.Services;
-using PgmStudio.Minecraft.Houses;
 using PgmStudio.Vocabulary;
-using PgmStudio.Minecraft.Library;
+using PgmStudio.Build.Library;
 
 namespace PgmStudio.Api.Tests;
 

@@ -1,8 +1,8 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

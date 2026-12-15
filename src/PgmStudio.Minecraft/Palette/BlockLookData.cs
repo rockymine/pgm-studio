@@ -8,8 +8,8 @@ namespace PgmStudio.Minecraft.Palette;
 /// shows: <c>contrast</c> is the standard deviation of luma over the opaque pixels, <c>colours</c> the count
 /// of distinct RGB values in the sprite's 256, and the flags name how the sprite is constructed. A block
 /// whose top and sides are one sprite answers the same on both; one whose faces differ answers differently,
-/// which is the whole reason both are here — a terrain theme paints the surface bucket on the top face and
-/// the wall bucket on the side, so two blocks can be interchangeable in one and distinct in the other.</para>
+/// which is the whole reason both are here: a surface shows a block's top face and a wall its side, so two
+/// blocks can be interchangeable on one and distinct on the other.</para>
 ///
 /// <para><b>Why it is a table and not a computation.</b> The textures are Mojang's and are not in this
 /// repository, so nothing here can re-derive these numbers — which is exactly what makes them a result worth

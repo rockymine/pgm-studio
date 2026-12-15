@@ -4,6 +4,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Tests;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests.Evaluate;
 

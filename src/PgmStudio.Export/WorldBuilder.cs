@@ -2,14 +2,14 @@ using PgmStudio.World;
 using System.Globalization;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Stamping;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

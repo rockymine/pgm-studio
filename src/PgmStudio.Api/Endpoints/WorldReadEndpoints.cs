@@ -8,7 +8,7 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
@@ -16,8 +16,10 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Scan;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Endpoints;
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;

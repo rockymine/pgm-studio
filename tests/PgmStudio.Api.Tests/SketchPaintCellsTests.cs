@@ -4,8 +4,8 @@ using PgmStudio.Data.Features;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
-using PgmStudio.Minecraft.Painting;
-using PgmStudio.Minecraft.Library;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Library;
 
 namespace PgmStudio.Api.Tests;
 

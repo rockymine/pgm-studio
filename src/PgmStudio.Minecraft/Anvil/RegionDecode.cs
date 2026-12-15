@@ -2,9 +2,8 @@ using fNbt;
 
 namespace PgmStudio.Minecraft.Anvil;
 
-/// <summary>Shared NBT scalar coercion (one home for what <c>FeatureExtractors</c>,
-/// <c>MonumentSliceExtractor</c> and <c>MonumentSuggester</c> all need).</summary>
-internal static class Nbt
+/// <summary>NBT scalar coercion for every reader of chunk NBT.</summary>
+public static class Nbt
 {
     public static int? Int(NbtTag? tag) => tag switch
     {
@@ -26,11 +25,9 @@ internal static class Nbt
     };
 }
 
-/// <summary>One pass over a chunk stream that indexes the non-air blocks, tile entities and entities a
-/// monument reader needs, filtered to the cells/columns it cares about. Shared by
-/// <c>MonumentSliceExtractor</c> and <c>MonumentSuggester</c>, which read the same stream for different
-/// questions.</summary>
-internal static class RegionScan
+/// <summary>One pass over a chunk stream that indexes the non-air blocks, tile entities and entities a reader
+/// needs, filtered to the cells or columns it asks about.</summary>
+public static class RegionScan
 {
     /// <summary><paramref name="wantCell"/> keeps blocks and tile entities at the coordinates the caller
     /// needs; <paramref name="wantChunk"/> (optional, chunk X/Z) skips whole chunks before decode — pass

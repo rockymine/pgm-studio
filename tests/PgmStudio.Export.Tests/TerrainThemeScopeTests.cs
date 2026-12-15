@@ -5,8 +5,8 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Sketch;
-using PgmStudio.Minecraft.Stamping;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;

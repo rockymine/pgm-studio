@@ -1,10 +1,11 @@
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

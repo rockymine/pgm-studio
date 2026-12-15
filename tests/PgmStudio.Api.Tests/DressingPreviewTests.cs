@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 using PgmStudio.Api.Services;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Api.Tests;

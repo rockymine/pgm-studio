@@ -10,8 +10,9 @@ using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Suggest;
+using PgmStudio.Build.Suggest;
 using PgmStudio.Analysis.Suggest;
+using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Data.Features;
 

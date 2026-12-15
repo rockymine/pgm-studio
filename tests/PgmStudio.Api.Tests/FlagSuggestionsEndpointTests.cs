@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Api.Tests;
 

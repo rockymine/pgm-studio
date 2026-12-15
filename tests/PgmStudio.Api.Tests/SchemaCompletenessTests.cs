@@ -594,7 +594,7 @@ public sealed class SchemaCompletenessTests
         using var document = JsonDocument.Parse(await client.GetStringAsync("/api/openapi/v1.json"));
 
         var checked_ = 0;
-        foreach (var read in PgmStudio.Minecraft.Render.WorldReadCatalog.All)
+        foreach (var read in PgmStudio.Build.Render.WorldReadCatalog.All)
         {
             if (read.Flag is not { Length: > 0 } flag) continue;
 

@@ -4,7 +4,7 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Api.Services;

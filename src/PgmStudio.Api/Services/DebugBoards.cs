@@ -5,7 +5,7 @@ using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Api.Services;

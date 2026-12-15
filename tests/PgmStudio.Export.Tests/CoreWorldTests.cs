@@ -14,7 +14,6 @@ namespace PgmStudio.Export.Tests;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
 
 /// <summary>
 /// End-to-end DTC: a board stating a core for each team, built to a world and a map.xml. The claims worth proving are that the

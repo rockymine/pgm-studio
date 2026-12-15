@@ -3,7 +3,6 @@ using System.Text.Json;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Dressing;
 
 namespace PgmStudio.Api.Services;
 

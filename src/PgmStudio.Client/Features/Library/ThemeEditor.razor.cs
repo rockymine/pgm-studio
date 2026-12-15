@@ -11,7 +11,7 @@ namespace PgmStudio.Client.Features.Library;
 /// produce.
 ///
 /// <para>An unbound bucket is one the theme says nothing about: it is left out of the bindings and resolves to
-/// stone, the unthemed ground <see cref="PgmStudio.Minecraft.Painting.TerrainTheme"/> defaults to. Bound and
+/// stone, the unthemed ground <see cref="PgmStudio.Build.Painting.TerrainTheme"/> defaults to. Bound and
 /// switched off are different answers, and a bucket gives either without the other — only an unbound bucket
 /// that still paints is dropped, because that one says nothing.</para>
 ///

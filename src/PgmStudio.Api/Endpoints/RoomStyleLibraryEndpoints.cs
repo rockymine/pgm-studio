@@ -8,7 +8,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 
 namespace PgmStudio.Api.Endpoints;
 

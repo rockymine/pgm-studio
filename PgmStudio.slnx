@@ -10,6 +10,7 @@
     <Project Path="src/PgmStudio.Geom/PgmStudio.Geom.csproj" />
     <Project Path="src/PgmStudio.Import/PgmStudio.Import.csproj" />
     <Project Path="src/PgmStudio.Migrations/PgmStudio.Migrations.csproj" />
+    <Project Path="src/PgmStudio.Build/PgmStudio.Build.csproj" />
     <Project Path="src/PgmStudio.Minecraft/PgmStudio.Minecraft.csproj" />
     <Project Path="src/PgmStudio.Pgm/PgmStudio.Pgm.csproj" />
     <Project Path="src/PgmStudio.Vocabulary/PgmStudio.Vocabulary.csproj" />
@@ -23,6 +24,7 @@
     <Project Path="tests/PgmStudio.Export.Tests/PgmStudio.Export.Tests.csproj" />
     <Project Path="tests/PgmStudio.Geom.Tests/PgmStudio.Geom.Tests.csproj" />
     <Project Path="tests/PgmStudio.Import.Tests/PgmStudio.Import.Tests.csproj" />
+    <Project Path="tests/PgmStudio.Build.Tests/PgmStudio.Build.Tests.csproj" />
     <Project Path="tests/PgmStudio.Minecraft.Tests/PgmStudio.Minecraft.Tests.csproj" />
     <Project Path="tests/PgmStudio.Pgm.Tests/PgmStudio.Pgm.Tests.csproj" />
     <Project Path="tests/PgmStudio.Vocabulary.Tests/PgmStudio.Vocabulary.Tests.csproj" />

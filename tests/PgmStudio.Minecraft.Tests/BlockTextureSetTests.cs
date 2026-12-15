@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using PgmStudio.Geom.Render;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Minecraft.Tests;
 

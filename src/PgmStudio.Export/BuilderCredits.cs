@@ -1,4 +1,4 @@
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Export;
 

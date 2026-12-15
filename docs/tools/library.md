@@ -105,7 +105,7 @@ beside it. The author's own ground patterns keep the names their author gave the
 lands where and leaves what a wall looks like, so two seeded patterns never differ by their seed alone.
 
 **The house styles boards are built with are in the seed folder.** Sixty-one styles are kept as the stamper's
-own JSON, a file of each name under `Minecraft/Library/houses` (*The seed*, under *Driving it without the UI*),
+own JSON, a file of each name under `Build/Library/houses` (*The seed*, under *Driving it without the UI*),
 and seeded into the room library under those names. A board names one as
 `{"library": "brick-roofed-stone-and-dark-oak-house"}` wherever it states a room style or a house prop's style,
 and gets the building the file describes: each composes back out of the store to exactly the style the file
@@ -384,7 +384,7 @@ dotnet run tools/seed-trees.cs ../pgm-studio-mapgen/corpus/tree-showcase --build
 **The cut is a file, and a re-cut of an unchanged world writes the same bytes.** Every tree the run cuts is
 written with its name, the foot it stands on in the world, and the recipe this library answers for it at
 `GET /api/tree-styles/{id}/json` — one body row to a line, so a re-cut diffs by the block — to
-`src/PgmStudio.Minecraft/Library/trees.json`, or to `--json=<file>`. That file is the one copy of the cut: a
+`src/PgmStudio.Build/Library/trees.json`, or to `--json=<file>`. That file is the one copy of the cut: a
 board asks the studio it is driven against for a tree by its name — `GET /tree-styles` lists them and
 `GET /tree-styles/{id}/json` answers the recipe — and since a seeded tree row is the folder's and refuses an edit
 (`LB6`), what a board reads there is the cut.
@@ -639,7 +639,7 @@ A name is compared without case, as the library keeps it one row of its kind. A 
 
 ### The seed
 
-**What a fresh library holds is one folder, `src/PgmStudio.Minecraft/Library`, read by one seeder.**
+**What a fresh library holds is one folder, `src/PgmStudio.Build/Library`, read by one seeder.**
 `patterns.json` is every pattern, the author's own ground patterns first, `shore` among them as the bank a
 channel starts with; `themes/` holds a finish per file and
 `houses/` a house per file, each in its own document's form — the painter's theme, the stamper's style;
