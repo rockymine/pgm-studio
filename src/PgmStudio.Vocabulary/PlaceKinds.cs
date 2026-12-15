@@ -7,19 +7,19 @@ namespace PgmStudio.Vocabulary;
 /// </summary>
 public static class PlaceKinds
 {
-    /// <summary>A road: the path laid through the ground along a line, each knot at its own height.</summary>
+    /// <summary>A road: the path laid through the ground along a polyline, each knot at its own height.</summary>
     public const string Road = "road";
 
-    /// <summary>A crest: a mountain's back, drawn as a line from past the board's edge inward.</summary>
+    /// <summary>A crest: a mountain's back, drawn as a polyline from past the board's edge inward.</summary>
     public const string Crest = "crest";
 
-    /// <summary>A painted path: a secondary path along a line, painted onto the ground and never laid.</summary>
+    /// <summary>A painted path: a secondary path along a polyline, painted onto the ground and never laid.</summary>
     public const string Path = "path";
 
     /// <summary>A flat: ground levelled over an outline at its floor.</summary>
     public const string Flat = "flat";
 
-    /// <summary>A room: a held box, the ground built round it and, where it is buried, over it.</summary>
+    /// <summary>A room: a held rectangle, the ground built round it and, where it is buried, over it.</summary>
     public const string Room = "room";
 
     /// <summary>A hall: a held space under the ground over an outline, from its floor up.</summary>
@@ -31,15 +31,15 @@ public static class PlaceKinds
     /// <summary>A stair: a held well under the ground over an outline, climbing from its floor.</summary>
     public const string Stair = "stair";
 
-    /// <summary>Every kind, the lines first.</summary>
+    /// <summary>Every kind, the polylines first.</summary>
     public static readonly string[] All = [Road, Crest, Path, Flat, Room, Hall, Lane, Stair];
 
     /// <summary>The place shapes <paramref name="kind"/> may be drawn as; empty where it is no kind.</summary>
     public static string[] Shapes(string? kind) => kind switch
     {
-        Road or Crest or Path => [PlaceShapes.Line],
-        Room => [PlaceShapes.Box],
-        Flat or Hall or Lane or Stair => [PlaceShapes.Box, PlaceShapes.Ring],
+        Road or Crest or Path => [PlaceShapes.Polyline],
+        Room => [PlaceShapes.Rectangle],
+        Flat or Hall or Lane or Stair => [PlaceShapes.Rectangle, PlaceShapes.Polygon],
         _ => [],
     };
 }

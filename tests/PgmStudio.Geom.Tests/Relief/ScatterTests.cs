@@ -26,7 +26,7 @@ public sealed class ScatterTests
     public async Task Lumps_only_lift_and_none_stands_far_outside_its_mask()
     {
         var field = Flat(50);
-        var patch = MaskArea.Ellipse(20.5, 20.5, 10, 10);
+        var patch = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 10, 10));
         field.Run(new ModifierSpec { Op = ModifierOp.Lumps, Areas = [patch], Count = 20, Across = (4, 6), Heights = (3, 3), Jag = 0 });
 
         await Assert.That(field.Heights.Min()).IsEqualTo(50);
@@ -42,7 +42,7 @@ public sealed class ScatterTests
         var field = Flat(50);
         field.Run(new ModifierSpec
         {
-            Op = ModifierOp.Lumps, Areas = [MaskArea.Ellipse(20.5, 20.5, 10, 10)], Count = 1, Seed = 3,
+            Op = ModifierOp.Lumps, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 10, 10))], Count = 1, Seed = 3,
             Across = (12, 12), Heights = (4, 4), Stretch = (1, 1), Jag = 0,
         });
 
@@ -53,7 +53,7 @@ public sealed class ScatterTests
     public async Task Lumps_fanned_by_a_half_turn_lay_the_same_lumps_at_the_image()
     {
         var field = Flat(50);
-        var areas = MaskArea.Fanned([MaskArea.Ellipse(10.5, 12.5, 7, 5)], ["rot_180"], 20, 20);
+        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(10.5, 12.5, 7, 5))], ["rot_180"], 20, 20);
         field.Run(new ModifierSpec { Op = ModifierOp.Lumps, Areas = areas, Count = 10, Seed = 7 });
 
         await Assert.That(field.Heights.Max()).IsGreaterThan(50);

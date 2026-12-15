@@ -12,10 +12,10 @@ public sealed class LandformsTests
 {
     private const int Size = 40;
 
-    private static readonly MaskArea Round = MaskArea.Ellipse(20.5, 20.5, 8, 8);
+    private static readonly MaskArea Round = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 8, 8));
 
     /// <summary>A line along x through the middle of the field.</summary>
-    private static MaskArea Along(double width) => MaskArea.Line([(0.5, 20.5), (39.5, 20.5)], width);
+    private static MaskArea Along(double width) => MaskArea.Of(Shape.Line([[0.5, 20.5], [39.5, 20.5]], width / 2));
 
     private static ReliefField Flat(double height) => ReliefField.Flat(Size, Size, height);
 
@@ -187,7 +187,7 @@ public sealed class LandformsTests
     public async Task Gullies_only_cut_and_leave_the_ground_outside_the_mask()
     {
         var field = Flat(50);
-        var hill = MaskArea.Ellipse(20.5, 20.5, 16, 16);
+        var hill = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 16, 16));
         field.Run(new ModifierSpec { Op = ModifierOp.Gullies, Areas = [hill], Count = 8, Depth = 3, Seed = 5 });
 
         await Assert.That(field.Heights.Max()).IsEqualTo(50);
@@ -201,7 +201,7 @@ public sealed class LandformsTests
     public async Task Gullies_leave_the_middle_of_the_mask_alone()
     {
         var field = Flat(50);
-        field.Run(new ModifierSpec { Op = ModifierOp.Gullies, Areas = [MaskArea.Ellipse(20.5, 20.5, 16, 16)], Seed = 5 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Gullies, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 16, 16))], Seed = 5 });
 
         await Assert.That(field.At(20, 20)).IsEqualTo(50);
     }

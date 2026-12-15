@@ -15,7 +15,7 @@ public sealed class PlaceShapeTests
            "groups":[]}}]}
         """;
 
-    private static readonly Place Road = new("main-road", "Main road", PlaceShapes.Line,
+    private static readonly Place Road = new("main-road", "Main road", PlaceShapes.Polyline,
         [[4, 20, 12], [30, 20, 18], [56, 20, 18]], Kind: PlaceKinds.Road);
 
     private static PlacesDocument Approved(params Place[] places) => new([.. places], Verdict: PlaceVerdicts.Approved);
@@ -44,8 +44,8 @@ public sealed class PlaceShapeTests
     [Test]
     public async Task A_ring_and_a_box_stand_with_their_top_course_at_the_places_floor()
     {
-        var ring = new Place("yard", "Yard", PlaceShapes.Ring, [[10, 5], [20, 5], [20, 15], [10, 15]], Kind: PlaceKinds.Flat, Floor: 14);
-        var box = new Place("pad", "Pad", PlaceShapes.Box, [[40, 30], [30, 20]], Floor: 6);
+        var ring = new Place("yard", "Yard", PlaceShapes.Polygon, [[10, 5], [20, 5], [20, 15], [10, 15]], Kind: PlaceKinds.Flat, Floor: 14);
+        var box = new Place("pad", "Pad", PlaceShapes.Rectangle, [[40, 30], [30, 20]], Floor: 6);
         var places = Approved(ring, box);
 
         var withRing = PlaceShape.TakeOver(Layout, places, "yard", "ground", null, null, null);
@@ -59,7 +59,7 @@ public sealed class PlaceShapeTests
     [Test]
     public async Task A_place_stating_no_height_is_its_outline_alone()
     {
-        var track = new Place("track", "Track", PlaceShapes.Line, [[4, 4], [20, 4]]);
+        var track = new Place("track", "Track", PlaceShapes.Polyline, [[4, 4], [20, 4]]);
         var (shape, refusal) = PlaceShape.Of(track, 0, 2);
 
         await Assert.That(refusal).IsNull();
@@ -78,12 +78,12 @@ public sealed class PlaceShapeTests
     }
 
     [Test]
-    [Arguments(PlaceKinds.Room, PlaceShapes.Box)]
-    [Arguments(PlaceKinds.Hall, PlaceShapes.Ring)]
-    [Arguments(PlaceKinds.Lane, PlaceShapes.Ring)]
+    [Arguments(PlaceKinds.Room, PlaceShapes.Rectangle)]
+    [Arguments(PlaceKinds.Hall, PlaceShapes.Polygon)]
+    [Arguments(PlaceKinds.Lane, PlaceShapes.Polygon)]
     public async Task A_room_a_hall_and_a_lane_are_taken_over_as_an_enclosure_whose_floors_top_course_is_the_places_floor(string kind, string drawn)
     {
-        double[][] points = drawn == PlaceShapes.Box ? [[20, 10], [28, 18]] : [[20, 10], [28, 10], [28, 18], [20, 18]];
+        double[][] points = drawn == PlaceShapes.Rectangle ? [[20, 10], [28, 18]] : [[20, 10], [28, 10], [28, 18], [20, 18]];
         var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: 5)),
                                        "held", null, null, null, null);
 
@@ -96,13 +96,13 @@ public sealed class PlaceShapeTests
     }
 
     [Test]
-    [Arguments(PlaceKinds.Stair, PlaceShapes.Box, 12.0, "kind")]
-    [Arguments(PlaceKinds.Path, PlaceShapes.Line, null, "kind")]
-    [Arguments(PlaceKinds.Lane, PlaceShapes.Line, null, "shape")]
-    [Arguments(PlaceKinds.Room, PlaceShapes.Box, null, "shape")]
+    [Arguments(PlaceKinds.Stair, PlaceShapes.Rectangle, 12.0, "kind")]
+    [Arguments(PlaceKinds.Path, PlaceShapes.Polyline, null, "kind")]
+    [Arguments(PlaceKinds.Lane, PlaceShapes.Polyline, null, "shape")]
+    [Arguments(PlaceKinds.Room, PlaceShapes.Rectangle, null, "shape")]
     public async Task A_stair_a_painted_path_and_an_enclosure_with_no_outline_or_floor_are_refused(string kind, string drawn, double? floor, string field)
     {
-        double[][] points = drawn == PlaceShapes.Box ? [[0, 0], [8, 8]] : [[0, 0], [8, 0], [8, 8]];
+        double[][] points = drawn == PlaceShapes.Rectangle ? [[0, 0], [8, 8]] : [[0, 0], [8, 0], [8, 8]];
         var edit = PlaceShape.TakeOver(Layout, Approved(new Place("held", "Held", drawn, points, Kind: kind, Floor: floor)),
                                        "held", null, null, null, null);
 
@@ -114,7 +114,7 @@ public sealed class PlaceShapeTests
     public async Task A_point_a_height_under_the_floor_and_an_id_already_drawn_are_refused()
     {
         var mark = new Place("mark", "Mark", PlaceShapes.Point, [[3, 3, 12]]);
-        var plate = new Place("plate", "Plate", PlaceShapes.Box, [[0, 0], [4, 4]]);
+        var plate = new Place("plate", "Plate", PlaceShapes.Rectangle, [[0, 0], [4, 4]]);
         var places = Approved(mark, Road, plate);
 
         await Assert.That(PlaceShape.TakeOver(Layout, places, "mark", null, null, null, null).Refusal?.Field).IsEqualTo("shape");

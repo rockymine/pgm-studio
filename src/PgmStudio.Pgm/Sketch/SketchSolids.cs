@@ -65,14 +65,6 @@ internal static class SketchSolids
     private static (int X, int Z, int Floor, int Top)? Clipped((int X, int Z, int Floor, int Top) run)
         => run.Top <= 0 ? null : (run.X, run.Z, Math.Max(0, run.Floor), run.Top);
 
-    /// <summary>The outline of the shape's footprint on the plan: the plan box of its body.</summary>
-    public static List<double[]> Ring(SketchShape shape)
-    {
-        if (BodyOf(shape) is not { IsEmpty: false } body) return [];
-        var (minX, minZ, maxX, maxZ) = body.PlanBounds();
-        return [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
-    }
-
     /// <summary>The plan box the shape fits in, or null where it has no volume.</summary>
     public static PgmRectangle? Bounds(SketchShape shape)
         => BodyOf(shape) is { IsEmpty: false } body ? body.PlanBounds() : null;

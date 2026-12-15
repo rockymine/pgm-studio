@@ -51,7 +51,7 @@ public static class PlacesCheck
             if (place.Points?.Any(point => point is not { Length: 2 or 3 } || !point.All(double.IsFinite)) is true)
                 refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z] or [x, z, y]",
                     Field: $"{field}.points"));
-            else if (raised > 0 && place.Shape is PlaceShapes.Box or PlaceShapes.Ring)
+            else if (raised > 0 && place.Shape is PlaceShapes.Rectangle or PlaceShapes.Polygon)
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the {place.Shape} at {field} gives its points a height, and a {place.Shape} states its `floor`",
                     Field: $"{field}.points"));
@@ -63,7 +63,7 @@ public static class PlacesCheck
             if (place.Floor is { } floor && !double.IsFinite(floor))
                 refused.Add(new Finding(RequestRules.Unreadable, $"the `floor` of {field} is not a finite number",
                     Field: $"{field}.floor"));
-            else if (place.Floor is not null && place.Shape is PlaceShapes.Point or PlaceShapes.Line)
+            else if (place.Floor is not null && place.Shape is PlaceShapes.Point or PlaceShapes.Polyline)
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the {place.Shape} at {field} states a `floor`, and a {place.Shape} carries its height on its points",
                     Field: $"{field}.floor"));

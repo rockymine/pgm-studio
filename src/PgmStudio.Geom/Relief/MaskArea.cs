@@ -1,11 +1,6 @@
 namespace PgmStudio.Geom.Relief;
 
-/// <summary>The outlines a modifier's mask is drawn as.</summary>
-public enum MaskShape { Ellipse, Polygon, Board, Line }
-
-/// <summary>Where a point stands against a <see cref="MaskShape.Line"/>: how many blocks it lies from the line,
-/// the arc length from the line's first point to the nearest point on it, and which hand it lies on walking
-/// along the line (+1 right, -1 left, x east and z south).</summary>
+/// <summary>A point against a line mask: its distance in blocks, the arc length to its nearest point, and its hand (+1 right).</summary>
 public readonly record struct LineFix(double Distance, double Along, int Side);
 
 /// <summary>
@@ -28,7 +23,15 @@ public sealed class MaskArea
     private string[] _folding = [];
     private double _aboutX, _aboutZ;
 
-    public MaskShape Shape { get; }
+    private enum Field { Ellipse, Polygon, Board, Line }
+
+    private readonly Field _field;
+
+    /// <summary>What the mask is drawn as: a line, or an area (the board is the area of all the ground).</summary>
+    public ShapeKind Kind => _field == Field.Line ? ShapeKind.Line : ShapeKind.Area;
+
+    /// <summary>Whether the mask is all the ground there is.</summary>
+    public bool IsBoard => _field == Field.Board;
 
     /// <summary>The outline as the author drew it: this one, or the area this one is an image of.</summary>
     public MaskArea Drawn { get; private set; }
@@ -43,12 +46,12 @@ public sealed class MaskArea
     /// both its ends at once, so a course down it holds one level.</summary>
     public bool RunsBothWays { get; private init; }
 
-    private MaskArea(MaskShape shape, double scale) { Shape = shape; Scale = scale; Drawn = this; }
+    private MaskArea(Field field, double scale) { _field = field; Scale = scale; Drawn = this; }
 
     private MaskArea(double centreX, double centreZ, double radiusX, double radiusZ,
                      (double X, double Z) alongX, (double X, double Z) alongZ)
     {
-        Shape = MaskShape.Ellipse;
+        _field = Field.Ellipse;
         Drawn = this;
         (_centreX, _centreZ, _radiusX, _radiusZ) = (centreX, centreZ, radiusX, radiusZ);
         (_alongXx, _alongXz, _alongZx, _alongZz) = (alongX.X, alongX.Z, alongZ.X, alongZ.Z);
@@ -57,7 +60,7 @@ public sealed class MaskArea
 
     private MaskArea((double X, double Z)[] points, double scale)
     {
-        Shape = MaskShape.Polygon;
+        _field = Field.Polygon;
         Drawn = this;
         _points = points;
         Scale = scale;
@@ -65,7 +68,7 @@ public sealed class MaskArea
 
     private MaskArea((double X, double Z)[] points, double halfWidth, bool flipped)
     {
-        Shape = MaskShape.Line;
+        _field = Field.Line;
         Drawn = this;
         _points = points;
         _flipped = flipped;
@@ -76,11 +79,19 @@ public sealed class MaskArea
     }
 
     /// <summary>All the ground there is, at full strength everywhere.</summary>
-    public static MaskArea Board { get; } = new(MaskShape.Board, 1);
+    public static MaskArea Board { get; } = new(Field.Board, 1);
 
-    /// <summary>An ellipse about a centre, its x radius turned <paramref name="angleDegrees"/> from east toward
-    /// south.</summary>
-    public static MaskArea Ellipse(double centreX, double centreZ, double radiusX, double radiusZ, double angleDegrees = 0)
+    /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
+    public static MaskArea Of(Shape shape) => shape switch
+    {
+        { Kind: ShapeKind.Line } => LineOf(shape.Points.Select(point => (point[0], point[1])), 2 * shape.HalfWidth),
+        { Kind: ShapeKind.Area, Axes: { } axes } =>
+            EllipseOf(axes.CentreX, axes.CentreZ, axes.RadiusX, axes.RadiusZ, axes.TurnDegrees),
+        { Kind: ShapeKind.Area } => PolygonOf(shape.Outline.Select(point => (point[0], point[1]))),
+        _ => throw new ArgumentException("A mask is a line or an area.", nameof(shape)),
+    };
+
+    private static MaskArea EllipseOf(double centreX, double centreZ, double radiusX, double radiusZ, double angleDegrees)
     {
         if (!(radiusX > 0) || !(radiusZ > 0))
             throw new ArgumentOutOfRangeException(nameof(radiusX), "An ellipse needs positive radii.");
@@ -89,9 +100,7 @@ public sealed class MaskArea
         return new MaskArea(centreX, centreZ, radiusX, radiusZ, (cos, sin), (-sin, cos));
     }
 
-    /// <summary>A closed outline of at least three points. Its scale is the deepest interior distance among the
-    /// centres of the cells its bounds cover.</summary>
-    public static MaskArea Polygon(IEnumerable<(double X, double Z)> points)
+    private static MaskArea PolygonOf(IEnumerable<(double X, double Z)> points)
     {
         var outline = points.ToArray();
         if (outline.Length < 3) throw new ArgumentException("A polygon needs three points.", nameof(points));
@@ -106,8 +115,7 @@ public sealed class MaskArea
         return new MaskArea(outline, deepest);
     }
 
-    /// <summary>An open polyline of at least two points, <paramref name="width"/> blocks wide.</summary>
-    public static MaskArea Line(IEnumerable<(double X, double Z)> points, double width)
+    private static MaskArea LineOf(IEnumerable<(double X, double Z)> points, double width)
     {
         var path = points.ToArray();
         if (path.Length < 2) throw new ArgumentException("A line needs two points.", nameof(points));
@@ -116,10 +124,10 @@ public sealed class MaskArea
     }
 
     /// <summary>The points of a line or a polygon, in the order they were drawn; empty for any other outline.</summary>
-    public IReadOnlyList<(double X, double Z)> Points => Shape is MaskShape.Line or MaskShape.Polygon ? _points : [];
+    public IReadOnlyList<(double X, double Z)> Points => _field is Field.Line or Field.Polygon ? _points : [];
 
     /// <summary>A line's length in blocks, 0 for any other outline.</summary>
-    public double Length => Shape == MaskShape.Line ? _arc[^1] : 0;
+    public double Length => _field == Field.Line ? _arc[^1] : 0;
 
     /// <summary>The middle of the outline: an ellipse's centre, a polygon's centroid, the midpoint of a line's
     /// length; the origin for a board.</summary>
@@ -127,11 +135,11 @@ public sealed class MaskArea
     {
         get
         {
-            switch (Shape)
+            switch (_field)
             {
-                case MaskShape.Ellipse:
+                case Field.Ellipse:
                     return (_centreX, _centreZ);
-                case MaskShape.Polygon:
+                case Field.Polygon:
                     double twiceArea = 0, sumX = 0, sumZ = 0;
                     for (int i = 0, j = _points.Length - 1; i < _points.Length; j = i++)
                     {
@@ -143,7 +151,7 @@ public sealed class MaskArea
                     return Math.Abs(twiceArea) < 1e-9
                         ? (_points.Average(p => p.X), _points.Average(p => p.Z))
                         : (sumX / (3 * twiceArea), sumZ / (3 * twiceArea));
-                case MaskShape.Line:
+                case Field.Line:
                     return PointAt(_arc[^1] / 2);
                 default:
                     return (0, 0);
@@ -165,7 +173,7 @@ public sealed class MaskArea
     /// <summary>Where a point stands against a line. Only a line answers.</summary>
     public LineFix Fix(double x, double z)
     {
-        if (Shape != MaskShape.Line) throw new InvalidOperationException("Only a line has a side and a run.");
+        if (_field != Field.Line) throw new InvalidOperationException("Only a line has a side and a run.");
         var best = double.PositiveInfinity;
         var along = 0.0;
         var right = 1;
@@ -188,7 +196,7 @@ public sealed class MaskArea
     /// <paramref name="step"/> blocks; any other outline is returned as it is.</summary>
     public MaskArea Smoothed(double step)
     {
-        if (Shape != MaskShape.Line || _points.Length < 3) return this;
+        if (_field != Field.Line || _points.Length < 3) return this;
         var padded = new List<(double X, double Z)> { _points[0] };
         padded.AddRange(_points);
         padded.Add(_points[^1]);
@@ -213,15 +221,15 @@ public sealed class MaskArea
     /// <summary>How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.</summary>
     public double E(double x, double z)
     {
-        switch (Shape)
+        switch (_field)
         {
-            case MaskShape.Line:
+            case Field.Line:
                 return Fix(x, z).Distance / Scale;
-            case MaskShape.Ellipse:
+            case Field.Ellipse:
                 var (dx, dz) = (x - _centreX, z - _centreZ);
                 return double.Hypot((dx * _alongXx + dz * _alongXz) / _radiusX,
                                     (dx * _alongZx + dz * _alongZz) / _radiusZ);
-            case MaskShape.Polygon:
+            case Field.Polygon:
                 var (inside, edge) = Measure(_points, x, z);
                 return inside ? Math.Max(0, 1 - edge / Scale) : 1 + edge / Scale;
             default:
@@ -233,22 +241,22 @@ public sealed class MaskArea
     /// (<see cref="Symmetry.Apply"/>), measuring the same distances from the image's own middle. A board is its
     /// own image.</summary>
     public MaskArea Image(string axis, double centreX, double centreZ) =>
-        Shape == MaskShape.Board ? this : Imaged(axis, centreX, centreZ).ImageOf(this, axis, centreX, centreZ);
+        _field == Field.Board ? this : Imaged(axis, centreX, centreZ).ImageOf(this, axis, centreX, centreZ);
 
     private MaskArea Imaged(string axis, double centreX, double centreZ)
     {
-        switch (Shape)
+        switch (_field)
         {
-            case MaskShape.Ellipse:
+            case Field.Ellipse:
                 var middle = Symmetry.Apply(_centreX, _centreZ, axis, centreX, centreZ);
                 var alongX = Symmetry.Apply(_centreX + _alongXx, _centreZ + _alongXz, axis, centreX, centreZ);
                 var alongZ = Symmetry.Apply(_centreX + _alongZx, _centreZ + _alongZz, axis, centreX, centreZ);
                 return new MaskArea(middle.X, middle.Z, _radiusX, _radiusZ,
                                     (alongX.X - middle.X, alongX.Z - middle.Z),
                                     (alongZ.X - middle.X, alongZ.Z - middle.Z));
-            case MaskShape.Polygon:
+            case Field.Polygon:
                 return new MaskArea([.. _points.Select(p => Symmetry.Apply(p.X, p.Z, axis, centreX, centreZ))], Scale);
-            case MaskShape.Line:
+            case Field.Line:
                 return new MaskArea([.. _points.Select(p => Symmetry.Apply(p.X, p.Z, axis, centreX, centreZ))], Scale,
                                     _flipped ^ (Symmetry.Normal(axis) is not null));
             default:
@@ -291,15 +299,14 @@ public sealed class MaskArea
     /// <summary>The board folded by a symmetry's axes about a centre: it measures as the board does, and reads
     /// its noise at one member of each orbit (<see cref="ToDrawn"/>).</summary>
     public static MaskArea FoldedBoard(IReadOnlyList<string> axes, double centreX, double centreZ) =>
-        new(MaskShape.Board, 1) { _folding = [.. axes], _aboutX = centreX, _aboutZ = centreZ };
+        new(Field.Board, 1) { _folding = [.. axes], _aboutX = centreX, _aboutZ = centreZ };
 
-    /// <summary>The bounds of the outline in blocks: an ellipse's box of its longer radius, a polygon's or a
-    /// line's points widened by its scale for a line; null for a board.</summary>
-    public PgmRectangle? Bounds => Shape switch
+    /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
+    public PgmRectangle? Bounds => _field switch
     {
-        MaskShape.Ellipse => new PgmRectangle(_centreX, _centreZ, _centreX, _centreZ).Grown(Scale),
-        MaskShape.Polygon => PgmRectangle.Around(_points),
-        MaskShape.Line => PgmRectangle.Around(_points).Grown(Scale),
+        Field.Ellipse => new PgmRectangle(_centreX, _centreZ, _centreX, _centreZ).Grown(Scale),
+        Field.Polygon => PgmRectangle.Around(_points),
+        Field.Line => PgmRectangle.Around(_points).Grown(Scale),
         _ => null,
     };
 
@@ -312,12 +319,12 @@ public sealed class MaskArea
         var fanned = new List<MaskArea>();
         foreach (var area in areas)
         {
-            if (area.Shape == MaskShape.Board)
+            if (area.IsBoard)
             {
                 if (!fanned.Any(area.SameOutline)) fanned.Add(axes.Count > 0 ? FoldedBoard(axes, centreX, centreZ) : area);
                 continue;
             }
-            var bothWays = area.Shape == MaskShape.Line
+            var bothWays = area._field == Field.Line
                            && axes.Any(axis => Symmetry.Reverses(area._points, axis, centreX, centreZ));
             var drawn = bothWays ? area.BothWays() : area;
             if (!fanned.Any(drawn.SameOutline)) fanned.Add(drawn);
@@ -342,10 +349,10 @@ public sealed class MaskArea
     /// form of its radii, which a half turn, a swap of the two radii or any turn of a circle leaves alone.</summary>
     private bool SameOutline(MaskArea other)
     {
-        if (Shape != other.Shape) return false;
-        switch (Shape)
+        if (_field != other._field) return false;
+        switch (_field)
         {
-            case MaskShape.Ellipse:
+            case Field.Ellipse:
                 if (Math.Abs(_centreX - other._centreX) > SameTolerance || Math.Abs(_centreZ - other._centreZ) > SameTolerance)
                     return false;
                 var (form, otherForm) = (Form(), other.Form());
@@ -354,11 +361,11 @@ public sealed class MaskArea
                 return Math.Abs(form.Xx - otherForm.Xx) <= tolerance
                        && Math.Abs(form.Xz - otherForm.Xz) <= tolerance
                        && Math.Abs(form.Zz - otherForm.Zz) <= tolerance;
-            case MaskShape.Polygon:
+            case Field.Polygon:
                 return _points.Length == other._points.Length
                        && _points.All(p => other._points.Any(q => Math.Abs(p.X - q.X) <= SameTolerance
                                                                   && Math.Abs(p.Z - q.Z) <= SameTolerance));
-            case MaskShape.Line:
+            case Field.Line:
                 if (_points.Length != other._points.Length || Math.Abs(Scale - other.Scale) > SameTolerance) return false;
                 var reversed = _flipped != other._flipped;
                 return _points.Select((p, i) => (p, q: other._points[reversed ? _points.Length - 1 - i : i]))

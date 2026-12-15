@@ -102,7 +102,7 @@ internal static class Paths
     public static double[] Lake(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Area)) return change;
         double depth = spec.Depth ?? ModifierDefaults.LakeDepth, shore = spec.Shore ?? ModifierDefaults.LakeShore;
         var scale = view.Area.Scale;
         var surface = spec.Level is { } stated ? Math.Floor(stated) : RimLevel(view, ground, Math.Max(shore, 1)) - 1;
@@ -146,7 +146,7 @@ internal static class Paths
     public static double[] Coast(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Area)) return change;
         double shelf = Math.Max(spec.Shelf ?? ModifierDefaults.CoastShelf, 1), depth = spec.Depth ?? ModifierDefaults.CoastDepth;
         var slope = spec.Slope ?? ModifierDefaults.CoastSlope;
         var scale = view.Area.Scale;

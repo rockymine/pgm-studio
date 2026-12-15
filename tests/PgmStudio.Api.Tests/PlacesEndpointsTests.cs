@@ -22,8 +22,8 @@ public sealed class PlacesEndpointsTests
         """;
 
     private const string Places = """
-        {"places":[{"id":"home","name":"Home","shape":"box","points":[[0,0],[10,10]],"holds":"spawn-red"},
-                   {"id":"track","name":"Hill track","shape":"line","points":[[5,10],[5,40],[20,60]]}]}
+        {"places":[{"id":"home","name":"Home","shape":"rectangle","points":[[0,0],[10,10]],"holds":"spawn-red"},
+                   {"id":"track","name":"Hill track","shape":"polyline","points":[[5,10],[5,40],[20,60]]}]}
         """;
 
     private static async Task<(HttpClient Client, string Slug)> BoardAsync()
@@ -67,7 +67,7 @@ public sealed class PlacesEndpointsTests
         var (client, slug) = await BoardAsync();
         foreach (var (body, field) in new[]
         {
-            ("""{"places":[{"id":"a","name":"A","shape":"ring","points":[[0,0],[4,0]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polygon","points":[[0,0],[4,0]]}]}""", "places[0].points"),
             ("""{"places":[{"id":"a","name":"A","shape":"blob","points":[[0,0]]}]}""", "places[0].shape"),
             ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]]},{"id":"a","name":"B","shape":"point","points":[[1,1]]}]}""", "places[1].id"),
             ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]],"holds":"core-blue"}]}""", "places[0].holds"),
@@ -88,11 +88,11 @@ public sealed class PlacesEndpointsTests
     {
         var (client, slug) = await BoardAsync();
         const string stated = """
-            {"places":[{"id":"road","name":"Road","shape":"line","kind":"road","points":[[-0.5,-0.5,30],[6,12,30],[14,26,31.5]]},
-                       {"id":"forecourt","name":"Forecourt","shape":"ring","kind":"flat","floor":30,"points":[[-60,22],[-30,18],[-10,24]]},
-                       {"id":"wool-a","name":"Wool room A","shape":"box","kind":"room","floor":50,"points":[[-62,112],[-52,121]]},
+            {"places":[{"id":"road","name":"Road","shape":"polyline","kind":"road","points":[[-0.5,-0.5,30],[6,12,30],[14,26,31.5]]},
+                       {"id":"forecourt","name":"Forecourt","shape":"polygon","kind":"flat","floor":30,"points":[[-60,22],[-30,18],[-10,24]]},
+                       {"id":"wool-a","name":"Wool room A","shape":"rectangle","kind":"room","floor":50,"points":[[-62,112],[-52,121]]},
                        {"id":"middle","name":"Middle","shape":"point","points":[[0,30,2]]},
-                       {"id":"track","name":"Hill track","shape":"line","points":[[5,10],[5,40]]}]}
+                       {"id":"track","name":"Hill track","shape":"polyline","points":[[5,10],[5,40]]}]}
             """;
         var put = await PutAsync(client, slug, stated);
         await Assert.That(put.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await put.Content.ReadAsStringAsync());
@@ -119,14 +119,14 @@ public sealed class PlacesEndpointsTests
         var (client, slug) = await BoardAsync();
         foreach (var (body, field) in new[]
         {
-            ("""{"places":[{"id":"a","name":"A","shape":"line","kind":"village","points":[[0,0],[4,0]]}]}""", "places[0].kind"),
-            ("""{"places":[{"id":"a","name":"A","shape":"ring","kind":"road","points":[[0,0],[4,0],[4,4]]}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polyline","kind":"village","points":[[0,0],[4,0]]}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polygon","kind":"road","points":[[0,0],[4,0],[4,4]]}]}""", "places[0].kind"),
             ("""{"places":[{"id":"a","name":"A","shape":"point","kind":"flat","points":[[0,0]]}]}""", "places[0].kind"),
-            ("""{"places":[{"id":"a","name":"A","shape":"line","floor":30,"points":[[0,0],[4,0]]}]}""", "places[0].floor"),
-            ("""{"places":[{"id":"a","name":"A","shape":"box","points":[[0,0,30],[4,4,30]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"line","points":[[0,0,30],[4,0]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polyline","floor":30,"points":[[0,0],[4,0]]}]}""", "places[0].floor"),
+            ("""{"places":[{"id":"a","name":"A","shape":"rectangle","points":[[0,0,30],[4,4,30]]}]}""", "places[0].points"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polyline","points":[[0,0,30],[4,0]]}]}""", "places[0].points"),
             ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0,30,1]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"ring","floor":1e400,"points":[[0,0],[4,0],[4,4]]}]}""", "RQ1"),
+            ("""{"places":[{"id":"a","name":"A","shape":"polygon","floor":1e400,"points":[[0,0],[4,0],[4,4]]}]}""", "RQ1"),
         })
         {
             var put = await PutAsync(client, slug, body);
@@ -177,9 +177,9 @@ public sealed class PlacesEndpointsTests
 
     private const string Planned = """
         {"verdict":"approved","places":[
-           {"id":"main-road","name":"Main road","shape":"line","kind":"road","points":[[2,5,12],[20,5,16],[40,5,16]]},
-           {"id":"vault","name":"Vault","shape":"box","kind":"room","floor":4,"points":[[50,0],[58,8]]},
-           {"id":"steps","name":"Steps","shape":"box","kind":"stair","floor":4,"points":[[44,0],[50,8]]}]}
+           {"id":"main-road","name":"Main road","shape":"polyline","kind":"road","points":[[2,5,12],[20,5,16],[40,5,16]]},
+           {"id":"vault","name":"Vault","shape":"rectangle","kind":"room","floor":4,"points":[[50,0],[58,8]]},
+           {"id":"steps","name":"Steps","shape":"rectangle","kind":"stair","floor":4,"points":[[44,0],[50,8]]}]}
         """;
 
     private const string Ground = """

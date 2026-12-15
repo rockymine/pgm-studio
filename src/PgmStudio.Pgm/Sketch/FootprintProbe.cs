@@ -52,7 +52,7 @@ public static class FootprintProbe
     /// <summary>Probe a ring against a footprint already in hand.</summary>
     public static Result Of(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<double[]> ring)
     {
-        var covered = SketchRasterizer.CellsOfRing(ring).ToList();
+        var covered = Shape.Inside(ring).ToList();
         if (covered.Count == 0 || footprint.Count == 0)
             return new Result(covered.Count, 0, covered.Count, 0, [.. covered.Take(NamedCells)], []);
 

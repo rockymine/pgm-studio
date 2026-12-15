@@ -153,8 +153,8 @@ public static class SketchPlaces
     public static string Icon(string shape) => shape switch
     {
         PlaceShapes.Point => "pin",
-        PlaceShapes.Box => "rectangle-horizontal",
-        PlaceShapes.Line => "spline",
+        PlaceShapes.Rectangle => "rectangle-horizontal",
+        PlaceShapes.Polyline => "spline",
         _ => "pentagon",
     };
 }

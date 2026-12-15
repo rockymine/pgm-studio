@@ -470,10 +470,9 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   }
 
   // The canvas tool each shape of place is drawn with; a point is a click.
-  const PLACE_TOOLS = { point: "rectangle", box: "rectangle", ring: "polygon", lasso: "lasso", line: "polyline" };
+  const PLACE_TOOLS = { point: "rectangle", rectangle: "rectangle", polygon: "polygon", lasso: "lasso", polyline: "polyline" };
 
-  /** Arm the canvas to draw a place of `shape` — a point, a box, a ring, a lasso or a line — or `null` to put it
-   *  back to drawing ground. */
+  /** Arm the canvas to draw a place of `shape`, or `null` to draw ground again. */
   function armPlace(shape) {
     placeShape = readOnly ? null : shape || null;
     if (!placeShape) return;
@@ -483,14 +482,13 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     canvas.setActiveTool(PLACE_TOOLS[placeShape]);
   }
 
-  /** A drawn place handed on as `{shape, points}`: the block a point was clicked on, the corners of a box, the
-   *  outline of a ring or a lasso, the run of a line. Nothing is added to the drawing. */
+  /** Hand on a drawn place as `{shape, points}`, a lasso as a polygon, without adding it to the drawing. */
   function drawnPlace(shape, partial) {
     const points = shape === "point" ? [[partial.min_x + 0.5, partial.min_z + 0.5]]
-      : shape === "box" ? [[partial.min_x, partial.min_z], [partial.max_x, partial.max_z]]
+      : shape === "rectangle" ? [[partial.min_x, partial.min_z], [partial.max_x, partial.max_z]]
       : (partial.vertices ?? []).map(([x, z]) => [x, z]);
     dropTool();
-    fire("OnPlaceDrawn", JSON.stringify({ shape: shape === "lasso" ? "ring" : shape, points }));
+    fire("OnPlaceDrawn", JSON.stringify({ shape: shape === "lasso" ? "polygon" : shape, points }));
   }
 
   /** The house the intent states for `room`, or null where it states none. */

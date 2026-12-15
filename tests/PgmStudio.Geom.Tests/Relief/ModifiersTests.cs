@@ -45,7 +45,7 @@ public sealed class ModifiersTests
 
     private static Field Flat(double height) => new((_, _) => height);
 
-    private static readonly MaskArea Middle = MaskArea.Ellipse(20.5, 20.5, 10, 10);
+    private static readonly MaskArea Middle = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 10, 10));
 
     private static ModifierSpec Hill(params MaskArea[] areas) =>
         new() { Op = ModifierOp.Mound, Areas = areas, Rise = 6 };
@@ -129,8 +129,8 @@ public sealed class ModifiersTests
     [Test]
     public async Task Joining_two_overlapping_hills_fills_the_saddle_that_a_plain_maximum_leaves()
     {
-        var west = MaskArea.Ellipse(15.5, 20.5, 8, 8);
-        var east = MaskArea.Ellipse(25.5, 20.5, 8, 8);
+        var west = MaskArea.Of(Shape.Ellipse(15.5, 20.5, 8, 8));
+        var east = MaskArea.Of(Shape.Ellipse(25.5, 20.5, 8, 8));
         var kept = Flat(50);
         var melted = Flat(50);
         var single = Flat(50);
@@ -145,8 +145,8 @@ public sealed class ModifiersTests
     [Test]
     public async Task Joining_hills_that_do_not_touch_changes_nothing()
     {
-        var west = MaskArea.Ellipse(8.5, 20.5, 5, 5);
-        var east = MaskArea.Ellipse(30.5, 20.5, 5, 5);
+        var west = MaskArea.Of(Shape.Ellipse(8.5, 20.5, 5, 5));
+        var east = MaskArea.Of(Shape.Ellipse(30.5, 20.5, 5, 5));
         var kept = Flat(50);
         var melted = Flat(50);
         kept.Run(Hill(west, east));
@@ -170,7 +170,7 @@ public sealed class ModifiersTests
     public async Task A_hollow_holds_a_flat_floor_and_climbs_out_at_its_slope()
     {
         var field = Flat(80);
-        field.Run(new ModifierSpec { Op = ModifierOp.Crater, Areas = [MaskArea.Ellipse(20.5, 20.5, 12, 12)], Floor = 40, Flat = 4, Slope = 2 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Crater, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 12, 12))], Floor = 40, Flat = 4, Slope = 2 });
 
         await Assert.That(field.At(20, 20)).IsEqualTo(40);
         await Assert.That(field.At(22, 20)).IsEqualTo(40);
@@ -201,7 +201,7 @@ public sealed class ModifiersTests
     [Test]
     public async Task Melting_a_hollows_rim_rounds_it_by_at_most_a_quarter_of_the_melt()
     {
-        var wide = MaskArea.Ellipse(20.5, 20.5, 30, 30);
+        var wide = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 30, 30));
         var sharp = Flat(60);
         var melted = Flat(60);
         sharp.Run(new ModifierSpec { Op = ModifierOp.Crater, Areas = [wide], Floor = 40 });
@@ -218,8 +218,8 @@ public sealed class ModifiersTests
     [Test]
     public async Task Overlapping_hollows_join_by_depth()
     {
-        var west = MaskArea.Ellipse(15.5, 20.5, 8, 8);
-        var east = MaskArea.Ellipse(25.5, 20.5, 8, 8);
+        var west = MaskArea.Of(Shape.Ellipse(15.5, 20.5, 8, 8));
+        var east = MaskArea.Of(Shape.Ellipse(25.5, 20.5, 8, 8));
         var kept = Flat(60);
         var melted = Flat(60);
         kept.Run(new ModifierSpec { Op = ModifierOp.Crater, Areas = [west, east], Floor = 40 });
@@ -348,7 +348,7 @@ public sealed class ModifiersTests
     public async Task Fanned_areas_raise_a_pair_of_images_equally()
     {
         var field = Flat(50);
-        var areas = MaskArea.Fanned([MaskArea.Ellipse(8.5, 11.5, 6, 4, angleDegrees: 30)], ["rot_180"], 20, 20);
+        var areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(8.5, 11.5, 6, 4, turnDegrees: 30))], ["rot_180"], 20, 20);
         field.Run(Hill(areas.ToArray()));
 
         for (var x = 0; x < Size; x++)
@@ -365,7 +365,7 @@ public sealed class ModifiersTests
     public async Task A_polygon_hill_peaks_at_its_deepest_point()
     {
         var field = Flat(50);
-        var pond = MaskArea.Polygon([(10, 10), (30, 10), (30, 30), (10, 30)]);
+        var pond = MaskArea.Of(Shape.Polygon([[10, 10], [30, 10], [30, 30], [10, 30]]));
         field.Run(Hill(pond));
 
         await Assert.That(field.At(19, 19)).IsGreaterThan(55.5);
@@ -404,7 +404,7 @@ public sealed class ModifiersTests
         var area = ReliefField.Flat(40, 40, 50);
         var warped = new ReliefField(40, 40, (x, z) => 50 + 0.3 * x + 0.1 * z * z % 7);
         board.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Board], ["rot_180"], 20, 20), Sizes = [new(9, 3, 3)] });
-        area.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Ellipse(9.5, 11.5, 8, 6)], ["rot_180"], 20, 20), Sizes = [new(5, 2, 2)] });
+        area.Run(new ModifierSpec { Op = ModifierOp.Noise, Areas = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(9.5, 11.5, 8, 6))], ["rot_180"], 20, 20), Sizes = [new(5, 2, 2)] });
 
         await Assert.That(board.Heights.Distinct().Count()).IsGreaterThan(100);
         await Assert.That(Symmetric(board)).IsTrue();
