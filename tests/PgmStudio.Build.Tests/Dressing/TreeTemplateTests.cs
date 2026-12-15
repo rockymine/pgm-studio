@@ -1,6 +1,9 @@
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+using PgmStudio.Geom;
+using PgmStudio.Build.Dressing;
+
+namespace PgmStudio.Build.Tests.Dressing;
 
 /// <summary>
 /// The vanilla tree. What has to hold is that the three profiles are three <em>silhouettes</em> and not three
