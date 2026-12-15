@@ -2271,13 +2271,13 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   cell and stopped: no key and no scale bar, which every other stage image carries, and a waypoint drawn as
   the same white three-cell block whatever kind of place it was. It now appends a `Legend` strip naming every
   class and every waypoint kind present, with the blocks-per-pixel line beside it, and draws each waypoint as
-  a cross in its kind's colour — `Geom.Render.ObjectiveColors`, one palette shared by every picture that
+  a cross in its kind's colour — `Build.Render.ObjectiveColors`, one palette shared by every picture that
   draws a goal, with a destroyable and a core apart rather than sharing one orange. A waypoint stopped being
   a cell class and became `Result.Markers`, which the JSON carries too, so a caller reads which place a cell
   is instead of that some place is there. The route no longer paints over a cell the read classed void.
   Beside it, `render/section` gained the key it never had — four colours the render itself invents, air apart
   from unwritten chunk — so all nine world pictures now carry a legend and a scale line.
-  (`Geom/Render/ObjectiveColors.cs`, `Export/CoverageRender.cs`, `Analysis/Playability/GroundCoverage.cs`,
+  (`Build/Render/ObjectiveColors.cs`, `Export/CoverageRender.cs`, `Analysis/Playability/GroundCoverage.cs`,
   `Build/Render/SectionRender.cs`, `Build/Views/CellRaster.Pixels`, `Contracts/AnalysisDtos.cs`,
   `GroundCoverageTests.cs`)
 - **A stroke says whether it is a route, and the style does not (`WE21`).** `PathProp` claimed every cell it
@@ -10194,7 +10194,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   leaves the rim, an island and a dry shore as they stand, its bank on the floor and its beach measured from
   the water; a basin with no level is refused `DR-DOC`, and one whose ring stops short of low ground is named as
   a wall `DR-DRY`. The walk reads water off the built world, so a pool's inside and a basin's flood are both
-  swum. (`Geom/Algorithms/FluidBed`, `Build/Dressing/Decorator`, `Minecraft/Anvil/WorldColumns`,
+  swum. (`Build/Dressing/FluidBed`, `Build/Dressing/Decorator`, `Minecraft/Anvil/WorldColumns`,
   `Export/BuiltWalk`, `docs/world-export/decoration.md`, `docs/tools/sketch.md`)
 - **A refinement states an outline by its shape (`TS125`).** `outlines: {id: {at, radius, radiusZ, points,
   lobes, wobble, phase, turn}}` is an ellipse pulled in and out by lobes, written as the points of the shape,

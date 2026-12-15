@@ -1,3 +1,4 @@
+using PgmStudio.Build.Render;
 using PgmStudio.Export;
 using FastEndpoints;
 using PgmStudio.Analysis.Playability;

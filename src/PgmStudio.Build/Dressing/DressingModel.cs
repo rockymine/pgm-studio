@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
@@ -93,13 +94,13 @@ public enum TreeForm
 public sealed record TreeWood(string Name, int LogId, int LogData, int LeafId, int LeafData);
 
 /// <summary>A vanilla tree species as data: its wood and its proportions. A species is a row, not a class — the
-/// profile is a radius table (<see cref="Geom.Algorithms.CanopyProfiles"/>), so adding one adds no code.
+/// profile is a radius table (<see cref="CanopyProfiles"/>), so adding one adds no code.
 /// <para><b>Height</b> — The species' natural height in blocks: trunk plus canopy. A prop scales from
 /// it.</para></summary>
 public sealed record TreeSpecies(
     string Name,
     TreeWood Wood,
-    Geom.Algorithms.CanopyProfile Profile,
+    CanopyProfile Profile,
     double Height,
     double CanopyRadius,
     double Lean = 0,
@@ -108,12 +109,12 @@ public sealed record TreeSpecies(
     /// <summary>This species' proportions at <paramref name="height"/> blocks tall. Height scales the canopy
     /// with the trunk, so a small oak is a small oak rather than a full canopy on a stump — and the trunk is
     /// then whatever is left under a canopy of that size, so the tree really is the height it was asked for.</summary>
-    public Geom.Algorithms.TemplateShape ShapeAt(double height)
+    public TemplateShape ShapeAt(double height)
     {
         var wanted = Math.Clamp(height, 4, 60);
         var radius = CanopyRadius * (wanted / Height);
-        var trunk = Math.Max(1, wanted - Geom.Algorithms.CanopyProfiles.Rise(Profile, radius));
-        return new Geom.Algorithms.TemplateShape(trunk, radius, Profile, Lean * (wanted / Height), WideTrunk);
+        var trunk = Math.Max(1, wanted - CanopyProfiles.Rise(Profile, radius));
+        return new TemplateShape(trunk, radius, Profile, Lean * (wanted / Height), WideTrunk);
     }
 }
 
