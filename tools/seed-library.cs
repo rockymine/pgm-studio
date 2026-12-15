@@ -2,7 +2,7 @@
 // A file-based app turns reflection-based JSON off by default, and the theme materials are a polymorphic
 // tagged union serialized that way — without this every material comes back as "reflection is disabled".
 #:property JsonSerializerIsReflectionEnabledByDefault=true
-// seed-library: put the seed folder (src/PgmStudio.Minecraft/Library) into a database — the patterns, themes,
+// seed-library: put the seed folder (src/PgmStudio.Build/Library) into a database — the patterns, themes,
 // houses and the parts they are built of, the boulders and the copied trees — without starting the studio.
 //
 //   dotnet run tools/seed-library.cs [connection string]

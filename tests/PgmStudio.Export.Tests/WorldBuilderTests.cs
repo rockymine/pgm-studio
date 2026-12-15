@@ -1,18 +1,19 @@
 using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
-using PgmStudio.Minecraft.Library;
+using PgmStudio.Build.Library;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export.Tests;
 
@@ -168,7 +169,7 @@ public sealed class WorldBuilderTests
 
         var painted = built.Provenance.Painted["ground"];
         await Assert.That(built.Surface.Keys.All(painted.ContainsKey)).IsTrue();
-        await Assert.That(painted[(-35, -35)].Theme).IsEqualTo(Minecraft.Painting.CellPaint.DefaultName);
+        await Assert.That(painted[(-35, -35)].Theme).IsEqualTo(Build.Painting.CellPaint.DefaultName);
         await Assert.That(painted[(-35, -35)].Rule).IsEqualTo("sand");
 
         // The record answers what laid each block of a column: the paint, with its rule, at the top course, and

@@ -15,11 +15,8 @@ namespace PgmStudio.Minecraft.Palette;
 /// agreed, and they agreed by nobody having edited one of them.</para>
 ///
 /// <para><b>What is not here.</b> A family is membership by id and nothing else, so a list that answers a
-/// question rather than naming a family stays with the pass that asks it:
-/// <see cref="Dressing.DressingPalette.IsStamp"/> is what the dressing pass may not overwrite — a closed list
-/// of what the stampers make, which is a claim about passes and not about blocks — and
-/// <see cref="BlockPalette"/> is colour, built from texture means. Both were counted as duplicates of this and
-/// neither is one; only the two vocabularies above shared anything.</para>
+/// question rather than naming a family stays with the pass that asks it, and <see cref="BlockPalette"/> is
+/// colour, built from texture means.</para>
 ///
 /// <para>Membership is by id alone and never by metadata, which is what makes these usable from a gate that
 /// has only an id to check. Where a variant matters — which wood a log is, whether a leaf decays — that is

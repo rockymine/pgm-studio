@@ -132,7 +132,8 @@ The solution is organized as a set of projects under `src/`, with tests mirrorin
 PgmStudio.Geom        dependency-free 2-D geometry (symmetry transforms, polygon primitives)
 PgmStudio.Domain      domain types (the PGM map contract)
 PgmStudio.Pgm         map.xml ⇄ domain ⇄ persisted-JSON codec
-PgmStudio.Minecraft   NBT/Anvil world reading + feature extractors
+PgmStudio.Minecraft   what the game fixes: the Anvil format, blocks, textures
+PgmStudio.Build       what the studio builds in a world and reads back
 PgmStudio.Analysis    buildability / traversability / symmetry / categorization
 PgmStudio.Data        linq2db models + repositories
 PgmStudio.Migrations  FluentMigrator migrations (the schema)

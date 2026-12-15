@@ -15,7 +15,7 @@ public sealed class VoxelWorld
     /// column. <see cref="Biomes"/> is the chunk's 256-byte <c>Biomes</c> array, indexed <c>(z &amp; 15) * 16 +
     /// (x &amp; 15)</c> the way the format stores it, or null for a chunk nothing has painted — which writes as
     /// plains, the biome every chunk carried before a field could be stated.</summary>
-    internal sealed class ChunkData
+    public sealed class ChunkData
     {
         public readonly ushort[]?[] Ids = new ushort[16][];
         public readonly byte[]?[] Data = new byte[16][];
@@ -25,7 +25,7 @@ public sealed class VoxelWorld
 
     private readonly Dictionary<(int Cx, int Cz), ChunkData> _chunks = [];
 
-    internal IReadOnlyDictionary<(int Cx, int Cz), ChunkData> Chunks => _chunks;
+    public IReadOnlyDictionary<(int Cx, int Cz), ChunkData> Chunks => _chunks;
 
     public bool IsEmpty => _chunks.Count == 0;
 

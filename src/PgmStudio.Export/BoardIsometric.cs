@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Export;
 
@@ -147,7 +147,7 @@ public static class BoardIsometric
     {
         var made = built.ThingLayers ?? new HashSet<string>();
         var blocks = new Dictionary<(int X, int Y, int Z), int>();
-        foreach (var (x, z, runs) in WorldColumns.Attributed(built.World, ground is null ? null : built.Columns, within))
+        foreach (var (x, z, runs) in LaidColumns.Attributed(built.World, ground is null ? null : built.Columns, within))
         {
             var biome = built.World.GetBiome(x, z);
             foreach (var (run, layer) in runs)

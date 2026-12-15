@@ -1427,7 +1427,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   names a monument, a wool, an objective or a core **91 times** over 453 lines. `Analysis` and `Minecraft`
   are siblings, so the pair split at the seam it already had rather than one gaining an edge to the other:
   `Domain.WorldReading` is what crosses — blocks by position, and the signs, armour stands and wool-bearing
-  item frames that carry an author's words — `Minecraft/Suggest/WorldReader` produces it, and
+  item frames that carry an author's words — `Build/Suggest/WorldReader` produces it, and
   `Analysis/Suggest/` derives from it.
 
   Everything format-shaped stops at the reader: which NBT list a 1.8 world keeps a head in and which a 1.9
@@ -1667,7 +1667,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   computes it once per property against a fresh context and keeps it; the request gate and the style reader
   both ask it, where the gate held the only cache and the reader held a shared context. Zero failures over 24
   runs of the suite that failed 1 in 8. (`Domain/DeclaredNullability.cs`,
-  `Minecraft/Houses/HouseStyleJson.cs`, `Api/Endpoints/RequiredFields.cs`; 2 tests)
+  `Build/Houses/HouseStyleJson.cs`, `Api/Endpoints/RequiredFields.cs`; 2 tests)
 - **No generated client, and the check it would have bought (`RP43`).** The question was whether
   `NSwag.CodeGeneration.CSharp` as a build-time package plus a committed generated file was worth what it
   fixes. Measured after `RP11` drained, it is not: a generated client's whole value is the response types,
@@ -2278,7 +2278,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   Beside it, `render/section` gained the key it never had — four colours the render itself invents, air apart
   from unwritten chunk — so all nine world pictures now carry a legend and a scale line.
   (`Geom/Render/ObjectiveColors.cs`, `Export/CoverageRender.cs`, `Analysis/Playability/GroundCoverage.cs`,
-  `Minecraft/Render/SectionRender.cs`, `Minecraft/Views/CellRaster.Pixels`, `Contracts/AnalysisDtos.cs`,
+  `Build/Render/SectionRender.cs`, `Build/Views/CellRaster.Pixels`, `Contracts/AnalysisDtos.cs`,
   `GroundCoverageTests.cs`)
 - **A stroke says whether it is a route, and the style does not (`WE21`).** `PathProp` claimed every cell it
   laid as a route, so `DR-ROAD`'s standoff — three blocks for a tree, two for a boulder, reasoned about a
@@ -2289,8 +2289,8 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   `route`, off by default: a route claims its cells and paint claims none. Not a waiver — a waiver is for a
   gate that is right and an author deliberately off the norm, and this gate was being asked of the wrong
   thing.
-  (`Minecraft/Dressing/PlacedProp.cs`, `Minecraft/Dressing/Decorator.PlaceStroke`,
-  `Minecraft/Dressing/DressingJson.cs`, `Client/Features/Sketch/SketchDressingInspector`,
+  (`Build/Dressing/PlacedProp.cs`, `Build/Dressing/Decorator.PlaceStroke`,
+  `Build/Dressing/DressingJson.cs`, `Client/Features/Sketch/SketchDressingInspector`,
   `js/studio/dressing/dressing-doc.js`, `docs/world-export/decoration.md`, `DecoratorTests.cs`)
 
 - **The dressing pass answers without building (`WE20`).** A prop's resting cell, its resolved Y and its
@@ -2367,7 +2367,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   them. Riding with it, `render/section` refuses an `at` outside the world naming the axis and the range,
   where it used to answer 200 and a blank picture; a coordinate outside the world is a fault, not a picture.
   (`Analysis/Playability/ReliefReadback.cs`, `Contracts/ReliefDtos.cs`, `Api/Endpoints/SketchEndpoints.cs`,
-  `Minecraft/Render/SectionRender.Span`,
+  `Build/Render/SectionRender.Span`,
   `docs/world-export/relief.md`, `ReliefReadbackTests.cs`)
 
 - **A line mark's reach is a radius and is called one (`WE23`).** `LineMark.Pins` kept a cell where
@@ -2768,7 +2768,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   three blocks further round it for **nothing**; every spawn-to-cairn line on the board is unchanged, because
   that terrain was already clear.
   (`Geom/Walk.Headroom`, `Analysis/Layer/SegmentIndex.cs`, `Analysis/Playability/WorldWalk.cs`,
-  `Minecraft/Render/TraversabilityRender.cs`, `Api/Endpoints/WorldReadEndpoints.cs`, `SegmentIndexTests.cs`)
+  `Build/Render/TraversabilityRender.cs`, `Api/Endpoints/WorldReadEndpoints.cs`, `SegmentIndexTests.cs`)
 
 - **One walk, two fidelities, four answers — and two reads that show what a crossing costs (`B246`).**
   `PgmStudio.Geom.Walk` is the traversal a distance is measured with: **eight-connected octile** (a diagonal
@@ -2845,7 +2845,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   material out would answer a different question than the mode it is a mode of. `SideView` is untouched — it
   reduces a whole map to a depth map per direction off `scan_segment` rows, so it answers only for a
   scanned map and the two coexist.
-  (`Minecraft/Render/SectionRender.cs`, `Minecraft/Render/WorldReadCatalog.cs`,
+  (`Build/Render/SectionRender.cs`, `Build/Render/WorldReadCatalog.cs`,
   `Api/Endpoints/WorldReadEndpoints.cs`, `tools/PgmStudio.RoundTrip/Program.cs`, `SectionRenderTests.cs`)
 - **Headroom is what a body passes through, not air (`B99`).** `TraversabilityRender` found ground by
   stepping past everything that stands on it and then tested headroom against strict air, so a column with a
@@ -2856,8 +2856,8 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   plate, and a cobweb, which is a crossing the kit's shears open rather than a seal. A fence, a wall, iron
   bars, a chest, an anvil and a cauldron are decoration too and all stop a player, so none is in it; a door,
   a ladder, a trapdoor and a fence gate read as blocking, since a block id does not carry the open state.
-  (`Minecraft/Palette/BlockRoles.cs`, `Minecraft/Render/TraversabilityRender.cs`,
-  `Minecraft/Render/WorldReadCatalog.cs`, `Api/Endpoints/WorldReadEndpoints.cs`, `BlockRolesTests.cs`)
+  (`Minecraft/Palette/BlockRoles.cs`, `Build/Render/TraversabilityRender.cs`,
+  `Build/Render/WorldReadCatalog.cs`, `Api/Endpoints/WorldReadEndpoints.cs`, `BlockRolesTests.cs`)
 - **The mirror read folds a board the way its layout says it folds (WS63).** A board authored through the
   plan states its fold in the **layout** — the compile writes `globals.symmetry` into `setup.mirror_mode`,
   and that is the mode the rasteriser fans every mirroring group by, so it is the turn the blocks actually
@@ -2873,7 +2873,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   `docs/world-scan/read-backs.md`)
 - **The world read-backs answer over HTTP (`WS6`), withdrawing `B245`.** Everything a caller does runs
   through the API and the API describes itself — except the one thing done *after* building, which is looking
-  at what was built. Eight renderers in `Minecraft/Render/` reached a caller only through
+  at what was built. Eight renderers in `Build/Render/` reached a caller only through
   `PgmStudio.RoundTrip`'s flags, so a brief had to carry a table of them and an agent had to know a .NET
   binary existed. They answer now, one route each: `render/topdown` (five layers, `material`, `ymax`),
   `render/section` (`axis`, `from`/`to`, `at`, `ymin`/`ymax`), `render/heightmap`, `render/surface`,
@@ -3402,7 +3402,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   which is what `HS4` pairs a head's stair and its slab fill by. `HouseBlockKinds` is the one statement and
   `HS1` refuses from it, so a block the catalogue offers is one the gate accepts and a field's `means` is the
   sentence the refusal names it with — pinned by tests that check the offered blocks against the gate itself
-  rather than against a copy of the table. (`Minecraft/Houses/HouseBlockKinds.cs`,
+  rather than against a copy of the table. (`Build/Houses/HouseBlockKinds.cs`,
   `Vocabulary/BlockKinds.cs`, `Api/Endpoints/RoomStyleLibraryEndpoints.cs`, `docs/tools/library.md`; 6 tests)
 - **The house editor opens in one round trip's time rather than six (TL13).** Its six list fetches — doors,
   blocks, styles, roofs, storeys and porches — ran in sequence before the first render, so the page waited on
@@ -7937,7 +7937,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `PartKindInfo` for which parts and knobs each kind has, so three editors cannot drift. (B71)
 - **The studio and the showcase draw buildings with the same renderers (B71).** The isometric, plan, section
   and sub-block elevation written for `tools/compose/house-showcase.cs` moved down to
-  `PgmStudio.Minecraft.Views`, the lowest project both it and `PgmStudio.Api` reach — `SvgRaster` with them,
+  `PgmStudio.Build.Views`, the lowest project both it and `PgmStudio.Api` reach — `SvgRaster` with them,
   and the showcase's private copies replaced by thin local names over the one implementation. The two have to
   agree about what a building looks like, and a picture one gets right and the other gets wrong is worse than
   either being wrong alone. `BlockShapes` came down as its own thing: what fraction of its cube a block fills
@@ -9195,7 +9195,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   by `tools/deriver/build-marker-check.cs` (`--svg` for the picture). (G155, ST5)
 - **Dressing — what stands on the terrain, not what it is made of (G161).** The world's last pass, after
   `TerrainPainter`: where the painter can only change what a stone cell becomes, the `Decorator`
-  (`PgmStudio.Minecraft/Dressing`, `docs/world-export/decoration.md` `DR*`) adds cells — plants in the air above
+  (`PgmStudio.Build/Dressing`, `docs/world-export/decoration.md` `DR*`) adds cells — plants in the air above
   the surface, rock bedded into it, grown trees — and repaints the ones a route crosses. It runs last because the
   one fact it needs is what the paint just decided: soil takes cover, quartz takes none, and a column whose top
   block is a stamp takes nothing at all.
@@ -9225,7 +9225,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   rather than per block, which weathers the surface into facets instead of chewing it: the per-block field
   detached chips, an angular rock of size 7 coming out in three pieces with blocks standing in mid-air at
   (−308, 10, 48) and (−312, 11, 51). The outcrop is the one form that still emerges from the surface.
-  (`Minecraft/Dressing/DressingModel.BoulderShapes`, `PlacedProp.BoulderProp`, `Geom/Algorithms/Blob.cs`,
+  (`Build/Dressing/DressingModel.BoulderShapes`, `PlacedProp.BoulderProp`, `Geom/Algorithms/Blob.cs`,
   `SketchDressingInspector`, `js/studio/dressing/dressing-doc.js`; `BoulderShapesTests`) (WE64)
 - **A prop cut in two by what it reaches into is named (WE66, `DR-CUT`).** A prop is asked about at its
   **feet** — the keep-outs, the claims and the ground are read at the cells of its lowest course — and every
@@ -9240,7 +9240,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   the air. Counted against the prop as it would have stood on open ground, since a crown gathered at the
   branch tips is several pieces already, and by shared faces, a block held at a corner having air on all six
   of its own. A complaint, not a decline: the prop stays as the clip left it and moving it or shrinking it is
-  the author's call. (`Minecraft/Dressing/Decorator.Fan`, `GroundClaims.DressingRules`;
+  the author's call. (`Build/Dressing/Decorator.Fan`, `GroundClaims.DressingRules`;
   `DecoratorTests`) (WE66)
 - **Fairness is structural, not a filter (G162).** Every prop declares a `PropClass`. Cosmetic props —
   one-block plants — scatter freely; a flower one team has and the other does not decides nothing. Gameplay
@@ -10127,7 +10127,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   materials cannot honour refuses at 400, everything else complains on the 200 — so a small route cannot be
   the way past the big route's gate; `SketchGeometryEdit` and `DressingEdit` are the pure editors under them.
   The address is the id the document already carries, so nothing is minted to make a part reachable.
-  (`Pgm/Sketch/SketchGeometryEdit`, `Minecraft/Dressing/DressingEdit`, `Api/Services/SketchPartWrite`,
+  (`Pgm/Sketch/SketchGeometryEdit`, `Build/Dressing/DressingEdit`, `Api/Services/SketchPartWrite`,
   five `Api/Endpoints/Sketch*Endpoints.cs`, `docs/tools/sketch.md`)
 - **The whole layout names its dressing and its biome (`RP65`).** `GET`/`PUT /map/{slug}/sketch` published
   `dressing` and `biome` as descriptions over no shape, because `SketchLayout` is declared in `Pgm` and the two
@@ -10194,7 +10194,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   leaves the rim, an island and a dry shore as they stand, its bank on the floor and its beach measured from
   the water; a basin with no level is refused `DR-DOC`, and one whose ring stops short of low ground is named as
   a wall `DR-DRY`. The walk reads water off the built world, so a pool's inside and a basin's flood are both
-  swum. (`Geom/Algorithms/FluidBed`, `Minecraft/Dressing/Decorator`, `Minecraft/Anvil/WorldColumns`,
+  swum. (`Geom/Algorithms/FluidBed`, `Build/Dressing/Decorator`, `Minecraft/Anvil/WorldColumns`,
   `Export/BuiltWalk`, `docs/world-export/decoration.md`, `docs/tools/sketch.md`)
 - **A refinement states an outline by its shape (`TS125`).** `outlines: {id: {at, radius, radiusZ, points,
   lobes, wobble, phase, turn}}` is an ellipse pulled in and out by lobes, written as the points of the shape,
@@ -10319,7 +10319,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `Pgm/Sketch/SketchSeamCheck`, `docs/world-export/structures.md`, `docs/generator/rules.md`)
 - **A door may stand on any wing's outer wall (`TS189`).** A door stated beyond the room's span keeps its place
   and is cut in the wall of the wing it lands on, and the line it was stated on picks between two walls facing
-  its way. (`Domain/RoomFrames`, `Minecraft/Houses/BuildingPlan.WallFacing`, `docs/world-export/structures.md`)
+  its way. (`Domain/RoomFrames`, `Build/Houses/BuildingPlan.WallFacing`, `docs/world-export/structures.md`)
 - **A room's doors are drawn and placed by hand (`TS189`).** In Layout a picked room's doors are bars on its
   house's outline where the stamper cuts them, a wool stating none showing the one its ground gives it, and a
   shift-press on a free wall adds a door there or takes one away; `GET …/intent/pieces/{id}/doors` answers the
@@ -10395,14 +10395,14 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   finds holes, lone blocks, spur tips, indents, one-wide ridges and trenches, fingers and gullies one or two
   blocks wide, straight terrace edges of eight blocks or more and staircases of three equal treads or more, each
   with its middle cell, box, size and the build step that last laid its ground; JSON, or a table on
-  `?format=text`, narrowed by `kind` and `box`. (`Geom/Algorithms/GroundArtefacts`, `Minecraft/Render/GroundArtefactRead`,
+  `?format=text`, narrowed by `kind` and `box`. (`Geom/Algorithms/GroundArtefacts`, `Build/Render/GroundArtefactRead`,
   `Api/Endpoints/WorldReadEndpoints`, `docs/world-scan/read-backs.md`)
 - **A style written in its retired shape is refused by its path (`TS127`).** A part written as a material
   rather than as its courses — `{floor, ceiling, wall}`, the shape before `HouseStyle` — reads as a part with no
   stack, and every road that binds one answered `500 RQ2` at `RoomPart.At`. The reader's walk refuses it by its
   path wherever the style is bound: `400 RQ1` from the library's reader and `preview-snapshot`, `RQ1` at
   `roomStyles.wool.wall` on a stored sketch, and `DR-DOC` at `shell.wall` on a building's recipe.
-  (`Minecraft/Houses/HouseStyleJson`, `docs/tools/sketch.md`, `docs/world-export/structures.md`)
+  (`Build/Houses/HouseStyleJson`, `docs/tools/sketch.md`, `docs/world-export/structures.md`)
 - **A shape answers its edges as a point edit names them (`TS129`).** `GET /map/{slug}/sketch/shapes/{shapeId}
   ?format=text` lists each edge of the outline by the vertex it leaves, with its corners, its length, `~` where a
   handle curves it, and what the shape's layer covers half a block outside it, run by run along the edge —
@@ -10424,12 +10424,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   for point. (`Geom/RingPull`, `Pgm/Sketch/SketchGeometryEdit`, `Pgm/Plan/Refinement`, `docs/tools/flow.md`,
   `docs/refusals.md`)
 - **The house styles boards are built with are the library's (`TL33`).** Twenty-nine styles the authoring
-  repository's boards stamp are kept as the stamper's own JSON under `Minecraft/Houses/Kept` and seeded into the
+  repository's boards stamp are kept as the stamper's own JSON under `Build/Houses/Kept` and seeded into the
   room library under their names beside the presets, each composing back out of the store to exactly the style
   its file states; a stack of one course keeps its thickness through the store. A house prop's own `style` names
   a library row as a room style does, so `{"library": "showcase-hall"}` stands wherever a board stated the style
   in full. Every board in `pgm-studio-mapgen` names its house styles that way, with what it changes laid beside
-  the name, and the repository's own style folder and `@name` loader are gone. (`Minecraft/Houses/HousePresets`,
+  the name, and the repository's own style folder and `@name` loader are gone. (`Build/Houses/HousePresets`,
   `Api/Services/LibrarySeed`, `Api/Services/LibraryNames`, `docs/tools/library.md`,
   `pgm-studio-mapgen/tools/README.md`)
 - **The showcase's trees are one snapshot a board copies from (`TL34`).** `tools/seed-trees.cs --json=<file>`
@@ -10439,7 +10439,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   library, whose seeded rows are that file's (`TL39`). (`tools/seed-trees.cs`,
   `docs/tools/library.md`, `docs/world-export/tree-corpus.md`)
 - **The library is seeded from one folder, a slot holds a block or a pattern, and each pattern is held once
-  (`TL37`).** What a fresh library holds is `src/PgmStudio.Minecraft/Library` — 53 patterns, 8 themes, 57
+  (`TL37`).** What a fresh library holds is `src/PgmStudio.Build/Library` — 53 patterns, 8 themes, 57
   houses, 4 boulders and the 94 trees cut out of the showcase — read by `SeedFolder` and put in by `LibrarySeed`,
   matched by content so a second start changes nothing; the roofs, storeys and porches are cut out of the
   houses, one row each however many share one, and a template tree per species and a biome per biome stay
@@ -10454,7 +10454,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   all nine kinds; `M0060` makes every stored name one, counts a shared one on, indexes each table's names unique
   and makes each map's refinement follow, and a source names a row without case. The editors fill every slot through
   `SlotSelect`, and `tools/seed-trees.cs` writes the folder's `trees.json`, so a deploy carries the trees.
-  (`Minecraft/Library`, `Minecraft/Painting/PatternNames`, `Api/Services/{LibrarySeed,Slots,ThemeLibrary}`,
+  (`Build/Library`, `Build/Painting/PatternNames`, `Api/Services/{LibrarySeed,Slots,ThemeLibrary}`,
   `Api/Endpoints/LibraryRules`, `Migrations/M0058_SlotsHoldBlocks`, `Migrations/M0059_RoomStyleFront`, `Migrations/M0060_LibraryNames`,
   `Client/Components/Terrain/SlotSelect`, `docs/tools/library.md`, `docs/refusals.md`, `docs/deployment.md`)
 - **A seeded library row is the seed folder's (`TL39`).** Every row the folder states carries the key of its entry
@@ -11820,7 +11820,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   `Passage.Clears` takes the two cell lookups its callers differ in, so the pass and the mask cannot disagree
   — a test asks every anchor of a board with a coast, a hole and a building on it both ways and requires the
   same answer. A 15-block lane seats a 5×5 house at four anchors, two at each wall, because the band runs
-  along the walls and a roof may oversail the coast by its eave. (`Minecraft/Dressing/Passage`, `Decorator`,
+  along the walls and a roof may oversail the coast by its eave. (`Build/Dressing/Passage`, `Decorator`,
   `Export/ClaimRaster`, `SketchEndpoints`, `ClaimRasterTests`, `docs/tools/sketch.md`,
   `docs/world-export/decoration.md`)
 - **A village is one block of buildings, and the passage goes round it (`WE126`).** The eight-block passage
@@ -13300,7 +13300,7 @@ these are the ones that shipped a map that could not be played as intended, and 
   right way round — what a shape *is*, below what a map *means*. Seven copies of the first and two of the
   second are gone.
 
-  Two more surfaced only because the move made the leaves meet. **`ViewBox`** (`Minecraft/Views`) was a third
+  Two more surfaced only because the move made the leaves meet. **`ViewBox`** (`Build/Views`) was a third
   `BlockBox` in a project that could always have reached the shared one — not forced by anything, and the
   inventory had missed it. And **`Vec3` existed twice**, `Domain`'s a bare `(X, Y, Z)` and `Geom`'s the same
   three fields with the arithmetic on them; the compiler reported it as an ambiguous reference the moment one

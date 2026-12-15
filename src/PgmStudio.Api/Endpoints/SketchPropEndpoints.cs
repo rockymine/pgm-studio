@@ -4,7 +4,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Api.Endpoints;
 

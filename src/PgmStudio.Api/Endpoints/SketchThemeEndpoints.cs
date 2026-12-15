@@ -7,7 +7,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Pgm.Sketch;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Api.Endpoints;
 

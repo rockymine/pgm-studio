@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -307,7 +307,7 @@ public sealed class ThemeLibraryEndpointsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var themeJson = TerrainThemeJson.Serialize(PgmStudio.Minecraft.Library.SeedFolder.Meadow);
+        var themeJson = TerrainThemeJson.Serialize(PgmStudio.Build.Library.SeedFolder.Meadow);
         var first = await (await client.PostAsJsonAsync("/api/themes/import", new ThemeImportRequest("meadow", themeJson)))
             .Content.ReadFromJsonAsync<ImportResponse>();
         var patterns = await client.GetFromJsonAsync<List<StyleDto>>("/api/styles");

@@ -2,8 +2,8 @@ using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
 using PgmStudio.Domain;
 using PgmStudio.Export;
-using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Endpoints;
 

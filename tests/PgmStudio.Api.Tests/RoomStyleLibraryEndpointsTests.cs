@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using PgmStudio.Domain;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

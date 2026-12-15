@@ -1,29 +1,13 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
-using PgmStudio.Minecraft.Painting;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
-/// Which sprites a block shows. The invariant worth holding is coverage: every block a terrain theme may be
-/// painted with names a sprite for both of its faces, so a finish is never drawn in a palette colour by
-/// accident. The rest pin the few blocks the game draws differently from their neighbours.
+/// Which sprites a block shows: the few blocks the game draws differently from their neighbours.
 /// </summary>
 public sealed class BlockFacesTests
 {
-    [Test]
-    public async Task Every_block_a_theme_may_paint_names_a_sprite_for_both_faces()
-    {
-        foreach (var block in TerrainPalette.Paintable)
-        {
-            var faces = BlockFaces.Of(block.Id, block.Data);
-            await Assert.That(faces).IsNotNull();
-            await Assert.That(faces!.Value.Form).IsEqualTo(FaceForm.Cube);
-            await Assert.That(faces.Value.Top).IsNotEmpty();
-            await Assert.That(faces.Value.Side).IsNotEmpty();
-        }
-    }
 
     [Test]
     public async Task A_log_shows_its_sawn_end_on_the_axis_it_lies_along_and_a_trees_log_shows_none()

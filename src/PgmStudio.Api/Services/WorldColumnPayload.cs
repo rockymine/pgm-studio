@@ -2,6 +2,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Api.Services;
 
@@ -18,7 +19,7 @@ public static class WorldColumnPayload
     /// <summary>The runs of every column holding anything, each attributed to the layer that drew it.</summary>
     /// <param name="world">The built world.</param>
     /// <param name="segments">The rasterizer's own spans, which carry the layer that produced each; a run takes
-    /// the layer <see cref="WorldColumns.Attributed"/> attributes it to, and one standing on the terrain rather
+    /// the layer <see cref="LaidColumns.Attributed"/> attributes it to, and one standing on the terrain rather
     /// than being it answers <c>-1</c>. Absent, nothing is attributed and every run answers <c>-1</c>.</param>
     /// <param name="within">The box to read, or the whole world.</param>
     public static WorldColumnsDto Of(VoxelWorld world, IReadOnlyList<ColumnSegment>? segments = null,
@@ -37,7 +38,7 @@ public static class WorldColumnPayload
         foreach (var segment in segments ?? [])
             if (layerOf.TryAdd(segment.Layer, layers.Count)) layers.Add(segment.Layer);
 
-        foreach (var (x, z, runs) in WorldColumns.Attributed(world, segments, within))
+        foreach (var (x, z, runs) in LaidColumns.Attributed(world, segments, within))
         {
             cols.Add(x); cols.Add(z); cols.Add(runs.Count);
             var biome = world.GetBiome(x, z);

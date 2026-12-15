@@ -1,8 +1,6 @@
 using fNbt;
-using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
 
 namespace PgmStudio.Minecraft.Tests;
 
@@ -139,7 +137,7 @@ public sealed class AnvilRegionWriterTests
         // must not leave the writer unable to re-parent those same tags into its own tree.
         var world = new VoxelWorld();
         world.SetBlock(0, 64, 0, Blocks.Stone);
-        world.AddTileEntity(0, 0, SignBuilder.Sign(0, 65, 0, [new SignLine("hello")]));
+        world.AddTileEntity(0, 0, new NbtCompound { new NbtString("id", "Sign"), new NbtInt("x", 0), new NbtInt("y", 65), new NbtInt("z", 0) });
 
         _ = AnvilRegion.FromWorld(world).SelectMany(AnvilRegion.Blocks).ToList();
 

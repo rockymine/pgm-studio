@@ -4,9 +4,9 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
@@ -16,7 +16,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Geom;
+using PgmStudio.Build.Record;
 
 /// <summary>The outcome of composing a map for export: either a refusal — the status it is answered under, the
 /// gate's short label and the findings themselves — or the composed <c>map.xml</c>. For a sketch-originated map

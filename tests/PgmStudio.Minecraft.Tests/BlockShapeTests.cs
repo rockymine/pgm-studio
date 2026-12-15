@@ -1,4 +1,4 @@
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Minecraft.Tests;
 

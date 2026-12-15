@@ -3,10 +3,10 @@ using System.Text;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export;
 

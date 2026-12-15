@@ -37,7 +37,7 @@ The rule: **a unit of code lives in the lowest (most-depended-upon) project that
 dependencies it needs and (b) every consumer can already reach** — push it down for reuse, never up. Then a
 separation by *kind*: **`Domain`** is what things are (entities, and the pure rules over them);
 **`Contracts`** is how they cross the API; **`Pgm`** holds the `map.xml` codec *and* the layout generator;
-**`Analysis`** the NTS-backed derivations; **`Minecraft`** the world; **`Data`/`Import`** persistence and
+**`Analysis`** the NTS-backed derivations; **`Minecraft`** what the game fixes (the Anvil format, the blocks, their textures), **`Build`** the world the studio builds over it and reads back; **`Data`/`Import`** persistence and
 ingest; **`Client`** the Blazor UI; **`Api`** the composition root. The full map, with sizes and what has
 outgrown its shape, is `docs/project-structure.md`.
 
@@ -58,7 +58,7 @@ because `Analysis` uses NetTopologySuite's `Geometry` everywhere and a sibling n
 words** three parties have to spell identically: a `map.progress`, a `style.kind`, a theme bucket, a room part, a
 roof form. A gate below `Api` raises a finding, the HTTP surface answers it and the client renders it, so the
 record goes in the one leaf all three reach and is *serialized* rather than mirrored; the same reasoning puts
-the words there, since `Minecraft` writes a `style.kind` and cannot see `Contracts`. `Contracts` references it
+the words there, since `Build` writes a `style.kind` and cannot see `Contracts`. `Contracts` references it
 and keeps the DTOs, and a DTO field marks the set it takes with `[WordSet(typeof(…))]` so the published
 schema names the words instead of calling the field a `string`. A word set with only one consumer is not
 vocabulary — it is that consumer's constant.
@@ -234,7 +234,7 @@ renamed or retired changes its `vocabulary.md` row in the same commit.
   playwright install chromium`). **Stop `dev.sh` first** — two servers on one VM starve each other and the
   failures land as 30s route timeouts that look like page faults.
 - **`.github/workflows/ci.yml`** runs the same gates on every pull request and push to `main`: the build, all
-  ten test projects (the three database ones serially, on MariaDB installed the way `docs/cloud-setup.md`
+  eleven test projects (the three database ones serially, on MariaDB installed the way `docs/cloud-setup.md`
   does), the JS suite, the census, the tool scripts and `./tools/e2e.sh all` with
   `Textures__AcceptMojangEula=true`, so In game draws real pictures. A red check there is the same failure a
   local run made the same way would show, not an environment quirk.

@@ -1,9 +1,6 @@
 using PgmStudio.Geom;
-using PgmStudio.Domain;
-using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Views;
-using PgmStudio.Minecraft.Houses;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Minecraft.Tests;
 
@@ -86,33 +83,6 @@ public class BlockGeometryTests
         await Assert.That((alongX, Raised(low).Left > 0)).IsEqualTo((alongX, false));
         await Assert.That((alongX, Raised(high).Left > 0)).IsEqualTo((alongX, true));
         await Assert.That((alongX, Raised(low).Top, Raised(high).Top)).IsEqualTo((alongX, 0.5, 0.5));
-    }
-
-    /// <summary>
-    /// <b>One arch, and the span is the whole of what a door's and a window's differ by.</b> Both round the
-    /// two top corners off the same way; over a doorway the middle is a beam carrying the wall, and over a
-    /// window it is light, because there is no wall there to carry.
-    /// </summary>
-    [Test]
-    public async Task An_arch_differs_over_a_door_and_a_window_only_in_what_spans_it()
-    {
-        var beam = new ArchSpan(Blocks.WoodenSlab, BlockGeometry.Slab(0, upper: true));
-
-        for (var step = 0; step < 4; step++)
-        {
-            var over = Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, beam);
-            var under = Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, ArchSpan.Open);
-            var corner = step is 0 or 3;
-
-            await Assert.That((step, over == under)).IsEqualTo((step, corner));
-            if (corner) continue;
-            await Assert.That((step, over.Id, under.Id)).IsEqualTo((step, Blocks.WoodenSlab, Blocks.Air));
-        }
-
-        // Two cells wide is corners and nothing else, so the two arches are the same block for block.
-        for (var step = 0; step < 2; step++)
-            await Assert.That(Arch.Piece(true, step, 2, Blocks.OakStairs, beam))
-                .IsEqualTo(Arch.Piece(true, step, 2, Blocks.OakStairs, ArchSpan.Open));
     }
 
     /// <summary>A half-turn of the plan: both axes reversed.</summary>

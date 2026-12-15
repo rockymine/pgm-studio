@@ -1,5 +1,3 @@
-using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Painting;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Tests;
@@ -106,16 +104,6 @@ public sealed class BlockRolesTests
     }
 
     [Test]
-    public async Task Every_block_a_tone_family_names_fills_its_cube()
-    {
-        // The ground vocabulary names only full blocks. Stated in TerrainPalette's prose and enforced there by
-        // hand-picking ids; this is the check that the two never drift, in either direction.
-        foreach (var family in TerrainPalette.Families)
-            foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.IsFullCube(block.Id)).IsTrue();
-    }
-
-    [Test]
     public async Task A_flower_is_walked_through_and_a_fence_is_not()
     {
         // Both stand on the ground and only one is in the way, which is why the headroom read cannot use
@@ -145,24 +133,6 @@ public sealed class BlockRolesTests
         // A trapdoor is as often a floor as a hatch, so it is neither.
         foreach (var id in new[] { 96, 167 })
             await Assert.That(BlockRoles.Openable.Contains(id) || BlockRoles.Climbable.Contains(id)).IsFalse();
-    }
-
-    [Test]
-    public async Task Nothing_a_tone_family_names_is_walked_through()
-    {
-        foreach (var family in TerrainPalette.Families)
-            foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.WalkedThrough(block.Id)).IsFalse();
-    }
-
-    [Test]
-    public async Task No_block_a_tone_family_names_stands_on_the_ground()
-    {
-        // Ground is what a family names; a thing standing on ground is what the other roles name. An id in both
-        // would have the surface report claiming a column twice over.
-        foreach (var family in TerrainPalette.Families)
-            foreach (var block in family.Blocks)
-                await Assert.That(BlockRoles.StandsOnGround(block.Id)).IsFalse();
     }
 
     [Test]

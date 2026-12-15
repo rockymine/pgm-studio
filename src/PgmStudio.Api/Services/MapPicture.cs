@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.WebUtilities;
 using PgmStudio.Export;
-using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Services;
 

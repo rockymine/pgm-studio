@@ -2,7 +2,7 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 using PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Vocabulary;

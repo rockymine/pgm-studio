@@ -1,10 +1,10 @@
 using System.Text.Json;
 using PgmStudio.Export;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Painting;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Painting;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export.Tests;
 

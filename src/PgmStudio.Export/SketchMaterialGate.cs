@@ -1,8 +1,8 @@
 using System.Text.Json;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 

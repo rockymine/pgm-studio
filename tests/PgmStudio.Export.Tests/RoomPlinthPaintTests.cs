@@ -2,10 +2,10 @@ using System.Text.Json.Nodes;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;

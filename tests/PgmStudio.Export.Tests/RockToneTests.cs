@@ -1,6 +1,6 @@
 using System.Text.Json;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 

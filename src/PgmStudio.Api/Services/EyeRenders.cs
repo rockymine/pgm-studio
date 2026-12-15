@@ -2,7 +2,8 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Services;
 

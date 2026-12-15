@@ -2,7 +2,6 @@ using PgmStudio.Vocabulary;
 using System.Text.Json;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
@@ -107,16 +106,16 @@ public sealed class ControlPointWorldTests
     private static BuiltWorld Paved(ControlPointIntent point, int acrossZ = 0)
     {
         var layout = Field();
-        layout.Dressing = JsonSerializer.Deserialize<JsonElement>(Minecraft.Dressing.DressingJson.Serialize(
-            new Minecraft.Dressing.DressingDoc
+        layout.Dressing = JsonSerializer.Deserialize<JsonElement>(PgmStudio.Build.Dressing.DressingJson.Serialize(
+            new PgmStudio.Build.Dressing.DressingDoc
             {
                 Props =
                 [
-                    new Minecraft.Dressing.StrokeProp
+                    new PgmStudio.Build.Dressing.StrokeProp
                     {
                         Id = "road", Radius = 6, ClaimsGround = true,
                         Points = [[-20, acrossZ], [20, acrossZ]],
-                        Pave = new Minecraft.Painting.SolidMaterial(Blocks.HardenedClay),
+                        Pave = new PgmStudio.Build.Painting.SolidMaterial(Blocks.HardenedClay),
                     },
                 ],
             }));

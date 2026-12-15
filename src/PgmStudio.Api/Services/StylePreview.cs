@@ -1,11 +1,11 @@
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Render;
-using PgmStudio.Minecraft.Views;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Views;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Services;
 

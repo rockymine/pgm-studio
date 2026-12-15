@@ -8,8 +8,8 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Endpoints;
 

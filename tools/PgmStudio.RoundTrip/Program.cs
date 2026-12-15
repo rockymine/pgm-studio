@@ -3,12 +3,14 @@ using PgmStudio.Pgm;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Detect;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 using PgmStudio.Analysis.Footprint;
 using JP = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Suggest;
+using PgmStudio.Build.Suggest;
 using PgmStudio.Export;
+using PgmStudio.Build.Scan;
+using PgmStudio.Build.Record;
 
 // Numbers are dot-separated whatever the host's regional settings say — the same pin the API and the client
 // hold. A harness that compared derivations under a comma-decimal locale would report differences that are
@@ -34,13 +36,13 @@ string[] defaultRoots = (Environment.GetEnvironmentVariable("PGM_STUDIO_MAPS_ROO
 var verbose = args.Contains("--verbose");
 
 // --help: what each world read answers, and where each is known to mislead. The sentences come from
-// PgmStudio.Minecraft.Render.WorldReadCatalog, which is also what the HTTP routes publish as their own
+// PgmStudio.Build.Render.WorldReadCatalog, which is also what the HTTP routes publish as their own
 // summaries — a description of what a picture shows is exactly the text that gets written twice and then
 // disagrees, so it is written once and served twice.
 if (args.Contains("--help") || args.Contains("-h"))
 {
     Console.WriteLine("PgmStudio.RoundTrip — the corpus harness, and the world read-backs.\n");
-    Console.Write(PgmStudio.Minecraft.Render.WorldReadCatalog.Help());
+    Console.Write(PgmStudio.Build.Render.WorldReadCatalog.Help());
     Console.WriteLine("  --goldens [featureRoot] [--update]");
     Console.WriteLine("      The four map-level derivations over the whole corpus, against the recorded");
     Console.WriteLine("      digest, so a change that moves a verdict says which maps moved.");
@@ -120,7 +122,7 @@ if (dcbIdx >= 0 && dcbIdx + 2 < args.Length)
     var ch = Directory.GetFiles(rd, "*.mca").SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
     using var w = new StreamWriter(args[dcbIdx + 2]);
     w.WriteLine("x,z,baseY,blockId");
-    foreach (var c in PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanBase(ch))
+    foreach (var c in PgmStudio.Build.Scan.SurfaceExtractors.CleanBase(ch))
         w.WriteLine($"{c.WorldX},{c.WorldZ},{c.WorldY},{c.BlockId}");
     Console.WriteLine($"dumped clean-base columns → {args[dcbIdx + 2]}");
     return 0;
@@ -828,35 +830,35 @@ static async Task<int> RunExtractParity(string regionDir, string oracleDir)
     }
 
     // wools
-    var woolMine = PgmStudio.Minecraft.Anvil.FeatureExtractors.Wools(Chunks())
+    var woolMine = PgmStudio.Build.Scan.FeatureExtractors.Wools(Chunks())
         .Select(w => $"{w.WorldX},{w.WorldZ},{w.WorldY},{w.Color}");
     var woolOra = (await TryRead(Path.Combine(oracleDir, "wools.parquet")))
         .Select(r => $"{N(r["world_x"])},{N(r["world_z"])},{N(r["world_y"])},{S(r["color"])}");
     Check("wools", woolMine, woolOra);
 
     // resources
-    var resMine = PgmStudio.Minecraft.Anvil.FeatureExtractors.Resources(Chunks())
+    var resMine = PgmStudio.Build.Scan.FeatureExtractors.Resources(Chunks())
         .Select(r => $"{r.WorldX},{r.WorldZ},{r.WorldY},{r.ResourceType}");
     var resOra = (await TryRead(Path.Combine(oracleDir, "resources.parquet")))
         .Select(r => $"{N(r["world_x"])},{N(r["world_z"])},{N(r["world_y"])},{S(r["resource_type"])}");
     Check("resources", resMine, resOra);
 
     // chests
-    var chestMine = PgmStudio.Minecraft.Anvil.FeatureExtractors.Chests(Chunks())
+    var chestMine = PgmStudio.Build.Scan.FeatureExtractors.Chests(Chunks())
         .Select(c => $"{c.WorldX},{c.WorldZ},{c.WorldY},{c.ChestType},{c.Slot},{c.ItemId},{c.ItemDamage},{c.Count}");
     var chestOra = (await TryRead(Path.Combine(oracleDir, "chests.parquet")))
         .Select(r => $"{N(r["world_x"])},{N(r["world_z"])},{N(r["world_y"])},{S(r["chest_type"])},{N(r["slot"])},{S(r["item_id"])},{N(r["item_damage"])},{N(r["count"])}");
     Check("chests", chestMine, chestOra);
 
     // spawners
-    var spMine = PgmStudio.Minecraft.Anvil.FeatureExtractors.Spawners(Chunks())
+    var spMine = PgmStudio.Build.Scan.FeatureExtractors.Spawners(Chunks())
         .Select(s => $"{s.WorldX},{s.WorldZ},{s.WorldY}|{s.EntityId}|{(s.SpawnsWool ? "1" : "0")}|{s.SpawnItemId}|{Fmt(s.SpawnItemDamage)}|{Fmt(s.SpawnCount)}|{Fmt(s.SpawnRange)}|{Fmt(s.MinSpawnDelay)}|{Fmt(s.MaxSpawnDelay)}|{Fmt(s.RequiredPlayerRange)}|{Fmt(s.MaxNearbyEntities)}");
     var spOra = (await TryRead(Path.Combine(oracleDir, "spawners.parquet")))
         .Select(r => $"{N(r["world_x"])},{N(r["world_z"])},{N(r["world_y"])}|{S(r.GetValueOrDefault("entity_id"))}|{B(r["spawns_wool"])}|{S(r.GetValueOrDefault("spawn_item_id"))}|{N(r.GetValueOrDefault("spawn_item_damage"))}|{N(r.GetValueOrDefault("spawn_count"))}|{N(r.GetValueOrDefault("spawn_range"))}|{N(r.GetValueOrDefault("min_spawn_delay"))}|{N(r.GetValueOrDefault("max_spawn_delay"))}|{N(r.GetValueOrDefault("required_player_range"))}|{N(r.GetValueOrDefault("max_nearby_entities"))}");
     Check("spawners", spMine, spOra);
 
     // layer_segments
-    var segMine = PgmStudio.Minecraft.Anvil.FeatureExtractors.Segments(Chunks())
+    var segMine = PgmStudio.Build.Scan.FeatureExtractors.Segments(Chunks())
         .Select(s => $"{s.WorldX},{s.WorldZ},{s.WorldYStart},{s.WorldYEnd}");
     var segOra = (await TryRead(Path.Combine(oracleDir, "layer_segments.parquet")))
         .Select(r => $"{N(r["world_x"])},{N(r["world_z"])},{N(r["world_y_start"])},{N(r["world_y_end"])}");
@@ -896,34 +898,34 @@ static async Task<int> RunScanOut(string mapDir, string outRoot)
     var chunks = Directory.GetFiles(regionDir, "*.mca").SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
 
     // feature rows → parquet (column names match the importer)
-    await WriteParquet(Path.Combine(outDir, "wools.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.Wools(chunks)
+    await WriteParquet(Path.Combine(outDir, "wools.parquet"), PgmStudio.Build.Scan.FeatureExtractors.Wools(chunks)
         .Select(w => new ScanWoolRow { WorldX = w.WorldX, WorldZ = w.WorldZ, WorldY = w.WorldY, Color = w.Color }).ToList());
-    await WriteParquet(Path.Combine(outDir, "resources.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.Resources(chunks)
+    await WriteParquet(Path.Combine(outDir, "resources.parquet"), PgmStudio.Build.Scan.FeatureExtractors.Resources(chunks)
         .Select(r => new ScanResourceRow { WorldX = r.WorldX, WorldZ = r.WorldZ, WorldY = r.WorldY, ResourceType = r.ResourceType }).ToList());
-    await WriteParquet(Path.Combine(outDir, "chests.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.Chests(chunks)
+    await WriteParquet(Path.Combine(outDir, "chests.parquet"), PgmStudio.Build.Scan.FeatureExtractors.Chests(chunks)
         .Select(c => new ScanChestRow { WorldX = c.WorldX, WorldZ = c.WorldZ, WorldY = c.WorldY, ChestType = c.ChestType, Slot = c.Slot, ItemId = c.ItemId, ItemDamage = c.ItemDamage, Count = c.Count }).ToList());
-    await WriteParquet(Path.Combine(outDir, "spawners.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.Spawners(chunks)
+    await WriteParquet(Path.Combine(outDir, "spawners.parquet"), PgmStudio.Build.Scan.FeatureExtractors.Spawners(chunks)
         .Select(s => new ScanSpawnerRow { WorldX = s.WorldX, WorldZ = s.WorldZ, WorldY = s.WorldY, EntityId = s.EntityId, SpawnsWool = s.SpawnsWool, SpawnItemId = s.SpawnItemId, SpawnItemDamage = s.SpawnItemDamage, SpawnCount = s.SpawnCount, SpawnRange = s.SpawnRange, MinSpawnDelay = s.MinSpawnDelay, MaxSpawnDelay = s.MaxSpawnDelay, RequiredPlayerRange = s.RequiredPlayerRange, MaxNearbyEntities = s.MaxNearbyEntities }).ToList());
-    await WriteParquet(Path.Combine(outDir, "layer_segments.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.Segments(chunks)
+    await WriteParquet(Path.Combine(outDir, "layer_segments.parquet"), PgmStudio.Build.Scan.FeatureExtractors.Segments(chunks)
         .Select(s => new SegmentRow { WorldX = s.WorldX, WorldZ = s.WorldZ, WorldYStart = s.WorldYStart, WorldYEnd = s.WorldYEnd }).ToList());
-    await WriteParquet(Path.Combine(outDir, "floor_marks.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.FloorMarks(chunks)
+    await WriteParquet(Path.Combine(outDir, "floor_marks.parquet"), PgmStudio.Build.Scan.FeatureExtractors.FloorMarks(chunks)
         .Select(m => new FloorMarkRow { WorldX = m.WorldX, WorldZ = m.WorldZ, BlockId = m.BlockId }).ToList());
-    await WriteParquet(Path.Combine(outDir, "door_runs.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.DoorRuns(chunks)
+    await WriteParquet(Path.Combine(outDir, "door_runs.parquet"), PgmStudio.Build.Scan.FeatureExtractors.DoorRuns(chunks)
         .Select(d => new SegmentRow { WorldX = d.WorldX, WorldZ = d.WorldZ, WorldYStart = d.WorldYStart, WorldYEnd = d.WorldYEnd }).ToList());
-    await WriteParquet(Path.Combine(outDir, "lift_runs.parquet"), PgmStudio.Minecraft.Anvil.FeatureExtractors.LiftRuns(chunks)
+    await WriteParquet(Path.Combine(outDir, "lift_runs.parquet"), PgmStudio.Build.Scan.FeatureExtractors.LiftRuns(chunks)
         .Select(l => new SegmentRow { WorldX = l.WorldX, WorldZ = l.WorldZ, WorldYStart = l.WorldYStart, WorldYEnd = l.WorldYEnd }).ToList());
 
     // Surface layer → layer.parquet (the cached artifact + the bounding-box source)
-    var surface = PgmStudio.Minecraft.Anvil.SurfaceExtractors.Surface(chunks).ToList();
+    var surface = PgmStudio.Build.Scan.SurfaceExtractors.Surface(chunks).ToList();
     await WriteParquet(Path.Combine(outDir, "layer.parquet"), surface
         .Select(s => new SurfaceScanRow { WorldX = s.WorldX, WorldZ = s.WorldZ, WorldY = s.WorldY, BlockId = s.BlockId, BlockData = s.BlockData }).ToList());
 
     // Stair-aware islands on the cleaned columns, with the lazy y0 → bedrock fallback (matches
     // WorldFeatureWriter) → islands.json
-    static (int X, int Z, int Y) Cell(PgmStudio.Minecraft.Anvil.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
-    var columns = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanColumns(chunks)
+    static (int X, int Z, int Y) Cell(PgmStudio.Build.Scan.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
+    var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
-    var fallbacks = new[] { PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(Cell), PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(Cell) };
+    var fallbacks = new[] { PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(Cell), PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(Cell) };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
     await File.WriteAllTextAsync(Path.Combine(outDir, "islands.json"), PgmStudio.Analysis.Footprint.IslandDetector.SerializeJson(islands));
 
@@ -934,7 +936,7 @@ static async Task<int> RunScanOut(string mapDir, string outRoot)
         : PgmStudio.Geom.BlockCuboid.FromLast(chunks.Min(c => c.ChunkX) * 16, 0, chunks.Min(c => c.ChunkZ) * 16,
             chunks.Max(c => c.ChunkX) * 16 + 15, 255, chunks.Max(c => c.ChunkZ) * 16 + 15);
     var monuments = PgmStudio.Analysis.Suggest.MonumentSuggester.Gather(
-        PgmStudio.Minecraft.Suggest.WorldReader.Read(chunks, worldBox), worldBox);
+        PgmStudio.Build.Suggest.WorldReader.Read(chunks, worldBox), worldBox);
     await WriteParquet(Path.Combine(outDir, "monument_candidates.parquet"), monuments.Select(c => new ScanMonumentRow
     {
         CandX = c.X, CandY = c.Y, CandZ = c.Z, Source = c.Source,
@@ -991,10 +993,10 @@ static int RunIslandSketch(string mapDir, string outJson)
     var regionDir = Path.Combine(mapDir, "region");
     if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"  no region/ at {regionDir}"); return 1; }
     var chunks = Directory.GetFiles(regionDir, "*.mca").SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
-    static (int, int, int) ToCell(PgmStudio.Minecraft.Anvil.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
-    var columns = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanColumns(chunks)
+    static (int, int, int) ToCell(PgmStudio.Build.Scan.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
+    var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
-    var fallbacks = new[] { PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(ToCell), PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(ToCell) };
+    var fallbacks = new[] { PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell), PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell) };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
 
     static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) => r.Coordinates.Select(c => new[] { c.X, c.Y }).ToList();
@@ -1038,16 +1040,16 @@ static int RunIslandStairAware(string mapDir)
     if (!Directory.Exists(regionDir)) { Console.Error.WriteLine($"  no region/ at {regionDir}"); return 1; }
     var chunks = Directory.GetFiles(regionDir, "*.mca").SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
 
-    var baseCells = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanBase(chunks)
+    var baseCells = PgmStudio.Build.Scan.SurfaceExtractors.CleanBase(chunks)
         .Select(b => (b.WorldX, b.WorldZ, b.WorldY)).ToList();
     var fallbacks = new[]
     {
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
+        PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
+        PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
     };
     var old = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
-    var columns = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanColumns(chunks)
+    var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
     var neu = PgmStudio.Analysis.Footprint.IslandDetector.DetectStairAware(columns);
 
@@ -1075,7 +1077,7 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
         slug = nm.GetString()!.ToLowerInvariant().Replace(' ', '_');
 
     static int Coord(System.Text.Json.JsonElement loc, string axis) => (int)Math.Floor(loc.GetProperty(axis).GetDouble());
-    var monuments = new List<PgmStudio.Minecraft.Anvil.MonumentTarget>();
+    var monuments = new List<PgmStudio.Build.Scan.MonumentTarget>();
     if (jd.RootElement.TryGetProperty("wools", out var woolsEl))
         foreach (var wool in woolsEl.EnumerateArray())
         {
@@ -1085,7 +1087,7 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
             foreach (var mon in mons.EnumerateArray())
             {
                 if (!mon.TryGetProperty("location", out var loc)) continue;
-                monuments.Add(new PgmStudio.Minecraft.Anvil.MonumentTarget(
+                monuments.Add(new PgmStudio.Build.Scan.MonumentTarget(
                     slug, woolId, color,
                     mon.TryGetProperty("id", out var mid) ? mid.GetString() ?? "" : "",
                     mon.TryGetProperty("team", out var mt) ? mt.GetString() ?? "" : "",
@@ -1097,7 +1099,7 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
     IEnumerable<PgmStudio.Minecraft.Anvil.AnvilRegion.Chunk> Chunks() => mcas.SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks);
 
     Console.WriteLine($"{slug}: {monuments.Count} monument(s) over {mcas.Length} region file(s)");
-    var cells = PgmStudio.Minecraft.Anvil.MonumentSliceExtractor.Extract(Chunks(), monuments);
+    var cells = PgmStudio.Build.Scan.MonumentSliceExtractor.Extract(Chunks(), monuments);
 
     var rows = cells.Select(MonumentSliceRow.From).ToList();
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outParquet))!);
@@ -1115,12 +1117,12 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
     static string S(object? v) => v?.ToString() ?? "";
     static bool B(object? v) => v is not null && Convert.ToBoolean(v);
 
-    Require(back.Count == monuments.Count * PgmStudio.Minecraft.Anvil.MonumentSliceExtractor.CellsPerMonument,
-        $"row count = {monuments.Count} monuments × {PgmStudio.Minecraft.Anvil.MonumentSliceExtractor.CellsPerMonument} = {monuments.Count * PgmStudio.Minecraft.Anvil.MonumentSliceExtractor.CellsPerMonument} (got {back.Count})");
+    Require(back.Count == monuments.Count * PgmStudio.Build.Scan.MonumentSliceExtractor.CellsPerMonument,
+        $"row count = {monuments.Count} monuments × {PgmStudio.Build.Scan.MonumentSliceExtractor.CellsPerMonument} = {monuments.Count * PgmStudio.Build.Scan.MonumentSliceExtractor.CellsPerMonument} (got {back.Count})");
 
     var byMon = back.GroupBy(r => S(r["monument_id"])).ToList();
     Require(byMon.Count == monuments.Count, $"{monuments.Count} distinct monuments present");
-    Require(byMon.All(g => g.Count() == PgmStudio.Minecraft.Anvil.MonumentSliceExtractor.CellsPerMonument), "every monument has exactly 45 cells");
+    Require(byMon.All(g => g.Count() == PgmStudio.Build.Scan.MonumentSliceExtractor.CellsPerMonument), "every monument has exactly 45 cells");
 
     var centers = back.Where(r => B(r["is_monument"])).ToList();
     Require(centers.Count == monuments.Count, $"one centre cell per monument ({centers.Count})");
@@ -1247,7 +1249,7 @@ static SuggestEval EvalSuggest(string regionDir, string xmlDataPath, bool autoSt
         var cp = autoStyle
             ? cl.Select(q => CapAbove(q.x, q.y, q.z)).GroupBy(k => k).OrderByDescending(g => g.Count()).First().Key
             : cap;
-        var read = PgmStudio.Minecraft.Suggest.WorldReader.Read(chunks, box.Expand(2));
+        var read = PgmStudio.Build.Suggest.WorldReader.Read(chunks, box.Expand(2));
         foreach (var s in PgmStudio.Analysis.Suggest.MonumentSuggester.Suggest(read, box, new PgmStudio.Analysis.Suggest.MonumentStyle(ped, label, cp)))
             if (!suggestions.TryGetValue((s.X, s.Y, s.Z), out var prev) || prev.Confidence < s.Confidence)
                 suggestions[(s.X, s.Y, s.Z)] = s;
@@ -1424,7 +1426,7 @@ static async Task<int> RunIslandParity(string regionDir, string oracleDir)
     IEnumerable<PgmStudio.Minecraft.Anvil.AnvilRegion.Chunk> Chunks() => mcas.SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks);
 
     // Surface layer: compare row count to layer.parquet (default ScanConfig: surface, no exclude/cap).
-    var surface = PgmStudio.Minecraft.Anvil.SurfaceExtractors.Surface(Chunks()).ToList();
+    var surface = PgmStudio.Build.Scan.SurfaceExtractors.Surface(Chunks()).ToList();
     var layerOra = await TryRead(Path.Combine(oracleDir, "layer.parquet"));
     var surfOk = surface.Count == layerOra.Count;
     Console.WriteLine($"  {(surfOk ? "OK  " : "FAIL")} surface        mine={surface.Count} oracle={layerOra.Count}");
@@ -1463,14 +1465,14 @@ static int RunCleanBaseRender(string regionDir, string outSvg)
 {
     var chunks = Directory.GetFiles(regionDir, "*.mca")
         .SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
-    static (int, int, int) ToCell(PgmStudio.Minecraft.Anvil.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
+    static (int, int, int) ToCell(PgmStudio.Build.Scan.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
 
-    var baseCells = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
+    var baseCells = PgmStudio.Build.Scan.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
     // Deferred — only extracted/scanned if the cleaned base reads degenerately (the fallback path).
     var fallbacks = new[]
     {
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(ToCell),
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
     };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
@@ -1522,12 +1524,12 @@ static int RunIslandStudy(string regionDir, string outJson, double tolerance)
 {
     var chunks = Directory.GetFiles(regionDir, "*.mca")
         .SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
-    static (int, int, int) ToCell(PgmStudio.Minecraft.Anvil.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
-    var baseCells = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
+    static (int, int, int) ToCell(PgmStudio.Build.Scan.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
+    var baseCells = PgmStudio.Build.Scan.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
     var fallbacks = new[]
     {
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(ToCell),
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
     };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
@@ -1578,12 +1580,12 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
 {
     var chunks = Directory.GetFiles(regionDir, "*.mca")
         .SelectMany(PgmStudio.Minecraft.Anvil.AnvilRegion.ReadChunks).ToList();
-    static (int, int, int) ToCell(PgmStudio.Minecraft.Anvil.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
-    var baseCells = PgmStudio.Minecraft.Anvil.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
+    static (int, int, int) ToCell(PgmStudio.Build.Scan.SurfaceBlock b) => (b.WorldX, b.WorldZ, b.WorldY);
+    var baseCells = PgmStudio.Build.Scan.SurfaceExtractors.CleanBase(chunks).Select(ToCell).ToList();
     var fallbacks = new[]
     {
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Y0(chunks).Select(ToCell),
-        PgmStudio.Minecraft.Anvil.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell),
+        PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
     };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
@@ -1875,7 +1877,7 @@ sealed class MonumentSliceRow
     [System.Text.Json.Serialization.JsonPropertyName("entity_ids")] public string? EntityIds { get; set; }
     [System.Text.Json.Serialization.JsonPropertyName("entity_nbt")] public string? EntityNbt { get; set; }
 
-    public static MonumentSliceRow From(PgmStudio.Minecraft.Anvil.MonumentSliceCell c) => new()
+    public static MonumentSliceRow From(PgmStudio.Build.Scan.MonumentSliceCell c) => new()
     {
         Map = c.MapSlug, WoolId = c.WoolId, WoolColor = c.WoolColor, MonumentId = c.MonumentId, Team = c.Team,
         CenterX = c.CenterX, CenterY = c.CenterY, CenterZ = c.CenterZ,

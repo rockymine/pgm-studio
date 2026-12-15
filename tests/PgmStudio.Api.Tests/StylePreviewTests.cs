@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Views;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Views;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

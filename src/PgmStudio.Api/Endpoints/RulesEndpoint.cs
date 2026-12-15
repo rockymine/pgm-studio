@@ -6,7 +6,7 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Boards;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Api.Access;
 using PgmStudio.Data.Access;

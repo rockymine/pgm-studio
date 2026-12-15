@@ -1,6 +1,6 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom.Render;
-using PgmStudio.Minecraft.Views;
+using PgmStudio.Build.Views;
 
 namespace PgmStudio.Export;
 

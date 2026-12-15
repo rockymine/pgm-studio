@@ -1,0 +1,304 @@
+using PgmStudio.World;
+using PgmStudio.Domain;
+using PgmStudio.Build.Painting;
+using PgmStudio.Vocabulary;
+using PgmStudio.Build.Record;
+namespace PgmStudio.Build.Tests;
+
+/// <summary>The sidecar that lets a recorded provenance survive a round trip through disk — written
+/// beside the region files a build writes, read back by anything reading that same directory later.</summary>
+public sealed class WorldProvenanceFileTests
+{
+    private static string TempDir() => Path.Combine(Path.GetTempPath(), $"provenance-{Guid.NewGuid():N}");
+
+    [Test]
+    public async Task A_region_with_no_sidecar_reads_back_null()
+    {
+        var dir = TempDir();
+        Directory.CreateDirectory(dir);
+        try { await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull(); }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_written_record_reads_back_every_claim()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.ClaimRect(-2, -2, 2, 2, ProvenancePass.Ground);
+            written.ClaimRect(0, 0, 1, 1, ProvenancePass.Structure);   // overwrites the middle of the rect above
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir);
+            await Assert.That(read).IsNotNull();
+            await Assert.That(read!.PassAt(-2, -2)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(1, 1)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(2, 2)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.PassAt(9, 9)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Non_contiguous_runs_on_one_row_read_back_distinctly()
+    {
+        // Two separate Structure runs on the same Z with a Ground gap between them — the encoder has to
+        // start a new run rather than bridging the gap.
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.ClaimRect(0, 0, 10, 0, ProvenancePass.Ground);
+            written.ClaimRect(0, 0, 1, 0, ProvenancePass.Structure);
+            written.ClaimRect(7, 0, 8, 0, ProvenancePass.Structure);
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(1, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(4, 0)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.PassAt(7, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(8, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(10, 0)).IsEqualTo(ProvenancePass.Ground);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Write_creates_the_region_directory_if_it_does_not_exist_yet()
+    {
+        var dir = TempDir();
+        try
+        {
+            WorldProvenanceFile.Write(new WorldProvenance(), dir);
+            await Assert.That(Directory.Exists(dir)).IsTrue();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_written_owner_reads_back_unchanged()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.ClaimRect(0, 0, 3, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.OwnerAt(0, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.OwnerAt(3, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Two_owners_touching_on_one_row_read_back_as_two_distinct_runs()
+    {
+        // Adjacent columns, both Structure, different owners — the encoder has to break the run on the
+        // owner change even though the layer never changes, or the two claims read back fused.
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.ClaimRect(0, 0, 4, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.ClaimRect(5, 0, 9, 0, ProvenancePass.Structure, new StampId("house", "d-h2", 0));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.OwnerAt(4, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.OwnerAt(5, 0)).IsEqualTo(new StampId("house", "d-h2", 0));
+            await Assert.That(read.PassAt(4, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.PassAt(5, 0)).IsEqualTo(ProvenancePass.Structure);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_column_with_no_owner_reads_back_with_no_owner()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.Claim(0, 0, ProvenancePass.Ground);
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.OwnerAt(0, 0)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_sidecar_from_before_the_owner_table_falls_back_to_null_instead_of_throwing()
+    {
+        // An earlier shape: a bare JSON array of runs, with no {owners, runs} wrapper at all. Deserializing
+        // it as the current object shape fails to convert rather than returning null on its own, so TryRead has
+        // to catch that itself — the file's own doc comment promises exactly this fallback.
+        var dir = TempDir();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "provenance.json"),
+                """[{"Z":0,"MinX":0,"MaxX":5,"structure":true}]""");
+
+            await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_sidecar_missing_the_runs_field_falls_back_to_null_instead_of_throwing()
+    {
+        var dir = TempDir();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "provenance.json"), "{}");
+
+            await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_sidecar_that_is_not_json_at_all_falls_back_to_null_instead_of_throwing()
+    {
+        var dir = TempDir();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "provenance.json"), "not json");
+
+            await Assert.That(WorldProvenanceFile.TryRead(dir)).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Every_owner_string_is_written_once_regardless_of_how_many_runs_repeat_it()
+    {
+        // A id-table encoding: the same owner claimed on two separate rows costs the string once, not once
+        // per run — the sidecar's own size discipline.
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.ClaimRect(0, 0, 2, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.ClaimRect(0, 5, 2, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));   // same owner, a distant row
+            WorldProvenanceFile.Write(written, dir);
+
+            var json = File.ReadAllText(Path.Combine(dir, "provenance.json"));
+            // The unit is written once into the id table however many runs carry it, which is the whole
+            // point of the table — two distant rows of one building cost one entry, not two.
+            var occurrences = System.Text.RegularExpressions.Regex.Matches(json, "d-h1").Count;
+            await Assert.That(occurrences).IsEqualTo(1);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Every_step_reads_back_in_order_with_its_courses()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
+            {
+                [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
+            }));
+            written.AddStep(new BuildStep("rooms", BuildStepKinds.Room, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) }));
+            written.AddStep(new BuildStep("enclose lane roof", BuildStepKinds.Enclosure, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (20, 20) }) { Thing = "lane", Part = "roof" });
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Steps.Select(step => step.Stage).ToList())
+                .IsEquivalentTo(new[] { "ground", "rooms", "enclose lane roof" });
+            await Assert.That((read.Steps[2].Thing, read.Steps[2].Part)).IsEqualTo(("lane", "roof"));
+            await Assert.That(read.Steps[0].Thing).IsNull();
+            await Assert.That(read.Steps[0].Courses[(1, 0)]).IsEqualTo((0, 4));
+            await Assert.That(read.Steps[0].Courses[(2, 0)]).IsEqualTo((0, 6));
+            await Assert.That(read.Steps[1].Courses[(1, 0)]).IsEqualTo((5, 9));
+            await Assert.That(read.Steps[1].Courses.ContainsKey((0, 0))).IsFalse();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Every_clip_reads_back_with_its_owner_block_and_what_stood_there()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var tree = new StampId("tree", "oak", 1);
+            written.AddClip(new ProvenanceClip(tree, 4, 12, -3, 18, 1));
+            written.AddClip(new ProvenanceClip(tree, 5, 12, -3, 17, 42));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Clips.ToList()).IsEquivalentTo(written.Clips.ToList());
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Paint_entries_read_back_per_layer_and_column_with_one_table_row_per_decision()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var meadow = new ProvenancePaint("meadow", null,
+                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 9, TerrainBucket.Fill, false),
+                 new PaintedCourses(10, 11, TerrainBucket.Surface, false)]);
+            var scree = new ProvenancePaint("meadow", "scree",
+                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 10, TerrainBucket.Fill, false),
+                 new PaintedCourses(11, 11, TerrainBucket.Surface, true)]);
+            for (var x = 0; x < 40; x++)
+                for (var z = 0; z < 40; z++)
+                    written.Paint("ground", x, z, x < 20 ? meadow : scree);
+            written.Paint("deck", 5, 5, new ProvenancePaint("material:deck", null, [new PaintedCourses(20, 20, TerrainBucket.Rim, false)]));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.PaintAt("ground", 3, 7)).IsEqualTo(meadow);
+            await Assert.That(read.PaintAt("ground", 33, 7)).IsEqualTo(scree);
+            await Assert.That(read.PaintAt("deck", 5, 5)!.Surface).IsEqualTo(TerrainBucket.Rim);
+            await Assert.That(read.PaintAt("deck", 5, 5)!.At(20)!.Value.Floor).IsEqualTo(20);
+            await Assert.That(read.PaintAt("deck", 6, 5)).IsNull();
+            await Assert.That(read.Painted["ground"].Count).IsEqualTo(1600);
+            // A theme's name is written once per decision, not once per column.
+            var text = File.ReadAllText(Path.Combine(dir, "provenance.json"));
+            await Assert.That(text.Split("\"scree\"").Length - 1).IsEqualTo(1);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_route_reads_back_with_its_owner_line_ends_and_paved_courses_in_order()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var owner = new StampId(PropKinds.Stroke, "lane", 1);
+            written.AddRoute(new ProvenanceRoute(owner, true, [(0, 0), (1, 0), (2, 1)], [(0, 7, 0), (2, 8, 1), (1, 7, 0)]));
+            WorldProvenanceFile.Write(written, dir);
+
+            var route = WorldProvenanceFile.TryRead(dir)!.Routes.Single();
+            await Assert.That(route.Owner).IsEqualTo(owner);
+            await Assert.That(route.ClaimsGround).IsTrue();
+            await Assert.That(route.From).IsEqualTo((0, 0));
+            await Assert.That(route.To).IsEqualTo((2, 1));
+            await Assert.That(route.Paved).IsEquivalentTo(new[] { (0, 7, 0), (2, 8, 1), (1, 7, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+}

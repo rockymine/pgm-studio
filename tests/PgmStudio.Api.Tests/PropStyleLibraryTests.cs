@@ -1,9 +1,8 @@
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
-using PgmStudio.Minecraft.Render;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Library;
+using PgmStudio.Build.Library;
 using PgmStudio.Vocabulary;
+using PgmStudio.Minecraft.Textures;
 
 namespace PgmStudio.Api.Tests;
 
@@ -98,7 +97,7 @@ public sealed class PropStyleLibraryTests
         var row = PropStyleLibrary.RowOf(copied);
         await Assert.That(row.Species).IsNull();
         await Assert.That(PropStyleLibrary.TreeOf(row).Species).IsNull();
-        await Assert.That(Minecraft.Dressing.DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(row))).DoesNotContain("species");
+        await Assert.That(Build.Dressing.DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(row))).DoesNotContain("species");
         await Assert.That(SeedFolder.Trees.Trees.All(tree => tree.Style.Species is null)).IsTrue()
             .Because("the seed folder's trees are all cut from the showcase world");
 

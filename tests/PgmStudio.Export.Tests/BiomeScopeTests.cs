@@ -1,8 +1,8 @@
 using fNbt;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Dressing;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Export.Tests;

@@ -4,7 +4,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
-using PgmStudio.Minecraft.Houses;
+using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

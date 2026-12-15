@@ -15,7 +15,7 @@ namespace PgmStudio.Export.Tests;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 
 /// <summary>
 /// End-to-end DTM: a board stating a destroyable for each team, built to a world and a map.xml. The claim worth proving is OB8 —

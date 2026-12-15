@@ -3,7 +3,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Domain;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Endpoints;
 

@@ -4,7 +4,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
-using PgmStudio.Minecraft.Render;
+using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Endpoints;
 

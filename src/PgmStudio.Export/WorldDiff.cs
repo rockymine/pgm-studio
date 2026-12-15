@@ -1,7 +1,8 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build.Render;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export;
 

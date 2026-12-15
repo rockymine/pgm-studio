@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Data.Map;
 using PgmStudio.Export;
 using PgmStudio.Data.Schema;
-using PgmStudio.Minecraft.Dressing;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

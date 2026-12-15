@@ -1,7 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export.Tests;
 

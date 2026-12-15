@@ -4,8 +4,8 @@ using PgmStudio.Export;
 using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Houses;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Houses;
+using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Export.Tests;

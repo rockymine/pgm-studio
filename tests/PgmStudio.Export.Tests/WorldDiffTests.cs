@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using PgmStudio.Minecraft.Painting;
+using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Export.Tests;

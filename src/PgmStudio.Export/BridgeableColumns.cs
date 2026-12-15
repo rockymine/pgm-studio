@@ -1,5 +1,6 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Export;
 

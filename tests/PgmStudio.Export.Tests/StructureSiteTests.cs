@@ -2,8 +2,9 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Stamping;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export.Tests;
 
