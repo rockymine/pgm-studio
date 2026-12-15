@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 
@@ -10,17 +11,18 @@ public sealed class GroundChecksTests
 {
     private static readonly HashSet<(int X, int Z)> NoSides = [];
 
-    private static GroundStage Stage(string name, GroundStageKind kind, GroundHold hold = GroundHold.None,
-                                     HashSet<(int X, int Z)>? sides = null,
-                                     params (int X, int Z, int Floor, int TopCourse)[] spans) =>
-        new(name, spans.ToDictionary(span => (span.X, span.Z), span => (span.Floor, span.TopCourse)), kind, hold, sides ?? NoSides);
+    private static BuildStep Stage(string name, string kind, GroundHold hold = GroundHold.None,
+                                   HashSet<(int X, int Z)>? sides = null,
+                                   params (int X, int Z, int Floor, int TopCourse)[] spans) =>
+        new(name, kind, spans.ToDictionary(span => (span.X, span.Z), span => (span.Floor, span.TopCourse)))
+            { Hold = hold, Sides = sides ?? NoSides };
 
-    private static GroundStage Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
-        Stage("shapes", GroundStageKind.Drawn, spans: spans);
+    private static BuildStep Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
+        Stage("shapes", BuildStepKinds.Shapes, spans: spans);
 
     /// <summary>Every finding the station raises over a history, the columns being those the history leaves
     /// unless <paramref name="columns"/> states others.</summary>
-    private static List<Finding> Asked(IReadOnlyList<GroundStage> history, IReadOnlyList<ColumnSegment>? columns = null)
+    private static List<Finding> Asked(IReadOnlyList<BuildStep> history, IReadOnlyList<ColumnSegment>? columns = null)
     {
         columns ??= [.. GroundStage.Replayed(history, [])[^1].Record!
             .Select(column => new ColumnSegment(column.Key.X, column.Key.Z, column.Value.Floor, column.Value.TopCourse + 1, "ground"))];
@@ -66,11 +68,11 @@ public sealed class GroundChecksTests
     public async Task A_side_that_cuts_a_hill_and_a_pit_and_noise_over_a_mesh_raise_nothing()
     {
         var stages = SketchRasterizer.GroundStages(Lofted);
-        var road = stages.Single(stage => stage.Stage == "shape road");
-        var pit = stages.Single(stage => stage.Stage == "modifier pit");
+        var road = stages.Single(stage => stage.Step.Stage == "shape road");
+        var pit = stages.Single(stage => stage.Step.Stage == "modifier pit");
 
-        await Assert.That(road.Cut.Keys.Any(road.Sides.Contains)).IsTrue();
-        await Assert.That(pit.Cut.Values.Any(laid => laid.Any(by => by.Kind == GroundStageKind.Mesh))).IsTrue();
+        await Assert.That(road.Cut.Keys.Any(road.Step.Sides.Contains)).IsTrue();
+        await Assert.That(pit.Cut.Values.Any(laid => laid.Any(by => by.Kind == BuildStepKinds.Mesh))).IsTrue();
         await Assert.That(BuildGround.OfSketch(Lofted).Raised!.Select(finding => finding.Message)).IsEmpty();
     }
 
@@ -91,9 +93,9 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
-            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
-            Stage("shape land", GroundStageKind.Mesh, spans: [(1, 0, 1, 9)]),
-            Stage("modifier pit", GroundStageKind.Modifier, spans: [(0, 0, 6, 9), (1, 0, 6, 9)]),
+            Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
+            Stage("shape land", BuildStepKinds.Mesh, spans: [(1, 0, 1, 9)]),
+            Stage("modifier pit", BuildStepKinds.Modifier, spans: [(0, 0, 6, 9), (1, 0, 6, 9)]),
         ]);
 
         var finding = raised.Single();
@@ -107,15 +109,15 @@ public sealed class GroundChecksTests
     [Test]
     public async Task A_fix_reaching_held_lines_may_cut_a_line_but_never_a_place()
     {
-        var reaching = new GroundStage("fix single blocks on lines", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
+        var reaching = new BuildStep("fix single blocks on lines", BuildStepKinds.Fix, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
         {
             [(0, 0)] = (8, 9), [(1, 0)] = (8, 9),
-        }, GroundStageKind.Fix, GroundHold.None, NoSides) { Reach = GroundHold.Line };
+        }) { Reach = GroundHold.Line };
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
-            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
-            Stage("shape crest", GroundStageKind.Standing, hold: GroundHold.Line, spans: [(1, 0, 1, 9)]),
+            Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
+            Stage("shape crest", BuildStepKinds.Crest, hold: GroundHold.Line, spans: [(1, 0, 1, 9)]),
             reaching,
         ]);
 
@@ -130,8 +132,8 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0), (2, 0, 0, 12)),
-            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
-            Stage("shape road", GroundStageKind.Standing, hold: GroundHold.Line, sides: [(1, 0), (2, 0)],
+            Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
+            Stage("shape road", BuildStepKinds.Road, hold: GroundHold.Line, sides: [(1, 0), (2, 0)],
                   spans: [(0, 0, 5, 9), (1, 0, 7, 9), (2, 0, 8, 12)]),
         ]);
 
@@ -147,7 +149,7 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 12)),
-            Stage("shape land", GroundStageKind.Mesh, spans: [(0, 0, 9, 12)]),
+            Stage("shape land", BuildStepKinds.Mesh, spans: [(0, 0, 9, 12)]),
         ]);
 
         await Assert.That(raised.Single().Rule).IsEqualTo(GroundRules.CutsUnread);
@@ -157,10 +159,10 @@ public sealed class GroundChecksTests
     [Test]
     public async Task A_column_that_does_not_span_what_the_record_leaves_is_GS2_with_its_coordinates()
     {
-        GroundStage[] history =
+        BuildStep[] history =
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
-            Stage("shape flat", GroundStageKind.Standing, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
+            Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
         ];
         var raised = Asked(history, [new ColumnSegment(0, 0, 0, 10, "ground"), new ColumnSegment(1, 0, 0, 8, "ground")]);
 
@@ -178,7 +180,7 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0)),
-            Stage("shape road", GroundStageKind.Standing, hold: GroundHold.Line, spans: [(0, 0, 1, 9), (5, 7, 0, 9)]),
+            Stage("shape road", BuildStepKinds.Road, hold: GroundHold.Line, spans: [(0, 0, 1, 9), (5, 7, 0, 9)]),
         ]);
 
         var finding = raised.Single();

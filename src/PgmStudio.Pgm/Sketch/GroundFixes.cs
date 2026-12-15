@@ -1,3 +1,5 @@
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
@@ -48,14 +50,14 @@ public static class GroundFixes
     public static IReadOnlyList<string> Stages { get; } = StageNames.Counted(Chain.Select(fix => Prefix + fix.Name));
 
     /// <summary>Runs the fixes over <paramref name="segments"/> in place, as many as the layout's <c>fixes</c> keeps,
-    /// and answers each run as the <see cref="GroundStageKind.Fix"/> stage it is, with per column it moved the
+    /// and answers each run as the fix step it is (<see cref="BuildStepKinds.Fix"/>), with per column it moved the
     /// courses between the top it found and the top it left (the lower of the two to one under the higher).
     /// <paramref name="history"/> is the ground's stages so far, which say who laid each column, and
     /// <paramref name="wet"/> the columns under water.</summary>
-    internal static List<GroundStage> Run(
-        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<GroundStage> history, IReadOnlySet<(int X, int Z)> wet)
+    internal static List<BuildStep> Run(
+        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<BuildStep> history, IReadOnlySet<(int X, int Z)> wet)
     {
-        var ran = new List<GroundStage>();
+        var ran = new List<BuildStep>();
         var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
         if (through == 0) return ran;
         var movableBy = new Dictionary<GroundHold, HashSet<(int X, int Z)>>();
@@ -85,7 +87,7 @@ public static class GroundFixes
                     if (found != left) courses[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
                 }
             }
-            ran.Add(new GroundStage(Stages[at], courses, GroundStageKind.Fix, GroundHold.None, new HashSet<(int X, int Z)>()) { Reach = fix.Reach });
+            ran.Add(new BuildStep(Stages[at], BuildStepKinds.Fix, courses) { Reach = fix.Reach });
         }
         return ran;
     }
@@ -108,16 +110,16 @@ public static class GroundFixes
     }
 
     /// <summary>The columns a fix reaching <paramref name="reach"/> may move: those the last stage to move them was a
-    /// mesh, a modifier, a lofted side or a standing shape whose hold the reach moves (<see cref="GroundStage.Moves"/>),
+    /// mesh, a modifier, a lofted side or a standing shape whose hold the reach moves (<see cref="BuildStep.Moves"/>),
     /// and a mesh's own columns no later stage moved; less every column a held shape the reach does not move, a rider
     /// or a play room claims, every column a held structure or place laid even where a line crosses it, and every column under
     /// water or beside it, so a bank is never lowered under the water it holds; each of these is kept on every image
     /// of a mirrored board (<paramref name="images"/>).</summary>
-    private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<GroundStage> history,
+    private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<BuildStep> history,
                                                    IReadOnlySet<(int X, int Z)> wet, GroundHold reach,
                                                    Func<(int X, int Z), IEnumerable<(int X, int Z)>> images)
     {
-        var last = new Dictionary<(int X, int Z), GroundStage>();
+        var last = new Dictionary<(int X, int Z), BuildStep>();
         foreach (var stage in history)
             foreach (var cell in stage.Courses.Keys)
                 last[cell] = stage;
@@ -125,7 +127,7 @@ public static class GroundFixes
         var (held, riders) = SketchRasterizer.StackRelations(state);
         var kept = new HashSet<(int X, int Z)>(riders.SelectMany(rider => rider.Cells));
         foreach (var cell in held)
-            if (!(last.TryGetValue(cell, out var by) && by.Hold != GroundHold.None && GroundStage.Moves(reach, by.Hold)
+            if (!(last.TryGetValue(cell, out var by) && by.Hold != GroundHold.None && BuildStep.Moves(reach, by.Hold)
                   && !places.Contains(cell)))
                 kept.Add(cell);
         foreach (var (x, z) in wet)
@@ -134,11 +136,11 @@ public static class GroundFixes
                     kept.Add((x + dx, z + dz));
         var movable = new HashSet<(int X, int Z)>();
         foreach (var (cell, stage) in last)
-            if (stage.Kind is GroundStageKind.Mesh or GroundStageKind.Modifier
-                || stage.Kind == GroundStageKind.Standing && (GroundStage.Moves(reach, stage.Hold) || stage.Sides.Contains(cell)))
+            if (stage.Kind is BuildStepKinds.Mesh or BuildStepKinds.Modifier
+                || BuildStepKinds.Standing.Contains(stage.Kind) && (BuildStep.Moves(reach, stage.Hold) || stage.Sides.Contains(cell)))
                 movable.Add(cell);
         foreach (var cell in SketchRasterizer.MeshCells(state))
-            if (!last.TryGetValue(cell, out var stage) || stage.Kind is GroundStageKind.Drawn or GroundStageKind.Mesh)
+            if (!last.TryGetValue(cell, out var stage) || stage.Kind is BuildStepKinds.Shapes or BuildStepKinds.Mesh)
                 movable.Add(cell);
         movable.ExceptWith(kept.SelectMany(images));
         return movable;

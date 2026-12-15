@@ -75,9 +75,9 @@ public sealed class StagedWorldTests
         var built = StagedWorld.BuildAt(Stood, Intent(), "ground", wool: true);
 
         // The mesa is a standing place, the hill a modifier and the plate round them the drawn shapes.
-        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Place]));
-        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Modifier]));
-        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundLayings.Shapes]));
+        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Place]));
+        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Modifier]));
+        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.BuildStepKinds.Shapes]));
         await Assert.That(built.World.GetBlock(35, 0, -35).Id).IsNotEqualTo(Blocks.Wool)
             .Because("bedrock under the ground is kept");
     }

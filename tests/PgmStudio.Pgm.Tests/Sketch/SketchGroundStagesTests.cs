@@ -76,7 +76,7 @@ public sealed class SketchGroundStagesTests
         await Assert.That(stood.Count).IsEqualTo(drawn.Count);
         await Assert.That(stood.All(column => drawn[column.Key].TopCourse + 1 == column.Value)).IsTrue();
 
-        foreach (var (stage, courses) in history.Skip(1))
+        foreach (var (stage, _, courses) in history.Skip(1))
         {
             var after = Tops(SketchSteps.Through(board, stage));
             var moved = after.Where(column => stood[column.Key] != column.Value)
@@ -101,7 +101,7 @@ public sealed class SketchGroundStagesTests
     [Arguments(false)]
     public async Task A_stage_holds_the_same_courses_on_both_halves_of_a_mirrored_board(bool grouped)
     {
-        foreach (var (stage, courses) in SketchRasterizer.GroundHistory(Board(grouped)))
+        foreach (var (stage, _, courses) in SketchRasterizer.GroundHistory(Board(grouped)))
         {
             var unmatched = courses.Count(column =>
                 !courses.TryGetValue(Symmetry.ApplyCell(column.Key.X, column.Key.Z, "rot_180", 0, 0), out var image)

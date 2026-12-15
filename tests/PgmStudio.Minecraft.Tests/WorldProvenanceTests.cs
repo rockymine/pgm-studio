@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
@@ -11,10 +12,10 @@ public sealed class WorldProvenanceTests
     public async Task A_block_is_made_by_the_last_step_other_than_the_paint_over_it()
     {
         var provenance = new WorldProvenance();
-        provenance.AddStep("enclose lane", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 20) });
-        provenance.AddStep("structures", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (24, 24) });
-        provenance.AddStep(WorldProvenance.PaintStage, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 30) });
-        await Assert.That(provenance.LaidAt(5, 24, 5)!.Step.Stage).IsEqualTo(WorldProvenance.PaintStage);
+        provenance.AddStep(new BuildStep("enclose lane", BuildStepKinds.Enclosure, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 20) }));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (24, 24) }));
+        provenance.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 30) }));
+        await Assert.That(provenance.LaidAt(5, 24, 5)!.Step.Stage).IsEqualTo(BuildStepKinds.Paint);
         await Assert.That(provenance.LaidAt(5, 24, 5, pastPaint: true)!.Step.Stage).IsEqualTo("structures");
         await Assert.That(provenance.LaidAt(5, 15, 5, pastPaint: true)!.Step.Stage).IsEqualTo("enclose lane");
         await Assert.That(provenance.LaidAt(5, 28, 5, pastPaint: true)).IsNull();

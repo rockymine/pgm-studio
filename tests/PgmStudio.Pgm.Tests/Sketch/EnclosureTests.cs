@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -336,7 +337,7 @@ public sealed class EnclosureTests
         var last = SketchRasterizer.GroundStages(Board())[^1];
         var built = SketchRasterizer.Courses(last.Columns!);
 
-        await Assert.That(last.Kind).IsEqualTo(GroundStageKind.Enclosure);
+        await Assert.That(last.Step.Kind).IsEqualTo(BuildStepKinds.Enclosure);
         foreach (var (cell, span) in last.Record!)
             await Assert.That(built[cell].TopCourse).IsEqualTo(span.TopCourse);
     }

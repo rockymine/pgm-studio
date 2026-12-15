@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Painting;
@@ -208,13 +209,12 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.AddStep("ground", new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
+            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
             {
                 [(0, 0)] = (0, 4), [(1, 0)] = (0, 4), [(2, 0)] = (0, 6),
-            });
-            written.AddStep("rooms", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) });
-            written.AddStep("enclose lane roof", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (20, 20) },
-                            "lane", "roof");
+            }));
+            written.AddStep(new BuildStep("rooms", BuildStepKinds.Room, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 0)] = (5, 9) }));
+            written.AddStep(new BuildStep("enclose lane roof", BuildStepKinds.Enclosure, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (20, 20) }) { Thing = "lane", Part = "roof" });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -222,10 +222,10 @@ public sealed class WorldProvenanceFileTests
                 .IsEquivalentTo(new[] { "ground", "rooms", "enclose lane roof" });
             await Assert.That((read.Steps[2].Thing, read.Steps[2].Part)).IsEqualTo(("lane", "roof"));
             await Assert.That(read.Steps[0].Thing).IsNull();
-            await Assert.That(read.Steps[0].Spans[(1, 0)]).IsEqualTo((0, 4));
-            await Assert.That(read.Steps[0].Spans[(2, 0)]).IsEqualTo((0, 6));
-            await Assert.That(read.Steps[1].Spans[(1, 0)]).IsEqualTo((5, 9));
-            await Assert.That(read.Steps[1].Spans.ContainsKey((0, 0))).IsFalse();
+            await Assert.That(read.Steps[0].Courses[(1, 0)]).IsEqualTo((0, 4));
+            await Assert.That(read.Steps[0].Courses[(2, 0)]).IsEqualTo((0, 6));
+            await Assert.That(read.Steps[1].Courses[(1, 0)]).IsEqualTo((5, 9));
+            await Assert.That(read.Steps[1].Courses.ContainsKey((0, 0))).IsFalse();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

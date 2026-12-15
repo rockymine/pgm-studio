@@ -1,3 +1,5 @@
+using PgmStudio.World;
+
 namespace PgmStudio.Pgm.Sketch;
 
 /// <summary>One cell of the held ground (<see cref="SketchRasterizer.HeldGround"/>): what holds it, a place or a

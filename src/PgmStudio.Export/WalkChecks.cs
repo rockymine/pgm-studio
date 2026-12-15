@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -61,8 +62,8 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     {
         var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
         if (step is null) return false;
-        if (WoolRooms.Enclosed(step.Named)) return true;
-        if (step.Stage == "structures") return enclosed.Contains((x, z));
+        if (step.Kind == BuildStepKinds.Enclosure) return true;
+        if (step.Kind == BuildStepKinds.Structures) return enclosed.Contains((x, z));
         var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
         return run.Layer is { } layer && enclosureLayers.Contains(layer);
     }
@@ -76,9 +77,9 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     {
         var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
         if (step is null) return null;
-        if (step.Stage == "props") return "the props the dressing placed";
-        if (step.Stage == "structures") return enclosed.Contains((x, z)) ? null : "a room's shell";
-        if (step.Thing is not null || StagedWorld.Stamps.Contains(step.Stage)) return null;
+        if (step.Kind == BuildStepKinds.Props) return "the props the dressing placed";
+        if (step.Kind == BuildStepKinds.Structures) return enclosed.Contains((x, z)) ? null : "a room's shell";
+        if (step.Thing is not null || BuildStepKinds.Stamps.Contains(step.Kind)) return null;
         var layers = built.ThingLayers ?? new HashSet<string>();
         var run = runs[(x, z)].FirstOrDefault(segment => segment.YFloor <= y && y < segment.YTop);
         return run.Layer is { } layer && layers.Contains(layer) && !enclosureLayers.Contains(layer)
@@ -105,8 +106,8 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         }
         var world = built.World;
         var enclosures = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-        foreach (var step in built.Provenance.Steps.Where(step => WoolRooms.Enclosed(step.Named)))
-            foreach (var (column, span) in step.Spans)
+        foreach (var step in built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Enclosure))
+            foreach (var (column, span) in step.Courses)
                 enclosures[column] = enclosures.TryGetValue(column, out var known)
                     ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
                     : span;

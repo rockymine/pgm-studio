@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Painting;
 using System.Text.Json;
@@ -54,11 +55,14 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("floor")] int Floor,
         [property: JsonPropertyName("top")] int Top);
 
-    /// <summary>One stage of the build record and the courses it wrote, as runs, with the thing and the part that
-    /// laid it where one did.</summary>
+    /// <summary>One step of the build record, its kind and the courses it wrote, as runs, with what holds its
+    /// ground and the thing and the part that laid it where one did. A fix's reach and a standing shape's lofted
+    /// sides are the ground station's to read while the sketch is laid, and are not kept.</summary>
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
+        [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("spans")] List<SpanRun> Spans,
+        [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
 
@@ -139,7 +143,8 @@ public static class WorldProvenanceFile
         foreach (var run in sidecar.Runs)
             provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
         foreach (var step in sidecar.Steps ?? [])
-            provenance.AddStep(step.Stage, Spans(step.Spans), step.Thing, step.Part);
+            provenance.AddStep(new BuildStep(step.Stage, step.Kind, Spans(step.Spans))
+                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part });
         provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
         foreach (var layer in sidecar.Paint ?? [])
@@ -283,7 +288,7 @@ public static class WorldProvenanceFile
             runs.Add(new Run(row.Key, runStartX, previousX, (int)runPass, OwnerId(runOwner)));
         }
 
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, EncodeSpans(step.Spans), step.Thing, step.Part)).ToList();
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses), step.Hold, step.Thing, step.Part)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();

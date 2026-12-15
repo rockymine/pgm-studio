@@ -100,8 +100,8 @@ with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map 
 
 **`wool=true` paints each copy's ground by the stage that laid it.** `StageWool.Paint` reads the build record and
 gives each column of the laid ground the wool of the last stage of the ground's history that raised or cut it,
-over every solid block of its run but bedrock. The kind of a stage is a `GroundLayings` word
-(`SketchRasterizer.Layings`): a standing shape is a loft, a crest, a road, a cliff, an override or a place as its
+over every solid block of its run but bedrock. The kind of a stage is a `BuildStepKinds` word
+(`BuildStep.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a place as its
 fields make it, and the other stages are the drawn shapes, a mesh, a modifier, a fix, the rooms or an enclosure.
 The query word's description in the schema names each kind's colour.
 

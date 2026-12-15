@@ -1163,7 +1163,7 @@ one team owns tints every thing on it in that team's colour.
 **A built world records which thing set each column.** Where a thing's layer tops a column and no stamp claimed
 it, the provenance claims the column for the pass of the thing's kind, owned by the thing's id
 (`WorldProvenance.ColumnsOf`). Each stage the build replays names the thing and the part it laid
-(`BuildStage.Thing`, `BuildStage.Part`), so an enclosure's floor, fill and ring each answer to their enclosure.
+(`BuildStep.Thing`, `BuildStep.Part`), so an enclosure's floor, fill and ring each answer to their enclosure.
 
 **A thing fanned onto its images turns its blocks with it.** A block whose data is a direction (a ladder, a
 stair, a log's axis, a torch, a fence gate, a chest) is stated once, on the authored half, and on every other
@@ -1332,7 +1332,7 @@ holds: columns the mesh, a modifier, a lofted side or a standing shape that does
 own columns no later stage moved. Held ground is held by a line, a structure or a place (`GroundHold`): a line is a
 standing polyline that holds (a crest, a road's band, a cliff's foot), a structure a solid or an enclosure, and a
 place any other held shape (a level place, a held slab) or a room. Each fix states its reach, the strongest hold whose ground it moves, and so does
-its stage, which is what the ground check's `GS1` asks (`GroundStage.Moves`): every fix but the last reaches no
+its stage, which is what the ground check's `GS1` asks (`BuildStep.Moves`): every fix but the last reaches no
 hold, and the last reaches a line, so it evens the single blocks a held line leaves, never where a held place lies
 under it. A held place, a rider, a play room, a drawn slab, and water and the columns beside it are never moved,
 though each still counts as a neighbour: a bank lowered under its water would leave water standing over dry ground. A mesh's stated points are not held: a point

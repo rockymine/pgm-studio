@@ -85,8 +85,8 @@ public sealed class CarveWorldTests
         var layout = Board(Tunnel + "," + unnamed);
         var built = BuiltWorlds.Of(layout, Intent());
         var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
-        var tunnel = built.Provenance.Steps.Single(step => step.Stage == "carve tunnel").Spans;
-        var shaft = built.Provenance.Steps.Single(step => step.Stage == "carve 2").Spans;
+        var tunnel = built.Provenance.Steps.Single(step => step.Stage == "carve tunnel").Courses;
+        var shaft = built.Provenance.Steps.Single(step => step.Stage == "carve 2").Courses;
 
         await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("carve tunnel"));
         await Assert.That(stages.IndexOf("carve tunnel")).IsLessThan(stages.IndexOf("carve 2"));

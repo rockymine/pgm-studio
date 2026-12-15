@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
+    <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
   </ItemGroup>
 
   <ItemGroup>

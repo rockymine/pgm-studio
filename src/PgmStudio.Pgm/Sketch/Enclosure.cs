@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -528,10 +529,9 @@ public sealed record Enclosure(
     /// roof's floor stays that layer's, and the floor, the fill and the bedrock ring under it are written under
     /// the enclosure's <see cref="Thing"/>, as are the treads and the cheek walls past the surround and the face of a
     /// lower roof's column up to the hall's roof.</summary>
-    internal static List<GroundStage> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
+    internal static List<BuildStep> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
     {
-        var stages = new List<GroundStage>();
-        var none = new HashSet<(int X, int Z)>();
+        var stages = new List<BuildStep>();
         foreach (var copies in enclosures)
         {
             var drawn = copies[0];
@@ -562,7 +562,8 @@ public sealed record Enclosure(
                             ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
                             : span;
                     }
-                stages.Add(new GroundStage(drawn.StageOf(part), courses, GroundStageKind.Enclosure, GroundHold.Structure, none));
+                stages.Add(new BuildStep(drawn.StageOf(part), BuildStepKinds.Enclosure, courses)
+                           { Hold = GroundHold.Structure, Thing = drawn.Id, Part = part });
             }
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));

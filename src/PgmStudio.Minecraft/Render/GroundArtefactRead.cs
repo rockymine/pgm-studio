@@ -57,16 +57,11 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     /// <summary>The artefacts of <paramref name="surface"/>, each attributed through <paramref name="provenance"/>.</summary>
     public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
     {
-        var laying = provenance.Steps
-            .Where(step => step.Stage == "shapes" || step.Stage.StartsWith("shape ", StringComparison.Ordinal)
-                || step.Stage.StartsWith("modifier ", StringComparison.Ordinal)
-                || step.Stage.StartsWith("fix ", StringComparison.Ordinal)
-                || step.Stage.StartsWith("enclose ", StringComparison.Ordinal))
-            .ToList();
+        var laying = provenance.Steps.Where(step => step.OfTheGround).ToList();
         string LaidBy((int X, int Z) cell)
         {
             for (var index = laying.Count - 1; index >= 0; index--)
-                if (laying[index].Spans.ContainsKey(cell)) return laying[index].Stage;
+                if (laying[index].Courses.ContainsKey(cell)) return laying[index].Stage;
             return "-";
         }
         var found = GroundArtefacts.Find(surface,
