@@ -27,7 +27,9 @@ public enum GroundHold
 /// steps of one enclosure are one lookup.</para>
 /// <para><b>Hold</b> — what holds the ground the step laid; the modifier stack moves only ground nothing holds.</para>
 /// <para><b>Reach</b> — on a fix, the strongest hold whose ground it may move (<see cref="Moves"/>).</para>
-/// <para><b>Sides</b> — the columns a standing shape's lofted sides moved, outside its own outline.</para></summary>
+/// <para><b>Sides</b> — the columns a standing shape's lofted sides moved, outside its own outline.</para>
+/// <para><b>Claims</b> — the columns the step claimed, each with its pass and the thing that claimed it, the last
+/// claim of a column within the step (<see cref="ColumnClaim"/>).</para></summary>
 /// <param name="Stage">What the build record names the step.</param>
 /// <param name="Kind">What laid it.</param>
 /// <param name="Courses">Per column, the lowest and the highest course the step set.</param>
@@ -35,12 +37,15 @@ public sealed record BuildStep(
     string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)
 {
     private static readonly IReadOnlySet<(int X, int Z)> NoSides = new HashSet<(int X, int Z)>();
+    private static readonly IReadOnlyDictionary<(int X, int Z), ColumnClaim> NoClaims =
+        new Dictionary<(int X, int Z), ColumnClaim>();
 
     public string? Thing { get; init; }
     public string? Part { get; init; }
     public GroundHold Hold { get; init; }
     public GroundHold Reach { get; init; }
     public IReadOnlySet<(int X, int Z)> Sides { get; init; } = NoSides;
+    public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims { get; init; } = NoClaims;
 
     /// <summary>Whether the step is one of the ground's own history, laid by the sketch.</summary>
     public bool OfTheGround => BuildStepKinds.OfTheGround.Contains(Kind);
@@ -52,3 +57,9 @@ public sealed record BuildStep(
     /// <summary>The step with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
+
+/// <summary>One column a step claimed: the pass it claimed it as and the thing that claimed it, null for the terrain
+/// and for a stamp that identified nothing.</summary>
+/// <param name="Pass">The pass the column was claimed as.</param>
+/// <param name="Owner">The thing that claimed it.</param>
+public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner);

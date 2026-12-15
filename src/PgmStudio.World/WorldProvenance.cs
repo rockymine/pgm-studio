@@ -117,6 +117,10 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 /// claim — which stamped thing did the claiming, recorded beside the voxels because a block carries no
 /// provenance byte of its own.
 ///
+/// <para><b>Each claim is a step's.</b> A column is claimed while a step of the build record is being recorded, and
+/// the step holds it (<see cref="BuildStep.Claims"/>); the last claim of a column is the latest step's that claimed
+/// it, which is what <see cref="PassAt"/> and <see cref="OwnerAt"/> answer.</para>
+///
 /// <para><b>Composited in placement order.</b> The rasterizer claims every column it lays as <see
 /// cref="ProvenancePass.Ground"/> first; every stamp that follows — a wool room, a spawn room,
 /// a wall, an iron cube, a redstone line, a destroyable, a core, a dressing-placed building — claims its own
@@ -149,7 +153,8 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 /// </summary>
 public sealed class WorldProvenance
 {
-    private readonly Dictionary<(int X, int Z), (ProvenancePass Pass, StampId? Owner)> _claims = [];
+    private readonly Dictionary<(int X, int Z), ColumnClaim> _claims = [];
+    private Dictionary<(int X, int Z), ColumnClaim> _open = [];
     private readonly Dictionary<(int X, int Z), List<(ProvenancePass Pass, StampId Owner)>> _covered = [];
     private readonly List<BuildStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
@@ -184,9 +189,21 @@ public sealed class WorldProvenance
     public IReadOnlyList<ProvenanceClip> Clips => _clips;
     private readonly Dictionary<(int X, int Z), (int Floor, int TopCourse)> _aloft = [];
 
-    /// <summary>Record what one step of the build wrote. Steps are kept in the order they are added, which is the
-    /// order the build ran them.</summary>
-    public void AddStep(BuildStep step) => _steps.Add(step);
+    /// <summary>Record what one step of the build wrote, and close it: the columns claimed since the step before it
+    /// was added are the step's claims (<see cref="BuildStep.Claims"/>), over any it already carries. Steps are kept
+    /// in the order they are added, which is the order the build ran them.</summary>
+    public void AddStep(BuildStep step)
+    {
+        foreach (var (cell, claim) in step.Claims) Index(cell, claim);
+        if (_open.Count > 0)
+        {
+            var claims = new Dictionary<(int X, int Z), ColumnClaim>(step.Claims);
+            foreach (var (cell, claim) in _open) claims[cell] = claim;
+            step = step with { Claims = claims };
+            _open = [];
+        }
+        _steps.Add(step);
+    }
 
     /// <summary>What laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last step
     /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
@@ -219,10 +236,10 @@ public sealed class WorldProvenance
     /// last.</summary>
     public IReadOnlyList<BuildStep> Steps => _steps;
 
-    /// <summary>Claim one column. A later call for the same column overwrites an earlier one — the whole of
-    /// how "placement order" is expressed. <paramref name="owner"/> null is a claim nothing identified: the
-    /// terrain, which is not a "thing" a reader tells apart from the terrain beside it, and the degraded
-    /// reading for a stamp that had no id to give.</summary>
+    /// <summary>Claim one column for the step being recorded, the one the next <see cref="AddStep"/> closes. A later
+    /// claim of the same column overwrites an earlier one, which is the whole of how placement order is expressed.
+    /// <paramref name="owner"/> null is a claim nothing identified: the terrain, which is not a thing a reader
+    /// tells apart from the terrain beside it, and the degraded reading for a stamp that had no id to give.</summary>
     public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => Set((x, z), pass, owner);
 
     /// <summary>Claim every column in a set, cheaper to call at a stamp site than looping by hand.</summary>
@@ -242,12 +259,19 @@ public sealed class WorldProvenance
 
     private void Set((int X, int Z) cell, ProvenancePass pass, StampId? owner)
     {
-        if (_claims.TryGetValue(cell, out var held) && held.Owner is { } covered && covered != owner)
+        var claim = new ColumnClaim(pass, owner);
+        Index(cell, claim);
+        _open[cell] = claim;
+    }
+
+    private void Index((int X, int Z) cell, ColumnClaim claim)
+    {
+        if (_claims.TryGetValue(cell, out var held) && held.Owner is { } covered && covered != claim.Owner)
         {
             if (!_covered.TryGetValue(cell, out var under)) _covered[cell] = under = [];
             under.Add((held.Pass, covered));
         }
-        _claims[cell] = (pass, owner);
+        _claims[cell] = claim;
     }
 
     /// <summary>The pass that claimed a column last, or null when nothing ever claimed it — a hole in the
@@ -261,8 +285,8 @@ public sealed class WorldProvenance
 
     /// <summary>Every identified claim a column has held, in the order they were made, the one
     /// <see cref="OwnerAt"/> answers last. A road paved onto a spawn's ground claims the column over the spawn,
-    /// and a reader asking what stands under the road asks here. The record's file keeps the last claim
-    /// alone.</summary>
+    /// and a reader asking what stands under the road asks here. The record's file keeps each step's last claim
+    /// of a column.</summary>
     public IEnumerable<(ProvenancePass Pass, StampId Owner)> HeldAt(int x, int z)
     {
         if (_covered.TryGetValue((x, z), out var under))
@@ -297,8 +321,8 @@ public sealed class WorldProvenance
 
     public int Count => _claims.Count;
 
-    /// <summary>Every claimed column, its pass and its owner, in no particular order — what a caller
-    /// persisting the record (<see cref="WorldProvenanceFile"/>) or testing it walks.</summary>
+    /// <summary>Every claimed column with the last claim of it over every step, the step being recorded
+    /// included, in no particular order.</summary>
     public IEnumerable<((int X, int Z) Cell, ProvenancePass Pass, StampId? Owner)> Claims =>
         _claims.Select(entry => (entry.Key, entry.Value.Pass, entry.Value.Owner));
 }

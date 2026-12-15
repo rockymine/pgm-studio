@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.World;
 
@@ -78,6 +79,7 @@ public sealed class StampIdTests
             written.Claim(0, 0, ProvenancePass.Prop, new StampId("tree", "t1", 0));
             written.Claim(1, 0, ProvenancePass.Prop, new StampId("tree", "t1", 1));
             written.Claim(2, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -92,4 +94,7 @@ public sealed class StampIdTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
+        new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
 }
