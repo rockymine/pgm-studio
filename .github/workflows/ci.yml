@@ -1,8 +1,8 @@
 # The gates a contributor runs locally, on every pull request and every push to main.
 #
 # `checks` is everything that needs no database: the build, the seven test projects that stand alone, the JS
-# suite, the census and the file-based tool scripts. `database-and-browser` installs MariaDB on the runner the
-# way docs/cloud-setup.md does (the e2e script resets its schema through `sudo -n mariadb`, which a service
+# suite, the census, the file-based tool scripts and the comment rules over the comments a change touches.
+# `database-and-browser` installs MariaDB on the runner the way docs/cloud-setup.md does (the e2e script resets its schema through `sudo -n mariadb`, which a service
 # container cannot answer), then runs the three database test projects serially and the full browser sweep,
 # with Mojang's EULA accepted so the In game phase has block textures to draw with.
 #
@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -59,6 +61,11 @@ jobs:
 
       - name: File-based tool scripts build
         run: bash tools/build-scripts.sh
+
+      - name: Changed comments keep the comment rules
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: dotnet run tools/text-check.cs --gate --code --changed "$BASE" src
 
   database-and-browser:
     runs-on: ubuntu-24.04

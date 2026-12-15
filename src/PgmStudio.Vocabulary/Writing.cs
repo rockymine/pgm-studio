@@ -39,6 +39,9 @@ public enum PhraseChecks
     RetiredWords = 8,
     CodeNames = 16,
     MapNames = 32,
+    Reasons = 64,
+    Likeness = 128,
+    TaskIds = 256,
 }
 
 /// <summary>
@@ -128,6 +131,21 @@ public static class TextSurfaces
     /// <summary>Why a control is closed to the caller.</summary>
     public static readonly TextSurface UiReason = new("reason", 20, Unlimited, Screen, PhraseChecks.RetiredWords);
 
+    private const PhraseChecks Comment = PhraseChecks.Contrast | PhraseChecks.History | PhraseChecks.Reasons
+        | PhraseChecks.Likeness | PhraseChecks.TaskIds;
+
+    /// <summary>The summary of a type's docstring.</summary>
+    public static readonly TextSurface CodeTypeSummary = new("type summary", 25, 1, Marks.Dashes | Marks.Arrows, Comment);
+
+    /// <summary>The summary of a member's docstring.</summary>
+    public static readonly TextSurface CodeMemberSummary = new("member summary", 20, 1, Marks.Dashes | Marks.Arrows, Comment);
+
+    /// <summary>One <c>param</c>, <c>typeparam</c> or <c>returns</c> of a docstring.</summary>
+    public static readonly TextSurface CodeParam = new("param", 12, 1, Marks.Dashes | Marks.Arrows, Comment);
+
+    /// <summary>A block of <c>//</c> lines, or one beside a statement.</summary>
+    public static readonly TextSurface CodeLineComment = new("line comment", 25, 2, Marks.Dashes | Marks.Arrows, Comment);
+
     /// <summary>A single word on a screen with no budget of its own: a unit, a glossary term.</summary>
     public static readonly TextSurface UiWord = new("word", Unlimited, Unlimited, Screen, PhraseChecks.None);
 
@@ -136,6 +154,7 @@ public static class TextSurfaces
     [
         RuleText, GlossaryDefinition, RouteSummary, DocParagraph, DocFragment, BoardEntry, UiLabel, UiSectionTitle, UiPlaceholder, UiTooltip,
         UiOption, UiButton, UiHelp, UiNote, UiReadout, UiDescription, UiEmptyState, UiOptionNote, UiFailure, UiReason, UiWord,
+        CodeTypeSummary, CodeMemberSummary, CodeParam, CodeLineComment,
     ];
 }
 
@@ -154,10 +173,47 @@ public static class Writing
     public static readonly WritingRule RetiredWord = new("retired-word", "A text uses the glossary's term for a word the glossary has retired.");
     public static readonly WritingRule CodeName = new("code-name", "A text names no code, rule id, endpoint or file.");
     public static readonly WritingRule MapName = new("map-name", "A text in the studio names no existing map or built board.");
+    public static readonly WritingRule Reason = new("reason", "A comment states what the code does and leaves the reason to the code itself.");
+    public static readonly WritingRule Likeness = new("likeness", "A comment describes its own code and compares it with no other type.");
+    public static readonly WritingRule TaskId = new("task-id", "A comment cites no task from the board; a rule id is allowed.");
+    public static readonly WritingRule Foreign = new("foreign", "A line comment names the outside rule the code follows, such as PGM, Minecraft or a library.");
+    public static readonly WritingRule PrivateDoc = new("private-doc", "A docstring states a public contract; a private member says it with its name and type.");
+    public static readonly WritingRule Paragraphs = new("paragraphs", "A docstring is one summary, with no para and no remarks.");
+    public static readonly WritingRule LongerThanCode = new("longer-than-code", "A member's docstring has no more lines than the code it describes.");
+    public static readonly WritingRule Repeated = new("repeated", "A comment repeats no ten words that a comment in another file holds.");
 
     /// <summary>Every rule, for a report that lists them.</summary>
     public static IReadOnlyList<WritingRule> Rules { get; } =
-        [Length, SentenceCount, Mark, Hedge, Contrast, History, RetiredWord, CodeName, MapName];
+        [Length, SentenceCount, Mark, Hedge, Contrast, History, RetiredWord, CodeName, MapName,
+         Reason, Likeness, TaskId, Foreign, PrivateDoc, Paragraphs, LongerThanCode, Repeated];
+
+    /// <summary>The rules a code comment is held to by its shape, which a checker reading the source applies.</summary>
+    public static IReadOnlyList<WritingRule> CommentShapeRules { get; } = [Foreign, PrivateDoc, Paragraphs, LongerThanCode, Repeated];
+
+    /// <summary>Phrasings that give a reason or tell a what-if.</summary>
+    public static IReadOnlyList<Regex> ReasonPhrases { get; } =
+    [
+        new(@"\b(?:because|so that|which is why|that is why|in order to|otherwise|lest|would|could|wouldn't|couldn't)\b", RegexOptions.IgnoreCase),
+        new(@"\b(?:the|for the|that is the|which is the) reason\b", RegexOptions.IgnoreCase),
+        new(@"\bwithout (?:it|this|that|them)\b", RegexOptions.IgnoreCase),
+        new(@"(?:^|[,;] )since\b", RegexOptions.IgnoreCase),
+    ];
+
+    /// <summary>Phrasings that describe a type by another one.</summary>
+    public static IReadOnlyList<Regex> LikenessPhrases { get; } =
+    [
+        new(@"\b(?:unlike|mirrors|counterpart|sibling|just as|similar to|identical to|the twin of)\b", RegexOptions.IgnoreCase),
+        new(@"\bthe same (?:[\w'-]+ ){0,2}as\b", RegexOptions.IgnoreCase),
+        new(@"\b[Ll]ike (?:the |a |an )?[A-Z][a-z]+[A-Z]\w*"),
+    ];
+
+    /// <summary>A task id on the board, leaving out the rules <c>G1</c> to <c>G8</c> and migration numbers.</summary>
+    public static Regex TaskIdShape { get; } =
+        new(@"\b(?:(?:TS|TC|TE|TG|TH|TL|WE|WS|PG|GP|RP|CV|TN|SP|B|N|S|P|A|C)\d+|G(?:9|[1-9]\d+)|M\d{1,3})\b");
+
+    /// <summary>The outside sources a line comment may name: the server, the game, a library or the toolchain.</summary>
+    public static Regex ForeignSource { get; } = new(
+        @"\b(?:PGM|Minecraft|Mojang|Anvil|NBT|fNbt|Bukkit|Blazor|WASM|WebAssembly|ASP\.NET|Kestrel|linq2db|MariaDB|MySQL|MySqlConnector|FluentMigrator|FastEndpoints|NSwag|OpenAPI|TUnit|Roslyn|Parquet|NetTopologySuite|NTS|JavaScript|browser|compiler|SDK|ReSharper|CS\d{4}|CA\d{4}|IDE\d{4})\b|\.NET\b");
 
     private static readonly (Marks Mark, string Characters)[] MarkCharacters =
     [
@@ -255,6 +311,17 @@ public static class Writing
 
         if (surface.Checks.HasFlag(PhraseChecks.MapNames))
             foreach (var name in MapNamesIn(text, isMapName)) faults.Add(new(MapName, name));
+
+        if (surface.Checks.HasFlag(PhraseChecks.Reasons))
+            foreach (var phrase in ReasonPhrases)
+                foreach (Match match in phrase.Matches(prose)) faults.Add(new(Reason, match.Value.TrimStart(',', ';', ' ')));
+
+        if (surface.Checks.HasFlag(PhraseChecks.Likeness))
+            foreach (var phrase in LikenessPhrases)
+                foreach (Match match in phrase.Matches(prose)) faults.Add(new(Likeness, match.Value));
+
+        if (surface.Checks.HasFlag(PhraseChecks.TaskIds))
+            foreach (Match match in TaskIdShape.Matches(text)) faults.Add(new(TaskId, match.Value));
 
         return faults;
     }
