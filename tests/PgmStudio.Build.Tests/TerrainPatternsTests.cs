@@ -4,6 +4,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 

@@ -8,7 +8,6 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
 
 namespace PgmStudio.Export.Tests;
 

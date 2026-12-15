@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Dressing;
 

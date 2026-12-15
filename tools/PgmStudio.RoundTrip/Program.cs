@@ -10,7 +10,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Suggest;
 using PgmStudio.Export;
 using PgmStudio.Build.Scan;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 // Numbers are dot-separated whatever the host's regional settings say — the same pin the API and the client
 // hold. A harness that compared derivations under a comma-decimal locale would report differences that are

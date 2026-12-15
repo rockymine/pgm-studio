@@ -37,6 +37,10 @@ public static class MaterialKind
     ];
 }
 
+/// <summary>The five buckets every paintable terrain block sorts into.
+/// <see cref="Fill"/> is the required base — it claims whatever no other bucket took.</summary>
+public enum TerrainBucket { Bedrock, Fill, Wall, Surface, Rim }
+
 /// <summary>The four themeable buckets a theme binds a style to (bedrock is fixed and never themed). Same
 /// reasoning as <see cref="MaterialKind"/>: the <c>theme_bucket.bucket</c> column, the bindings on the wire and
 /// the client's editor all name the same four.</summary>

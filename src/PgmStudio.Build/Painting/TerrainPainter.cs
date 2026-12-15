@@ -1,6 +1,7 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Painting;
 
 /// <summary>One vertical run of a column assigned to a bucket, min-inclusive / max-exclusive in Y.</summary>

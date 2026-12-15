@@ -5,6 +5,7 @@ using PgmStudio.Pgm.Derive;
 using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Evaluate.Terms;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Sketch;
 

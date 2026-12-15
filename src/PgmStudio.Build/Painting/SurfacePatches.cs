@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Painting;
 
 /// <summary>What decided a column's top courses: the bucket its top band is, the paint rule it met, and the

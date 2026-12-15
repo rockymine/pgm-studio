@@ -3,6 +3,7 @@ namespace PgmStudio.Pgm.Authoring;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 /// <summary>
 /// Orbit-fill for the declarative intent (docs/pgm/new-map-authoring.md §3). Given an intent whose

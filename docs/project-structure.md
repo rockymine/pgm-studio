@@ -26,7 +26,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Analysis──> Domain, Geom
    ├── Build   ──> Domain, Geom, World, Minecraft         (what the studio builds and reads in a world)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
-   ├── World   ──> Vocabulary                            (the build record: one step of how a world was built)
+   ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Contracts ──> Vocabulary                          (the words the DTOs are written in)
    └── Domain  ──> Geom, Vocabulary                      (the shapes its rules measure over · the finding)
 
@@ -61,9 +61,10 @@ record in `Pgm` mirroring the DTO.
 
 **`World` holds the build record, the one account of which step laid which columns.** A `BuildStep` names its
 stage, its kind (a `BuildStepKinds` word), the courses it laid, the thing and part it belongs to and the ground it
-holds. The sketch's ground history in `Pgm` and the world's provenance in `Build` are both lists of it, so the
-build hands the sketch's steps to the world as they are. It references `Vocabulary` alone, for the kind words,
-and sits below both projects that write a step.
+holds. The sketch's ground history in `Pgm` and the world's provenance (`WorldProvenance`, with its sidecar file)
+are both lists of it, so the build hands the sketch's steps to the world as they are. The provenance also records
+which thing claimed each column (`StampId`) and what the paint stage chose there. `World` references
+`Vocabulary` alone, for the kind and bucket words, and sits below both projects that write a step.
 
 **`Export` added no edge and inverted none.** Every project it reaches (`Domain`, `Analysis`, `Build`,
 `Pgm`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:
@@ -114,19 +115,19 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 31 | 5,893 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 174 | 24,584 | `Endpoints/` 85 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 99 | 22,186 | `Render/` 20 · `Painting/` 19 · `Stamping/` 18 · `Dressing/` 16 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Record/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
+| `Build` | 97 | 21,578 | `Render/` 20 · `Painting/` 19 · `Stamping/` 18 · `Dressing/` 17 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 33,025 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,001 | flat |
 | `Data` | 25 | 4,387 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
-| `Domain` | 34 | 4,578 | flat |
+| `Domain` | 33 | 4,530 | flat |
 | `Export` | 35 | 7,279 | flat |
 | `Geom` | 98 | 12,195 | `Algorithms/` 36 · `Relief/` 14 · `Render/` 10 · 38 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 118 | 9,972 | `Migrations/` 116 (nested) · 2 at root |
+| `Migrations` | 118 | 9,973 | `Migrations/` 116 (nested) · 2 at root |
 | `Minecraft` | 27 | 4,224 | `Palette/` 15 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 193 | 36,683 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 58 | 4,139 | flat |
-| `World` | 1 | 54 | flat |
+| `Pgm` | 193 | 36,694 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 34 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Vocabulary` | 58 | 4,143 | flat |
+| `World` | 4 | 709 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
@@ -151,10 +152,10 @@ building folders come first.
 **`Stamping/`** writes structures into a world (rooms, cubes, objectives, chests, signs, markers, the claim each
 one records); **`Houses/`** is the building family (the plan, the style, the presets, the stamper, windows,
 roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
-family; **`Dressing/`** places trees, boulders and strokes; **`Library/`** is the seed folder.
+family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
+**`Library/`** is the seed folder.
 
-Its reading folders follow. **`Record/`** is
-the build record of a world and its sidecar files; **`Scan/`** reads a built world back against what the studio
+Its reading folders follow. **`Scan/`** reads a built world back against what the studio
 laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** and **`Views/`** draw the reads.
 
 **`Suggest/`** reads a built world back into the plain facts a derivation needs, blocks by position and the
@@ -244,7 +245,7 @@ and the harness; its `FromJson` is the production codec.
 | `Geom` | **Exemplary.** Zero project references and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | none |
 | `Domain` | **Earns its place**, now as the shared-rule leaf as much as the entity one (§2). | a header line saying so |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | a header line distinguishing it from `Domain` |
-| `World` | **New and small.** The build step both `Pgm` and `Build` write, below both. | none |
+| `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |
 | `Migrations` | **Clean** — one file per migration, in order. | none |
 | `Minecraft` | **Pure.** What the game fixes, three folders, `Geom` its only reference (§3). | none |

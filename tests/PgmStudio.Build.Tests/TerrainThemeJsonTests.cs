@@ -1,6 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>

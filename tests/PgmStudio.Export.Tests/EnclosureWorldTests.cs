@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Record;
+namespace PgmStudio.Build.Dressing;
 
 /// <summary>
 /// The dressing pass's decline report as a sidecar beside the region files — every whole prop the pass

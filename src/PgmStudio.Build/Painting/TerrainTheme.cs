@@ -3,12 +3,10 @@ using System.Text.Json.Serialization;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Painting;
 
-/// <summary>The five buckets every paintable terrain block sorts into.
-/// <see cref="Fill"/> is the required base — it claims whatever no other bucket took.</summary>
-public enum TerrainBucket { Bedrock, Fill, Wall, Surface, Rim }
 
 /// <summary>Which edges the rim caps — the three nested edge tests a <see cref="ColumnProfile"/> answers,
 /// narrowest first. <see cref="Void"/> caps only the landmass's true outside, so a staircase of stacked

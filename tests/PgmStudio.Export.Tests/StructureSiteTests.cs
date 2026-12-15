@@ -4,7 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace PgmStudio.Domain;
+namespace PgmStudio.World;
 
 /// <summary>
 /// Which stamped thing a column belongs to: what kind it is, which authored unit it came from, and which

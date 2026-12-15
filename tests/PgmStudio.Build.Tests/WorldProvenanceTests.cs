@@ -1,7 +1,6 @@
 using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The build-pass provenance record: which layer claimed each column, last, so a renderer

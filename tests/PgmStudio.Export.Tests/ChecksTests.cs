@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

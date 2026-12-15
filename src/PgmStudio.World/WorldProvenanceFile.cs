@@ -1,10 +1,8 @@
-using PgmStudio.World;
-using PgmStudio.Domain;
-using PgmStudio.Build.Painting;
+using PgmStudio.Vocabulary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace PgmStudio.Build.Record;
+namespace PgmStudio.World;
 
 /// <summary>
 /// Persists a <see cref="WorldProvenance"/> beside a built world's region files — the "survives the build"

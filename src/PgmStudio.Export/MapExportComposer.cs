@@ -16,7 +16,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 /// <summary>The outcome of composing a map for export: either a refusal — the status it is answered under, the
 /// gate's short label and the findings themselves — or the composed <c>map.xml</c>. For a sketch-originated map

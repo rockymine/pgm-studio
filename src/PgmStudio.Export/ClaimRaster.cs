@@ -6,7 +6,7 @@ using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
@@ -328,7 +328,7 @@ public static class ClaimRaster
 
     /// <summary>Every claim's own class, keyed by the cells it covers — a <see cref="ProvenancePass.Structure"/>
     /// claim is <see cref="Structure"/> whatever placed it, and everything else is read off its
-    /// <see cref="Domain.StampId.Kind"/>. The <b>first</b> claimant of a cell keeps it, which is
+    /// <see cref="PgmStudio.World.StampId.Kind"/>. The <b>first</b> claimant of a cell keeps it, which is
     /// <see cref="GroundClaims"/>'s own rule and not the provenance record's: a building ignores a route's
     /// claim and may stamp over pavement, so the cell a house stands on is still the road a tree keeps its
     /// standoff from. Reading it the other way round would hide that road under the porch it runs to. A cloud

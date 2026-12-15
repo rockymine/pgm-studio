@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 

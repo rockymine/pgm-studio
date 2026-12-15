@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 

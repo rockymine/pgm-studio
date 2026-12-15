@@ -1,6 +1,7 @@
 using System.Text;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
+using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Export;
 

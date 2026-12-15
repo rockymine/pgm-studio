@@ -1,7 +1,6 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Render;
-using PgmStudio.Build.Record;
 
 namespace PgmStudio.Build.Tests;
 
@@ -33,7 +32,7 @@ public sealed class BuildRecordTextTests
     public async Task A_clip_reads_as_its_prop_image_block_and_both_materials()
     {
         var provenance = new WorldProvenance();
-        provenance.AddClip(new ProvenanceClip(new Domain.StampId("tree", "oak", 1), 4, 12, -3, 18, 1));
+        provenance.AddClip(new ProvenanceClip(new PgmStudio.World.StampId("tree", "oak", 1), 4, 12, -3, 18, 1));
 
         var text = BuildRecordText.Of("board", provenance);
 
@@ -49,8 +48,8 @@ public sealed class BuildRecordTextTests
         var provenance = new WorldProvenance();
         for (var x = 0; x < 6; x++)
             provenance.Paint("ground", x, 0, new ProvenancePaint("meadow", x < 2 ? "scree" : null,
-                [new PaintedCourses(0, 6, Painting.TerrainBucket.Fill, false), new PaintedCourses(7, 7, Painting.TerrainBucket.Surface, x < 2)]));
-        provenance.AddRoute(new ProvenanceRoute(new Domain.StampId("stroke", "lane", 0), true,
+                [new PaintedCourses(0, 6, PgmStudio.Vocabulary.TerrainBucket.Fill, false), new PaintedCourses(7, 7, PgmStudio.Vocabulary.TerrainBucket.Surface, x < 2)]));
+        provenance.AddRoute(new ProvenanceRoute(new PgmStudio.World.StampId("stroke", "lane", 0), true,
             [(0, 0), (1, 0), (2, 0)], [(0, 7, 0), (1, 7, 0)]));
 
         var text = BuildRecordText.Of("board", provenance);

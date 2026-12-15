@@ -5,7 +5,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

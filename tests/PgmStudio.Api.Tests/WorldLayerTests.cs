@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Tests;
 

@@ -2,6 +2,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Textures;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 

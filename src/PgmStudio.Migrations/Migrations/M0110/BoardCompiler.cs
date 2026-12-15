@@ -9,6 +9,7 @@ namespace PgmStudio.Migrations.Migrations.M0110;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Derive;
+using PgmStudio.World;
 
 internal static class BoardCompiler
 {

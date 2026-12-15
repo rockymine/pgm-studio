@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Build.Painting;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 

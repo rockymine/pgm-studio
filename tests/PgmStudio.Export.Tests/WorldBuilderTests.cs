@@ -13,7 +13,7 @@ using PgmStudio.Domain;
 using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Library;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

@@ -1,5 +1,6 @@
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Painting;
 

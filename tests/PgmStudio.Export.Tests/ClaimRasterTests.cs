@@ -5,7 +5,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 

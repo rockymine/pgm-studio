@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>

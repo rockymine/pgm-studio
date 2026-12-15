@@ -19,7 +19,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Scan;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Endpoints;
 

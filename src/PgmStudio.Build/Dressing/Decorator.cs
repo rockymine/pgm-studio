@@ -14,7 +14,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Dressing;
 

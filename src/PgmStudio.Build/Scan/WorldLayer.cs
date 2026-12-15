@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Scan;
 

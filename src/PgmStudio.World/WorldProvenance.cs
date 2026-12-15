@@ -1,9 +1,6 @@
 using PgmStudio.Vocabulary;
-using PgmStudio.World;
-using PgmStudio.Domain;
-using PgmStudio.Build.Painting;
 
-namespace PgmStudio.Build.Record;
+namespace PgmStudio.World;
 
 /// <summary>
 /// Which build pass claimed a column, last: the ground, or the kind of the thing that claimed it
@@ -135,7 +132,7 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 /// terrace, a shared wall — are two different claims even where their columns are neighbours, because the
 /// pass that stamps each one already knows which thing it is stamping: a dressing prop carries its own
 /// <c>Id</c>, a wool room belongs to a room, a spawn to a team, a destroyable to its marker. Recording that
-/// alongside the pass is what lets a reader (<see cref="Render.StructureFinder"/>) tell two abutting
+/// alongside the pass is what lets a reader (the structure finder) tell two abutting
 /// buildings apart by grouping on the owner rather than by flooding across every contiguous claimed column,
 /// which cannot distinguish them at all. A null owner is every <see cref="ProvenancePass.Ground"/> claim —
 /// the terrain is not a "thing" a render would ever need to tell apart from the terrain beside it — and is

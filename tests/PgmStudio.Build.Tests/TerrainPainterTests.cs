@@ -3,6 +3,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Library;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
@@ -336,7 +337,7 @@ public sealed class TerrainPainterTests
         var terrain = TerrainBuilder.Build(columns);
         var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
             Cells: new HashSet<(int X, int Z)>([(0, 2), (1, 2)]), Id: "beach");
-        var record = new Record.WorldProvenance();
+        var record = new PgmStudio.World.WorldProvenance();
         TerrainPainter.Paint(terrain.World,
             new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
             (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"), record: record);
@@ -353,7 +354,7 @@ public sealed class TerrainPainterTests
         // The rule lays the one top course over the surface band, so that course is a run of its own.
         var beach = record.PaintAt("ground", 1, 2)!;
         await Assert.That((beach.Surface, beach.Rule)).IsEqualTo((TerrainBucket.Surface, (string?)"beach"));
-        await Assert.That(beach.At(8)).IsEqualTo(new Record.PaintedCourses(8, 8, TerrainBucket.Surface, true));
+        await Assert.That(beach.At(8)).IsEqualTo(new PgmStudio.World.PaintedCourses(8, 8, TerrainBucket.Surface, true));
         await Assert.That(beach.At(7)!.Value.Ruled).IsFalse();
         await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
     }

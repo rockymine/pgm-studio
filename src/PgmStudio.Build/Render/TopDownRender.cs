@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Scan;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 

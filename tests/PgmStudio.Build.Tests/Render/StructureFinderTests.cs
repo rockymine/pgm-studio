@@ -2,7 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests.Render;
 

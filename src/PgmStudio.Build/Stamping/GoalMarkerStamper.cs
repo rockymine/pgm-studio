@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Record;
+using PgmStudio.World;
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>The two cheap sky-marker shapes a goal can carry. Kept to a small enum rather than a single
