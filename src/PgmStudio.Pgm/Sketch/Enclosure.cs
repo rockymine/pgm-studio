@@ -224,7 +224,7 @@ public sealed record Enclosure(
         foreach (var (field, outlines) in Statements(shape))
             for (var at = 0; at < outlines.Length; at++)
                 if (Unoutlined(outlines[at]) is { } why) return $"states `{field}` ({at + 1}) {why}";
-        var cells = SketchRasterizer.CellsOfRing(SketchRasterizer.RingOf(shape)).ToHashSet();
+        var cells = Shape.Inside(SketchRasterizer.ShapeOf(shape).Outline).ToHashSet();
         var entries = shape.Entries ?? [];
         for (var at = 0; at < entries.Count; at++)
             if (Opening(shape, entries[at], cells).Why is { } why) return $"states an entry ({at + 1}) {why}";
@@ -245,13 +245,13 @@ public sealed record Enclosure(
         if (outline is null || outline.Length < 3) return "with fewer than 3 points";
         if (outline.Any(point => point is not { Length: 2 } || !double.IsFinite(point[0]) || !double.IsFinite(point[1])))
             return "with a point that is not [x, z]";
-        if (!SketchRasterizer.CellsOfRing(outline).Any()) return "that covers no block";
+        if (!Shape.Inside(outline).Any()) return "that covers no block";
         return null;
     }
 
     /// <summary>The cells the outlines of <paramref name="shapes"/> under one field cover.</summary>
     private static HashSet<(int X, int Z)> Outlined(IEnumerable<SketchShape> shapes, Func<SketchShape, double[][][]?> field) =>
-        [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => SketchRasterizer.CellsOfRing(outline))];
+        [.. shapes.SelectMany(shape => field(shape) ?? []).SelectMany(outline => Shape.Inside(outline))];
 
     /// <summary>Where an entry opens: the floor cells along its edge across its width and the step out, or why
     /// it cannot be read. <paramref name="cells"/> are the cells of the shape's own outline.</summary>
@@ -366,7 +366,7 @@ public sealed record Enclosure(
                 }
             var stating = own.Select(member => member.Shape).ToList();
             var openings = stating.SelectMany(shape => shape.Openings ?? [])
-                .Select(outline => SketchRasterizer.CellsOfRing(outline).Where(cell => !floor.ContainsKey(cell)).ToHashSet())
+                .Select(outline => Shape.Inside(outline).Where(cell => !floor.ContainsKey(cell)).ToHashSet())
                 .Where(cells => cells.Count > 0).ToList();
             var hollow = Grown(floor.Keys, VoidWidth).Where(cell => !floor.ContainsKey(cell) && !kept.Contains(cell)).ToHashSet();
             foreach (var (cells, _) in joined) hollow.ExceptWith(Grown(cells, VoidWidth));

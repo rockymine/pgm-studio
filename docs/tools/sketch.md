@@ -1266,8 +1266,8 @@ so the drawn outline and the built one stay identical only as long as both sides
 
 | Constant | Value | Where |
 |---|---|---|
-| circle resolution | **64** points | `SketchRasterizer.CirclePoints` ⇄ `shape.js CIRCLE_POINTS` |
-| Bézier sampling | **16** samples per curved edge, endpoint excluded | `BezierSamples` ⇄ `BEZIER_SAMPLES` |
+| circle resolution | **64** points | `Shape.EllipsePoints` ⇄ `shape.js CIRCLE_POINTS` |
+| Bézier sampling | **16** samples per curved edge, endpoint excluded | `Shape.BezierSamples` ⇄ `BEZIER_SAMPLES` |
 | set-algebra order | adds − subtracts, then override-adds, then override-subtracts | both |
 | `keepClear` footprint | the marked shapes rasterized alone, fanned by group | `SketchRasterizer.KeepClearCells` |
 | `controls` keying | the vertex index as a **string** | `Dictionary<string, SketchControl>` |

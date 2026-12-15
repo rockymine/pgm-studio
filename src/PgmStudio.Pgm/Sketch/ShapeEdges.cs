@@ -44,7 +44,7 @@ public static class ShapeEdges
         var covers = new List<(string Name, List<double[]> Ring)>();
         foreach (var other in layer.Shapes.Where(other => other.Operation != "subtract"))
         {
-            var ring = SketchRasterizer.RingOf(other);
+            List<double[]> ring = [.. SketchRasterizer.ShapeOf(other).Outline];
             if (ring.Count < 3) continue;
             if (other.Id != shapeId) covers.Add((other.Id, ring));
             if (!fanned.Contains(other.Id)) continue;

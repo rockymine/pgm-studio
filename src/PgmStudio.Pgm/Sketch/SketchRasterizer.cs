@@ -68,9 +68,6 @@ public static class SketchRasterizer
     /// places, and at two the same board is one.</summary>
     private const int JoinedRise = 2;
 
-    private const int CirclePoints  = 64;   // matches JS geometry/shape.js CIRCLE_POINTS
-    private const int BezierSamples  = 16;   // matches JS geometry/shape.js BEZIER_SAMPLES
-
     /// <summary>The finished world's solid (x,z) footprint (primary + opted-in group mirror copies).</summary>
     public static List<(int X, int Z)> Rasterize(string layoutJson)
         => RasterizeColumns(layoutJson).Select(c => (c.X, c.Z)).Distinct().ToList();
@@ -598,9 +595,8 @@ public static class SketchRasterizer
     internal static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
-        => SketchSolids.Is(shape) ? SketchSolids.Surface(shape).Select(run => (run.X, run.Z))
-         : shape.Image is { } image ? image.Cells()
-         : RingOf(shape) is { Count: >= 3 } ring ? CellsOfRing(ring) : [];
+        => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
+         : ShapeOf(shape).Cells();
 
     /// <summary>Every thing that seats on the ground, moved down onto it, and the terrain over its seat
     /// taken out.
@@ -1554,7 +1550,7 @@ public static class SketchRasterizer
             foreach (var shape in layer.Shapes)
             {
                 if (shape.Type != ShapeKinds.Polyline || shape.Role is not null) continue;
-                var ring = RingOf(shape);
+                var ring = ShapeOf(shape).Outline;
                 if (ring.Count < 6) continue;
                 if (SelfCrossing(ring) is not { } at) continue;
                 found.Add(new LappedStroke(layer.Id ?? "", shape.Id, (int)Math.Floor(at[0]), (int)Math.Floor(at[1])));
@@ -1562,9 +1558,7 @@ public static class SketchRasterizer
         return found;
     }
 
-    /// <summary>Where a closed ring first crosses itself, or null. Neighbouring edges share an endpoint and
-    /// are skipped; everything else is tested as a pair of segments.</summary>
-    private static double[]? SelfCrossing(List<double[]> ring)
+    private static double[]? SelfCrossing(IReadOnlyList<double[]> ring)
     {
         var n = ring.Count;
         for (var i = 0; i < n; i++)
@@ -2313,18 +2307,19 @@ public static class SketchRasterizer
         return (_, _) => bh;
     }
 
-    /// <summary>The outline a shape is drawn as: a rectangle's corners, a circle's points, a polygon's vertices
-    /// with every curved edge sampled, and a path's band.</summary>
-    internal static List<double[]> RingOf(SketchShape s) => s.Type switch
+    /// <summary>The plan shape a sketch shape is drawn as: its outline, its columns and a solid's body.</summary>
+    internal static Shape ShapeOf(SketchShape s) => s.Type switch
     {
-        ShapeKinds.Rectangle => [[s.MinX ?? 0, s.MinZ ?? 0], [s.MaxX ?? 0, s.MinZ ?? 0], [s.MaxX ?? 0, s.MaxZ ?? 0], [s.MinX ?? 0, s.MaxZ ?? 0]],
-        ShapeKinds.Circle    => CircleRing(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
-        ShapeKinds.Polygon or ShapeKinds.Lasso => PolygonRing(s.Vertices, s.Controls),
-        // A path arrives as a centerline and a half-width; the band around it is the ring, so nothing below
-        // this point learns a shape that is not a ring.
-        ShapeKinds.Polyline => StrokeOutline.Ring(s.Vertices ?? [], s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0),
-        _ => SketchSolids.Is(s) ? SketchSolids.Ring(s) : [],
+        ShapeKinds.Rectangle => Shape.Rectangle(s.MinX ?? 0, s.MinZ ?? 0, s.MaxX ?? 0, s.MaxZ ?? 0),
+        ShapeKinds.Circle    => Shape.Circle(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
+        ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(s.Vertices ?? [], HandlesOf(s.Controls)),
+        ShapeKinds.Polyline => Shape.Line(s.Vertices ?? [], s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0),
+        _ => SketchSolids.BodyOf(s) is { } body ? Shape.Of(body) : Shape.Area([]),
     };
+
+    private static Func<int, (double[]? In, double[]? Out)>? HandlesOf(Dictionary<string, SketchControl>? controls)
+        => controls is null || controls.Count == 0 ? null
+         : at => controls.GetValueOrDefault(at.ToString()) is { } control ? (control.In, control.Out) : (null, null);
 
     private static StrokeEdge ParseStrokeEdge(string? edge) => edge switch
     {
@@ -2332,67 +2327,6 @@ public static class SketchRasterizer
         "tapered" => Geom.Algorithms.StrokeEdge.Tapered,
         _         => Geom.Algorithms.StrokeEdge.Solid,
     };
-
-    private static List<double[]> CircleRing(double cx, double cz, double r)
-    {
-        var pts = new List<double[]>(CirclePoints);
-        for (var i = 0; i < CirclePoints; i++)
-        {
-            var a = 2 * Math.PI * i / CirclePoints;
-            pts.Add([Math.Round(cx + r * Math.Cos(a)), Math.Round(cz + r * Math.Sin(a))]);
-        }
-        return pts;
-    }
-
-    private static List<double[]> PolygonRing(double[][]? verts, Dictionary<string, SketchControl>? controls)
-    {
-        if (verts is null || verts.Length < 3) return [];
-        if (controls is null || controls.Count == 0) return [.. verts.Select(v => new[] { v[0], v[1] })];
-
-        var ring = new List<double[]>();
-        var n = verts.Length;
-        for (var i = 0; i < n; i++)
-        {
-            var j = (i + 1) % n;
-            var p0 = verts[i];
-            var p3 = verts[j];
-            var cpOut = controls.GetValueOrDefault(i.ToString())?.Out;
-            var cpIn  = controls.GetValueOrDefault(j.ToString())?.In;
-            if (cpOut is not null || cpIn is not null) ring.AddRange(SampleBezier(p0, cpOut ?? p0, cpIn ?? p3, p3));
-            else ring.Add([p0[0], p0[1]]);
-        }
-        return ring;
-    }
-
-    private static IEnumerable<double[]> SampleBezier(double[] p0, double[] c1, double[] c2, double[] p3)
-    {
-        for (var k = 0; k < BezierSamples; k++)
-        {
-            double t = (double)k / BezierSamples, u = 1 - t;
-            yield return [
-                u*u*u*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p3[0],
-                u*u*u*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p3[1],
-            ];
-        }
-    }
-
-    /// <summary>The cells a ring covers, by the same point-in-ring test every shape is rasterized with — so a
-    /// caller asking about a ring it has not drawn yet is asking about the cells it would actually get.</summary>
-    public static IEnumerable<(int X, int Z)> CellsOfRing(IReadOnlyList<double[]> ring)
-        => RasterRing([.. ring]);
-
-    private static IEnumerable<(int, int)> RasterRing(List<double[]> ring)
-    {
-        if (ring.Count < 3) yield break;
-        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring.Select(p => (p[0], p[1])));
-        int x0 = (int)Math.Floor(minX), x1 = (int)Math.Ceiling(maxX) - 1;
-        int z0 = (int)Math.Floor(minZ), z1 = (int)Math.Ceiling(maxZ) - 1;
-        var inside = Polygon.CentresInside(ring, x0, z0, x1, z1);
-        var width = x1 - x0 + 1;
-        for (var x = x0; x <= x1; x++)
-            for (var z = z0; z <= z1; z++)
-                if (inside[(z - z0) * width + (x - x0)]) yield return (x, z);
-    }
 
     // ── symmetry ──────────────────────────────────────────────────────────────────────────────────
     /// <summary>One shape's image under <paramref name="axis"/>. What a shape <b>says</b> travels with the
@@ -2439,7 +2373,7 @@ public static class SketchRasterizer
         // Rectangle/circle/path: flatten the transformed footprint to a polygon (uniform height carried). A
         // path mirrors as its band rather than as its centerline: a reflection reverses handedness, so
         // re-deriving the band on the far side would swap which edge a rough or tapered width was drawn on.
-        var ring = RingOf(s).Select(p => { var (x, z) = Symmetry.Apply(p[0], p[1], axis, cx, cz); return new[] { x, z }; }).ToArray();
+        var ring = ShapeOf(s).Outline.Select(p => { var (x, z) = Symmetry.Apply(p[0], p[1], axis, cx, cz); return new[] { x, z }; }).ToArray();
         return new SketchShape
         {
             Image = carried,
