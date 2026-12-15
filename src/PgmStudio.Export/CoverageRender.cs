@@ -1,3 +1,4 @@
+using PgmStudio.Build.Render;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Views;

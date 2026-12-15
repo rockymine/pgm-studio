@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Render;
+namespace PgmStudio.Build.Render;
 
 /// <summary>
 /// One colour per kind of place a match is played between, so a spawn is the same green in every picture that
