@@ -121,7 +121,7 @@ public sealed class CellNav
         var navigable = new HashSet<(int X, int Z)>(ground);
         navigable.UnionWith(bridge);
         var bounds = navigable.Count == 0 ? new CellRect(0, 0, 0, 0) : Cells.BoundingBox([.. navigable]);
-        var holes = Pockets(navigable, bounds);
+        var holes = Pockets(navigable);
         holes.Sort((a, b) => b.Count.CompareTo(a.Count));
         return new CellNav(ground, bridge, pieceAt, roleOf, holes, [.. pois], bounds, board.Cell);
     }
@@ -145,47 +145,10 @@ public sealed class CellNav
         Pois.Where(p => p.Kind is "spawn" or "wool" or "destroyable" or "core")
             .OrderBy(p => p.Kind, StringComparer.Ordinal).ThenBy(p => p.K).ThenBy(p => p.Id, StringComparer.Ordinal);
 
-    // The enclosed void components of a cell set: flood the outside from a one-cell margin, and every empty
-    // cell the flood never reached is trapped. Same rule the closure measurement states, read here over the
-    // navigable mask rather than over the solid one, because a build zone is a crossing and closes a hole.
-    private static List<HashSet<(int X, int Z)>> Pockets(IReadOnlySet<(int X, int Z)> filled, CellRect bounds)
-    {
-        var pockets = new List<HashSet<(int X, int Z)>>();
-        if (filled.Count == 0) return pockets;
-
-        int minX = bounds.X - 1, minZ = bounds.Z - 1, maxX = bounds.MaxX, maxZ = bounds.MaxZ;
-        bool Inside(int x, int z) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
-
-        var outside = new HashSet<(int X, int Z)> { (minX, minZ) };
-        var queue = new Queue<(int X, int Z)>();
-        queue.Enqueue((minX, minZ));
-        while (queue.Count > 0)
-        {
-            var cell = queue.Dequeue();
-            foreach (var neighbour in Cells.N4(cell))
-                if (Inside(neighbour.Item1, neighbour.Item2) && !filled.Contains(neighbour) && outside.Add(neighbour))
-                    queue.Enqueue(neighbour);
-        }
-
-        var seen = new HashSet<(int X, int Z)>();
-        for (var x = minX; x <= maxX; x++)
-            for (var z = minZ; z <= maxZ; z++)
-            {
-                var start = (x, z);
-                if (filled.Contains(start) || outside.Contains(start) || !seen.Add(start)) continue;
-                var pocket = new HashSet<(int X, int Z)> { start };
-                var walk = new Queue<(int X, int Z)>();
-                walk.Enqueue(start);
-                while (walk.Count > 0)
-                {
-                    var cell = walk.Dequeue();
-                    foreach (var neighbour in Cells.N4(cell))
-                        if (Inside(neighbour.Item1, neighbour.Item2) && !filled.Contains(neighbour)
-                            && !outside.Contains(neighbour) && seen.Add(neighbour))
-                        { pocket.Add(neighbour); walk.Enqueue(neighbour); }
-                }
-                pockets.Add(pocket);
-            }
-        return pockets;
-    }
+    // The enclosed void components of a cell set, read over the navigable mask rather than over the solid one,
+    // because a build zone is a crossing and closes a hole. They come in the order of their lowest cell.
+    private static List<HashSet<(int X, int Z)>> Pockets(IReadOnlySet<(int X, int Z)> filled) =>
+        [.. Columns.Of(filled).Holes()
+            .Select(hole => hole.Select(column => (column.X, column.Z)).ToHashSet())
+            .OrderBy(hole => hole.Min())];
 }

@@ -73,21 +73,10 @@ public static class PieceInterfaces
     {
         // build regions — connected components of buildable cells not covered by terrain
         var open = board.Build.Where(c => !board.Filled.ContainsKey(c)).ToHashSet();
+        var regions = BoardDeriver.PartsInOrder(open);
+        var regionCount = regions.Count;
         var regionOf = new Dictionary<(int, int), int>();
-        var regionCount = 0;
-        foreach (var start in open)
-        {
-            if (regionOf.ContainsKey(start)) continue;
-            var queue = new Queue<(int, int)>();
-            queue.Enqueue(start); regionOf[start] = regionCount;
-            while (queue.Count > 0)
-            {
-                var cur = queue.Dequeue();
-                foreach (var nb in Geom.Cells.N4(cur))
-                    if (open.Contains(nb) && !regionOf.ContainsKey(nb)) { regionOf[nb] = regionCount; queue.Enqueue(nb); }
-            }
-            regionCount++;
-        }
+        for (var region = 0; region < regionCount; region++) foreach (var cell in regions[region]) regionOf[cell] = region;
 
         // which islands each region touches
         var touching = new List<HashSet<int>>(Enumerable.Range(0, regionCount).Select(_ => new HashSet<int>()));
@@ -119,7 +108,8 @@ public static class PieceInterfaces
             && c.Item1 >= minX && c.Item1 <= maxX && c.Item2 >= minZ && c.Item2 <= maxZ;
 
         // The fan copies every crossing once per orbit image, so gaps are keyed by the piece names of their
-        // two sides and each keeps the shortest strait — the reading a finding about the authored board wants.
+        // two sides and each keeps the shortest strait, a direct one before a chain and the lower pair of islands
+        // between two copies equally near: the reading a finding about the authored board wants.
         var gaps = new Dictionary<(string, string), IslandGap>();
         foreach (var islandA in pairs.Keys.Select(p => p.Item1).Distinct())
         {
@@ -152,11 +142,12 @@ public static class PieceInterfaces
                                         direct, a, b);
                 if (!gaps.TryGetValue(key, out var held)
                     || gap.Blocks < held.Blocks
-                    || (gap.Blocks == held.Blocks && gap.Direct && !held.Direct))
+                    || (gap.Blocks == held.Blocks && gap.Direct && !held.Direct)
+                    || (gap.Blocks == held.Blocks && gap.Direct == held.Direct && (a, b).CompareTo((held.IslandA, held.IslandB)) < 0))
                     gaps[key] = gap;
             }
         }
-        return [.. gaps.Values];
+        return [.. gaps.OrderBy(entry => entry.Key).Select(entry => entry.Value)];
     }
 
     /// <summary>The board's frontline runs, in blocks.</summary>
