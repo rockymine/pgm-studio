@@ -16,7 +16,7 @@ internal sealed class AreaView
         Area = area;
         (_xs, _zs) = (xs, zs);
         E = new double[xs.Length];
-        if (area.Shape == MaskShape.Line)
+        if (area.Kind == ShapeKind.Line)
         {
             Along = new double[xs.Length];
             Side = new int[xs.Length];
@@ -38,7 +38,7 @@ internal sealed class AreaView
     /// (<see cref="MaskArea.ToDrawn"/>): what noise and scatter are read at, so each image of an area is the same.</summary>
     public (double X, double Z, string? Axis) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
 
-    public bool Is(params MaskShape[] shapes) => Array.IndexOf(shapes, Area.Shape) >= 0;
+    public bool Is(params ShapeKind[] kinds) => !Area.IsBoard && Array.IndexOf(kinds, Area.Kind) >= 0;
 }
 
 /// <summary>The ground as it stood when a modifier began: a frozen copy of the heights, and the columns found by

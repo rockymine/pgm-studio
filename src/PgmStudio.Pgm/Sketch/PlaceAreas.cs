@@ -28,16 +28,16 @@ public static class PlaceAreas
         if (PlaceShapes.Points(shape) is not var (least, _) || plane.Count < least) return null;
         return shape switch
         {
-            PlaceShapes.Point => MaskArea.Ellipse(plane[0].X, plane[0].Z, Reach, Reach),
+            PlaceShapes.Point => MaskArea.Of(Shape.Circle(plane[0].X, plane[0].Z, Reach)),
             PlaceShapes.Box => Box(PgmRectangle.Spanning(plane[0].X, plane[0].Z, plane[1].X, plane[1].Z)),
-            PlaceShapes.Ring => MaskArea.Polygon(plane),
-            PlaceShapes.Line => MaskArea.Line(plane, 2 * Reach),
+            PlaceShapes.Ring => MaskArea.Of(Shape.Polygon(points!)),
+            PlaceShapes.Line => MaskArea.Of(Shape.Line(points!, Reach)),
             _ => null,
         };
     }
 
     private static MaskArea Box(PgmRectangle box) =>
-        MaskArea.Polygon([(box.MinX, box.MinZ), (box.MaxX, box.MinZ), (box.MaxX, box.MaxZ), (box.MinX, box.MaxZ)]);
+        MaskArea.Of(Shape.Rectangle(box.MinX, box.MinZ, box.MaxX, box.MaxZ));
 
     /// <summary>Whether <paramref name="area"/> holds the block-space point (<paramref name="x"/>,
     /// <paramref name="z"/>): inside it, or on its rim.</summary>

@@ -121,11 +121,11 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 25 | 4,387 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,530 | flat |
 | `Export` | 35 | 7,288 | flat |
-| `Geom` | 88 | 10,038 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 32 at root |
+| `Geom` | 88 | 10,064 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 32 at root |
 | `Import` | 4 | 498 | flat |
 | `Migrations` | 118 | 9,973 | `Migrations/` 116 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,531 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 192 | 36,514 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 33 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Pgm` | 192 | 36,512 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 33 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
 | `Vocabulary` | 59 | 4,215 | flat |
 | `World` | 5 | 799 | flat |
 <!-- /census -->

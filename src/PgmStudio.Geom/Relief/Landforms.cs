@@ -14,7 +14,7 @@ internal static class Landforms
     public static double[] Ridge(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Line, MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Line, ShapeKind.Area)) return change;
         double rise = spec.Rise ?? ModifierDefaults.RidgeRise, wander = spec.Wander ?? ModifierDefaults.RidgeWander;
         var share = wander / view.Area.Scale;
         for (var i = 0; i < change.Length; i++)
@@ -38,7 +38,7 @@ internal static class Landforms
     public static double[] Butte(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Area)) return change;
         double cliff = spec.Cliff ?? ModifierDefaults.ButteCliff, talus = spec.Talus ?? ModifierDefaults.ButteTalus;
         double apron = spec.Apron ?? ModifierDefaults.Apron, jag = spec.Jag ?? ModifierDefaults.ButteJag;
         var top = spec.Top ?? Modifiers.MedianWithin(ground.Heights, view.E, 1) + ModifierDefaults.ButteHeight;
@@ -66,7 +66,7 @@ internal static class Landforms
     public static double[] Spire(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Area)) return change;
         double taper = spec.Taper ?? ModifierDefaults.SpireTaper, jag = spec.Jag ?? ModifierDefaults.SpireJag;
         var (middleX, middleZ) = view.Area.Centre;
         var median = Modifiers.MedianWithin(ground.Heights, view.E, 1);
@@ -137,7 +137,7 @@ internal static class Landforms
     public static double[] Gullies(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon)) return change;
+        if (!view.Is(ShapeKind.Area)) return change;
         var count = spec.Count ?? ModifierDefaults.GulliesCount;
         double depth = Math.Abs(spec.Depth ?? ModifierDefaults.GulliesDepth), wander = spec.Wander ?? ModifierDefaults.GulliesWander;
         var sharpness = spec.Sharpness ?? ModifierDefaults.GulliesSharpness;

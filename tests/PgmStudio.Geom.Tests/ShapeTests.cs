@@ -92,4 +92,13 @@ public sealed class ShapeTests
         await Assert.That(point.Holds(3.1, -1.9)).IsTrue();
         await Assert.That(point.Outline).IsEmpty();
     }
+
+    [Test]
+    public async Task An_ellipse_keeps_its_axes_and_a_polygon_has_none()
+    {
+        var ellipse = Shape.Ellipse(3, 4, 5, 2, 30);
+
+        await Assert.That(ellipse.Axes).IsEqualTo(new EllipseAxes(3, 4, 5, 2, 30));
+        await Assert.That(Shape.Polygon([[0, 0], [4, 0], [4, 4]]).Axes).IsNull();
+    }
 }

@@ -8,12 +8,12 @@ namespace PgmStudio.Geom.Tests.Relief;
 /// </summary>
 public sealed class MaskAreaTests
 {
-    private static readonly (double X, double Z)[] Square = [(0, 0), (20, 0), (20, 20), (0, 20)];
+    private static readonly double[][] Square = [[0, 0], [20, 0], [20, 20], [0, 20]];
 
     [Test]
     public async Task An_ellipse_measures_in_its_own_radii()
     {
-        var ellipse = MaskArea.Ellipse(50, 50, 10, 4);
+        var ellipse = MaskArea.Of(Shape.Ellipse(50, 50, 10, 4));
 
         await Assert.That(ellipse.E(50, 50)).IsEqualTo(0).Within(1e-12);
         await Assert.That(ellipse.E(60, 50)).IsEqualTo(1).Within(1e-12);
@@ -25,7 +25,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_turned_ellipse_swaps_its_radii_at_a_quarter_turn()
     {
-        var turned = MaskArea.Ellipse(0, 0, 10, 4, angleDegrees: 90);
+        var turned = MaskArea.Of(Shape.Ellipse(0, 0, 10, 4, turnDegrees: 90));
 
         await Assert.That(turned.E(0, 10)).IsEqualTo(1).Within(1e-9);
         await Assert.That(turned.E(4, 0)).IsEqualTo(1).Within(1e-9);
@@ -34,7 +34,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_polygon_is_zero_at_its_deepest_point_and_one_on_its_outline()
     {
-        var square = MaskArea.Polygon(Square);
+        var square = MaskArea.Of(Shape.Polygon(Square));
 
         await Assert.That(square.E(10, 10)).IsEqualTo(0).Within(1e-9);
         await Assert.That(square.E(0, 10)).IsEqualTo(1).Within(1e-9);
@@ -46,7 +46,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_polygon_never_measures_under_zero_inside()
     {
-        var square = MaskArea.Polygon(Square);
+        var square = MaskArea.Of(Shape.Polygon(Square));
         var lowest = double.PositiveInfinity;
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)
@@ -69,8 +69,8 @@ public sealed class MaskAreaTests
     [Arguments("rot_90")]
     public async Task An_image_measures_a_point_as_the_original_measures_the_point_it_came_from(string axis)
     {
-        var ellipse = MaskArea.Ellipse(14, 6, 9, 3, angleDegrees: 30);
-        var polygon = MaskArea.Polygon([(2, 3), (18, 5), (12, 17), (4, 11)]);
+        var ellipse = MaskArea.Of(Shape.Ellipse(14, 6, 9, 3, turnDegrees: 30));
+        var polygon = MaskArea.Of(Shape.Polygon([[2, 3], [18, 5], [12, 17], [4, 11]]));
 
         foreach (var area in new[] { ellipse, polygon })
         {
@@ -86,7 +86,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task Fanning_adds_each_image_once()
     {
-        var fanned = MaskArea.Fanned([MaskArea.Ellipse(4, 6, 3, 3)], ["rot_180"], 10, 10);
+        var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], ["rot_180"], 10, 10);
 
         await Assert.That(fanned.Count).IsEqualTo(2);
         await Assert.That(fanned[1].E(16, 14)).IsEqualTo(0).Within(1e-12);
@@ -95,9 +95,9 @@ public sealed class MaskAreaTests
     [Test]
     public async Task An_area_standing_on_the_symmetry_is_not_doubled()
     {
-        var circle = MaskArea.Ellipse(10, 10, 5, 5);
-        var square = MaskArea.Polygon([(5, 5), (15, 5), (15, 15), (5, 15)]);
-        var tilted = MaskArea.Ellipse(10, 10, 8, 3, angleDegrees: 25);
+        var circle = MaskArea.Of(Shape.Ellipse(10, 10, 5, 5));
+        var square = MaskArea.Of(Shape.Polygon([[5, 5], [15, 5], [15, 15], [5, 15]]));
+        var tilted = MaskArea.Of(Shape.Ellipse(10, 10, 8, 3, turnDegrees: 25));
 
         await Assert.That(MaskArea.Fanned([circle], ["rot_180"], 10, 10).Count).IsEqualTo(1);
         await Assert.That(MaskArea.Fanned([square], ["rot_180"], 10, 10).Count).IsEqualTo(1);
@@ -108,7 +108,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task An_image_the_author_also_drew_is_not_doubled()
     {
-        var drawn = new[] { MaskArea.Ellipse(4, 6, 3, 3), MaskArea.Ellipse(16, 14, 3, 3) };
+        var drawn = new[] { MaskArea.Of(Shape.Ellipse(4, 6, 3, 3)), MaskArea.Of(Shape.Ellipse(16, 14, 3, 3)) };
 
         await Assert.That(MaskArea.Fanned(drawn, ["rot_180"], 10, 10).Count).IsEqualTo(2);
     }
@@ -119,12 +119,12 @@ public sealed class MaskAreaTests
         await Assert.That(MaskArea.Fanned([MaskArea.Board], ["rot_180"], 10, 10).Count).IsEqualTo(1);
     }
 
-    private static readonly (double X, double Z)[] Track = [(0, 0), (10, 0), (10, 10)];
+    private static readonly double[][] Track = [[0, 0], [10, 0], [10, 10]];
 
     [Test]
     public async Task A_line_is_zero_on_the_path_and_one_at_half_its_width()
     {
-        var line = MaskArea.Line(Track, 6);
+        var line = MaskArea.Of(Shape.Line(Track, 3));
 
         await Assert.That(line.E(5, 0)).IsEqualTo(0).Within(1e-12);
         await Assert.That(line.E(5, 3)).IsEqualTo(1).Within(1e-12);
@@ -138,7 +138,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_line_says_how_far_along_it_a_point_stands_and_which_hand_it_lies_on()
     {
-        var line = MaskArea.Line(Track, 6);
+        var line = MaskArea.Of(Shape.Line(Track, 3));
 
         var south = line.Fix(4, 2);
         var north = line.Fix(4, -2);
@@ -152,14 +152,14 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_line_needs_two_points_and_a_width()
     {
-        await Assert.That(() => MaskArea.Line([(0, 0)], 4)).Throws<ArgumentException>();
-        await Assert.That(() => MaskArea.Line(Track, 0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => MaskArea.Of(Shape.Line([[0, 0]], 2))).Throws<ArgumentException>();
+        await Assert.That(() => MaskArea.Of(Shape.Line(Track, 0))).Throws<ArgumentOutOfRangeException>();
     }
 
     [Test]
     public async Task A_lines_middle_is_halfway_along_its_length()
     {
-        var (x, z) = MaskArea.Line(Track, 6).Centre;
+        var (x, z) = MaskArea.Of(Shape.Line(Track, 3)).Centre;
 
         await Assert.That(x).IsEqualTo(10).Within(1e-12);
         await Assert.That(z).IsEqualTo(0).Within(1e-12);
@@ -172,7 +172,7 @@ public sealed class MaskAreaTests
     [Arguments("rot_90")]
     public async Task A_lines_image_measures_a_point_as_the_line_measures_the_point_it_came_from(string axis)
     {
-        var line = MaskArea.Line(Track, 6);
+        var line = MaskArea.Of(Shape.Line(Track, 3));
         var image = line.Image(axis, 5, 5);
         foreach (var (x, z) in new[] { (4.5, 2.5), (3.5, -1.5), (12.5, 6.5) })
         {
@@ -185,7 +185,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_reflected_line_keeps_the_hand_it_raised_on_the_image_of_that_side()
     {
-        var line = MaskArea.Line([(0, 0), (10, 0)], 6);
+        var line = MaskArea.Of(Shape.Line([[0, 0], [10, 0]], 3));
         var mirrored = line.Image("mirror_z", 0, 5);
         var turned = line.Image("rot_180", 5, 0);
 
@@ -198,7 +198,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_line_is_doubled_by_an_image_that_raises_the_other_hand_and_not_by_one_that_raises_the_same()
     {
-        var through = MaskArea.Line([(0, 10), (20, 10)], 4);
+        var through = MaskArea.Of(Shape.Line([[0, 10], [20, 10]], 2));
 
         await Assert.That(MaskArea.Fanned([through], ["mirror_x"], 10, 10).Count).IsEqualTo(1)
             .Because("the reflection across x = 10 swaps the line's ends and keeps its south hand south");
@@ -211,7 +211,7 @@ public sealed class MaskAreaTests
     [Test]
     public async Task A_smoothed_line_passes_through_its_points_and_keeps_its_width()
     {
-        var line = MaskArea.Line([(0, 0), (10, 0), (10, 10), (20, 10)], 4);
+        var line = MaskArea.Of(Shape.Line([[0, 0], [10, 0], [10, 10], [20, 10]], 2));
         var smooth = line.Smoothed(0.5);
 
         await Assert.That(smooth.Scale).IsEqualTo(2);

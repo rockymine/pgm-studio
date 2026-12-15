@@ -13,7 +13,7 @@ public sealed class PathsTests
     private const int Depth = 40;
 
     /// <summary>A line along x through the middle of the field, centred on row 20.</summary>
-    private static MaskArea Run(double width) => MaskArea.Line([(2.5, 20.5), (57.5, 20.5)], width);
+    private static MaskArea Run(double width) => MaskArea.Of(Shape.Line([[2.5, 20.5], [57.5, 20.5]], width / 2));
 
     private static ReliefField Flat(double height) => ReliefField.Flat(Width, Depth, height);
 
@@ -153,7 +153,7 @@ public sealed class PathsTests
     public async Task A_river_the_symmetry_runs_back_onto_itself_holds_one_level_the_same_from_either_end(string axis)
     {
         var field = Valley();
-        var line = MaskArea.Line([(2.5, 20), (57.5, 20)], 4);
+        var line = MaskArea.Of(Shape.Line([[2.5, 20], [57.5, 20]], 2));
         field.Run(River(line) with { Areas = MaskArea.Fanned([line], [axis], 30, 20) });
 
         var surfaces = Enumerable.Range(3, 54).Select(x => field.WaterAt(x, 20)).Distinct().ToList();
@@ -182,7 +182,7 @@ public sealed class PathsTests
     private static ModifierSpec Lake(MaskArea area, double? level) =>
         new() { Op = ModifierOp.Lake, Areas = [area], Level = level, Depth = 3, Shore = 3 };
 
-    private static readonly MaskArea Pond = MaskArea.Ellipse(20.5, 20.5, 8, 8);
+    private static readonly MaskArea Pond = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 8, 8));
 
     [Test]
     public async Task A_lakes_surface_is_its_level_over_the_bed_it_cut()
@@ -305,7 +305,7 @@ public sealed class PathsTests
     public async Task A_coast_floods_its_area_to_the_sea_and_eases_the_land_down_to_a_beach()
     {
         var field = new ReliefField(40, 40, (x, _) => 50 + 0.5 * x);
-        var sea = MaskArea.Polygon([(0, 0), (12, 0), (12, 40), (0, 40)]);
+        var sea = MaskArea.Of(Shape.Polygon([[0, 0], [12, 0], [12, 40], [0, 40]]));
         field.Run(new ModifierSpec { Op = ModifierOp.Coast, Areas = [sea], Level = 52, Shelf = 8, Depth = 6, Slope = 0.5 });
 
         for (var x = 0; x < 12; x++)
@@ -325,7 +325,7 @@ public sealed class PathsTests
     public async Task A_coast_with_no_level_stands_one_under_the_ground_a_tenth_of_its_rim_stands_at_or_below()
     {
         var field = new ReliefField(40, 40, (x, _) => 50 + 0.5 * x);
-        var sea = MaskArea.Polygon([(0, 0), (12, 0), (12, 40), (0, 40)]);
+        var sea = MaskArea.Of(Shape.Polygon([[0, 0], [12, 0], [12, 40], [0, 40]]));
         field.Run(new ModifierSpec { Op = ModifierOp.Coast, Areas = [sea] });
 
         await Assert.That(field.WaterAt(4, 20)).IsEqualTo(55).Because("the lowest ground beside the rim is column 12 at 56");

@@ -15,6 +15,9 @@ public enum ShapeKind
     Solid,
 }
 
+/// <summary>An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.</summary>
+public readonly record struct EllipseAxes(double CentreX, double CentreZ, double RadiusX, double RadiusZ, double TurnDegrees);
+
 /// <summary>A plan shape as blocks see it: its outline ring, the columns whose centres it holds, and its body where it has one.</summary>
 public sealed class Shape
 {
@@ -26,35 +29,47 @@ public sealed class Shape
 
     private static readonly IReadOnlyList<double[]> NoRing = [];
 
-    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, IReadOnlyList<double[]> outline, Solid? body)
+    private readonly Func<IReadOnlyList<double[]>> _drawOutline;
+    private IReadOnlyList<double[]>? _outline;
+
+    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Func<IReadOnlyList<double[]>> outline, Solid? body = null,
+                  double halfWidth = 0, EllipseAxes? axes = null)
     {
         Kind = kind;
         Points = points;
-        Outline = outline;
+        _drawOutline = outline;
         Body = body;
+        HalfWidth = halfWidth;
+        Axes = axes;
     }
 
     /// <summary>What the shape is.</summary>
     public ShapeKind Kind { get; }
 
-    /// <summary>The points it was drawn through: a point's one, a line's centreline, an area's corners.</summary>
+    /// <summary>The points it was drawn through: a point's one, a line's centreline, an area's corners, an ellipse's centre.</summary>
     public IReadOnlyList<double[]> Points { get; }
 
     /// <summary>The closed ring the shape covers; empty for a point and for a shape with nothing inside.</summary>
-    public IReadOnlyList<double[]> Outline { get; }
+    public IReadOnlyList<double[]> Outline => _outline ??= _drawOutline();
+
+    /// <summary>How far a line reaches to each side of its centreline; 0 for every other kind.</summary>
+    public double HalfWidth { get; }
+
+    /// <summary>The centre, radii and turn of an ellipse; null for every other shape.</summary>
+    public EllipseAxes? Axes { get; }
 
     /// <summary>The body of a solid; null for every other kind.</summary>
     public Solid? Body { get; }
 
     /// <summary>One spot.</summary>
-    public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]], NoRing, null);
+    public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]], () => NoRing);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline, its two edges drawn as <paramref name="edge"/>.</summary>
     public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0)
-        => new(ShapeKind.Line, centreline, StrokeOutline.Ring(centreline, halfWidth, edge, seed), null);
+        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed), halfWidth: halfWidth);
 
     /// <summary>The inside of <paramref name="ring"/>, as given.</summary>
-    public static Shape Area(IReadOnlyList<double[]> ring) => new(ShapeKind.Area, ring, ring.Count >= 3 ? ring : NoRing, null);
+    public static Shape Area(IReadOnlyList<double[]> ring) => new(ShapeKind.Area, ring, () => ring.Count >= 3 ? ring : NoRing);
 
     /// <summary>The rectangle between two corners, its ring from the low corner round.</summary>
     public static Shape Rectangle(double minX, double minZ, double maxX, double maxZ)
@@ -62,6 +77,10 @@ public sealed class Shape
 
     /// <summary>The ellipse about a centre, its x radius turned <paramref name="turnDegrees"/> from east toward south, its ring points on whole blocks.</summary>
     public static Shape Ellipse(double centreX, double centreZ, double radiusX, double radiusZ, double turnDegrees = 0)
+        => new(ShapeKind.Area, [[centreX, centreZ]], () => EllipseRing(centreX, centreZ, radiusX, radiusZ, turnDegrees),
+               axes: new EllipseAxes(centreX, centreZ, radiusX, radiusZ, turnDegrees));
+
+    private static List<double[]> EllipseRing(double centreX, double centreZ, double radiusX, double radiusZ, double turnDegrees)
     {
         double turn = turnDegrees * Math.PI / 180, cosTurn = Math.Cos(turn), sinTurn = Math.Sin(turn);
         var ring = new List<double[]>(EllipsePoints);
@@ -72,7 +91,7 @@ public sealed class Shape
             ring.Add([Math.Round(centreX + alongX * cosTurn - alongZ * sinTurn),
                       Math.Round(centreZ + alongX * sinTurn + alongZ * cosTurn)]);
         }
-        return Area(ring);
+        return ring;
     }
 
     /// <summary>The circle about a centre: an ellipse whose radii agree.</summary>
@@ -81,8 +100,8 @@ public sealed class Shape
     /// <summary>The polygon through <paramref name="corners"/>, each edge curved where <paramref name="handles"/> gives it a handle.</summary>
     public static Shape Polygon(IReadOnlyList<double[]> corners, Func<int, (double[]? In, double[]? Out)>? handles = null)
     {
-        if (corners.Count < 3) return new(ShapeKind.Area, corners, NoRing, null);
-        if (handles is null) return new(ShapeKind.Area, corners, [.. corners.Select(corner => new[] { corner[0], corner[1] })], null);
+        if (corners.Count < 3) return new(ShapeKind.Area, corners, () => NoRing);
+        if (handles is null) return new(ShapeKind.Area, corners, () => [.. corners.Select(corner => new[] { corner[0], corner[1] })]);
         var ring = new List<double[]>();
         for (var at = 0; at < corners.Count; at++)
         {
@@ -93,15 +112,15 @@ public sealed class Shape
             if (leaving is not null || arriving is not null) ring.AddRange(Bezier(from, leaving ?? from, arriving ?? to, to));
             else ring.Add([from[0], from[1]]);
         }
-        return new(ShapeKind.Area, corners, ring, null);
+        return new(ShapeKind.Area, corners, () => ring);
     }
 
     /// <summary>A solid body, its outline the plan box it fits in.</summary>
     public static Shape Of(Solid body)
     {
-        if (body.IsEmpty) return new(ShapeKind.Solid, [], NoRing, body);
+        if (body.IsEmpty) return new(ShapeKind.Solid, [], () => NoRing, body);
         var (minX, minZ, maxX, maxZ) = body.PlanBounds();
-        return new(ShapeKind.Solid, [], [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]], body);
+        return new(ShapeKind.Solid, [], () => [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]], body);
     }
 
     /// <summary>The columns the shape covers: a solid's, those whose centre is inside the outline, or a point's one.</summary>

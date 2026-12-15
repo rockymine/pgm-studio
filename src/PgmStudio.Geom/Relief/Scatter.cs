@@ -18,7 +18,7 @@ internal static class Scatter
     {
         var change = new double[view.E.Length];
         var drawn = view.Area.Drawn;
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon) || drawn.Bounds is not { } bounds) return change;
+        if (!view.Is(ShapeKind.Area) || drawn.Bounds is not { } bounds) return change;
         var count = spec.Count ?? ModifierDefaults.LumpsCount;
         var across = spec.Across ?? ModifierDefaults.LumpsAcross;
         var heights = spec.Heights ?? ModifierDefaults.LumpsHeights;
@@ -34,7 +34,7 @@ internal static class Scatter
             if (drawn.E(x, z) >= 1) continue;
             var radius = Math.Max(0.5, Between(across, Draw(2)) / 2);
             var turn = spec.Angle is { } heading ? heading + LumpTurn * (2 * Draw(4) - 1) : 180 * Draw(4);
-            var outline = MaskArea.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn);
+            var outline = MaskArea.Of(Shape.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn));
             lumps.Add((outline, radius * (1 + Math.Abs(jag)), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
         }
         if (lumps.Count == 0) return change;
@@ -60,7 +60,7 @@ internal static class Scatter
     public static double[] Shatter(ModifierSpec spec, AreaView view)
     {
         var change = new double[view.E.Length];
-        if (!view.Is(MaskShape.Ellipse, MaskShape.Polygon, MaskShape.Board)) return change;
+        if (!(view.Is(ShapeKind.Area) || view.Area.IsBoard)) return change;
         var cell = Math.Max(spec.Cell ?? ModifierDefaults.ShatterCell, 2);
         double amount = spec.Amount ?? ModifierDefaults.ShatterAmount, tilt = spec.Tilt ?? ModifierDefaults.ShatterTilt;
         double gap = spec.Gap ?? ModifierDefaults.ShatterGap, depth = Math.Abs(spec.Depth ?? ModifierDefaults.ShatterDepth);

@@ -470,15 +470,15 @@ internal static class SketchTerraform
                 if (area.At is not { Length: >= 2 } at) return null;
                 var (radiusX, radiusZ) = (area.Rx ?? area.Rz ?? 0, area.Rz ?? area.Rx ?? 0);
                 if (!(radiusX > 0) || !(radiusZ > 0) || !double.IsFinite(at[0]) || !double.IsFinite(at[1])) return null;
-                return MaskArea.Ellipse(at[0], at[1], radiusX, radiusZ, area.Angle ?? 0);
+                return MaskArea.Of(Shape.Ellipse(at[0], at[1], radiusX, radiusZ, area.Angle ?? 0));
             case MaskKinds.Polygon:
                 if (area.Points is not { Length: >= 3 } points || points.Any(point => point is not { Length: >= 2 })) return null;
-                return MaskArea.Polygon(points.Select(point => (point[0], point[1])));
+                return MaskArea.Of(Shape.Polygon(points));
             case MaskKinds.Line:
                 if (area.Points is not { Length: >= 2 } path || path.Any(point => point is not { Length: >= 2 })
                     || !(area.Width > 0) || path.Any(point => !double.IsFinite(point[0]) || !double.IsFinite(point[1])))
                     return null;
-                return MaskArea.Line(path.Select(point => (point[0], point[1])), area.Width.Value);
+                return MaskArea.Of(Shape.Line(path, area.Width.Value / 2));
             default:
                 return null;
         }

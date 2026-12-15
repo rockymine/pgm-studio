@@ -146,13 +146,13 @@ public static class Carves
             var area = spec.Areas[at];
             switch (spec.Op)
             {
-                case CarveOp.Tunnel when area.Shape == MaskShape.Line:
+                case CarveOp.Tunnel when area.Kind == ShapeKind.Line:
                     Tunnel(spec, area, spec.PointFloors is { } floors && at < floors.Count ? floors[at] : null, groundTop, air);
                     break;
-                case CarveOp.Chamber when area.Shape is MaskShape.Ellipse or MaskShape.Polygon:
+                case CarveOp.Chamber when area is { Kind: ShapeKind.Area, IsBoard: false }:
                     Chamber(spec, area, groundTop, air);
                     break;
-                case CarveOp.Shaft when area.Shape is MaskShape.Ellipse or MaskShape.Polygon:
+                case CarveOp.Shaft when area is { Kind: ShapeKind.Area, IsBoard: false }:
                     Shaft(spec, area, groundTop, air, ladders);
                     break;
             }
@@ -304,7 +304,7 @@ public static class Carves
     private static MaskArea Woven(CarveSpec spec, MaskArea path, double[] run, double length)
     {
         if (spec.Weave is not { } weave || weave == 0 || spec.WeaveWaves is not { Count: > 0 } waves || path.Length <= 0) return path;
-        var points = new List<(double X, double Z)>(run.Length);
+        var points = new List<double[]>(run.Length);
         foreach (var along in run)
         {
             var share = along / Math.Max(length, 1e-9) * path.Length;
@@ -317,9 +317,9 @@ public static class Carves
             for (var wave = 0; wave < waves.Count; wave++)
                 offset += Math.Sin(2 * Math.PI * along / waves[wave] + Phase(spec.Seed, wave + 1));
             offset = weave * offset / waves.Count * Fade(along, length);
-            points.Add((x - tangentZ / norm * offset, z + tangentX / norm * offset));
+            points.Add([x - tangentZ / norm * offset, z + tangentX / norm * offset]);
         }
-        return MaskArea.Line(points, 2 * path.Scale);
+        return MaskArea.Of(Shape.Line(points, path.Scale));
     }
 
     /// <summary>How whole a Tunnel's weave and undulation are at a point of its run: nothing within

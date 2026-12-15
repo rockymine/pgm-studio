@@ -14,7 +14,7 @@ public sealed class CarvesTests
 
     private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = areas, Wander = 0, Brush = CarveBrush.Tube };
 
-    private static MaskArea Through => MaskArea.Line([(0.5, 20.5), (40.5, 20.5)], 5);
+    private static MaskArea Through => MaskArea.Of(Shape.Line([[0.5, 20.5], [40.5, 20.5]], 2.5));
 
     [Test]
     public async Task A_tunnel_runs_through_a_hill_on_a_level_floor_from_mouths_at_the_ground()
@@ -65,7 +65,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_chamber_is_a_dome_its_height_over_its_floor_and_its_cover_under_the_ground()
     {
-        var chamber = new CarveSpec { Op = CarveOp.Chamber, Areas = [MaskArea.Ellipse(20.5, 20.5, 6, 6)], Jag = 0 };
+        var chamber = new CarveSpec { Op = CarveOp.Chamber, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 6, 6))], Jag = 0 };
         var air = Carves.Cut(chamber, (x, z) => 30).Air.ToHashSet();
 
         await Assert.That(air.Where(cell => (cell.X, cell.Z) == (20, 20)).Select(cell => cell.Y).Order())
@@ -76,7 +76,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_shaft_reaches_the_sky_and_carries_a_ladder_up_its_south_wall()
     {
-        var shaft = new CarveSpec { Op = CarveOp.Shaft, Areas = [MaskArea.Ellipse(20.5, 20.5, 2, 2)], Floor = 12 };
+        var shaft = new CarveSpec { Op = CarveOp.Shaft, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 2, 2))], Floor = 12 };
         var cut = Carves.Cut(shaft, (x, z) => 30);
 
         await Assert.That(cut.Air.Where(cell => (cell.X, cell.Z) == (20, 20)).Max(cell => cell.Y)).IsEqualTo(29);
@@ -88,7 +88,7 @@ public sealed class CarvesTests
     [Test]
     public async Task A_tunnel_fanned_by_a_half_turn_cuts_the_same_space_at_its_image()
     {
-        var bent = MaskArea.Line([(2.5, 8.5), (14.5, 12.5), (26.5, 9.5)], 5);
+        var bent = MaskArea.Of(Shape.Line([[2.5, 8.5], [14.5, 12.5], [26.5, 9.5]], 2.5));
         var spec = new CarveSpec { Op = CarveOp.Tunnel, Areas = MaskArea.Fanned([bent], ["rot_180"], 20, 20), Mouth = 0,
                                    PointFloors = [[10.0, 10.0, 10.0], [10.0, 10.0, 10.0]] };
         var air = Carves.Cut(spec, (x, z) => 40).Air.ToHashSet();
