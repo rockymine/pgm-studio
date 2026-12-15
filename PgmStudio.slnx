@@ -13,6 +13,7 @@
     <Project Path="src/PgmStudio.Minecraft/PgmStudio.Minecraft.csproj" />
     <Project Path="src/PgmStudio.Pgm/PgmStudio.Pgm.csproj" />
     <Project Path="src/PgmStudio.Vocabulary/PgmStudio.Vocabulary.csproj" />
+    <Project Path="src/PgmStudio.World/PgmStudio.World.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PgmStudio.Analysis.Tests/PgmStudio.Analysis.Tests.csproj" />

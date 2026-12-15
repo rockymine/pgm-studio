@@ -19,11 +19,11 @@ public static class GroundChecks
         foreach (var group in unread.OrderBy(group => group.Key, StringComparer.Ordinal))
         {
             var cells = group.Select(cut => cut.Cell).OrderBy(cell => cell.Z).ThenBy(cell => cell.X).ToList();
-            var (floor, topCourse) = stage.Courses[cells[0]];
+            var (floor, topCourse) = stage.Step.Courses[cells[0]];
             yield return new Finding(GroundRules.CutsUnread,
-                $"stage '{stage.Stage}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
+                $"stage '{stage.Step.Stage}' cuts {cells.Count} {Columns(cells.Count)} of the ground stage '{group.Key}' laid, "
                 + $"which it does not read, first at ({cells[0].X}, {cells[0].Z}) over courses {floor} to {topCourse}",
-                Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Stage), StageNames.IdOf(group.Key)],
+                Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Step.Stage), StageNames.IdOf(group.Key)],
                 Measured: new Measurement(cells.Count, High: 0));
         }
     }
@@ -57,20 +57,20 @@ public static class GroundChecks
     [Check(CheckStation.Ground, Gate = "no run lies off the land", Order = 2)]
     public static IEnumerable<Finding> StaysOnTheLand(GroundStage stage)
     {
-        var off = stage.Courses.Keys.Where(cell => !stage.Land.Contains(cell))
+        var off = stage.Step.Courses.Keys.Where(cell => !stage.Land.Contains(cell))
             .OrderBy(cell => cell.Z).ThenBy(cell => cell.X).ToList();
         if (off.Count == 0) yield break;
-        var (floor, topCourse) = stage.Courses[off[0]];
+        var (floor, topCourse) = stage.Step.Courses[off[0]];
         yield return new Finding(GroundRules.OffTheLand,
-            $"stage '{stage.Stage}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
+            $"stage '{stage.Step.Stage}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "
             + $"({off[0].X}, {off[0].Z}) over courses {floor} to {topCourse}",
-            Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Stage)],
+            Severity.Complaint, Field: FieldOf(stage), Subjects: [StageNames.IdOf(stage.Step.Stage)],
             Measured: new Measurement(off.Count, High: 0));
     }
 
     private static string Columns(int count) => count == 1 ? "column" : "columns";
 
     /// <summary>The document field a stage is stated in.</summary>
-    private static string FieldOf(GroundStage stage) => stage.Kind == GroundStageKind.Modifier ? "modifiers" : "shapes";
+    private static string FieldOf(GroundStage stage) => stage.Step.Kind == BuildStepKinds.Modifier ? "modifiers" : "shapes";
 
 }

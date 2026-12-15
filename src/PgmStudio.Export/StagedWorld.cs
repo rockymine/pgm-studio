@@ -5,6 +5,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
@@ -104,14 +105,12 @@ public static class StagedWorld
         [.. BeforeCarves, .. SketchRasterizer.CarvesOf(SketchLayout.Stated(layoutJson)).Select(carve => carve.Stage), .. AfterCarves];
 
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs before the carves, with the laid ground first.</summary>
-    public static readonly IReadOnlyList<string> BeforeCarves = ["ground", "structures", "gameplay", "markers", WorldProvenance.PaintStage];
+    public static readonly IReadOnlyList<string> BeforeCarves =
+        [BuildStepKinds.Ground, BuildStepKinds.Structures, BuildStepKinds.Gameplay, BuildStepKinds.Markers, BuildStepKinds.Paint];
 
     /// <summary>The stages <see cref="WorldBuilder.BuildOn"/> runs after the carves.</summary>
-    public static readonly IReadOnlyList<string> AfterCarves = ["spawner pads", "props", "snow", "score boxes", "observer"];
-
-    /// <summary>The stages that stamp what is built rather than lay ground: no prop writes over a course one of
-    /// them set (<see cref="WorldBuilder"/>'s dressing pass).</summary>
-    public static readonly IReadOnlyList<string> Stamps = ["structures", "gameplay", "markers", "spawner pads"];
+    public static readonly IReadOnlyList<string> AfterCarves =
+        [BuildStepKinds.SpawnerPads, BuildStepKinds.Props, BuildStepKinds.Snow, BuildStepKinds.ScoreBoxes, BuildStepKinds.Observer];
 
     /// <summary>The characters a sign line holds.</summary>
     public const int SignLineLength = 15;

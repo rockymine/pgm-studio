@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -367,8 +368,8 @@ public static class WorldChecks
     {
         var provenance = built.Provenance;
         var roads = provenance.Routes.Where(route => route.ClaimsGround).ToList();
-        var carved = provenance.Steps.Where(step => step.Stage.StartsWith(StagedCarve.Prefix, StringComparison.Ordinal))
-            .Select(step => step.Spans).ToList();
+        var carved = provenance.Steps.Where(step => step.Kind == BuildStepKinds.Carve)
+            .Select(step => step.Courses).ToList();
         bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
                                            && carved.Any(spans => spans.TryGetValue(cell, out var span) && span.TopCourse >= top - 1);
         bool Place((int X, int Z) cell, ProvenanceRoute from) =>

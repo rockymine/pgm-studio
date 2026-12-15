@@ -11,10 +11,10 @@ public sealed class GroundLayingTests
     [Test]
     public async Task A_polyline_is_a_crest_a_road_or_a_cliff_as_its_sides_make_it()
     {
-        await Assert.That(GroundLaying.Of(Line())).IsEqualTo(GroundLayings.Crest);
-        await Assert.That(GroundLaying.Of(Line(new SketchSides { Left = new SketchSide() }))).IsEqualTo(GroundLayings.Road);
+        await Assert.That(GroundLaying.Of(Line())).IsEqualTo(BuildStepKinds.Crest);
+        await Assert.That(GroundLaying.Of(Line(new SketchSides { Left = new SketchSide() }))).IsEqualTo(BuildStepKinds.Road);
         await Assert.That(GroundLaying.Of(Line(new SketchSides { Left = new SketchSide(), Right = new SketchSide { Dramatic = true } })))
-            .IsEqualTo(GroundLayings.Cliff);
+            .IsEqualTo(BuildStepKinds.Cliff);
     }
 
     [Test]
@@ -22,14 +22,14 @@ public sealed class GroundLayingTests
     {
         var shape = Line();
         shape.Override = true;
-        await Assert.That(GroundLaying.Of(shape)).IsEqualTo(GroundLayings.Override);
+        await Assert.That(GroundLaying.Of(shape)).IsEqualTo(BuildStepKinds.Override);
     }
 
     [Test]
     public async Task A_level_polygon_is_a_place()
     {
         var shape = new SketchShape { Id = "flat", Type = "rectangle", HeightMode = HeightModes.Level };
-        await Assert.That(GroundLaying.Of(shape)).IsEqualTo(GroundLayings.Place);
+        await Assert.That(GroundLaying.Of(shape)).IsEqualTo(BuildStepKinds.Place);
     }
 
     [Test]
@@ -44,14 +44,14 @@ public sealed class GroundLayingTests
                { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
                  "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
             """;
-        var layings = SketchRasterizer.Layings(layout);
+        var layings = SketchRasterizer.GroundHistory(layout).ToDictionary(step => step.Stage, step => step.Kind);
 
         await Assert.That(layings.Keys.ToList())
             .IsEquivalentTo(SketchRasterizer.GroundHistory(layout).Select(made => made.Stage).ToList());
-        await Assert.That(layings["shapes"]).IsEqualTo(GroundLayings.Shapes);
-        await Assert.That(layings["shape mesa"]).IsEqualTo(GroundLayings.Place);
-        await Assert.That(layings["modifier hill"]).IsEqualTo(GroundLayings.Modifier);
+        await Assert.That(layings["shapes"]).IsEqualTo(BuildStepKinds.Shapes);
+        await Assert.That(layings["shape mesa"]).IsEqualTo(BuildStepKinds.Place);
+        await Assert.That(layings["modifier hill"]).IsEqualTo(BuildStepKinds.Modifier);
         await Assert.That(layings.Where(laying => laying.Key.StartsWith("fix ", StringComparison.Ordinal))
-            .All(laying => laying.Value == GroundLayings.Fix)).IsTrue();
+            .All(laying => laying.Value == BuildStepKinds.Fix)).IsTrue();
     }
 }

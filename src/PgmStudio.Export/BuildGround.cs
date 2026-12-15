@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
@@ -14,8 +15,8 @@ namespace PgmStudio.Export;
 /// <summary>The ground a build stands on: the laid terrain, the solid span per cell it was laid from, and the things
 /// whose layers are not ground. Every stage of <see cref="WorldBuilder.BuildOn"/>
 /// reads the board through it, so a ground arriving from any source is built on the same way.
-/// <para><b>History</b> — how the ground was made, step by step, each with the courses it wrote per column, in
-/// the order it ran; the build record files these ahead of the laid ground. Null for a ground that states
+/// <para><b>History</b> — how the ground was made, step by step, in the order it ran; the build record starts
+/// with these, ahead of the laid ground. Null for a ground that states
 /// none.</para>
 /// <para><b>Raised</b> — what the <see cref="CheckStation.Ground"/> station found, asked after each stage of
 /// the history; the build carries it into <see cref="BuiltWorld.Declined"/>.</para>
@@ -27,7 +28,7 @@ namespace PgmStudio.Export;
 /// Null for a ground that states none.</para></summary>
 public sealed record BuildGround(
     BuiltTerrain Terrain, IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<BoardThing> Things,
-    IReadOnlyList<(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? History = null,
+    IReadOnlyList<BuildStep>? History = null,
     IReadOnlyList<Finding>? Raised = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlyDictionary<(string Layer, int X, int Z), int>? ThingImages = null)

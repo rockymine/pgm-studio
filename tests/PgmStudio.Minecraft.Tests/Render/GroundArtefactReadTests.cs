@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Render;
 using PgmStudio.Vocabulary;
@@ -23,11 +24,11 @@ public sealed class GroundArtefactReadTests
         var surface = Level(9, 11);
         surface[(4, 4)] = 9;
         var provenance = new WorldProvenance();
-        provenance.AddStep("shapes", Spans(surface.Keys));
-        provenance.AddStep("shape land", Spans(surface.Keys));
-        provenance.AddStep("shape main-road", Spans([(4, 4), (4, 5)]));
-        provenance.AddStep("ground", Spans(surface.Keys));
-        provenance.AddStep("paint", Spans(surface.Keys));
+        provenance.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, Spans(surface.Keys)));
+        provenance.AddStep(new BuildStep("shape land", BuildStepKinds.Place, Spans(surface.Keys)));
+        provenance.AddStep(new BuildStep("shape main-road", BuildStepKinds.Road, Spans([(4, 4), (4, 5)])));
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, Spans(surface.Keys)));
+        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, Spans(surface.Keys)));
 
         var read = GroundArtefactRead.Of(surface, provenance);
 

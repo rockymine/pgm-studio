@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Globalization;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
@@ -184,23 +185,18 @@ public static class WorldBuilder
         provenance.Claim(terrain.SurfaceTop.Keys, ProvenancePass.Ground);
 
         // ── The build record — which stage wrote which courses of each column ───────────────────────
-        // The ground is the first step, its spans read off the solid runs it was laid from (a run's top is
-        // exclusive, so its highest course is one under it). Every later stage is recorded off the world as it
+        // The sketch's steps come first, as it laid them, then the laid ground, its spans read off the solid runs
+        // it was laid from (a run's top is exclusive, so its highest course is one under it). Every later stage is recorded off the world as it
         // writes: StageBegins closes the stage running, files what it set, opens the next, and answers whether
         // the build was asked to stop after the stage it closed (BuildOptions.StopAfter).
-        var laidBy = (ground.Enclosures ?? []).DistinctBy(enclosure => enclosure.Id)
-            .SelectMany(enclosure => Enclosure.Parts.Select(part => (Stage: enclosure.StageOf(part), enclosure.Id, Part: part)))
-            .ToDictionary(entry => entry.Stage, entry => (entry.Id, entry.Part), StringComparer.Ordinal);
-        foreach (var (step, courses) in ground.History ?? [])
-            if (laidBy.TryGetValue(step, out var by)) provenance.AddStep(step, courses, by.Id, by.Part);
-            else provenance.AddStep(step, courses);
-        provenance.AddStep("ground", SketchRasterizer.Courses(columns));
-        string? stage = null;
-        bool StageBegins(string? next)
+        foreach (var step in ground.History ?? []) provenance.AddStep(step);
+        provenance.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, SketchRasterizer.Courses(columns)));
+        (string Name, string Kind)? stage = null;
+        bool StageBegins(string? next, string? kind = null)
         {
-            var stops = stage is not null && stage == options.StopAfter;
-            if (stage is not null) provenance.AddStep(stage, world.EndRecording());
-            stage = next;
+            var stops = stage is { } running && running.Name == options.StopAfter;
+            if (stage is { } closed) provenance.AddStep(new BuildStep(closed.Name, closed.Kind, world.EndRecording()));
+            stage = next is null ? null : (next, kind ?? next);
             if (next is not null && !stops) world.BeginRecording();
             return stops;
         }
@@ -251,8 +247,8 @@ public static class WorldBuilder
                                   ground.Enclosures, woolDoors, terrain.SurfaceByLayer);
         }
 
-        if (options.StopAfter == "ground") return Stopped();
-        StageBegins("structures");
+        if (options.StopAfter == BuildStepKinds.Ground) return Stopped();
+        StageBegins(BuildStepKinds.Structures);
 
         // ── The bedrock of each underground section: its ring and its roof's slab, under the paint, which
         // finishes stone only.
@@ -386,7 +382,7 @@ public static class WorldBuilder
         // ── Gameplay — what a match is played with, into the structures standing: each room's contents (the
         // wool pad, its chests and entrance line; the team's spawn pad and its monuments), the defence chests and
         // entrance lines, the build-region outline, the goals, the capture points, the flags and the sky markers.
-        if (StageBegins("gameplay")) return Stopped();
+        if (StageBegins(BuildStepKinds.Gameplay)) return Stopped();
         for (var i = 0; i < wools.Count; i++)
             WoolStructureStamper.StampContents(world, woolRooms[i]);
         foreach (var (room, team, captured) in spawnRooms)
@@ -469,7 +465,7 @@ public static class WorldBuilder
         // A marker floats over its goal as a cloud does, so the record keeps it aloft and every read takes it the
         // way it takes a cloud: no column's surface, never stood on. Its stage is its own, so the courses between a
         // goal and the marker over it stay the stages' that laid them.
-        if (StageBegins("markers")) return Stopped();
+        if (StageBegins(BuildStepKinds.Markers)) return Stopped();
         foreach (var (mx, mz, data, shape) in pendingMarkers)
         {
             GoalMarkerStamper.Stamp(world, mx, mz, markerFloor, data, shape);
@@ -495,7 +491,7 @@ public static class WorldBuilder
         // whatever is drawn above. A layer's limit is its own shapes, so that is what it is given.
         var themeAt = options.ThemeAt;
         built.AddRange(TintOverSharedGround(terrain.SurfaceTop.Keys, intent, themeAt));
-        if (StageBegins(WorldProvenance.PaintStage)) return Stopped();
+        if (StageBegins(BuildStepKinds.Paint)) return Stopped();
         TerrainPainter.Paint(world, PaintSurface(terrain.SurfaceByLayer, plinths),
                              themeAt,
                              TeamTerritory.DamageAt(terrain.SurfaceTop.Keys, intent, thingLayers, ground.ThingImages),
@@ -512,7 +508,7 @@ public static class WorldBuilder
         var protectedColumn = ProtectedColumns(resolvedWools, resolvedSpawns);
         foreach (var carve in options.Carves)
         {
-            if (StageBegins(carve.Stage)) return Stopped();
+            if (StageBegins(carve.Stage, BuildStepKinds.Carve)) return Stopped();
             CaveCarver.Carve(world, carve.Cut,
                              (x, z) => carveGround.TryGetValue((x, z), out var top) ? top : null,
                              (x, y, z) => protectedColumn.Contains((x, z)) || heldCourse(x, y, z),
@@ -524,7 +520,7 @@ public static class WorldBuilder
         // the point sits on rather than whatever the painter laid, and a generator is a place before it is a
         // clock. Nothing is claimed for it — a pad is one course of ground, which the dressing pass may still
         // grow flora beside.
-        if (StageBegins("spawner pads")) return Stopped();
+        if (StageBegins(BuildStepKinds.SpawnerPads)) return Stopped();
         StampSpawnerPads(world, intent);
 
         // ── Dressing — the terrain's life on top of its finish: flora over the soil, boulders bedded into
@@ -541,7 +537,7 @@ public static class WorldBuilder
         // floating thing is exactly the ground an author decorates.
         var groundTop = terrain.Ground;
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
-        if (StageBegins("props")) return Stopped();
+        if (StageBegins(BuildStepKinds.Props)) return Stopped();
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
@@ -625,7 +621,7 @@ public static class WorldBuilder
         // ── Snow — laid on the ground once every prop stands, so a tree or a house is never taken for ground
         //: only a column still claimed as ground, or as an enclosure open to the sky, takes it, at the terrain's
         // own surface.
-        if (StageBegins("snow")) return Stopped();
+        if (StageBegins(BuildStepKinds.Snow)) return Stopped();
         var enclosureIds = (ground.Enclosures ?? []).Select(enclosure => enclosure.Id).ToHashSet(StringComparer.Ordinal);
         var snowTop = SnowGround(terrain, groundTop, ground.Enclosures ?? []);
         SnowCover.Lay(world, snowTop,
@@ -635,7 +631,7 @@ public static class WorldBuilder
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
-        if (StageBegins("score boxes")) return Stopped();
+        if (StageBegins(BuildStepKinds.ScoreBoxes)) return Stopped();
         var resolvedBoxes = ClearScoreBoxes(world, intent, boardSymmetry);
 
         // ── The sky signs, now that every goal is placed ────────────────────────────────────────────
@@ -648,7 +644,7 @@ public static class WorldBuilder
         BiomeScope.Paint(world, options.Biome, symmetry.Canonical);
 
         // ── Observer stand (floating at the authored Y) ──────────────────────────────────────────────
-        if (StageBegins("observer")) return Stopped();
+        if (StageBegins(BuildStepKinds.Observer)) return Stopped();
         int spawnX, spawnY, spawnZ;
         ObserverIntent? resolvedObserver = null;
         if (intent.Observer is { } obs)
@@ -718,7 +714,7 @@ public static class WorldBuilder
 
 
     /// <summary>Whether a course holds what the ground did not lay, which no prop and no carve writes over: the courses each stamp
-    /// stage set (<see cref="StagedWorld.Stamps"/>), read off the build record, and every thing layer's runs. A
+    /// stage set (<see cref="BuildStepKinds.Stamps"/>), read off the build record, and every thing layer's runs. A
     /// stage's record is per column, from the lowest course it set to the highest.</summary>
     private static Func<int, int, int, bool> HeldBy(
         WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
@@ -729,8 +725,8 @@ public static class WorldBuilder
             if (!held.TryGetValue(cell, out var spans)) held[cell] = spans = [];
             spans.Add((floor, top));
         }
-        foreach (var step in provenance.Steps.Where(step => StagedWorld.Stamps.Contains(step.Stage)))
-            foreach (var (cell, span) in step.Spans) Hold(cell, span.Floor, span.TopCourse + 1);
+        foreach (var step in provenance.Steps.Where(step => BuildStepKinds.Stamps.Contains(step.Kind)))
+            foreach (var (cell, span) in step.Courses) Hold(cell, span.Floor, span.TopCourse + 1);
         foreach (var ((_, x, z), spans) in ThingSpans(columns, thingLayers))
             foreach (var (floor, top) in spans) Hold((x, z), floor, top);
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);

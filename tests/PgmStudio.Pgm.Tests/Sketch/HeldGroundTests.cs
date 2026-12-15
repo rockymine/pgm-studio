@@ -1,4 +1,6 @@
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -56,7 +58,7 @@ public sealed class HeldGroundTests
     {
         var board = Board();
         var held = SketchRasterizer.HeldGround(SketchLayout.Stated(board))["ground"];
-        var mesh = SketchRasterizer.GroundStages(board).Single(stage => stage.Kind == GroundStageKind.Mesh);
+        var mesh = SketchRasterizer.GroundStages(board).Single(stage => stage.Step.Kind == BuildStepKinds.Mesh).Step;
 
         await Assert.That(mesh.Courses.Keys.Where(held.ContainsKey).ToList()).IsEmpty();
     }

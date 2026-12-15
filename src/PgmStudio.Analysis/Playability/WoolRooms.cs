@@ -72,8 +72,4 @@ public static class WoolRooms
             Severity.Complaint, Subjects: [room.Name],
             Measured: new Measurement(onVoid.Count, Low: FacesOnVoidLeast));
     }
-
-    /// <summary>Whether a build step is part of an enclosure: the steps an enclosure lays are named
-    /// <c>enclose</c> and the enclosure's id.</summary>
-    public static bool Enclosed(string step) => step.StartsWith("enclose ", StringComparison.Ordinal);
 }

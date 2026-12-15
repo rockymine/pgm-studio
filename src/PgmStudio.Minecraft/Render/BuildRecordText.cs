@@ -19,17 +19,17 @@ public static class BuildRecordText
         for (var index = 0; index < provenance.Steps.Count; index++)
         {
             var step = provenance.Steps[index];
-            if (step.Spans.Count == 0)
+            if (step.Courses.Count == 0)
             {
                 written.AppendLine($"{index + 1,3}  {step.Stage,-24} {0,8}  {"-",-9}  {"-",-11}  {"-",-11}");
                 continue;
             }
-            var cells = step.Spans.Keys;
-            var courses = $"{step.Spans.Values.Min(span => span.Floor)}..{step.Spans.Values.Max(span => span.TopCourse)}";
+            var cells = step.Courses.Keys;
+            var courses = $"{step.Courses.Values.Min(span => span.Floor)}..{step.Courses.Values.Max(span => span.TopCourse)}";
             var laid = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
             var xs = $"{laid.MinX}..{laid.LastX}";
             var zs = $"{laid.MinZ}..{laid.LastZ}";
-            written.AppendLine($"{index + 1,3}  {step.Stage,-24} {step.Spans.Count,8}  {courses,-9}  {xs,-11}  {zs,-11}");
+            written.AppendLine($"{index + 1,3}  {step.Stage,-24} {step.Courses.Count,8}  {courses,-9}  {xs,-11}  {zs,-11}");
         }
         var painted = provenance.Painted
             .SelectMany(layer => layer.Value.Select(cell => (Layer: layer.Key, Paint: cell.Value, Cell: cell.Key)))

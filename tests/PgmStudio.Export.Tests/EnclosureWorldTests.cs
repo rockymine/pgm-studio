@@ -220,7 +220,7 @@ public sealed class EnclosureWorldTests
                 for (var y = 1; y < top; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id is Blocks.Air or Blocks.Bedrock).IsFalse();
             }
         }
-        var structures = built.Provenance.Steps.Single(step => step.Stage == "structures").Spans;
+        var structures = built.Provenance.Steps.Single(step => step.Stage == "structures").Courses;
         await Assert.That(built.Enclosures.SelectMany(enclosure => enclosure.Roofed).All(structures.ContainsKey)).IsTrue();
     }
 

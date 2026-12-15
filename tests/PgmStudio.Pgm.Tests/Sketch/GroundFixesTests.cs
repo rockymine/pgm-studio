@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -48,7 +50,7 @@ public sealed class GroundFixesTests
         var stages = SketchRasterizer.GroundHistory(Board()).Select(made => made.Stage).ToList();
         await Assert.That(stages[^GroundFixes.Count..]).IsEquivalentTo(GroundFixes.Stages);
         await Assert.That(stages.IndexOf("modifier rough")).IsLessThan(stages.IndexOf(GroundFixes.Stages[0]));
-        await Assert.That(SketchRasterizer.GroundStages(Board()).Where(stage => stage.Kind == GroundStageKind.Fix).Count())
+        await Assert.That(SketchRasterizer.GroundStages(Board()).Where(stage => stage.Step.Kind == BuildStepKinds.Fix).Count())
             .IsEqualTo(GroundFixes.Count);
     }
 
@@ -103,7 +105,7 @@ public sealed class GroundFixesTests
     [Test]
     public async Task A_standing_line_holds_as_a_line_and_a_level_pad_as_a_place()
     {
-        var history = SketchRasterizer.GroundStages(Board());
+        var history = SketchRasterizer.GroundStages(Board()).Select(stage => stage.Step).ToList();
         await Assert.That(history.Single(stage => stage.Stage == "shape road").Hold).IsEqualTo(GroundHold.Line);
         await Assert.That(history.Single(stage => stage.Stage == "shape pad").Hold).IsEqualTo(GroundHold.Place);
     }
@@ -111,11 +113,11 @@ public sealed class GroundFixesTests
     [Test]
     public async Task No_fix_moves_a_held_place_and_only_the_last_reaches_a_held_line()
     {
-        var history = SketchRasterizer.GroundStages(Board());
+        var history = SketchRasterizer.GroundStages(Board()).Select(stage => stage.Step).ToList();
         var pad = history.Single(stage => stage.Stage == "shape pad").Courses.Keys.ToHashSet();
         var road = history.Single(stage => stage.Stage == "shape road");
         var band = road.Courses.Keys.Where(cell => !road.Sides.Contains(cell)).ToHashSet();
-        var fixes = history.Where(stage => stage.Kind == GroundStageKind.Fix).ToList();
+        var fixes = history.Where(stage => stage.Kind == BuildStepKinds.Fix).ToList();
         foreach (var fix in fixes)
         {
             await Assert.That(fix.Courses.Keys.Any(pad.Contains)).IsFalse();

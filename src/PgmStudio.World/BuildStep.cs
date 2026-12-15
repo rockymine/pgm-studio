@@ -1,0 +1,54 @@
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.World;
+
+/// <summary>What holds a step's ground as it was laid, weakest first: nothing; a line, a standing polyline that
+/// holds (a crest, a road's band, a cliff's foot), which the last fix still evens; a structure, held ground nobody
+/// is headed for (a solid, an enclosure's treads, cheek walls and walls); or a place, held ground a player is
+/// headed for (a level shape, a held slab, a room, an enclosure's flat entry plate). No fix moves a structure or a
+/// place.</summary>
+public enum GroundHold
+{
+    /// <summary>Nothing holds it: the modifiers and the fixes move it.</summary>
+    None,
+    /// <summary>A standing line holds it.</summary>
+    Line,
+    /// <summary>A structure holds it.</summary>
+    Structure,
+    /// <summary>A place holds it.</summary>
+    Place,
+}
+
+/// <summary>One step of a build and the courses it wrote: per column, the lowest and the highest course it set a
+/// block at. The sketch lays the ground's steps and the world build appends its own, so one list of these is the
+/// whole record of how a world was made.
+/// <para><b>Kind</b> — what laid it, a <see cref="BuildStepKinds"/> word.</para>
+/// <para><b>Thing</b> and <b>Part</b> — the thing that laid it and the part of that thing, where one did, so the
+/// steps of one enclosure are one lookup.</para>
+/// <para><b>Hold</b> — what holds the ground the step laid; the modifier stack moves only ground nothing holds.</para>
+/// <para><b>Reach</b> — on a fix, the strongest hold whose ground it may move (<see cref="Moves"/>).</para>
+/// <para><b>Sides</b> — the columns a standing shape's lofted sides moved, outside its own outline.</para></summary>
+/// <param name="Stage">What the build record names the step.</param>
+/// <param name="Kind">What laid it.</param>
+/// <param name="Courses">Per column, the lowest and the highest course the step set.</param>
+public sealed record BuildStep(
+    string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)
+{
+    private static readonly IReadOnlySet<(int X, int Z)> NoSides = new HashSet<(int X, int Z)>();
+
+    public string? Thing { get; init; }
+    public string? Part { get; init; }
+    public GroundHold Hold { get; init; }
+    public GroundHold Reach { get; init; }
+    public IReadOnlySet<(int X, int Z)> Sides { get; init; } = NoSides;
+
+    /// <summary>Whether the step is one of the ground's own history, laid by the sketch.</summary>
+    public bool OfTheGround => BuildStepKinds.OfTheGround.Contains(Kind);
+
+    /// <summary>Whether a step reaching <paramref name="reach"/> may move ground a step holding
+    /// <paramref name="hold"/> laid: every hold up to its reach.</summary>
+    public static bool Moves(GroundHold reach, GroundHold hold) => hold <= reach;
+
+    /// <summary>The step with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
+    public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
+}

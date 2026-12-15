@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -323,8 +324,8 @@ public sealed class WorldChecksTests
         provenance.ClaimRect(0, 0, 4, 4, ProvenancePass.Structure, House);
         provenance.Claim(20, 0, ProvenancePass.Structure, new StampId("wool", "red", 0));
         provenance.Claim(-20, 0, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.AddStep("carve mouth", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) });
-        provenance.AddStep("carve tunnel", new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) });
+        provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }));
+        provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }));
         for (var at = 0; at < lines.Length; at++)
         {
             var road = new StampId(PropKinds.Stroke, $"road{at}", 0);

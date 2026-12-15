@@ -1,4 +1,5 @@
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Painting;
 
@@ -34,28 +35,13 @@ public static class ProvenancePasses
     };
 }
 
-/// <summary>One stage of a build and the courses it wrote: per column, the lowest and the highest course it set
-/// a block at. The ground stage's spans are the ground's own solid runs. A stage one thing laid names it and the
-/// part it laid, so the columns of one enclosure are one lookup over the stages as over the claims.</summary>
-/// <param name="Stage">What the build record names the stage.</param>
-/// <param name="Spans">Per column, the lowest and the highest course the stage set.</param>
-/// <param name="Thing">The id of the thing that laid the stage, or null for a stage of the ground or of every
-/// stamp at once.</param>
-/// <param name="Part">The part of <paramref name="Thing"/> the stage laid, or null where it laid the whole.</param>
-public sealed record BuildStage(string Stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans,
-                                string? Thing = null, string? Part = null)
-{
-    /// <summary>The stage with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
-    public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
-}
-
 /// <summary>One run of courses the paint stage laid in a column: the lowest and the highest course, the band they
 /// fell in, and whether the column's paint rule laid them over that band's own material.</summary>
 public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
 /// <summary>What the paint stage decided for one column of one layer: the theme whose band stack painted it, the
 /// paint rule that met it, or null where none did, and the courses it laid, bottom first, each run with its band.
-/// The paint stage's step in the build record (<see cref="BuildStage"/>) holds which of those courses it wrote;
+/// The paint stage's step in the build record (<see cref="BuildStep"/>) holds which of those courses it wrote;
 /// this is what chose them.</summary>
 public sealed record ProvenancePaint(string Theme, string? Rule, IReadOnlyList<PaintedCourses> Courses)
 {
@@ -90,7 +76,7 @@ public sealed record ProvenancePaint(string Theme, string? Rule, IReadOnlyList<P
 /// <param name="Layer">The layer whose paint chose the block, or null for a step other than the paint.</param>
 /// <param name="Paint">The paint decision for the block's column on <paramref name="Layer"/>.</param>
 /// <param name="Courses">The run of <paramref name="Paint"/> holding the block.</param>
-public sealed record LaidBy(BuildStage Step, string? Layer = null, ProvenancePaint? Paint = null,
+public sealed record LaidBy(BuildStep Step, string? Layer = null, ProvenancePaint? Paint = null,
                                PaintedCourses? Courses = null)
 {
     /// <summary>The step and what chose the block, in one line: the stage, the thing and part that laid it, and
@@ -168,7 +154,7 @@ public sealed class WorldProvenance
 {
     private readonly Dictionary<(int X, int Z), (ProvenancePass Pass, StampId? Owner)> _claims = [];
     private readonly Dictionary<(int X, int Z), List<(ProvenancePass Pass, StampId Owner)>> _covered = [];
-    private readonly List<BuildStage> _steps = [];
+    private readonly List<BuildStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
     private readonly List<ProvenanceRoute> _routes = [];
     private readonly List<ProvenanceClip> _clips = [];
@@ -201,11 +187,9 @@ public sealed class WorldProvenance
     public IReadOnlyList<ProvenanceClip> Clips => _clips;
     private readonly Dictionary<(int X, int Z), (int Floor, int TopCourse)> _aloft = [];
 
-    /// <summary>Record what one stage of the build wrote: per column, the lowest and the highest course it set a
-    /// block at. Steps are kept in the order they are added, which is the order the build ran them.</summary>
-    public void AddStep(string stage, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans,
-                        string? thing = null, string? part = null)
-        => _steps.Add(new BuildStage(stage, spans, thing, part));
+    /// <summary>Record what one step of the build wrote. Steps are kept in the order they are added, which is the
+    /// order the build ran them.</summary>
+    public void AddStep(BuildStep step) => _steps.Add(step);
 
     /// <summary>What laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last step
     /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
@@ -218,9 +202,9 @@ public sealed class WorldProvenance
         for (var index = _steps.Count - 1; index >= 0; index--)
         {
             var step = _steps[index];
-            if (pastPaint && step.Stage == PaintStage) continue;
-            if (!step.Spans.TryGetValue((x, z), out var span) || y < span.Floor || y > span.TopCourse) continue;
-            if (step.Stage != PaintStage) return new LaidBy(step);
+            if (pastPaint && step.Kind == BuildStepKinds.Paint) continue;
+            if (!step.Courses.TryGetValue((x, z), out var span) || y < span.Floor || y > span.TopCourse) continue;
+            if (step.Kind != BuildStepKinds.Paint) return new LaidBy(step);
             foreach (var (layer, cells) in _paint)
                 if (cells.TryGetValue((x, z), out var paint) && paint.At(y) is { } courses)
                     return new LaidBy(step, layer, paint, courses);
@@ -229,9 +213,6 @@ public sealed class WorldProvenance
         return null;
     }
 
-    /// <summary>What the build record names the paint stage.</summary>
-    public const string PaintStage = "paint";
-
     /// <summary>Every column one thing claimed last, every image of it, by its owner's family and unit.</summary>
     public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>
         _claims.Where(entry => entry.Value.Owner?.Identity == thing).Select(entry => entry.Key);
@@ -239,7 +220,7 @@ public sealed class WorldProvenance
     /// <summary>Every stage the build recorded, in build order — what a later stage, a check or a render reads
     /// to know which stage laid which courses of a column, where the column claims answer only who claimed it
     /// last.</summary>
-    public IReadOnlyList<BuildStage> Steps => _steps;
+    public IReadOnlyList<BuildStep> Steps => _steps;
 
     /// <summary>Claim one column. A later call for the same column overwrites an earlier one — the whole of
     /// how "placement order" is expressed. <paramref name="owner"/> null is a claim nothing identified: the
