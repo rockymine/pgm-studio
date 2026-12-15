@@ -325,7 +325,7 @@ layout as the board that shows the over-warning is gone. They build on
   which asks the same relation of the built ground: a coast pulled back from its build region leaving void under
   10 blocks. `docs/generator/`.
 
-- **G288 — A front line's width is its front edge.** `FR6` counts cells and `FR9` blocks, off different
+- **G288 — A front line's width is its front edge.** `FR6` and `FR9` both count blocks, off different
   structures. The width is the edge that faces the enemy into the build zone, not every edge touching it: a 2 by
   20 piece poking into the zone is not a 42-block front. `docs/generator/`.
 

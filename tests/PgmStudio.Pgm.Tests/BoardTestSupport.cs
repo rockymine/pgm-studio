@@ -35,14 +35,14 @@ internal static class BoardTestSupport
     public static SketchLayout LoadLayout(string file) => SketchLayout.Parse(ReadFixture(file))!;
 
     /// <summary>The context the terms read a checked-in sketch fixture in: <c>&lt;name&gt;.layout.json</c> and
-    /// <c>&lt;name&gt;.intent.json</c>, at the corpus's cell, with <paramref name="change"/> made to its intent.</summary>
+    /// <c>&lt;name&gt;.intent.json</c>, block by block, with <paramref name="change"/> made to its intent.</summary>
     public static PgmStudio.Pgm.Evaluate.EvalContext SketchFixture(string name, PgmStudio.Pgm.Evaluate.SeedEnvelopes? envelopes = null,
         Func<MapIntent, MapIntent>? change = null)
     {
         var layoutJson = ReadFixture($"{name}.layout.json");
         var intent = LoadIntent($"{name}.intent.json");
         return SketchMeasures.Context(layoutJson, change is null ? intent : change(intent), SketchLayout.Parse(layoutJson)?.Setup?.Board,
-                SketchMeasures.CorpusCell, envelopes)
+                SketchMeasures.MeasureCell, envelopes)
             ?? throw new InvalidOperationException($"{name} builds no ground");
     }
 

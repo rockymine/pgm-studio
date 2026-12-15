@@ -9,7 +9,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Sketch;
 
 /// <summary>
-/// The measures a board's structure answers, read off the ground the sketch builds at the corpus's cell: front
+/// The measures a board's structure answers, read off the ground the sketch builds, block by block: front
 /// faces per team and the widest of them (<c>FR4</c>, <c>FR6</c>), the stepping stones, crossings, cuts and holes
 /// of the middle (<c>CT1</c>, <c>CT4</c>, <c>CT5</c>, <c>CT8</c>, <c>CT9</c>, <c>CT13</c>) and the narrowest lane to
 /// a wool room (<c>LN1</c>), the walks between its markers (<c>WL</c>, <c>GO</c>) and the band between the fronts
@@ -22,9 +22,9 @@ namespace PgmStudio.Pgm.Sketch;
 /// </summary>
 public static class SketchMeasures
 {
-    /// <summary>The cell the corpus's bands were measured at, in blocks, which the sketch's ground is read at for
-    /// a count or a width to mean what the band means.</summary>
-    public const int CorpusCell = 5;
+    /// <summary>The cell the sketch's ground is read at, in blocks: one, so every count, width and walk is taken
+    /// on the blocks the map is built of and the bands are stated in blocks.</summary>
+    public const int MeasureCell = 1;
 
     /// <summary>How far a marker may stand from the ground its walk runs over and still be seated on the nearest
     /// of it, in blocks.</summary>
@@ -56,11 +56,11 @@ public static class SketchMeasures
         ]);
     }
 
-    /// <summary>The context the terms read the sketch's board in: its structure at the corpus's cell, the team's
+    /// <summary>The context the terms read the sketch's board in: its structure block by block, the team's
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
     public static EvalContext? Context(
-        string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = CorpusCell, SeedEnvelopes? envelopes = null)
+        string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = MeasureCell, SeedEnvelopes? envelopes = null)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;

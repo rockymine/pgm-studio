@@ -268,9 +268,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string FrontlineFaceCount = "FR4";
 
-    /// <summary>A front line is more than 16 cells wide.</summary>
+    /// <summary>A front line is more than 80 blocks wide.</summary>
     /// <remarks>Either shorten the <c>rect</c> of a piece in <c>pieces</c> along the front line until it is at most
-    /// 16 cells, or split the front line with a notch in the <c>rect</c> of the piece.</remarks>
+    /// 80 blocks, or split the front line with a notch in the <c>rect</c> of the piece.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string FrontlineFaceWidth = "FR6";
 
