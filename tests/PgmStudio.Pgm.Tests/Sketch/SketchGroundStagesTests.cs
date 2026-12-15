@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 
@@ -57,7 +58,7 @@ public sealed class SketchGroundStagesTests
 
         await Assert.That(stages[0]).IsEqualTo("shapes");
         await Assert.That(stages.Skip(1).Take(4).ToList()).IsEquivalentTo(StandingStages);
-        await Assert.That(stages.Skip(5).Take(2).All(stage => stage.StartsWith("modifier ", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(stages.Skip(5).Take(2).All(stage => StageNames.Is(stage, StageNames.Modifier))).IsTrue();
         await Assert.That(stages.Skip(7).ToList()).IsEquivalentTo(GroundFixes.Stages);
         await Assert.That(stages.Count).IsEqualTo(7 + GroundFixes.Count);
         await Assert.That(stages.Distinct().Count()).IsEqualTo(7 + GroundFixes.Count);
@@ -88,7 +89,7 @@ public sealed class SketchGroundStagesTests
             await Assert.That(moved.All(column => courses.TryGetValue(column.Key, out var span) && span == column.Value))
                 .IsTrue().Because(stage);
             // A fix finds nothing on a board without its artefact; every other stage moves ground.
-            if (!stage.StartsWith(GroundFixes.Prefix, StringComparison.Ordinal)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);
+            if (!StageNames.Is(stage, StageNames.Fix)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);
             stood = after;
         }
 

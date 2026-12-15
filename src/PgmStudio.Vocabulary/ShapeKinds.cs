@@ -32,29 +32,17 @@ public static class ShapeKinds
     /// <c>tilt</c>, bedded <c>sunk</c> blocks under its <c>floor</c>.</summary>
     public const string Box = "box";
 
-    /// <summary>A box cut by a plane falling from its full height at the near end to nothing at the far end;
-    /// the fields of a <see cref="Box"/>.</summary>
-    public const string Wedge = "wedge";
-
     /// <summary>An upright cylinder over a circle's centre and radius, <c>height</c> tall.</summary>
     public const string Cylinder = "cylinder";
 
     /// <summary>A sphere over a circle's centre and radius, standing on its <c>floor</c>.</summary>
     public const string Sphere = "sphere";
 
-    /// <summary>A ring over a circle's centre and radius, which is its outer edge, with a tube of radius
-    /// <c>tube</c>. It lies flat until <c>tilt</c> stands it on its edge.</summary>
-    public const string Torus = "torus";
-
-    /// <summary>A natural arch along an open chain of <c>vertices</c> and a half-width <c>radius</c>, its
-    /// walkable deck at <c>deck</c> and the rock under it <c>thick</c>.</summary>
-    public const string Arch = "arch";
-
     /// <summary>The five a canvas draws by tracing outline, in the order a picker offers them.</summary>
     public static readonly string[] Drawn = [Rectangle, Circle, Polygon, Lasso, Polyline];
 
-    /// <summary>The six that stand in the block grid, in the order a picker offers them.</summary>
-    public static readonly string[] Solids = [Box, Wedge, Cylinder, Sphere, Torus, Arch];
+    /// <summary>The three that stand in the block grid, in the order a picker offers them.</summary>
+    public static readonly string[] Solids = [Box, Cylinder, Sphere];
 
     /// <summary>Every kind a shape may name.</summary>
     public static readonly string[] All = [.. Drawn, .. Solids];
@@ -63,9 +51,8 @@ public static class ShapeKinds
     /// draws, groups and hit-tests a solid as the footprint it reads.</summary>
     public static string Footprint(string kind) => kind switch
     {
-        Box or Wedge => Rectangle,
-        Cylinder or Sphere or Torus => Circle,
-        Arch => Polyline,
+        Box => Rectangle,
+        Cylinder or Sphere => Circle,
         _ => kind,
     };
 }

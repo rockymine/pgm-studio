@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Sketch;
 
@@ -52,7 +53,7 @@ public sealed class HeldRoomFootprintTests
             select (x, z)];
 
     private static HashSet<(int X, int Z)> MovedByStanding(string board) =>
-        [.. SketchRasterizer.GroundHistory(board).Where(stage => stage.Stage.StartsWith("shape ", StringComparison.Ordinal))
+        [.. SketchRasterizer.GroundHistory(board).Where(stage => StageNames.Is(stage.Stage, StageNames.Shape))
             .SelectMany(stage => stage.Courses.Keys)];
 
     private static Dictionary<(int X, int Z), int> Tops(string board) =>

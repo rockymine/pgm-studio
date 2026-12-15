@@ -1,6 +1,6 @@
-using PgmStudio.Pgm.Sketch;
+using PgmStudio.World;
 
-namespace PgmStudio.Pgm.Tests.Sketch;
+namespace PgmStudio.Build.Tests;
 
 /// <summary>A stage's name: a repeated id takes its count, and the id is read back without it.</summary>
 public sealed class StageNamesTests
@@ -19,5 +19,16 @@ public sealed class StageNamesTests
         await Assert.That(StageNames.IdOf("shape wall #2")).IsEqualTo("wall");
         await Assert.That(StageNames.IdOf("fix single blocks #3")).IsEqualTo("single blocks");
         await Assert.That(StageNames.IdOf("modifier rough")).IsEqualTo("rough");
+    }
+
+    [Test]
+    public async Task A_name_is_its_word_then_its_id_and_is_read_by_its_word_alone()
+    {
+        var name = StageNames.Of(StageNames.Enclose, "hall treads");
+        await Assert.That(name).IsEqualTo("enclose hall treads");
+        await Assert.That(StageNames.IdOf(name)).IsEqualTo("hall treads");
+        await Assert.That(StageNames.Is(name, StageNames.Enclose)).IsTrue();
+        await Assert.That(StageNames.Is("enclosed hall", StageNames.Enclose)).IsFalse();
+        await Assert.That(StageNames.Is(StageNames.Shape, StageNames.Shape)).IsFalse();
     }
 }

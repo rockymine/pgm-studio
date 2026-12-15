@@ -17,9 +17,6 @@ namespace PgmStudio.Pgm.Sketch;
 /// </summary>
 public static class GroundFixes
 {
-    /// <summary>What every fix's stage name starts with.</summary>
-    public const string Prefix = "fix ";
-
     /// <summary>The change a fix makes to a ground's tops: the columns it moves, each with the top it is given, of
     /// <paramref name="tops"/>, moving only where <paramref name="movable"/> allows; <paramref name="pass"/> is how
     /// many times the fix ran before over this ground.</summary>
@@ -47,7 +44,7 @@ public static class GroundFixes
     public static int Count => Chain.Length;
 
     /// <summary>Every run's stage name, in the order they run.</summary>
-    public static IReadOnlyList<string> Stages { get; } = StageNames.Counted(Chain.Select(fix => Prefix + fix.Name));
+    public static IReadOnlyList<string> Stages { get; } = StageNames.Counted(Chain.Select(fix => StageNames.Of(StageNames.Fix, fix.Name)));
 
     /// <summary>Runs the fixes over <paramref name="segments"/> in place, as many as the layout's <c>fixes</c> keeps,
     /// and answers each run as the fix step it is (<see cref="BuildStepKinds.Fix"/>), with per column it moved the

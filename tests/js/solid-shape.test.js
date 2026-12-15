@@ -1,4 +1,4 @@
-// The solids (box, wedge, cylinder, sphere, torus, arch) as the canvas draws and moves them: each is the
+// The solids (box, cylinder, sphere) as the canvas draws and moves them: each is the
 // footprint of the kind it reads, so it translates, scales, snaps and hit-tests as that footprint, and a turned
 // rectangle is drawn turned. Pure geometry, no DOM.
 import { test } from "node:test";
@@ -29,7 +29,6 @@ test("the solids are the ShapeKinds the C# spells, and each reads a footprint ki
 test("a solid is drawn as the footprint it reads", () => {
   assert.equal(footprintOf(box), "rectangle");
   assert.equal(footprintOf(sphere), "circle");
-  assert.equal(footprintOf({ type: "arch", vertices: [[0, 0], [9, 0]], radius: 3 }), "polyline");
   assert.equal(footprintOf({ type: "polygon" }), "polygon");
   assert.ok(isSolid(box) && !isSolid({ type: "rectangle" }));
 });
@@ -79,13 +78,6 @@ test("rotating a solid turns it rather than turning it into a polygon", () => {
   assert.deepEqual([around.type, r6(around.center_x), r6(around.center_z), r6(around.turn)], ["sphere", -10, -10, 180]);
 });
 
-test("rotating an arch moves its centreline", () => {
-  const arch = { type: "arch", vertices: [[0, 0], [10, 0]], radius: 3 };
-  const turned = rotateShape(arch, Math.PI / 2, [0, 0]);
-  assert.equal(turned.type, "arch");
-  assert.deepEqual(turned.vertices.map(([x, z]) => [r6(x), r6(z)]), [[0, 0], [0, 10]]);
-});
-
 test("a rectangle or circle is read as a solid and back, and a polygon is neither", () => {
   const ball = asSolid({ id: "r", type: "rectangle", min_x: 0, min_z: 0, max_x: 8, max_z: 6, height: 4 }, "sphere");
   assert.deepEqual([ball.type, ball.center_x, ball.center_z, ball.radius, ball.min_x], ["sphere", 4, 3, 3, undefined]);
@@ -94,29 +86,18 @@ test("a rectangle or circle is read as a solid and back, and a polygon is neithe
   const slab = asSolid(sphere, "box");
   assert.deepEqual([slab.type, slab.min_x, slab.max_x, slab.min_z, slab.max_z, slab.radius], ["box", 6, 14, 6, 14, undefined]);
 
-  const ring = asSolid({ ...sphere, id: "t" }, "torus");
-  assert.equal(ring.tube, 1, "a torus states its tube, a quarter of its radius at least one block");
-
-  const flat = asSolid({ ...box, turn: 20, tilt: 10, sunk: 2, tube: 1 }, "");
-  assert.deepEqual([flat.type, flat.turn, flat.tilt, flat.sunk, flat.tube], ["rectangle", undefined, undefined, undefined, undefined]);
+  const flat = asSolid({ ...box, turn: 20, tilt: 10, sunk: 2 }, "");
+  assert.deepEqual([flat.type, flat.turn, flat.tilt, flat.sunk], ["rectangle", undefined, undefined, undefined]);
 
   const poly = { id: "p", type: "polygon", vertices: [[0, 0], [4, 0], [4, 4]] };
   assert.equal(asSolid(poly, "box"), poly);
   assert.equal(asSolid(poly, ""), poly);
-  assert.equal(asSolid({ type: "rectangle", min_x: 0, max_x: 2, min_z: 0, max_z: 2 }, "arch").type, "rectangle");
-});
-
-test("a path becomes an arch and back, and only an arch", () => {
   const path = { id: "a", type: "polyline", vertices: [[0, 0], [10, 0]], radius: 3 };
-  const arch = asSolid(path, "arch");
-  assert.equal(arch.type, "arch");
-  assert.deepEqual(arch.vertices, path.vertices);
   assert.equal(asSolid(path, "box"), path);
-  assert.equal(asSolid({ ...arch, deck: [12, 4] }, "").deck, undefined);
 });
 
 test("each footprint offers the solids it can be", () => {
-  assert.deepEqual(SOLIDS_OF.rectangle, ["box", "wedge", "cylinder", "sphere", "torus"]);
+  assert.deepEqual(SOLIDS_OF.rectangle, ["box", "cylinder", "sphere"]);
   assert.deepEqual(SOLIDS_OF.circle, SOLIDS_OF.rectangle);
-  assert.deepEqual(SOLIDS_OF.polyline, ["arch"]);
+  assert.equal(SOLIDS_OF.polyline, undefined);
 });

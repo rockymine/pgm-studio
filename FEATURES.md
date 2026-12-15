@@ -11702,13 +11702,11 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   where the map lets a player break blocks in their column (`Editability.Result.BreakableAt`) — the rule a scanned
   map's door runs open by. A room sealed under a low roof is reached through its panes rather than refused
   (`docs/world-scan/read-backs.md`).
-- **Primitives in the block grid (`TS212`).** A shape's `type` is also `box`, `wedge`, `cylinder`, `sphere`, `torus` or
-  `arch`, read off the footprint of a rectangle, circle or path with `turn`, `tilt`, `sunk`, a torus's `tube` and an
-  arch's `deck`, `thick` and `camber`. A body is cut into the runs of blocks each column meets (`Geom.Solid`,
-  `Geom.NaturalArch`, `SketchSolids`): one run for the convex forms, two through a torus's hole, and a layer keeps
-  every run a solid makes beside the ground it stands in. A solid holds against the modifiers unless it states
-  `follow` or `ride`, and its images are exact mirrors. The Draw inspector's Form row reads a rectangle, circle or
-  path as one (`docs/tools/sketch.md` *Solids*).
+- **Primitives in the block grid (`TS212`).** A shape's `type` is also `box`, `cylinder` or `sphere`, read off the
+  footprint of a rectangle or circle with `turn`, `tilt` and `sunk`. A body is cut into the runs of blocks each column
+  meets (`Geom.Solid`, `SketchSolids`), and a layer keeps every run a solid makes beside the ground it stands in. A
+  solid holds against the modifiers unless it states `follow` or `ride`, and its images are exact mirrors. The Draw
+  inspector's Form row reads a rectangle or circle as one (`docs/tools/sketch.md` *Solids*).
 - **A layer hangs rock under itself (`TS211`).** A layer's `underside` — `edge`, `taper`, `rough`, `seed` and a
   `sheer` list of shape ids — lowers each column's floor to a rock 4 blocks thick at the rim and 0.9 more per
   block inward, 26 and 1.2 beside a sheer side, and rests it on the terrain below where under 4 blocks would stay

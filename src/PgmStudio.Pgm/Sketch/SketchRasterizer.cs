@@ -159,7 +159,7 @@ public static class SketchRasterizer
         }
         foreach (var move in moves)
         {
-            history.Add(new BuildStep($"modifier {move.Id}", BuildStepKinds.Modifier, move.Courses));
+            history.Add(new BuildStep(StageNames.Of(StageNames.Modifier, move.Id), BuildStepKinds.Modifier, move.Courses));
             cuts.Add((stood.Count, move.At + 1, 0, 0));
         }
         var modifiers = state?.Modifiers?.Count ?? 0;
@@ -292,7 +292,7 @@ public static class SketchRasterizer
             .Where(carve => carve.Cut is not null)
             .ToList();
         var names = StageNames.Counted(cut.Select((carve, at) =>
-            StagedCarve.Prefix + (string.IsNullOrWhiteSpace(carve.Id) ? $"{at + 1}" : carve.Id)));
+            StageNames.Of(StageNames.Carve, string.IsNullOrWhiteSpace(carve.Id) ? $"{at + 1}" : carve.Id)));
         return [.. cut.Select((carve, at) => new StagedCarve(names[at], carve.Cut!))];
     }
 
@@ -394,7 +394,7 @@ public static class SketchRasterizer
     /// (<see cref="StageNames"/>).</summary>
     internal static IReadOnlyList<string> StandingStages(SketchLayout? state) =>
         StageNames.Counted(SketchLayout.Stack(state).SelectMany(layer =>
-            SettleOrder(layer.Layout?.Shapes ?? []).Select(order => $"shape {layer.Layout!.Shapes![order].Id}")));
+            SettleOrder(layer.Layout?.Shapes ?? []).Select(order => StageNames.Of(StageNames.Shape, layer.Layout!.Shapes![order].Id!))));
 
     /// <summary>How each play room meets the stack. A room stating a height — compiled from a plan, or corrected by
     /// an author — stands at it, and one stating <c>relief_scope: hold</c> keeps the ground it was drawn on; both are

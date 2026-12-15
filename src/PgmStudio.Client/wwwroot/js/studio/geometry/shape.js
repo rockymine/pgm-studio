@@ -8,9 +8,8 @@
  * `{vertices:[[x,z],…], radius, stroke_edge?, stroke_seed?}`. Region/sketch metadata (category/color,
  * operation/override) lives on top — not in the geometry.
  *
- * A solid (box, wedge, cylinder, sphere, torus, arch) stands in the block grid and is drawn as the footprint of
- * the kind it reads — a box and a wedge a rectangle's bounds, a cylinder, sphere and torus a circle, an arch a
- * path's centerline — with `turn` swinging a rectangle's footprint about its middle. Every function below that
+ * A solid (box, cylinder, sphere) stands in the block grid and is drawn as the footprint of the kind it reads —
+ * a box a rectangle's bounds, a cylinder and a sphere a circle — with `turn` swinging a rectangle's footprint about its middle. Every function below that
  * switches on a shape's kind switches on {@link footprintOf}, so a solid moves, scales and hit-tests as the
  * footprint it is drawn as.
  *
@@ -35,7 +34,7 @@ export const BEZIER_SAMPLES = 16;   // points sampled per curved edge (endpoint 
 
 /** The kind each solid is drawn as. Mirrors `PgmStudio.Vocabulary.ShapeKinds.Footprint`. */
 export const SOLID_FOOTPRINTS = {
-  box: "rectangle", wedge: "rectangle", cylinder: "circle", sphere: "circle", torus: "circle", arch: "polyline",
+  box: "rectangle", cylinder: "circle", sphere: "circle",
 };
 
 /** Whether the shape stands in the block grid. */
@@ -46,18 +45,17 @@ export const footprintOf = (shape) => (isSolid(shape) ? SOLID_FOOTPRINTS[shape.t
 
 /** The plain kind a solid's footprint is, and the solids a footprint can be read as. */
 export const SOLIDS_OF = {
-  rectangle: ["box", "wedge", "cylinder", "sphere", "torus"],
-  circle: ["box", "wedge", "cylinder", "sphere", "torus"],
-  polyline: ["arch"],
+  rectangle: ["box", "cylinder", "sphere"],
+  circle: ["box", "cylinder", "sphere"],
 };
 
 /** The solid fields a shape drops when it stops being one. */
-const SOLID_FIELDS = ["turn", "tilt", "sunk", "tube", "deck", "thick", "camber"];
+const SOLID_FIELDS = ["turn", "tilt", "sunk"];
 
 /**
  * The shape read as the solid `kind`, or as the plain footprint it stands on when `kind` is empty. A rectangle
  * and a circle convert into each other (a circle's radius is half the shorter side), so a box drawn with the
- * rectangle tool can become a sphere in place; a path becomes an arch and back. Anything else, and a kind the
+ * rectangle tool can become a sphere in place. Anything else, and a kind the
  * footprint cannot be, is returned as it came. Pure — id, operation, heights and paint ride through.
  */
 export function asSolid(shape, kind) {
@@ -78,8 +76,6 @@ export function asSolid(shape, kind) {
     for (const key of ["center_x", "center_z", "radius"]) delete next[key];
   }
   if (!kind) for (const key of SOLID_FIELDS) delete next[key];
-  if (kind === "torus" && !(next.tube > 0)) next.tube = Math.max(1, Math.round(next.radius / 4));
-  if (kind !== "torus") delete next.tube;
   return next;
 }
 

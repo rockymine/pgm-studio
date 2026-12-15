@@ -28,14 +28,9 @@ public sealed record SketchShapeRow(
     [property: JsonPropertyName("radius")] double Radius = 0,
     [property: JsonPropertyName("strokeEdge")] string StrokeEdge = "",
     [property: JsonPropertyName("strokeSeed")] int StrokeSeed = 0,
-    // A solid's numbers: how far it is turned and tilted, how deep it is sunk, a torus's tube, and an arch's deck
-    // at its crown and at its feet. Zero on every shape that does not state them.
     [property: JsonPropertyName("turn")] double Turn = 0,
     [property: JsonPropertyName("tilt")] double Tilt = 0,
-    [property: JsonPropertyName("sunk")] double Sunk = 0,
-    [property: JsonPropertyName("tube")] double Tube = 0,
-    [property: JsonPropertyName("deckCrown")] double DeckCrown = 0,
-    [property: JsonPropertyName("deckEnd")] double DeckEnd = 0)
+    [property: JsonPropertyName("sunk")] double Sunk = 0)
 {
     /// <summary>Whether the shape is a solid standing in the block grid rather than ground drawn by outline.</summary>
     public bool IsSolid => ShapeKinds.Solids.Contains(Type);
@@ -52,11 +47,8 @@ public sealed record SketchShapeRow(
         ShapeKinds.Lasso     => "Lasso",
         ShapeKinds.Polyline  => "Polyline",
         ShapeKinds.Box       => "Box",
-        ShapeKinds.Wedge     => "Wedge",
         ShapeKinds.Cylinder  => "Cylinder",
         ShapeKinds.Sphere    => "Sphere",
-        ShapeKinds.Torus     => "Torus",
-        ShapeKinds.Arch      => "Arch",
         _                    => "Shape",
     };
 
@@ -69,11 +61,8 @@ public sealed record SketchShapeRow(
         ShapeKinds.Lasso     => "lasso",
         ShapeKinds.Polyline  => "spline",
         ShapeKinds.Box       => "box",
-        ShapeKinds.Wedge     => "triangle",
         ShapeKinds.Cylinder  => "cylinder",
         ShapeKinds.Sphere    => "globe",
-        ShapeKinds.Torus     => "donut",
-        ShapeKinds.Arch      => "terrain-arch",
         _                    => "square",
     };
 }

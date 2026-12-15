@@ -619,30 +619,12 @@ public sealed class SketchShape
     /// it: its width axis points <c>(cos turn, sin turn)</c> on the plan. Absent is none.</summary>
     [JsonPropertyName("turn")]  public double? Turn { get; set; }
 
-    /// <summary>Degrees a solid is tilted about its own width axis, after <c>turn</c>: its depth end rises, so
-    /// a box of tilt 45 is a ramp climbing along its depth and a torus of tilt 90 stands on its edge. Absent is
-    /// upright.</summary>
+    /// <summary>Degrees a solid is tilted about its width axis after <c>turn</c>, raising its depth end.</summary>
     [JsonPropertyName("tilt")]  public double? Tilt { get; set; }
 
     /// <summary>Blocks a solid is bedded below its <c>floor</c>: its lowest point stands <c>floor − sunk</c>,
     /// so a sphere floored at the ground's top and sunk by 3 has three blocks of it under the surface.</summary>
     [JsonPropertyName("sunk")]  public double? Sunk { get; set; }
-
-    /// <summary>A torus's tube radius, in blocks. The ring's outer edge is the shape's <c>radius</c>.</summary>
-    [JsonPropertyName("tube")]  public double? Tube { get; set; }
-
-    /// <summary>An arch's deck as <c>[crown, end]</c> or <c>[crown, end, power]</c>: the height, over the
-    /// layer's base, of the walkable surface at the middle of the span and at its feet, eased by the power
-    /// (1 is straight). Absent is a flat deck at <c>floor + height</c>.</summary>
-    [JsonPropertyName("deck")]  public double[]? Deck { get; set; }
-
-    /// <summary>The rock under an arch's deck as <c>[crown, end]</c> or <c>[crown, end, power]</c>, in blocks
-    /// thick. Absent is <c>[4, 12, 1.5]</c>: thin at the crown and heavy at the feet.</summary>
-    [JsonPropertyName("thick")] public double[]? Thick { get; set; }
-
-    /// <summary>Blocks an arch's deck falls towards its two sides, as the square of the distance from the
-    /// centreline over the half-width. Absent is a deck level across.</summary>
-    [JsonPropertyName("camber")] public double? Camber { get; set; }
 }
 
 /// <summary>One entry of a shape stating <c>operation: enclose</c>: a way through the surround, on one edge of

@@ -1,25 +1,15 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Sketch;
 
-/// <summary>
-/// The shapes that stand in the block grid — box, wedge, cylinder, sphere, torus and arch — read off a
-/// <see cref="SketchShape"/>: the body each describes, the runs of blocks a column meets of it, the outline and
-/// bounds the rest of the sketch measures, and the image of one under a symmetry axis.
-///
-/// <para>A solid reads the footprint of the kind it is drawn as — a box and a wedge a rectangle's bounds, a
-/// cylinder, sphere and torus a circle's centre and radius, an arch a polyline's vertices and radius — and its
-/// height from <c>floor</c> and <c>height</c>, so the drawing tools place one with the gesture that places
-/// the footprint.</para>
-/// </summary>
+/// <summary>The box, cylinder and sphere of a <see cref="SketchShape"/>: its body, runs, outline, bounds and mirror image.</summary>
 internal static class SketchSolids
 {
     /// <summary>Whether the shape stands in the block grid.</summary>
     public static bool Is(SketchShape shape) => shape.Type is { } kind && ShapeKinds.Solids.Contains(kind);
 
-    /// <summary>The body a box, wedge, cylinder, sphere or torus describes, or null for any other shape.</summary>
+    /// <summary>The body a box, cylinder or sphere describes, or null for any other shape.</summary>
     public static Solid? BodyOf(SketchShape shape)
     {
         var height = shape.Height ?? 1;
@@ -28,11 +18,10 @@ internal static class SketchSolids
         double turn = shape.Turn ?? 0, tilt = shape.Tilt ?? 0, sunk = shape.Sunk ?? 0;
         switch (shape.Type)
         {
-            case ShapeKinds.Box or ShapeKinds.Wedge:
+            case ShapeKinds.Box:
             {
                 var (centreX, centreZ, width, depth) = Footprint(shape);
-                var form = shape.Type == ShapeKinds.Box ? SolidForm.Box : SolidForm.Wedge;
-                return new Solid(form, centreX, centreZ, width, height, depth, turn, tilt, floor, sunk);
+                return new Solid(SolidForm.Box, centreX, centreZ, width, height, depth, turn, tilt, floor, sunk);
             }
             case ShapeKinds.Cylinder:
                 return new Solid(SolidForm.Cylinder, shape.CenterX ?? 0, shape.CenterZ ?? 0, radius * 2, height, radius * 2,
@@ -40,37 +29,18 @@ internal static class SketchSolids
             case ShapeKinds.Sphere:
                 return new Solid(SolidForm.Sphere, shape.CenterX ?? 0, shape.CenterZ ?? 0, radius * 2, radius * 2, radius * 2,
                                  turn, tilt, floor, sunk);
-            case ShapeKinds.Torus:
-                return new Solid(SolidForm.Torus, shape.CenterX ?? 0, shape.CenterZ ?? 0, radius * 2, radius * 2, radius * 2,
-                                 turn, tilt, floor, sunk, shape.Tube ?? Math.Max(1, radius / 4));
             default:
                 return null;
         }
     }
 
-    /// <summary>The arch an <c>arch</c> shape describes, or null for any other shape.</summary>
-    public static NaturalArch? ArchOf(SketchShape shape) => shape.Type != ShapeKinds.Arch ? null
-        : NaturalArch.Of(Math.Abs(shape.Radius ?? 0), shape.Deck, shape.Thick, shape.Camber ?? 0,
-                         (shape.Floor ?? 0) + (shape.Height ?? 1));
-
     /// <summary>Every run of blocks the shape makes, lowest first in a column, cut at the layer's own floor:
     /// nothing below 0 is built, and a run that ends there is dropped.</summary>
     public static IEnumerable<(int X, int Z, int Floor, int Top)> Runs(SketchShape shape)
     {
-        if (BodyOf(shape) is { } body)
-        {
-            foreach (var run in body.Columns())
-                if (Clipped(run) is { } kept) yield return kept;
-        }
-        else if (ArchOf(shape) is { } arch && ArchCentreline(shape) is { Count: >= 2 } centreline)
-        {
-            foreach (var (x, z) in SketchRasterizer.CellsOfRing(ArchRing(shape)))
-            {
-                var hit = Polyline.Nearest(centreline, x + 0.5, z + 0.5);
-                var (floor, top) = arch.Run(hit.Along, hit.Distance);
-                if (Clipped((x, z, floor, top)) is { } kept) yield return kept;
-            }
-        }
+        if (BodyOf(shape) is not { } body) yield break;
+        foreach (var run in body.Columns())
+            if (Clipped(run) is { } kept) yield return kept;
     }
 
     /// <summary>The top run of each column the shape meets: its span in the layer.</summary>
@@ -95,30 +65,17 @@ internal static class SketchSolids
     private static (int X, int Z, int Floor, int Top)? Clipped((int X, int Z, int Floor, int Top) run)
         => run.Top <= 0 ? null : (run.X, run.Z, Math.Max(0, run.Floor), run.Top);
 
-    private static List<double[]> ArchCentreline(SketchShape shape) => Centerline.Of(shape.Vertices ?? []);
-
-    private static List<double[]> ArchRing(SketchShape shape)
-        => StrokeOutline.Ring(shape.Vertices ?? [], Math.Abs(shape.Radius ?? 0), StrokeEdge.Solid, 0);
-
-    /// <summary>The outline of the shape's footprint on the plan: the plan box of a body, the band of an arch.</summary>
+    /// <summary>The outline of the shape's footprint on the plan: the plan box of its body.</summary>
     public static List<double[]> Ring(SketchShape shape)
     {
-        if (BodyOf(shape) is { IsEmpty: false } body)
-        {
-            var (minX, minZ, maxX, maxZ) = body.PlanBounds();
-            return [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
-        }
-        return shape.Type == ShapeKinds.Arch ? ArchRing(shape) : [];
+        if (BodyOf(shape) is not { IsEmpty: false } body) return [];
+        var (minX, minZ, maxX, maxZ) = body.PlanBounds();
+        return [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
     }
 
     /// <summary>The plan box the shape fits in, or null where it has no volume.</summary>
     public static PgmRectangle? Bounds(SketchShape shape)
-    {
-        if (BodyOf(shape) is { IsEmpty: false } body) return body.PlanBounds();
-        if (shape.Type != ShapeKinds.Arch || shape.Vertices is not { Length: > 0 } vertices) return null;
-        var reach = Math.Abs(shape.Radius ?? 0);
-        return PgmRectangle.Around(vertices.Select(point => (point[0], point[1]))).Grown(reach);
-    }
+        => BodyOf(shape) is { IsEmpty: false } body ? body.PlanBounds() : null;
 
     /// <summary>The highest course the shape builds to: where its top stands, one over the highest block.</summary>
     public static double Top(SketchShape shape)
@@ -133,22 +90,12 @@ internal static class SketchSolids
     public static SketchShape Mirror(SketchShape shape, string axis, double cx, double cz)
     {
         var image = Copy(shape);
-        if (shape.Type == ShapeKinds.Arch)
-        {
-            image.Vertices = [.. (shape.Vertices ?? []).Select(point =>
-            {
-                var (x, z) = Symmetry.Apply(point[0], point[1], axis, cx, cz);
-                return new[] { x, z };
-            })];
-            return image;
-        }
-
         var radians = (shape.Turn ?? 0) * Math.PI / 180;
         var (depthX, depthZ) = Symmetry.Apply(-Math.Sin(radians), Math.Cos(radians), axis, 0, 0);
         var turn = Math.Round(Math.Atan2(-depthX, depthZ) * 180 / Math.PI, 9);
         image.Turn = turn < 0 ? turn + 360 : turn;
 
-        if (shape.Type is ShapeKinds.Box or ShapeKinds.Wedge)
+        if (shape.Type == ShapeKinds.Box)
         {
             var (centreX, centreZ, width, depth) = Footprint(shape);
             var (imageX, imageZ) = Symmetry.Apply(centreX, centreZ, axis, cx, cz);
@@ -177,6 +124,5 @@ internal static class SketchSolids
         CenterX = shape.CenterX, CenterZ = shape.CenterZ, Radius = shape.Radius, Vertices = shape.Vertices,
         Height = shape.Height, Floor = shape.Floor, ReliefScope = shape.ReliefScope,
         Theme = shape.Theme, Material = shape.Material, Turn = shape.Turn, Tilt = shape.Tilt, Sunk = shape.Sunk,
-        Tube = shape.Tube, Deck = shape.Deck, Thick = shape.Thick, Camber = shape.Camber,
     };
 }
