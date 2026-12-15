@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;

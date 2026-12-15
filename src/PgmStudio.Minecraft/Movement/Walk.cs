@@ -1,6 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>The ground one walk runs over, at whichever fidelity the caller has.
 ///

@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
 using PgmStudio.Geom;

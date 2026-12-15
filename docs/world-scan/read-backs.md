@@ -127,7 +127,7 @@ GET /api/map/{slug}/render/debug?box=-20,-20,20,20&from=-18,0&to=18,0
 
 ## What a walk costs, and in which unit
 
-The walk is `PgmStudio.Geom.Walk`, and it is the one traversal every distance is measured with. It is
+The walk is `PgmStudio.Minecraft.Movement.Walk`, and it is the one traversal every distance is measured with. It is
 **eight-connected**, counting a diagonal as the 1.41 blocks a player crosses rather than as one step, and it
 answers four things at once, each in its own unit and **none of them weighed against the others**:
 
@@ -223,7 +223,7 @@ is priced exactly as before. On a built world the lifts come from the world's ow
 none until it is scanned again.
 
 **A gap a sprint jump clears is crossed for no block.** On ground read from a world's blocks the walk
-takes running jumps (`PgmStudio.Geom.Jump`, the 1.8 sprint jump a tick at a time): from ground at a gap's rim
+takes running jumps (`PgmStudio.Minecraft.Movement.Jump`, the 1.8 sprint jump a tick at a time): from ground at a gap's rim
 to ground at most a block higher, across up to four blocks edge to edge where the jump's reach for that rise
 less the player's width allows it — 3.85 blocks level, 2.78 a block up, 4.52 a block down. The line between
 has to be a gap, nothing to stand on at or a block under the lower end, and clear of every solid block up to
@@ -347,7 +347,7 @@ where without it the same journey pillars the wall (`CarveWorldTests`).
 **`walk` also says which storey it stood on at every place, which steps it left a walk for, and what stands
 beside it.** `places` carries the route's own `y` at each cell — the storey the walk chose, not the ground a
 deck or a gallery roofs it with — and `steps` names every consecutive pair whose rise is not a plain walk: a
-scramble, a barrier or a drop, classed the way `PgmStudio.Geom.Step.Word` classes any signed step, with
+scramble, a barrier or a drop, classed the way `PgmStudio.Minecraft.Movement.Step.Word` classes any signed step, with
 the totals `rises`, `falls` and `worstStep` over the whole route. A step onto or off a plan's `wall` claim
 reads `wall` instead: the bedrock courses are stated across the lane on purpose, so the climb is the wall's
 and `worstStep` leaves it out, answering the worst step the ground makes. `?beside=N` (0 to 6 cells, Chebyshev) adds
@@ -760,7 +760,7 @@ neither a column nor a picture states. A basin whose wall is a sheer eight-block
 as a set of true numbers that say nothing about the wall; the same two cells as neighbouring stations on a
 transect answer `BARRIER +8 at (-52, 0)`, which is unmissable where the numbers alone were not. Every station
 carries the ground, the storey a walker stands on, the line of any fluid and the highest block in its column, and the step
-from the one before it, classed the way `PgmStudio.Geom.Step.Word` classes every step in the studio —
+from the one before it, classed the way `PgmStudio.Minecraft.Movement.Step.Word` classes every step in the studio —
 walked, scrambled, a barrier, or a drop.
 
 `topdown` keeps no Y at all — a riser, a ramp's step heights, a stamped room's floor and a goal's clearance

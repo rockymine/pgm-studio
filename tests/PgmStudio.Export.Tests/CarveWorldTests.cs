@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Geom;

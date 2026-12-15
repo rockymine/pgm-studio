@@ -1,5 +1,8 @@
 using PgmStudio.Geom;
-namespace PgmStudio.Geom.Algorithms;
+using PgmStudio.Geom.Algorithms;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Build.Render;
 
 /// <summary>The small-scale shapes a built ground is read for: things a single block wide or a single block
 /// deep, and things too long and too regular to read as grown.</summary>

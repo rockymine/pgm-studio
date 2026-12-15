@@ -1,6 +1,9 @@
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+using PgmStudio.Geom;
+using PgmStudio.Build.Render;
+
+namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>Contours smoothed: every height line cleared of arms under three blocks wide, all heights at once.</summary>
 public sealed class ContourSmoothingTests

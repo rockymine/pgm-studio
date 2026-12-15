@@ -122,7 +122,7 @@ them one rather than with the contract work that shipped them.
   `safe`. `JumpPadGenerator` writes `<apply region velocity>`, which already round-trips
   (`XmlWriter.cs:879`); a safe pad adds pgmvox's fall variable and fall-damage deny (`play/rules.py:477`). The
   launch is checked against its landing with pgmvox's `solve_launch` (`core/move.py`), ported beside
-  `PgmStudio.Geom.Jump`. 215 corpus maps write `velocity=`. `docs/pgm/new-map-authoring.md`.
+  `PgmStudio.Minecraft.Movement.Jump`. 215 corpus maps write `velocity=`. `docs/pgm/new-map-authoring.md`.
 
 ## The sketch tool: shapes, islands, and the ground they become
 

@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -65,7 +66,7 @@ public static class StrokeRead
             int? step = before is { } prior && ground is { } here ? here - prior : null;
             stations.Add(new Station(cell.X, cell.Z, ground, paved.Contains(cell),
                 ground is null ? null : Material(built, cell, ground.Value),
-                step, ground is null ? "void" : step is { } delta ? PgmStudio.Geom.Step.Word(delta) : "walk"));
+                step, ground is null ? "void" : step is { } delta ? PgmStudio.Minecraft.Movement.Step.Word(delta) : "walk"));
             before = ground;
         }
 

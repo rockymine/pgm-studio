@@ -163,7 +163,7 @@ public sealed record CoverageMarkerDto(string Kind, int X, int Z, string Color);
 public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int MaxZ);
 
 /// <summary>GET /api/map/{slug}/slopes — the worst step to a neighbour per sampled cell, classed <c>0</c>
-/// walked, <c>1</c> scrambled, <c>2</c> barrier, the tiers <c>PgmStudio.Geom.Walk</c> prices a step in.</summary>
+/// walked, <c>1</c> scrambled, <c>2</c> barrier, the tiers <c>PgmStudio.Minecraft.Movement.Walk</c> prices a step in.</summary>
 /// <param name="Bounds">The ground the grid covers, in blocks.</param>
 /// <param name="Every">The sample step: cells apart in blocks each grid cell was taken at.</param>
 /// <param name="Width">Cells across, which is the length of every row.</param>

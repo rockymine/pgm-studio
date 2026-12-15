@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>
 /// The 1.8 sprint jump, a tick at a time: each tick the player moves by its velocity, then the vertical speed

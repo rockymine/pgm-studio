@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Footprint;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;

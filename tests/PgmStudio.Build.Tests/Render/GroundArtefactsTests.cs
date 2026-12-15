@@ -1,6 +1,9 @@
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+using PgmStudio.Geom;
+using PgmStudio.Build.Render;
+
+namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>The small-scale artefacts of a ground surface, read by local predicates over its columns' tops.</summary>
 public sealed class GroundArtefactsTests

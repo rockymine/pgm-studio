@@ -2771,7 +2771,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   `Build/Render/TraversabilityRender.cs`, `Api/Endpoints/WorldReadEndpoints.cs`, `SegmentIndexTests.cs`)
 
 - **One walk, two fidelities, four answers — and two reads that show what a crossing costs (`B246`).**
-  `PgmStudio.Geom.Walk` is the traversal a distance is measured with: **eight-connected octile** (a diagonal
+  `PgmStudio.Minecraft.Movement.Walk` is the traversal a distance is measured with: **eight-connected octile** (a diagonal
   is 141 to a straight step's 100, and only where one of the two orthogonal cells it passes is passable, so a
   route cannot corner-cut across void), answering `(reachable, distance, blocks, drops, worstDrop)` with each
   number in its own unit and **none weighted** — there are no preference coefficients to calibrate, and
@@ -2826,7 +2826,7 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   one drop of 6 coming back; a relief ridge is the first variant where the two aims disagree (travel 121
   walked / 41 placed against reach 144 / 24); and a pond doubles the cells it covers, taking the own-wool
   walk from 44 to 62 with the route visibly skirting the shore.*
-  (`Geom/Walk.cs`, `Geom/Cells.cs`, `Analysis/Playability/WorldWalk.cs`, `Analysis/Playability/KitReach.cs`,
+  (`Minecraft/Movement/Walk.cs`, `Geom/Cells.cs`, `Analysis/Playability/WorldWalk.cs`, `Analysis/Playability/KitReach.cs`,
   `Analysis/Playability/GroundCoverage.cs`, `Analysis/Layer/SegmentIndex.StandingTops`,
   `Pgm/Derive/PlanNav.Walkable`, `Pgm/Derive/{GoalDistances,PlanFlow,PlanRoutes}.cs`,
   `Pgm/Evaluate/Terms/{SpawnTerms,ObjectiveTerms,TriangleTerms,SurfaceNav}.cs`,
@@ -9772,7 +9772,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   tunnel at a water column's foot swims up to its surface. Built worlds read lifts from their own runs; scanned
   ones from `lift_run` (`M0068`), gathered at ingest. `docs/world-scan/read-backs.md`. (`WS85`)
 
-- **The walk takes a running jump (`WS86`)** — `PgmStudio.Geom.Jump` is the 1.8 sprint jump a tick at a time,
+- **The walk takes a running jump (`WS86`)** — `PgmStudio.Minecraft.Movement.Jump` is the 1.8 sprint jump a tick at a time,
   and a walk over a world's blocks jumps from ground at a gap's rim to ground across up to four blocks where the
   reach for that rise allows it (3.85 level, 2.78 a block up, 4.52 a block down), over a line with nothing to
   stand on and nothing solid in the body's way. A jump places no block; a part-bridged crossing is priced as the
@@ -10395,7 +10395,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   finds holes, lone blocks, spur tips, indents, one-wide ridges and trenches, fingers and gullies one or two
   blocks wide, straight terrace edges of eight blocks or more and staircases of three equal treads or more, each
   with its middle cell, box, size and the build step that last laid its ground; JSON, or a table on
-  `?format=text`, narrowed by `kind` and `box`. (`Geom/Algorithms/GroundArtefacts`, `Build/Render/GroundArtefactRead`,
+  `?format=text`, narrowed by `kind` and `box`. (`Build/Render/GroundArtefacts`, `Build/Render/GroundArtefactRead`,
   `Api/Endpoints/WorldReadEndpoints`, `docs/world-scan/read-backs.md`)
 - **A style written in its retired shape is refused by its path (`TS127`).** A part written as a material
   rather than as its courses — `{floor, ceiling, wall}`, the shape before `HouseStyle` — reads as a part with no
