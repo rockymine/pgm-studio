@@ -28,6 +28,7 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             written.ClaimRect(-2, -2, 2, 2, ProvenancePass.Ground);
             written.ClaimRect(0, 0, 1, 1, ProvenancePass.Structure);   // overwrites the middle of the rect above
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir);
@@ -53,6 +54,7 @@ public sealed class WorldProvenanceFileTests
             written.ClaimRect(0, 0, 10, 0, ProvenancePass.Ground);
             written.ClaimRect(0, 0, 1, 0, ProvenancePass.Structure);
             written.ClaimRect(7, 0, 8, 0, ProvenancePass.Structure);
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -86,6 +88,7 @@ public sealed class WorldProvenanceFileTests
         {
             var written = new WorldProvenance();
             written.ClaimRect(0, 0, 3, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -106,6 +109,7 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             written.ClaimRect(0, 0, 4, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
             written.ClaimRect(5, 0, 9, 0, ProvenancePass.Structure, new StampId("house", "d-h2", 0));
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -125,6 +129,7 @@ public sealed class WorldProvenanceFileTests
         {
             var written = new WorldProvenance();
             written.Claim(0, 0, ProvenancePass.Ground);
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -152,7 +157,7 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task A_sidecar_missing_the_runs_field_falls_back_to_null_instead_of_throwing()
+    public async Task A_sidecar_missing_the_steps_field_falls_back_to_null_instead_of_throwing()
     {
         var dir = TempDir();
         try
@@ -190,6 +195,7 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             written.ClaimRect(0, 0, 2, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
             written.ClaimRect(0, 5, 2, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));   // same owner, a distant row
+            written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
             var json = File.ReadAllText(Path.Combine(dir, "provenance.json"));
@@ -197,6 +203,34 @@ public sealed class WorldProvenanceFileTests
             // point of the table — two distant rows of one building cost one entry, not two.
             var occurrences = System.Text.RegularExpressions.Regex.Matches(json, "d-h1").Count;
             await Assert.That(occurrences).IsEqualTo(1);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task Every_claim_reads_back_with_the_step_that_made_it_and_what_it_covered()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var spawn = new StampId("spawn", "red", 0);
+            var road = new StampId(PropKinds.Stroke, "lane", 0);
+            written.ClaimRect(0, 0, 3, 0, ProvenancePass.Ground);
+            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            written.ClaimRect(1, 0, 2, 0, ProvenancePass.Structure, spawn);
+            written.AddStep(Stamps());
+            written.Claim(2, 0, ProvenancePass.Prop, road);
+            written.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Steps[0].Claims.Count).IsEqualTo(4);
+            await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(ProvenancePass.Structure, spawn));
+            await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
+            await Assert.That(read.OwnerAt(2, 0)).IsEqualTo(road);
+            await Assert.That(read.HeldAt(2, 0).Select(claim => claim.Owner).ToList()).IsEquivalentTo(
+                new[] { spawn, road }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -300,4 +334,7 @@ public sealed class WorldProvenanceFileTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
+        new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
 }

@@ -12,10 +12,10 @@ namespace PgmStudio.World;
 /// off disk — the corpus harness, a second look at a map already built — finds the same answer a freshly built
 /// world would have given it in memory.
 ///
-/// <para>Encoded as one run per contiguous stretch of a Z row rather than one entry per column: a stamped
+/// <para>Each step's claims are encoded as one run per contiguous stretch of a Z row rather than one entry per column: a stamped
 /// footprint and the terrain around it are each one run far more often than not, so a board of tens of
 /// thousands of columns costs a few hundred rows' worth of runs rather than a dictionary entry per cell. A
-/// run now breaks on an owner change as well as a pass change — two buildings that stand wall to wall are
+/// run breaks on an owner change as well as a pass change — two buildings that stand wall to wall are
 /// two runs even though both are <see cref="ProvenancePass.Structure"/> — and the owner itself is written
 /// once into a small id table rather than once per run: every distinct owner string in the record gets one
 /// slot, and a run carries a slot number rather than the string, so an identity per column costs an int per
@@ -54,7 +54,7 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("top")] int Top);
 
     /// <summary>One step of the build record, its kind and the courses it wrote, as runs, with what holds its
-    /// ground and the thing and the part that laid it where one did. A fix's reach and a standing shape's lofted
+    /// ground, the thing and the part that laid it where one did, and the columns it claimed, as runs. A fix's reach and a standing shape's lofted
     /// sides are the ground station's to read while the sketch is laid, and are not kept.</summary>
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
@@ -62,7 +62,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("spans")] List<SpanRun> Spans,
         [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
-        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
+        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
+        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null);
 
     /// <summary>One entry of the paint table: a theme, the rule that met the column, and the courses it laid as
     /// four integers a run, flat: how far under the column's top course the run's lowest and highest course stand,
@@ -96,8 +97,7 @@ public static class WorldProvenanceFile
 
     private sealed record Sidecar(
         [property: JsonPropertyName("owners")] List<OwnerEntry> Owners,
-        [property: JsonPropertyName("runs")] List<Run> Runs,
-        [property: JsonPropertyName("steps")] List<StepEntry>? Steps = null,
+        [property: JsonPropertyName("steps")] List<StepEntry> Steps,
         [property: JsonPropertyName("paints")] List<PaintKey>? Paints = null,
         [property: JsonPropertyName("paint")] List<PaintLayer>? Paint = null,
         [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null,
@@ -131,18 +131,22 @@ public static class WorldProvenanceFile
         Sidecar? sidecar;
         try { sidecar = JsonSerializer.Deserialize<Sidecar>(File.ReadAllText(path)); }
         catch (JsonException) { return null; }
-        if (sidecar?.Runs is null) return null;
+        if (sidecar?.Steps is null) return null;
 
         var owners = sidecar.Owners ?? [];
         StampId? OwnerOf(int id) => id > 0 && id <= owners.Count
             ? new StampId(owners[id - 1].Kind, owners[id - 1].Unit, owners[id - 1].Image)
             : null;
         var provenance = new WorldProvenance();
-        foreach (var run in sidecar.Runs)
-            provenance.ClaimRect(run.MinX, run.Z, run.MaxX, run.Z, (ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
-        foreach (var step in sidecar.Steps ?? [])
+        foreach (var step in sidecar.Steps)
+        {
+            var claims = new Dictionary<(int X, int Z), ColumnClaim>();
+            foreach (var run in step.Claims ?? [])
+                for (var x = run.MinX; x <= run.MaxX; x++)
+                    claims[(x, run.Z)] = new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
             provenance.AddStep(new BuildStep(step.Stage, step.Kind, Spans(step.Spans))
-                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part });
+                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part, Claims = claims });
+        }
         provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
         foreach (var layer in sidecar.Paint ?? [])
@@ -264,29 +268,8 @@ public static class WorldProvenanceFile
             return id;
         }
 
-        var runs = new List<Run>();
-        foreach (var row in provenance.Claims.GroupBy(claim => claim.Cell.Z).OrderBy(group => group.Key))
-        {
-            var sorted = row.OrderBy(claim => claim.Cell.X).ToList();
-            var runStartX = sorted[0].Cell.X;
-            var runPass = sorted[0].Pass;
-            var runOwner = sorted[0].Owner;
-            var previousX = runStartX;
-
-            for (var i = 1; i < sorted.Count; i++)
-            {
-                var (cell, pass, owner) = sorted[i];
-                if (cell.X == previousX + 1 && pass == runPass && owner == runOwner) { previousX = cell.X; continue; }
-                runs.Add(new Run(row.Key, runStartX, previousX, (int)runPass, OwnerId(runOwner)));
-                runStartX = cell.X;
-                runPass = pass;
-                runOwner = owner;
-                previousX = cell.X;
-            }
-            runs.Add(new Run(row.Key, runStartX, previousX, (int)runPass, OwnerId(runOwner)));
-        }
-
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses), step.Hold, step.Thing, step.Part)).ToList();
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses),
+            step.Hold, step.Thing, step.Part, step.Claims.Count > 0 ? EncodeClaims(step.Claims, OwnerId) : null)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();
@@ -296,8 +279,34 @@ public static class WorldProvenanceFile
 
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        return new Sidecar([.. owners], runs, steps, paints, paint, routes,
+        return new Sidecar([.. owners], steps, paints, paint, routes,
                            provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null,
                            clips.Count > 0 ? clips : null);
+    }
+
+    /// <summary>A step's claims as runs: one per contiguous stretch of a Z row claimed alike, its owner a slot of the
+    /// id table.</summary>
+    private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<StampId?, int> ownerId)
+    {
+        var runs = new List<Run>();
+        foreach (var row in claims.GroupBy(claim => claim.Key.Z).OrderBy(group => group.Key))
+        {
+            var sorted = row.OrderBy(claim => claim.Key.X).ToList();
+            var runStartX = sorted[0].Key.X;
+            var runClaim = sorted[0].Value;
+            var previousX = runStartX;
+
+            for (var i = 1; i < sorted.Count; i++)
+            {
+                var (cell, claim) = sorted[i];
+                if (cell.X == previousX + 1 && claim == runClaim) { previousX = cell.X; continue; }
+                runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner)));
+                runStartX = cell.X;
+                runClaim = claim;
+                previousX = cell.X;
+            }
+            runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner)));
+        }
+        return runs;
     }
 }

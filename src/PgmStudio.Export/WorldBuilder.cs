@@ -180,9 +180,9 @@ public static class WorldBuilder
         // Structure over it, so the final answer at a column is whichever pass touched it last. Claimed here
         // rather than derived from the finished blocks, which is exactly what a material-only read cannot do:
         // a plaza the painter finishes in a built-looking material is never reclaimed after this line, so it
-        // stays Ground however it is painted.
+        // stays Ground however it is painted. Every claim is held by the stage recording when it is made, the
+        // ground's by the laid ground's step.
         var provenance = new WorldProvenance();
-        provenance.Claim(terrain.SurfaceTop.Keys, ProvenancePass.Ground);
 
         // ── The build record — which stage wrote which courses of each column ───────────────────────
         // The sketch's steps come first, as it laid them, then the laid ground, its spans read off the solid runs
@@ -190,6 +190,7 @@ public static class WorldBuilder
         // writes: StageBegins closes the stage running, files what it set, opens the next, and answers whether
         // the build was asked to stop after the stage it closed (BuildOptions.StopAfter).
         foreach (var step in ground.History ?? []) provenance.AddStep(step);
+        provenance.Claim(terrain.SurfaceTop.Keys, ProvenancePass.Ground);
         provenance.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, SketchRasterizer.Courses(columns)));
         (string Name, string Kind)? stage = null;
         bool StageBegins(string? next, string? kind = null)

@@ -49,10 +49,12 @@ shells, the symmetry, the paint resolver, the carves, the props, the cells kept 
 biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.OfSketch` is the one ground
 source.
 
-**The build keeps a record of which stage wrote which courses.** Beside the column claims (which pass took a
-column last, and which stamp; `WorldProvenance.HeldAt` answers every identified claim the column held, in
-order, which the record's file does not keep), `WorldProvenance.Steps` lists every step in build order, each with, per column,
-the lowest and the highest course it wrote. A sketch's ground arrives with its own history
+**The build keeps a record of which stage wrote which courses.** `WorldProvenance.Steps` lists every step in build
+order, each with, per column, the lowest and the highest course it wrote, and the columns it claimed
+(`BuildStep.Claims`: the pass and the stamp, the step's last claim of a column). A claim is made while a step is
+recorded and the step holds it; the laid ground's step claims every column as ground. The last claim of a column is
+the latest step's (`PassAt`, `OwnerAt`), and `WorldProvenance.HeldAt` answers every identified claim the column
+held, in order; the record's file keeps each step's last claim of a column. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
 modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
 its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
@@ -61,8 +63,8 @@ enclosure (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come
 stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve <id>` for each carve, named by the id of the
 modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
-`EndRecording`). The record is written into `region/provenance.json` with the claims, as runs along each row, and
-read back with them.
+`EndRecording`). The record is written into `region/provenance.json`, each step with its courses and its claims as runs
+along each row, and read back with them.
 
 **The record holds what the paint stage decided for every column.** Per layer and column, `WorldProvenance.Paint`
 files a `ProvenancePaint`: the theme whose band stack painted it (a theme id the layout names, the map default's

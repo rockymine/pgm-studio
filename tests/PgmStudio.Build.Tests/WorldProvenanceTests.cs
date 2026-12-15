@@ -21,6 +21,23 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
+    public async Task A_step_holds_the_claims_made_while_it_was_recorded()
+    {
+        var provenance = new WorldProvenance();
+        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+        provenance.Claim(5, 5, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.Claim(6, 5, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+
+        await Assert.That(provenance.Steps[0].Claims[(5, 5)].Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.Steps[1].Claims.Count).IsEqualTo(2);
+        await Assert.That(provenance.Steps[2].Claims.Count).IsEqualTo(0);
+        await Assert.That(provenance.PassAt(5, 5)).IsEqualTo(ProvenancePass.Structure);
+    }
+
+    [Test]
     public async Task An_unclaimed_column_answers_null()
     {
         var provenance = new WorldProvenance();
