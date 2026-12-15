@@ -49,6 +49,7 @@ public class WritingTests
     [Arguments("PGM floors the wool location itself.", true)]
     [Arguments("linq2db maps a null here.", true)]
     [Arguments("Suppresses CS8618 for the serializer.", true)]
+    [Arguments("WebGL clears the buffer after each frame.", true)]
     [Arguments("Walk the cells in order.", false)]
     public async Task A_line_comment_names_an_outside_source(string text, bool names)
     {

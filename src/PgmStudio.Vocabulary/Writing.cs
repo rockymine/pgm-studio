@@ -213,7 +213,7 @@ public static class Writing
 
     /// <summary>The outside sources a line comment may name: the server, the game, a library or the toolchain.</summary>
     public static Regex ForeignSource { get; } = new(
-        @"\b(?:PGM|Minecraft|Mojang|Anvil|NBT|fNbt|Bukkit|Blazor|WASM|WebAssembly|ASP\.NET|Kestrel|linq2db|MariaDB|MySQL|MySqlConnector|FluentMigrator|FastEndpoints|NSwag|OpenAPI|TUnit|Roslyn|Parquet|NetTopologySuite|NTS|JavaScript|browser|compiler|SDK|ReSharper|CS\d{4}|CA\d{4}|IDE\d{4})\b|\.NET\b");
+        @"\b(?:PGM|Minecraft|Mojang|Anvil|NBT|fNbt|Bukkit|Blazor|WASM|WebAssembly|ASP\.NET|Kestrel|linq2db|MariaDB|MySQL|MySqlConnector|FluentMigrator|FastEndpoints|NSwag|OpenAPI|TUnit|Roslyn|Parquet|NetTopologySuite|NTS|JavaScript|browser|DOM|WebGL|Canvas|SVG|CSS|Node|compiler|SDK|ReSharper|CS\d{4}|CA\d{4}|IDE\d{4})\b|\.NET\b");
 
     private static readonly (Marks Mark, string Characters)[] MarkCharacters =
     [

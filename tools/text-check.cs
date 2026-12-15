@@ -10,8 +10,9 @@
 // clone beside this one from its maps/INDEX.md and specs/. A name that is also a word the studio's own source uses
 // as a literal is left alone. A file in another repository, such as pgm-studio-mapgen, may name maps.
 //
-// A C# file is read for its comments: each docstring's summary and params, each block of line comments. With
-// --code a folder is read for *.cs too, and --changed <ref> holds the code to the comments on lines changed since
+// A C#, JavaScript or Razor file is read for its comments: each docstring's summary and params, each block of
+// line comments. A JSDoc block on an export, a class member or a declaration is its docstring. With --code a
+// folder is read for *.cs, *.js and *.razor too, leaving out vendor/, and --changed <ref> holds the code to the comments on lines changed since
 // the merge base with <ref>, which is how CI gates a pull request. A const string shaped like a rule id is skipped:
 // its docstring is the rule's text in GET /api/rules, which RuleTextTests holds.
 //
@@ -59,12 +60,13 @@ if (paths.Count == 0) paths.Add(Directory.GetCurrentDirectory());
 
 var files = paths.SelectMany(path => Directory.Exists(path)
         ? Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
-            .Where(file => file.EndsWith(".md", StringComparison.Ordinal) || (readCode && file.EndsWith(".cs", StringComparison.Ordinal)))
-            .Where(file => !file.Contains("/node_modules/") && !file.Contains("/bin/") && !file.Contains("/obj/"))
+            .Where(file => file.EndsWith(".md", StringComparison.Ordinal) || (readCode && IsCode(file)))
+            .Where(file => !file.Contains("/node_modules/") && !file.Contains("/bin/") && !file.Contains("/obj/") && !file.Contains("/vendor/"))
         : [path])
     .Select(Path.GetFullPath).Distinct().Order().ToList();
-var codeFiles = files.Where(file => file.EndsWith(".cs", StringComparison.Ordinal)).ToList();
-var comments = codeFiles.ToDictionary(file => file, file => CodeComments.Read(File.ReadAllText(file)));
+var codeFiles = files.Where(IsCode).ToList();
+var comments = codeFiles.ToDictionary(file => file, file => file.EndsWith(".cs", StringComparison.Ordinal)
+    ? CodeComments.Read(File.ReadAllText(file)) : ScriptComments.Read(File.ReadAllText(file), file.EndsWith(".razor", StringComparison.Ordinal)));
 var changed = changedAt >= 0 ? ChangedLines(args[changedAt + 1], codeFiles) : null;
 var shingles = CodeComments.ShingleOwners(comments);
 
@@ -113,6 +115,9 @@ return gate && totals.Count > 0 ? 1 : 0;
 
 static string Limit(int value) => value == int.MaxValue ? "-" : value.ToString();
 
+static bool IsCode(string file) =>
+    file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".js", StringComparison.Ordinal) || file.EndsWith(".razor", StringComparison.Ordinal);
+
 // The lines each file gained or changed since the merge base with the given ref, working tree included.
 static Dictionary<string, HashSet<int>> ChangedLines(string reference, IReadOnlyList<string> files)
 {
@@ -130,7 +135,7 @@ static Dictionary<string, HashSet<int>> ChangedLines(string reference, IReadOnly
     var mergeBase = Git("merge-base", reference, "HEAD").Trim();
     var changed = new Dictionary<string, HashSet<int>>();
     string? current = null;
-    foreach (var line in Git("diff", "-U0", "--no-color", "--no-ext-diff", mergeBase, "--", "*.cs").Split('\n'))
+    foreach (var line in Git("diff", "-U0", "--no-color", "--no-ext-diff", mergeBase, "--", "*.cs", "*.js", "*.razor").Split('\n'))
     {
         if (line.StartsWith("+++ ", StringComparison.Ordinal))
             current = line == "+++ /dev/null" ? null : Path.GetFullPath(Path.Combine(top, line[6..]));
@@ -143,7 +148,7 @@ static Dictionary<string, HashSet<int>> ChangedLines(string reference, IReadOnly
             for (var number = first; number < first + count; number++) set.Add(number);
         }
     }
-    foreach (var untracked in Git("ls-files", "--others", "--exclude-standard", "--", "*.cs").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+    foreach (var untracked in Git("ls-files", "--others", "--exclude-standard", "--", "*.cs", "*.js", "*.razor").Split('\n', StringSplitOptions.RemoveEmptyEntries))
     {
         var path = Path.GetFullPath(Path.Combine(top, untracked));
         changed[path] = [.. Enumerable.Range(1, File.ReadAllLines(path).Length + 1)];
@@ -348,14 +353,14 @@ static class CodeComments
         return owners;
     }
 
-    private static IEnumerable<string> Shingles(string text)
+    public static IEnumerable<string> Shingles(string text)
     {
         var words = Regex.Matches(Writing.Prose(text).ToLowerInvariant(), "[a-z']+").Select(match => match.Value).ToList();
         for (var index = 0; index + ShingleWords <= words.Count; index++)
             yield return string.Join(' ', words.Skip(index).Take(ShingleWords));
     }
 
-    private static string Excerpt(string text) => text.Length <= 60 ? text : text[..57] + "...";
+    public static string Excerpt(string text) => text.Length <= 60 ? text : text[..57] + "...";
 
     // An element's text: a cref as its last name, code in backticks, every run of space as one.
     private static string Text(XmlElementSyntax element)
@@ -403,5 +408,167 @@ static class CodeComments
         if (modifiers.Any(SyntaxKind.ProtectedKeyword)) return modifiers.Any(SyntaxKind.PrivateKeyword);
         if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax && member.Parent is not TypeDeclarationSyntax) return false;
         return true;
+    }
+}
+
+// The comments of a JavaScript file, or of a Razor file's markup and code: JSDoc blocks on declarations as
+// docstrings, everything else as line comments.
+static class ScriptComments
+{
+    private static readonly Regex Declaration = new(
+        @"^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\*?\s+[#\w$]+|class\s+\w+|const\s+\w+|let\s+\w+|var\s+\w+|(?:static\s+)?(?:get\s+|set\s+)?#?[\w$]+\s*\(|#?[\w$]+\s*=)");
+
+    public static List<CodeComment> Read(string source, bool razor)
+    {
+        var found = new List<CodeComment>();
+        var lineStarts = new List<int> { 0 };
+        for (var index = 0; index < source.Length; index++) if (source[index] == '\n') lineStarts.Add(index + 1);
+        int LineOf(int position) { var at = lineStarts.BinarySearch(position); return (at >= 0 ? at : ~at - 1) + 1; }
+        var lines = source.Split('\n');
+
+        var block = new List<(int Line, string Text)>();
+        void Close()
+        {
+            if (block.Count == 0) return;
+            var text = string.Join(' ', block.Select(entry => entry.Text)).Trim();
+            if (text.Length > 0)
+                found.Add(new(block[0].Line, [.. block.Select(entry => entry.Line)], CommentKind.LineComment,
+                    [(TextSurfaces.CodeLineComment, text)], false, false, 0, text));
+            block.Clear();
+        }
+
+        foreach (var (start, end, kind) in Scan(source, razor))
+        {
+            var line = LineOf(start);
+            var raw = source[start..end];
+            var ownLine = source[lineStarts[line - 1]..start].Trim().Length == 0;
+            if (kind == "doc")
+            {
+                Close();
+                var last = LineOf(end - 1);
+                var next = Enumerable.Range(last, Math.Max(0, lines.Length - last)).FirstOrDefault(number => lines[number].Trim().Length > 0, -1);
+                var body = Regex.Replace(raw[3..^2], @"(?m)^\s*\* ?", "");
+                if (next >= 0 && Declaration.IsMatch(lines[next]))
+                {
+                    found.Add(Doc(line, last, next + 1, lines, body));
+                    continue;
+                }
+                raw = "/*" + raw[3..];
+            }
+            var text = raw.StartsWith("//", StringComparison.Ordinal) ? raw[2..]
+                : raw.StartsWith("@*", StringComparison.Ordinal) ? raw[2..^2]
+                : raw.StartsWith("<!--", StringComparison.Ordinal) ? raw[4..^3]
+                : raw[2..^2];
+            text = Regex.Replace(Regex.Replace(text, @"(?m)^\s*\* ?", ""), @"[─━═]+", " ");
+            if (block.Count > 0 && (!ownLine || block[^1].Line != line - 1 || kind != "line")) Close();
+            block.Add((line, Regex.Replace(text, @"\s+", " ").Trim()));
+            if (!ownLine || kind != "line") Close();
+        }
+        Close();
+        return [.. found.OrderBy(comment => comment.Line)];
+    }
+
+    // A JSDoc block on the declaration at line declarationLine: its description and each @param or @returns.
+    private static CodeComment Doc(int first, int last, int declarationLine, string[] lines, string body)
+    {
+        var tagAt = Regex.Match(body, @"(?m)^\s*@\w");
+        var description = (tagAt.Success ? body[..tagAt.Index] : body).Trim();
+        var isType = Regex.IsMatch(lines[declarationLine - 1], @"\bclass\s+\w+");
+        var parts = new List<(TextSurface, string)>
+        {
+            (isType ? TextSurfaces.CodeTypeSummary : TextSurfaces.CodeMemberSummary, Regex.Replace(description, @"\s+", " ")),
+        };
+        if (tagAt.Success)
+            foreach (Match tag in Regex.Matches(body[tagAt.Index..], @"@(?:param|returns?)\s+(?:\{[^}]*\}\s*)?(?:\[?[\w.$]+\]?\s*)?-?\s*([^@]*)"))
+                if (tag.Groups[1].Value.Trim().Length > 0) parts.Add((TextSurfaces.CodeParam, Regex.Replace(tag.Groups[1].Value, @"\s+", " ").Trim()));
+        var declaration = lines[declarationLine - 1];
+        var isPrivate = Regex.IsMatch(declaration, @"^\s*(?:static\s+)?#") || Regex.IsMatch(declaration, @"^(?:async\s+)?function\b|^(?:const|let|var)\s");
+        var depth = 0;
+        var end = declarationLine;
+        for (var number = declarationLine; number <= lines.Length; number++)
+        {
+            var code = Regex.Replace(lines[number - 1], @"//.*$|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`", "");
+            depth += code.Count(character => character is '{' or '(' or '[') - code.Count(character => character is '}' or ')' or ']');
+            end = number;
+            if (depth <= 0 && (code.TrimEnd().EndsWith(';') || code.TrimEnd().EndsWith('}') || code.TrimEnd().EndsWith(',') || depth < 0 || number > declarationLine)) break;
+        }
+        return new(first, [.. Enumerable.Range(first, last - first + 1), declarationLine], isType ? CommentKind.TypeDoc : CommentKind.MemberDoc,
+            parts, isPrivate, Regex.IsMatch(description, @"\n\s*\n"), end - declarationLine + 1, string.Join(' ', parts.Select(part => part.Item2)));
+    }
+
+    // Every comment's span and kind ("doc", "line" or "block"), skipping strings, templates and regex literals.
+    private static IEnumerable<(int Start, int End, string Kind)> Scan(string source, bool razor)
+    {
+        var index = 0;
+        var previous = '\n';
+        while (index < source.Length)
+        {
+            var character = source[index];
+            var next = index + 1 < source.Length ? source[index + 1] : '\0';
+            if (razor && character == '@' && next == '*')
+            {
+                var close = source.IndexOf("*@", index + 2, StringComparison.Ordinal);
+                var end = close < 0 ? source.Length : close + 2;
+                yield return (index, end, "block");
+                index = end;
+                continue;
+            }
+            if (razor && source.AsSpan(index).StartsWith("<!--"))
+            {
+                var close = source.IndexOf("-->", index + 4, StringComparison.Ordinal);
+                var end = close < 0 ? source.Length : close + 3;
+                yield return (index, end, "block");
+                index = end;
+                continue;
+            }
+            var lineStart = source.LastIndexOf('\n', Math.Max(0, index - 1)) + 1;
+            var atLineStart = index == 0 || source[lineStart..index].Trim().Length == 0;
+            if (character == '/' && next == '/' && (!razor || atLineStart))
+            {
+                var end = source.IndexOf('\n', index);
+                if (end < 0) end = source.Length;
+                yield return (index, end, "line");
+                index = end;
+                continue;
+            }
+            if (character == '/' && next == '*' && (!razor || atLineStart))
+            {
+                var close = source.IndexOf("*/", index + 2, StringComparison.Ordinal);
+                var end = close < 0 ? source.Length : close + 2;
+                yield return (index, end, source.AsSpan(index).StartsWith("/**") && !source.AsSpan(index).StartsWith("/**/") ? "doc" : "block");
+                index = end;
+                continue;
+            }
+            if (character is '"' or '\'' or '`' && !(razor && character == '\''))
+            {
+                index++;
+                while (index < source.Length && source[index] != character)
+                {
+                    if (source[index] == '\\') index++;
+                    else if (character != '`' && source[index] == '\n') break;
+                    index++;
+                }
+                index++;
+                previous = character;
+                continue;
+            }
+            if (!razor && character == '/' && "(,=:[!&|?{};+-*%<>~^\n".Contains(previous))
+            {
+                index++;
+                var inClass = false;
+                while (index < source.Length && source[index] != '\n' && (source[index] != '/' || inClass))
+                {
+                    if (source[index] == '\\') index++;
+                    else if (source[index] == '[') inClass = true;
+                    else if (source[index] == ']') inClass = false;
+                    index++;
+                }
+                index++;
+                previous = 'x';
+                continue;
+            }
+            if (!char.IsWhiteSpace(character) || character == '\n') previous = character;
+            index++;
+        }
     }
 }

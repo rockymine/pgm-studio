@@ -313,8 +313,8 @@ every other reason is deleted, and it does not move to `docs/` either. The urge 
 comment is the signal: it usually means a duplication is being built and argued for.
 
 **The rules are code, and `tools/text-check.cs` checks them.** `PgmStudio.Vocabulary.Writing` holds them beside
-the writing rules, `dotnet run tools/text-check.cs --code [--changed <ref>] <path>` reports them, and CI gates
-every comment a pull request touches. A `*Rules` constant's docstring is exempt: its `<summary>` and
+the writing rules, `dotnet run tools/text-check.cs --code [--changed <ref>] <path>` reports them over C#,
+JavaScript (a JSDoc block is a docstring) and Razor, and CI gates every comment a pull request touches. A `*Rules` constant's docstring is exempt: its `<summary>` and
 `<remarks>` **are** the `/api/rules` payload, and `RuleTextTests` holds them.
 
 - a member summary is one sentence of 20 words, a type summary 25, a `param` or `returns` 12;
