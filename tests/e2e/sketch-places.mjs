@@ -25,7 +25,7 @@ checks.add("Draw's steps are Places, Ground and Layout", steps.join(",") === "Pl
 await page.click(".nav-rail .nav-step >> text=Places");
 await page.locator(".nav-rail .nav-step[aria-current]", { hasText: "Places" }).waitFor({ timeout: 30000 });
 
-checks.section("a box drawn in Places is a place, stored and listed");
+checks.section("a rectangle drawn in Places is a place, stored and listed");
 await page.click('.canvas-dock button[aria-label="Box"]');
 const area = await page.locator(".svg-area").boundingBox();
 const from = { x: area.x + area.width * 0.45, y: area.y + area.height * 0.45 };
@@ -37,7 +37,7 @@ await page.mouse.up();
 await page.locator(".panel-list .list-label", { hasText: "Place 1" }).waitFor({ timeout: 30000 });
 const stored = await api(`/map/${seed.sketchSlug}/places`);
 const place = stored.places?.[0];
-checks.add("the place is stored as a box", place?.shape === "box" && place.points?.length === 2, JSON.stringify(place));
+checks.add("the place is stored as a rectangle", place?.shape === "rectangle" && place.points?.length === 2, JSON.stringify(place));
 const changes = await api(`/map/${seed.sketchSlug}/changes`);
 const last = changes.changes.at(-1);
 checks.add("its write is a change naming the places", last.documents.includes("places"), last.documents.join(","));
