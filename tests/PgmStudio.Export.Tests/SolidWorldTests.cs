@@ -9,8 +9,7 @@ using PgmStudio.Pgm.Authoring;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The shapes that stand in the block grid reach the built world: a sphere is stone under the theme's surface, and
-/// an arch's deck is a surface a player walks, with the gap under it a place to stand.
+/// The shapes that stand in the block grid reach the built world: a sphere is stone under the theme's surface.
 /// </summary>
 public sealed class SolidWorldTests
 {
@@ -53,30 +52,5 @@ public sealed class SolidWorldTests
         await Assert.That(built.World.GetBlock(0, 19, 0)).IsEqualTo((Quartz, 0)).Because("its top is the theme's surface");
         await Assert.That(built.World.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(built.World.GetBlock(5, 14, 0).Id).IsEqualTo(Blocks.Air).Because("a column five out is past its rim");
-    }
-
-    [Test]
-    public async Task An_arch_stands_on_its_feet_over_a_gap_and_its_deck_is_walked()
-    {
-        var built = BuiltWorlds.Of(Board(
-            """{"id":"arch","type":"arch","vertices":[[-30,0],[30,0]],"radius":3,"deck":[18,10,1],"thick":[3,8,1]}""",
-            plate: 10), Intent());
-        var ground = BuiltWalk.Ground(built, null);
-
-        await Assert.That(built.World.GetBlock(0, 18, 0).Id).IsNotEqualTo(Blocks.Air).Because("the deck at the crown");
-        await Assert.That(built.World.GetBlock(0, 12, 0).Id).IsEqualTo(Blocks.Air).Because("the gap under the crown, between the ground and the rock");
-
-        var column = ground.Stacks[(0, 0)].OrderBy(place => place.Y).ToList();
-        await Assert.That(column.Count).IsGreaterThan(1).Because("a player can stand under the arch and on it");
-        await Assert.That(column[0].Y).IsEqualTo(10);
-        await Assert.That(column[^1].Y).IsEqualTo(19);
-
-        WalkPlace OnDeck(int x) => ground.Stacks[(x, 0)].OrderBy(place => place.Y).Last();
-        var across = Walk.Between(OnDeck(-25), OnDeck(25), ground);
-        await Assert.That(across).IsNotNull();
-        await Assert.That(across!.Cost.Blocks).IsEqualTo(0).Because("the deck is walked, no block placed");
-        await Assert.That(across.Places.Max(place => place.Y)).IsEqualTo(19).Because("the route goes over the crown");
-        await Assert.That(across.Places.Where(place => place.X is > -20 and < 20).All(place => place.Y > 12)).IsTrue()
-            .Because("it stays on the deck rather than dropping under it");
     }
 }

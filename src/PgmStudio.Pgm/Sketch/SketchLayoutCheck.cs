@@ -603,23 +603,16 @@ public static class SketchLayoutCheck
         _ => SketchSolids.Is(shape) ? SolidEmpty(shape) : null,
     };
 
-    // A solid draws nothing where its footprint has no extent, its height no blocks or its tube no radius.
     private static (string Rule, string Why)? SolidEmpty(SketchShape shape)
     {
         switch (shape.Type)
         {
-            case ShapeKinds.Box or ShapeKinds.Wedge
+            case ShapeKinds.Box
                 when (shape.MaxX ?? 0) - (shape.MinX ?? 0) == 0 || (shape.MaxZ ?? 0) - (shape.MinZ ?? 0) == 0:
                 return (SketchRules.DrawsNoArea, "has no area");
-            case ShapeKinds.Cylinder or ShapeKinds.Sphere or ShapeKinds.Torus when !(shape.Radius > 0):
+            case ShapeKinds.Cylinder or ShapeKinds.Sphere when !(shape.Radius > 0):
                 return (SketchRules.DrawsNothing, $"has a radius of {shape.Radius ?? 0:0.##} blocks");
-            case ShapeKinds.Arch when !(shape.Radius > 0):
-                return (SketchRules.DrawsNothing, $"has a radius of {shape.Radius ?? 0:0.##} blocks");
-            case ShapeKinds.Arch when shape.Vertices is not { Length: >= 2 }:
-                return (SketchRules.DrawsNothing, $"has {Wording.Count(shape.Vertices?.Length ?? 0, "point")}, less than 2");
-            case ShapeKinds.Torus when !(shape.Tube is null or > 0):
-                return (SketchRules.DrawsNothing, $"has a `tube` of {shape.Tube:0.##} blocks");
-            case ShapeKinds.Box or ShapeKinds.Wedge or ShapeKinds.Cylinder when !(shape.Height is null or > 0):
+            case ShapeKinds.Box or ShapeKinds.Cylinder when !(shape.Height is null or > 0):
                 return (SketchRules.DrawsNothing, $"has a `height` of {shape.Height:0.##} blocks");
             default:
                 return null;

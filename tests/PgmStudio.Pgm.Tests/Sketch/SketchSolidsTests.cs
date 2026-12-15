@@ -100,8 +100,8 @@ public sealed class SketchSolidsTests
     {
         // Grouped, each image is the shape itself carried through the axis; ungrouped, the layer's columns are.
         var layer = Layer("sculpture", 4,
-            """{ "id": "w", "type": "wedge", "min_x": 22, "min_z": 6, "max_x": 30, "max_z": 12, "height": 7, "turn": 25, "tilt": 15 }""",
-            """{ "id": "t", "type": "torus", "center_x": 8, "center_z": 30, "radius": 6, "tube": 2, "turn": 40, "tilt": 70 }""",
+            """{ "id": "w", "type": "cylinder", "center_x": 26, "center_z": 9, "radius": 3, "height": 7, "turn": 25, "tilt": 15 }""",
+            """{ "id": "t", "type": "sphere", "center_x": 8, "center_z": 30, "radius": 6, "turn": 40, "tilt": 70 }""",
             """{ "id": "b", "type": "box", "min_x": 28, "min_z": 28, "max_x": 34, "max_z": 33, "height": 5, "turn": 30, "tilt": 20 }""");
         if (grouped)
             layer = layer.Replace("\"groups\": []", "\"groups\": [ { \"id\": \"all\", \"shapeIds\": [\"w\", \"t\", \"b\"], \"mirrors\": true } ]");
@@ -127,29 +127,6 @@ public sealed class SketchSolidsTests
     }
 
     [Test]
-    public async Task A_torus_on_its_edge_puts_two_runs_of_its_layer_in_a_column_through_its_hole()
-    {
-        var layout = Layout(Layer("ring", 0,
-            """{ "id": "r", "type": "torus", "center_x": 20.5, "center_z": 20.5, "radius": 6, "tube": 2, "floor": 10, "tilt": 90 }"""));
-
-        var column = Of(layout, "ring").Where(segment => segment.X == 20 && segment.Z == 20).OrderBy(segment => segment.YFloor).ToList();
-        await Assert.That(column.Count).IsEqualTo(2);
-        await Assert.That(column[0].YTop).IsLessThan(column[1].YFloor).Because("air between the arcs");
-        await Assert.That((column[0].YFloor, column[1].YTop)).IsEqualTo((10, 22));
-    }
-
-    [Test]
-    public async Task A_torus_standing_on_the_ground_of_its_own_layer_leaves_the_ground_under_its_lower_arc()
-    {
-        var layout = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 10"),
-            """{ "id": "r", "type": "torus", "center_x": 20.5, "center_z": 20.5, "radius": 6, "tube": 2, "floor": 10, "tilt": 90 }"""));
-
-        var column = Of(layout, "ground").Where(segment => segment.X == 20 && segment.Z == 20)
-                                         .OrderBy(segment => segment.YFloor).Select(segment => (segment.YFloor, segment.YTop)).ToList();
-        await Assert.That(column).IsEquivalentTo([(0, 14), (18, 22)]).Because("the lower arc joins the ground it stands on; the upper arc is the layer's other span");
-    }
-
-    [Test]
     public async Task A_sphere_hung_over_the_ground_of_its_own_layer_does_not_take_the_ground_away()
     {
         var layout = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 10"),
@@ -162,42 +139,12 @@ public sealed class SketchSolidsTests
     }
 
     [Test]
-    public async Task A_subtract_takes_both_runs_of_a_column_a_torus_makes()
-    {
-        var ring = """{ "id": "r", "type": "torus", "center_x": 20.5, "center_z": 20.5, "radius": 6, "tube": 2, "floor": 10, "tilt": 90 }""";
-        var cut = """{ "id": "cut", "type": "rectangle", "operation": "subtract", "min_x": 19, "min_z": 19, "max_x": 22, "max_z": 22 }""";
-        var layout = Layout(Layer("ring", 0, ring, cut));
-
-        await Assert.That(Of(layout, "ring").Any(segment => segment.X == 20 && segment.Z == 20)).IsFalse();
-        await Assert.That(Of(layout, "ring").Any(segment => segment.X == 24 && segment.Z == 20)).IsTrue();
-    }
-
-    [Test]
-    public async Task An_arch_is_a_deck_over_a_gap_with_its_feet_on_the_ground()
-    {
-        var arch = Layout(Layer("ground", 0, Board.Replace("\"height\": 8", "\"height\": 4")) + ","
-            + Layer("arch", 0,
-                """{ "id": "a", "type": "arch", "vertices": [[4, 20], [36, 20]], "radius": 3, "deck": [14, 5, 1], "thick": [3, 10, 1] }"""));
-
-        var columns = Of(arch, "arch").ToDictionary(segment => segment.Cell);
-        await Assert.That(columns[(20, 20)].YTop).IsEqualTo(15).Because("the deck at the crown, one block of surface over y14");
-        await Assert.That(columns[(20, 20)].YFloor).IsEqualTo(11).Because("three blocks of rock under the deck at the crown");
-        await Assert.That(columns[(20, 20)].YFloor).IsGreaterThan(4).Because("clear air between the underside and the ground");
-        await Assert.That(columns[(5, 20)].YTop).IsLessThan(columns[(12, 20)].YTop).Because("the deck climbs towards the crown");
-        await Assert.That(columns[(12, 20)].YTop).IsLessThan(columns[(20, 20)].YTop);
-        await Assert.That(columns[(5, 20)].YFloor).IsLessThan(4).Because("a foot reaches down into the ground");
-    }
-
-    [Test]
     public async Task The_gate_knows_every_solid_and_names_one_that_draws_nothing()
     {
         var layout = Layout(Layer("g", 0,
             """{ "id": "a", "type": "box", "min_x": 1, "min_z": 1, "max_x": 5, "max_z": 5 }""",
-            """{ "id": "b", "type": "wedge", "min_x": 6, "min_z": 1, "max_x": 9, "max_z": 5 }""",
             """{ "id": "c", "type": "cylinder", "center_x": 14, "center_z": 4, "radius": 3 }""",
             """{ "id": "d", "type": "sphere", "center_x": 20, "center_z": 4, "radius": 3 }""",
-            """{ "id": "e", "type": "torus", "center_x": 28, "center_z": 4, "radius": 4 }""",
-            """{ "id": "f", "type": "arch", "vertices": [[1, 20], [20, 20]], "radius": 3 }""",
             """{ "id": "nothing", "type": "sphere", "center_x": 30, "center_z": 30, "radius": 0 }""",
             """{ "id": "towering", "type": "sphere", "center_x": 36, "center_z": 30, "radius": 3, "floor": 254 }"""));
 
@@ -214,7 +161,7 @@ public sealed class SketchSolidsTests
     public async Task Every_solid_word_is_a_shape_kind_and_the_drawn_ones_still_are()
     {
         await Assert.That(ShapeKinds.All).IsEquivalentTo(
-            ["rectangle", "circle", "polygon", "lasso", "polyline", "box", "wedge", "cylinder", "sphere", "torus", "arch"]);
+            ["rectangle", "circle", "polygon", "lasso", "polyline", "box", "cylinder", "sphere"]);
         await Assert.That(ReliefScopes.All).IsEquivalentTo(["hold", "ride", "follow"]);
     }
 }

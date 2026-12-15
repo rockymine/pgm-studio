@@ -21,9 +21,8 @@ change). Parked and deferred items stay here, flagged inline. Board rules live i
 
 - [ ] **TS212 — Dragging a solid out in the dock.** *Parked (author): new capabilities wait while the backlog's fixes are worked.* The dock draws a rectangle, polygon, polyline or lasso, and a
   solid is made by reading a drawn footprint with the inspector's Form row. Add dock tools that drag out a box,
-  wedge, cylinder, sphere or torus with the form already chosen (`SketchTool.razor`, `asSolid` in
-  `geometry/shape.js`, `addShape` in `sketch-bridge.js`), and inspector rows for an arch's rock `thick`, its easing
-  powers and its `camber`, stated over the API today (`docs/tools/sketch.md`, *Solids*).
+  cylinder or sphere with the form already chosen (`SketchTool.razor`, `asSolid` in `geometry/shape.js`, `addShape`
+  in `sketch-bridge.js`; `docs/tools/sketch.md`, *Solids*).
 
 - [ ] **TS191 — `sight`: who can see whom on the sketch's ground.** *Parked (author): what must be seen depends on
   the map rather than on a rule — a player leaving spawn turns round to find the wool or the core, so it is rarely

@@ -71,33 +71,19 @@ public partial class SketchInspector
 
     private bool IsLevel => Shape?.HeightMode == HeightModeWords.Level && !Shape.IsSolid;
 
-    /// <summary>Whether the shape's height is the <c>height</c> the Height row edits: ground and the
-    /// solids that are as tall as they are stated (box, wedge, cylinder). A sphere and a torus are as tall as
-    /// their radii make them and an arch is its deck.</summary>
-    private bool HasHeight => Shape is not null && (!Shape.IsSolid || Shape.Type is ShapeKinds.Box or ShapeKinds.Wedge or ShapeKinds.Cylinder);
+    private bool HasHeight => Shape is not null && (!Shape.IsSolid || Shape.Type is ShapeKinds.Box or ShapeKinds.Cylinder);
 
     private static readonly SelectOption[] RectangleForms =
     [
         new("",                  "Ground",   "Ground, shaped by the modifiers."),
         new(ShapeKinds.Box,      "Box",      "A cuboid over the footprint, turned and tilted."),
-        new(ShapeKinds.Wedge,    "Wedge",    "A box cut away to nothing at the far end."),
         new(ShapeKinds.Cylinder, "Cylinder", "An upright cylinder in the footprint."),
         new(ShapeKinds.Sphere,   "Sphere",   "A sphere standing on its floor."),
-        new(ShapeKinds.Torus,    "Torus",    "A ring, which a tilt stands on its edge."),
     ];
 
-    private static readonly SelectOption[] PathForms =
-    [
-        new("",              "Ground", "Ground, shaped by the modifiers."),
-        new(ShapeKinds.Arch, "Arch",   "A walkable deck arching over a gap along the line."),
-    ];
-
-    /// <summary>The forms the selected shape can be read as: a rectangle or a circle any of the five solids, a
-    /// path an arch, an outline of points none.</summary>
     private SelectOption[] Forms => Shape?.Footprint switch
     {
         ShapeKinds.Rectangle or ShapeKinds.Circle => RectangleForms,
-        ShapeKinds.Polyline => PathForms,
         _ => [],
     };
 
@@ -106,12 +92,6 @@ public partial class SketchInspector
 
     private Task SolidChanged(string field, double value)
         => Shape is null || Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("setSolidField", Shape.Id, field, value).AsTask();
-
-    private Task CrownChanged(double crown)
-        => Shape is null || Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("setArchDeck", Shape.Id, crown, Shape.DeckEnd).AsTask();
-
-    private Task FeetChanged(double feet)
-        => Shape is null || Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("setArchDeck", Shape.Id, Shape.DeckCrown, feet).AsTask();
 
     /// <summary>What the height number is measured from under the shape's height mode: the floor for ground,
     /// the median ground under it for raise and sink, the ground at each cell for drape.</summary>

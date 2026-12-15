@@ -36,7 +36,7 @@
           <Select Options="Forms" Value="@(Shape.IsSolid ? Shape.Type : "")" ValueChanged="FormChanged" />
         </Field>
       }
-      @* A sphere, a torus and an arch are as tall as a radius, a tube and a deck make them. *@
+      @* A sphere is as tall as its radius makes it. *@
       @if (HasHeight)
       {
         @if (IsLevel)
@@ -52,45 +52,24 @@
           </Field>
         }
       }
-      @if (Shape.Type != "arch")
-      {
-        <Field Label="Floor" Unit="world y">
-          <NumberField Value="Shape.Floor" ValueChanged="FloorChanged" Min="0" aria-label="Floor" />
-        </Field>
-      }
+      <Field Label="Floor" Unit="world y">
+        <NumberField Value="Shape.Floor" ValueChanged="FloorChanged" Min="0" aria-label="Floor" />
+      </Field>
       @if (TopReadout.Length > 0)
       {
         <Readout>@TopReadout</Readout>
       }
       @if (Shape.IsSolid)
       {
-        @if (Shape.Type != "arch")
-        {
-          <Field Label="Turn" Unit="°" Note="Measured clockwise.">
-            <NumberField Value="Shape.Turn" ValueChanged='(v) => SolidChanged("turn", v)' Step="15" />
-          </Field>
-          <Field Label="Tilt" Unit="°" Note="A positive tilt raises the far end.">
-            <NumberField Value="Shape.Tilt" ValueChanged='(v) => SolidChanged("tilt", v)' Min="-90" Max="90" Step="15" />
-          </Field>
-          <Field Label="Sunk" Unit="blocks" Help="How deep the solid is bedded under its floor.">
-            <NumberField Value="Shape.Sunk" ValueChanged='(v) => SolidChanged("sunk", v)' Min="0" />
-          </Field>
-        }
-        @if (Shape.Type == "torus")
-        {
-          <Field Label="Tube radius" Unit="blocks">
-            <NumberField Value="Shape.Tube" ValueChanged='(v) => SolidChanged("tube", v)' Min="1" />
-          </Field>
-        }
-        @if (Shape.Type == "arch")
-        {
-          <Field Label="Deck at crown" Unit="world y">
-            <NumberField Value="Shape.DeckCrown" ValueChanged="CrownChanged" Min="0" aria-label="Deck at crown" />
-          </Field>
-          <Field Label="Deck at feet" Unit="world y">
-            <NumberField Value="Shape.DeckEnd" ValueChanged="FeetChanged" Min="0" aria-label="Deck at feet" />
-          </Field>
-        }
+        <Field Label="Turn" Unit="°" Note="Measured clockwise.">
+          <NumberField Value="Shape.Turn" ValueChanged='(v) => SolidChanged("turn", v)' Step="15" />
+        </Field>
+        <Field Label="Tilt" Unit="°" Note="A positive tilt raises the far end.">
+          <NumberField Value="Shape.Tilt" ValueChanged='(v) => SolidChanged("tilt", v)' Min="-90" Max="90" Step="15" />
+        </Field>
+        <Field Label="Sunk" Unit="blocks" Help="How deep the solid is bedded under its floor.">
+          <NumberField Value="Shape.Sunk" ValueChanged='(v) => SolidChanged("sunk", v)' Min="0" />
+        </Field>
       }
 
       @* How the top is decided. Ordinary ground is the default: a shape drawn to make an island is that island's
