@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Pgm.Derive;
 
 /// <summary>
@@ -19,8 +21,8 @@ public static class PieceInterfaces
         public double FrontlineShare => ExposedBlocks == 0 ? 0 : (double)FrontlineBlocks / ExposedBlocks;
     }
 
-    /// <summary>Two landmasses a build region bridges, with the walk across the strait between them in
-    /// blocks (a cardinal step count over the empty cells the crossing spans) and a few piece
+    /// <summary>Two landmasses a build region bridges, with the straight distance across the strait
+    /// between their nearest columns in blocks, and a few piece
     /// ids naming each side so a finding can point at the board. <see cref="IslandA"/>/<see cref="IslandB"/>
     /// index the board's own islands, so a caller can reach the cells behind the names and measure the same
     /// pair somewhere else. <see cref="Direct"/> marks a crossing some
@@ -67,8 +69,8 @@ public static class PieceInterfaces
     }
 
     /// <summary>The straits: for every pair of islands that a build region bridges (neither of them
-    /// decorative), the walk between them across the empty cells. One BFS per island over the non-terrain
-    /// cells, so the gap is the span a builder actually crosses, not a line through a third landmass.</summary>
+    /// decorative), the straight distance across the gap between their nearest columns, read through
+    /// <see cref="ShapeRelation"/> and rounded to whole cells.</summary>
     public static IReadOnlyList<IslandGap> IslandGaps(BoardStructure board)
     {
         // build regions — connected components of buildable cells not covered by terrain
@@ -81,7 +83,7 @@ public static class PieceInterfaces
         // which islands each region touches
         var touching = new List<HashSet<int>>(Enumerable.Range(0, regionCount).Select(_ => new HashSet<int>()));
         foreach (var (cell, region) in regionOf)
-            foreach (var nb in Geom.Cells.N4(cell))
+            foreach (var nb in Cells.N4(cell))
                 if (board.IslandOf.TryGetValue(nb, out var island)) touching[region].Add(island);
 
         // pairs, and whether some shared region carries the pair alone (no third non-decorative landmass in
@@ -100,52 +102,28 @@ public static class PieceInterfaces
         }
         if (pairs.Count == 0) return [];
 
-        // one BFS per island with a pair, over every empty (non-terrain) cell in the board's extent
-        var all = board.Filled.Keys.Concat(board.Build).ToList();
-        int minX = all.Min(c => c.Item1) - 1, maxX = all.Max(c => c.Item1) + 1;
-        int minZ = all.Min(c => c.Item2) - 1, maxZ = all.Max(c => c.Item2) + 1;
-        bool Empty((int, int) c) => !board.Filled.ContainsKey(c)
-            && c.Item1 >= minX && c.Item1 <= maxX && c.Item2 >= minZ && c.Item2 <= maxZ;
+        var shapes = new Dictionary<int, Columns>();
+        Columns Shape(int island) => shapes.TryGetValue(island, out var shape) ? shape : shapes[island] = Columns.Of(board.Islands[island]);
 
         // The fan copies every crossing once per orbit image, so gaps are keyed by the piece names of their
         // two sides and each keeps the shortest strait, a direct one before a chain and the lower pair of islands
         // between two copies equally near: the reading a finding about the authored board wants.
         var gaps = new Dictionary<(string, string), IslandGap>();
-        foreach (var islandA in pairs.Keys.Select(p => p.Item1).Distinct())
+        foreach (var ((a, b), direct) in pairs.OrderBy(pair => pair.Key))
         {
-            var dist = new Dictionary<(int, int), int>();
-            var queue = new Queue<(int, int)>();
-            foreach (var cell in board.Islands[islandA])
-                foreach (var nb in Geom.Cells.N4(cell))
-                    if (Empty(nb) && dist.TryAdd(nb, 1)) queue.Enqueue(nb);
-            while (queue.Count > 0)
-            {
-                var cur = queue.Dequeue();
-                foreach (var nb in Geom.Cells.N4(cur))
-                    if (Empty(nb) && dist.TryAdd(nb, dist[cur] + 1)) queue.Enqueue(nb);
-            }
-
-            foreach (var ((a, b), direct) in pairs.Where(p => p.Key.Item1 == islandA))
-            {
-                var gapCells = int.MaxValue;
-                foreach (var cell in board.Islands[b])
-                    foreach (var nb in Geom.Cells.N4(cell))
-                        if (dist.TryGetValue(nb, out var toHere)) gapCells = Math.Min(gapCells, toHere);
-                if (gapCells == int.MaxValue) continue;   // no empty route between them at all
-
-                var namesA = PieceNames(board, a);
-                var namesB = PieceNames(board, b);
-                var keyA = string.Join(",", namesA);
-                var keyB = string.Join(",", namesB);
-                var key = string.CompareOrdinal(keyA, keyB) <= 0 ? (keyA, keyB) : (keyB, keyA);
-                var gap = new IslandGap(namesA, namesB, board.Roles[a], board.Roles[b], gapCells * board.Cell,
-                                        direct, a, b);
-                if (!gaps.TryGetValue(key, out var held)
-                    || gap.Blocks < held.Blocks
-                    || (gap.Blocks == held.Blocks && gap.Direct && !held.Direct)
-                    || (gap.Blocks == held.Blocks && gap.Direct == held.Direct && (a, b).CompareTo((held.IslandA, held.IslandB)) < 0))
-                    gaps[key] = gap;
-            }
+            var gapCells = (int)Math.Round(ShapeRelation.Of(Shape(a), Shape(b)).Distance);
+            var namesA = PieceNames(board, a);
+            var namesB = PieceNames(board, b);
+            var keyA = string.Join(",", namesA);
+            var keyB = string.Join(",", namesB);
+            var key = string.CompareOrdinal(keyA, keyB) <= 0 ? (keyA, keyB) : (keyB, keyA);
+            var gap = new IslandGap(namesA, namesB, board.Roles[a], board.Roles[b], gapCells * board.Cell,
+                                    direct, a, b);
+            if (!gaps.TryGetValue(key, out var held)
+                || gap.Blocks < held.Blocks
+                || (gap.Blocks == held.Blocks && gap.Direct && !held.Direct)
+                || (gap.Blocks == held.Blocks && gap.Direct == held.Direct && (a, b).CompareTo((held.IslandA, held.IslandB)) < 0))
+                gaps[key] = gap;
         }
         return [.. gaps.OrderBy(entry => entry.Key).Select(entry => entry.Value)];
     }
