@@ -25,8 +25,8 @@ public sealed class FrontlineCount : SoftTerm
         $"each team has {value} front lines";
 }
 
-/// <summary>FR6: the width of a team's broadest frontline face, in cells — the wide-vs-split axis. A wide front
-/// is one 6–8-cell face; a split front is narrower tips hung off a hub. Bands how broad the widest authored face
+/// <summary>FR6: the width of a team's broadest frontline face, in blocks — the wide-vs-split axis. A wide front
+/// is one face of 30 to 40 blocks; a split front is narrower tips hung off a hub. Bands how broad the widest authored face
 /// runs; a frontline far wider than the corpus over-commits the edge. Reads the widest derived frontline run.
 ///
 /// <para><b>A destroy board has no width to bound</b> (FR6, author): a board played for cores or destroyables
@@ -45,14 +45,15 @@ public sealed class FrontlineWidth : SoftTerm
 
         var runs = ctx.Board.FrontlineRuns;
         if (runs.Count == 0) return null;
-        return runs.Max(r => r.Width);
+        return runs.Max(r => r.Width) * ctx.Nav.Cell;
     }
 
-    public override MeasureUnit Unit => MeasureUnit.Cells;
+    public override MeasureUnit Unit => MeasureUnit.Blocks;
 
     protected override string Reads(EvalContext ctx, string value)
     {
         var run = ctx.Board.FrontlineRuns.MaxBy(r => r.Width);
-        return $"the front line from cell ({run.X1}, {run.Z1}) to cell ({run.X2}, {run.Z2}) is {value} wide";
+        var cell = ctx.Nav.Cell;
+        return $"the front line from ({run.X1 * cell}, {run.Z1 * cell}) to ({run.X2 * cell}, {run.Z2 * cell}) is {value} wide";
     }
 }

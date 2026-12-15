@@ -3,16 +3,16 @@ using System.Globalization;
 namespace PgmStudio.Pgm.Evaluate;
 
 /// <summary>What a soft term's value is counted in, which decides how a rule text and a finding message state
-/// it: a distance or a width in blocks, a width in plan cells, a share as a percentage, a ratio as a number of
+/// it: a distance or a width in blocks, a share as a percentage, a ratio as a number of
 /// times, a count as a plain number.</summary>
-public enum MeasureUnit { Blocks, Cells, Percent, Times, Count }
+public enum MeasureUnit { Blocks, Percent, Times, Count }
 
 /// <summary>The one way a measured number and a band's edge are written, so a finding's message and the rule
 /// it cites state the same number the same way.</summary>
 public static class Measures
 {
     /// <summary>A band edge as its rule states it: a share to the half percent, a ratio to two decimals, a
-    /// count's upper edge down to a whole number, a length to the whole block or cell.</summary>
+    /// count's upper edge down to a whole number, a length to the whole block.</summary>
     public static string Bound(double value, MeasureUnit unit) => Number(Edge(value, unit), unit, EdgeFormat(unit));
 
     /// <summary>A band as its rule states it, the unit once at the end: "between 20 and 54 percent".</summary>
@@ -51,7 +51,6 @@ public static class Measures
         {
             MeasureUnit.Percent => $"{number} percent",
             MeasureUnit.Times => $"{number} times",
-            MeasureUnit.Cells => one ? "1 cell" : $"{number} cells",
             MeasureUnit.Blocks => one ? "1 block" : $"{number} blocks",
             _ => number,
         };
