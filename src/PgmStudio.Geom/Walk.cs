@@ -839,6 +839,10 @@ public static class Walk
     private static int StandingBlocks(WalkPlace place, WalkGround ground)
         => ground.Ground.Contains(place) ? 0 : ground.Bridgeable.Contains(place) ? 1 : 0;
 
+    /// <summary>The least a cell of straight line costs in any step, in hundredths: under a diagonal's 141 over
+    /// its 1.414 cells and under a jump's rounded length.</summary>
+    private const int LeastPerCell = 99;
+
     /// <summary>A place's entry in a solve: its best cost so far, the place it was reached from, and whether it
     /// is settled.</summary>
     private record struct SolveNode((int Distance, int Blocks, int Deficit) Cost, WalkPlace Came, bool Settled);
@@ -868,7 +872,7 @@ public static class Walk
             [from] = new((0, StandingBlocks(from, ground), Deficit(from)), from, false),
         };
         var queue = new PriorityQueue<WalkPlace, (int, int, int)>();
-        queue.Enqueue(from, Rank(nodes[from].Cost));
+        queue.Enqueue(from, Ahead(from, Rank(nodes[from].Cost)));
         var steps = new List<WalkStep>(16);
 
         while (queue.TryDequeue(out var place, out _))
@@ -891,7 +895,7 @@ public static class Walk
                     Math.Max(here.Deficit, Deficit(next)));
                 if (seen && Rank(known.Cost).CompareTo(Rank(candidate)) <= 0) continue;
                 known = new SolveNode(candidate, place, false);
-                queue.Enqueue(next, Rank(candidate));
+                queue.Enqueue(next, Ahead(next, Rank(candidate)));
             }
         }
 
@@ -903,6 +907,16 @@ public static class Walk
         int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
             ? 0
             : (step.Fall - Step.MaxSafeFall) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
+
+        // A travel walk to one place is ordered by its distance so far plus a bound on what is left: 99
+        // hundredths a cell of straight line, which no step undercuts (a diagonal costs 141, a jump its
+        // straight line rounded), so the first settled route to the target is still the cheapest.
+        (int, int, int) Ahead(WalkPlace place, (int, int, int) rank)
+        {
+            if (aim != WalkAim.Travel || target is not { } goal) return rank;
+            var (dx, dz) = (place.X - goal.X, place.Z - goal.Z);
+            return (rank.Item1 + (int)(Math.Sqrt(dx * dx + dz * dz) * LeastPerCell), rank.Item2, rank.Item3);
+        }
 
         int Deficit(WalkPlace place)
             => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, comfort));
