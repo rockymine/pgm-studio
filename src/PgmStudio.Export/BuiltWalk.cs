@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;

@@ -1,6 +1,8 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Minecraft.Tests.Movement;
 
 /// <summary>
 /// The one traversal every distance is measured with: eight-connected octile distance, a climb priced in the

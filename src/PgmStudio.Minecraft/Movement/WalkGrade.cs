@@ -1,6 +1,8 @@
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>The steepest climb of a route: how many degrees from level it rises over a stretch of its length,
 /// and where that stretch starts and ends.</summary>

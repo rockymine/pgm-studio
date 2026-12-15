@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>
 /// A straight line of sight through the world's blocks: whether an eye sees a target, and the first block that

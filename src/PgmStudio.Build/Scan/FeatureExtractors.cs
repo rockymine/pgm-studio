@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
 using PgmStudio.Minecraft.Anvil;
@@ -34,7 +35,7 @@ public readonly record struct BannerFeature(
     int WorldX, int WorldY, int WorldZ, bool Wall, int Facing, string Color, IReadOnlyList<string> Patterns);
 
 /// <summary>A run a player climbs or swims, as the feet heights it carries them through, inclusive — a
-/// <see cref="PgmStudio.Geom.WalkLift"/> on its column.</summary>
+/// <see cref="PgmStudio.Minecraft.Movement.WalkLift"/> on its column.</summary>
 public readonly record struct LiftRunFeature(int WorldX, int WorldZ, int WorldYStart, int WorldYEnd);
 
 /// <summary>
@@ -271,8 +272,8 @@ public static class FeatureExtractors
                     if (runKind != LiftKind.None)
                     {
                         var lift = runKind == LiftKind.Climbed
-                            ? PgmStudio.Geom.WalkLift.Climbed(runStart, y - 1)
-                            : PgmStudio.Geom.WalkLift.Swum(runStart, y - 1);
+                            ? PgmStudio.Minecraft.Movement.WalkLift.Climbed(runStart, y - 1)
+                            : PgmStudio.Minecraft.Movement.WalkLift.Swum(runStart, y - 1);
                         yield return new LiftRunFeature(x, z, lift.Low, lift.High);
                     }
                     (runStart, runKind) = (y, kind);

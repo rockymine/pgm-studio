@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -30,7 +31,7 @@ public static class Transect
     /// <see cref="Standing"/> names the claim a walker stands on as <c>"&lt;kind&gt; &lt;unit&gt;"</c>, or
     /// <c>"storey"</c> where the board stacks above the terrain with no claim of its own, else null.
     /// <see cref="Step"/> is the rise from the previous station's <see cref="Surface"/> — null at the first
-    /// station and wherever either side is void; <see cref="Word"/> is <see cref="PgmStudio.Geom.Step.Word"/>'s
+    /// station and wherever either side is void; <see cref="Word"/> is <see cref="PgmStudio.Minecraft.Movement.Step.Word"/>'s
     /// reading of it, <c>"walk"</c> where there is ground but no step to read, and <c>"void"</c> where there
     /// is no ground at all.</summary>
     public readonly record struct Station(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
@@ -74,7 +75,7 @@ public static class Transect
                     ? "storey" : null;
 
             int? step = previousSurface is { } prior && stationSurface is { } here ? here - prior : null;
-            var word = ground is null ? "void" : step is { } delta ? PgmStudio.Geom.Step.Word(delta) : "walk";
+            var word = ground is null ? "void" : step is { } delta ? PgmStudio.Minecraft.Movement.Step.Word(delta) : "walk";
 
             stations.Add(new Station(cell.X, cell.Z, ground, stationSurface, fluid, top, standing, step, word));
             previousSurface = stationSurface;

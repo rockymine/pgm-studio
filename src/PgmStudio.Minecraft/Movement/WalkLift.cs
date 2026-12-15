@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>
 /// A height range in one cell that a player moves through vertically for nothing but the climb: a ladder or

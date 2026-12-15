@@ -4,6 +4,7 @@
     <ProjectReference Include="..\PgmStudio.Domain\PgmStudio.Domain.csproj" />
     <!-- Dependency-free spatial leaf: shared affine transforms (de-forces the local reflect/rotate copy). -->
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
+    <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
   </ItemGroup>
 
   <ItemGroup>

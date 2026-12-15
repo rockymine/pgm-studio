@@ -1,6 +1,8 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Geom.Tests;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Minecraft.Tests.Movement;
 
 /// <summary>A sight line stops at the first block the predicate names, ends clear at its target's box, and a
 /// view holds half the field of view either side of where the eye faces.</summary>

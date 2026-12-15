@@ -1,4 +1,7 @@
-namespace PgmStudio.Geom.Tests;
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Minecraft.Tests.Movement;
 
 /// <summary>The steepest climb along a route, read over a stretch of its run.</summary>
 public sealed class WalkGradeTests

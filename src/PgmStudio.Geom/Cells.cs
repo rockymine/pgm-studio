@@ -14,8 +14,7 @@ public sealed record Stretch(IReadOnlyList<(int X, int Z)> Cells, int Area, int 
 /// <see cref="Columns"/>'.
 /// Pure integer-grid geometry over <c>(x, z)</c> cells; references nothing above <c>Geom</c>.
 ///
-/// <para>Topology, not travel. How far a player walks and what route they take is <see cref="Walk"/>'s, which
-/// prices a diagonal, a climb and water; what is asked here is whether cells connect and what shape they
+/// <para>Topology, not travel: what is asked here is whether cells connect and what shape they
 /// make.</para>
 /// </summary>
 public static class Cells
@@ -213,8 +212,7 @@ public static class Cells
     /// apart already and nothing need be held at all.</para>
     ///
     /// <para>Neither end is ever cut, because holding the ground somebody stands on separates nobody.
-    /// 4-connected like the rest of this file: what is asked is whether cells touch, not what a player walks
-    /// (<see cref="Walk"/>).</para>
+    /// 4-connected like the rest of this file: what is asked is whether cells touch.</para>
     ///
     /// <para>This is not <see cref="WaysRound"/>, and counting this cut's components does not answer it: an
     /// uncuttable cell inside one barrier splits it into fragments with no second route, and a real second way

@@ -1,6 +1,9 @@
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Geom.Tests.Algorithms;
+using PgmStudio.Geom;
+using PgmStudio.Build.Render;
+
+namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>Single blocks evened: a column standing out from three of its four neighbours is brought to them.</summary>
 public sealed class SingleBlocksTests

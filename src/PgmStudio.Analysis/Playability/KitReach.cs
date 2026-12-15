@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Analysis.Playability;
 

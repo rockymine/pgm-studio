@@ -1,4 +1,7 @@
-namespace PgmStudio.Geom.Tests;
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Minecraft.Tests.Movement;
 
 /// <summary>A step is the least difference to any top beside it and reads as one kind, and the edges a measure walks
 /// are each named once.</summary>
