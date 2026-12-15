@@ -2,16 +2,16 @@ using PgmStudio.Pgm.Sketch;
 
 namespace PgmStudio.Pgm.Tests;
 
-/// <summary>The ground a place holds: a box or a ring its area, a point or a line what lies within the reach of
+/// <summary>The ground a place holds: a rectangle or a polygon its area, a point or a polyline what lies within the reach of
 /// it, and a place that does not draw holds nothing.</summary>
 public sealed class PlaceAreasTests
 {
     private const string Places = """
         {"places": [
-          {"id": "yard", "name": "Yard", "shape": "box", "points": [[10, 10], [0, 0]]},
-          {"id": "road", "name": "Road", "shape": "line", "kind": "road", "points": [[0, 20, 30], [20, 20, 31]]},
+          {"id": "yard", "name": "Yard", "shape": "rectangle", "points": [[10, 10], [0, 0]]},
+          {"id": "road", "name": "Road", "shape": "polyline", "kind": "road", "points": [[0, 20, 30], [20, 20, 31]]},
           {"id": "middle", "name": "Middle", "shape": "point", "points": [[40, 40]]},
-          {"id": "stray", "name": "Stray", "shape": "ring", "points": [[0, 0], [1, 1]]}
+          {"id": "stray", "name": "Stray", "shape": "polygon", "points": [[0, 0], [1, 1]]}
         ]}
         """;
 

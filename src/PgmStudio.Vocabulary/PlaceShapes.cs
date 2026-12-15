@@ -1,33 +1,30 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The shape a place is drawn as: a point, a box between two corners, a ring of three points or more, or a line
-/// of two or more. The places document states one, the client draws by it and the studio reads its points by it.
-/// </summary>
+/// <summary>The shape a place is drawn as: a planning point, or a rectangle, polygon or polyline of the sketch.</summary>
 public static class PlaceShapes
 {
-    /// <summary>One point.</summary>
+    /// <summary>One point, a mark for planning that the sketch never builds.</summary>
     public const string Point = "point";
 
-    /// <summary>A box, between two corners.</summary>
-    public const string Box = "box";
+    /// <summary>A rectangle, between two corners.</summary>
+    public const string Rectangle = ShapeKinds.Rectangle;
 
-    /// <summary>A closed ring of three points or more.</summary>
-    public const string Ring = "ring";
+    /// <summary>A closed polygon of three points or more.</summary>
+    public const string Polygon = ShapeKinds.Polygon;
 
-    /// <summary>An open line of two points or more.</summary>
-    public const string Line = "line";
+    /// <summary>An open polyline of two points or more.</summary>
+    public const string Polyline = ShapeKinds.Polyline;
 
     /// <summary>Every shape.</summary>
-    public static readonly string[] All = [Point, Box, Ring, Line];
+    public static readonly string[] All = [Point, Rectangle, Polygon, Polyline];
 
     /// <summary>The fewest points <paramref name="shape"/> takes, and the most; null where it is no shape.</summary>
     public static (int Least, int Most)? Points(string? shape) => shape switch
     {
         Point => (1, 1),
-        Box => (2, 2),
-        Ring => (3, int.MaxValue),
-        Line => (2, int.MaxValue),
+        Rectangle => (2, 2),
+        Polygon => (3, int.MaxValue),
+        Polyline => (2, int.MaxValue),
         _ => null,
     };
 }

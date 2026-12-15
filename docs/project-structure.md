@@ -116,17 +116,17 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Analysis` | 31 | 5,905 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 174 | 24,588 | `Endpoints/` 85 · `Services/` 68 · `Access/` 14 · `Http/` 3 · 4 at root |
 | `Build` | 101 | 22,508 | `Render/` 22 · `Dressing/` 19 · `Painting/` 19 · `Stamping/` 18 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
-| `Client` | 291 | 32,973 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
+| `Client` | 291 | 32,970 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,001 | flat |
 | `Data` | 25 | 4,387 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,530 | flat |
 | `Export` | 35 | 7,288 | flat |
 | `Geom` | 88 | 10,064 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 32 at root |
 | `Import` | 4 | 498 | flat |
-| `Migrations` | 118 | 9,973 | `Migrations/` 116 (nested) · 2 at root |
+| `Migrations` | 119 | 10,005 | `Migrations/` 117 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,531 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
-| `Pgm` | 192 | 36,512 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 33 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
-| `Vocabulary` | 59 | 4,215 | flat |
+| `Pgm` | 192 | 36,502 | `Authoring/` 42 · `Compose/` 41 (nested) · `Sketch/` 33 · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
+| `Vocabulary` | 59 | 4,206 | flat |
 | `World` | 5 | 799 | flat |
 <!-- /census -->
 

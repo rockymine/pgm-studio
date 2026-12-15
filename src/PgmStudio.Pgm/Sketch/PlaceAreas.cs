@@ -5,13 +5,10 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Sketch;
 
-/// <summary>The ground a place of the map's places (<c>PUT /map/{slug}/places</c>) holds, as an outline in blocks:
-/// a box or a ring is its area, a line the band within <see cref="Reach"/> of it and a point the disc of that
-/// radius. A note's mark falls in the place whose outline holds it; a paint rule held to a place lays within its
-/// width of that outline (<see cref="SketchRasterizer.NearCells"/>).</summary>
+/// <summary>The ground a place holds as a mask: a rectangle's or polygon's area, a band or disc of <see cref="Reach"/> round a polyline or point.</summary>
 public static class PlaceAreas
 {
-    /// <summary>How near a point or a line the ground it holds lies, in blocks.</summary>
+    /// <summary>How near a point or a polyline the ground it holds lies, in blocks.</summary>
     public const double Reach = 2;
 
     /// <summary>The outline a place of <paramref name="shape"/> drawn through <paramref name="points"/>
@@ -29,9 +26,9 @@ public static class PlaceAreas
         return shape switch
         {
             PlaceShapes.Point => MaskArea.Of(Shape.Circle(plane[0].X, plane[0].Z, Reach)),
-            PlaceShapes.Box => Box(PgmRectangle.Spanning(plane[0].X, plane[0].Z, plane[1].X, plane[1].Z)),
-            PlaceShapes.Ring => MaskArea.Of(Shape.Polygon(points!)),
-            PlaceShapes.Line => MaskArea.Of(Shape.Line(points!, Reach)),
+            PlaceShapes.Rectangle => Box(PgmRectangle.Spanning(plane[0].X, plane[0].Z, plane[1].X, plane[1].Z)),
+            PlaceShapes.Polygon => MaskArea.Of(Shape.Polygon(points!)),
+            PlaceShapes.Polyline => MaskArea.Of(Shape.Line(points!, Reach)),
             _ => null,
         };
     }

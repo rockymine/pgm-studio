@@ -21,9 +21,9 @@ public sealed class PlaceKindsTests
     [Test]
     public async Task A_line_kind_is_a_line_alone_and_a_word_no_kind_takes_nothing()
     {
-        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Road)).IsEquivalentTo(new[] { PlaceShapes.Line });
-        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Room)).IsEquivalentTo(new[] { PlaceShapes.Box });
-        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Hall)).IsEquivalentTo(new[] { PlaceShapes.Box, PlaceShapes.Ring });
+        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Road)).IsEquivalentTo(new[] { PlaceShapes.Polyline });
+        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Room)).IsEquivalentTo(new[] { PlaceShapes.Rectangle });
+        await Assert.That(PlaceKinds.Shapes(PlaceKinds.Hall)).IsEquivalentTo(new[] { PlaceShapes.Rectangle, PlaceShapes.Polygon });
         await Assert.That(PlaceKinds.Shapes("village")).IsEmpty();
         await Assert.That(PlaceKinds.Shapes(null)).IsEmpty();
     }

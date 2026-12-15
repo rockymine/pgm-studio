@@ -290,14 +290,14 @@
               <DockGroup>
                 <DockButton Icon="pin" Title="Point" Active="@(tool == PlaceTool(PlaceShapes.Point))"
                             OnClick="() => ArmPlace(PlaceShapes.Point)" />
-                <DockButton Icon="rectangle-horizontal" Title="Box" Active="@(tool == PlaceTool(PlaceShapes.Box))"
-                            OnClick="() => ArmPlace(PlaceShapes.Box)" />
-                <DockButton Icon="pentagon" Title="Polygon" Active="@(tool == PlaceTool(PlaceShapes.Ring))"
-                            OnClick="() => ArmPlace(PlaceShapes.Ring)" />
+                <DockButton Icon="rectangle-horizontal" Title="Box" Active="@(tool == PlaceTool(PlaceShapes.Rectangle))"
+                            OnClick="() => ArmPlace(PlaceShapes.Rectangle)" />
+                <DockButton Icon="pentagon" Title="Polygon" Active="@(tool == PlaceTool(PlaceShapes.Polygon))"
+                            OnClick="() => ArmPlace(PlaceShapes.Polygon)" />
                 <DockButton Icon="lasso" Title="Lasso" Active="@(tool == PlaceTool("lasso"))"
                             OnClick='() => ArmPlace("lasso")' />
-                <DockButton Icon="spline" Title="Polyline" Active="@(tool == PlaceTool(PlaceShapes.Line))"
-                            OnClick="() => ArmPlace(PlaceShapes.Line)" />
+                <DockButton Icon="spline" Title="Polyline" Active="@(tool == PlaceTool(PlaceShapes.Polyline))"
+                            OnClick="() => ArmPlace(PlaceShapes.Polyline)" />
               </DockGroup>
             }
             else if (LayoutActive)

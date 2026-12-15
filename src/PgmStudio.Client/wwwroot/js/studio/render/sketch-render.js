@@ -122,11 +122,11 @@ export function paintPlaces(painter, places, selectedId = null) {
     const ink = picked ? "var(--accent)" : "var(--canvas-place)";
     const style = { fill: ink, fillAlpha: 0.12, stroke: ink, strokeAlpha: 0.95, width: picked ? 3 : 2, dash: picked ? null : [6, 4] };
     if (place.shape === "point") painter.dot(points[0][0], points[0][1], { fill: ink, radiusPx: picked ? 6 : 5 });
-    else if (place.shape === "box" && points.length === 2)
+    else if (place.shape === "rectangle" && points.length === 2)
       painter.rect({ min_x: Math.min(points[0][0], points[1][0]), min_z: Math.min(points[0][1], points[1][1]),
                      max_x: Math.max(points[0][0], points[1][0]), max_z: Math.max(points[0][1], points[1][1]) }, style);
-    else if (place.shape === "ring") painter.ring(points, style);
-    else if (place.shape === "line")
+    else if (place.shape === "polygon") painter.ring(points, style);
+    else if (place.shape === "polyline")
       for (let i = 1; i < points.length; i++)
         painter.line(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1], { stroke: ink, strokeAlpha: 0.95, width: picked ? 4 : 3 });
     if (place.name)
@@ -161,8 +161,7 @@ export function paintMasks(painter, masks) {
   }
 }
 
-/** The place under (wx, wz), the last drawn first — inside a box or a ring, within `reach` blocks of a point or
- *  a line — or null. */
+/** The last drawn place holding (wx, wz), or within `reach` blocks of its point or polyline; null for none. */
 export function placeAt(places, wx, wz, reach) {
   const near = (ax, az, bx, bz) => {
     const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
@@ -172,11 +171,11 @@ export function placeAt(places, wx, wz, reach) {
   for (let i = (places ?? []).length - 1; i >= 0; i--) {
     const place = places[i], points = place.points ?? [];
     if (place.shape === "point" && points.length && Math.hypot(wx - points[0][0], wz - points[0][1]) <= reach) return place;
-    if (place.shape === "box" && points.length === 2) {
+    if (place.shape === "rectangle" && points.length === 2) {
       const [a, b] = points;
       if (wx >= Math.min(a[0], b[0]) && wx <= Math.max(a[0], b[0]) && wz >= Math.min(a[1], b[1]) && wz <= Math.max(a[1], b[1])) return place;
     }
-    if (place.shape === "ring" && points.length >= 3) {
+    if (place.shape === "polygon" && points.length >= 3) {
       let inside = false;
       for (let j = 0, k = points.length - 1; j < points.length; k = j++) {
         const [xj, zj] = points[j], [xk, zk] = points[k];
@@ -184,7 +183,7 @@ export function placeAt(places, wx, wz, reach) {
       }
       if (inside) return place;
     }
-    if (place.shape === "line")
+    if (place.shape === "polyline")
       for (let j = 1; j < points.length; j++)
         if (near(points[j - 1][0], points[j - 1][1], points[j][0], points[j][1])) return place;
   }

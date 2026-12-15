@@ -17,19 +17,13 @@ public sealed record PlacesDocument(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Verdict = null);
 
 /// <summary>One place: a name, the shape it is drawn as, the play piece it holds, and what it is for.</summary>
-/// <param name="Id">Its id, unique among the map's places, which a note on it names.</param>
-/// <param name="Name">What it is called, as the list and the canvas label it.</param>
+/// <param name="Id">Its id, unique among the map's places.</param>
+/// <param name="Name">What the list and the canvas label it.</param>
 /// <param name="Shape">What it is drawn as.</param>
-/// <param name="Points">Its points, <c>[[x, z], …]</c> in blocks: one for a point, two corners for a box, three or
-/// more for a ring and two or more for a line. A point's or a line's points may each carry its height as a third
-/// coordinate, <c>[x, z, y]</c>, every point of a line or none.</param>
-/// <param name="Holds">The id of the play piece it holds, as <c>GET /map/{slug}/intent/pieces</c> names it;
-/// absent for a place holding none.</param>
-/// <param name="Kind">What the place is for, which decides the shape it is taken over as: a line's <c>road</c>,
-/// <c>crest</c> or <c>path</c>, a box's <c>room</c>, a box's or a ring's <c>flat</c>, <c>hall</c>, <c>lane</c> or
-/// <c>stair</c>. Absent for a place that only marks.</param>
-/// <param name="Floor">The height a box or a ring stands at, in blocks: a flat's level, a room's or a space's floor
-/// block. Absent for a place stating none, and never on a point or a line, whose heights are their points'.</param>
+/// <param name="Points">Its <c>[x, z]</c> points in blocks, a point's or polyline's with heights.</param>
+/// <param name="Holds">The id of the play piece it holds, if any.</param>
+/// <param name="Kind">What it is for, which <c>PlaceKinds.Shapes</c> ties to its shape.</param>
+/// <param name="Floor">The block a rectangle or polygon stands at.</param>
 public sealed record Place(
     string Id,
     string Name,
