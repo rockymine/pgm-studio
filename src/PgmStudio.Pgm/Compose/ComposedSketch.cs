@@ -1,5 +1,6 @@
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Compose;
 

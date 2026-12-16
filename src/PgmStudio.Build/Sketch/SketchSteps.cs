@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The ground's build cut short: a layout read as though it stopped after one stage of its ground history, which

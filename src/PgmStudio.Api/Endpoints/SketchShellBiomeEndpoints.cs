@@ -8,6 +8,7 @@ using PgmStudio.Export;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 

@@ -5,6 +5,7 @@ using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Sketch;
 using System.Text.Json;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Compose;
 

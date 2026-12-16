@@ -5,6 +5,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Domain;
 using PgmStudio.Build.Render;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -72,7 +73,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
         if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }

@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Build.Sketch;
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>The synthesised terrain plus, per footprint cell, its surface top (the first air Y above the solid

@@ -6,6 +6,7 @@ using System.Text.Json;
 
 using PgmStudio.Api.Services;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Tests;
 

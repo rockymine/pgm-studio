@@ -7,6 +7,7 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Boards;
 
@@ -168,7 +169,7 @@ public sealed record Refinement
 
         var (mode, centreX, centreZ) = SketchGeometryEdit.SymmetryOf(layout);
         Play(refinement, intent,
-             Symmetry.Order(mode) > 1 ? new SymmetryIntent { Mode = mode, CenterX = centreX, CenterZ = centreZ } : null);
+             Symmetry.Order(mode) > 1 ? new SymmetryFrame { Mode = mode, CenterX = centreX, CenterZ = centreZ } : null);
         return new(RoomShapes.Fold(edited), intent.ToJsonString(), new Findings(findings));
     }
 
@@ -572,7 +573,7 @@ public sealed record Refinement
     // What the intent carries that a plan cannot state: the map's date, its credits, its capture points, how its
     // match ends and how the dead come back, its generators and its shops. The capture points and the generators are stated once
     // each and fanned across the board's symmetry, the way the intent's own orbit fill fans them.
-    private static void Play(JsonObject refinement, JsonObject intent, SymmetryIntent? board)
+    private static void Play(JsonObject refinement, JsonObject intent, SymmetryFrame? board)
     {
         if (refinement["created"] is { } created)
             (intent["meta"] as JsonObject ?? (JsonObject)(intent["meta"] = new JsonObject()))["created"] = created.DeepClone();

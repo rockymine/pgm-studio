@@ -3,6 +3,7 @@ using PgmStudio.Minecraft.Movement;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 

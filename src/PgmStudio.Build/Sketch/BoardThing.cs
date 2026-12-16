@@ -1,6 +1,6 @@
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>One thing on a board as the build reads it: its id, its kind (<see cref="ThingKinds"/>) and the layers
 /// its columns are written under. A stated thing's layers are those naming it; a derived one writes under its own

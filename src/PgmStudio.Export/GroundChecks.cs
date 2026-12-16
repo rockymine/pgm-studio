@@ -1,6 +1,7 @@
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 

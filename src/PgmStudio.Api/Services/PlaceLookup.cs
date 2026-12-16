@@ -2,6 +2,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 

@@ -115,7 +115,7 @@ public sealed class FlagGeneratorTests
     {
         var intent = new MapIntent
         {
-            Symmetry = new SymmetryIntent { Mode = "rot_180" },
+            Symmetry = new SymmetryFrame { Mode = "rot_180" },
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
             // The centre of a rot_180 about (0, 0) is the point (0, 0) itself.
             Flags = [Hill() with { Posts = [new FlagPostIntent { Name = "Mid", At = new Pt(0, 9, 0) }, Hill().Posts[1]] }],
@@ -182,7 +182,7 @@ public sealed class FlagGeneratorTests
         var map = Written(new MapIntent
         {
             Teams = [.. Teams],
-            Symmetry = new SymmetryIntent { Mode = "rot_180" },
+            Symmetry = new SymmetryFrame { Mode = "rot_180" },
             Flags = [Base("red-team", -40) with { Net = BlockCuboid.FromLast(-45, 12, -2, -41, 14, 2) }],
         });
 
@@ -224,7 +224,7 @@ public sealed class FlagGeneratorTests
         var map = Written(new MapIntent
         {
             Teams = [.. Teams],
-            Symmetry = new SymmetryIntent { Mode = "rot_180" },
+            Symmetry = new SymmetryFrame { Mode = "rot_180" },
             Flags = [Base("red-team", -40) with { Capture = FlagCaptures.Home }],
         });
 

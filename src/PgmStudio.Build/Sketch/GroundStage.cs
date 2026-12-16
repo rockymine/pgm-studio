@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>The rules of a sketch ground's making, asked of every stage of its history at the <c>Ground</c>
 /// station. Served by <c>GET /api/rules</c> from the docstrings here, the way every gate family's are.</summary>

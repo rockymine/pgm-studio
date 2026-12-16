@@ -1,5 +1,5 @@
 ﻿using PgmStudio.Vocabulary;
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>The sketch document's own rule ids — what a layout is refused for, and what it is told about a
 /// layout that builds but does not build what it says. Served by <c>GET /api/rules</c> from the docstrings

@@ -6,6 +6,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Library;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Tests;
 

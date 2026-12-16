@@ -30,7 +30,7 @@ public static class PlayPieceAdd
     /// an area's rectangle, or the block a point-placed piece stands in — and the id of its authored image, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Apply(
-        MapIntent intent, string kind, PgmRectangle placed, string? team = null, SymmetryIntent? board = null)
+        MapIntent intent, string kind, PgmRectangle placed, string? team = null, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         var order = Symmetry.Order(symmetry?.Mode);
@@ -184,7 +184,7 @@ public static class PlayPieceAdd
     /// <summary>The intent with the piece <paramref name="id"/> taken out, and unless <paramref name="alone"/>
     /// every image of its unit with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Delete(
-        MapIntent intent, string id, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, bool alone = false, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         List<T> Without<T>(List<T> pieces, Func<T, string> idOf, Func<T, StampId> stampOf)
@@ -242,7 +242,7 @@ public static class PlayPieceAdd
     /// and every image the symmetry draws of it, and the id of the authored image; or the findings that stopped it and
     /// a null intent.</summary>
     public static (MapIntent? Intent, string Id, Findings Refused) Wall(
-        MapIntent intent, int[][] points, SymmetryIntent? board = null)
+        MapIntent intent, int[][] points, SymmetryFrame? board = null)
     {
         if (points.Length < 2 || points.All(point => point[0] == points[0][0] && point[1] == points[0][1]))
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
@@ -264,7 +264,7 @@ public static class PlayPieceAdd
 
     /// <summary>The corners <paramref name="points"/> carried through the symmetry's step <paramref name="step"/>,
     /// each to the block corner it lands on.</summary>
-    internal static int[][] ImageOf(int[][] points, SymmetryIntent symmetry, int step) =>
+    internal static int[][] ImageOf(int[][] points, SymmetryFrame symmetry, int step) =>
     [
         .. points.Select(point =>
         {
@@ -283,9 +283,7 @@ public static class PlayPieceAdd
         return (0, 1);
     }
 
-    /// <summary>The rectangle and each image the symmetry carries it onto that is not the same rectangle, the
-    /// authored one first.</summary>
-    private static List<PgmRectangle> Images(PgmRectangle rect, SymmetryIntent? symmetry)
+    private static List<PgmRectangle> Images(PgmRectangle rect, SymmetryFrame? symmetry)
     {
         var images = new List<PgmRectangle> { rect };
         if (symmetry is null) return images;
@@ -297,7 +295,7 @@ public static class PlayPieceAdd
         return images;
     }
 
-    private static IEnumerable<PieceArea> Areas(PgmRectangle placed, SymmetryIntent? symmetry) =>
+    private static IEnumerable<PieceArea> Areas(PgmRectangle placed, SymmetryFrame? symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
 
     /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
@@ -330,9 +328,7 @@ public static class PlayPieceAdd
     private static Pt Block(PgmRectangle placed) =>
         new(Math.Floor((placed.MinX + placed.MaxX) / 2) + 0.5, 0, Math.Floor((placed.MinZ + placed.MaxZ) / 2) + 0.5);
 
-    /// <summary>The side of a room at (<paramref name="x"/>, <paramref name="z"/>) that faces the middle of the
-    /// board, as a unit step, south where the room stands on the middle itself.</summary>
-    private static (int Dx, int Dz) Facing(double x, double z, SymmetryIntent? symmetry)
+    private static (int Dx, int Dz) Facing(double x, double z, SymmetryFrame? symmetry)
     {
         double dx = (symmetry?.CenterX ?? 0) - x, dz = (symmetry?.CenterZ ?? 0) - z;
         if (Math.Abs(dx) < 1e-9 && Math.Abs(dz) < 1e-9) return (0, 1);

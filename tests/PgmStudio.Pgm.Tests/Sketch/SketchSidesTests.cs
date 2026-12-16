@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 

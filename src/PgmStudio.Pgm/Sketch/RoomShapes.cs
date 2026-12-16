@@ -3,49 +3,9 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
-
-/// <summary>
-/// What a layout states about the ground under one play room, keyed in <see cref="SketchLayout.Rooms"/> by the
-/// id of the shape the room is drawn as: a piece's id for its region, that id with <c>-building</c> after it
-/// for the first wing of the house on it, and <c>-building-2</c> on for the rest. Where the room is belongs to the
-/// intent; how the ground meets it belongs here.
-/// Every field means what the same field means on a <see cref="SketchShape"/>.
-/// </summary>
-public sealed class RoomGround
-{
-    /// <summary>Where the room's base sits, in blocks.</summary>
-    [JsonPropertyName("floor")] public double? Floor { get; set; }
-
-    /// <summary>The room's stated top, over <see cref="Floor"/>.</summary>
-    [JsonPropertyName("height")] public double? Height { get; set; }
-
-    /// <summary>A top per corner, interpolated across the region.</summary>
-    [JsonPropertyName("anchor_heights")] public double[]? AnchorHeights { get; set; }
-
-    /// <summary>Whether the modifiers leave the room's ground alone: <c>hold</c>. A room's ground is held whether
-    /// or not this states it.</summary>
-    [WordSet(typeof(ReliefScopes))]
-    [JsonPropertyName("relief_scope")] public string? ReliefScope { get; set; }
-
-    /// <summary>Whether the author corrected the room's height.</summary>
-    [JsonPropertyName("height_authored")] public bool? HeightAuthored { get; set; }
-
-    /// <summary>The sides whose ground the room is level with, as edge words.</summary>
-    [JsonPropertyName("doors")] public string[]? Doors { get; set; }
-
-    /// <summary>The theme the room's ground paints with, by id into the layout's registry.</summary>
-    [JsonPropertyName("theme")] public string? Theme { get; set; }
-
-    /// <summary>One material the room's ground is made of, in place of a theme.</summary>
-    [JsonPropertyName("material")] public JsonElement? Material { get; set; }
-
-    /// <summary>Whether the record states nothing.</summary>
-    [JsonIgnore]
-    public bool IsEmpty => Floor is null && Height is null && AnchorHeights is null && ReliefScope is null
-                           && HeightAuthored is null && Doors is null && Theme is null && Material is null;
-}
 
 /// <summary>
 /// The play rooms a layout is read with: a region shape for every spawn and wool whose protection is one

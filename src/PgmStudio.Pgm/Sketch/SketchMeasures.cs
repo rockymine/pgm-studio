@@ -46,9 +46,8 @@ public static class SketchMeasures
         new ThinMiddle(), new LongMiddle(), new DeadShare(), new RouteInterference(),
     ];
 
-    /// <summary>What the board the layout and the intent build measures outside its bands and under its floors, each
-    /// a complaint; nothing where it builds no ground.</summary>
-    public static Findings Check(string layoutJson, MapIntent intent, SymmetryIntent? board = null)
+    /// <summary>The complaints where the board built from layout and intent measures outside its bands or floors.</summary>
+    public static Findings Check(string layoutJson, MapIntent intent, SymmetryFrame? board = null)
     {
         if (Context(layoutJson, intent, board) is not { } context) return Findings.None;
         return new Findings([
@@ -62,7 +61,7 @@ public static class SketchMeasures
     /// own ground and the build cells with the authored spawns and wools seated on them, and on a two-team board
     /// the fanned closure with each goal and the other team's copy of it. Null where the layout builds nothing.</summary>
     public static EvalContext? Context(
-        string layoutJson, MapIntent intent, SymmetryIntent? board = null, int cell = MeasureCell, SeedEnvelopes? envelopes = null)
+        string layoutJson, MapIntent intent, SymmetryFrame? board = null, int cell = MeasureCell, SeedEnvelopes? envelopes = null)
     {
         if (SketchGround.Of(layoutJson, intent, cell) is not { } ground) return null;
         BoardStructure structure;
@@ -117,8 +116,7 @@ public static class SketchMeasures
             intent.MaxPlayers, envelopes ?? SeedEnvelopes.Default, () => SketchPlayCheck.Check(layoutJson, intent));
     }
 
-    /// <summary>The build cells of the areas the author placed rather than the symmetry carried.</summary>
-    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, SymmetryIntent? board, BoardGround ground)
+    private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, SymmetryFrame? board, BoardGround ground)
     {
         var authored = SketchGround.AuthoredAreas(intent, board).Select(area => area.Rect).ToList();
         return ground.Build.Where(cell => authored.Any(rect =>

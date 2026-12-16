@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// Runs a layout's modifier stack (<see cref="SketchModifierJson"/>) over the ground its layers built.

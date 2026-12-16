@@ -19,7 +19,7 @@ public static class PlayPieceHouse
     /// <summary>The intent with the house of the room <paramref name="id"/> made <paramref name="house"/>, or
     /// the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, RoomHouse house, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, RoomHouse house, bool alone = false, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
@@ -97,10 +97,7 @@ public static class PlayPieceHouse
         return true;
     }
 
-    /// <summary>The house carried <paramref name="step"/> images round the orbit: every wing's cells mapped
-    /// about the board's centre, a wing's ridge swapping axis where the step turns x onto z, and the chests and
-    /// seats carried with the wings.</summary>
-    private static RoomHouse Carried(RoomHouse house, SymmetryIntent? symmetry, int step)
+    private static RoomHouse Carried(RoomHouse house, SymmetryFrame? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return house;
         var (ax, az) = Symmetry.Point(1, 0, symmetry.Mode, 0, 0, step);

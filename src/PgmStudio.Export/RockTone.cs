@@ -2,6 +2,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 

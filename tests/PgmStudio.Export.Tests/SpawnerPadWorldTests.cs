@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 

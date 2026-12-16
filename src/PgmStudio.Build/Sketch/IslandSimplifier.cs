@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// Simplifies a real island's outline into an editable <see cref="SketchLayout"/>: the <b>Douglas-Peucker

@@ -20,6 +20,7 @@ using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 

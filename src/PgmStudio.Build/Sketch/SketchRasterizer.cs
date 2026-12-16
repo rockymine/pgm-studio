@@ -7,7 +7,7 @@ using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 // Rasterizes a sketch layout (the sketch_layout_json blob) into the solid block cells of the finished world
 // (docs/tools/sketch.md). Pure: no DOM, no DB. Rasterize yields the (x,z) footprint; RasterizeColumns also
@@ -199,8 +199,6 @@ public static class SketchRasterizer
                     .GroupBy(cell => (cell.X, cell.Z)).ToDictionary(cell => cell.Key, cell => cell.First().Top)))
                 .Where(member => member.Item2.Count > 0).ToList();
             if (stated.Count == 0) continue;
-            // A wool room stating a clearance stands on a hall's floor (RoomShapes.Project) and joins the
-            // enclosure its region meets.
             var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
                 .Select(shape => ((IReadOnlyCollection<(int X, int Z)>)RoomCells(shape), shape.Clearance!.Value)).ToList();
             foreach (var enclosure in Enclosure.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
@@ -592,7 +590,7 @@ public static class SketchRasterizer
     }
 
     /// <summary>The columns one shape covers as drawn, without its symmetry images.</summary>
-    internal static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
+    public static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
 
     private static IEnumerable<(int X, int Z)> CellsOf(SketchShape shape)
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()

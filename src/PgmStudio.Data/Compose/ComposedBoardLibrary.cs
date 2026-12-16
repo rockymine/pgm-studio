@@ -10,6 +10,7 @@ using PgmStudio.Pgm.Evaluate;
 using PgmStudio.Pgm.Render;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Data.Compose;
 

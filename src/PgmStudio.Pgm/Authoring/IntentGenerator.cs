@@ -1,15 +1,9 @@
 namespace PgmStudio.Pgm.Authoring;
 
+using PgmStudio.Geom;
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// North-level declarative generator (docs/pgm/new-map-authoring.md): projects a whole
-/// <see cref="MapIntent"/> into the PGM document by applying each slice in order. The single entry
-/// point the intent endpoint calls; slices stay in their own focused generators.
-/// <para>Symmetry is applied <b>by default</b> first (<see cref="SymmetryExpander"/>): when the intent
-/// carries a <see cref="SymmetryIntent"/>, the authored orbit unit is rotated/reflected onto the other
-/// teams so the slices project a complete, symmetric map. No symmetry → the intent passes through as-is.</para>
-/// </summary>
+/// <summary>Projects a whole <see cref="MapIntent"/> into the PGM document, fanning its symmetry first and then each slice in order.</summary>
 public static class IntentGenerator
 {
     public static void Apply(Dict doc, MapIntent intent)

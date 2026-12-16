@@ -71,7 +71,7 @@ public sealed class ScoreGeneratorTests
     private static MapIntent BoxBoard(bool home = true) => new()
     {
         Meta = new MetaIntent { Name = "Box Board" },
-        Symmetry = new SymmetryIntent { Mode = "rot_180" },
+        Symmetry = new SymmetryFrame { Mode = "rot_180" },
         Teams = [.. Teams],
         Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(-30.5, 10, 0.5), Yaw = -90 }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2), Home = home }],

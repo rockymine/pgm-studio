@@ -1,6 +1,6 @@
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>The kind of thing a standing shape is, as a <see cref="BuildStepKinds"/> word.</summary>
 public static class GroundLaying

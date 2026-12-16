@@ -8,6 +8,7 @@ using PgmStudio.Pgm.Sketch;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 

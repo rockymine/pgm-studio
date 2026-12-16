@@ -8,6 +8,7 @@ using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
@@ -620,7 +621,7 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task A_rule_held_to_a_place_lays_inside_its_area()
     {
-        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Pgm.Sketch.PlaceAreas.Of(HeldPlaces))![0].Cells!;
+        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Sketch.PlaceAreas.Of(HeldPlaces))![0].Cells!;
 
         await Assert.That(cells.Contains((4, 4))).IsTrue();
         await Assert.That(cells.Contains((2, 2))).IsTrue();

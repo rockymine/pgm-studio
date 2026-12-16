@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests;
 

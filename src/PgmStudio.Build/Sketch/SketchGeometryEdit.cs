@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The edits a layout's geometry takes one layer, one group or one shape at a time — the drawing half of what
@@ -592,9 +592,8 @@ public static class SketchGeometryEdit
     private static JsonObject Root(string? layoutJson) =>
         string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
 
-    /// <summary>The symmetry a layout fans its mirroring groups by: its setup's mode and centre, and the
-    /// setup's own default mode where it states none.</summary>
-    internal static (string Mode, double CentreX, double CentreZ) SymmetryOf(JsonObject root)
+    /// <summary>The symmetry mode and centre a layout fans its mirroring groups by.</summary>
+    public static (string Mode, double CentreX, double CentreZ) SymmetryOf(JsonObject root)
     {
         var setup = root["setup"] as JsonObject;
         var mode = Text(setup?["mirror_mode"]) ?? new SketchSetup().MirrorMode;
@@ -603,7 +602,7 @@ public static class SketchGeometryEdit
 
     /// <summary>The outline of the shape at <paramref name="shapeId"/> as it stands, or null where the layout
     /// carries no such polygon.</summary>
-    internal static List<double[]>? RingOf(string? layoutJson, string shapeId) =>
+    public static List<double[]>? RingOf(string? layoutJson, string shapeId) =>
         ShapeAt(Layers(Root(layoutJson)), shapeId)?["vertices"] is JsonArray stated && stated.Count >= 3
             ? [.. stated.Select(point => new[] { Number(point?[0]), Number(point?[1]) })]
             : null;

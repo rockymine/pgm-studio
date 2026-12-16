@@ -6,6 +6,7 @@
     <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
     <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
+    <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
   </ItemGroup>
 
   <ItemGroup>

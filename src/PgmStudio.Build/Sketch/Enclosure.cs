@@ -2,7 +2,7 @@ using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>One entry of an <see cref="Enclosure"/> as the build derives it: the floor cells it opens from, the
 /// step out of the enclosure, and the passage through the surround.</summary>

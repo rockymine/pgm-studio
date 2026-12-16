@@ -4,6 +4,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Authoring;
 
@@ -165,12 +166,8 @@ public sealed record MapIntent
     /// (<see cref="MetaGenerator"/>), not authored.</summary>
     public MetaIntent? Meta { get; init; }
 
-    /// <summary>The confirmed symmetry of the map (docs/pgm/new-map-authoring.md §3). When set, the
-    /// generator <b>orbit-fills by default</b>: the author defines one orbit unit (team 0's spawn, one
-    /// wool) and <see cref="SymmetryExpander"/> rotates/reflects it onto the other teams before projection,
-    /// mapping orbit positions to <see cref="Teams"/> <i>in list order</i>. Null → no fill (author states
-    /// every team's units explicitly).</summary>
-    public SymmetryIntent? Symmetry { get; init; }
+    /// <summary>The confirmed symmetry of the map, which fans the authored orbit unit onto the other teams.</summary>
+    public SymmetryFrame? Symmetry { get; init; }
 
     /// <summary>Authoring aid (Teams step): island id → team id, colour-coding which team each island
     /// belongs to. Consumed by the <b>Spawn step</b> (not the generator): a spawn placed on a tagged island
@@ -290,23 +287,6 @@ public readonly record struct WallStructure(
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
 public readonly record struct ChestMarker(int X, int Z, string Facing, StampId Stamp = default, string Id = "", string? Layer = null);
-
-/// <summary>The confirmed map symmetry: a <see cref="Mode"/> (<c>mirror_x</c>/<c>mirror_z</c>/
-/// <c>mirror_d1</c>/<c>mirror_d2</c>/<c>rot_180</c>/<c>rot_90</c>) about the centre (<see cref="CenterX"/>,
-/// <see cref="CenterZ"/>) in world XZ. Drives orbit-fill and the suggested team count
-/// (<c>rot_90</c>→4, everything else→2).</summary>
-public sealed record SymmetryIntent
-{
-    /// <summary>How the map folds — <c>mirror_x</c>, <c>mirror_z</c>, <c>mirror_d1</c>, <c>mirror_d2</c>,
-    /// <c>rot_180</c> or <c>rot_90</c>. It drives the orbit fill and the suggested team count.</summary>
-    public string Mode { get; init; } = "";
-
-    /// <summary>Where it folds, east–west.</summary>
-    public double CenterX { get; init; }
-
-    /// <summary>Where it folds, north–south.</summary>
-    public double CenterZ { get; init; }
-}
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.

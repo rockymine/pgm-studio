@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
@@ -11,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class PlayPieceLineTests
 {
-    private static readonly SymmetryIntent MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 50 };
+    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 50 };
 
     private static MapIntent Fanned() => new()
     {

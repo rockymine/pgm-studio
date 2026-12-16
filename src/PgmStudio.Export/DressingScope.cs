@@ -6,6 +6,7 @@ using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 

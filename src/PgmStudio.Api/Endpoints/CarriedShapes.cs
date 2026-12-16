@@ -11,6 +11,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 

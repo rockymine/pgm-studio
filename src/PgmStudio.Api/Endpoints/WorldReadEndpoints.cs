@@ -21,6 +21,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -44,7 +45,7 @@ namespace PgmStudio.Api.Endpoints;
 /// team is barred by — the same projection <paramref name="Map"/> is deserialized from.</para>
 /// <para><b>LaidTo</b> — The symmetry the world was built to, or null where nothing states one.</para></summary>
 internal sealed record BuiltRead(BuiltWorld Built, MapXml? Map, string Name,
-    Dictionary<string, object?>? Doc = null, SymmetryIntent? LaidTo = null);
+    Dictionary<string, object?>? Doc = null, SymmetryFrame? LaidTo = null);
 
 /// <summary>The stored documents a world is built from, with the map document projected from them.
 /// <paramref name="Documents"/> holds a layout, since a map without one has no world; <paramref name="Doc"/> is null
@@ -139,19 +140,11 @@ internal static class WorldReads
         return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
     }
 
-    /// <summary>The symmetry the world was built to.
-    ///
-    /// <para><b>The layout's own setup answers it.</b> That is the mode and centre the rasteriser fans every
-    /// mirroring group by, so it is the turn the blocks actually took — and it is where a board authored
-    /// through the plan states its symmetry, since the compile writes the plan's <c>globals.symmetry</c>
-    /// there. The intent's <see cref="SymmetryIntent"/> is what fans the <em>intent</em> — a spawn, a goal —
-    /// and a board can carry one without the other, so it answers where the layout states nothing. Null
-    /// where neither does, which reads as a board laid to no symmetry at all.</para></summary>
-    private static SymmetryIntent? LaidTo(string layoutJson, MapIntent intent)
+    private static SymmetryFrame? LaidTo(string layoutJson, MapIntent intent)
     {
         var setup = SketchLayout.Stated(layoutJson)?.Setup;
         return setup?.MirrorMode is { Length: > 0 } mode
-            ? new SymmetryIntent { Mode = mode, CenterX = setup.Center?.Cx ?? 0, CenterZ = setup.Center?.Cz ?? 0 }
+            ? new SymmetryFrame { Mode = mode, CenterX = setup.Center?.Cx ?? 0, CenterZ = setup.Center?.Cz ?? 0 }
             : intent.Symmetry;
     }
 }
@@ -228,7 +221,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         if (documents is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -571,7 +564,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -621,7 +614,7 @@ internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, 
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -672,7 +665,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -756,7 +749,7 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1046,7 +1039,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1173,7 +1166,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to walk",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1256,7 +1249,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { Doc: { } doc } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1367,7 +1360,7 @@ internal sealed class WalkRenderEndpoint(MapRepository repo, MapReader reader, M
         if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to walk",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1431,7 +1424,7 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1523,7 +1516,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1579,7 +1572,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }
@@ -1619,7 +1612,7 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         if (read is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }

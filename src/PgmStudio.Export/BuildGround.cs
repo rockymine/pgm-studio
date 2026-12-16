@@ -8,6 +8,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 

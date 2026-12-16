@@ -4,6 +4,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Domain;
 using PgmStudio.Build.Render;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -34,7 +35,7 @@ internal sealed class MapReportEndpoint(MapRepository repo, MapReport report) : 
         if (await report.OfAsync(map, pictures, ct) is not { } answer)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Vocabulary.Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored,
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
                     "the map has no stored sketch layout")], ct);
             return;
         }

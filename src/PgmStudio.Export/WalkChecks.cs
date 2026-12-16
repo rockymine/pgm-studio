@@ -10,6 +10,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Build.Sketch;
 
 /// <summary>What the <see cref="CheckStation.Walk"/> station reads: the walk over a map's world, against the
 /// document that states what a match needs and where building is granted.</summary>

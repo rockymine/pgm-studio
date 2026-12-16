@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Compose;
 
@@ -69,8 +70,8 @@ public static class ComposerFingerprint
     public static string SketchText(ComposedStages stages)
     {
         var sketch = ComposedSketch.Of(stages);
-        return JsonSerializer.Serialize(sketch.Layout, Sketch.SketchLayout.Json) + "\n"
-            + JsonSerializer.Serialize(sketch.Intent, Sketch.SketchLayout.Json);
+        return JsonSerializer.Serialize(sketch.Layout, SketchLayout.Json) + "\n"
+            + JsonSerializer.Serialize(sketch.Intent, SketchLayout.Json);
     }
 
     private static string Digest(string sketchText) =>

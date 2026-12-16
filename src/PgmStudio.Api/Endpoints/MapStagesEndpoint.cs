@@ -9,6 +9,7 @@ using PgmStudio.Data.Map;
 using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -50,7 +51,7 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
         if (documents is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Finding(PgmStudio.Pgm.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+                [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
             return;
         }
 

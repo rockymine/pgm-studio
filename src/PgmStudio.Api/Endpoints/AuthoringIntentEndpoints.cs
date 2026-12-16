@@ -14,6 +14,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 using Dict = Dictionary<string, object?>;
+using PgmStudio.Build.Sketch;
 
 /// <summary>GET /api/map/{slug}/intent — the map's declarative authoring intent
 /// (docs/pgm/new-map-authoring.md), empty if none yet.</summary>
@@ -457,8 +458,8 @@ public sealed class IntentPieceMoveEndpoint(
 
     /// <summary>The symmetry the map's sketch is drawn through, which a piece route takes where the intent
     /// states none.</summary>
-    internal static async Task<SymmetryIntent?> BoardAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
+    internal static async Task<SymmetryFrame?> BoardAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
         await artifacts.LoadLayoutAsync(mapId, ct) is { Length: > 0 } stored
-            ? PgmStudio.Pgm.Sketch.SketchLayout.Parse(Encoding.UTF8.GetString(stored))?.Setup?.Board
+            ? PgmStudio.Build.Sketch.SketchLayout.Parse(Encoding.UTF8.GetString(stored))?.Setup?.Board
             : null;
 }

@@ -3,10 +3,9 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The sketch layout wire model — the authoring blob (<c>{setup, layers:[{id, name, base_y,
@@ -89,9 +88,7 @@ public sealed class SketchLayout
     [JsonPropertyName("fixes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Fixes { get; set; }
 
-    /// <summary>What the layout states about the ground under each play room, by the id of the shape the room
-    /// is drawn as (<see cref="RoomGround"/>). The rooms themselves are the intent's, drawn in by
-    /// <see cref="RoomShapes.Project"/>; absent, every room holds its own ground against the modifiers.</summary>
+    /// <summary>The ground under each play room, keyed by its shape id.</summary>
     [JsonPropertyName("rooms")] public Dictionary<string, RoomGround>? Rooms { get; set; }
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -281,8 +278,8 @@ public sealed class SketchSetup
     /// <summary>The symmetry the board is drawn through, as an intent states one, or null for a board with
     /// none.</summary>
     [JsonIgnore]
-    public SymmetryIntent? Board => Symmetry.Order(MirrorMode) > 1
-        ? new SymmetryIntent { Mode = MirrorMode, CenterX = Center?.Cx ?? 0, CenterZ = Center?.Cz ?? 0 }
+    public SymmetryFrame? Board => Symmetry.Order(MirrorMode) > 1
+        ? new SymmetryFrame { Mode = MirrorMode, CenterX = Center?.Cx ?? 0, CenterZ = Center?.Cz ?? 0 }
         : null;
 }
 
@@ -567,9 +564,7 @@ public sealed class SketchShape
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }
 
-    /// <summary>What this shape is, where it is not terrain the author drew but a play room — a spawn, a wool
-    /// room or the building on one, drawn in from the intent by <see cref="RoomShapes.Project"/> and never
-    /// stored. A shape carrying one is locked and contributes no terrain: the rasterizer skips it.</summary>
+    /// <summary>The play room a reader's shape stands for; such a shape is locked and lays no terrain.</summary>
     [WordSet(typeof(StructuralRoles))]
     [JsonPropertyName("role")]       public string? Role { get; set; }
 

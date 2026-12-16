@@ -90,7 +90,7 @@ public static class SymmetryExpander
     // bounds — a centre/axis piece maps onto itself and collapses, an off-axis footprint/bridge/hole fills
     // its partner(s). Overlaps between distinct rects are left to the union (PGM tolerates them); build
     // areas carry no team. Holes orbit so a symmetric map keeps symmetric cutouts.
-    private static BuildIntent? OrbitBuild(BuildIntent? build, SymmetryIntent sym, int order)
+    private static BuildIntent? OrbitBuild(BuildIntent? build, SymmetryFrame sym, int order)
     {
         if (build is not { } b) return build;
         if (b.Areas.Count == 0 && b.Holes.Count == 0) return build;
@@ -101,14 +101,14 @@ public static class SymmetryExpander
 
     // Lanes orbit exactly as build areas do — same rects, same dedup — so a lane drawn on one side opens on
     // every side at once. A lane straddling the axis maps onto itself and collapses to one.
-    private static WaterLaneIntent? OrbitWaterLanes(WaterLaneIntent? lanes, SymmetryIntent sym, int order)
+    private static WaterLaneIntent? OrbitWaterLanes(WaterLaneIntent? lanes, SymmetryFrame sym, int order)
     {
         if (lanes is not { Rects.Count: > 0 } l) return lanes;
         return new WaterLaneIntent { Rects = OrbitAreas(l.Rects, sym, order) };
     }
 
     // An area keeps its id and each image it adds states none, the way a filled spawn does.
-    private static List<PieceArea> OrbitAreas(List<PieceArea> areas, SymmetryIntent sym, int order)
+    private static List<PieceArea> OrbitAreas(List<PieceArea> areas, SymmetryFrame sym, int order)
     {
         var seen = new HashSet<(double, double, double, double)>();
         var outp = new List<PieceArea>();
@@ -121,7 +121,7 @@ public static class SymmetryExpander
         return outp;
     }
 
-    private static List<PgmRectangle> OrbitRects(List<PgmRectangle> rects, SymmetryIntent sym, int order)
+    private static List<PgmRectangle> OrbitRects(List<PgmRectangle> rects, SymmetryFrame sym, int order)
     {
         var seen = new HashSet<(double, double, double, double)>();
         var outp = new List<PgmRectangle>();
@@ -144,7 +144,7 @@ public static class SymmetryExpander
         => !string.IsNullOrEmpty(stamp.Kind) ? stamp
          : new StampId(kind, index.ToString(System.Globalization.CultureInfo.InvariantCulture), 0);
 
-    private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+    private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, "spawn", index) }).ToList();
         var result = new List<SpawnIntent>(seeded);
@@ -175,7 +175,7 @@ public static class SymmetryExpander
     }
 
     // ── wools ───────────────────────────────────────────────────────────────────────────
-    private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+    private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, "wool", index) }).ToList();
@@ -222,7 +222,7 @@ public static class SymmetryExpander
     // one team's goal to the other team's blocks.
 
     private static List<DestroyableIntent>? FillDestroyables(
-        List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+        List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, "destroyable", index) }).ToList();
@@ -254,7 +254,7 @@ public static class SymmetryExpander
     }
 
     private static List<CoreIntent>? FillCores(
-        List<CoreIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+        List<CoreIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, "core", index) }).ToList();
@@ -282,13 +282,12 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Score boxes stated for one team, fanned onto every other team's image of the box as a core is:
-    /// a team already holding a box keeps its own.</summary>
-    public static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, SymmetryIntent sym) =>
+    /// <summary>Score boxes fanned onto every other team's image as a core is; a team holding a box keeps it.</summary>
+    public static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, SymmetryFrame sym) =>
         IsKnown(sym.Mode) ? FillScoreBoxes(authored, teams, sym, Symmetry.Order(sym.Mode)) : authored;
 
     private static List<ScoreBoxIntent>? FillScoreBoxes(
-        List<ScoreBoxIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+        List<ScoreBoxIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var result = new List<ScoreBoxIntent>(authored);
@@ -307,9 +306,7 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Zones fanned across the orbit: a team's zone onto every other team's image of it, a team already
-    /// holding one keeping its own, and a zone with no team onto its images by position, as a build region is.</summary>
-    private static List<ZoneIntent>? FillZones(List<ZoneIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+    private static List<ZoneIntent>? FillZones(List<ZoneIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var result = new List<ZoneIntent>();
@@ -331,29 +328,12 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>
-    /// Fan the capture points across the orbit. <b>The one fan here that is not keyed on a team</b>: a point
-    /// belongs to nobody, so what is orbited is its position rather than its owner, and the orbit's order
-    /// rather than the team count decides how many images it has.
-    ///
-    /// <para>A point standing on the centre of symmetry is <b>its own image</b> and stays one point. That is
-    /// not a special case bolted on — it falls out of comparing each image to the points already placed — and
-    /// it is what makes the author's rule authorable: state the middle and one side, get a middle and a
-    /// matched pair on two teams, a middle and a ring of four on four.</para>
-    ///
-    /// <para>Images of a <em>named</em> point take the name with an index, because two rows reading "Side" in
-    /// the sidebar name one hill twice. An unnamed point stays unnamed on every image: PGM numbers those
-    /// itself, better than anything invented here.</para>
-    /// </summary>
-    /// <summary>Capture points stated once each, fanned across <paramref name="sym"/>: every image added, named
-    /// for its point and numbered on, and one already standing where an image would go taken as that image.</summary>
-    public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, SymmetryIntent sym) =>
+    /// <summary>Capture points fanned across <paramref name="sym"/>, each image named and numbered on.</summary>
+    public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, SymmetryFrame sym) =>
         IsKnown(sym.Mode) ? FillControlPoints(authored, sym, Symmetry.Order(sym.Mode)) : authored;
 
-    /// <summary>Generators stated once each, fanned across <paramref name="sym"/> as capture points are: every
-    /// image added under its generator's id numbered on — the regions minted from it stay one per generator —
-    /// and one already standing where an image would go taken as that image.</summary>
-    public static List<SpawnerIntent>? FillSpawners(List<SpawnerIntent>? authored, SymmetryIntent sym)
+    /// <summary>Generators fanned across <paramref name="sym"/> as capture points are, each image numbered on.</summary>
+    public static List<SpawnerIntent>? FillSpawners(List<SpawnerIntent>? authored, SymmetryFrame sym)
     {
         if (authored is null || !IsKnown(sym.Mode)) return authored;
         var order = Symmetry.Order(sym.Mode);
@@ -371,7 +351,7 @@ public static class SymmetryExpander
     }
 
     private static List<ControlPointIntent>? FillControlPoints(
-        List<ControlPointIntent>? authored, SymmetryIntent sym, int order)
+        List<ControlPointIntent>? authored, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, "controlpoint", index) }).ToList();
@@ -399,15 +379,11 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Flags fanned across <paramref name="sym"/>. One nobody owns keeps its place in the list and gains
-    /// its posts' images as capture points do: every image of a post added after the authored ones and named on,
-    /// its facing turned with it, and one already standing where an image would go taken as that image. A team's
-    /// flag fans by team as a core does: each other team gains its image — posts and net turned, named and
-    /// coloured for that team — and a team already owning a flag keeps its own.</summary>
-    public static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, SymmetryIntent sym) =>
+    /// <summary>Flags fanned across <paramref name="sym"/>: an unowned flag by position, a team's flag by team.</summary>
+    public static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, SymmetryFrame sym) =>
         IsKnown(sym.Mode) ? FillFlags(authored, teams, sym, Symmetry.Order(sym.Mode)) : authored;
 
-    private static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, SymmetryIntent sym, int order)
+    private static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
         var stamped = authored.Select((flag, f) => flag with
@@ -485,32 +461,24 @@ public static class SymmetryExpander
         return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
 
-    /// <summary>Orbit a resolved block volume: its cells reflect/rotate, its height does not.</summary>
-    private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryIntent sym, int k) =>
+    private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryFrame sym, int k) =>
         box is { } source ? Symmetry.Image(source, sym.Mode, sym.CenterX, sym.CenterZ, k) : null;
 
-    /// <summary>The anchor of a goal's image: its footprint turned cell by cell and the anchor read back off it,
-    /// as the plan compiler fans one, so an even-sided structure reverses its lean.</summary>
-    private static Pt TransformAnchor(Pt anchor, SymmetryIntent sym, int k, (int Width, int Depth) footprint)
+    private static Pt TransformAnchor(Pt anchor, SymmetryFrame sym, int k, (int Width, int Depth) footprint)
     {
         var (x, z) = ObjectiveFootprint.ImageAnchor(
             anchor.X, anchor.Z, sym.Mode, sym.CenterX, sym.CenterZ, k, footprint.Width, footprint.Depth);
         return new Pt(x, anchor.Y, z);
     }
 
-    /// <summary>The size of a cuboid's image: a turn or a diagonal mirror that swaps the axes swaps its width and
-    /// depth.</summary>
-    private static BlockSize? TransformSize(BlockSize? size, SymmetryIntent sym, int k)
+    private static BlockSize? TransformSize(BlockSize? size, SymmetryFrame sym, int k)
     {
         if (size is not { } stated) return null;
         var turned = Symmetry.Image(new ColumnRect(0, 0, stated.Width, stated.Depth), sym.Mode, sym.CenterX, sym.CenterZ, k);
         return turned.Width == stated.Width ? stated : stated with { Width = stated.Depth, Depth = stated.Width };
     }
 
-    /// <summary>The image of a coordinate naming a block. A whole number is the block's index and lands on the
-    /// index of the block's image; a half is the block's middle and turns as a point does. A turn that swaps the
-    /// axes carries each axis's kind with it.</summary>
-    private static Pt TransformBlock(Pt p, SymmetryIntent sym, int k)
+    private static Pt TransformBlock(Pt p, SymmetryFrame sym, int k)
     {
         bool wholeX = p.X == Math.Floor(p.X), wholeZ = p.Z == Math.Floor(p.Z);
         var (x, z) = Symmetry.Point(wholeX ? p.X + 0.5 : p.X, wholeZ ? p.Z + 0.5 : p.Z,
@@ -526,19 +494,19 @@ public static class SymmetryExpander
     // point; what names a block turns as that block (TransformBlock, TransformBox, TransformAnchor). A
     // rectangle's bounds live on the 1×1 block grid, so TransformRect snaps corners to whole blocks — a drawn
     // 20×50 box stays exactly 20×50 through the orbit.
-    private static Pt TransformPt(Pt p, SymmetryIntent sym, int k)
+    private static Pt TransformPt(Pt p, SymmetryFrame sym, int k)
     {
         var (x, z) = Symmetry.Point(p.X, p.Z, sym.Mode, sym.CenterX, sym.CenterZ, k);
         return new Pt(x, p.Y, z);
     }
 
-    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryIntent sym, int k) =>
+    private static PgmRectangle TransformRect(PgmRectangle r, SymmetryFrame sym, int k) =>
         Symmetry.Image(r, sym.Mode, sym.CenterX, sym.CenterZ, k).Rounded();
 
     // Transform a Minecraft yaw by running its facing vector through the linear part of the symmetry op
     // (origin 0). Yaw 0 faces +Z (south); facing = (-sin, cos), inverse yaw = atan2(-x, z). Unlike the
     // coordinate transforms this goes through atan2, so round away the float noise (90.00000001 → 90).
-    private static double TransformYaw(double yaw, SymmetryIntent sym, int k)
+    private static double TransformYaw(double yaw, SymmetryFrame sym, int k)
     {
         var rad = yaw * Math.PI / 180.0;
         var (tx, tz) = Symmetry.Point(-Math.Sin(rad), Math.Cos(rad), sym.Mode, 0, 0, k);
@@ -548,7 +516,7 @@ public static class SymmetryExpander
 
     // The walls a room opens through, as the edges their outward normals point at once turned by the linear
     // part of the symmetry op. Order is kept, because the first door is the one a room is measured from.
-    private static List<StatedDoor> TransformDoors(List<StatedDoor> doors, SymmetryIntent sym, int k) =>
+    private static List<StatedDoor> TransformDoors(List<StatedDoor> doors, SymmetryFrame sym, int k) =>
         [.. doors.Select(door => door.Fanned(sym.Mode, sym.CenterX, sym.CenterZ, k))];
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────
