@@ -6741,6 +6741,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   holds per layer straight into the step being recorded (`BuildStep.Holds`, `WorldProvenance.Hold`); a later prop
   yields to what holds its cell unless `Overlaps.Rows` lets it take it, and the record file keeps the holders.
   `GroundClaims` is a view of that record. `docs/pgmvox-port.md` (D25).
+- **The dressing's keep-out reads the build record** — a column a stamp step laid is kept as built and a column a board
+  thing owns as the thing's, both read off the record and no longer off the top block's material; the two blocks round
+  them keep trees, rocks, houses and props apart, while ground cover grows there and a fluid runs under and beside a
+  thing. Things claim their columns before the dressing. `docs/pgmvox-port.md`.
 - **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
   `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
   naming the rules that refused, and an export that cannot be written past what a refusal found answers that

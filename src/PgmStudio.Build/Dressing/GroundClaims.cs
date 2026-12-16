@@ -220,10 +220,12 @@ public enum KeepOut
     /// <summary>A structure the map stated: a room floor, an iron cube, a wall, a redstone line, or a sketch
     /// shape that marked itself kept clear — a town wall, a crop bed, a well's rim.</summary>
     Structure,
-    /// <summary>A column whose surface block is built rather than terrain — a stamp of some kind, whatever
-    /// placed it. Read from the finished world rather than from the intent, which is what makes it catch what
-    /// the intent does not name.</summary>
+    /// <summary>A column whose surface block a stamp step laid, as the build record says.</summary>
     Built,
+    /// <summary>A column a thing of the board stands on: kept for props, open to fluid under and round it.</summary>
+    Thing,
+    /// <summary>A cell within the spacing of a built column: kept for props, open to fluid.</summary>
+    Beside,
     /// <summary>The lane in front of a spawn room's door or a wool room's entry — the ground players walk out
     /// through, which is part of what the door is for.</summary>
     Approach,

@@ -7,6 +7,9 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
+using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
@@ -63,29 +66,32 @@ public sealed class DressingScopeTests
     [Test]
     public async Task Nothing_is_placed_on_what_the_map_is_played_through()
     {
-        var world = new VoxelWorld();
         var surface = new Dictionary<(int X, int Z), int>();
         for (var z = 0; z < 40; z++)
         for (var x = 0; x < 40; x++)
-        {
-            world.SetBlock(x, 7, z, Blocks.Grass);
             surface[(x, z)] = 8;
-        }
-        // A monument's wool standing on one column — a stamp, which the pass has no business planting on.
-        world.SetBlock(30, 7, 30, Blocks.Wool, 14);
+        var record = new WorldProvenance();
+        record.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground,
+            surface.ToDictionary(cell => cell.Key, _ => (0, 7))));
+        record.AddStep(new BuildStep(BuildStepKinds.Gameplay, BuildStepKinds.Gameplay,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(30, 30)] = (7, 7) }));
+        record.Claim(10, 30, ProvenancePass.Schematic, new StampId(BoardThing.StampKind, "barrow", 0));
 
         var intent = new MapIntent
         {
             Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }],
             Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20) }],
         };
-        var keptClear = DressingScope.KeptClearAt(world, surface, intent, RoomShells.BuiltIn);
+        var keptClear = DressingScope.KeptClearAt(record, surface, intent, RoomShells.BuiltIn);
 
         // And the mask says WHAT each cell is held for, which is what a decline has to name.
         await Assert.That(keptClear(5, 5)).IsEqualTo(KeepOut.Spawn);       // the spawn
         await Assert.That(keptClear(6, 6)).IsEqualTo(KeepOut.Spawn);       // and its margin
         await Assert.That(keptClear(20, 20)).IsEqualTo(KeepOut.WoolRoom);  // the wool
-        await Assert.That(keptClear(30, 30)).IsEqualTo(KeepOut.Built);     // the column a stamp stands on
+        await Assert.That(keptClear(30, 30)).IsEqualTo(KeepOut.Built);
+        await Assert.That(keptClear(32, 32)).IsEqualTo(KeepOut.Beside);
+        await Assert.That(keptClear(10, 30)).IsEqualTo(KeepOut.Thing);
+        await Assert.That(keptClear(11, 30)).IsEqualTo(KeepOut.Beside);
         await Assert.That(keptClear(15, 34)).IsNull();                     // plain terrain
     }
 
@@ -101,7 +107,7 @@ public sealed class DressingScopeTests
             Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
         };
 
-        await Assert.That(DressingScope.KeptClearAt(world, surface, core, RoomShells.BuiltIn)(20, 20)).IsNull();
+        await Assert.That(DressingScope.KeptClearAt(new WorldProvenance(), surface, core, RoomShells.BuiltIn)(20, 20)).IsNull();
     }
 
     [Test]
@@ -304,7 +310,7 @@ public sealed class DressingScopeTests
     public async Task The_ground_in_front_of_a_spawn_door_is_kept_clear_and_the_ground_behind_it_is_not()
     {
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(world, surface, SpawnFacingPosZ, RoomShells.BuiltIn);
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, RoomShells.BuiltIn);
 
         await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);   // in the lane
         await Assert.That(keptClear(0, -15)).IsNull();                     // behind the room
@@ -318,7 +324,7 @@ public sealed class DressingScopeTests
         // that the sightline argument does not hold for it, and a mask that reads the prop's kind before
         // deciding whether a lane is a lane is a carve-out nobody driving the studio can predict.
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(world, surface, SpawnFacingPosZ, RoomShells.BuiltIn);
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, RoomShells.BuiltIn);
 
         await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);
     }
@@ -334,7 +340,7 @@ public sealed class DressingScopeTests
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 8, 0) }],
         };
         var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(world, surface, wool, RoomShells.BuiltIn);
+        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, wool, RoomShells.BuiltIn);
 
         await Assert.That(keptClear(0, -10)).IsEqualTo(KeepOut.Approach);
         await Assert.That(keptClear(0, -21)).IsNull();

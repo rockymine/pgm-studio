@@ -8,6 +8,8 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
+using PgmStudio.World;
+
 namespace PgmStudio.Export;
 
 /// <summary>
@@ -52,29 +54,9 @@ public static class DressingScope
         return new DressingSymmetry(setup?.MirrorMode, setup?.Center?.Cx ?? 0, setup?.Center?.Cz ?? 0);
     }
 
-    /// <summary>What the pass must leave bare, and what each cell is being kept for. Four sources, and each
-    /// matters for its own reason: the <b>intent</b> names what the map is played through — spawns, objectives,
-    /// the structures stamped for them — and a prop there would block a route or bury a goal; the <b>world</b>
-    /// shows what is already standing, and a column whose surface is not the terrain's own is a structure the
-    /// pass has no business planting on; the <b>layout</b> carries the shapes that say they are not ground to
-    /// dress (<see cref="SketchShape.KeepClear"/>), which is the only way a wall or a crop bed drawn as terrain
-    /// can be told from the terrain beside it; and the <b>approach</b> in front of every door is the lane players
-    /// walk out through (<see cref="ApproachAt"/>), which is part of what the door is for. <para>Read from the
-    /// finished world rather than re-derived, which is the same argument that puts the pass after the painter:
-    /// the answer is already there to be looked at.</para>
-    /// <para>Not the map contract's <c>protection</c>. That is a region rule about what a player may enter and
-    /// break; this is a keep-out with no gameplay meaning of its own, and one word for both is what invited the
-    /// inference that a goal must stand somewhere protected. It <em>reads</em> a spawn's protection areas,
-    /// because ground a player may not enter is ground a prop has no business standing on — but what it answers
-    /// is the other thing.</para>
-    /// <para><b>keepClear</b> — The cells of the shapes that mark themselves kept clear
-    /// (<see cref="SketchRasterizer.KeepClearCells"/>). Absent reads the intent and the world alone, which is
-    /// every board that marks none.</para>
-    /// <para><b>shells</b> — What the board binds, so the door approaches are measured from the buildings that
-    /// actually stand. Taken from the build rather than resolved here, because the build is what stamped
-    /// them.</para></summary>
+    /// <summary>What the dressing leaves bare and why, read from the intent's play pieces and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
-        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
+        WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
         RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null, int margin = DressingRules.KeptClearDistance)
     {
         var blocked = new Dictionary<(int X, int Z), KeepOut>();
@@ -114,26 +96,31 @@ public static class DressingScope
         // avoid — grass and flowers belong under a floating monument as much as anywhere — and what they do
         // ask for is a different and wider thing: see GoalGroundAt.
 
-        if (intent.Structures is { } structures)
-        {
-            foreach (var cube in structures.IronCubes)
-                KeepRect(cube.MinX, cube.MinZ, cube.MinX + RoomFrames.IronSpan - 1,
-                         cube.MinZ + RoomFrames.IronSpan - 1, KeepOut.Structure);
-            foreach (var wall in structures.Walls)
-                foreach (var (x, z) in wall.Cells()) KeepRect(x, z, x, z, KeepOut.Structure);
-            foreach (var chest in structures.Chests) KeepRect(chest.X, chest.Z, chest.X, chest.Z, KeepOut.Structure);
-            foreach (var line in structures.RedstoneLines) KeepRect(Math.Min(line.X1, line.X2), Math.Min(line.Z1, line.Z2), Math.Max(line.X1, line.X2), Math.Max(line.Z1, line.Z2), KeepOut.Structure);
-        }
+        var stated = intent.Structures is { } structures
+            ? structures.Walls.Select(wall => wall.Stamp).Concat(structures.Chests.Select(chest => chest.Stamp))
+                .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
+                .ToHashSet()
+            : [];
+        foreach (var (cell, _, owner) in record.Claims)
+            if (owner is { } stamp && stated.Contains(stamp)) Keep(cell.X, cell.Z, KeepOut.Structure);
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
         // through a gate of has to keep its own columns and not a two-block verge either side of them.
         foreach (var cell in keepClear ?? [])
             blocked[cell] = KeepOut.Structure;
 
-        // A column whose top block is not terrain is a stamp — a room floor, an approach wall, a monument. The
-        // painter skips those for the same reason, and the dressing pass has even less business there.
+        var built = new HashSet<(int X, int Z)>();
         foreach (var (cell, top) in surfaceTop)
-            if (top <= 1 || DressingPalette.IsStamp(world.GetBlock(cell.X, top - 1, cell.Z).Id)) Keep(cell.X, cell.Z, KeepOut.Built);
+            if (top <= 1 || record.LaidAt(cell.X, top - 1, cell.Z, pastPaint: true) is { Step.Kind: var kind }
+                && BuildStepKinds.Stamps.Contains(kind))
+                built.Add(cell);
+        var things = record.Claims.Where(claim => claim.Owner?.Kind == BoardThing.StampKind).Select(claim => claim.Cell).ToList();
+        foreach (var (x, z) in built.Concat(things))
+            for (var dz = -margin; dz <= margin; dz++)
+            for (var dx = -margin; dx <= margin; dx++)
+                blocked[(x + dx, z + dz)] = KeepOut.Beside;
+        foreach (var cell in things) blocked[cell] = KeepOut.Thing;
+        foreach (var cell in built) blocked[cell] = KeepOut.Built;
 
         // The doors' approaches, held as rects rather than expanded: a board has a handful of doored faces and
         // each covers hundreds of cells, so the question is asked per candidate cell rather than per lane block.
