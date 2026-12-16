@@ -19,19 +19,9 @@ public enum GroundHold
     Place,
 }
 
-/// <summary>One step of a build and the courses it wrote: per column, the lowest and the highest course it set a
-/// block at. The sketch lays the ground's steps and the world build appends its own, so one list of these is the
-/// whole record of how a world was made.
-/// <para><b>Kind</b> — what laid it, a <see cref="BuildStepKinds"/> word.</para>
-/// <para><b>Thing</b> and <b>Part</b> — the thing that laid it and the part of that thing, where one did, so the
-/// steps of one enclosure are one lookup.</para>
-/// <para><b>Hold</b> — what holds the ground the step laid; the modifier stack moves only ground nothing holds.</para>
-/// <para><b>Reach</b> — on a fix, the strongest hold whose ground it may move (<see cref="Moves"/>).</para>
-/// <para><b>Sides</b> — the columns a standing shape's lofted sides moved, outside its own outline.</para>
-/// <para><b>Claims</b> — the columns the step claimed, each with its pass and the thing that claimed it, the last
-/// claim of a column within the step (<see cref="ColumnClaim"/>).</para></summary>
+/// <summary>One step of a build: what laid it, the courses it wrote per column, and the columns and ground it claimed.</summary>
 /// <param name="Stage">What the build record names the step.</param>
-/// <param name="Kind">What laid it.</param>
+/// <param name="Kind">What laid it, a <see cref="BuildStepKinds"/> word.</param>
 /// <param name="Courses">Per column, the lowest and the highest course the step set.</param>
 public sealed record BuildStep(
     string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)
@@ -40,12 +30,29 @@ public sealed record BuildStep(
     private static readonly IReadOnlyDictionary<(int X, int Z), ColumnClaim> NoClaims =
         new Dictionary<(int X, int Z), ColumnClaim>();
 
+    private static readonly IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> NoHolds =
+        new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
+
+    /// <summary>The thing that laid the step, where one did.</summary>
     public string? Thing { get; init; }
+
+    /// <summary>The part of that thing, so the steps of one enclosure are one lookup.</summary>
     public string? Part { get; init; }
+
+    /// <summary>What holds the ground the step laid; the modifier stack moves only ground nothing holds.</summary>
     public GroundHold Hold { get; init; }
+
+    /// <summary>On a fix, the strongest hold whose ground it may move (<see cref="Moves"/>).</summary>
     public GroundHold Reach { get; init; }
+
+    /// <summary>The columns a standing shape's lofted sides moved, outside its own outline.</summary>
     public IReadOnlySet<(int X, int Z)> Sides { get; init; } = NoSides;
+
+    /// <summary>Per column, the last thing the step claimed it for: what stands on top there.</summary>
     public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims { get; init; } = NoClaims;
+
+    /// <summary>Per layer and column, the thing holding the ground there when the step closed, the empty layer the top.</summary>
+    public IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> Holds { get; init; } = NoHolds;
 
     /// <summary>Whether the step is one of the ground's own history, laid by the sketch.</summary>
     public bool OfTheGround => BuildStepKinds.OfTheGround.Contains(Kind);

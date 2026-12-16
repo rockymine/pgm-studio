@@ -1,44 +1,47 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>
-/// The dressing pass's typed ground record: who claimed a cell of which storey, whether anything did, and
-/// how near a cell stands to a claim of one kind — the primitive the road standoff and the building's
-/// route-blindness are both asked through.
-/// </summary>
+/// <summary>The dressing pass's claims over the build record: who holds a cell of which storey, and how near a claim of one kind stands.</summary>
 public sealed class GroundClaimsTests
 {
-    [Test]
-    public async Task The_first_claimant_keeps_the_cell()
-    {
-        // The pass places in priority order, so a later claim on a held cell must not repaint who owns it —
-        // a building that stamped over pavement owns its cells as a building even though the road got there
-        // first and stayed in the record everywhere else.
-        var claims = new GroundClaims().On(null);
-        claims.Claim(5, 5, ClaimKind.Paving, "road");
-        claims.Claim(5, 5, ClaimKind.Structure, "house");
+    private static GroundClaims.LayerClaims On(GroundClaims book, string? layer, string kind, string unit) => book.On(layer, kind, unit);
 
-        await Assert.That(claims.Holds(5, 5)).IsTrue();
-        await Assert.That(claims.HoldsKind(5, 5, ClaimKind.Paving)).IsTrue();
-        await Assert.That(claims.HoldsKind(5, 5, ClaimKind.Structure)).IsFalse();
-        // And the record names which one, so a prop refused here can say what holds the ground.
-        await Assert.That(claims.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(claims.At(6, 6)).IsNull();
+    [Test]
+    public async Task A_later_claim_yields_to_what_holds_the_cell_and_a_building_takes_paving()
+    {
+        var book = new GroundClaims(new WorldProvenance());
+        On(book, null, PropKinds.Stroke, "road").Claim(5, 5, 0);
+        On(book, null, PropKinds.Boulder, "rock").Claim(5, 5, 0);
+        await Assert.That(book.On(null, PropKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+
+        On(book, null, PropKinds.House, "house").Take(5, 5, 0);
+        await Assert.That(book.On(null, PropKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(book.Record.HolderAt(null, 5, 5)).IsEqualTo((ColumnClaim?)new ColumnClaim(ProvenancePass.Structure, new StampId(PropKinds.House, "house", 0)));
+    }
+
+    [Test]
+    public async Task The_claims_are_the_record_steps_hold()
+    {
+        var record = new WorldProvenance();
+        new GroundClaims(record).On("ground", PropKinds.Fluid, "river").Claim(7, 7, 1);
+        record.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+
+        await Assert.That(record.Steps[^1].Holds[("ground", 7, 7)].Owner).IsEqualTo(new StampId(PropKinds.Fluid, "river", 1));
+        await Assert.That(new GroundClaims(record).On("ground", PropKinds.Tree, "t").HoldsKind(7, 7, ClaimKind.Fluid)).IsTrue();
     }
 
     [Test]
     public async Task A_standoff_is_kept_at_its_own_distance_and_broken_inside_it()
     {
-        // "Three blocks off the road" means a cell three away stands and a cell two away does not — the
-        // boundary belongs to the prop, so the query is strictly-nearer-than.
-        var claims = new GroundClaims().On(null);
-        claims.Claim(10, 10, ClaimKind.Paving, "road");
+        var book = new GroundClaims(new WorldProvenance());
+        On(book, null, PropKinds.Stroke, "road").Claim(10, 10, 0);
+        var claims = book.On(null, PropKinds.Tree, "t");
 
         await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsEqualTo(((int, int)?)(10, 10));
         await Assert.That(claims.NearerThan(13, 10, ClaimKind.Paving, 3)).IsNull();
-        // Chebyshev: the diagonal neighbour is as near as the straight one.
         await Assert.That(claims.NearerThan(12, 12, ClaimKind.Paving, 3)).IsNotNull();
         await Assert.That(claims.NearerThan(13, 13, ClaimKind.Paving, 3)).IsNull();
     }
@@ -46,56 +49,63 @@ public sealed class GroundClaimsTests
     [Test]
     public async Task A_standoff_only_measures_to_its_own_kind()
     {
-        // A tree's standoff names the road; a wall of water or an earlier rock nearby is occupancy's
-        // question, not distance's.
-        var claims = new GroundClaims().On(null);
-        claims.Claim(10, 10, ClaimKind.Fluid, "channel");
-        claims.Claim(11, 10, ClaimKind.Scatter, "rock");
+        var book = new GroundClaims(new WorldProvenance());
+        On(book, null, PropKinds.Fluid, "channel").Claim(10, 10, 0);
+        On(book, null, PropKinds.Boulder, "rock").Claim(11, 10, 0);
 
-        await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsNull();
+        await Assert.That(book.On(null, PropKinds.Tree, "t").NearerThan(12, 10, ClaimKind.Paving, 3)).IsNull();
     }
 
     [Test]
     public async Task A_storey_holds_only_its_own_ground()
     {
-        // A stacked board carries a surface per storey, so the same (x, z) is a different cell on each. A
-        // channel carved into the ground must leave a prop resting on an island above it alone.
-        var book = new GroundClaims();
-        book.On("ground").Claim(7, 7, ClaimKind.Fluid, "river");
+        var book = new GroundClaims(new WorldProvenance());
+        On(book, "ground", PropKinds.Fluid, "river").Claim(7, 7, 0);
 
-        await Assert.That(book.On("ground").Holds(7, 7)).IsTrue();
-        await Assert.That(book.On("sky").Holds(7, 7)).IsFalse();
-        await Assert.That(book.On("sky").At(7, 7)).IsNull();
-        await Assert.That(book.On("sky").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
-        // And a prop that names no layer rests on the top surface, which is a storey of its own.
-        await Assert.That(book.On(null).Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("ground", PropKinds.Tree, "t").Holds(7, 7)).IsTrue();
+        await Assert.That(book.On("sky", PropKinds.Tree, "t").Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("sky", PropKinds.Tree, "t").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
+        await Assert.That(book.On(null, PropKinds.Tree, "t").Holds(7, 7)).IsFalse();
     }
 
     [Test]
-    public async Task A_building_holds_its_clearance_round_what_it_stamps_even_over_paving()
+    public async Task A_rock_takes_a_cell_from_the_water_and_from_nothing_else()
     {
-        var claims = new GroundClaims(clearance: 1).On(null);
-        claims.Claim(5, 5, ClaimKind.Paving, "road");
-        claims.ClaimBuilding(5, 5, "house");
-        claims.ClaimBuilding(6, 5, "house");
+        var book = new GroundClaims(new WorldProvenance());
+        On(book, null, PropKinds.Fluid, "pond").Claim(3, 3, 0);
+        On(book, null, PropKinds.Stroke, "road").Claim(4, 3, 0);
+        var rock = book.On(null, PropKinds.Boulder, "rock");
+        rock.ClaimThroughFluid(3, 3, 0);
+        rock.ClaimThroughFluid(4, 3, 0);
 
-        await Assert.That(claims.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(claims.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
-        await Assert.That(claims.At(7, 6)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
-        await Assert.That(claims.At(8, 5)).IsNull();
-        // A claim inside the clearance is refused like a claim on the building.
-        claims.Claim(4, 4, ClaimKind.Scatter, "rock");
-        await Assert.That(claims.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(rock.At(3, 3)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Scatter, "rock"));
+        await Assert.That(rock.At(4, 3)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
     }
 
     [Test]
-    public async Task A_book_with_no_clearance_holds_only_what_was_claimed()
+    public async Task A_building_holds_its_clearance_round_what_it_stamps()
     {
-        var claims = new GroundClaims(clearance: 0).On(null);
-        claims.ClaimBuilding(5, 5, "house");
+        var book = new GroundClaims(new WorldProvenance(), clearance: 1);
+        var house = book.On(null, PropKinds.House, "house");
+        house.Take(5, 5, 0);
+        house.Take(6, 5, 0);
+        var rock = book.On(null, PropKinds.Boulder, "rock");
 
-        await Assert.That(claims.Holds(5, 5)).IsTrue();
-        await Assert.That(claims.Holds(6, 5)).IsFalse();
+        await Assert.That(rock.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(rock.At(7, 6)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(rock.At(8, 5)).IsNull();
+        rock.Claim(4, 4, 0);
+        await Assert.That(book.Record.HolderAt(null, 4, 4)).IsNull();
+    }
+
+    [Test]
+    public async Task Claims_with_no_clearance_hold_only_what_was_claimed()
+    {
+        var book = new GroundClaims(new WorldProvenance(), clearance: 0);
+        book.On(null, PropKinds.House, "house").Take(5, 5, 0);
+
+        await Assert.That(book.On(null, PropKinds.Tree, "t").Holds(5, 5)).IsTrue();
+        await Assert.That(book.On(null, PropKinds.Tree, "t").Holds(6, 5)).IsFalse();
     }
 
     [Test]

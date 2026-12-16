@@ -38,7 +38,7 @@ why `CLAUDE.md` retires a prefix without renaming the entries already carrying i
 ## Composition: one pass's result changes what the next grows
 
 - **WE105 — Affinity between the passes.** The order and the exclusion are stated: `PlacedProp.PlacementOrder`
-  fixes who places first, `GroundClaims` keeps a claim per layer (`DR-CLAIM`), and a route's cells join the mask as
+  fixes who places first, the build record keeps who holds each layer's ground (`DR-CLAIM`), and a route's cells join the mask as
   it is laid. What no pass does is change what another grows: a dense canopy suppressing
   tall grass beneath it and seeding shade-ferns instead, a water fill's edge growing reeds. Written as an affinity
   beside the exclusion — each pass reads what the earlier ones wrote and leans its own draw by it — it belongs in

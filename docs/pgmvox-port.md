@@ -109,9 +109,11 @@ laid ground (`WE183`); a build replays to any stage and the stages render side b
 files, per layer and column, the theme, band and rule that decided its surface, and every path files the line it
 ran and the courses it paved (`WE183`).
 
-**`GroundClaims` is the permission.** It is asked while the dressing places things in priority order, so the first
-claimant keeps its cell, and it is not saved. The owner of a block is settled by the record; who may take or touch
-what is settled by the claims.
+**The record is also the permission.** Each step keeps, per layer and column, the thing holding the ground there
+(`BuildStep.Holds`), and the dressing writes its claims straight into the step it is recording. A thing placed later
+yields to what already holds its cell unless `Overlaps.Rows` lets it take the cell, as a house takes the paving it
+stands on and a rock takes the water it stands in. `GroundClaims` is the dressing's view of that record, and the
+file saves the holders with the step.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round
@@ -119,17 +121,17 @@ every rock, and moves a path's end to the nearest open column; a cave mouth's ap
 short by construction. The claim holds whole columns, ignores what holds them, and treats the place a path runs to
 as an obstacle to it.
 
-**The studio's claim book is already kind-aware.** A building ignores paving and a rock may stand in water, so
+**The studio's claims are already kind-aware.** A building takes the paving it stands on and a rock may stand in water, so
 the fault is in pgmvox's copy, not in the idea.
 
-**Which kinds may overlap is one table, `Overlaps.Rows` beside the studio's claim book (`WE184`).** It
+**Which kinds may overlap is one table, `Overlaps.Rows` beside the studio's claims (`WE184`).** It
 reads as "the first, meeting the second"; "allowed at the edge" never means two owners, since the later thing takes
 the blocks it replaces and the record says so.
 
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
 | Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | a road may end on it or at the void, `DR-END` (`WE209`) |
-| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building ignores paving, `DR-CROSS` if it cuts a road; paint inside a house is `DR-INSIDE` (`WE184`) |
+| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; paint inside a house is `DR-INSIDE` (`WE184`) |
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
@@ -378,7 +380,7 @@ read with trees, plants and water left out:
 | D22 | What a combination of modifiers is | **a recipe,** a library row: its modifiers, the paint rules bound to its masks and its placements, placed, moved, turned and sized as one; it lays no blocks and no play pieces |
 | D23 | Whether bending a mask's outline is a modifier or a parameter | **a setting of the mask:** warp, rough, fray and lobes change the distance it gives, so every modifier on that mask gets it |
 | D24 | What a walked fault becomes | **a complaint,** listed and never blocking an export; promotion to a refusal is the author's per rule, through `RulePolicy`; every such rule cites its fault, and none is invented from theory |
-| D25 | How the record and the claims relate | **one block has one owner, the record keeps heights per step, and the record (`WorldProvenance`) and the permission (`GroundClaims`) stay two things** |
+| D25 | How the record and the claims relate | **one record:** a block has one owner, the record keeps heights per step, and what holds each column of ground is a claim of the step that took it; a later thing yields to it |
 | D26 | What an uploaded world gets | **its `map.xml`, and nothing else:** its blocks are never changed (`TC23`) |
 | D27 | What is ported from pgmvox | **the list in *What is ported from pgmvox*, fixed** |
 | D28 | What pgmvox is called | **pgmvox** |

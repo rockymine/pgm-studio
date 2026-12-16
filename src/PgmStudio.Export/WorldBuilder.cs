@@ -555,26 +555,7 @@ public static class WorldBuilder
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             // The water the modifier stack made, filled before any prop is placed.
             options.StackWater,
-            HeldBy(provenance, columns, thingLayers)));
-        // A dressing-placed building is a structure the author chose, not scenery the way a tree or a boulder
-        // is — its footprint claims Structure last, over whatever ground
-        // provenance the terrain under it carried, the same "later pass wins" rule every stamp above follows.
-        // One claim per house per orbit image, so each keeps the owner that names it rather than all of them
-        // collapsing into one call with no identity of their own.
-        //
-        // Claimed from what the pass reported placing, never re-derived from the layout: the pass drops a
-        // prop whole when any of its images overlaps something already standing, stands over no ground, or
-        // fails its turn, and a claim rebuilt from the author's intent cannot see any of that. Every
-        // prop, not only the buildings — each carries the layer that says which pass it was.
-        // A cloud floats: it owns the courses it fills and no column, so the house or the field under it
-        // keeps its claim.
-        foreach (var claim in dressed.Placements)
-            if (claim.Aloft is { } aloft) provenance.ClaimAloft(aloft);
-            else provenance.Claim(claim.Cells, claim.Pass, claim.Owner);
-        foreach (var route in dressed.Laid)
-            provenance.AddRoute(route);
-        foreach (var clip in dressed.Clips)
-            provenance.AddClip(clip);
+            HeldBy(provenance, columns, thingLayers)), provenance);
 
         // ── A thing's own columns, claimed last over what only ever touched the ground round them ──
         // The rasterizer laid a thing drawn out of layers, so without a claim of its own it reads as the ground
