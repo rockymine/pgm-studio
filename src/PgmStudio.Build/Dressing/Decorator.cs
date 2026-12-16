@@ -152,11 +152,8 @@ public readonly record struct DressingPlacement(
     int Chests = 0, int Clouds = 0, int Schematics = 0,
     IReadOnlyList<PlacementClaim>? Claimed = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
-    IReadOnlyList<ProvenanceRoute>? Routed = null, IReadOnlyList<string>? Makers = null,
-    IReadOnlyList<PropStamp>? Stamped = null, IReadOnlyList<ProvenanceClip>? Clipped = null)
+    IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null)
 {
-    /// <summary>Every block a clipped tree, schematic or chest did not land, with what stood there. Never null.</summary>
-    public IReadOnlyList<ProvenanceClip> Clips => Clipped ?? [];
 
     /// <summary>Every building and boulder the pass placed, with every block its stamp sets, one per orbit image.
     /// Never null.</summary>
@@ -165,10 +162,6 @@ public readonly record struct DressingPlacement(
     /// <summary>Every tree standing in the world with the blocks it landed, one per distinct trunk column of
     /// its orbit. Never null.</summary>
     public IReadOnlyList<TreeOutline> TreeOutlines => Outlined ?? [];
-
-    /// <summary>Every stroke image the pass laid, with the courses that still carry its block when the pass
-    /// ends — what the build record files as its routes. Never null.</summary>
-    public IReadOnlyList<ProvenanceRoute> Laid => Routed ?? [];
 
     /// <summary>Who built the copied trees standing in the world. Never null.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
@@ -215,11 +208,8 @@ public readonly record struct DressingPlacement(
 /// </summary>
 public static class Decorator
 {
-    /// <summary>Place everything the author placed, and report what landed — <b>what landed</b>, not what was
-    /// asked for: a prop this pass declines is absent from the report, which is what lets a caller claim its
-    /// provenance from the return rather than re-deriving it from the document. No props is a no-op, so a map
-    /// that never opened the dressing phase exports byte-for-byte as it did before.</summary>
-    public static DressingPlacement Decorate(VoxelWorld world, DressingContext context)
+    /// <summary>Place every prop, write each claim into <paramref name="record"/>'s open step, and report what landed.</summary>
+    public static DressingPlacement Decorate(VoxelWorld world, DressingContext context, WorldProvenance? record = null)
     {
         // Order is what keeps the parts from growing through each other. A fluid goes first because it is the one
         // prop that carves the ground — everything after it seats on what it leaves. Then paths, whose paved
@@ -228,12 +218,12 @@ public static class Decorator
         // meant to run to a porch or a door, so a house at the end of the pavement wins the ground and the
         // path ends at its wall, while one the road runs past is DR-CROSS. Then the big props, each an exclusion for the small
         // ones and each keeping its own stated standoff from the road, and cover last, into whatever is left.
-        var claims = new GroundClaims(RulePolicy.Minimal ? 0 : DressingRules.StructureClearance);
+        record ??= new WorldProvenance();
+        var claims = new GroundClaims(record, RulePolicy.Minimal ? 0 : DressingRules.StructureClearance);
         var placed = new DressingPlacement();
         var structures = new List<PlacementClaim>();
         var declined = new List<Finding>();
         var stamps = new List<PropStamp>();
-        var clips = new List<ProvenanceClip>();
 
         // Every pass reports what it covered, and every prop gets a claim of its own — a tree, a boulder, a
         // road and a bed of flora as much as a building. Material can say what a block is; only this can say
@@ -247,12 +237,17 @@ public static class Decorator
             var pass = kind == PropKinds.Schematic ? ProvenancePass.Schematic : ProvenancePass.Prop;
             for (var image = 0; image < result.Images.Count; image++)
                 if (result.Images[image].Count > 0)
-                    structures.Add(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
-                                                      pass, result.Images[image],
-                                                      result.Aloft?[image]));
+                    Land(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
+                                            pass, result.Images[image], result.Aloft?[image]));
             foreach (var clip in result.Clipped ?? [])
-                clips.Add(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
-                                             clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
+                record.AddClip(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
+                                                  clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
+        }
+        void Land(PlacementClaim claim)
+        {
+            structures.Add(claim);
+            if (claim.Aloft is { } aloft) record.ClaimAloft(aloft);
+            else record.Claim(claim.Cells, claim.Pass, claim.Owner);
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -268,7 +263,7 @@ public static class Decorator
 
         if (context.StackWater is { Columns.Count: > 0 } stackWater)
         {
-            var result = PlaceStackWater(world, context, stackWater, claims.On(null), declined);
+            var result = PlaceStackWater(world, context, stackWater, claims.On(null, PropKinds.Fluid, IdOf(StackWaterId, propIndex)), declined);
             Cover(result, PropKinds.Fluid, StackWaterId);
             placed = placed with { FluidCells = placed.FluidCells + result.Count };
             propIndex++;
@@ -276,7 +271,7 @@ public static class Decorator
 
         foreach (var prop in context.Props.OfType<FluidProp>())
         {
-            var result = PlaceFluid(world, context, prop, claims.On(prop.Layer), declined);
+            var result = PlaceFluid(world, context, prop, claims.On(prop.Layer, PropKinds.Fluid, IdOf(prop.Id, propIndex)), declined);
             Cover(result, PropKinds.Fluid, prop.Id);
             placed = placed with { FluidCells = placed.FluidCells + result.Count };
             propIndex++;
@@ -288,7 +283,7 @@ public static class Decorator
         var strokes = new List<(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)>();
         foreach (var prop in context.Props.OfType<StrokeProp>())
         {
-            var result = PlaceStroke(world, context, prop, claims.On(prop.Layer), out var laid);
+            var result = PlaceStroke(world, context, prop, claims.On(prop.Layer, PropKinds.Stroke, IdOf(prop.Id, propIndex)), out var laid);
             Cover(result, PropKinds.Stroke, prop.Id);
             for (var image = 0; image < laid.Count; image++)
                 if (laid[image].Line.Count > 0)
@@ -318,20 +313,20 @@ public static class Decorator
 
         foreach (var prop in houses)
         {
-            var raised = PlaceHouse(world, context, prop, claims.On(prop.Layer), declined, ways, roads, groups, stamps);
-            structures.AddRange(raised);
+            var raised = PlaceHouse(world, context, prop, claims.On(prop.Layer, PropKinds.House, prop.Id), declined, ways, roads, groups, stamps);
+            foreach (var claim in raised) Land(claim);
             placed = placed with { Houses = placed.Houses + raised.Count };
         }
         foreach (var prop in context.Props.OfType<ChestProp>())
         {
-            var result = PlaceChest(world, context, prop, claims.On(prop.Layer), declined);
+            var result = PlaceChest(world, context, prop, claims.On(prop.Layer, PropKinds.Chest, IdOf(prop.Id, propIndex)), declined);
             Cover(result, PropKinds.Chest, prop.Id);
             placed = placed with { Chests = placed.Chests + result.Count };
             propIndex++;
         }
         foreach (var prop in context.Props.OfType<BoulderProp>())
         {
-            var result = PlaceBoulder(world, context, prop, claims.On(prop.Layer), declined);
+            var result = PlaceBoulder(world, context, prop, claims.On(prop.Layer, PropKinds.Boulder, IdOf(prop.Id, propIndex)), declined);
             Cover(result, "boulder", prop.Id);
             for (var image = 0; image < (result.Stamps?.Count ?? 0); image++)
                 stamps.Add(new PropStamp(new StampId(PropKinds.Boulder, IdOf(prop.Id, propIndex), image), result.Stamps![image]));
@@ -342,7 +337,7 @@ public static class Decorator
         var trees = new TreeClaims();
         foreach (var prop in context.Props.OfType<TreeProp>())
         {
-            var result = PlaceTree(world, context, prop, claims.On(prop.Layer), trees, declined);
+            var result = PlaceTree(world, context, prop, claims.On(prop.Layer, PropKinds.Tree, IdOf(prop.Id, propIndex)), trees, declined);
             Cover(result, "tree", prop.Id);
             Outline(trees, context, prop, IdOf(prop.Id, propIndex), result);
             placed = placed with { Trees = placed.Trees + result.Count };
@@ -353,7 +348,7 @@ public static class Decorator
         foreach (var prop in context.Props.OfType<SchematicProp>())
         {
             var result = Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), TurnedBy(Stamped(prop.Style.BodyCells), prop.Turn),
-                claims.On(prop.Layer), prop.RouteStandoff, prop.Id, PropKinds.Schematic, declined);
+                claims.On(prop.Layer, PropKinds.Schematic, IdOf(prop.Id, propIndex)), prop.RouteStandoff, prop.Id, PropKinds.Schematic, declined);
             Cover(result, PropKinds.Schematic, prop.Id);
             placed = placed with { Schematics = placed.Schematics + result.Count };
             if (result.Count > 0) Credit(makers, prop.Style.Builder);
@@ -361,7 +356,7 @@ public static class Decorator
         }
         foreach (var prop in context.Props.OfType<FloraProp>())
         {
-            var result = PlaceFlora(world, context, prop, claims.On(prop.Layer));
+            var result = PlaceFlora(world, context, prop, claims.On(prop.Layer, PropKinds.Flora, IdOf(prop.Id, propIndex)));
             Cover(result, "flora", prop.Id);
             placed = placed with { Plants = placed.Plants + result.Count };
             propIndex++;
@@ -379,6 +374,7 @@ public static class Decorator
         var routes = strokes.Select(stroke => new ProvenanceRoute(stroke.Owner, stroke.ClaimsGround, stroke.Line,
             [.. stroke.Paved.Where(course => world.GetBlock(course.X, course.Y, course.Z) == (course.Id, course.Data))
                             .Select(course => (course.X, course.Y, course.Z))])).ToList();
+        foreach (var route in routes) record.AddRoute(route);
 
         // Null rather than an empty list when nothing was raised or dropped, so a pass that placed a board
         // with nothing to report compares equal to a pass that was never asked to (the Finding.Subjects rule,
@@ -389,10 +385,8 @@ public static class Decorator
             Declined = declined.Count > 0 ? declined : null,
             Builders = builders.Count > 0 ? builders : null,
             Outlined = trees.Trees.Count > 0 ? trees.Trees : null,
-            Routed = routes.Count > 0 ? routes : null,
             Makers = makers.Count > 0 ? makers : null,
             Stamped = stamps.Count > 0 ? stamps : null,
-            Clipped = clips.Count > 0 ? clips : null,
         };
     }
 
@@ -496,7 +490,7 @@ public static class Decorator
             var (id, data) = path.Pave.Resolve(new BucketContext(x, top - 1, z, TerrainBucket.Surface, 0)
                 { Sample = context.Symmetry.Canonical(x, z) });
             world.SetBlock(x, top - 1, z, id, data);
-            if (path.ClaimsGround) claims.Claim(x, z, ClaimKind.Paving, path.Id);
+            if (path.ClaimsGround) claims.Claim(x, z, k);
             cells.Add((x, z));
             paved.Add(new LaidBlock(x, top - 1, z, id, data));
         }
@@ -619,7 +613,7 @@ public static class Decorator
                 // above the ground the column actually has would be a shelf hanging in the basin.
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid)
                 { var (id, data) = Bank(x, bedFloor, z); world.SetBlock(x, bedFloor, z, id, data); }
-                if (!fillOnly) claims.Claim(x, z, ClaimKind.Fluid, fluid.Id);
+                if (!fillOnly) claims.Claim(x, z, image);
                 covered.Add((x, z));
                 if (line >= 1 && world.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
                 if (!fillOnly && surfaceSolid - line > cutWall.Courses)
@@ -640,7 +634,7 @@ public static class Decorator
 
                 var (id, data) = Bank(x, surfaceSolid, z);
                 world.SetBlock(x, surfaceSolid, z, id, data);
-                claims.Claim(x, z, ClaimKind.Fluid, fluid.Id);
+                claims.Claim(x, z, image);
                 if (image < images.Count) images[image].Add((x, z));   // the bank is the channel's, too
             }
 
@@ -768,7 +762,7 @@ public static class Decorator
                 {
                     var (id, data) = Bank(x, surfaceSolid, z);
                     world.SetBlock(x, surfaceSolid, z, id, data);
-                    claims.Claim(x, z, ClaimKind.Fluid, fluid.Id);
+                    claims.Claim(x, z, image);
                 }
                 covered.Add((x, z));
                 drawn.Add((cellX, cellZ));
@@ -790,7 +784,7 @@ public static class Decorator
 
                 var (id, data) = Bank(x, surfaceSolid, z);
                 world.SetBlock(x, surfaceSolid, z, id, data);
-                claims.Claim(x, z, ClaimKind.Fluid, fluid.Id);
+                claims.Claim(x, z, image);
                 images[image].Add((x, z));
             }
 
@@ -1381,7 +1375,7 @@ public static class Decorator
             stamps.Add(new PropStamp(new StampId(PropKinds.House, house.Id, k), Written(world, extent, before)));
 
             foreach (var (x, z) in ClaimedCells(image, house.Style))
-                claims.ClaimBuilding(x, z, house.Id);
+                claims.Take(x, z, k);
 
             // The claim is made here, after the stamp and inside the same loop, so it cannot outlive a drop:
             // every early return above leaves this list empty and the caller claims nothing. The cells are the
@@ -1711,7 +1705,7 @@ public static class Decorator
         foreach (var ((x, z), turned) in sites)
         {
             ChestBuilder.Place(world, x, stated, z, turned[0].Data, ChestBuilder.Contents(chest.Items));
-            claims.Claim(x, z, ClaimKind.Scatter, chest.Id);
+            claims.Claim(x, z, covered.Count);
             covered.Add([(x, z)]);
         }
         return new Placed(sites.Count, covered);
@@ -1992,7 +1986,6 @@ public static class Decorator
         var covered = new List<List<(int X, int Z)>>();
         var blocks = new List<List<(int X, int Y, int Z)>>();
         var stamped = new List<List<LaidBlock>>();
-        var claimKind = apart is null ? ClaimKind.Scatter : ClaimKind.Tree;
         var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
         var clipped = new List<Clip>();
         for (var image = 0; image < images.Count; image++)
@@ -2019,8 +2012,8 @@ public static class Decorator
                     continue;
                 }
                 world.SetBlock(wx, wy, wz, cell.Id, cell.Data);
-                if (wades) claims.ClaimThroughFluid(wx, wz, claimKind, id);
-                else claims.Claim(wx, wz, claimKind, id);
+                if (wades) claims.ClaimThroughFluid(wx, wz, image);
+                else claims.Claim(wx, wz, image);
                 cells.Add((wx, wz));        // a column, once, however many of the prop's blocks stand in it
                 landed.Add((wx, wy, wz));
             }

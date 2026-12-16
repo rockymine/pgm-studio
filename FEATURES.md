@@ -6737,6 +6737,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   claim. The build keeps each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check
   `WorldChecks.TreesStandApart` complains of every pair that touches, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
+- **The dressing claims into the build record** — every prop writes its columns, routes, clips and the ground it
+  holds per layer straight into the step being recorded (`BuildStep.Holds`, `WorldProvenance.Hold`); a later prop
+  yields to what holds its cell unless `Overlaps.Rows` lets it take it, and the record file keeps the holders.
+  `GroundClaims` is a view of that record. `docs/pgmvox-port.md` (D25).
 - **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
   `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
   naming the rules that refused, and an export that cannot be written past what a refusal found answers that

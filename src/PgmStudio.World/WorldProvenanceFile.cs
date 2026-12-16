@@ -63,7 +63,12 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
-        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null);
+        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null,
+        [property: JsonPropertyName("holds"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<LayerRuns>? Holds = null);
+
+    private sealed record LayerRuns(
+        [property: JsonPropertyName("layer")] string Layer,
+        [property: JsonPropertyName("runs")] List<Run> Runs);
 
     /// <summary>One entry of the paint table: a theme, the rule that met the column, and the courses it laid as
     /// four integers a run, flat: how far under the column's top course the run's lowest and highest course stand,
@@ -144,8 +149,13 @@ public static class WorldProvenanceFile
             foreach (var run in step.Claims ?? [])
                 for (var x = run.MinX; x <= run.MaxX; x++)
                     claims[(x, run.Z)] = new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
+            var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
+            foreach (var layer in step.Holds ?? [])
+                foreach (var run in layer.Runs)
+                    for (var x = run.MinX; x <= run.MaxX; x++)
+                        holds[(layer.Layer, x, run.Z)] = new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
             provenance.AddStep(new BuildStep(step.Stage, step.Kind, Spans(step.Spans))
-                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part, Claims = claims });
+                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part, Claims = claims, Holds = holds });
         }
         provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
@@ -269,7 +279,8 @@ public static class WorldProvenanceFile
         }
 
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses),
-            step.Hold, step.Thing, step.Part, step.Claims.Count > 0 ? EncodeClaims(step.Claims, OwnerId) : null)).ToList();
+            step.Hold, step.Thing, step.Part, step.Claims.Count > 0 ? EncodeClaims(step.Claims, OwnerId) : null,
+            step.Holds.Count > 0 ? EncodeHolds(step.Holds, OwnerId) : null)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();
@@ -283,6 +294,12 @@ public static class WorldProvenanceFile
                            provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null,
                            clips.Count > 0 ? clips : null);
     }
+
+    private static List<LayerRuns> EncodeHolds(
+        IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> holds, Func<StampId?, int> ownerId) =>
+        [.. holds.GroupBy(hold => hold.Key.Layer).OrderBy(layer => layer.Key, StringComparer.Ordinal)
+            .Select(layer => new LayerRuns(layer.Key,
+                EncodeClaims(layer.ToDictionary(hold => (hold.Key.X, hold.Key.Z), hold => hold.Value), ownerId)))];
 
     /// <summary>A step's claims as runs: one per contiguous stretch of a Z row claimed alike, its owner a slot of the
     /// id table.</summary>
