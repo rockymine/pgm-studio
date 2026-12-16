@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Anvil;
 
@@ -58,29 +59,32 @@ public sealed class VoxelWorld
         return biomes;
     }
 
-    private readonly Stack<Dictionary<(int X, int Z), (int Floor, int TopCourse)>> _recordings = new();
+    private readonly Stack<Dictionary<(int X, int Z), CourseSet>> _recordings = new();
 
-    /// <summary>Start noting, per column, the lowest and highest course set, inside any recording already running.</summary>
+    /// <summary>Start noting, per column, every course set, inside any recording already running.</summary>
     public void BeginRecording() => _recordings.Push([]);
 
-    /// <summary>Stop the innermost recording and answer its spans per column, which the enclosing recording also keeps.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> EndRecording()
+    /// <summary>Stop the innermost recording and answer the lowest and highest course it set per column.</summary>
+    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> EndRecording() =>
+        EndRecordingCourses().ToDictionary(column => column.Key, column => (column.Value.Lowest, column.Value.Highest));
+
+    /// <summary>Stop the innermost recording and answer every course it set per column, which the enclosing recording also keeps.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> EndRecordingCourses()
     {
-        if (_recordings.Count == 0) return new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        if (_recordings.Count == 0) return new Dictionary<(int X, int Z), CourseSet>();
         var recorded = _recordings.Pop();
         if (_recordings.TryPeek(out var outer))
-            foreach (var (cell, span) in recorded) Note(outer, cell, span.Floor, span.TopCourse);
+            foreach (var (cell, courses) in recorded)
+                outer[cell] = outer.TryGetValue(cell, out var held) ? held.Union(courses) : courses;
         return recorded;
     }
-
-    private static void Note(Dictionary<(int X, int Z), (int Floor, int TopCourse)> into, (int X, int Z) cell, int floor, int top) =>
-        into[cell] = into.TryGetValue(cell, out var span) ? (Math.Min(span.Floor, floor), Math.Max(span.TopCourse, top)) : (floor, top);
 
     /// <summary>Set the block at world <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>.</summary>
     public void SetBlock(int x, int y, int z, int id, int data = 0)
     {
         if (y is < 0 or >= MaxHeight) throw new ArgumentOutOfRangeException(nameof(y), y, "y must be 0..255");
-        if (_recordings.TryPeek(out var recording)) Note(recording, (x, z), y, y);
+        if (_recordings.TryPeek(out var recording))
+            recording[(x, z)] = recording.TryGetValue((x, z), out var held) ? held.With(y) : default(CourseSet).With(y);
         var chunk = ChunkAt(x, z, create: true)!;
         var sy = y >> 4;
         var ids = chunk.Ids[sy] ??= new ushort[4096];

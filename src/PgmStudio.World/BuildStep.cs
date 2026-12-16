@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
@@ -71,5 +72,9 @@ public sealed record BuildStep(
 /// <summary>One claim of a column: the pass, the thing that claimed it, and the courses it owns there where known.</summary>
 /// <param name="Pass">The pass the column was claimed as.</param>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
-/// <param name="Span">The courses the thing owns there, or null where unknown.</param>
-public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, (int Floor, int TopCourse)? Span = null);
+/// <param name="Courses">Every course the thing owns there, or null where unknown.</param>
+public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, CourseSet? Courses = null)
+{
+    /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
+    public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;
+}

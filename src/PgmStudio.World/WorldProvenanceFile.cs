@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -37,7 +38,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("pass"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Pass,
         [property: JsonPropertyName("owner"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int OwnerId,
         [property: JsonPropertyName("floor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Floor = null,
-        [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null);
+        [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null,
+        [property: JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<int>? Courses = null);
 
     /// <summary>One entry of the id table: a stamp's three fields, written once however many runs carry it.
     /// Fields rather than one packed string, because the reader groups on the pair and pairs on the image, and
@@ -153,7 +155,7 @@ public static class WorldProvenanceFile
                 {
                     if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
                     stack.Add(new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId),
-                        run.Floor is { } floor && run.TopCourse is { } top ? (floor, top) : null));
+                        CoursesOf(run)));
                 }
             var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
             foreach (var layer in step.Holds ?? [])
@@ -338,15 +340,26 @@ public static class WorldProvenanceFile
             {
                 var (cell, claim) = sorted[i];
                 if (cell.X == previousX + 1 && claim == runClaim) { previousX = cell.X; continue; }
-                runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner),
-                    runClaim.Span?.Floor, runClaim.Span?.TopCourse));
+                runs.Add(RunOf(row.Key, runStartX, previousX, runClaim, ownerId));
                 runStartX = cell.X;
                 runClaim = claim;
                 previousX = cell.X;
             }
-            runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner),
-                    runClaim.Span?.Floor, runClaim.Span?.TopCourse));
+            runs.Add(RunOf(row.Key, runStartX, previousX, runClaim, ownerId));
         }
         return runs;
+    }
+
+    private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<StampId?, int> ownerId) =>
+        new(z, minX, maxX, (int)claim.Pass, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
+            claim.Courses is { IsRun: false, IsEmpty: false } broken
+                ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null);
+
+    private static CourseSet? CoursesOf(Run run)
+    {
+        if (run.Courses is { } broken)
+            return broken.Chunk(2).Where(pair => pair.Length == 2)
+                .Aggregate(default(CourseSet), (set, pair) => set.Union(CourseSet.Span(pair[0], pair[1])));
+        return run.Floor is { } floor && run.TopCourse is { } top ? CourseSet.Span(floor, top) : null;
     }
 }

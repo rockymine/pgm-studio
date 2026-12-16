@@ -6746,9 +6746,10 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   them keep trees, rocks, houses and props apart, while ground cover grows there and a fluid runs under and beside a
   thing. Things claim their columns before the dressing. `docs/pgmvox-port.md`.
 - **A column holds every thing that owns it, with its courses** — each claim in the build record carries the courses
-  its thing owns (`ColumnClaim.Span`, written per prop from a nested `VoxelWorld` recording), several claims stack in
-  one column and the record file keeps them all; the per-prop dressing report reads them (`WorldProvenance.Placed`).
-  `docs/world-export/sketch-world-export.md`, `docs/pgmvox-port.md`.
+  its thing owns (`ColumnClaim.Courses`, block exact, written per prop from a nested `VoxelWorld` recording), several
+  claims stack in one column and the record file keeps them all; the per-prop dressing report and every tree outline
+  read them (`WorldProvenance.Placed`, `TreeClaims.Outlines`), and a new tree is held apart from the trees the record
+  holds. `docs/world-export/sketch-world-export.md`, `docs/pgmvox-port.md`.
 - **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
   `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
   naming the rules that refused, and an export that cannot be written past what a refusal found answers that

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Authoring;
@@ -75,21 +76,32 @@ public sealed class ChecksTests
     }
 
     private static TreeOutline Tree(string unit, int x, int z, int height) =>
-        new(new StampId("tree", unit, 0), (x, z), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
+        new(new StampId("tree", unit, 0), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
+
+    private static BuiltWorld Dressed(BuiltWorld built, params TreeOutline[] trees)
+    {
+        var record = new WorldProvenance();
+        foreach (var tree in trees)
+        {
+            var courses = tree.Blocks.GroupBy(block => (block.X, block.Z))
+                .ToDictionary(column => column.Key, column => column.Aggregate(default(CourseSet), (set, block) => set.With(block.Y)));
+            record.Claim(courses.Keys, courses, ProvenancePass.Prop, tree.Owner);
+        }
+        record.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+        return built with { Dressing = built.Dressing with { Owners = [.. trees.Select(tree => tree.Owner)], Record = record } };
+    }
 
     [Test]
-    public async Task Two_trees_beside_each_other_by_a_face_are_each_named_with_their_coordinates()
+    public async Task Two_trees_beside_each_other_by_a_face_are_each_named_with_where_they_meet()
     {
-        var built = WorldBuilder.Build(Layout, Intent(blueSpawns: true));
-        built = built with { Dressing = built.Dressing with { Outlined = [Tree("a", 5, 5, 4), Tree("b", 6, 5, 4), Tree("c", 7, 6, 4)] } };
+        var built = Dressed(WorldBuilder.Build(Layout, Intent(blueSpawns: true)), Tree("a", 5, 5, 4), Tree("b", 6, 5, 4), Tree("c", 7, 6, 4));
 
         var touching = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == DressingRules.TreesTouch).ToList();
 
         await Assert.That(touching.Count).IsEqualTo(1);
         await Assert.That(touching[0].Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(touching[0].SubjectIds).IsEquivalentTo(new[] { "a", "b" });
-        await Assert.That(touching[0].Message).Contains("(5, 5)");
-        await Assert.That(touching[0].Message).Contains("(6, 5)");
+        await Assert.That(touching[0].Message).Contains("meet at (5, 1, 5)");
     }
 
     [Test]
@@ -120,8 +132,7 @@ public sealed class ChecksTests
         var tree = Tree("a", 5, 5, 4);
         var top = built.Surface[(5, 5)];
         foreach (var (x, y, z) in tree.Blocks) built.World.SetBlock(x, top + y - 1, z, Minecraft.Palette.Blocks.Log, 0);
-        built = built with { Dressing = built.Dressing with { Outlined = [tree with
-            { Blocks = [.. tree.Blocks.Select(block => (block.X, top + block.Y - 1, block.Z))] }] } };
+        built = Dressed(built, tree with { Blocks = [.. tree.Blocks.Select(block => (block.X, top + block.Y - 1, block.Z))] });
         built.World.SetBlock(5, top + 4, 5, Minecraft.Palette.Blocks.SnowLayer, 0);
         for (var y = 0; y < 3; y++) built.World.SetBlock(-12, built.Surface[(-12, -12)] + y, -12, Minecraft.Palette.Blocks.SnowBlock, 0);
 
