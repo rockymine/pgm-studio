@@ -12,6 +12,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -91,6 +92,9 @@ public sealed record DressingContext(
 
     /// <summary>Whether the cell is held clear, for the passes that only need the fact.</summary>
     public bool IsKeptClear(int x, int z) => KeptClearAt(x, z) is not null;
+
+    /// <summary>Whether a fluid may carve, fill and shore the cell as open ground.</summary>
+    public bool OpenToFluid(int x, int z) => KeptClearAt(x, z) is null or KeepOut.Beside;
 
     /// <summary>Whether cover may stand on a cell — everything except the ground a goal is read against.</summary>
     public bool AllowsCover(int x, int z) => IsGoalGround is null || !IsGoalGround(x, z);
@@ -247,7 +251,8 @@ public static class Decorator
         {
             structures.Add(claim);
             if (claim.Aloft is { } aloft) record.ClaimAloft(aloft);
-            else record.Claim(claim.Cells, claim.Pass, claim.Owner);
+            else record.Claim(claim.Cells.Where(cell => record.OwnerAt(cell.X, cell.Z)?.Kind != BoardThing.StampKind),
+                              claim.Pass, claim.Owner);
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -574,7 +579,7 @@ public static class Decorator
                 // different acts on a kept column: carving takes that thing's own ground out from under it,
                 // which is what the keep-out is for, while filling puts the fluid in the air beside a hull or
                 // a pier standing in it — and a harbour dry under the ship floating in it is not one.
-                cells.Add((x, z, surfaceSolid, cell.Depth, context.IsKeptClear(x, z), stationOf[at]));
+                cells.Add((x, z, surfaceSolid, cell.Depth, !context.OpenToFluid(x, z) && context.KeptClearAt(x, z) != KeepOut.Thing, stationOf[at]));
                 lowest[stationOf[at]] = Math.Min(lowest[stationOf[at]], surfaceSolid);
             }
             if (cells.Count == 0) continue;
@@ -613,8 +618,11 @@ public static class Decorator
                 // above the ground the column actually has would be a shelf hanging in the basin.
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid)
                 { var (id, data) = Bank(x, bedFloor, z); world.SetBlock(x, bedFloor, z, id, data); }
-                if (!fillOnly) claims.Claim(x, z, image);
-                covered.Add((x, z));
+                if (context.KeptClearAt(x, z) != KeepOut.Thing)
+                {
+                    if (!fillOnly) claims.Claim(x, z, image);
+                    covered.Add((x, z));
+                }
                 if (line >= 1 && world.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
                 if (!fillOnly && surfaceSolid - line > cutWall.Courses)
                     cutWall = (surfaceSolid - line, (x, z), line);
@@ -627,7 +635,7 @@ public static class Decorator
             foreach (var cell in shore)
             {
                 var (x, z) = context.Symmetry.ImageCell(cell.X, cell.Z, image);
-                if (claims.Holds(x, z) || context.IsKeptClear(x, z)) continue;
+                if (claims.Holds(x, z) || !context.OpenToFluid(x, z)) continue;
                 if (!ground.TryGetValue((x, z), out var top) || top < 1) continue;
                 var surfaceSolid = top - 1;
                 if (DressingPalette.IsStamp(world.GetBlock(x, surfaceSolid, z).Id)) continue;
@@ -758,7 +766,7 @@ public static class Decorator
                 }
                 if (!filled) continue;
                 // A kept column is filled round what keeps it and nothing else: no floor laid, no claim.
-                if (!context.IsKeptClear(x, z))
+                if (context.OpenToFluid(x, z))
                 {
                     var (id, data) = Bank(x, surfaceSolid, z);
                     world.SetBlock(x, surfaceSolid, z, id, data);
@@ -776,7 +784,7 @@ public static class Decorator
             foreach (var (cellX, cellZ) in FluidBed.BasinShoreCells(flooded[image], fluid.Shore, fluid.ShoreWander, fluid.Seed))
             {
                 var (x, z) = symmetry.ImageCell(cellX, cellZ, image);
-                if (claims.Holds(x, z) || context.IsKeptClear(x, z)) continue;
+                if (claims.Holds(x, z) || !context.OpenToFluid(x, z)) continue;
                 if (!ground.TryGetValue((x, z), out var top) || top < 1) continue;
                 var surfaceSolid = top - 1;
                 if (DressingPalette.IsStamp(world.GetBlock(x, surfaceSolid, z).Id)) continue;
@@ -944,7 +952,7 @@ public static class Decorator
         var cells = new List<(int X, int Z)>();
         foreach (var (x, z) in Inside(ring, context.Symmetry, k))
         {
-            if (context.IsKeptClear(x, z)) continue;
+            if (context.KeptClearAt(x, z) is { } kept && kept != KeepOut.Beside) continue;
             var held = claims.At(x, z);
             if (held is { } holder && Overlaps.Of(new Claimant(PropKinds.Flora), holder.Kind) != Overlap.Shares) continue;
             if (!ground.TryGetValue((x, z), out var top)) continue;
@@ -2297,6 +2305,8 @@ public static class Decorator
         KeepOut.WoolRoom => "a cell kept clear for a wool room",
         KeepOut.Structure => "a cell kept clear for a structure",
         KeepOut.Approach => "a cell kept clear in front of a door",
+        KeepOut.Thing => "a cell a thing stands on",
+        KeepOut.Beside => "a cell within the spacing of built ground",
         _ => "a cell of built ground",
     };
 

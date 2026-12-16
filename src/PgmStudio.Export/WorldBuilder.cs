@@ -540,10 +540,20 @@ public static class WorldBuilder
         var groundTop = terrain.Ground;
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
         if (StageBegins(BuildStepKinds.Props)) return Stopped();
+        var thingSpans = ThingSpans(columns, thingLayers);
+        var thingOf = ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
+                                   .GroupBy(entry => entry.layer, StringComparer.Ordinal)
+                                   .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
+        foreach (var layer in thingLayers)
+            if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
+                foreach (var (cell, thingTop) in thingCells)
+                    if (!StampedAt(provenance, cell) && thingTop >= terrain.SurfaceTop[cell])
+                        provenance.Claim(cell.X, cell.Z, ProvenancePasses.Of(thing.Kind),
+                                         new StampId(BoardThing.StampKind, thing.Id, 0));
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
-            DressingScope.KeptClearAt(world, groundTop, goals, shells, options.KeepClear),
+            DressingScope.KeptClearAt(provenance, groundTop, goals, shells, options.KeepClear),
             symmetry,
             DressingScope.GoalGroundAt(goals),
             DressingScope.GoalClearanceAt(goals),
@@ -557,33 +567,11 @@ public static class WorldBuilder
             options.StackWater,
             HeldBy(provenance, columns, thingLayers)), provenance);
 
-        // ── A thing's own columns, claimed last over what only ever touched the ground round them ──
-        // The rasterizer laid a thing drawn out of layers, so without a claim of its own it reads as the ground
-        // under it: a balloon flying over a field draws as that field's surface. It is claimed after the dressing
-        // because the passes between work on the terrain, not on the thing: the harbour fills round a hull and
-        // claims every column it filled. The claim's pass is the thing's kind and its owner the thing's id.
-        // A column a stamp built on is left alone: a room stamped on a deck is a room.
-        // Only a column the thing tops is claimed: a claim describes a column's topmost block, so the ground
-        // lying over a thing, the cover over an enclosure's roof, stays ground and takes its snow.
-        // A column a stamp built on is where the two are in each other's way, and SK18 is raised off exactly
-        // this branch, on a shared course rather than a shared column, grouped by the pair so one gantry through
-        // one shed is one sentence. The thing's span is the rasterizer's own (`ColumnSegment`), and what stands
-        // at the column is the solid run rising off the terrain, which at a column a stamp claimed is the stamp.
-        var thingSpans = ThingSpans(columns, thingLayers);
-        var thingOf = ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
-                                   .GroupBy(entry => entry.layer, StringComparer.Ordinal)
-                                   .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
         var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
-                foreach (var (cell, thingTop) in thingCells)
-                    if (!StampedAt(provenance, cell))
-                    {
-                        if (thingTop >= terrain.SurfaceTop[cell])
-                            provenance.Claim(cell.X, cell.Z, ProvenancePasses.Of(thing.Kind),
-                                             new StampId(BoardThing.StampKind, thing.Id, 0));
-                    }
-                    else if (SharesACourse(world, cell, layer, thingSpans, groundTop))
+                foreach (var (cell, _) in thingCells)
+                    if (StampedAt(provenance, cell) && SharesACourse(world, cell, layer, thingSpans, groundTop))
                     {
                         var owner = provenance.OwnerAt(cell.X, cell.Z);
                         var standing = owner is { Kind.Length: > 0 } stamp

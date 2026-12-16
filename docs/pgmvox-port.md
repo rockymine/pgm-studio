@@ -115,6 +115,11 @@ yields to what already holds its cell unless `Overlaps.Rows` lets it take the ce
 stands on and a rock takes the water it stands in. `GroundClaims` is the dressing's view of that record, and the
 file saves the holders with the step.
 
+**What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
+a column a board thing owns is `KeepOut.Thing`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
+spacing for trees, rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
+fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its claim.
+
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round
 every rock, and moves a path's end to the nearest open column; a cave mouth's apron is claimed, so the path ends
