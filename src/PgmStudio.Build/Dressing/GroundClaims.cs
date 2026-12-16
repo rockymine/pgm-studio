@@ -245,6 +245,53 @@ public enum ClaimKind
     Tree,
 }
 
+/// <summary>What a claimant does on a cell something already holds: shares it, is refused softly, or is refused.</summary>
+public enum Overlap
+{
+    /// <summary>The two may stand on one cell.</summary>
+    Shares,
+    /// <summary>The claimant is refused under <see cref="DressingRules.GroundTaken"/>, which the rule policy may soften.</summary>
+    Taken,
+    /// <summary>The claimant is refused.</summary>
+    Refused,
+}
+
+/// <summary>A thing asking for ground: its prop kind and what it states about where it may stand.</summary>
+/// <param name="Kind">The prop kind word.</param>
+/// <param name="Wades">Whether it may stand in a fluid.</param>
+/// <param name="EdgeOnRoutes">Whether its edge may rest on paving.</param>
+/// <param name="ApartByBlock">Whether another tree is judged by its blocks.</param>
+public readonly record struct Claimant(string Kind, bool Wades = false, bool EdgeOnRoutes = false, bool ApartByBlock = false);
+
+/// <summary>Who may stand on what another thing claims: the rows, first match wins, and every other overlap refused.</summary>
+public static class Overlaps
+{
+    /// <summary>One allowed or softened overlap: the held kind, which claimants it covers, and the answer.</summary>
+    /// <param name="Held">What holds the cell.</param>
+    /// <param name="Covers">Whether the row speaks for a claimant.</param>
+    /// <param name="Answer">The overlap the row grants.</param>
+    public readonly record struct Row(ClaimKind Held, Func<Claimant, bool> Covers, Overlap Answer);
+
+    /// <summary>The rows in the order they are asked.</summary>
+    public static readonly IReadOnlyList<Row> Rows =
+    [
+        new(ClaimKind.Fluid, claimant => claimant.Wades, Overlap.Shares),
+        new(ClaimKind.Fluid, claimant => claimant.Kind == PropKinds.Flora, Overlap.Shares),
+        new(ClaimKind.Paving, claimant => claimant.Kind == PropKinds.House, Overlap.Shares),
+        new(ClaimKind.Paving, claimant => claimant.EdgeOnRoutes, Overlap.Shares),
+        new(ClaimKind.Tree, claimant => claimant.ApartByBlock, Overlap.Shares),
+        new(ClaimKind.Paving, _ => true, Overlap.Taken),
+    ];
+
+    /// <summary>What <paramref name="claimant"/> does on a cell <paramref name="held"/> holds.</summary>
+    public static Overlap Of(Claimant claimant, ClaimKind held)
+    {
+        foreach (var row in Rows)
+            if (row.Held == held && row.Covers(claimant)) return row.Answer;
+        return Overlap.Refused;
+    }
+}
+
 /// <summary>
 /// The dressing pass's running record of who claimed which cell of ground — the one set every placement
 /// checks and joins, carrying <em>what kind of thing</em> claimed each cell rather than the bare fact of a
@@ -300,9 +347,6 @@ public sealed class GroundClaims
 
         /// <summary>Whether anything holds the cell.</summary>
         public bool Holds(int x, int z) => At(x, z) is not null;
-
-        /// <summary>Whether the cell is held by something other than <paramref name="kind"/>.</summary>
-        public bool HoldsOtherThan(int x, int z, ClaimKind kind) => At(x, z) is { } held && held.Kind != kind;
 
         /// <summary>Whether exactly <paramref name="kind"/> holds the cell.</summary>
         public bool HoldsKind(int x, int z, ClaimKind kind) => At(x, z) is { } held && held.Kind == kind;

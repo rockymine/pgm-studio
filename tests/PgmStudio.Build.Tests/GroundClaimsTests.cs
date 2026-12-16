@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
@@ -20,8 +21,8 @@ public sealed class GroundClaimsTests
         claims.Claim(5, 5, ClaimKind.Structure, "house");
 
         await Assert.That(claims.Holds(5, 5)).IsTrue();
-        await Assert.That(claims.HoldsOtherThan(5, 5, ClaimKind.Paving)).IsFalse();
-        await Assert.That(claims.HoldsOtherThan(5, 5, ClaimKind.Structure)).IsTrue();
+        await Assert.That(claims.HoldsKind(5, 5, ClaimKind.Paving)).IsTrue();
+        await Assert.That(claims.HoldsKind(5, 5, ClaimKind.Structure)).IsFalse();
         // And the record names which one, so a prop refused here can say what holds the ground.
         await Assert.That(claims.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
         await Assert.That(claims.At(6, 6)).IsNull();
@@ -68,5 +69,44 @@ public sealed class GroundClaimsTests
         await Assert.That(book.On("sky").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
         // And a prop that names no layer rests on the top surface, which is a storey of its own.
         await Assert.That(book.On(null).Holds(7, 7)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_building_holds_its_clearance_round_what_it_stamps_even_over_paving()
+    {
+        var claims = new GroundClaims(clearance: 1).On(null);
+        claims.Claim(5, 5, ClaimKind.Paving, "road");
+        claims.ClaimBuilding(5, 5, "house");
+        claims.ClaimBuilding(6, 5, "house");
+
+        await Assert.That(claims.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+        await Assert.That(claims.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(claims.At(7, 6)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(claims.At(8, 5)).IsNull();
+        // A claim inside the clearance is refused like a claim on the building.
+        claims.Claim(4, 4, ClaimKind.Scatter, "rock");
+        await Assert.That(claims.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+    }
+
+    [Test]
+    public async Task A_book_with_no_clearance_holds_only_what_was_claimed()
+    {
+        var claims = new GroundClaims(clearance: 0).On(null);
+        claims.ClaimBuilding(5, 5, "house");
+
+        await Assert.That(claims.Holds(5, 5)).IsTrue();
+        await Assert.That(claims.Holds(6, 5)).IsFalse();
+    }
+
+    [Test]
+    public async Task Only_the_overlaps_the_table_names_are_shared()
+    {
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Boulder, Wades: true), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Tree), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Tree, ApartByBlock: true), ClaimKind.Tree)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
     }
 }

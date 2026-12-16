@@ -952,7 +952,7 @@ public static class Decorator
         {
             if (context.IsKeptClear(x, z)) continue;
             var held = claims.At(x, z);
-            if (held is { Kind: not ClaimKind.Fluid }) continue;
+            if (held is { } holder && Overlaps.Of(new Claimant(PropKinds.Flora), holder.Kind) != Overlap.Shares) continue;
             if (!ground.TryGetValue((x, z), out var top)) continue;
             if (StillWaterAt(world, x, top, z) is { } water)
             {
@@ -1489,7 +1489,7 @@ public static class Decorator
     private static (int X, int Z)? FirstOverlap(IEnumerable<(int X, int Z)> cells, GroundClaims.LayerClaims claims)
     {
         foreach (var (x, z) in cells)
-            if (claims.HoldsOtherThan(x, z, ClaimKind.Paving)) return (x, z);
+            if (claims.At(x, z) is { } held && Overlaps.Of(new Claimant(PropKinds.House), held.Kind) != Overlap.Shares) return (x, z);
         return null;
     }
 
@@ -2212,10 +2212,10 @@ public static class Decorator
                     $"rests on the road at ({ground.X}, {ground.Z}) deeper than the outer ring of its footprint"),
                     remarks, out decline))
                 return false;
-            if (claims.At(ground.X, ground.Z) is { } held && !(wades && held.Kind == ClaimKind.Fluid)
-                && !(edgeOnRoutes && held.Kind == ClaimKind.Paving)
-                && !(apartByBlock && held.Kind == ClaimKind.Tree)
-                && (held.Kind != ClaimKind.Paving
+            if (claims.At(ground.X, ground.Z) is { } held
+                && Overlaps.Of(new Claimant(kind, wades, edgeOnRoutes, apartByBlock), held.Kind) is var overlap
+                && overlap != Overlap.Shares
+                && (overlap == Overlap.Refused
                     || TurnsAway(Declined(DressingRules.GroundTaken, id, kind,
                         $"rests on ({ground.X}, {ground.Z}), {Claimant(held)}"), remarks, out decline)))
             {
