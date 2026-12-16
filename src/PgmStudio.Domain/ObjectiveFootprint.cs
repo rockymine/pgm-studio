@@ -103,25 +103,20 @@ public static class ObjectiveFootprint
                                              int k, int width, int depth)
     {
         var (cellX, cellZ) = AnchorCell(anchorX, anchorZ);
-        var (minX, minZ, maxX, maxZ) = Centred(cellX, cellZ, width, depth);
-        var near = Symmetry.Cell(minX, minZ, mode, cx, cz, k);
-        var far = Symmetry.Cell(maxX, maxZ, mode, cx, cz, k);
+        var footprint = Centred(cellX, cellZ, width, depth);
+        var near = Symmetry.Cell(footprint.MinX, footprint.MinZ, mode, cx, cz, k);
+        var far = Symmetry.Cell(footprint.LastX, footprint.LastZ, mode, cx, cz, k);
         int imageMinX = Math.Min(near.X, far.X), imageMinZ = Math.Min(near.Z, far.Z);
         int imageWidth = Math.Abs(far.X - near.X) + 1, imageDepth = Math.Abs(far.Z - near.Z) + 1;
         // Read the anchor back out of the image box: Centred puts the minimum at anchor − (n−1)/2.
         return (imageMinX + (imageWidth - 1) / 2, imageMinZ + (imageDepth - 1) / 2);
     }
 
-    /// <summary>
-    /// The block rect (inclusive) a structure of <paramref name="width"/>×<paramref name="depth"/> occupies
-    /// when centred on a marker. The <c>(n−1)/2</c> offset is what the stamper uses, so an even-sided
-    /// structure leans the same way in both — a cube-4 sits one block further along +X/+Z than it does −X/−Z,
-    /// and a rule that rounded the other way would disagree with the world by exactly that block.
-    /// </summary>
-    public static (int MinX, int MinZ, int MaxX, int MaxZ) Centred(double anchorX, double anchorZ, int width, int depth)
+    /// <summary>The columns a structure of <paramref name="width"/> by <paramref name="depth"/> covers when centred on a marker.</summary>
+    public static ColumnRect Centred(double anchorX, double anchorZ, int width, int depth)
     {
         int cx = (int)Math.Floor(anchorX), cz = (int)Math.Floor(anchorZ);
         int minX = cx - (width - 1) / 2, minZ = cz - (depth - 1) / 2;
-        return (minX, minZ, minX + width - 1, minZ + depth - 1);
+        return new ColumnRect(minX, minZ, minX + width, minZ + depth);
     }
 }

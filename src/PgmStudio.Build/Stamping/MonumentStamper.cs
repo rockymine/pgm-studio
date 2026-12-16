@@ -3,6 +3,8 @@ using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
+using PgmStudio.World;
+
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>A stamped monument: the wool it captures + the world air-cell the wool goes in, so the exporter
@@ -31,7 +33,8 @@ public static class MonumentStamper
 
         // The sign stands one cell off the wall the monument backs onto and looks away from it, into the room.
         var (signDx, signDz) = wall.Inward();
-        SignBuilder.PlaceWallSign(world, x + signDx, floorY + 1, z + signDz, wall.Opposite(), Label(woolSlug));
+        Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
+            [SignBuilder.WallSigns("sign", [(x + signDx, floorY + 1, z + signDz, wall.Opposite(), Label(woolSlug))])]));
 
         return new PlacedMonument(woolSlug, x, floorY + 2, z);
     }

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
@@ -171,8 +172,8 @@ public sealed class StructureStamperTests
         for (var y = 0; y <= 20; y++)
             w.SetBlock(x, y, z, Blocks.Stone);               // ordinary terrain for the plate to be cut into
 
-        StructureStamper.StampPlatform(w, StructureStamper.Platform(10, 10, groundTop: 21));
-        StructureStamper.StampDefenseChest(w, surf, minX: 8, minZ: 8, maxX: 12, maxZ: 12);
+        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(10, 10, groundTop: 21)));
+        Placer.Place(w, null, StructureStamper.GoalChest(null, surf, new ColumnRect(8, 8, 13, 13)));
 
         await Assert.That(w.GetBlock(8, 21 - 1 - StructureStamper.PlatformDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(10, 21, 10).Id).IsEqualTo(Blocks.Chest);   // standing on the ground
@@ -188,7 +189,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        StructureStamper.StampRedstoneLine(w, surf, x1: 4, z1: 3, x2: 9, z2: 3);
+        Placer.Place(w, null, StructureStamper.RedstoneLine(null, surf, x1: 4, z1: 3, x2: 9, z2: 3));
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -206,7 +207,7 @@ public sealed class StructureStamperTests
         var span = RoomFrames.IronSpan;
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
-        StructureStamper.StampIronCubeAt(w, surf, minX: 1, minZ: 2, span);
+        Placer.Place(w, null, StructureStamper.IronCube(null, surf, minX: 1, minZ: 2, span));
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -217,7 +218,7 @@ public sealed class StructureStamperTests
         await Assert.That(w.GetBlock(1 + span, 13, 2).Id).IsEqualTo(Blocks.Air);                 // past the far face
     }
 
-    /// <summary>No solved ground at all, which makes <c>StampWall</c> fall back to the plan tier's own
+    /// <summary>No solved ground at all, which makes <c>WallTop</c> fall back to the plan tier's own
     /// <c>topY</c> verbatim — the height the two tests below are about.</summary>
     private static readonly IReadOnlyDictionary<(int X, int Z), int> NoSurface =
         new Dictionary<(int X, int Z), int>();
@@ -239,7 +240,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         // The plan drew the approach at a surface that puts topY at 11. The relief then lifted the seam to
         // 12, and a wall laid to 11 would be buried under the ground it is meant to bar.
-        var top = StructureStamper.StampWall(w, RisingUnderTheWall(), Box(-30, 39, -20, 41), topY: 11);
+        var top = StampWall(w, RisingUnderTheWall(), Box(-30, 39, -20, 41), topY: 11);
 
         await Assert.That(top).IsEqualTo(12 + RoomFrames.WallCourses - 1);
         await Assert.That(w.GetBlock(-21, 12, 39).Id).IsEqualTo(Blocks.Bedrock);   // over the high ground
@@ -252,7 +253,7 @@ public sealed class StructureStamperTests
     {
         var w = new VoxelWorld();
         var surface = RisingUnderTheWall();
-        var top = StructureStamper.StampWall(w, surface, Box(-30, 39, -20, 41), topY: 11);
+        var top = StampWall(w, surface, Box(-30, 39, -20, 41), topY: 11);
 
         // Level end to end — it does not step down with the ground, which would read as a curved wall.
         await Assert.That(w.GetBlock(-30, top, 39).Id).IsEqualTo(Blocks.Bedrock);
@@ -272,7 +273,7 @@ public sealed class StructureStamperTests
     {
         var w = new VoxelWorld();
         // Footprint 2 thick across z, 10 wide across x; top at y=13.
-        StructureStamper.StampWall(w, NoSurface, Box(-30, 39, -20, 41), topY: 13);
+        StampWall(w, NoSurface, Box(-30, 39, -20, 41), topY: 13);
 
         await Assert.That(w.GetBlock(-30, 0, 39).Id).IsEqualTo(Blocks.Bedrock);    // reaches the floor
         await Assert.That(w.GetBlock(-25, 13, 40).Id).IsEqualTo(Blocks.Bedrock);   // top bedrock course
@@ -288,7 +289,7 @@ public sealed class StructureStamperTests
     public async Task Wall_is_bedrock_to_its_top_and_nothing_over_it()
     {
         var w = new VoxelWorld();
-        StructureStamper.StampWall(w, NoSurface, Box(-30, 39, -20, 41), topY: 13);
+        StampWall(w, NoSurface, Box(-30, 39, -20, 41), topY: 13);
 
         for (var x = -30; x < -20; x++)
         for (var z = 39; z < 41; z++)
@@ -312,7 +313,7 @@ public sealed class StructureStamperTests
     public async Task Platform_is_a_5x5_bedrock_plate_three_courses_beneath_the_ground()
     {
         var w = new VoxelWorld();
-        StructureStamper.StampPlatform(w, StructureStamper.Platform(0, 0, groundTop: 20));
+        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 20)));
 
         // Three courses below the ground's own top block (19 - 3 = 16), full 5×5 footprint.
         for (var x = -2; x <= 2; x++)
@@ -335,7 +336,7 @@ public sealed class StructureStamperTests
     {
         var w = new VoxelWorld();
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);   // first air Y 20
-        StructureStamper.StampDefenseChest(w, surf, minX: -2, minZ: -2, maxX: 2, maxZ: 2);
+        Placer.Place(w, null, StructureStamper.GoalChest(null, surf, new ColumnRect(-2, -2, 3, 3)));
 
         await Assert.That(w.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Chest);    // on the ground's own surface
         await Assert.That(w.GetBlock(0, 21, 0).Id).IsEqualTo(Blocks.Air);      // the lid's own air
@@ -352,13 +353,13 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);
 
         var plateOnly = new VoxelWorld();
-        StructureStamper.StampPlatform(plateOnly, StructureStamper.Platform(0, 0, groundTop: 20));
+        Placer.Place(plateOnly, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 20)));
         await Assert.That(plateOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(plateOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Air)
             .Because("a core takes this stamp's opposite number and no plate");
 
         var chestOnly = new VoxelWorld();
-        StructureStamper.StampDefenseChest(chestOnly, surf, minX: -2, minZ: -2, maxX: 2, maxZ: 2);
+        Placer.Place(chestOnly, null, StructureStamper.GoalChest(null, surf, new ColumnRect(-2, -2, 3, 3)));
         await Assert.That(chestOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Chest);
         await Assert.That(chestOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Air)
             .Because("the terrain under a core is the dig its float/leak pair asks for");
@@ -368,9 +369,17 @@ public sealed class StructureStamperTests
     public async Task Platform_noops_when_the_terrain_is_too_shallow_to_bury_a_course_under()
     {
         var w = new VoxelWorld();
-        StructureStamper.StampPlatform(w, StructureStamper.Platform(0, 0, groundTop: 3));
+        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 3)));
 
         await Assert.That(w.GetBlock(0, 0, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.IsEmpty).IsTrue();      // no plate means no chest either
+    }
+
+    private static int StampWall(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface,
+                                 IReadOnlyCollection<(int X, int Z)> cells, int topY)
+    {
+        var top = StructureStamper.WallTop(surface, cells, topY);
+        Placer.Place(world, null, StructureStamper.Wall(null, cells, top));
+        return top;
     }
 }

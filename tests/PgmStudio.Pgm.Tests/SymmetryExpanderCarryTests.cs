@@ -32,7 +32,8 @@ public sealed class SymmetryExpanderCarryTests
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Footprint(Pt anchor, int width, int depth)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
-        return ObjectiveFootprint.Centred(x, z, width, depth);
+        var footprint = ObjectiveFootprint.Centred(x, z, width, depth);
+        return (footprint.MinX, footprint.MinZ, footprint.LastX, footprint.LastZ);
     }
 
     /// <summary>The image of a run of cells under the fixture's rot_180 about the origin.</summary>

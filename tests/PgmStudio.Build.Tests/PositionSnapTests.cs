@@ -22,14 +22,4 @@ public sealed class PositionSnapTests
         await Assert.That(PositionSnap.SurfaceY((3, 4), surface, 1)).IsEqualTo(70);
         await Assert.That(PositionSnap.SurfaceY((9, 9), surface, 1)).IsEqualTo(1);
     }
-
-    [Test]
-    public async Task Yaw_maps_to_the_door_facing()
-    {
-        await Assert.That(PositionSnap.FacingFromYaw(0)).IsEqualTo(Side.South);     // south
-        await Assert.That(PositionSnap.FacingFromYaw(90)).IsEqualTo(Side.West);    // west
-        await Assert.That(PositionSnap.FacingFromYaw(180)).IsEqualTo(Side.North);   // north
-        await Assert.That(PositionSnap.FacingFromYaw(-90)).IsEqualTo(Side.East);   // east (wraps)
-        await Assert.That(PositionSnap.FacingFromYaw(370)).IsEqualTo(Side.South);   // wraps to ~10°
-    }
 }

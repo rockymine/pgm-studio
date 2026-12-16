@@ -197,7 +197,7 @@ public static class DressingScope
 
         ColumnRect Ground(BlockCuboid? stamped, Pt anchor, int width, int depth)
         {
-            var footprint = stamped is { } box ? box.Footprint : Centred(anchor, width, depth);
+            var footprint = stamped is { } box ? box.Footprint : ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
             return footprint.Grown(clearance);
         }
     }
@@ -284,13 +284,6 @@ public static class DressingScope
             int anchorX = (int)Math.Floor(anchor.X), anchorZ = (int)Math.Floor(anchor.Z);
             return new ColumnRect(anchorX, anchorZ, anchorX + 1, anchorZ + 1).Grown(GoalStandoff - 1);
         }
-    }
-
-    // The columns a goal of this footprint covers about its anchor, as the stamper centres it.
-    private static ColumnRect Centred(Pt anchor, int width, int depth)
-    {
-        var (minX, minZ, lastX, lastZ) = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-        return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
 
     // Every place a flag stands: a post is a goal as a capture point is, held by whoever stands at it.

@@ -122,7 +122,7 @@ public static class PlayPieces
 
     private static PgmRectangle Centred(Pt anchor, int width, int depth)
     {
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-        return new PgmRectangle(minX, minZ, maxX + 1, maxZ + 1);
+        var footprint = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
+        return new PgmRectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ);
     }
 }

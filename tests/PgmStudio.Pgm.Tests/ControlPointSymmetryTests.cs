@@ -25,7 +25,8 @@ public sealed class ControlPointSymmetryTests
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Pad(ControlPointIntent point)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
-        return ObjectiveFootprint.Centred(x, z, point.Size, point.Size);
+        var footprint = ObjectiveFootprint.Centred(x, z, point.Size, point.Size);
+        return (footprint.MinX, footprint.MinZ, footprint.LastX, footprint.LastZ);
     }
 
     // ── two teams ───────────────────────────────────────────────────────────────────

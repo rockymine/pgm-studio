@@ -36,11 +36,9 @@ public static class ControlPointStamper
         IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ, int size)
     {
         var (width, depth) = ObjectiveFootprint.ControlPoint(size);
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
-        // SurfaceYOver answers the first AIR over the ground; the pad is the course below it, because a pad
-        // is walked on rather than stood over.
-        var padY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) - 1;
-        return BlockCuboid.FromLast(minX, padY, minZ, maxX, padY, maxZ);
+        var footprint = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
+        var padY = PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1) - 1;
+        return footprint.Box(padY, padY);
     }
 
     /// <summary>

@@ -1,11 +1,8 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>
-/// Coordinate constraints for anchoring structures on authored positions
-/// (docs/world-export/sketch-world-export.md §5): X/Z snap to whole integers (the 2×2 cube centre needs a
-/// whole-integer midpoint), Y snaps to the terrain column top (<c>ymax</c>), and a spawn yaw maps to the
-/// wall its door faces (the player spawns facing out through the door).
-/// </summary>
+/// <summary>Anchoring structures on authored positions: X and Z snap to whole blocks, Y to the terrain column top.</summary>
 public static class PositionSnap
 {
     /// <summary>Round X/Z to whole integers (halves away from zero, so the result is deterministic — .NET's
@@ -24,37 +21,23 @@ public static class PositionSnap
     public static int SurfaceY((int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int fallback)
         => surfaceTop.GetValueOrDefault(cell, fallback);
 
-    /// <summary>The surface a structure covering the (min/max inclusive) footprint rests on: the highest
-    /// surface top among the columns it covers, so it sits on top of the ground it spans rather than sinking
-    /// into the tallest part of it. <paramref name="fallback"/> when no column in the footprint carries
-    /// terrain — the structure has nowhere to sit at all.
-    /// <para>Probing the footprint, not the anchor, is what makes the height survive the symmetry orbit. An
-    /// anchor is a grid <em>line</em> between blocks, so "the block at the anchor" picks the one on its +
-    /// side; but the mirror of block <c>b</c> is <c>-1-b</c>, so that pick reads the + side of one orbit image
-    /// against the − side of another and the images can resolve different heights. A footprint is its own
-    /// mirror (blocks <c>g-n..g+m</c> reflect to <c>-g-m..-g+n</c>, the footprint of the mirrored anchor), so
-    /// every image agrees.</para></summary>
+    /// <summary>The highest surface top among <paramref name="columns"/>, or <paramref name="fallback"/> where none has ground.</summary>
     public static int SurfaceYOver(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int minX, int minZ, int maxX, int maxZ, int fallback)
+        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<Column> columns, int fallback)
     {
         var top = int.MinValue;
-        for (var x = minX; x <= maxX; x++)
-        for (var z = minZ; z <= maxZ; z++)
-            if (surfaceTop.TryGetValue((x, z), out var t) && t > top) top = t;
+        foreach (var column in columns)
+            if (surfaceTop.TryGetValue(column, out var t) && t > top) top = t;
         return top == int.MinValue ? fallback : top;
     }
 
-    /// <summary>The wall a spawn-room door faces, from a Minecraft yaw (0 = +Z / south, 90 = −X / west,
-    /// 180 = −Z / north, 270 = +X / east). The door faces the direction the player looks out.</summary>
-    public static Facing FacingFromYaw(double yaw)
+    /// <summary>The lowest surface top among <paramref name="columns"/>, or <paramref name="fallback"/> where none has ground.</summary>
+    public static int SurfaceYUnder(
+        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<Column> columns, int fallback)
     {
-        var y = ((yaw % 360) + 360) % 360;
-        return y switch
-        {
-            >= 45 and < 135 => Facing.West,
-            >= 135 and < 225 => Facing.North,
-            >= 225 and < 315 => Facing.East,
-            _ => Facing.South,
-        };
+        var low = int.MaxValue;
+        foreach (var column in columns)
+            if (surfaceTop.TryGetValue(column, out var t) && t < low) low = t;
+        return low == int.MaxValue ? fallback : low;
     }
 }

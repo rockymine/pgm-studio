@@ -42,9 +42,9 @@ public static class ObjectiveStamper
         DestroyableStyle style, int floatBlocks = DefaultDestroyableFloat, BlockSize? size = null, int? floor = null)
     {
         var (width, height, depth) = ObjectiveFootprint.Destroyable(style, size);
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
-        var baseY = floor ?? PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
+        var footprint = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
+        var baseY = floor ?? PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1) + floatBlocks;
+        return footprint.Box(baseY, baseY + height - 1);
     }
 
     /// <summary>
@@ -77,9 +77,9 @@ public static class ObjectiveStamper
         int size = DefaultCoreSize, int height = DefaultCoreHeight, int floatBlocks = DefaultCoreFloat)
     {
         var (width, depth) = ObjectiveFootprint.Core(size);
-        var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
-        var baseY = PositionSnap.SurfaceYOver(surfaceTop, minX, minZ, maxX, maxZ, 1) + floatBlocks;
-        return BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY + height - 1, maxZ);
+        var footprint = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
+        var baseY = PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1) + floatBlocks;
+        return footprint.Box(baseY, baseY + height - 1);
     }
 
     /// <summary>

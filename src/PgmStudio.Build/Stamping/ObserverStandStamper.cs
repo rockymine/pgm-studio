@@ -2,6 +2,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>
@@ -121,42 +122,42 @@ public static class ObserverStandStamper
         return highest == int.MinValue ? wantedY : highest + 1;
     }
 
-    /// <summary>Stamps the pad and a holder on each of <paramref name="sides"/> at
-    /// <paramref name="anchorX"/>/<paramref name="anchorZ"/>, floor course at <paramref name="floorY"/>, named
-    /// <paramref name="mapName"/>.</summary>
-    /// <param name="world">The world the stand is written into.</param>
+    /// <summary>The stand's part names: the bedrock floor course, the sign holders, and the signs.</summary>
+    public const string FloorPart = "floor", HoldersPart = "holders", SignsPart = "signs";
+
+    /// <summary>The thing the observer stand is claimed for.</summary>
+    public static readonly StampId Owner = new("observer", "observer", 0);
+
+    /// <summary>The stand at an anchor corner, floor course at <paramref name="floorY"/>, a holder on each of
+    /// <paramref name="sides"/>.</summary>
     /// <param name="anchorX">The integer corner the pad is anchored on, X.</param>
     /// <param name="anchorZ">The same corner's Z.</param>
-    /// <param name="floorY">The bedrock floor course; the observer stands one above it.</param>
-    /// <param name="sides">The sides of the pad that carry a holder (<see cref="Sides"/>).</param>
+    /// <param name="floorY">The floor course; the observer stands one above it.</param>
+    /// <param name="sides">The sides of the pad that carry a holder.</param>
     /// <param name="mapName">What the signs call the map.</param>
-    /// <param name="authors">Who made it. Empty leaves every authors sign off rather than standing a heading
-    /// over nothing — <c>EX6</c> is where that is said out loud.</param>
-    /// <param name="gamemodes">What the map is played as, in the order the map declares them — the same set
-    /// the <c>&lt;gamemode&gt;</c> element carries, since both are read off the objectives. Two or three are
-    /// written as one label (<c>[CTW/DTM]</c>), because a map that carries a wool and a monument is played as
-    /// both. Empty leaves the line off: a board with nothing to win has no mode to name, and a made-up one
-    /// would be the first thing every player reads.</param>
-    public static void Stamp(VoxelWorld world, int anchorX, int anchorZ, int floorY, IReadOnlyList<Facing> sides,
-                             string mapName, IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes)
+    /// <param name="authors">Who made it; empty leaves the authors signs off.</param>
+    /// <param name="gamemodes">What the map is played as; empty leaves the mode line off.</param>
+    /// <param name="block">The block the floor and holders are laid in.</param>
+    public static Stamp Stand(int anchorX, int anchorZ, int floorY, IReadOnlyList<Facing> sides, string mapName,
+                              IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes,
+                              int block = Blocks.Bedrock)
     {
-        foreach (var (x, z) in Footprint(anchorX, anchorZ, sides))
-            world.SetBlock(x, floorY, z, Blocks.Bedrock);
+        var floor = StampPart.Of(FloorPart,
+            Footprint(anchorX, anchorZ, sides).Select(column => (column.X, floorY, column.Z)), block);
+        var holders = StampPart.Of(HoldersPart, sides.SelectMany(side => new[] { Holders[side].WallA, Holders[side].WallB })
+            .Select(cell => (anchorX + cell.Dx, floorY + 1, anchorZ + cell.Dz)), block);
 
         var nameLines = MapNameSign(mapName, gamemodes);
         var authorLines = AuthorsSign(authors);
-
+        var signs = new List<(int X, int Y, int Z, Facing Facing, IReadOnlyList<SignLine> Lines)>();
         foreach (var side in sides)
         {
             var holder = Holders[side];
-            world.SetBlock(anchorX + holder.WallA.Dx, floorY + 1, anchorZ + holder.WallA.Dz, Blocks.Bedrock);
-            world.SetBlock(anchorX + holder.WallB.Dx, floorY + 1, anchorZ + holder.WallB.Dz, Blocks.Bedrock);
-            SignBuilder.PlaceWallSign(world, anchorX + holder.MapName.Dx, floorY + 1, anchorZ + holder.MapName.Dz,
-                                      holder.Facing, nameLines);
+            signs.Add((anchorX + holder.MapName.Dx, floorY + 1, anchorZ + holder.MapName.Dz, holder.Facing, nameLines));
             if (authorLines is not null)
-                SignBuilder.PlaceWallSign(world, anchorX + holder.Authors.Dx, floorY + 1,
-                                          anchorZ + holder.Authors.Dz, holder.Facing, authorLines);
+                signs.Add((anchorX + holder.Authors.Dx, floorY + 1, anchorZ + holder.Authors.Dz, holder.Facing, authorLines));
         }
+        return new Stamp(Owner, ProvenancePass.Structure, [floor, holders, SignBuilder.WallSigns(SignsPart, signs)]);
     }
 
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)

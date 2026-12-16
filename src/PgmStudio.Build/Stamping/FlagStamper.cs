@@ -18,7 +18,7 @@ public static class FlagStamper
     public static BlockCuboid BannerBox(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, double x, double z)
     {
         var (cellX, cellZ) = ((int)Math.Floor(x), (int)Math.Floor(z));
-        var y = PositionSnap.SurfaceYOver(surfaceTop, cellX, cellZ, cellX, cellZ, 1);
+        var y = PositionSnap.SurfaceYOver(surfaceTop, [new Column(cellX, cellZ)], 1);
         return BlockCuboid.FromLast(cellX, y, cellZ, cellX, y, cellZ);
     }
 

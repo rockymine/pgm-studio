@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -12,7 +13,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class BuildMarkerStamperTests
 {
-    private static readonly IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> NoHoles = [];
+    private static readonly IReadOnlyList<ColumnRect> NoHoles = [];
 
     // A terrain footprint over a rectangle of columns (min inclusive, max exclusive), surface height unused.
     private static Dictionary<(int X, int Z), int> Terrain(params (int MinX, int MinZ, int MaxX, int MaxZ)[] rects)
@@ -50,7 +51,7 @@ public sealed class BuildMarkerStamperTests
     public async Task A_region_bridging_two_terrain_pieces_is_marked_on_its_two_free_sides_only()
     {
         // An 8×8 region docked north and south against terrain of the same width — the seed's example-1.
-        var areas = new[] { (0, 0, 8, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((0, -8, 8, 0), (0, 8, 8, 16));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -66,7 +67,7 @@ public sealed class BuildMarkerStamperTests
     public async Task A_region_free_on_every_side_is_ringed()
     {
         // The seed's example-4: nothing to dock against, so all four lines turn into each other.
-        var areas = new[] { (0, 0, 8, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 8) };
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, Terrain());
 
@@ -83,7 +84,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The seed's example-2: terrain covers the whole south edge but only part of the north one, leaving
         // the north-west corner over the void.
-        var areas = new[] { (0, 0, 12, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((4, -8, 12, 0), (0, 8, 12, 16));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -101,7 +102,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The seed's example-5: the terrain north and south of the region reaches past its east edge, so the
         // east line would run alongside it.
-        var areas = new[] { (0, 0, 12, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 12, 8) };
         var terrain = Terrain((0, -8, 16, 0), (0, 8, 16, 16));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -115,7 +116,7 @@ public sealed class BuildMarkerStamperTests
     [Test]
     public async Task A_region_docked_on_every_side_is_not_marked()
     {
-        var areas = new[] { (0, 0, 8, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 8) };
         var terrain = Terrain((-8, -8, 16, 0), (-8, 8, 16, 16), (-8, 0, 0, 8), (8, 0, 16, 8));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -127,8 +128,8 @@ public sealed class BuildMarkerStamperTests
     public async Task A_hole_is_cut_out_of_the_region_before_the_outline_is_traced()
     {
         // A hole big enough to hold its own clearance gets an inner ring; the outer ring is unaffected.
-        var areas = new[] { (0, 0, 20, 20) };
-        var holes = new[] { (6, 6, 14, 14) };
+        var areas = new[] { new ColumnRect(0, 0, 20, 20) };
+        var holes = new[] { new ColumnRect(6, 6, 14, 14) };
 
         var cells = BuildMarkerStamper.MarkerCells(areas, holes, Terrain());
 
@@ -140,7 +141,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The seed's example-5 pinwheel: four regions on the edges of a 3×3, terrain at its corners, nothing
         // in the middle. The four regions never touch, so the pocket's outline is contributed a side at a time.
-        var areas = new[] { (8, 0, 16, 8), (0, 8, 8, 16), (16, 8, 24, 16), (8, 16, 16, 24) };
+        var areas = new[] { new ColumnRect(8, 0, 16, 8), new ColumnRect(0, 8, 8, 16), new ColumnRect(16, 8, 24, 16), new ColumnRect(8, 16, 16, 24) };
         var terrain = Terrain((0, 0, 8, 8), (16, 0, 24, 8), (0, 16, 8, 24), (16, 16, 24, 24));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -157,7 +158,7 @@ public sealed class BuildMarkerStamperTests
     public async Task Terrain_beside_a_line_shortens_it_where_terrain_past_its_corner_does_not()
     {
         // The seed's example-6: two spans between the same pair of terrain columns.
-        var areas = new[] { (8, 0, 24, 8), (8, 16, 24, 24) };
+        var areas = new[] { new ColumnRect(8, 0, 24, 8), new ColumnRect(8, 16, 24, 24) };
         var terrain = Terrain((0, 0, 8, 24), (24, 0, 32, 24));
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, terrain);
@@ -173,7 +174,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The seed's example-7: four regions meeting edge to edge in a closed ring, nothing but void around
         // and inside. Membership is never consulted — the outline follows the cells, so the four trace as one.
-        var areas = new[] { (0, 0, 8, 24), (8, 0, 16, 8), (16, 0, 24, 24), (8, 16, 16, 24) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 24), new ColumnRect(8, 0, 16, 8), new ColumnRect(16, 0, 24, 24), new ColumnRect(8, 16, 16, 24) };
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, Terrain());
 
@@ -189,7 +190,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The seed's example-8: two regions meeting at a single point. The outline has to step around the
         // pinch on both sides without breaking or doubling back over itself.
-        var areas = new[] { (0, 0, 8, 8), (8, 8, 16, 16) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(8, 8, 16, 16) };
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, Terrain());
         var marker = cells.ToHashSet();
@@ -222,7 +223,7 @@ public sealed class BuildMarkerStamperTests
         // The stamper never sees the symmetry — it is handed areas already fanned across the orbit, and the
         // terrain footprint is the whole world's. Symmetric in must therefore be symmetric out, which is the
         // property the export relies on and nothing else asserts.
-        var areas = new[] { (10, 10, 18, 18), (-18, -18, -10, -10) };   // a rot_180 pair about the origin
+        var areas = new[] { new ColumnRect(10, 10, 18, 18), new ColumnRect(-18, -18, -10, -10) };   // a rot_180 pair about the origin
 
         var marker = BuildMarkerStamper.MarkerCells(areas, NoHoles, Terrain()).ToHashSet();
 
@@ -236,8 +237,8 @@ public sealed class BuildMarkerStamperTests
     {
         // Below six blocks across, the four sides of a pocket's outline land on top of each other and the ring
         // collapses. The pocket is still marked, which is the point of marking it — it just reads as a patch.
-        var areas = new[] { (0, 0, 20, 20) };
-        var holes = new[] { (8, 8, 12, 12) };   // a 4×4 pocket
+        var areas = new[] { new ColumnRect(0, 0, 20, 20) };
+        var holes = new[] { new ColumnRect(8, 8, 12, 12) };   // a 4×4 pocket
 
         var cells = BuildMarkerStamper.MarkerCells(areas, holes, Terrain());
 
@@ -250,7 +251,7 @@ public sealed class BuildMarkerStamperTests
     {
         // The clearance is promised against the build region and the terrain, not between two marker lines: a
         // gap this narrow seats them touching rather than dropping one of them.
-        var areas = new[] { (0, 0, 8, 8), (12, 0, 20, 8) };
+        var areas = new[] { new ColumnRect(0, 0, 8, 8), new ColumnRect(12, 0, 20, 8) };
 
         var cells = BuildMarkerStamper.MarkerCells(areas, NoHoles, Terrain());
 
@@ -271,7 +272,7 @@ public sealed class BuildMarkerStamperTests
     public async Task The_stamp_lays_unpowered_wire_at_y_one_and_leaves_the_region_itself_clear()
     {
         var world = new VoxelWorld();
-        BuildMarkerStamper.Stamp(world, [(0, 0, 8, 8)], NoHoles, Terrain());
+        Placer.Place(world, null, BuildMarkerStamper.Outline([new ColumnRect(0, 0, 8, 8)], NoHoles, Terrain()));
 
         var wire = world.GetBlock(-2, 1, 0);
         await Assert.That(wire.Id).IsEqualTo(Blocks.RedstoneWire);

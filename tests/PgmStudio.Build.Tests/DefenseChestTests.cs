@@ -28,7 +28,7 @@ public sealed class DefenseChestTests
     public async Task A_chest_stands_on_the_ground_at_its_block_fronting_its_edge()
     {
         var world = new VoxelWorld();
-        DefenseChest.Place(world, Flat(-2, -2, 3, 8), -1, 4, Side.West);
+        Placer.Place(world, null, DefenseChest.At(null, Flat(-2, -2, 3, 8), -1, 4, Side.West));
 
         await Assert.That(world.GetBlock(-1, 8, 4)).IsEqualTo((Blocks.Chest, 4));   // west-facing, at the ground
         await Assert.That(world.GetBlock(-1, 9, 4).Id).IsEqualTo(Blocks.Air);       // the one air block, to open the lid
@@ -38,7 +38,7 @@ public sealed class DefenseChestTests
     public async Task The_edge_decides_which_way_the_chest_fronts()
     {
         var world = new VoxelWorld();
-        DefenseChest.Place(world, Flat(-2, -2, 3, 8), 2, 4, Side.East);
+        Placer.Place(world, null, DefenseChest.At(null, Flat(-2, -2, 3, 8), 2, 4, Side.East));
 
         await Assert.That(world.GetBlock(2, 8, 4)).IsEqualTo((Blocks.Chest, 5));    // east-facing
     }
@@ -47,7 +47,7 @@ public sealed class DefenseChestTests
     public async Task A_defence_chest_carries_the_full_loadout()
     {
         var world = new VoxelWorld();
-        DefenseChest.Place(world, Flat(-2, -2, 3, 8), -1, 4, Side.West);
+        Placer.Place(world, null, DefenseChest.At(null, Flat(-2, -2, 3, 8), -1, 4, Side.West));
 
         var dir = Path.Combine(Path.GetTempPath(), "walldef_" + Guid.NewGuid().ToString("N"));
         try

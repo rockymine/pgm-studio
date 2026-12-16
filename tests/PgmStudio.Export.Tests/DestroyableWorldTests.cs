@@ -256,6 +256,7 @@ public sealed class DestroyableWorldTests
             var plateY = groundTop - 1 - StructureStamper.PlatformDepth;
             var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(
                 box.MinX, box.MinZ, StructureStamper.PlatformSize, StructureStamper.PlatformSize);
+            (maxX, maxZ) = (maxX - 1, maxZ - 1);
 
             // The board this claim needs: the goal on the low shelf and the plate's own square reaching the
             // high one. Read over the whole column, because the shelf that lifted the plate stands well above
