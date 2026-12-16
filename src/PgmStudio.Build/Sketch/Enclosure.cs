@@ -114,6 +114,10 @@ public sealed record Enclosure(
     /// <summary>The cheek forms an entry may state.</summary>
     public static readonly string[] CheekForms = [AngledCheeks, LevelCheeks, NoCheeks];
 
+    /// <summary>The treads and the cheek walls past the surround, laid at their tops before any standing shape.</summary>
+    public const string TreadsPart = "treads";
+    /// <summary>The flat entry plates, laid at their tops before any standing shape.</summary>
+    public const string PlatesPart = "plates";
     /// <summary>The floor: the lane solid to its top, with the air over it to the roof.</summary>
     public const string FloorPart = "floor";
     /// <summary>The void beside the floor.</summary>
@@ -130,7 +134,10 @@ public sealed record Enclosure(
     public const string CheeksPart = "cheeks";
 
     /// <summary>The parts an enclosure is laid in, in order, each a stage of the ground.</summary>
-    public static readonly string[] Parts = [FloorPart, VoidPart, SurroundPart, RoofPart, FlightsPart, CheeksPart];
+    public static readonly string[] Parts = [TreadsPart, PlatesPart, FloorPart, VoidPart, SurroundPart, RoofPart, FlightsPart, CheeksPart];
+
+    /// <summary>The parts laid among the first steps, before any standing shape; the rest are laid after the ground's fixes.</summary>
+    public static readonly string[] FirstParts = [TreadsPart, PlatesPart];
 
     /// <summary>The structure this enclosure is: a thing the build derives from its touching floors and the document
     /// never states, with its id.</summary>
@@ -164,12 +171,14 @@ public sealed record Enclosure(
     /// <summary>The name of the stage <paramref name="part"/> is laid as.</summary>
     public string StageOf(string part) => StageNames.Of(StageNames.Enclose, $"{Id} {part}");
 
-    /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, the
-    /// flights where an entry has one and the cheeks where a flight has them.</summary>
+    /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, each where an
+    /// entry has its cells.</summary>
     public IReadOnlyList<string> Laid =>
         [.. (Through is { } last && Array.IndexOf(Parts, last) is >= 0 and var at ? Parts[..(at + 1)] : Parts)
             .Where(part => part switch
             {
+                TreadsPart => Entries.Any(entry => entry.Flight.Keys.Any(cell => !entry.Passage.ContainsKey(cell)) || entry.Cheeks.Count > 0),
+                PlatesPart => Entries.Any(entry => entry.Place.Count > 0),
                 FlightsPart => Entries.Any(entry => entry.Flight.Count > 0),
                 CheeksPart => Entries.Any(entry => entry.Cheeks.Count > 0),
                 _ => true,
@@ -523,18 +532,15 @@ public sealed record Enclosure(
         };
     }
 
-    /// <summary>Lays <paramref name="enclosures"/> into <paramref name="segments"/>, part by part, and answers one
-    /// stage per part laid with the courses it changed per column. Each entry is a drawn enclosure with its
-    /// images, laid together. A column's run on the enclosure's layer is cut at the roof: what stands over the
-    /// roof's floor stays that layer's, and the floor, the fill and the bedrock ring under it are written under
-    /// the enclosure's <see cref="Thing"/>, as are the treads and the cheek walls past the surround and the face of a
-    /// lower roof's column up to the hall's roof.</summary>
+    /// <summary>Lays the parts past <see cref="FirstParts"/> of <paramref name="enclosures"/> into <paramref name="segments"/>, answering one stage per part laid.</summary>
     internal static List<BuildStep> Lay(List<ColumnSegment> segments, IReadOnlyList<IReadOnlyList<Enclosure>> enclosures)
     {
         var stages = new List<BuildStep>();
         foreach (var copies in enclosures)
         {
             var drawn = copies[0];
+            var later = drawn.Laid.Except(FirstParts).ToList();
+            if (later.Count == 0) continue;
             var touched = copies.SelectMany(copy => copy.Touched).ToHashSet();
             var above = new Dictionary<(int X, int Z), (int Floor, int Top)>();
             foreach (var run in segments.Where(run => run.Layer == drawn.Layer && touched.Contains(run.Cell)))
@@ -546,7 +552,7 @@ public sealed record Enclosure(
             var under = new Dictionary<(int X, int Z), (int Floor, int Top)>();
             var faces = new Dictionary<(int X, int Z), (int Floor, int Top)>();
 
-            foreach (var part in drawn.Laid)
+            foreach (var part in later)
             {
                 var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
                 foreach (var copy in copies)

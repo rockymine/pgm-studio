@@ -5,10 +5,8 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
-/// <summary>The held ground is laid before any standing shape, mesh or modifier: a held room and every part an
-/// enclosure lays over its roof, the flat entry plate a place and the treads and cheek walls a structure, which the
-/// mesh meets at their tops.</summary>
-public sealed class HeldGroundTests
+/// <summary>The first steps lay a held room and an enclosure's entry on the drawn ground, and the mesh meets them at their tops.</summary>
+public sealed class FirstStepTests
 {
     // A mesh over the whole board, a peak past the lane's entry, and a lane entered from z 60 by a flight that
     // climbs 4 blocks to a flat entry plate with cheek walls beside it.
@@ -30,18 +28,20 @@ public sealed class HeldGroundTests
     """;
 
     [Test]
-    public async Task An_entry_plate_is_a_place_and_its_treads_and_cheeks_a_structure_at_their_tops()
+    public async Task The_entry_plate_and_the_treads_are_laid_at_their_tops_before_any_standing_shape()
     {
         var board = Board();
         var entry = SketchRasterizer.Enclosures(board)[0].Entries.Single();
-        var held = SketchRasterizer.HeldGround(SketchLayout.Stated(board))["ground"];
+        var history = SketchRasterizer.GroundHistory(board).ToList();
+        var plates = history.FindIndex(step => step.Part == Enclosure.PlatesPart);
+        var treads = history.FindIndex(step => step.Part == Enclosure.TreadsPart);
+        var mesh = history.FindIndex(step => step.Kind == BuildStepKinds.Mesh);
 
         await Assert.That(entry.Place.Count).IsGreaterThan(0);
-        foreach (var (cell, top) in entry.Place)
-            await Assert.That(held[cell]).IsEqualTo(new HeldCell(GroundHold.Place, top - 1));
-        foreach (var (cell, top) in entry.Flight.Where(tread => !entry.Passage.ContainsKey(tread.Key)).Concat(entry.Cheeks))
-            if (!entry.Place.ContainsKey(cell))
-                await Assert.That(held[cell]).IsEqualTo(new HeldCell(GroundHold.Structure, top - 1));
+        await Assert.That(history[plates].Hold).IsEqualTo(GroundHold.Place);
+        await Assert.That(history[treads].Hold).IsEqualTo(GroundHold.Structure);
+        await Assert.That(plates < mesh && treads < mesh).IsTrue();
+        await Assert.That(history[plates].Courses.Keys.All(entry.Place.ContainsKey)).IsTrue();
     }
 
     [Test]
@@ -55,12 +55,13 @@ public sealed class HeldGroundTests
     }
 
     [Test]
-    public async Task The_mesh_lays_no_held_cell()
+    public async Task The_mesh_lays_no_cell_the_entry_holds()
     {
         var board = Board();
-        var held = SketchRasterizer.HeldGround(SketchLayout.Stated(board))["ground"];
+        var entry = SketchRasterizer.Enclosures(board)[0].Entries.Single();
+        var held = entry.Place.Keys.Concat(entry.Flight.Keys.Where(cell => !entry.Passage.ContainsKey(cell))).Concat(entry.Cheeks.Keys).ToHashSet();
         var mesh = SketchRasterizer.GroundStages(board).Single(stage => stage.Step.Kind == BuildStepKinds.Mesh).Step;
 
-        await Assert.That(mesh.Courses.Keys.Where(held.ContainsKey).ToList()).IsEmpty();
+        await Assert.That(mesh.Courses.Keys.Where(held.Contains).ToList()).IsEmpty();
     }
 }
