@@ -10,40 +10,51 @@ namespace PgmStudio.Build.Dressing;
 /// <param name="Blocks">Every block the stamp wrote for it.</param>
 public sealed record TreeOutline(StampId Owner, (int X, int Z) Anchor, IReadOnlyList<(int X, int Y, int Z)> Blocks);
 
-/// <summary>The blocks every standing tree holds, asked by the next tree: a tree may not put a block on another
-/// tree's block or beside one by a face (<see cref="DressingRules.TreesTouch"/>), while blocks meeting at an edge
-/// or a corner pass. A lookup costs the asking tree's own blocks, whatever the number of trees standing.</summary>
+/// <summary>Every standing tree's claim, column and course span, asked by the next tree under <see cref="DressingRules.TreesTouch"/>.</summary>
 public sealed class TreeClaims
 {
-    private static readonly (int X, int Y, int Z)[] Faces =
-        [(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+    private static readonly (int X, int Z)[] Beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
-    private readonly Dictionary<(int X, int Y, int Z), int> owners = [];
+    private readonly Dictionary<(int X, int Z), List<(int Floor, int TopCourse, int Tree)>> spans = [];
     private readonly List<TreeOutline> trees = [];
 
     /// <summary>Every tree standing, in the order it was added.</summary>
     public IReadOnlyList<TreeOutline> Trees => trees;
 
-    /// <summary>Record a tree's blocks. A block another tree already holds keeps its first holder.</summary>
+    /// <summary>Record a tree's claim: per column, the lowest and highest course its blocks reach.</summary>
     public void Add(TreeOutline tree)
     {
         trees.Add(tree);
-        foreach (var block in tree.Blocks) owners.TryAdd(block, trees.Count - 1);
+        foreach (var column in tree.Blocks.GroupBy(block => (block.X, block.Z)))
+        {
+            if (!spans.TryGetValue(column.Key, out var held)) spans[column.Key] = held = [];
+            held.Add((column.Min(block => block.Y), column.Max(block => block.Y), trees.Count - 1));
+        }
     }
 
-    /// <summary>The first standing tree one of <paramref name="blocks"/> is on or beside by a face, and the
-    /// standing tree's block it meets, or null where the blocks stand clear.</summary>
+    /// <summary>The first standing tree one of <paramref name="blocks"/> is in or beside by a face, and where, or null.</summary>
     public (TreeOutline Tree, (int X, int Y, int Z) At)? Meets(IEnumerable<(int X, int Y, int Z)> blocks)
     {
-        foreach (var (x, y, z) in blocks)
-            foreach (var (dx, dy, dz) in Faces)
-                if (owners.TryGetValue((x + dx, y + dy, z + dz), out var held))
-                    return (trees[held], (x + dx, y + dy, z + dz));
+        foreach (var block in blocks)
+            if (Touching(block) is { } met) return (trees[met.Tree], met.At);
         return null;
     }
 
-    /// <summary>Every pair of trees in which a block of the later is on or beside a block of the earlier by a
-    /// face, once per pair, with the earlier tree's block where they meet.</summary>
+    private (int Tree, (int X, int Y, int Z) At)? Touching((int X, int Y, int Z) block)
+    {
+        var (x, y, z) = block;
+        if (spans.TryGetValue((x, z), out var own))
+            foreach (var span in own)
+                if (y >= span.Floor - 1 && y <= span.TopCourse + 1)
+                    return (span.Tree, (x, Math.Clamp(y, span.Floor, span.TopCourse), z));
+        foreach (var (dx, dz) in Beside)
+            if (spans.TryGetValue((x + dx, z + dz), out var next))
+                foreach (var span in next)
+                    if (y >= span.Floor && y <= span.TopCourse) return (span.Tree, (x + dx, y, z + dz));
+        return null;
+    }
+
+    /// <summary>Every pair of trees where a block of the later touches the earlier's claim, once per pair.</summary>
     public static IEnumerable<(TreeOutline First, TreeOutline Second, (int X, int Y, int Z) At)> Meetings(
         IEnumerable<TreeOutline> standing)
     {
@@ -51,14 +62,23 @@ public sealed class TreeClaims
         foreach (var tree in standing)
         {
             var met = new HashSet<int>();
-            foreach (var (x, y, z) in tree.Blocks)
-                foreach (var (dx, dy, dz) in Faces)
-                {
-                    var at = (x + dx, y + dy, z + dz);
-                    if (book.owners.TryGetValue(at, out var held) && met.Add(held))
-                        yield return (book.trees[held], tree, at);
-                }
+            foreach (var block in tree.Blocks)
+                foreach (var found in book.AllTouching(block))
+                    if (met.Add(found.Tree)) yield return (book.trees[found.Tree], tree, found.At);
             book.Add(tree);
         }
+    }
+
+    private IEnumerable<(int Tree, (int X, int Y, int Z) At)> AllTouching((int X, int Y, int Z) block)
+    {
+        var (x, y, z) = block;
+        if (spans.TryGetValue((x, z), out var own))
+            foreach (var span in own)
+                if (y >= span.Floor - 1 && y <= span.TopCourse + 1)
+                    yield return (span.Tree, (x, Math.Clamp(y, span.Floor, span.TopCourse), z));
+        foreach (var (dx, dz) in Beside)
+            if (spans.TryGetValue((x + dx, z + dz), out var next))
+                foreach (var span in next)
+                    if (y >= span.Floor && y <= span.TopCourse) yield return (span.Tree, (x + dx, y, z + dz));
     }
 }

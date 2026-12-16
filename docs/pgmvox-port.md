@@ -122,7 +122,7 @@ as an obstacle to it.
 **The studio's claim book is already kind-aware.** A building ignores paving and a rock may stand in water, so
 the fault is in pgmvox's copy, not in the idea.
 
-**Which kinds may overlap is one table, and the studio's claim book is where it is held as data (`WE184`).** It
+**Which kinds may overlap is one table, `Overlaps.Rows` beside the studio's claim book (`WE184`).** It
 reads as "the first, meeting the second"; "allowed at the edge" never means two owners, since the later thing takes
 the blocks it replaces and the record says so.
 
@@ -133,9 +133,9 @@ the blocks it replaces and the record says so.
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
-| House and house, boulder, tree or water | forbidden, with the house's clearance ring | none | `DR-CLAIM` |
+| House and house, boulder, tree or water | forbidden, and nothing within `StructureClearance` of what the house stamps | none | `DR-CLAIM` |
 | Boulder and water | allowed | the boulder | allowed |
-| Tree and tree | no shared block and no touching faces | none | `DR-CLAIM` tests a crown disc; blocks are `WE185` |
+| Tree and tree | no shared block and no touching faces | none | `DR-TOUCH` on each tree's columns and course spans |
 | Anything but a path, and a cave mouth or a door | forbidden; an opening stays open | none | a carve skips only held courses (`WE209`) |
 | Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |
 

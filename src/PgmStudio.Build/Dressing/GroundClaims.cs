@@ -92,11 +92,11 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature)]
     public const string TreesTouch = "DR-TOUCH";
 
-    /// <summary>How far past what it stamps a building holds the ground, in blocks — the author's number, and
-    /// the one thing that separates two buildings that merely fail to overlap from two that leave a block of
-    /// clear ground between them. What a placement is <em>tested</em> against is the stamped extent, so the
-    /// ring is spent once between a pair rather than twice.</summary>
+    /// <summary>The spacing rule round a building: how many blocks round what it stamps stay clear of every later prop.</summary>
     public const int StructureClearance = 1;
+
+    /// <summary>The spacing rule round what the map keeps clear: how many blocks around it stay free of props.</summary>
+    public const int KeptClearDistance = 2;
 
     /// <summary>A prop has no ground under a cell it rests on, in any symmetry copy.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until every cell it rests on has ground under it, or
@@ -239,14 +239,60 @@ public enum ClaimKind
     /// <summary>The paved cells of a stroke that claims its ground. The one kind a building ignores, and the
     /// one a standoff measures to.</summary>
     Paving,
-    /// <summary>A raised building's stamped footprint, plus the <see cref="DressingRules.StructureClearance"/>
-    /// ring it holds around it.</summary>
+    /// <summary>A raised building's stamped footprint.</summary>
     Structure,
     /// <summary>A seated boulder's or chest's cells — each an exclusion for the props after it.</summary>
     Scatter,
     /// <summary>The columns a seated tree's blocks stand in — an exclusion for every prop after it but another
     /// tree, which is tested against the tree's blocks instead (<see cref="TreeClaims"/>).</summary>
     Tree,
+}
+
+/// <summary>What a claimant does on a cell something already holds: shares it, is refused softly, or is refused.</summary>
+public enum Overlap
+{
+    /// <summary>The two may stand on one cell.</summary>
+    Shares,
+    /// <summary>The claimant is refused under <see cref="DressingRules.GroundTaken"/>, which the rule policy may soften.</summary>
+    Taken,
+    /// <summary>The claimant is refused.</summary>
+    Refused,
+}
+
+/// <summary>A thing asking for ground: its prop kind and what it states about where it may stand.</summary>
+/// <param name="Kind">The prop kind word.</param>
+/// <param name="Wades">Whether it may stand in a fluid.</param>
+/// <param name="EdgeOnRoutes">Whether its edge may rest on paving.</param>
+/// <param name="ApartByBlock">Whether another tree is judged by its blocks.</param>
+public readonly record struct Claimant(string Kind, bool Wades = false, bool EdgeOnRoutes = false, bool ApartByBlock = false);
+
+/// <summary>Who may stand on what another thing claims: the rows, first match wins, and every other overlap refused.</summary>
+public static class Overlaps
+{
+    /// <summary>One allowed or softened overlap: the held kind, which claimants it covers, and the answer.</summary>
+    /// <param name="Held">What holds the cell.</param>
+    /// <param name="Covers">Whether the row speaks for a claimant.</param>
+    /// <param name="Answer">The overlap the row grants.</param>
+    public readonly record struct Row(ClaimKind Held, Func<Claimant, bool> Covers, Overlap Answer);
+
+    /// <summary>The rows in the order they are asked.</summary>
+    public static readonly IReadOnlyList<Row> Rows =
+    [
+        new(ClaimKind.Fluid, claimant => claimant.Wades, Overlap.Shares),
+        new(ClaimKind.Fluid, claimant => claimant.Kind == PropKinds.Flora, Overlap.Shares),
+        new(ClaimKind.Paving, claimant => claimant.Kind == PropKinds.House, Overlap.Shares),
+        new(ClaimKind.Paving, claimant => claimant.EdgeOnRoutes, Overlap.Shares),
+        new(ClaimKind.Tree, claimant => claimant.ApartByBlock, Overlap.Shares),
+        new(ClaimKind.Paving, _ => true, Overlap.Taken),
+    ];
+
+    /// <summary>What <paramref name="claimant"/> does on a cell <paramref name="held"/> holds.</summary>
+    public static Overlap Of(Claimant claimant, ClaimKind held)
+    {
+        foreach (var row in Rows)
+            if (row.Held == held && row.Covers(claimant)) return row.Answer;
+        return Overlap.Refused;
+    }
 }
 
 /// <summary>
@@ -258,56 +304,57 @@ public enum ClaimKind
 public sealed class GroundClaims
 {
     private readonly Dictionary<(string Layer, int X, int Z), (ClaimKind Kind, string Owner)> cells = [];
+    private readonly Dictionary<(string Layer, int X, int Z), string> buildings = [];
 
-    /// <summary>The book as one layer sees it. A stacked board carries a surface per layer and a prop rests
-    /// on the one it names, so a claim is a claim <em>of a layer</em>: a channel cut in the ground holds the
-    /// columns it carved on its own layer and none of the columns above it. A prop naming no layer rests on
-    /// the top surface, which is a layer like any other here, so a board with one layer answers exactly as a
-    /// book with no layers in it does.</summary>
+    /// <summary>A book whose buildings keep <paramref name="clearance"/> blocks of ground clear round what they stamp.</summary>
+    public GroundClaims(int clearance = DressingRules.StructureClearance) => Clearance = Math.Max(0, clearance);
+
+    /// <summary>The spacing rule round a building: how many blocks past its claim read as held by it.</summary>
+    public int Clearance { get; }
+
+    /// <summary>The book as one layer sees it, the top surface where a prop names no layer.</summary>
     public LayerClaims On(string? layer) => new(this, layer ?? "");
 
-    /// <summary>One layer's view of the claims — the same verbs, bound to the layer the asking prop rests
-    /// on. Every placement takes one of these rather than the book, so a call site cannot forget which layer
-    /// it is claiming for.</summary>
+    /// <summary>One layer's view of the claims, with the verbs bound to the layer the asking prop rests on.</summary>
     public readonly record struct LayerClaims(GroundClaims Book, string Layer)
     {
-        /// <summary>Record that <paramref name="owner"/> — the prop's own id — took this cell as
-        /// <paramref name="kind"/>. The owner rides along so a later prop refused here can name what holds
-        /// the ground rather than only that something does.</summary>
-        public void Claim(int x, int z, ClaimKind kind, string owner) =>
-            Book.cells.TryAdd((Layer, x, z), (kind, owner));
+        /// <summary>Record that <paramref name="owner"/> took this cell as <paramref name="kind"/>, where nothing holds it.</summary>
+        public void Claim(int x, int z, ClaimKind kind, string owner)
+        {
+            if (At(x, z) is null) Book.cells[(Layer, x, z)] = (kind, owner);
+        }
 
-        /// <summary>Record a claim on a cell nothing holds or a fluid holds — a rock standing in the water,
-        /// whose cells are its own once it is there. A cell anything else holds keeps its first claimant, as
-        /// <see cref="Claim"/> does.</summary>
+        /// <summary>Record the cell a building stamps, which its clearance is kept round, and claim it where nothing holds it.</summary>
+        public void ClaimBuilding(int x, int z, string owner)
+        {
+            Book.buildings.TryAdd((Layer, x, z), owner);
+            Claim(x, z, ClaimKind.Structure, owner);
+        }
+
+        /// <summary>Record a claim on a cell nothing or a fluid holds, as a rock standing in the water does.</summary>
         public void ClaimThroughFluid(int x, int z, ClaimKind kind, string owner)
         {
             if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Book.cells[(Layer, x, z)] = (kind, owner);
         }
 
-        /// <summary>What holds the cell, or null where nothing does — the half a decline needs to be
-        /// actionable.</summary>
-        public (ClaimKind Kind, string Owner)? At(int x, int z) =>
-            Book.cells.TryGetValue((Layer, x, z), out var held) ? held : null;
+        /// <summary>What holds the cell: its own claim, else a building within the clearance, else null.</summary>
+        public (ClaimKind Kind, string Owner)? At(int x, int z)
+        {
+            if (Book.cells.TryGetValue((Layer, x, z), out var held)) return held;
+            if (Book.Clearance == 0) return null;
+            var (buildings, layer) = (Book.buildings, Layer);
+            string? near = null;
+            new Column(x, z).NearestWithin(Book.Clearance, column => buildings.TryGetValue((layer, column.X, column.Z), out near));
+            return near is null ? null : (ClaimKind.Structure, near);
+        }
 
-        /// <summary>Whether anything at all holds the cell — the occupancy question every prop asks before
-        /// resting on it, and the gate that keeps cover from growing through a road or a wall.</summary>
-        public bool Holds(int x, int z) => Book.cells.ContainsKey((Layer, x, z));
+        /// <summary>Whether anything holds the cell.</summary>
+        public bool Holds(int x, int z) => At(x, z) is not null;
 
-        /// <summary>Whether the cell is held by something other than <paramref name="kind"/> — the building's
-        /// question, asked with <see cref="ClaimKind.Paving"/>: pavement never blocks a house.</summary>
-        public bool HoldsOtherThan(int x, int z, ClaimKind kind) =>
-            Book.cells.TryGetValue((Layer, x, z), out var held) && held.Kind != kind;
+        /// <summary>Whether exactly <paramref name="kind"/> holds the cell.</summary>
+        public bool HoldsKind(int x, int z, ClaimKind kind) => At(x, z) is { } held && held.Kind == kind;
 
-        /// <summary>Whether exactly <paramref name="kind"/> holds the cell — the passage check's question,
-        /// asked with <see cref="ClaimKind.Structure"/>: only something built blocks a way past, while a road
-        /// or a channel alongside a wall is still ground a player crosses.</summary>
-        public bool HoldsKind(int x, int z, ClaimKind kind) =>
-            Book.cells.TryGetValue((Layer, x, z), out var held) && held.Kind == kind;
-
-        /// <summary>The nearest cell of <paramref name="kind"/> strictly nearer than
-        /// <paramref name="standoff"/> blocks (Chebyshev) of the given cell, or null where the standoff is
-        /// kept: <see cref="Column.NearestWithin"/>, so the cell named in a refusal is the closest offender.</summary>
+        /// <summary>The nearest cell of <paramref name="kind"/> strictly nearer than <paramref name="standoff"/> blocks (Chebyshev), or null.</summary>
         public (int X, int Z)? NearerThan(int x, int z, ClaimKind kind, int standoff)
         {
             if (standoff <= 0) return null;

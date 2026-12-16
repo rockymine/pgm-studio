@@ -228,7 +228,7 @@ public static class Decorator
         // meant to run to a porch or a door, so a house at the end of the pavement wins the ground and the
         // path ends at its wall, while one the road runs past is DR-CROSS. Then the big props, each an exclusion for the small
         // ones and each keeping its own stated standoff from the road, and cover last, into whatever is left.
-        var claims = new GroundClaims();
+        var claims = new GroundClaims(RulePolicy.Minimal ? 0 : DressingRules.StructureClearance);
         var placed = new DressingPlacement();
         var structures = new List<PlacementClaim>();
         var declined = new List<Finding>();
@@ -952,7 +952,7 @@ public static class Decorator
         {
             if (context.IsKeptClear(x, z)) continue;
             var held = claims.At(x, z);
-            if (held is { Kind: not ClaimKind.Fluid }) continue;
+            if (held is { } holder && Overlaps.Of(new Claimant(PropKinds.Flora), holder.Kind) != Overlap.Shares) continue;
             if (!ground.TryGetValue((x, z), out var top)) continue;
             if (StillWaterAt(world, x, top, z) is { } water)
             {
@@ -1380,8 +1380,8 @@ public static class Decorator
                 reflected: context.Symmetry.Reflects(k));
             stamps.Add(new PropStamp(new StampId(PropKinds.House, house.Id, k), Written(world, extent, before)));
 
-            foreach (var (x, z) in HeldCells(image, house.Style))
-                claims.Claim(x, z, ClaimKind.Structure, house.Id);
+            foreach (var (x, z) in ClaimedCells(image, house.Style))
+                claims.ClaimBuilding(x, z, house.Id);
 
             // The claim is made here, after the stamp and inside the same loop, so it cannot outlive a drop:
             // every early return above leaves this list empty and the caller claims nothing. The cells are the
@@ -1448,29 +1448,6 @@ public static class Decorator
             .SelectMany(wing => HouseStamper.StampedCells((wing.MinX, wing.MinZ, wing.MaxX, wing.MaxZ), style))
             .Distinct()];
 
-    /// <summary>The ground a raised building <b>holds</b>: what its stamp writes
-    /// (<see cref="ClaimedCells"/>), grown <see cref="DressingRules.StructureClearance"/> blocks outward.
-    ///
-    /// <para>Every other placement already reserves ground around itself — a goal keeps props off its
-    /// standoff, a door keeps its approach open, a tree stands off the road — and a building reserved
-    /// nothing, so a verge overhung ground the pass believed free and the next prop seated under it. What is
-    /// <em>tested</em> against the claims is the stamped extent rather than this, which is what makes the ring
-    /// one block of clearance between two buildings and not two.</para></summary>
-    private static IReadOnlyList<(int X, int Z)> HeldCells(BuildingPlan image, HouseStyle style)
-    {
-        var reach = RulePolicy.Minimal ? 0 : Math.Max(0, DressingRules.StructureClearance);
-        return [.. ClaimedCells(image, style)
-            .SelectMany(cell => Around(cell.X, cell.Z, reach))
-            .Distinct()];
-
-        static IEnumerable<(int X, int Z)> Around(int x, int z, int reach)
-        {
-            for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    yield return (x + dx, z + dz);
-        }
-    }
-
     /// <summary>The <paramref name="image"/>-th image of a plan: every wing's own two corners turned round the
     /// orbit and rebuilt as a <see cref="Wing"/>, so a quarter turn swaps each wing's width and depth exactly as
     /// a single-rectangle building's always did — the shape is turned one wing at a time, not merely relocated.
@@ -1509,16 +1486,10 @@ public static class Decorator
         return along is Side.East or Side.West ? RidgeAxis.AlongX : RidgeAxis.AlongZ;
     }
 
-    /// <summary>The first of <paramref name="cells"/> already claimed by something else, or null where
-    /// nothing collides — the building half of MG7's overlap rule, tested over the whole extent a building
-    /// stamps rather than a resting subset, because a building has no other level: the floor it stamps covers
-    /// every column of it. The <em>stamped</em> extent and not the ground it holds
-    /// (<see cref="HeldCells"/>): the ring is what makes the clearance, and testing it too would spend the
-    /// ring twice and hold two buildings two blocks apart.</summary>
     private static (int X, int Z)? FirstOverlap(IEnumerable<(int X, int Z)> cells, GroundClaims.LayerClaims claims)
     {
         foreach (var (x, z) in cells)
-            if (claims.HoldsOtherThan(x, z, ClaimKind.Paving)) return (x, z);
+            if (claims.At(x, z) is { } held && Overlaps.Of(new Claimant(PropKinds.House), held.Kind) != Overlap.Shares) return (x, z);
         return null;
     }
 
@@ -2241,10 +2212,10 @@ public static class Decorator
                     $"rests on the road at ({ground.X}, {ground.Z}) deeper than the outer ring of its footprint"),
                     remarks, out decline))
                 return false;
-            if (claims.At(ground.X, ground.Z) is { } held && !(wades && held.Kind == ClaimKind.Fluid)
-                && !(edgeOnRoutes && held.Kind == ClaimKind.Paving)
-                && !(apartByBlock && held.Kind == ClaimKind.Tree)
-                && (held.Kind != ClaimKind.Paving
+            if (claims.At(ground.X, ground.Z) is { } held
+                && Overlaps.Of(new Claimant(kind, wades, edgeOnRoutes, apartByBlock), held.Kind) is var overlap
+                && overlap != Overlap.Shares
+                && (overlap == Overlap.Refused
                     || TurnsAway(Declined(DressingRules.GroundTaken, id, kind,
                         $"rests on ({ground.X}, {ground.Z}), {Claimant(held)}"), remarks, out decline)))
             {
