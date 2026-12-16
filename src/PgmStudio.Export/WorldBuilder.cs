@@ -12,6 +12,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 
@@ -458,7 +459,7 @@ public static class WorldBuilder
         // Flags are stated on the intent alone, never fanned by a refinement, so their posts are fanned here: a
         // post's image is a banner PGM looks for as much as the post is.
         var boardSymmetry = intent.Symmetry
-            ?? (symmetry.Mode is { } mode ? new SymmetryIntent { Mode = mode, CenterX = symmetry.CenterX, CenterZ = symmetry.CenterZ } : null);
+            ?? (symmetry.Mode is { } mode ? new SymmetryFrame { Mode = mode, CenterX = symmetry.CenterX, CenterZ = symmetry.CenterZ } : null);
         var resolvedFlags = StampFlags(world, terrain,
             boardSymmetry is null ? intent.Flags : SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], boardSymmetry),
             intent.Teams, provenance);
@@ -975,9 +976,7 @@ public static class WorldBuilder
         })];
     }
 
-    /// <summary>Clear every score box to air, fanned by team across <paramref name="symmetry"/>, and answer the
-    /// boxes as built, so the map names every box the world cleared.</summary>
-    private static List<ScoreBoxIntent>? ClearScoreBoxes(VoxelWorld world, MapIntent intent, SymmetryIntent? symmetry)
+    private static List<ScoreBoxIntent>? ClearScoreBoxes(VoxelWorld world, MapIntent intent, SymmetryFrame? symmetry)
     {
         if (intent.ScoreBoxes is not { } authored) return null;
         var boxes = symmetry is not null && intent.Teams is { Count: > 1 } teams
@@ -1294,7 +1293,7 @@ public static class WorldBuilder
     public static int ShellClearance(WoolIntent wool, HouseStyle? woolStyle)
     {
         if (RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool) is not { } shell)
-            return PgmStudio.Pgm.Sketch.Enclosure.LeastClearance;
+            return PgmStudio.Build.Sketch.Enclosure.LeastClearance;
         var frame = WoolFrame(wool, woolStyle);
         return shell.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
     }

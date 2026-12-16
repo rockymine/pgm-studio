@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Tests;
 

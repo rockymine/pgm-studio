@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Authoring;
 /// </summary>
 public sealed class PlayPieceSettingsTests
 {
-    private static readonly SymmetryIntent MirrorX = new() { Mode = "mirror_x", CenterX = 0, CenterZ = 0 };
+    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 0, CenterZ = 0 };
 
     private static MapIntent Board() => new()
     {

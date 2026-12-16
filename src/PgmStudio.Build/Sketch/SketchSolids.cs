@@ -1,10 +1,10 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>The box, cylinder and sphere of a <see cref="SketchShape"/>: its body, runs, outline, bounds and mirror image.</summary>
-internal static class SketchSolids
+public static class SketchSolids
 {
     /// <summary>Whether the shape stands in the block grid.</summary>
     public static bool Is(SketchShape shape) => shape.Type is { } kind && ShapeKinds.Solids.Contains(kind);

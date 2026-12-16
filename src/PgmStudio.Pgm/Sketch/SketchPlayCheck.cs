@@ -1,5 +1,6 @@
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 

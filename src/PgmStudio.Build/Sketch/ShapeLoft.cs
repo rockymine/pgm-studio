@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The surface a shape stating <c>frames</c> is laid as: the loft through its own points and every further

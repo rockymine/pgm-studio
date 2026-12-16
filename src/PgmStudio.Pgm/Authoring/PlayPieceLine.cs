@@ -16,7 +16,7 @@ public static class PlayPieceLine
     /// <summary>The intent with the wall <paramref name="id"/> run through <paramref name="points"/>, or the findings
     /// that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, int[][] points, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, int[][] points, bool alone = false, SymmetryFrame? board = null)
     {
         var walls = intent.Structures?.Walls ?? [];
         if (walls.FindIndex(wall => wall.Id == id) is not (var at and >= 0))

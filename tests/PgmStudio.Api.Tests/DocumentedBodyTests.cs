@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using PgmStudio.Api.Endpoints;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Tests;
 

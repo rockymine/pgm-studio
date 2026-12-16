@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Derive;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 
@@ -97,18 +98,15 @@ public static class SketchGround
         return images;
     }
 
-    /// <summary>The build areas the author placed rather than the symmetry carried, in the intent's order: an area
-    /// that stands where an earlier one's image does is that one's copy, and an area that is its own image is
-    /// authored. Every area is authored where no symmetry is stated.</summary>
-    public static List<PieceArea> AuthoredAreas(MapIntent intent, SymmetryIntent? board = null) =>
+    /// <summary>The build areas the author placed, in the intent's order; an area at an earlier one's image is its copy.</summary>
+    public static List<PieceArea> AuthoredAreas(MapIntent intent, SymmetryFrame? board = null) =>
         Authored(intent.Build?.Areas ?? [], intent.Symmetry ?? board);
 
-    /// <summary>The water lanes the author placed rather than the symmetry carried, read as
-    /// <see cref="AuthoredAreas"/> reads build areas.</summary>
-    public static List<PieceArea> AuthoredLanes(MapIntent intent, SymmetryIntent? board = null) =>
+    /// <summary>The water lanes the author placed, read as <see cref="AuthoredAreas"/> reads build areas.</summary>
+    public static List<PieceArea> AuthoredLanes(MapIntent intent, SymmetryFrame? board = null) =>
         Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry ?? board);
 
-    private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, SymmetryIntent? symmetry)
+    private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, SymmetryFrame? symmetry)
     {
         var authored = new List<PieceArea>();
         foreach (var area in areas)

@@ -3,7 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The fixes run over a sketch ground once its stages have laid it, in order, each taking one family of artefact

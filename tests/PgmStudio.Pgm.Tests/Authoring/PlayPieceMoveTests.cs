@@ -47,7 +47,7 @@ public sealed class PlayPieceMoveTests
     /// <c>spawn:home</c>.</summary>
     private static MapIntent Mirrored(string mode = "mirror_x") => new()
     {
-        Symmetry = new SymmetryIntent { Mode = mode, CenterX = 50, CenterZ = 50 },
+        Symmetry = new SymmetryFrame { Mode = mode, CenterX = 50, CenterZ = 50 },
         Spawns =
         [
             new SpawnIntent
@@ -504,7 +504,7 @@ public sealed class PlayPieceMoveTests
         Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5) },
     };
 
-    private static readonly SymmetryIntent MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 50 };
+    private static readonly SymmetryFrame MirrorX = new() { Mode = "mirror_x", CenterX = 50, CenterZ = 50 };
 
     [Test]
     public async Task A_build_area_moves_and_its_image_where_the_board_carries_it()

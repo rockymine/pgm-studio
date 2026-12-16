@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Tests;
 

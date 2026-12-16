@@ -2,6 +2,7 @@ using System.Text.Json;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Geom;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests;
 

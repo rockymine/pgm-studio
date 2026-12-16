@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// The ground lofted out from a polyline's edge on the sides it states: frames of two points square to the line,

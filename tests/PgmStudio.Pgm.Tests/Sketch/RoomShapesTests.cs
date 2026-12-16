@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -125,7 +126,7 @@ public sealed class RoomShapesTests
     {
         var intent = Intent() with
         {
-            Symmetry = new SymmetryIntent { Mode = "mirror_x", CenterX = 50, CenterZ = 0 },
+            Symmetry = new SymmetryFrame { Mode = "mirror_x", CenterX = 50, CenterZ = 0 },
             Wools = null,
         };
 

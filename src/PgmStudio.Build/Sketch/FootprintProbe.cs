@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>
 /// Whether a ring stands on ground, asked of the <b>rasterised</b> footprint the build actually produces.

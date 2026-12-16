@@ -2,6 +2,7 @@ using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The sidecar that lets a recorded provenance survive a round trip through disk — written

@@ -11,6 +11,7 @@ using PgmStudio.Build.Suggest;
 using PgmStudio.Export;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 // Numbers are dot-separated whatever the host's regional settings say — the same pin the API and the client
 // hold. A harness that compared derivations under a comma-decimal locale would report differences that are
@@ -1000,8 +1001,8 @@ static int RunIslandSketch(string mapDir, string outJson)
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
 
     static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) => r.Coordinates.Select(c => new[] { c.X, c.Y }).ToList();
-    var shapes = new List<PgmStudio.Pgm.Sketch.SketchShape>();
-    var islandGroups = new List<PgmStudio.Pgm.Sketch.SketchGroup>();
+    var shapes = new List<PgmStudio.Build.Sketch.SketchShape>();
+    var islandGroups = new List<PgmStudio.Build.Sketch.SketchGroup>();
     double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
     int imported = 0;
 
@@ -1009,8 +1010,8 @@ static int RunIslandSketch(string mapDir, string outJson)
     foreach (var isl in islands)
     {
         if (isl.Polygon is not NetTopologySuite.Geometries.Polygon poly) continue;
-        var res = PgmStudio.Pgm.Sketch.IslandSimplifier.Simplify(Ring(poly.ExteriorRing), poly.InteriorRings.Select(Ring).ToList());
-        var islandShapes = PgmStudio.Pgm.Sketch.SketchLayout.Stack(res.Layout)[0].Shapes;
+        var res = PgmStudio.Build.Sketch.IslandSimplifier.Simplify(Ring(poly.ExteriorRing), poly.InteriorRings.Select(Ring).ToList());
+        var islandShapes = PgmStudio.Build.Sketch.SketchLayout.Stack(res.Layout)[0].Shapes;
         if (islandShapes.Count == 0) continue;
         imported++;
         Console.WriteLine($"  island {isl.Id,-3} blocks={isl.BlockCount,-6} outline={res.ExteriorVertices,-3}v holes={res.Holes}");
@@ -1020,13 +1021,13 @@ static int RunIslandSketch(string mapDir, string outJson)
             shapes.Add(s);
             foreach (var v in s.Vertices ?? []) { minX = Math.Min(minX, v[0]); maxX = Math.Max(maxX, v[0]); minZ = Math.Min(minZ, v[1]); maxZ = Math.Max(maxZ, v[1]); }
         }
-        islandGroups.Add(new PgmStudio.Pgm.Sketch.SketchGroup { Id = $"i{isl.Id}", Name = $"Island {isl.Id}", Mirrors = false, ShapeIds = [.. islandShapes.Select(s => s.Id)] });
+        islandGroups.Add(new PgmStudio.Build.Sketch.SketchGroup { Id = $"i{isl.Id}", Name = $"Island {isl.Id}", Mirrors = false, ShapeIds = [.. islandShapes.Select(s => s.Id)] });
     }
 
-    var layout = new PgmStudio.Pgm.Sketch.SketchLayout
+    var layout = new PgmStudio.Build.Sketch.SketchLayout
     {
-        Setup = new PgmStudio.Pgm.Sketch.SketchSetup { MirrorMode = "none", Center = new PgmStudio.Pgm.Sketch.SketchCenter { Cx = shapes.Count > 0 ? (minX + maxX) / 2 : 0, Cz = shapes.Count > 0 ? (minZ + maxZ) / 2 : 0 } },
-        Layers = [PgmStudio.Pgm.Sketch.SketchLayer.Ground(shapes, islandGroups)],
+        Setup = new PgmStudio.Build.Sketch.SketchSetup { MirrorMode = "none", Center = new PgmStudio.Build.Sketch.SketchCenter { Cx = shapes.Count > 0 ? (minX + maxX) / 2 : 0, Cz = shapes.Count > 0 ? (minZ + maxZ) / 2 : 0 } },
+        Layers = [PgmStudio.Build.Sketch.SketchLayer.Ground(shapes, islandGroups)],
     };
     File.WriteAllText(outJson, layout.ToJson());
     Console.WriteLine($"island-sketch: {imported}/{islands.Count} islands simplified (outline + holes) → {outJson}");

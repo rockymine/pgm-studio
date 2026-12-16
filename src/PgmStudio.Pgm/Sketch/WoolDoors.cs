@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 

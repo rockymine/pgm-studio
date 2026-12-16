@@ -16,7 +16,7 @@ public static class PlayPieceDoors
     /// <summary>The intent with the doors of the room <paramref name="id"/> made <paramref name="doors"/>, or the
     /// findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, IReadOnlyList<StatedDoor> doors, bool alone = false, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
@@ -87,7 +87,6 @@ public static class PlayPieceDoors
         return null;
     }
 
-    /// <summary>The doors carried <paramref name="step"/> images round the orbit.</summary>
-    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, SymmetryIntent? symmetry, int step) =>
+    private static List<StatedDoor> Carried(IReadOnlyList<StatedDoor> doors, SymmetryFrame? symmetry, int step) =>
         step == 0 || symmetry is null ? [.. doors] : [.. doors.Select(door => door.Fanned(symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step))];
 }

@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
@@ -48,10 +49,10 @@ public sealed class StagedWorldTests
     [Test]
     public async Task The_stages_of_a_map_are_its_ground_history_then_the_build()
     {
-        var history = Pgm.Sketch.SketchRasterizer.GroundHistory(Stood).Select(made => made.Stage).ToList();
+        var history = SketchRasterizer.GroundHistory(Stood).Select(made => made.Stage).ToList();
         var stages = StagedWorld.StagesOf(Stood);
 
-        await Assert.That(history.Count).IsEqualTo(4 + Pgm.Sketch.GroundFixes.Count);
+        await Assert.That(history.Count).IsEqualTo(4 + GroundFixes.Count);
         await Assert.That(history[1]).IsEqualTo("shape mesa");
         await Assert.That(stages.ToList()).IsEquivalentTo(history.Concat(StagedWorld.BuildStagesOf(Stood)).ToList());
     }
@@ -59,7 +60,7 @@ public sealed class StagedWorldTests
     [Test]
     public async Task A_map_is_built_to_every_stage_its_history_names()
     {
-        var tops = Pgm.Sketch.SketchRasterizer.GroundHistory(Stood)
+        var tops = SketchRasterizer.GroundHistory(Stood)
             .Select(made => StagedWorld.BuildAt(Stood, Intent(), made.Stage).World)
             .Select(world => (Mesa: Top(world, 25, 25), Hill: Top(world, 0, 0), Flat: Top(world, -25, -25))).ToList();
 

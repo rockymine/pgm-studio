@@ -10,6 +10,7 @@ using PgmStudio.Pgm;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Derive;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 internal static class BoardCompiler
 {

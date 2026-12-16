@@ -14,7 +14,7 @@ public sealed class ControlPointSymmetryTests
 {
     private static MapIntent Board(string mode, params (double X, double Z)[] anchors) => new()
     {
-        Symmetry = new SymmetryIntent { Mode = mode, CenterX = 0, CenterZ = 0 },
+        Symmetry = new SymmetryFrame { Mode = mode, CenterX = 0, CenterZ = 0 },
         Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
         ControlPoints = [.. anchors.Select(a => new ControlPointIntent { Anchor = new Pt(a.X, 0, a.Z) })],
     };

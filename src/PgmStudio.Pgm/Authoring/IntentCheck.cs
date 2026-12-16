@@ -18,7 +18,7 @@ public static class IntentCheck
 {
     /// <summary>What the intent's play pieces break, under <paramref name="board"/>'s symmetry where the intent
     /// states none.</summary>
-    public static Findings Check(MapIntent intent, SymmetryIntent? board = null)
+    public static Findings Check(MapIntent intent, SymmetryFrame? board = null)
     {
         var symmetry = intent.Symmetry ?? board;
         var wools = intent.Wools ?? [];
@@ -128,17 +128,14 @@ public static class IntentCheck
         return findings;
     }
 
-    /// <summary>How many teams the map plays: the ones it states, or where it states none, as many as its
-    /// symmetry — the intent's, else <paramref name="board"/>'s — has images.</summary>
-    public static int Teams(MapIntent intent, SymmetryIntent? board = null) =>
+    /// <summary>How many teams the map plays: the ones it states, else as many as its symmetry has images.</summary>
+    public static int Teams(MapIntent intent, SymmetryFrame? board = null) =>
         intent.Teams is { Count: > 0 } stated ? stated.Count : Symmetry.Order((intent.Symmetry ?? board)?.Mode);
 
     /// <summary>Whether a piece is the authored unit rather than an image the symmetry carried.</summary>
     private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
-    /// <summary>Whether a spawn's point stands in the half of its region farther from the symmetry centre, along
-    /// the region's longer side.</summary>
-    private static bool AtBack(Pt point, PgmRectangle region, SymmetryIntent symmetry)
+    private static bool AtBack(Pt point, PgmRectangle region, SymmetryFrame symmetry)
     {
         var alongZ = region.MaxZ - region.MinZ >= region.MaxX - region.MinX;
         var (at, middle, centre) = alongZ

@@ -4,6 +4,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
 

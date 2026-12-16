@@ -9,6 +9,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 

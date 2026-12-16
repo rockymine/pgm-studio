@@ -14,6 +14,7 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Library;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
@@ -67,7 +68,7 @@ public sealed class WorldBuilderTests
     [Test]
     public async Task An_observer_on_the_mirror_line_has_a_holder_toward_each_team()
     {
-        var intent = SampleIntent() with { Symmetry = new SymmetryIntent { Mode = "mirror_x" } };
+        var intent = SampleIntent() with { Symmetry = new SymmetryFrame { Mode = "mirror_x" } };
         var built = WorldBuilder.Build(Layout, intent);
 
         await Assert.That(built.World.GetBlock(-3, 21, -1)).IsEqualTo((Blocks.Bedrock, 0));   // toward red, west
@@ -85,7 +86,7 @@ public sealed class WorldBuilderTests
     {
         var intent = SampleIntent() with
         {
-            Symmetry = new SymmetryIntent { Mode = "rot_180" },
+            Symmetry = new SymmetryFrame { Mode = "rot_180" },
             Observer = new ObserverIntent { Point = new Pt(0, 20, 15), Yaw = 0 },
         };
         var built = WorldBuilder.Build(Layout, intent);
@@ -208,8 +209,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
         var stages = built.Provenance.Steps.Select(step => step.Stage).ToList();
 
-        await Assert.That(stages.Take(3 + Pgm.Sketch.GroundFixes.Count).ToList())
-            .IsEquivalentTo([.. new[] { "shapes", "modifier hill" }, .. Pgm.Sketch.GroundFixes.Stages, "ground"]);
+        await Assert.That(stages.Take(3 + GroundFixes.Count).ToList())
+            .IsEquivalentTo([.. new[] { "shapes", "modifier hill" }, .. GroundFixes.Stages, "ground"]);
         var shapes = built.Provenance.Steps[0].Courses[(0, 0)];
         var raised = built.Provenance.Steps[1].Courses[(0, 0)];
         await Assert.That(raised.Floor).IsEqualTo(shapes.TopCourse + 1);

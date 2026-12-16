@@ -3,7 +3,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>A place of the map's places taken over as a shape of the layout: the place's own points as the shape's
 /// geometry under the place's id, and its heights as the shape's.

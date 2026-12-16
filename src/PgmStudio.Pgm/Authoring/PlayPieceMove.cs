@@ -41,7 +41,7 @@ public static class PlayPieceMove
     /// a room's building — stands at <paramref name="placed"/>, or the findings that stopped it and a null
     /// intent. Pure: the caller stores and projects.</summary>
     public static (MapIntent? Intent, Findings Refused) Apply(
-        MapIntent intent, string id, string? part, PgmRectangle placed, bool alone = false, SymmetryIntent? board = null,
+        MapIntent intent, string id, string? part, PgmRectangle placed, bool alone = false, SymmetryFrame? board = null,
         int wing = 0)
     {
         var building = part == StructuralRoles.Building;
@@ -290,7 +290,7 @@ public static class PlayPieceMove
     /// <c>building</c>, its building alone — turned <paramref name="quarters"/> quarter turns clockwise seen from
     /// above, and its orbit images with it, or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Turn(
-        MapIntent intent, string id, string? part, int quarters, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, string? part, int quarters, bool alone = false, SymmetryFrame? board = null)
     {
         var building = part == StructuralRoles.Building;
         var symmetry = intent.Symmetry ?? board;
@@ -390,7 +390,7 @@ public static class PlayPieceMove
     /// <paramref name="dz"/>), and unless <paramref name="alone"/> each area standing where the symmetry carries
     /// it moved by that displacement turned through the same step.</summary>
     private static List<PieceArea> MoveAreas(
-        List<PieceArea> areas, int at, double dx, double dz, SymmetryIntent? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, double dx, double dz, SymmetryFrame? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var (x, z) = step == 0 ? (dx, dz) : Symmetry.Point(dx, dz, symmetry!.Mode, 0, 0, step);
@@ -400,7 +400,7 @@ public static class PlayPieceMove
     /// <summary>The areas with the one at <paramref name="at"/> turned a quarter at a time about its middle, and
     /// its images turned the same way under a rotation and the other way under a reflection.</summary>
     private static List<PieceArea> TurnAreas(
-        List<PieceArea> areas, int at, int quarters, SymmetryIntent? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, int quarters, SymmetryFrame? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var turned = Pivot.Of(area.Rect, Handed(quarters, symmetry?.Mode, step)).Rect(area.Rect);
@@ -411,7 +411,7 @@ public static class PlayPieceMove
     /// and, unless <paramref name="alone"/>, to each area whose bounds are its image under a step of the
     /// symmetry, read before any of them changed.</summary>
     internal static List<PieceArea> AreaImages(
-        List<PieceArea> areas, int at, SymmetryIntent? symmetry, bool alone, Func<PieceArea, int, PieceArea> change)
+        List<PieceArea> areas, int at, SymmetryFrame? symmetry, bool alone, Func<PieceArea, int, PieceArea> change)
     {
         var changed = new List<PieceArea>(areas) { [at] = change(areas[at], 0) };
         if (alone || symmetry is null) return changed;
@@ -434,7 +434,7 @@ public static class PlayPieceMove
     /// left where it stands, and its images turned the same way under a rotation and the other way under a
     /// reflection; or the findings that stopped it and a null intent.</summary>
     public static (MapIntent? Intent, Findings Refused) Face(
-        MapIntent intent, string id, int quarters, bool alone = false, SymmetryIntent? board = null)
+        MapIntent intent, string id, int quarters, bool alone = false, SymmetryFrame? board = null)
     {
         var mode = (intent.Symmetry ?? board)?.Mode;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is not (var spawnAt and >= 0))
@@ -573,9 +573,7 @@ public static class PlayPieceMove
                 ? Findings.Of(new Finding(RequestRules.Unreadable, "the placed rectangle has no area", Field: "placed"))
                 : null;
 
-    /// <summary>The rectangle <paramref name="placed"/> carried <paramref name="step"/> images round the orbit,
-    /// on the block grid.</summary>
-    private static PgmRectangle ImageOf(PgmRectangle placed, SymmetryIntent? symmetry, int step)
+    private static PgmRectangle ImageOf(PgmRectangle placed, SymmetryFrame? symmetry, int step)
     {
         if (step == 0 || symmetry is null) return placed;
         return Symmetry.Image(placed, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step).Rounded();
@@ -584,7 +582,7 @@ public static class PlayPieceMove
     /// <summary>The areas with the one at <paramref name="at"/> made <paramref name="placed"/>, and unless
     /// <paramref name="alone"/> each area standing where the symmetry carries it made the image of it.</summary>
     private static List<PieceArea> StretchAreas(
-        List<PieceArea> areas, int at, PgmRectangle placed, SymmetryIntent? symmetry, bool alone) =>
+        List<PieceArea> areas, int at, PgmRectangle placed, SymmetryFrame? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var to = ImageOf(placed, symmetry, step);

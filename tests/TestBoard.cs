@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.World;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Tests;
 
@@ -32,7 +33,7 @@ internal sealed class TestBoard
         intent = new MapIntent
         {
             Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = char.ToUpperInvariant(team[0]) + team[1..], Color = team })],
-            Symmetry = new SymmetryIntent { Mode = mirror, CenterX = 0, CenterZ = 0 },
+            Symmetry = new SymmetryFrame { Mode = mirror, CenterX = 0, CenterZ = 0 },
             Spawns = [],
             Wools = [],
             Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },

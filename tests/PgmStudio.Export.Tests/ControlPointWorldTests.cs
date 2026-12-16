@@ -8,6 +8,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 
 using PgmStudio.Tests;
+using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
@@ -210,7 +211,7 @@ public sealed class ControlPointWorldTests
         // As an agent states it: the middle, and one side. The symmetry makes the third.
         var authored = Probe with
         {
-            Symmetry = new SymmetryIntent { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
+            Symmetry = new SymmetryFrame { Mode = "rot_180", CenterX = 0, CenterZ = 0 },
             ControlPoints = [At(0, 0, "Middle"), At(0, 12, "Side")],
         };
         var built = WorldBuilder.Build(Field().ToJson(), authored);

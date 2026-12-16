@@ -3,7 +3,7 @@ using PgmStudio.Geom.Relief;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Pgm.Sketch;
+namespace PgmStudio.Build.Sketch;
 
 /// <summary>The ground a place holds as a mask: a rectangle's or polygon's area, a band or disc of <see cref="Reach"/> round a polyline or point.</summary>
 public static class PlaceAreas
