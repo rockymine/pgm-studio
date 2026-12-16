@@ -75,7 +75,7 @@ public static class DressingScope
     /// them.</para></summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
-        RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null, int margin = 2)
+        RoomShells shells, IEnumerable<(int X, int Z)>? keepClear = null, int margin = DressingRules.KeptClearDistance)
     {
         var blocked = new Dictionary<(int X, int Z), KeepOut>();
 

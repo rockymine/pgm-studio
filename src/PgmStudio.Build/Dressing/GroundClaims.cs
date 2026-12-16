@@ -95,6 +95,9 @@ public static class DressingRules
     /// <summary>The spacing rule round a building: how many blocks round what it stamps stay clear of every later prop.</summary>
     public const int StructureClearance = 1;
 
+    /// <summary>The spacing rule round what the map keeps clear: how many blocks around it stay free of props.</summary>
+    public const int KeptClearDistance = 2;
+
     /// <summary>A prop has no ground under a cell it rests on, in any symmetry copy.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until every cell it rests on has ground under it, or
     /// add a shape to <c>shapes</c> that covers the cell.</remarks>

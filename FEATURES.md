@@ -6730,12 +6730,12 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   outer ring of its footprint on the paving, one block deep, and no deeper (`PlacedProp.RestsItsEdgeOnRoutes`; the
   author's ruling); deeper is `DR-ROAD`, whose catalogue sentence says so. The seat read (`ClaimRaster.Seat`) asks
   the same of a box. `docs/world-export/decoration.md`. (`WE184`)
-- **Trees claim their blocks (`WE185`, `DR-TOUCH`)** — no block of a tree, trunk or leaf, stands on or beside,
-  by a face, a block of another tree; an edge or a corner touch passes (the author's ruling). The pass asks the
-  blocks a tree would stamp against every standing tree's in `TreeClaims` and declines a tree that would touch;
-  a tree's ground claim is the columns its blocks stand in, and another tree passes over it. The build keeps
-  each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check `WorldChecks.TreesStandApart`
-  complains of every pair that shares or face-touches a block, with both trees' coordinates.
+- **Trees claim their columns (`WE185`, `DR-TOUCH`)** — a tree claims, per column, the lowest and highest course
+  its blocks reach. A block touches another tree in its own column up to one course past that span, or in a column
+  beside it within the span; a corner touch passes. The pass asks the blocks a tree would stamp against every
+  standing tree in `TreeClaims` and declines a tree that would touch; another tree passes over a tree's ground
+  claim. The build keeps each tree's blocks (`DressingPlacement.TreeOutlines`), and the World check
+  `WorldChecks.TreesStandApart` complains of every pair that touches, with both trees' coordinates.
   `docs/world-export/decoration.md`. (`WE185`)
 - **An export can override its rules' refusals (`RP154`, `EX10`).** `GET /map/{slug}/export` and `…/xml` take
   `override=true`: no station's refusal stops them, each rides on the answer as a complaint behind one `EX10`
