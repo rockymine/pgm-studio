@@ -120,7 +120,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Contracts` | 33 | 4,001 | flat |
 | `Data` | 25 | 4,388 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,530 | flat |
-| `Export` | 35 | 7,257 | flat |
+| `Export` | 35 | 7,256 | flat |
 | `Geom` | 89 | 10,078 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 33 at root |
 | `Import` | 4 | 499 | flat |
 | `Migrations` | 119 | 10,007 | `Migrations/` 117 (nested) · 2 at root |
