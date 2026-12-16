@@ -1,5 +1,6 @@
 using System.Text.Json;
 using fNbt;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -57,11 +58,13 @@ public static class SignBuilder
         return sign;
     }
 
-    /// <summary>Place a wall sign (block + tile entity) at the given coords, its front facing
-    /// <paramref name="facing"/>.</summary>
-    public static void PlaceWallSign(VoxelWorld world, int x, int y, int z, Facing facing, IReadOnlyList<SignLine> lines)
+    /// <summary>A part of wall signs, each a sign block fronting its side and its tile entity.</summary>
+    public static StampPart WallSigns(string part,
+        IEnumerable<(int X, int Y, int Z, Facing Facing, IReadOnlyList<SignLine> Lines)> signs)
     {
-        world.SetBlock(x, y, z, Blocks.WallSign, BlockGeometry.Fronting(facing));
-        world.AddTileEntity(x, z, Sign(x, y, z, lines));
+        var list = signs.ToList();
+        return new StampPart(part,
+            [.. list.Select(sign => new LaidBlock(sign.X, sign.Y, sign.Z, Blocks.WallSign, BlockGeometry.Fronting(sign.Facing)))],
+            [.. list.Select(sign => Sign(sign.X, sign.Y, sign.Z, sign.Lines))]);
     }
 }

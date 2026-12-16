@@ -457,8 +457,7 @@ public static class SymmetryExpander
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
         var (width, depth) = ObjectiveFootprint.ControlPoint(PadSize(size));
-        var (minX, minZ, lastX, lastZ) = ObjectiveFootprint.Centred(x, z, width, depth);
-        return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
+        return ObjectiveFootprint.Centred(x, z, width, depth);
     }
 
     private static BlockCuboid? TransformBox(BlockCuboid? box, SymmetryFrame sym, int k) =>

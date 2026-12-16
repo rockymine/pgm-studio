@@ -93,7 +93,7 @@ public static class WoolStructureStamper
 
         WoolChests.Stamp(world, room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests, room.FloorY);
         if (room.Entrance is { } line)
-            StructureStamper.StampRedstoneLine(world, room.Ground, line.X1, line.Z1, line.X2, line.Z2);
+            Placer.Place(world, null, StructureStamper.RedstoneLine(null, room.Ground, line.X1, line.Z1, line.X2, line.Z2));
 
         return placed;
     }

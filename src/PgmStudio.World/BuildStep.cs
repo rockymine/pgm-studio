@@ -69,11 +69,12 @@ public sealed record BuildStep(
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
 
-/// <summary>One claim of a column: the pass, the thing that claimed it, and the courses it owns there where known.</summary>
+/// <summary>One claim of a column: the pass, the thing that claimed it, its part, and the courses it owns there where known.</summary>
 /// <param name="Pass">The pass the column was claimed as.</param>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
 /// <param name="Courses">Every course the thing owns there, or null where unknown.</param>
-public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, CourseSet? Courses = null)
+/// <param name="Part">The thing's part laid there, or null.</param>
+public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, CourseSet? Courses = null, string? Part = null)
 {
     /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
     public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;

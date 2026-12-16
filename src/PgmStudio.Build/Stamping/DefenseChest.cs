@@ -1,3 +1,5 @@
+using PgmStudio.Build.Dressing;
+using PgmStudio.World;
 using PgmStudio.Geom;
 using fNbt;
 using PgmStudio.Domain;
@@ -28,26 +30,24 @@ public static class DefenseChest
     private const int DarkOakPlanks = 5;     // minecraft:planks damage — dark oak
     private const int SprucePlanks = 1;      // minecraft:planks damage — spruce
 
-    /// <summary>Set a defence chest on the ground at (<paramref name="x"/>, <paramref name="z"/>), fronting the
-    /// edge <paramref name="facing"/> names: it rests on that column's solved surface, so it is reached from the
-    /// ground however the terrain runs under it.</summary>
-    public static void Place(
-        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z, Side facing)
-    {
-        if (!surfaceTop.TryGetValue((x, z), out var groundTop)) groundTop = 1;
-        Embed(world, x, groundTop, z, BlockGeometry.Fronting(facing));
-    }
+    /// <summary>A defence chest resting on the surface at (<paramref name="x"/>, <paramref name="z"/>), fronting <paramref name="facing"/>.</summary>
+    public static Stamp At(
+        StampId? owner, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z, Side facing) =>
+        Embed(owner, x, surfaceTop.TryGetValue((x, z), out var groundTop) ? groundTop : 1, z, BlockGeometry.Fronting(facing));
 
-    /// <summary>Set one chest at <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>, facing
-    /// <paramref name="facing"/>, and carve the block over it to air so the lid can open. Two blocks and one
-    /// tile entity, and nothing else — where the niche goes is the caller's, because the wall and the goal's
-    /// plate open it in two different ways.</summary>
-    public static void Embed(VoxelWorld world, int x, int y, int z, int facing)
-    {
-        if (y < 1 || y >= VoxelWorld.MaxHeight - 1) return;
-        ChestBuilder.Place(world, x, y, z, facing, Contents());
-        world.SetBlock(x, y + 1, z, Blocks.Air);   // the one air block that lets the lid open
-    }
+    /// <summary>A chest with the default loadout at one block and air over it; empty outside the world.</summary>
+    public static Stamp Embed(StampId? owner, int x, int y, int z, int facing) =>
+        new(owner, ProvenancePass.Structure, y < 1 || y >= VoxelWorld.MaxHeight - 1 ? [] :
+        [
+            new StampPart(ChestPart, [new(x, y, z, Blocks.Chest, facing)], [ChestBuilder.Chest(x, y, z, Contents())]),
+            new StampPart(LidPart, [new(x, y + 1, z, Blocks.Air, 0)]),
+        ]);
+
+    /// <summary>The part name of a chest.</summary>
+    public const string ChestPart = "chest";
+
+    /// <summary>The part name of the air over a chest.</summary>
+    public const string LidPart = "lid";
 
     /// <summary>The 27-slot loadout, assigned to slots in order: dark-oak and spruce planks and crafting tables
     /// to build with, end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes.</summary>

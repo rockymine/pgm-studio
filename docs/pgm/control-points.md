@@ -478,7 +478,7 @@ course. A pad that floated would be a hill nobody could stand on.
 **The marker over it is the board's one changing signal.** Every goal the studio stamps carries a small
 marker hanging five blocks over the map's build ceiling, out of reach by construction (`ST7`). A wool room's
 is the wool's colour and a destroyable's or a core's is the owning team's, fixed for the match, because those
-goals belong to somebody from the start. A point does not, so its marker is a 3-block wool asterisk laid in
+goals belong to somebody from the start. A point does not, so its marker is a 3×3×3 wool cube laid in
 **white** and its box is emitted as the point's `owner-display-region` — PGM paints it flat in the holder's
 dye on capture and restores the white when the point goes neutral. It is the owner region and not the
 progress one because the progress display is a pie about the centre of its own bounds (§5), and a marker

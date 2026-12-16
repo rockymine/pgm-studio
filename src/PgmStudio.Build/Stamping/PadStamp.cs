@@ -1,5 +1,7 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 
@@ -18,11 +20,19 @@ public sealed record PlacedPad(double CenterX, int Y, double CenterZ);
 /// </summary>
 public static class PadStamp
 {
+    /// <summary>The pad's one part name.</summary>
+    public const string PadPart = "pad";
+
+    /// <summary>The pad's square of <paramref name="blockId"/> laid into the floor course <paramref name="floorY"/>.</summary>
+    public static Stamp Pad(StampId? owner, SpawnPad pad, int floorY, int blockId, int data) =>
+        new(owner, ProvenancePass.Structure,
+            [StampPart.Of(PadPart, new ColumnRect(pad.MinX, pad.MinZ, pad.MinX + pad.Size, pad.MinZ + pad.Size)
+                .Box(floorY, floorY).Blocks(), blockId, data)]);
+
+    /// <summary>Lays the pad unclaimed and answers the point it resolves to.</summary>
     public static PlacedPad Lay(VoxelWorld world, SpawnPad pad, int floorY, int blockId, int data)
     {
-        for (var x = pad.MinX; x < pad.MinX + pad.Size; x++)
-            for (var z = pad.MinZ; z < pad.MinZ + pad.Size; z++)
-                world.SetBlock(x, floorY, z, blockId, data);
+        Placer.Place(world, null, Pad(null, pad, floorY, blockId, data));
         return new PlacedPad(pad.CenterX, floorY + 1, pad.CenterZ);
     }
 }

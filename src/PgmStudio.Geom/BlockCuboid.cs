@@ -148,6 +148,15 @@ public readonly record struct BlockCuboid
     public BlockCuboid Expand(int margin) =>
         new(MinX - margin, MinY - margin, MinZ - margin, MaxX + margin, MaxY + margin, MaxZ + margin);
 
+    /// <summary>Every block inside the box, x fastest, then z, then y.</summary>
+    public IEnumerable<(int X, int Y, int Z)> Blocks()
+    {
+        for (var y = MinY; y < MaxY; y++)
+        for (var z = MinZ; z < MaxZ; z++)
+        for (var x = MinX; x < MaxX; x++)
+            yield return (x, y, z);
+    }
+
     /// <summary>Whether a 16×16 chunk column overlaps this box horizontally: the cheap pre-filter that
     /// keeps a scan from decoding chunks it cannot draw a candidate from.</summary>
     public bool IntersectsChunk(int chunkX, int chunkZ)

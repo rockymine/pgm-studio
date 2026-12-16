@@ -103,15 +103,15 @@ public static class SpawnerGenerator
             // coordinates — a cuboid's corners are block indices and both ends are inside it.
             if (spawner.Protect > 0)
             {
-                var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(x, z, spawner.Protect, spawner.Protect);
+                var footprint = ObjectiveFootprint.Centred(x, z, spawner.Protect, spawner.Protect);
                 var rise = (SpawnerIntent.ProtectHeight - 1) / 2;
                 RegionEditor.CreateRegion(doc, new Dict
                 {
                     ["type"] = "cuboid", ["id"] = id + KeepSuffix, ["category"] = "spawner",
                     ["coords"] = new Dict
                     {
-                        ["min_x"] = minX, ["min_y"] = Math.Floor(y) - rise, ["min_z"] = minZ,
-                        ["max_x"] = maxX, ["max_y"] = Math.Floor(y) + rise, ["max_z"] = maxZ,
+                        ["min_x"] = footprint.MinX, ["min_y"] = Math.Floor(y) - rise, ["min_z"] = footprint.MinZ,
+                        ["max_x"] = footprint.LastX, ["max_y"] = Math.Floor(y) + rise, ["max_z"] = footprint.LastZ,
                     },
                 });
                 kept.Add(id + KeepSuffix);

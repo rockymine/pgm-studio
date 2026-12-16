@@ -6,6 +6,7 @@ using PgmStudio.Build.Stamping;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export;
@@ -66,11 +67,11 @@ public static class StagedWorld
             var signs = Signs(copies.Count, stage);
             var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
             var labelZ = bounds.MaxZ + 2;
-            for (var i = 0; i < signs.Count; i++)
-            {
-                world.SetBlock(labelX + i, 1, labelZ, Blocks.Bedrock);
-                SignBuilder.PlaceWallSign(world, labelX + i, 1, labelZ + 1, Side.South, signs[i]);
-            }
+            Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
+            [
+                StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (labelX + i, 1, labelZ)), Blocks.Bedrock),
+                SignBuilder.WallSigns("signs", signs.Select((lines, i) => (labelX + i, 1, labelZ + 1, Side.South, lines))),
+            ]));
             nextX = bounds.MaxX + offset + 1 + Gap;
         }
 

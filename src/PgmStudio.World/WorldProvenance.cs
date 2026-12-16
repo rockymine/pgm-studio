@@ -281,10 +281,21 @@ public sealed class WorldProvenance
 
     /// <summary>Claim the courses a thing owns in each column, or the column with no courses where it wrote nothing there.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      ProvenancePass pass, StampId owner)
+                      ProvenancePass pass, StampId owner, string? part = null)
     {
         foreach (var cell in cells)
-            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null), fill: false);
+            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null, part), fill: false);
+    }
+
+    /// <summary>The courses <paramref name="owner"/> claimed for <paramref name="part"/>, column by column, over every step.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> PartOf(StampId owner, string part)
+    {
+        var courses = new Dictionary<(int X, int Z), CourseSet>();
+        foreach (var (cell, stack) in _stack)
+            foreach (var claim in stack)
+                if (claim.Owner == owner && claim.Part == part && claim.Courses is { } owned)
+                    courses[cell] = courses.TryGetValue(cell, out var held) ? held.Union(owned) : owned;
+        return courses;
     }
 
     /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint

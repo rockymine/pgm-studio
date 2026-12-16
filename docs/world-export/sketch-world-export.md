@@ -65,7 +65,8 @@ stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve
 modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json`, each step with its courses and its claims as runs
-along each row, and read back with them.
+along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
+a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`).
 
 **The record holds what the paint stage decided for every column.** Per layer and column, `WorldProvenance.Paint`
 files a `ProvenancePaint`: the theme whose band stack painted it (a theme id the layout names, the map default's
@@ -215,7 +216,7 @@ pair asks for is bounded by the terrain the board has, not by a slab the stamper
 is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
-floats over, with the block over it left air so the lid opens (`StructureStamper.StampDefenseChest`); a defender
+floats over, with the block over it left air so the lid opens (`StructureStamper.GoalChest`); a defender
 reaches it from any side of the monument. It is the same 27-slot loadout an approach wall carries
 (`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
@@ -406,6 +407,34 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 ```json PATCH /api/map/{slug}/intent/pieces/{id}/settings
 { "key": "marker", "flag": false }
 ```
+
+## 5b. Every stamp is a recipe, and one placer lays it
+
+**A stamper answers a `Stamp` and lays nothing itself.** A `Stamp` names the thing it builds, the pass it is claimed
+as and its parts in laying order; a `StampPart` is a name, its blocks and their tile entities. `Placer.Place` is the
+one writer: it sets every block of every part, adds the tiles, and claims each part's courses for the owner under
+the part's name in the step that is open. A stamp floating over the map (the sky marker) is claimed aloft. A stamp
+with no owner is laid and claimed by nothing.
+
+**The recipes and their parts.**
+
+| Recipe | Parts | Owner |
+|---|---|---|
+| `StructureStamper.IronCube` | `cube` | the intent's `ironcube` stamp |
+| `StructureStamper.Wall` | `wall` | the intent's `wall` stamp |
+| `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneline` stamp |
+| `StructureStamper.PlatformStamp`, `GoalChest` | `plate`; `chest`, `lid` | the goal |
+| `DefenseChest.At` | `chest`, `lid` | the intent's `chest` stamp |
+| `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal, aloft |
+| `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
+| `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
+| `PadStamp.Pad` | `pad` | the spawner, or the room laying it |
+
+**The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
+at the fixed course over the build ceiling.
+
+**The enclosure's bedrock rim and the score boxes go through the placer unclaimed.** The rim lies under the roof's
+cover, and a claim by column span would hold the cover ground the dressing beds into.
 
 ## 6. Resolved decisions
 

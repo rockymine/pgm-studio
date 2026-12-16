@@ -197,7 +197,7 @@ public sealed class WorldChecksTests
         };
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);
-        if (plated) StructureStamper.StampPlatform(world, plate);
+        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(null, plate));
         foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
         return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
             RoomShells.BuiltIn);
@@ -247,7 +247,7 @@ public sealed class WorldChecksTests
         var cloud = new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(3, 3)] = (cloudFloor, cloudFloor + 2), [(4, 3)] = (cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(PropKinds.Cloud, "puff", 0);
         provenance.ClaimAloftFor(puff, ProvenancePass.Prop, cloud);
-        provenance.ClaimAloft(GoalMarkerStamper.Spans(20, 20, markerFloor, GoalMarkerShape.Cross));
+        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(null, 20, 20, markerFloor, 0));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
@@ -276,7 +276,7 @@ public sealed class WorldChecksTests
         var findings = WorldChecks.AloftOverCeiling(Floating(cloudFloor: 41, markerFloor: 38)).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(1);
-        await Assert.That(findings[0].Message).Contains("the lowest at (20, 38, 20)");
+        await Assert.That(findings[0].Message).Contains("the lowest at (19, 38, 19)");
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
