@@ -71,4 +71,19 @@ public sealed class PlacerTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Test]
+    public async Task A_block_is_answered_by_the_claim_that_owns_its_course()
+    {
+        var record = new WorldProvenance();
+        record.Claim(0, 0, ProvenancePass.Ground);
+        record.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (0, 12) }));
+        Placer.Place(new VoxelWorld(), record, TwoParts());
+        record.AddStep(Step());
+
+        await Assert.That(record.ClaimAt(0, 12, 0)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(record.ClaimAt(0, 4, 0)?.Part).IsEqualTo("plate");
+        await Assert.That(record.ClaimAt(0, 13, 0)).IsNull();
+    }
 }

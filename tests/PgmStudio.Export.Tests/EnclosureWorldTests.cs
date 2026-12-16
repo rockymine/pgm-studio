@@ -287,7 +287,7 @@ public sealed class EnclosureWorldTests
 
         foreach (var cell in built.Enclosures!.SelectMany(Covered))
         {
-            await Assert.That(built.Provenance.PassAt(cell.X, cell.Z)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(built.Provenance.ClaimAt(cell.X, built.Surface[cell] - 1, cell.Z)?.Pass).IsEqualTo(ProvenancePass.Ground);
             await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell], cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock)
                 .IsTrue();
         }

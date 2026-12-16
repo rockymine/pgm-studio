@@ -388,6 +388,15 @@ public sealed class WorldProvenance
         return placed;
     }
 
+    /// <summary>The newest claim of column <paramref name="x"/>, <paramref name="z"/> that owns course <paramref name="y"/>, or null.</summary>
+    public ColumnClaim? ClaimAt(int x, int y, int z)
+    {
+        if (!_stack.TryGetValue((x, z), out var stack)) return null;
+        for (var i = stack.Count - 1; i >= 0; i--)
+            if (stack[i].Courses is { } courses && courses.Contains(y)) return stack[i];
+        return null;
+    }
+
     /// <summary>Every claim a column holds over every step, oldest first.</summary>
     public IReadOnlyList<ColumnClaim> StackAt(int x, int z) => _stack.TryGetValue((x, z), out var stack) ? stack : [];
 

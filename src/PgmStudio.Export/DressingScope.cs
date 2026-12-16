@@ -114,7 +114,9 @@ public static class DressingScope
             if (top <= 1 || record.LaidAt(cell.X, top - 1, cell.Z, pastPaint: true) is { Step.Kind: var kind }
                 && BuildStepKinds.Stamps.Contains(kind))
                 built.Add(cell);
-        var things = record.Claims.Where(claim => claim.Owner?.Kind == BoardThing.StampKind).Select(claim => claim.Cell).ToList();
+        var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(claim =>
+                claim.Owner?.Kind == BoardThing.StampKind && claim.Courses is { IsEmpty: false } courses && courses.Highest >= column.Value - 1))
+            .Select(column => column.Key).ToList();
         foreach (var (x, z) in built.Concat(things))
             for (var dz = -margin; dz <= margin; dz++)
             for (var dx = -margin; dx <= margin; dx++)
