@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Build.Painting;
@@ -261,7 +262,7 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task A_column_owned_by_several_things_stacked_reads_back_with_every_span()
+    public async Task A_column_owned_by_several_things_stacked_reads_back_with_every_course()
     {
         var dir = TempDir();
         try
@@ -269,16 +270,16 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             var rock = new StampId(PropKinds.Boulder, "rock", 0);
             var crown = new StampId(PropKinds.Tree, "oak", 0);
-            written.Claim([(4, 4)], new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (30, 32) }, ProvenancePass.Prop, rock);
-            written.Claim([(4, 4)], new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (35, 38) }, ProvenancePass.Prop, crown);
+            written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(30, 32) }, ProvenancePass.Prop, rock);
+            written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) }, ProvenancePass.Prop, crown);
             written.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.StackAt(4, 4).ToList()).IsEquivalentTo(new[]
             {
-                new ColumnClaim(ProvenancePass.Prop, rock, (30, 32)),
-                new ColumnClaim(ProvenancePass.Prop, crown, (35, 38)),
+                new ColumnClaim(ProvenancePass.Prop, rock, CourseSet.Span(30, 32)),
+                new ColumnClaim(ProvenancePass.Prop, crown, CourseSet.Span(35, 36).With(38)),
             }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
             await Assert.That(read.OwnerAt(4, 4)).IsEqualTo(crown);
             await Assert.That(read.Placed([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });

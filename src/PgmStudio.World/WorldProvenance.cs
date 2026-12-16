@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
@@ -205,8 +206,8 @@ public sealed class WorldProvenance
             var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>(step.Stacks);
             foreach (var (cell, open) in _open)
             {
-                var filled = open.Select(made => made.Fill && made.Claim.Span is null && step.Courses.TryGetValue(cell, out var span)
-                    ? made.Claim with { Span = span } : made.Claim).ToList();
+                var filled = open.Select(made => made.Fill && made.Claim.Courses is null && step.Courses.TryGetValue(cell, out var span)
+                    ? made.Claim with { Courses = CourseSet.Span(span.Floor, span.TopCourse) } : made.Claim).ToList();
                 var stacked = _stack[cell];
                 stacked.RemoveRange(stacked.Count - filled.Count, filled.Count);
                 stacked.AddRange(filled);
@@ -278,12 +279,12 @@ public sealed class WorldProvenance
         foreach (var cell in cells) Set(cell, new ColumnClaim(pass, owner), fill: true);
     }
 
-    /// <summary>Claim the courses a thing owns in each column, or the column with no span where it wrote nothing there.</summary>
-    public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans,
+    /// <summary>Claim the courses a thing owns in each column, or the column with no courses where it wrote nothing there.</summary>
+    public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
                       ProvenancePass pass, StampId owner)
     {
         foreach (var cell in cells)
-            Set(cell, new ColumnClaim(pass, owner, spans.TryGetValue(cell, out var span) ? span : null), fill: false);
+            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null), fill: false);
     }
 
     /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint

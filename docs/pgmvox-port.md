@@ -120,10 +120,14 @@ a column a board thing owns is `KeepOut.Thing`, and the two blocks round either 
 spacing for trees, rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
 fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its claim.
 
-**A column can be owned by several things at once.** Each claim carries the courses its thing owns there
-(`ColumnClaim.Span`), so a boulder under a tree's crown keeps its courses beside the crown's and
+**A column can be owned by several things at once.** Each claim carries every course its thing owns there
+(`ColumnClaim.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and
 `WorldProvenance.StackAt` answers both. The report of what each prop placed is read off these claims
 (`WorldProvenance.Placed`).
+
+**A tree is held apart from the trees the record already holds.** A new tree asks the claims of every standing tree
+in and beside its columns (`TreeClaims.Meets`), and the outline of each standing tree is its claimed courses
+(`TreeClaims.Outlines`). Two orbit images on one trunk column are one tree and claim as one.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round

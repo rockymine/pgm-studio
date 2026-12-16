@@ -123,7 +123,7 @@ public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
     int Chests = 0, int Clouds = 0, int Schematics = 0,
     IReadOnlyList<StampId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
-    IReadOnlyList<string>? Builders = null, IReadOnlyList<TreeOutline>? Outlined = null,
+    IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null)
 {
 
@@ -131,9 +131,8 @@ public readonly record struct DressingPlacement(
     /// Never null.</summary>
     public IReadOnlyList<PropStamp> WholeStamps => Stamped ?? [];
 
-    /// <summary>Every tree standing in the world with the blocks it landed, one per distinct trunk column of
-    /// its orbit. Never null.</summary>
-    public IReadOnlyList<TreeOutline> TreeOutlines => Outlined ?? [];
+    /// <summary>Every tree the pass placed with the blocks it owns, read off the build record.</summary>
+    public IReadOnlyList<TreeOutline> TreeOutlines => Record is { } record && Owners is { } owners ? TreeClaims.Outlines(record, owners) : [];
 
     /// <summary>Who built the copied trees standing in the world. Never null.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
@@ -201,12 +200,12 @@ public static class Decorator
         // road and a bed of flora as much as a building. Material can say what a block is; only this can say
         // that a pass put it there and which prop it belonged to, which is what a read-back has to prove
         // Recorded in placement order, so a later prop over an earlier one reads as the later one.
-        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> written = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        IReadOnlyDictionary<(int X, int Z), CourseSet> written = new Dictionary<(int X, int Z), CourseSet>();
         T Writes<T>(Func<T> place)
         {
             world.BeginRecording();
             try { return place(); }
-            finally { written = world.EndRecording(); }
+            finally { written = world.EndRecordingCourses(); }
         }
         var propIndex = 0;
         // A schematic is a thing of its own kind, a fixed body, and claims as one; every other dressing prop is grown
@@ -264,7 +263,7 @@ public static class Decorator
         {
             world.BeginRecording();
             var result = PlaceStroke(world, context, prop, claims.On(prop.Layer, PropKinds.Stroke, IdOf(prop.Id, propIndex)), out var laid);
-            written = world.EndRecording();
+            written = world.EndRecordingCourses();
             Cover(result, PropKinds.Stroke, prop.Id);
             for (var image = 0; image < laid.Count; image++)
                 if (laid[image].Line.Count > 0)
@@ -315,12 +314,10 @@ public static class Decorator
             propIndex++;
         }
         var builders = new List<string>();
-        var trees = new TreeClaims();
         foreach (var prop in context.Props.OfType<TreeProp>())
         {
-            var result = Writes(() => PlaceTree(world, context, prop, claims.On(prop.Layer, PropKinds.Tree, IdOf(prop.Id, propIndex)), trees, declined));
+            var result = Writes(() => PlaceTree(world, context, prop, claims.On(prop.Layer, PropKinds.Tree, IdOf(prop.Id, propIndex)), record, declined));
             Cover(result, "tree", prop.Id);
-            Outline(trees, context, prop, IdOf(prop.Id, propIndex), result);
             placed = placed with { Trees = placed.Trees + result.Count };
             if (result.Count > 0 && prop.Style.Form == TreeForm.Copied) Credit(builders, prop.Style.Builder);
             propIndex++;
@@ -366,26 +363,9 @@ public static class Decorator
             Record = owners.Count > 0 ? record : null,
             Declined = declined.Count > 0 ? declined : null,
             Builders = builders.Count > 0 ? builders : null,
-            Outlined = trees.Trees.Count > 0 ? trees.Trees : null,
             Makers = makers.Count > 0 ? makers : null,
             Stamped = stamps.Count > 0 ? stamps : null,
         };
-    }
-
-    /// <summary>Record a placed tree's blocks, one outline per distinct trunk column of its orbit: an image
-    /// standing on an earlier image's column is the same tree on the axis, written twice.</summary>
-    private static void Outline(TreeClaims trees, DressingContext context, TreeProp tree, string unit, Placed result)
-    {
-        if (result.Blocks is not { } blocks) return;
-        var byAnchor = new Dictionary<(int X, int Z), (int Image, List<(int X, int Y, int Z)> Blocks)>();
-        for (var k = 0; k < blocks.Count; k++)
-        {
-            var anchor = context.Symmetry.ImageCell(tree.X, tree.Z, k);
-            if (byAnchor.TryGetValue(anchor, out var first)) first.Blocks.AddRange(blocks[k]);
-            else byAnchor[anchor] = (k, [.. blocks[k]]);
-        }
-        foreach (var (anchor, (image, landed)) in byAnchor)
-            trees.Add(new TreeOutline(new StampId("tree", unit, image), anchor, landed));
     }
 
     // A builder's name, once, however many of their bodies stand.
@@ -395,20 +375,7 @@ public static class Decorator
             builders.Add(named);
     }
 
-    /// <summary>What one prop put down: the number it contributes to its own tally — a tree or a boulder
-    /// counts its orbit <em>images</em> where a path, a channel or a bed of flora counts <em>cells</em>, which
-    /// is the split <see cref="DressingPlacement"/> already reports — and every column it covers, which is what
-    /// becomes its claim. Returned together because the claim has to be the placement's own answer rather than
-    /// a second walk over the same ground.
-    ///
-    /// <para>Cells are grouped <b>per orbit image</b>, not pooled: a prop and its own mirror are two images of
-    /// one authored thing, and a record that merged them could say a prop landed somewhere without saying
-    /// which half. One claim per image is what a building already answers, and what lets a reader pair the two
-    /// halves of a board by asking rather than by matching cell sets. A tree also answers the blocks each image
-    /// landed, which is what the next tree is held apart from; a cloud the courses each image holds per column; a
-    /// prop placed whole every block each image's stamp sets.</para></summary>
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
-                                          IReadOnlyList<List<(int X, int Y, int Z)>>? Blocks = null,
                                           IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>? Aloft = null,
                                           IReadOnlyList<List<LaidBlock>>? Stamps = null,
                                           IReadOnlyList<Clip>? Clipped = null)
@@ -1786,7 +1753,7 @@ public static class Decorator
 
     // ── trees (DR-TR) ───────────────────────────────────────────────────────────
     private static Placed PlaceTree(
-        VoxelWorld world, DressingContext context, TreeProp tree, GroundClaims.LayerClaims claims, TreeClaims trees,
+        VoxelWorld world, DressingContext context, TreeProp tree, GroundClaims.LayerClaims claims, WorldProvenance trees,
         List<Finding> declined)
     {
         var ground = context.GroundFor(tree);
@@ -1943,7 +1910,7 @@ public static class Decorator
     /// World check of <see cref="DressingRules.PropCut"/> rather than by the clip's allowance here.</summary>
     private static Placed Fan(VoxelWorld world, DressingContext context, IReadOnlyDictionary<(int X, int Z), int> ground, (int X, int Z) site,
         List<PropCell> prop, GroundClaims.LayerClaims claims, int routeStandoff, string id, string kind, List<Finding> declined,
-        bool wades = false, bool edgeOnRoutes = false, TreeClaims? apart = null, bool whole = false)
+        bool wades = false, bool edgeOnRoutes = false, WorldProvenance? apart = null, bool whole = false)
     {
         if (prop.Count == 0) return Placed.None;
 
@@ -1968,8 +1935,9 @@ public static class Decorator
             return Placed.None;
         }
 
+        var owning = images.Select((image, index) => apart is null ? index
+            : images.FindIndex(earlier => earlier.Anchor == image.Anchor)).ToList();
         var covered = new List<List<(int X, int Z)>>();
-        var blocks = new List<List<(int X, int Y, int Z)>>();
         var stamped = new List<List<LaidBlock>>();
         var worst = (Severed: 0, Blocked: 0, Landed: 0, Wanted: 0, At: default((int X, int Y, int Z)?));
         var clipped = new List<Clip>();
@@ -1993,17 +1961,21 @@ public static class Decorator
                     && (!cell.Buried || context.Held?.Invoke(wx, wy, wz) == true))
                 {
                     stoppedAt ??= (wx, wy, wz);
-                    if (!whole) clipped.Add(new Clip(image, wx, wy, wz, cell.Id, there));
+                    if (!whole) clipped.Add(new Clip(owning[image], wx, wy, wz, cell.Id, there));
                     continue;
                 }
                 world.SetBlock(wx, wy, wz, cell.Id, cell.Data);
-                if (wades) claims.ClaimThroughFluid(wx, wz, image);
-                else claims.Claim(wx, wz, image);
+                if (wades) claims.ClaimThroughFluid(wx, wz, owning[image]);
+                else claims.Claim(wx, wz, owning[image]);
                 cells.Add((wx, wz));        // a column, once, however many of the prop's blocks stand in it
                 landed.Add((wx, wy, wz));
             }
-            covered.Add([.. cells]);
-            blocks.Add([.. landed]);
+            if (owning[image] == image) covered.Add([.. cells]);
+            else
+            {
+                covered[owning[image]] = [.. covered[owning[image]].Union(cells)];
+                covered.Add([]);
+            }
             stamped.Add(stamp);
 
             var (blocked, severed) = Cost(world, wanted, landed);
@@ -2030,7 +2002,7 @@ public static class Decorator
                 Severity.Complaint, Subjects: [id]));
         }
 
-        return new Placed(images.Count, covered, apart is null ? null : blocks, Stamps: whole ? stamped : null,
+        return new Placed(images.Count, covered, Stamps: whole ? stamped : null,
                           Clipped: clipped.Count > 0 ? clipped : null);
     }
 
@@ -2040,11 +2012,12 @@ public static class Decorator
     /// blocks asked are the ones the stamp would write: each cell that finds air. Two images on one trunk column
     /// are one tree on the axis and are not asked against each other.</summary>
     private static bool Touches(
-        VoxelWorld world, TreeClaims standing, List<((int X, int Z) Anchor, List<PropCell> Turned, int BaseY)> images,
+        VoxelWorld world, WorldProvenance standing, List<((int X, int Z) Anchor, List<PropCell> Turned, int BaseY)> images,
         string id, string kind, List<Finding> remarks, out Finding? decline)
     {
         decline = null;
         var orbit = new TreeClaims();
+        var anchors = new HashSet<(int X, int Z)>();
         foreach (var (anchor, turned, baseY) in images)
         {
             var writes = new List<(int X, int Y, int Z)>(turned.Count);
@@ -2054,15 +2027,15 @@ public static class Decorator
                 if (wy is < 1 or >= VoxelWorld.MaxHeight) continue;
                 if (cell.Buried || world.GetBlock(wx, wy, wz).Id == Blocks.Air) writes.Add((wx, wy, wz));
             }
-            var met = standing.Meets(writes);
-            var ownImage = orbit.Trees.Any(image => image.Anchor == anchor) ? null : orbit.Meets(writes);
-            if ((met ?? ownImage) is { } meeting
+            var met = TreeClaims.Meets(standing, writes);
+            var ownImage = anchors.Contains(anchor) ? null : orbit.Meets(writes);
+            if ((met?.At ?? ownImage?.At) is { } at
                 && TurnsAway(Declined(DressingRules.TreesTouch, id, kind,
-                    $"would stand a block on or beside ({meeting.At.X}, {meeting.At.Y}, {meeting.At.Z}), a block of "
-                    + (met is not null ? $"tree '{meeting.Tree.Owner.Unit}'" : "its own image")
-                    + $" at ({meeting.Tree.Anchor.X}, {meeting.Tree.Anchor.Z})"), remarks, out decline))
+                    $"would stand a block on or beside ({at.X}, {at.Y}, {at.Z}), a block of "
+                    + (met is { } standingTree ? $"tree '{standingTree.Tree.Unit}'" : "its own image")), remarks, out decline))
                 return true;
-            orbit.Add(new TreeOutline(new StampId("tree", id, orbit.Trees.Count), anchor, writes));
+            anchors.Add(anchor);
+            orbit.Add(new TreeOutline(new StampId("tree", id, orbit.Trees.Count), writes));
         }
         return false;
     }
