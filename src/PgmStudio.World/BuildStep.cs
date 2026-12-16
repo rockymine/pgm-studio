@@ -27,8 +27,8 @@ public sealed record BuildStep(
     string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)
 {
     private static readonly IReadOnlySet<(int X, int Z)> NoSides = new HashSet<(int X, int Z)>();
-    private static readonly IReadOnlyDictionary<(int X, int Z), ColumnClaim> NoClaims =
-        new Dictionary<(int X, int Z), ColumnClaim>();
+    private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> NoStacks =
+        new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
 
     private static readonly IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> NoHolds =
         new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
@@ -48,8 +48,11 @@ public sealed record BuildStep(
     /// <summary>The columns a standing shape's lofted sides moved, outside its own outline.</summary>
     public IReadOnlySet<(int X, int Z)> Sides { get; init; } = NoSides;
 
-    /// <summary>Per column, the last thing the step claimed it for: what stands on top there.</summary>
-    public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims { get; init; } = NoClaims;
+    /// <summary>Per column, every claim the step made there in claim order, each with the courses it owns where known.</summary>
+    public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> Stacks { get; init; } = NoStacks;
+
+    /// <summary>Per column, the last claim the step made there.</summary>
+    public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims => Stacks.ToDictionary(stack => stack.Key, stack => stack.Value[^1]);
 
     /// <summary>Per layer and column, the thing holding the ground there when the step closed, the empty layer the top.</summary>
     public IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> Holds { get; init; } = NoHolds;
@@ -65,8 +68,8 @@ public sealed record BuildStep(
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
 
-/// <summary>One column a step claimed: the pass it claimed it as and the thing that claimed it, null for the terrain
-/// and for a stamp that identified nothing.</summary>
+/// <summary>One claim of a column: the pass, the thing that claimed it, and the courses it owns there where known.</summary>
 /// <param name="Pass">The pass the column was claimed as.</param>
-/// <param name="Owner">The thing that claimed it.</param>
-public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner);
+/// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
+/// <param name="Span">The courses the thing owns there, or null where unknown.</param>
+public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, (int Floor, int TopCourse)? Span = null);

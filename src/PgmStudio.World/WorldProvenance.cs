@@ -154,10 +154,11 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 public sealed class WorldProvenance
 {
     private readonly Dictionary<(int X, int Z), ColumnClaim> _claims = [];
-    private Dictionary<(int X, int Z), ColumnClaim> _open = [];
+    private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
     private readonly Dictionary<(string Layer, int X, int Z), ColumnClaim> _holders = [];
+    private readonly Dictionary<StampId, (ProvenancePass Pass, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans)> _aloftOwned = [];
     private Dictionary<(string Layer, int X, int Z), ColumnClaim> _openHolds = [];
-    private readonly Dictionary<(int X, int Z), List<(ProvenancePass Pass, StampId Owner)>> _covered = [];
+    private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
     private readonly List<ProvenanceRoute> _routes = [];
@@ -196,13 +197,23 @@ public sealed class WorldProvenance
     /// in the order they are added, which is the order the build ran them.</summary>
     public void AddStep(BuildStep step)
     {
-        foreach (var (cell, claim) in step.Claims) Index(cell, claim);
+        foreach (var (cell, stack) in step.Stacks)
+            foreach (var claim in stack) Index(cell, claim);
         foreach (var (cell, claim) in step.Holds) _holders[cell] = claim;
         if (_open.Count > 0)
         {
-            var claims = new Dictionary<(int X, int Z), ColumnClaim>(step.Claims);
-            foreach (var (cell, claim) in _open) claims[cell] = claim;
-            step = step with { Claims = claims };
+            var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>(step.Stacks);
+            foreach (var (cell, open) in _open)
+            {
+                var filled = open.Select(made => made.Fill && made.Claim.Span is null && step.Courses.TryGetValue(cell, out var span)
+                    ? made.Claim with { Span = span } : made.Claim).ToList();
+                var stacked = _stack[cell];
+                stacked.RemoveRange(stacked.Count - filled.Count, filled.Count);
+                stacked.AddRange(filled);
+                _claims[cell] = stacked[^1];
+                stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. filled] : filled;
+            }
+            step = step with { Stacks = stacks };
             _open = [];
         }
         if (_openHolds.Count > 0)
@@ -258,16 +269,21 @@ public sealed class WorldProvenance
     /// last.</summary>
     public IReadOnlyList<BuildStep> Steps => _steps;
 
-    /// <summary>Claim one column for the step being recorded, the one the next <see cref="AddStep"/> closes. A later
-    /// claim of the same column overwrites an earlier one, which is the whole of how placement order is expressed.
-    /// <paramref name="owner"/> null is a claim nothing identified: the terrain, which is not a thing a reader
-    /// tells apart from the terrain beside it, and the degraded reading for a stamp that had no id to give.</summary>
-    public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => Set((x, z), pass, owner);
+    /// <summary>Claim one column for the open step, owning the courses the step writes there; a null owner is the terrain.</summary>
+    public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => Set((x, z), new ColumnClaim(pass, owner), fill: true);
 
     /// <summary>Claim every column in a set, cheaper to call at a stamp site than looping by hand.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, ProvenancePass pass, StampId? owner = null)
     {
-        foreach (var cell in cells) Set(cell, pass, owner);
+        foreach (var cell in cells) Set(cell, new ColumnClaim(pass, owner), fill: true);
+    }
+
+    /// <summary>Claim the courses a thing owns in each column, or the column with no span where it wrote nothing there.</summary>
+    public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans,
+                      ProvenancePass pass, StampId owner)
+    {
+        foreach (var cell in cells)
+            Set(cell, new ColumnClaim(pass, owner, spans.TryGetValue(cell, out var span) ? span : null), fill: false);
     }
 
     /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint
@@ -276,23 +292,20 @@ public sealed class WorldProvenance
     {
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
-            Set((x, z), pass, owner);
+            Set((x, z), new ColumnClaim(pass, owner), fill: true);
     }
 
-    private void Set((int X, int Z) cell, ProvenancePass pass, StampId? owner)
+    private void Set((int X, int Z) cell, ColumnClaim claim, bool fill)
     {
-        var claim = new ColumnClaim(pass, owner);
         Index(cell, claim);
-        _open[cell] = claim;
+        if (!_open.TryGetValue(cell, out var open)) _open[cell] = open = [];
+        open.Add((claim, fill));
     }
 
     private void Index((int X, int Z) cell, ColumnClaim claim)
     {
-        if (_claims.TryGetValue(cell, out var held) && held.Owner is { } covered && covered != claim.Owner)
-        {
-            if (!_covered.TryGetValue(cell, out var under)) _covered[cell] = under = [];
-            under.Add((held.Pass, covered));
-        }
+        if (!_stack.TryGetValue(cell, out var stack)) _stack[cell] = stack = [];
+        stack.Add(claim);
         _claims[cell] = claim;
     }
 
@@ -305,15 +318,17 @@ public sealed class WorldProvenance
     /// <see cref="PassAt"/> to tell the two apart.</summary>
     public StampId? OwnerAt(int x, int z) => _claims.TryGetValue((x, z), out var claim) ? claim.Owner : null;
 
-    /// <summary>Every identified claim a column has held, in the order they were made, the one
-    /// <see cref="OwnerAt"/> answers last. A road paved onto a spawn's ground claims the column over the spawn,
-    /// and a reader asking what stands under the road asks here. The record's file keeps each step's last claim
-    /// of a column.</summary>
+    /// <summary>Every identified owner a column has held, in claim order, each once per unbroken run.</summary>
     public IEnumerable<(ProvenancePass Pass, StampId Owner)> HeldAt(int x, int z)
     {
-        if (_covered.TryGetValue((x, z), out var under))
-            foreach (var claim in under) yield return claim;
-        if (_claims.TryGetValue((x, z), out var last) && last.Owner is { } owner) yield return (last.Pass, owner);
+        if (!_stack.TryGetValue((x, z), out var stack)) yield break;
+        StampId? previous = null;
+        foreach (var claim in stack)
+            if (claim.Owner is { } owner && owner != previous)
+            {
+                previous = owner;
+                yield return (claim.Pass, owner);
+            }
     }
 
     /// <summary>Whether a prop that stands as a volume of its own claimed a column last — a <c>tree</c> or a
@@ -333,6 +348,36 @@ public sealed class WorldProvenance
                 ? (Math.Min(held.Floor, span.Floor), Math.Max(held.TopCourse, span.TopCourse))
                 : span;
     }
+
+    /// <summary>Record the courses a floating thing holds, with the thing that holds them.</summary>
+    public void ClaimAloftFor(StampId owner, ProvenancePass pass, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans)
+    {
+        ClaimAloft(spans);
+        _aloftOwned[owner] = (pass, spans);
+    }
+
+    /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
+    public IReadOnlyList<PlacementClaim> Placed(IEnumerable<StampId> owners)
+    {
+        var cells = new Dictionary<StampId, (ProvenancePass Pass, HashSet<(int X, int Z)> Cells)>();
+        foreach (var (cell, stack) in _stack)
+            foreach (var claim in stack)
+                if (claim.Owner is { } owner)
+                {
+                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = (claim.Pass, []);
+                    owned.Cells.Add(cell);
+                }
+        var placed = new List<PlacementClaim>();
+        foreach (var owner in owners.Distinct())
+            if (_aloftOwned.TryGetValue(owner, out var aloft))
+                placed.Add(new PlacementClaim(owner, aloft.Pass, [.. aloft.Spans.Keys], aloft.Spans));
+            else if (cells.TryGetValue(owner, out var owned))
+                placed.Add(new PlacementClaim(owner, owned.Pass, [.. owned.Cells]));
+        return placed;
+    }
+
+    /// <summary>Every claim a column holds over every step, oldest first.</summary>
+    public IReadOnlyList<ColumnClaim> StackAt(int x, int z) => _stack.TryGetValue((x, z), out var stack) ? stack : [];
 
     /// <summary>The courses floating things hold over a column, or null where nothing floats there. What stands
     /// in them is scenery: never stood on, and no part of the column a render reads from above.</summary>

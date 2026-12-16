@@ -50,11 +50,12 @@ biome field, which `BuildOptions.OfSketch` reads off the layout. `BuildGround.Of
 source.
 
 **The build keeps a record of which stage wrote which courses.** `WorldProvenance.Steps` lists every step in build
-order, each with, per column, the lowest and the highest course it wrote, and the columns it claimed
-(`BuildStep.Claims`: the pass and the stamp, the step's last claim of a column). A claim is made while a step is
-recorded and the step holds it; the laid ground's step claims every column as ground. The last claim of a column is
-the latest step's (`PassAt`, `OwnerAt`), and `WorldProvenance.HeldAt` answers every identified claim the column
-held, in order; the record's file keeps each step's last claim of a column. A sketch's ground arrives with its own history
+order, each with, per column, the lowest and the highest course it wrote, and every claim it made
+(`BuildStep.Stacks`: per column the pass, the stamp and the courses it owns, several things stacked in one column). A
+claim is made while a step is recorded and the step holds it; the laid ground's step claims every column as ground,
+a dressing prop claims the courses it wrote, and a claim stating no courses owns those its step wrote there. The last
+claim of a column is the latest step's (`PassAt`, `OwnerAt`), `WorldProvenance.StackAt` answers every claim of a
+column with its courses, and the record's file keeps every claim. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
 modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
 its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised

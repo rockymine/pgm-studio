@@ -2821,8 +2821,8 @@ public sealed class DecoratorTests
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
-        await Assert.That(one with { Claimed = null, Outlined = null, Stamped = null })
-            .IsEqualTo(two with { Claimed = null, Outlined = null, Stamped = null });
+        await Assert.That(one with { Owners = null, Record = null, Outlined = null, Stamped = null })
+            .IsEqualTo(two with { Owners = null, Record = null, Outlined = null, Stamped = null });
         await Assert.That(one.WholeStamps.SelectMany(stamp => stamp.Blocks))
             .IsEquivalentTo(two.WholeStamps.SelectMany(stamp => stamp.Blocks), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
