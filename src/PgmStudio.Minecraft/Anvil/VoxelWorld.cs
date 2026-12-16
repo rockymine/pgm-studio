@@ -58,29 +58,29 @@ public sealed class VoxelWorld
         return biomes;
     }
 
-    private Dictionary<(int X, int Z), (int Floor, int TopCourse)>? _recording;
+    private readonly Stack<Dictionary<(int X, int Z), (int Floor, int TopCourse)>> _recordings = new();
 
-    /// <summary>Start noting, for every column a block is set in, the lowest and the highest course set — what
-    /// one stage of a build wrote. A recording already running is discarded.</summary>
-    public void BeginRecording() => _recording = [];
+    /// <summary>Start noting, per column, the lowest and highest course set, inside any recording already running.</summary>
+    public void BeginRecording() => _recordings.Push([]);
 
-    /// <summary>Stop noting and answer what was set since <see cref="BeginRecording"/>: per column, the lowest
-    /// and the highest course a block was set at. Empty when nothing was set or nothing was recording.</summary>
+    /// <summary>Stop the innermost recording and answer its spans per column, which the enclosing recording also keeps.</summary>
     public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> EndRecording()
     {
-        var recorded = _recording ?? [];
-        _recording = null;
+        if (_recordings.Count == 0) return new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        var recorded = _recordings.Pop();
+        if (_recordings.TryPeek(out var outer))
+            foreach (var (cell, span) in recorded) Note(outer, cell, span.Floor, span.TopCourse);
         return recorded;
     }
+
+    private static void Note(Dictionary<(int X, int Z), (int Floor, int TopCourse)> into, (int X, int Z) cell, int floor, int top) =>
+        into[cell] = into.TryGetValue(cell, out var span) ? (Math.Min(span.Floor, floor), Math.Max(span.TopCourse, top)) : (floor, top);
 
     /// <summary>Set the block at world <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>.</summary>
     public void SetBlock(int x, int y, int z, int id, int data = 0)
     {
         if (y is < 0 or >= MaxHeight) throw new ArgumentOutOfRangeException(nameof(y), y, "y must be 0..255");
-        if (_recording is not null)
-            _recording[(x, z)] = _recording.TryGetValue((x, z), out var span)
-                ? (Math.Min(span.Floor, y), Math.Max(span.TopCourse, y))
-                : (y, y);
+        if (_recordings.TryPeek(out var recording)) Note(recording, (x, z), y, y);
         var chunk = ChunkAt(x, z, create: true)!;
         var sy = y >> 4;
         var ids = chunk.Ids[sy] ??= new ushort[4096];

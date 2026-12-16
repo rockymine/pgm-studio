@@ -41,9 +41,13 @@ public sealed class WorldViewsTests
     private static PlacementClaim House(int image, int x) =>
         new(new StampId(PropKinds.House, "house-1", image), ProvenancePass.Structure, [(x, 0), (x + 1, 0)]);
 
-    private static BuiltWorld Built(MapIntent intent, params PlacementClaim[] placed) =>
-        new(new VoxelWorld(), 0, Top + 1, 0, intent, new WorldProvenance(), RoomShells.BuiltIn,
-            Dressing: new DressingPlacement(Claimed: placed), Ground: Ground());
+    private static BuiltWorld Built(MapIntent intent, params PlacementClaim[] placed)
+    {
+        var record = new WorldProvenance();
+        foreach (var claim in placed) record.Claim(claim.Cells, claim.Pass, claim.Owner);
+        return new(new VoxelWorld(), 0, Top + 1, 0, intent, record, RoomShells.BuiltIn,
+            Dressing: new DressingPlacement(Owners: [.. placed.Select(claim => claim.Owner)], Record: record), Ground: Ground());
+    }
 
     [Test]
     public async Task Every_team_s_spawn_and_objective_is_suggested_and_a_prop_once_for_its_orbit()

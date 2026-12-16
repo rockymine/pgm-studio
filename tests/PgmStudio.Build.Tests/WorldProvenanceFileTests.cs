@@ -261,6 +261,42 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
+    public async Task A_column_owned_by_several_things_stacked_reads_back_with_every_span()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var rock = new StampId(PropKinds.Boulder, "rock", 0);
+            var crown = new StampId(PropKinds.Tree, "oak", 0);
+            written.Claim([(4, 4)], new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (30, 32) }, ProvenancePass.Prop, rock);
+            written.Claim([(4, 4)], new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (35, 38) }, ProvenancePass.Prop, crown);
+            written.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            WorldProvenanceFile.Write(written, dir);
+
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.StackAt(4, 4).ToList()).IsEquivalentTo(new[]
+            {
+                new ColumnClaim(ProvenancePass.Prop, rock, (30, 32)),
+                new ColumnClaim(ProvenancePass.Prop, crown, (35, 38)),
+            }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(read.OwnerAt(4, 4)).IsEqualTo(crown);
+            await Assert.That(read.Placed([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
+    public async Task A_claim_with_no_span_of_its_own_owns_the_courses_its_step_wrote()
+    {
+        var written = new WorldProvenance();
+        written.Claim(1, 1, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        written.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 1)] = (8, 12) }));
+        await Assert.That(written.StackAt(1, 1).Single().Span).IsEqualTo(((int, int)?)(8, 12));
+    }
+
+    [Test]
     public async Task Every_step_reads_back_in_order_with_its_courses()
     {
         var dir = TempDir();

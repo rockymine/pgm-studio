@@ -245,10 +245,10 @@ public sealed class WorldChecksTests
     {
         var provenance = new WorldProvenance();
         var cloud = new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(3, 3)] = (cloudFloor, cloudFloor + 2), [(4, 3)] = (cloudFloor + 1, cloudFloor + 2) };
-        provenance.ClaimAloft(cloud);
+        var puff = new StampId(PropKinds.Cloud, "puff", 0);
+        provenance.ClaimAloftFor(puff, ProvenancePass.Prop, cloud);
         provenance.ClaimAloft(GoalMarkerStamper.Spans(20, 20, markerFloor, GoalMarkerShape.Cross));
-        var dressing = new DressingPlacement(Claimed:
-            [new PlacementClaim(new StampId(PropKinds.Cloud, "puff", 0), ProvenancePass.Prop, [.. cloud.Keys], cloud)]);
+        var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
     }

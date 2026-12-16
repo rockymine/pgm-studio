@@ -35,7 +35,9 @@ public static class WorldProvenanceFile
     // is something else keeps the file to the runs that say something.
     private sealed record Run(int Z, int MinX, int MaxX,
         [property: JsonPropertyName("pass"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Pass,
-        [property: JsonPropertyName("owner"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int OwnerId);
+        [property: JsonPropertyName("owner"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int OwnerId,
+        [property: JsonPropertyName("floor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Floor = null,
+        [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null);
 
     /// <summary>One entry of the id table: a stamp's three fields, written once however many runs carry it.
     /// Fields rather than one packed string, because the reader groups on the pair and pairs on the image, and
@@ -145,17 +147,24 @@ public static class WorldProvenanceFile
         var provenance = new WorldProvenance();
         foreach (var step in sidecar.Steps)
         {
-            var claims = new Dictionary<(int X, int Z), ColumnClaim>();
+            var stacks = new Dictionary<(int X, int Z), List<ColumnClaim>>();
             foreach (var run in step.Claims ?? [])
                 for (var x = run.MinX; x <= run.MaxX; x++)
-                    claims[(x, run.Z)] = new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
+                {
+                    if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
+                    stack.Add(new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId),
+                        run.Floor is { } floor && run.TopCourse is { } top ? (floor, top) : null));
+                }
             var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
             foreach (var layer in step.Holds ?? [])
                 foreach (var run in layer.Runs)
                     for (var x = run.MinX; x <= run.MaxX; x++)
                         holds[(layer.Layer, x, run.Z)] = new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId));
             provenance.AddStep(new BuildStep(step.Stage, step.Kind, Spans(step.Spans))
-                               { Hold = step.Hold, Thing = step.Thing, Part = step.Part, Claims = claims, Holds = holds });
+                               {
+                                   Hold = step.Hold, Thing = step.Thing, Part = step.Part, Holds = holds,
+                                   Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
+                               });
         }
         provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
@@ -279,7 +288,7 @@ public static class WorldProvenanceFile
         }
 
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses),
-            step.Hold, step.Thing, step.Part, step.Claims.Count > 0 ? EncodeClaims(step.Claims, OwnerId) : null,
+            step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
             step.Holds.Count > 0 ? EncodeHolds(step.Holds, OwnerId) : null)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
@@ -301,6 +310,18 @@ public static class WorldProvenanceFile
             .Select(layer => new LayerRuns(layer.Key,
                 EncodeClaims(layer.ToDictionary(hold => (hold.Key.X, hold.Key.Z), hold => hold.Value), ownerId)))];
 
+    private static List<Run> EncodeStacks(
+        IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks, Func<StampId?, int> ownerId)
+    {
+        var runs = new List<Run>();
+        for (var depth = 0; ; depth++)
+        {
+            var level = stacks.Where(stack => stack.Value.Count > depth).ToDictionary(stack => stack.Key, stack => stack.Value[depth]);
+            if (level.Count == 0) return runs;
+            runs.AddRange(EncodeClaims(level, ownerId));
+        }
+    }
+
     /// <summary>A step's claims as runs: one per contiguous stretch of a Z row claimed alike, its owner a slot of the
     /// id table.</summary>
     private static List<Run> EncodeClaims(IReadOnlyDictionary<(int X, int Z), ColumnClaim> claims, Func<StampId?, int> ownerId)
@@ -317,12 +338,14 @@ public static class WorldProvenanceFile
             {
                 var (cell, claim) = sorted[i];
                 if (cell.X == previousX + 1 && claim == runClaim) { previousX = cell.X; continue; }
-                runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner)));
+                runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner),
+                    runClaim.Span?.Floor, runClaim.Span?.TopCourse));
                 runStartX = cell.X;
                 runClaim = claim;
                 previousX = cell.X;
             }
-            runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner)));
+            runs.Add(new Run(row.Key, runStartX, previousX, (int)runClaim.Pass, ownerId(runClaim.Owner),
+                    runClaim.Span?.Floor, runClaim.Span?.TopCourse));
         }
         return runs;
     }
