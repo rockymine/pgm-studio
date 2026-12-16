@@ -12,14 +12,7 @@ namespace PgmStudio.Build.Sketch;
 /// </summary>
 public static class SketchSteps
 {
-    /// <summary>The layout stopped after <paramref name="stage"/>, a name of
-    /// <see cref="SketchRasterizer.GroundHistory"/>. Stopped at a modifier, it keeps the modifier list through
-    /// that one. Stopped at <c>shapes</c> or a standing shape, it keeps no modifier, and every standing shape
-    /// that settles later keeps only what it lays before it settles: its outline, one course thick at its floor,
-    /// as an ordinary shape. Stopped before an enclosure's first part, the enclosure's shapes are the
-    /// <c>add</c> they are laid as until then; stopped at one of its parts, its first shape states that part as
-    /// its <c>through</c>. Stopped before the last of the ground's fixes, it states how many run as its <c>fixes</c>.
-    /// A name the history does not hold throws.</summary>
+    /// <summary>The layout stopped after <paramref name="stage"/>, a name of <see cref="SketchRasterizer.GroundHistory"/>; a name it lacks throws.</summary>
     public static string Through(string layoutJson, string stage)
     {
         var state = SketchLayout.Stated(layoutJson);
@@ -36,12 +29,19 @@ public static class SketchSteps
                     return document["layers"]?[at]?["layout"]?["shapes"]?[order] as JsonObject;
             return null;
         }
+        var entries = SketchRasterizer.FirstSteps(state).Where(step => step.Step.Part is not null).Take(cut.Entries)
+                                      .Select(step => (step.Step.Thing, step.Step.Part)).ToList();
         var parts = cut.Enclosed;
         foreach (var enclosure in SketchRasterizer.DrawnEnclosures(state))
         {
             var laid = enclosure.Laid;
-            if (parts >= laid.Count) { parts -= laid.Count; continue; }
-            if (parts > 0 && Stated(enclosure.Id) is { } first) first["through"] = laid[parts - 1];
+            var later = laid.Except(Enclosure.FirstParts).ToList();
+            var built = Math.Min(parts, later.Count);
+            parts -= built;
+            if (built == later.Count) continue;
+            var last = built > 0 ? later[built - 1]
+                : entries.LastOrDefault(entry => entry.Thing == enclosure.Id).Part;
+            if (last is not null && Stated(enclosure.Id) is { } first) first["through"] = last;
             else
                 foreach (var id in enclosure.Shapes)
                     if (Stated(id) is { } shape) shape["operation"] = ShapeOperations.Add;

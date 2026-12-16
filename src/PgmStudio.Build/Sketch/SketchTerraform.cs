@@ -32,44 +32,13 @@ namespace PgmStudio.Build.Sketch;
 /// </summary>
 internal static class SketchTerraform
 {
-    /// <summary>Applies every enabled modifier, in list order, to <paramref name="segments"/> in place, and
-    /// answers the water the stack made: each wet cell and the height its surface stands at. A layout with no
-    /// modifier makes no water and moves nothing but a room stating a height. Given <paramref name="changed"/>, it is filled
-    /// with one count per modifier in list order: the columns whose rounded top that modifier's own run changed,
-    /// zero for one switched off or unknown. Given <paramref name="moves"/>, it is filled with one entry per
-    /// modifier that ran, in list order: its place in the list, its id and, per column whose rounded top its own run changed, the courses
-    /// between the top it found and the top it left (the lower of the two to one under the higher). The last
-    /// entry's top it left is the stack's own, with the banks raised to their water and the riders moved. Given
-    /// <paramref name="rooms"/>, it takes the courses each play room stating a height raised or cut.</summary>
+    /// <summary>Apply every enabled modifier, in list order, to the segments, filling the moved columns and courses, and answer the water.</summary>
     public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
                                                       IReadOnlySet<(int X, int Z)> lofted,
                                                       List<int>? changed = null,
-                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null,
-                                                      Dictionary<(int X, int Z), (int Floor, int TopCourse)>? rooms = null)
-    {
-        var wet = RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
-        StandRooms(state, segments, rooms);
-        return wet;
-    }
-
-    /// <summary>Puts each play room stating a height at that height, whatever the drawn ground and the stack left
-    /// under it. Given <paramref name="moved"/>, it takes the courses between the top found and the top left
-    /// per column whose top changed.</summary>
-    private static void StandRooms(SketchLayout? state, List<ColumnSegment> segments,
-                                   Dictionary<(int X, int Z), (int Floor, int TopCourse)>? moved)
-    {
-        var (_, _, stated) = SketchRasterizer.RoomRelations(state);
-        if (stated.Count == 0) return;
-        foreach (var (cell, index) in TopsOf(state, segments))
-            if (stated.TryGetValue(cell, out var top))
-            {
-                var found = segments[index].YTop;
-                segments[index] = segments[index] with { YTop = Math.Max(segments[index].YFloor, top) };
-                var left = segments[index].YTop;
-                if (moved is not null && found != left) moved[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
-            }
-    }
+                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null) =>
+        RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
     internal static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)

@@ -297,16 +297,16 @@ public sealed class EnclosureTests
     }
 
     [Test]
-    [Arguments(0, 4)]
-    [Arguments(1, 5)]
-    [Arguments(4, 6)]
-    public async Task Each_part_is_a_stage_and_the_ground_cut_at_it_is_that_parts_ground(int rise, int parts)
+    [Arguments(0, "floor void surround roof")]
+    [Arguments(1, "plates floor void surround roof flights")]
+    [Arguments(4, "treads plates floor void surround roof flights cheeks")]
+    public async Task Each_part_is_a_stage_and_the_ground_cut_at_it_is_that_parts_ground(int rise, string parts)
     {
         var board = rise == 0 ? Board() : Flighted(rise, "rot_180");
         var history = SketchRasterizer.GroundHistory(board);
-        var stages = history.Select(stage => stage.Stage).Where(stage => StageNames.Is(stage, StageNames.Enclose)).ToList();
+        var stages = history.Where(stage => Enclosure.Parts.Contains(stage.Part)).Select(stage => stage.Stage).ToList();
 
-        await Assert.That(stages).IsEquivalentTo(Enclosure.Parts.Take(parts).Select(part => $"enclose lane {part}"));
+        await Assert.That(stages).IsEquivalentTo(parts.Split(' ').Select(part => $"enclose lane {part}"));
 
         // Before the first part the shapes are the add they are laid as, with no run of the enclosure's own.
         var before = SketchRasterizer.RasterizeColumns(SketchSteps.Through(board, "shapes"));

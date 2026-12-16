@@ -481,11 +481,12 @@ beside no ground, and the edge stands where the points stated past it put it rat
 A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
 of its points: it is laid before the mesh, as every standing shape is, and the mesh reads its rim.
 
-**The held ground is known before any standing shape, mesh or modifier is laid.** It is every cell a held room
-stands on and every cell an enclosure lays over its roof, on every image (`SketchRasterizer.HeldGround`). No
-standing shape settles on a held cell, no mesh raises one, and the modifier stack and the fixes move none. An
-enclosure's cells are held at the top course it lays them, so the mesh meets a flat entry plate at the plate's own
-height and the flight's sides at the treads'.
+**The held ground is laid in the first steps, before any standing shape, mesh or modifier.** `rooms` lays every
+cell a held room stands on at the room's stated top, on the top layer of ground under it, and each enclosure's
+`enclose <id> treads` and `enclose <id> plates` lay the treads, the cheek walls and the flat entry plates past its
+surround at the top course they stand at, on every image (`SketchRasterizer.FirstSteps`). No standing shape settles
+on a held cell, no mesh raises one, and the modifier stack and the fixes move none, so the mesh meets a flat entry
+plate at the plate's own height and the flight's sides at the treads'.
 
 **A held cell is a place or a structure** (`GroundHold`). A place is ground a player is headed for: a held room and
 an enclosure's flat entry plate. A structure is ground held and kept that nobody is headed for: the enclosure's
@@ -838,13 +839,14 @@ to 10 beside them and on x 5 to 7 past the void, at z 5 and 4. No void lies on x
 west from the void at x -7 to the outline's edge at x -13, lined on their sides, and the bedrock core at x -13
 to -10, z 34 closes the pillar between them.
 
-**The enclosure is laid after the modifiers, in up to six parts, and each is a stage.** Until then an enclosing
+**The enclosure is laid in up to eight parts, and each is a stage.** `treads` and `plates` are among the first
+steps, laid before any standing shape; the other six are laid after the modifiers and the fixes. Until then an enclosing
 shape is the `add` its outline and height make, in the drawn shapes' set algebra and under the modifier stack
 like any ground. `floor` cuts the hall's air over the floor up to the roof's slab; `void` empties the void's
 columns under it, and the whole column where the void is open to the sky; `surround` stands the fill, the
 bedrock ring and the cores; `roof` lays the slab with its cover, the
 passages and the lips; `flights` lays every entry's treads and flat entry plate, where an entry states `rise`; `cheeks`
-lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>` and follow `rooms` in the ground's history.
+lays the cheek walls, where a flight has them. The stages are named `enclose <id> <part>`; the last six follow the fixes in the ground's history.
 
 **A column under the roof holds two runs.** The ground over the roof's slab stays a run of the layer the shape
 is drawn on. The floor, the fill and the bedrock ring are runs of the enclosure's parts layer,
@@ -1278,25 +1280,26 @@ by a fraction of a block, which is why the constants carry cross-referencing com
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
 the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
 shapes make it, where a shape stating a `height_mode`, `frames`, `sides` or `points` has laid only its outline,
-one course thick at its `floor`.
+one course thick at its `floor`. Then come the first steps: `rooms`, where a play room stating a height raised or
+cut the ground it stands on, and each enclosure's `enclose <id> treads` and `enclose <id> plates`.
 Then comes one stage per standing shape, `shape <id>`, layer by layer and within a layer in document order with
 every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
-settled after it: the banks raised to their water and the shapes that ride. Then comes `rooms`, where a play room
-stating a height raised or cut the ground it stands on, then one stage per fix, `fix <name>` (below), and last the
-parts of each enclosure, `enclose <id> <part>`. A name is the shape's or the modifier's own
+settled after it: the banks raised to their water and the shapes that ride. Then comes one stage per fix,
+`fix <name>` (below), and last the remaining parts of each enclosure, `enclose <id> <part>`. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
 **The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
 the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
-through that modifier, `rooms` keeps the whole document, a stage before the last fix states how many fixes run as the
+through that modifier, a stage before the last fix states how many fixes run as the
 layout's `fixes`, and `shapes` or a `shape <id>` stage keeps no modifier and turns every standing shape that
 settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
 `height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. A stage before an enclosure's first
-part turns its shapes into the `add` they are laid as until then, and a stage at one of its parts writes that
-part as the `through` of its first shape, which lays the enclosure no further. The cut layout is an ordinary document, so every read of it is the
+part turns its shapes into the `add` they are laid as until then, and a stage at or past one of its parts writes
+the last part laid as the `through` of its first shape, which lays the enclosure no further. Its treads and plates
+count among its parts, so a stage between them and its floor keeps the enclosure with its entries laid. The cut layout is an ordinary document, so every read of it is the
 read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
 `GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
 posted ground read is the same cut counted in modifiers.
