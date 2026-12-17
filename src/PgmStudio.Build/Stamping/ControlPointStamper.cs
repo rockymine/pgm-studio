@@ -36,6 +36,10 @@ public static class ControlPointStamper
     /// <summary>The part name of the courses under the pad down to the ground.</summary>
     public const string SkirtPart = "skirt";
 
+    /// <summary>The volume a player captures in: the pad's box, <paramref name="height"/> courses tall from the pad up.</summary>
+    public static BlockCuboid Capture(BlockCuboid pad, int height = ObjectiveDefaults.ControlPointCaptureHeight) =>
+        pad with { MaxY = pad.MinY + Math.Max(1, height) };
+
     /// <summary>A square or round pad of <paramref name="material"/>, the air over it cleared, <paramref name="height"/> courses in all.</summary>
     public static Stamp Pad(int size, bool round, int material = Blocks.StainedClay, int color = 0,
                             int height = ObjectiveDefaults.ControlPointCaptureHeight)

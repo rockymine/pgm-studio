@@ -1,0 +1,69 @@
+using PgmStudio.Domain;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Pgm.Authoring;
+using PgmStudio.World;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>Every block a build lays belongs to exactly one named thing, and no claim owns air.</summary>
+public sealed class BuildRecordTests
+{
+    private const string Layout =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":4},
+          {"id":"hill","type":"rectangle","operation":"add","min_x":-30,"min_z":20,"max_x":-20,"max_z":30,"height":9}],"groups":[]} }]}
+        """;
+
+    private static MapIntent Intent() => new()
+    {
+        Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+        Spawns =
+        [
+            new SpawnIntent { Team = "red", Point = new Pt(-20, 4, 0), Yaw = 0 },
+            new SpawnIntent { Team = "blue", Point = new Pt(20, 4, 0), Yaw = 180 },
+        ],
+        Wools =
+        [
+            new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
+            new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 4, 10), Monuments = [new MonumentIntent { Team = "red" }] },
+        ],
+        Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
+        Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
+    };
+
+    [Test]
+    public async Task Every_block_has_one_named_owner_and_no_air_is_owned()
+    {
+        var built = WorldBuilder.Build(Layout, Intent());
+        var record = built.Provenance;
+        var unowned = new List<(int X, int Y, int Z)>();
+        var shared = new List<(int X, int Y, int Z)>();
+        foreach (var (x, z, runs) in WorldColumns.Of(built.World))
+            foreach (var run in runs)
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                {
+                    var owners = record.StackAt(x, z).Count(claim => claim.Courses is { } courses && courses.Contains(y));
+                    if (owners == 0) unowned.Add((x, y, z));
+                    else if (owners > 1) shared.Add((x, y, z));
+                }
+        var ownedAir = record.Every
+            .SelectMany(entry => entry.Claim.Courses?.Courses().Select(y => (entry.Cell.X, Y: y, entry.Cell.Z)) ?? [])
+            .Where(block => built.World.GetBlock(block.X, block.Y, block.Z).Id == 0).ToList();
+
+        await Assert.That(unowned).IsEmpty();
+        await Assert.That(shared).IsEmpty();
+        await Assert.That(ownedAir).IsEmpty();
+        await Assert.That(record.Every.Where(entry => entry.Claim.Owner is null)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_ground_block_is_owned_by_the_shape_that_laid_it()
+    {
+        var built = WorldBuilder.Build(Layout, Intent());
+
+        await Assert.That(built.Provenance.ClaimAt(35, 2, -35)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "field", 0));
+        await Assert.That(built.Provenance.ClaimAt(-25, 7, 25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 0));
+        await Assert.That(built.Provenance.ClaimAt(25, 7, -25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 1));
+    }
+}

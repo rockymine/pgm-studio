@@ -40,6 +40,10 @@ public readonly record struct CourseSet
     public CourseSet Union(CourseSet other) =>
         new(_first | other._first, _second | other._second, _third | other._third, _fourth | other._fourth);
 
+    /// <summary>Every course in this set and in <paramref name="other"/>.</summary>
+    public CourseSet Intersect(CourseSet other) =>
+        new(_first & other._first, _second & other._second, _third & other._third, _fourth & other._fourth);
+
     /// <summary>Every course in this set and not in <paramref name="other"/>.</summary>
     public CourseSet Except(CourseSet other) =>
         new(_first & ~other._first, _second & ~other._second, _third & ~other._third, _fourth & ~other._fourth);

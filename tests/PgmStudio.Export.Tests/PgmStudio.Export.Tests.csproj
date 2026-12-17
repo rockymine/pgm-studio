@@ -17,4 +17,8 @@
     <PackageReference Include="TUnit" Version="1.53.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\RecordFixtures.cs" Link="RecordFixtures.cs" />
+  </ItemGroup>
+
 </Project>

@@ -5,6 +5,7 @@ using PgmStudio.Build.Scan;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
@@ -101,7 +102,7 @@ public sealed class WorldLayerTests
     public async Task A_storey_reads_the_record_for_the_courses_it_shows()
     {
         var record = new WorldProvenance();
-        record.Claim(0, 0, ProvenancePass.Structure, new StampId("mast", "m1", 0));   // the world's top, y25
+        record.Claim(0, 0, 20, 25, ProvenancePass.Structure, new StampId("mast", "m1", 0));   // the world's top, y25
         record.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (20, 25) }));
 
@@ -116,21 +117,20 @@ public sealed class WorldLayerTests
         await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsNull();
     }
 
-    /// <summary>Where the course a storey shows is inside the layer's own drawn span, it is the rasterizer's
-    /// terrain whatever the record's last claim was — which is what keeps a built-looking floor from reading
-    /// as a building under every storey above it.</summary>
+    /// <summary>Where the course a storey shows is inside the layer's own drawn span, it reads as the ground claim that owns that block.</summary>
     [Test]
     public async Task A_course_inside_the_layer_s_own_span_reads_as_ground()
     {
         var world = Board();
         for (var y = 5; y <= 8; y++) world.SetBlock(0, y, 0, 0, 0);   // no hut: the yard's own top is y4
         var record = new WorldProvenance();
-        record.Claim(0, 0, ProvenancePass.Structure, new StampId("mast", "m1", 0));
+        record.Claim(0, 0, 0, 4, ProvenancePass.Ground);
+        record.Claim(0, 0, 20, 25, ProvenancePass.Structure, new StampId("mast", "m1", 0));
 
         var yard = WorldLayer.Of(world, Spans(), "yard", record)!;
 
         await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsEqualTo(ProvenancePass.Ground);
-        await Assert.That(yard.Provenance.TopAt(0, 0)?.Owner).IsNull();
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.Owner).IsEqualTo(RecordFixtures.Ground);
     }
 
     /// <summary>A storey whose layer meets the one over it with no gap. A span is half-open, so the layer

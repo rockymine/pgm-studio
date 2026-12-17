@@ -375,12 +375,9 @@ its own footprint rather than as the whole board. A span is **half-open** — `[
 above begins *at* this one's top: a storey whose rock meets the landmass over it with no gap between them
 ends at its own last course and not at the world's.
 
-**The provenance record is narrowed with the world.** A claim is recorded per column and carries no course, so
-it describes that column's *topmost* block; left whole under a storey read it paints the storey over the one
-being drawn — a house onto a cellar floor, a tree into a tunnel. What replaces it is what the spans already
-say about the course the storey shows: at or below the layer's own top the block is the rasterizer's terrain
-and reads `Ground`, above it something is standing on the storey and the recorded claim is kept only where
-this storey shows the column's own top. A course that is neither carries no claim, and the picture's own
+**The provenance record is narrowed with the world.** A storey read keeps the claim that owns the course the
+storey shows: at or below the layer's own top that is the ground claim owning the block, and above it something
+standing on the storey, kept only where this storey shows the column's own top. A course that is neither carries no claim, and the picture's own
 legend says which reading it used — `RECORDED PROVENANCE` where any column took its category from a claim,
 `MATERIAL ESTIMATE` where none did.
 

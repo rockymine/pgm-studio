@@ -154,6 +154,38 @@ public static class WorldBuilder
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
 
+    private static IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> GroundClaims(
+        BuildStep step, IReadOnlyDictionary<(int X, int Z), CourseSet> solid)
+    {
+        var stacks = step.Stacks.Count > 0 ? step.Stacks : step.Courses.ToDictionary(
+            column => column.Key,
+            column => (IReadOnlyList<ColumnClaim>)[new ColumnClaim(ProvenancePass.Ground, StageNames.MakerOf(step),
+                CourseSet.Span(column.Value.Floor, column.Value.TopCourse), step.Part)]);
+        var held = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
+        foreach (var (cell, stack) in stacks)
+        {
+            if (!solid.TryGetValue(cell, out var blocks)) continue;
+            var kept = stack.Select(claim => claim with { Courses = claim.Courses?.Intersect(blocks) })
+                            .Where(claim => claim.Courses is { IsEmpty: false }).ToList();
+            if (kept.Count > 0) held[cell] = kept;
+        }
+        return held;
+    }
+
+    private static IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> Unclaimed(
+        WorldProvenance provenance, IReadOnlyDictionary<(int X, int Z), CourseSet> solid)
+    {
+        var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
+        foreach (var (cell, blocks) in solid)
+        {
+            var left = provenance.StackAt(cell.X, cell.Z).Aggregate(blocks, (open, claim) => claim.Courses is { } owned ? open.Except(owned) : open);
+            if (!left.IsEmpty) stacks[cell] = [new ColumnClaim(ProvenancePass.Ground, LaidGround, left)];
+        }
+        return stacks;
+    }
+
+    private static readonly StampId LaidGround = new(BuildStepKinds.Ground, BuildStepKinds.Ground, 0);
+
     /// <summary>The layer whose surface is the ground's at a column, or the ground layer where none states it.</summary>
     private static string GroundLayer(IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
                                       IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
@@ -191,14 +223,21 @@ public static class WorldBuilder
         // it was laid from (a run's top is exclusive, so its highest course is one under it). Every later stage is recorded off the world as it
         // writes: StageBegins closes the stage running, files what it set, opens the next, and answers whether
         // the build was asked to stop after the stage it closed (BuildOptions.StopAfter).
-        foreach (var step in ground.History ?? []) provenance.AddStep(step);
-        provenance.Claim(terrain.SurfaceTop.Keys, ProvenancePass.Ground);
-        provenance.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, SketchRasterizer.Courses(columns)));
+        var solid = world.Holding(SketchRasterizer.Courses(columns).ToDictionary(
+            column => column.Key, column => CourseSet.Span(0, column.Value.TopCourse)));
+        foreach (var step in ground.History ?? []) provenance.AddStep(step with { Stacks = GroundClaims(step, solid) });
+        provenance.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, SketchRasterizer.Courses(columns))
+            { Stacks = Unclaimed(provenance, solid) });
         (string Name, string Kind)? stage = null;
         bool StageBegins(string? next, string? kind = null)
         {
             var stops = stage is { } running && running.Name == options.StopAfter;
-            if (stage is { } closed) provenance.AddStep(new BuildStep(closed.Name, closed.Kind, world.EndRecording()));
+            if (stage is { } closed)
+            {
+                var set = world.EndRecordingCourses();
+                provenance.AddStep(new BuildStep(closed.Name, closed.Kind, set.ToDictionary(column => column.Key, column => (column.Value.Lowest, column.Value.Highest)))
+                    { Removed = world.Holding(set, air: true) });
+            }
             stage = next is null ? null : (next, kind ?? next);
             if (next is not null && !stops) world.BeginRecording();
             return stops;
@@ -881,7 +920,6 @@ public static class WorldBuilder
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
             if (StampSwitches.On(b.StampsOff, StampSwitches.Marker))
                 markers.Add((ax, az, WoolDataForTeam(b.Owner, teams), owner));
-            provenance.Claim(ax, az, ProvenancePass.Structure, owner);
 
             resolved.Add(b with { Materials = materials, Box = box, Float = b.Grounded ? 0 : b.Float });
         }
@@ -916,8 +954,8 @@ public static class WorldBuilder
             var color = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
             Placer.Place(world, provenance, ControlPointStamper.Pad(size, round, Blocks.StainedClay, color),
                 new Placement(point.Stamp, ProvenancePass.Structure, ax, az, new Height.Area(-1)), surface);
-            if (provenance.BoxOf(point.Stamp) is not { } capture) continue;
-            var pad = capture with { MaxY = capture.MinY + 1 };
+            if (provenance.BoxOf(point.Stamp) is not { } pad) continue;
+            var capture = ControlPointStamper.Capture(pad);
             Placer.Place(world, provenance,
                 ControlPointStamper.Skirt(provenance.PartOf(point.Stamp, ControlPointStamper.PadPart).Keys, pad.MinY, (ax, az), surface, Blocks.StainedClay, color),
                 new Placement(point.Stamp, ProvenancePass.Structure, ax, az, new Height.Absolute(pad.MinY)));
@@ -1110,7 +1148,6 @@ public static class WorldBuilder
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
             if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))
                 markers.Add((ax, az, WoolDataForTeam(c.Owner, teams), c.Stamp));
-            provenance.Claim(ax, az, ProvenancePass.Structure, owner);
 
             resolved.Add(new CoreIntent
             {

@@ -20,15 +20,6 @@ namespace PgmStudio.Build.Scan;
 /// window runs from the layer's floor up to the block below the next layer's floor in that same column, and
 /// to the world ceiling for the topmost. A column the layer never drew contributes nothing, which is what
 /// makes a gallery under a deck read as the gallery's own footprint rather than as the whole board.</para>
-///
-/// <para><b>The provenance record is narrowed with the world.</b> A claim is recorded per column and carries
-/// no course, so it describes that column's <em>topmost</em> block: left alone under a narrowed read it
-/// paints the layer over it — a house onto a cellar floor, a tree into a tunnel. What replaces it is what
-/// the spans already say about the course this view actually shows: at or below the layer's own top the
-/// block is the rasterizer's terrain and reads <see cref="ProvenancePass.Ground"/>, above it something is
-/// standing on the layer and the recorded claim is kept only where this view shows the column's own top.
-/// A claim that describes neither is dropped, so the render falls back to the material estimate and its
-/// legend says so rather than attributing a course nothing recorded.</para>
 /// </summary>
 public static class WorldLayer
 {
@@ -86,9 +77,6 @@ public static class WorldLayer
         return new View(cut, Narrow(provenance, cut, world, window), ground);
     }
 
-    /// <summary>The record as this view's read of it: the claim kept where the view still shows the
-    /// column's own top, <see cref="ProvenancePass.Ground"/> where the course shown is inside the layer's
-    /// own drawn span, and nothing where it is neither. What floats over a column inside the window is kept.</summary>
     private static WorldProvenance Narrow(WorldProvenance provenance, VoxelWorld cut, VoxelWorld world,
         IReadOnlyDictionary<(int X, int Z), (int Floor, int Ceiling, int Drawn)> window)
     {
@@ -101,12 +89,13 @@ public static class WorldLayer
             var top = runs[0].YTopCourse;
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
-                if (topOnGround(x, z) is { Courses: { } courses } claim)
-                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, claim.Pass, claim.Owner, claim.Part);
+                if (topOnGround(x, z) is { Owner: { } owner, Courses: { } courses } claim)
+                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, claim.Pass, owner, claim.Part);
             }
-            else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn)
+            else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn
+                     && provenance.ClaimAt(x, top, z) is { Owner: { } owner } laid)
             {
-                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, ProvenancePass.Ground, null);
+                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, laid.Pass, owner, laid.Part);
             }
         }
         foreach (var (cell, claim) in provenance.Every)

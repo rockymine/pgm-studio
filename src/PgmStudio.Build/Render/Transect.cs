@@ -165,7 +165,7 @@ public static class Transect
                 for (var dx = -radius; dx <= radius; dx++)
                 {
                     foreach (var claim in provenance.StackAt(station.X + dx, station.Z + dz))
-                        if (claim.Owner is { } id && !clear.Contains(id) && seen.Add(id))
+                        if (claim is { OfTheGround: false, Owner: { } id } && !clear.Contains(id) && seen.Add(id))
                             near.Add(new Neighbour(id.Kind, id.Unit, id.Image, station.X + dx, station.Z + dz));
                 }
         return near;

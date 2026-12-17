@@ -7,6 +7,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
@@ -44,7 +45,7 @@ public sealed class WorldViewsTests
     private static BuiltWorld Built(MapIntent intent, params PlacementClaim[] placed)
     {
         var record = new WorldProvenance();
-        foreach (var claim in placed) record.Claim(claim.Cells, claim.Pass, claim.Owner);
+        foreach (var claim in placed) record.Claim(claim.Cells, Top, Top, claim.Pass, claim.Owner);
         return new(new VoxelWorld(), 0, Top + 1, 0, intent, record, RoomShells.BuiltIn,
             Dressing: new DressingPlacement(Owners: [.. placed.Select(claim => claim.Owner)], Record: record), Ground: Ground());
     }

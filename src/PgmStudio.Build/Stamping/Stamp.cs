@@ -168,8 +168,8 @@ public static class Placer
                 placed.Get<NbtInt>("z")!.Value = at.Z;
                 world.AddTileEntity(at.X, at.Z, placed);
             }
-            if (record is not null && courses.Count > 0 && thing is { } owner)
-                record.Claim(courses.Keys, courses, placement.Pass, owner, part.Name);
+            if (record is not null && thing is { } owner && world.Holding(courses) is { Count: > 0 } owned)
+                record.Claim(owned.Keys, owned, placement.Pass, owner, part.Name);
         }
     }
 
