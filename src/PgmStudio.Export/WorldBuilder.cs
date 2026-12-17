@@ -256,10 +256,15 @@ public static class WorldBuilder
         // ── The bedrock of each underground section: its ring and its roof's slab, under the paint, which
         // finishes stone only.
         foreach (var enclosure in ground.Enclosures ?? [])
-            Placer.Place(world, provenance, new Stamp(new StampId(BoardThing.StampKind, enclosure.Id, 0), ProvenancePass.Structure,
-                [StampPart.Of("rim", enclosure.BedrockRuns(columns).SelectMany(run =>
+        {
+            var runs = enclosure.BedrockRuns(columns).ToList();
+            if (runs.Count == 0) continue;
+            var (ex, ez) = ColumnRect.Around(runs.Select(run => (run.X, run.Z))).Centre;
+            Placer.Place(world, provenance, new Stamp([StampPart.Of("rim", runs.SelectMany(run =>
                     Enumerable.Range(Math.Max(run.YFloor, 0), Math.Max(0, Math.Min(run.YTop, VoxelWorld.MaxHeight) - Math.Max(run.YFloor, 0)))
-                        .Select(y => (run.X, y, run.Z))), Blocks.Bedrock)]));
+                        .Select(y => (run.X - ex, y, run.Z - ez))), Blocks.Bedrock)]),
+                new Placement(new StampId(BoardThing.StampKind, enclosure.Id, 0), ProvenancePass.Structure, ex, ez, new Height.Absolute(0)));
+        }
 
         // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
         var resolvedWools = new List<WoolIntent>(wools.Count);
@@ -357,9 +362,12 @@ public static class WorldBuilder
             foreach (var iron in room.Iron)
                 if (iron.Placeable)
                 {
-                    Placer.Place(world, provenance, StructureStamper.IronCube(
-                        new StampId("ironcube", $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
-                        spawnGround, iron.MinX, iron.MinZ, iron.Size));
+                {
+                    var (cx, cz) = new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size).Centre;
+                    Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
+                        new Placement(new StampId("ironcube", $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
+                            ProvenancePass.Structure, cx, cz, Height.OnGround), spawnGround);
+                }
                 }
 
             resolvedSpawns.Add(s with
@@ -419,9 +427,17 @@ public static class WorldBuilder
         // the terrain the world actually placed; the areas arrive already fanned, so the marker is symmetric.
         // An enclosure's void is air from the bottom to its roof, so it is void to the marker as the open void is.
         if (intent.Build is { } build)
-            Placer.Place(world, provenance, BuildMarkerStamper.Outline(
+        {
+            var outline = BuildMarkerStamper.MarkerCells(
                 BlockRects(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Select(area => area.Rect)),
-                BlockRects(build.Holes), GroundOverTheBottom(terrain.Ground, ground.Enclosures ?? [])));
+                BlockRects(build.Holes), GroundOverTheBottom(terrain.Ground, ground.Enclosures ?? []));
+            if (outline.Count > 0)
+            {
+                var (bx, bz) = ColumnRect.Around(outline).Centre;
+                Placer.Place(world, provenance, BuildMarkerStamper.Outline(outline.Select(cell => (cell.X - bx, cell.Z - bz))),
+                    new Placement(BuildMarkerStamper.Owner, ProvenancePass.Structure, bx, bz, new Height.Absolute(BuildMarkerStamper.MarkerY)));
+            }
+        }
 
         // ── Destroyables (DTM) — the box is computed once here and carried on the resolved intent, so the
         // region the generator emits is the volume these blocks were stamped into (OB8).
@@ -465,7 +481,8 @@ public static class WorldBuilder
 
         if (StageBegins(BuildStepKinds.Markers)) return Stopped();
         foreach (var (mx, mz, data, goal) in pendingMarkers)
-            Placer.Place(world, provenance, GoalMarkerStamper.Marker(Goal(goal), mx, mz, markerFloor, data));
+            Placer.Place(world, provenance, GoalMarkerStamper.Marker(data),
+                new Placement(GoalMarkerStamper.OwnerOf(Goal(goal)), ProvenancePass.Structure, mx, mz, new Height.Absolute(markerFloor)));
         resolvedPoints = StampControlPointMarkers(world, resolvedPoints, markerFloor, provenance);
         foreach (var (kind, name, owner, box) in pendingCeiling)
             OverCeiling(built, kind, name, owner, box, maxBuildHeight);
@@ -642,8 +659,8 @@ public static class WorldBuilder
                 built.Add(new Finding(ExportRules.NoAuthor,
                     "the map has no author in `meta.authors`",
                     Severity.Complaint, Field: "meta.authors", Subjects: ["observer"]));
-            Placer.Place(world, provenance, ObserverStandStamper.Stand(ox, oz, platformFloor, sides, intent.Meta?.Name ?? "",
-                                                                       authorNames, intent.Gamemodes));
+            Placer.Place(world, provenance, ObserverStandStamper.Stand(sides, intent.Meta?.Name ?? "", authorNames, intent.Gamemodes),
+                new Placement(ObserverStandStamper.Owner, ProvenancePass.Structure, ox, oz, new Height.Absolute(platformFloor)));
             (spawnX, spawnY, spawnZ) = (ox, platformFloor + 1, oz);
             resolvedObserver = new ObserverIntent { Point = new Pt(ox, platformFloor + 1, oz), Yaw = turnedYaw ?? obs.Yaw };
         }
@@ -761,7 +778,14 @@ public static class WorldBuilder
             var cells = w.Cells().ToList();
             var surface = terrain.SurfaceFor(w.Layer);
             var top = StructureStamper.WallTop(surface, cells, w.TopY);
-            Placer.Place(world, provenance, StructureStamper.Wall(w.Stamp, cells, top, terrain.FloorFor(w.Layer)));
+            if (cells.Count > 0)
+            {
+                var floor = terrain.FloorFor(w.Layer);
+                var (wx, wz) = ColumnRect.Around(cells).Centre;
+                Placer.Place(world, provenance,
+                    StructureStamper.Wall(cells.Select(cell => (cell.X - wx, cell.Z - wz, floor?.GetValueOrDefault(cell) ?? 0)), top),
+                    new Placement(w.Stamp, ProvenancePass.Structure, wx, wz, new Height.Absolute(0)));
+            }
 
             // The wall's top is one level, taken from the highest ground it crosses, so ground that falls
             // away along the seam leaves it taller at the low end. Said once per wall, at the column a
@@ -775,8 +799,11 @@ public static class WorldBuilder
                     Severity.Complaint, Subjects: [w.Stamp.Unit]));
         }
         foreach (var ic in s.IronCubes)
-            Placer.Place(world, provenance, StructureStamper.IronCube(
-                ic.Stamp, terrain.SurfaceFor(ic.Layer), ic.MinX, ic.MinZ, RoomFrames.IronSpan));
+        {
+            var (cx, cz) = new ColumnRect(ic.MinX, ic.MinZ, ic.MinX + RoomFrames.IronSpan, ic.MinZ + RoomFrames.IronSpan).Centre;
+            Placer.Place(world, provenance, StructureStamper.IronCube(RoomFrames.IronSpan),
+                new Placement(ic.Stamp, ProvenancePass.Structure, cx, cz, Height.OnGround), terrain.SurfaceFor(ic.Layer));
+        }
         return said;
     }
 
@@ -784,11 +811,14 @@ public static class WorldBuilder
     {
         if (s is null) return;
         foreach (var chest in s.Chests)
-            Placer.Place(world, provenance, DefenseChest.At(chest.Stamp, terrain.SurfaceFor(chest.Layer), chest.X, chest.Z,
-                                                           SideWords.OfWord(chest.Facing) ?? Side.South));
+            Placer.Place(world, provenance, DefenseChest.Chest(SideWords.OfWord(chest.Facing) ?? Side.South),
+                new Placement(chest.Stamp, ProvenancePass.Structure, chest.X, chest.Z, Height.OnGround), terrain.SurfaceFor(chest.Layer));
         foreach (var line in s.RedstoneLines)
-            Placer.Place(world, provenance, StructureStamper.RedstoneLine(
-                line.Stamp, terrain.SurfaceFor(line.Layer), line.X1, line.Z1, line.X2, line.Z2));
+        {
+            var (lx, lz) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
+            Placer.Place(world, provenance, StructureStamper.RedstoneLine(line.X1 - lx, line.Z1 - lz, line.X2 - lx, line.Z2 - lz),
+                new Placement(line.Stamp, ProvenancePass.Structure, lx, lz, new Height.Local(0)), terrain.SurfaceFor(line.Layer));
+        }
     }
 
     private static StampId? Goal(StampId stamp) => stamp == default ? null : stamp;
@@ -853,8 +883,11 @@ public static class WorldBuilder
             if (!b.Grounded)
             {
                 var plate = StructureStamper.Platform(ax, az, box.MinY - b.Float);
-                Placer.Place(world, provenance, StructureStamper.PlatformStamp(owner, plate));
-                Placer.Place(world, provenance, StructureStamper.GoalChest(owner, terrain.SurfaceFor(b.Layer), plate.Footprint));
+                Placer.Place(world, provenance, StructureStamper.PlatformStamp(),
+                    new Placement(owner, ProvenancePass.Structure, ax, az, new Height.Absolute(plate.MinY)));
+                var (chestX, chestZ) = plate.Footprint.Centre;
+                Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
+                    new Placement(owner, ProvenancePass.Structure, chestX, chestZ, Height.OnGround), terrain.SurfaceFor(b.Layer));
             }
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
@@ -928,8 +961,13 @@ public static class WorldBuilder
         var boxes = symmetry is not null && intent.Teams is { Count: > 1 } teams
             ? SymmetryExpander.FillScoreBoxes(authored, teams, symmetry)!
             : authored;
-        Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
-            [.. boxes.Select(score => StampPart.Of("air", score.Box.Blocks(), Blocks.Air))]));
+        foreach (var score in boxes)
+        {
+            var (sx, sz) = score.Box.Footprint.Centre;
+            Placer.Place(world, null, new Stamp([StampPart.Of("air",
+                    score.Box.Blocks().Select(block => (block.X - sx, block.Y - score.Box.MinY, block.Z - sz)), Blocks.Air)]),
+                new Placement(null, ProvenancePass.Structure, sx, sz, new Height.Absolute(score.Box.MinY)));
+        }
         return boxes;
     }
 
@@ -998,9 +1036,12 @@ public static class WorldBuilder
     {
         foreach (var (spawner, index) in (intent.Spawners ?? []).Select((spawner, index) => (spawner, index)))
             if (SpawnerGenerator.Ground(spawner) is { } laid)
-                Placer.Place(world, provenance, PadStamp.Pad(
-                    new StampId("spawner", spawner.Id is { Length: > 0 } id ? id : $"{index}", 0), laid.Pad,
-                    (int)Math.Floor(spawner.At.Y) - 1, laid.BlockId, laid.Data));
+            {
+                var (px, pz) = PadStamp.Anchor(laid.Pad);
+                Placer.Place(world, provenance, PadStamp.Pad(laid.Pad.Size, laid.BlockId, laid.Data),
+                    new Placement(new StampId("spawner", spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
+                        ProvenancePass.Structure, px, pz, new Height.Absolute((int)Math.Floor(spawner.At.Y) - 1)));
+            }
     }
 
     /// <summary>Whether a display region holds anything PGM will recolour. One block is enough: PGM filters
@@ -1041,7 +1082,8 @@ public static class WorldBuilder
         {
             if (!StampSwitches.On(point.StampsOff, StampSwitches.Marker)) { resolved.Add(point); continue; }
             var (ax, az) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
-            Placer.Place(world, provenance, GoalMarkerStamper.Marker(Goal(point.Stamp), ax, az, markerFloor, neutral));
+            Placer.Place(world, provenance, GoalMarkerStamper.Marker(neutral),
+                new Placement(GoalMarkerStamper.OwnerOf(Goal(point.Stamp)), ProvenancePass.Structure, ax, az, new Height.Absolute(markerFloor)));
             resolved.Add(point with { MarkerBox = GoalMarkerStamper.Box(ax, az, markerFloor) });
         }
         return resolved;
@@ -1071,8 +1113,9 @@ public static class WorldBuilder
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it
             // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
             // (the author's ruling). The dig is bounded by the terrain the board actually has.
-            Placer.Place(world, provenance, StructureStamper.GoalChest(owner, terrain.SurfaceFor(c.Layer),
-                ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize)));
+            var (chestX, chestZ) = ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize).Centre;
+            Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
+                new Placement(owner, ProvenancePass.Structure, chestX, chestZ, Height.OnGround), terrain.SurfaceFor(c.Layer));
 
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
             if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))

@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
@@ -93,7 +95,11 @@ public static class WoolStructureStamper
 
         WoolChests.Stamp(world, room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests, room.FloorY);
         if (room.Entrance is { } line)
-            Placer.Place(world, null, StructureStamper.RedstoneLine(null, room.Ground, line.X1, line.Z1, line.X2, line.Z2));
+        {
+            var (x, z) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
+            Placer.Place(world, null, StructureStamper.RedstoneLine(line.X1 - x, line.Z1 - z, line.X2 - x, line.Z2 - z),
+                new Placement(null, ProvenancePass.Structure, x, z, new Height.Local(0)), room.Ground);
+        }
 
         return placed;
     }

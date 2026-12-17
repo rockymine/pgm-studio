@@ -36,12 +36,9 @@ public static class BuildMarkerStamper
     private static readonly (int X, int Z)[] Sides = [(-1, 0), (1, 0), (0, -1), (0, 1)];
     private static readonly (int First, int Second)[] Corners = [(0, 2), (0, 3), (1, 2), (1, 3)];
 
-    /// <summary>The outline of <paramref name="areas"/> less <paramref name="holes"/>, as unpowered wire at
-    /// <see cref="MarkerY"/>; <paramref name="surfaceTop"/> keys are the terrain footprint.</summary>
-    public static Stamp Outline(
-        IEnumerable<ColumnRect> areas, IEnumerable<ColumnRect> holes, IReadOnlyDictionary<(int X, int Z), int> surfaceTop) =>
-        new(Owner, ProvenancePass.Structure,
-            [StampPart.Of(OutlinePart, MarkerCells(areas, holes, surfaceTop).Select(cell => (cell.X, MarkerY, cell.Z)), Blocks.RedstoneWire)]);
+    /// <summary>The outline as unpowered wire over <paramref name="cells"/> of its own frame.</summary>
+    public static Stamp Outline(IEnumerable<(int X, int Z)> cells) =>
+        new([StampPart.Of(OutlinePart, cells.Select(cell => (cell.X, 0, cell.Z)), Blocks.RedstoneWire)]);
 
     /// <summary>The columns the outline runs through, ordered by z then x.</summary>
     public static IReadOnlyList<(int X, int Z)> MarkerCells(

@@ -220,7 +220,7 @@ pair asks for is bounded by the terrain the board has, not by a slab the stamper
 is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
-floats over, with the block over it left air so the lid opens (`StructureStamper.GoalChest`); a defender
+floats over, with the block over it left air so the lid opens (`DefenseChest.Chest`, placed on the ground); a defender
 reaches it from any side of the monument. It is the same 27-slot loadout an approach wall carries
 (`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
@@ -414,10 +414,19 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 
 ## 5b. Every stamp is a recipe, and one placer lays it
 
-**A stamper answers a `Stamp` and lays nothing itself.** A `Stamp` names the thing it builds, the pass it is claimed
-as and its parts in laying order; a `StampPart` is a name, its blocks and their tile entities. `Placer.Place` is the
-one writer: it sets every block of every part, adds the tiles, and claims each part's courses for the owner under
-the part's name in the step that is open. A stamp with no owner is laid and claimed by nothing.
+**A recipe builds a `Stamp` in the thing's own frame and lays nothing itself.** The frame runs x east and z south
+from the middle column of the thing's footprint, with y 0 its lowest block; a `StampPart` is a name, its blocks and
+their tile entities in that frame. A `Placement` says where the thing goes: the thing it builds, the pass it is
+claimed as, the column its origin lands on, its height and a quarter turn. `Placer.Place` is the one writer: it turns
+and moves every block and tile into the world, sets them, and claims each part's courses for the thing under the
+part's name in the step that is open. A placement with no thing is laid and claimed by nothing, and a stamp that
+would reach out of the world is not laid at all.
+
+**Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
+under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
+nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolute` puts the frame's y 0 at a stated
+course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; a marker, the
+observer stand, the build outline, a goal's plate and a spawner pad take an absolute course.
 
 **The recipes and their parts.**
 
@@ -426,8 +435,8 @@ the part's name in the step that is open. A stamp with no owner is laid and clai
 | `StructureStamper.IronCube` | `cube` | the intent's `ironcube` stamp |
 | `StructureStamper.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneline` stamp |
-| `StructureStamper.PlatformStamp`, `GoalChest` | `plate`; `chest`, `lid` | the goal |
-| `DefenseChest.At` | `chest`, `lid` | the intent's `chest` stamp |
+| `StructureStamper.PlatformStamp` | `plate` | the goal |
+| `DefenseChest.Chest` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
 | `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal |
 | `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
 | `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |

@@ -96,30 +96,23 @@ public static class StructureStamper
             yield return (x, z);
     }
 
-    /// <summary>An entrance line: full-strength redstone wire on the surface between two blocks, a torch at each end (ST1).</summary>
-    public static Stamp RedstoneLine(
-        StampId? owner, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x1, int z1, int x2, int z2)
+    /// <summary>An entrance line between two columns of its own frame: full-strength redstone wire, a torch at each end (ST1).</summary>
+    public static Stamp RedstoneLine(int x1, int z1, int x2, int z2)
     {
         var cells = Cells.Line((x1, z1), (x2, z2)).ToList();
-        var blocks = cells.Select((cell, at) => new LaidBlock(cell.X, surfaceTop.GetValueOrDefault(cell, 1), cell.Z,
+        var blocks = cells.Select((cell, at) => new LaidBlock(cell.X, 0, cell.Z,
             at == 0 || at == cells.Count - 1 ? Blocks.RedstoneTorch : Blocks.RedstoneWire,
             at == 0 || at == cells.Count - 1 ? 0 : 15));
-        return new Stamp(owner, ProvenancePass.Structure, [new StampPart(LinePart, [.. blocks])]);
+        return new Stamp([new StampPart(LinePart, [.. blocks])]);
     }
 
     /// <summary>The part name of an entrance line.</summary>
     public const string LinePart = "line";
 
-    /// <summary>A <paramref name="size"/>³ cube of <paramref name="block"/> over the min corner, resting on the highest
-    /// surface its footprint spans (ST3, WX8).</summary>
-    public static Stamp IronCube(
-        StampId? owner, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int minX, int minZ, int size,
-        int block = Blocks.IronBlock)
+    /// <summary>A <paramref name="size"/>³ cube of <paramref name="block"/> centred on its frame's origin (ST3, WX8).</summary>
+    public static Stamp IronCube(int size, int block = Blocks.IronBlock)
     {
-        var footprint = new ColumnRect(minX, minZ, minX + size, minZ + size);
-        var baseY = PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1);
-        return new Stamp(owner, ProvenancePass.Structure,
-            [StampPart.Of(CubePart, footprint.Box(baseY, baseY + size - 1).Blocks(), block)]);
+        return new Stamp([StampPart.Of(CubePart, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, size - 1).Blocks(), block)]);
     }
 
     /// <summary>The part name of a resource cube.</summary>
@@ -147,29 +140,20 @@ public static class StructureStamper
         return ObjectiveFootprint.Centred(anchorX, anchorZ, PlatformSize, PlatformSize).Box(plateY, plateY);
     }
 
-    /// <summary>The bedrock <paramref name="plate"/> buried under a destroyable; empty where it lies below the world.</summary>
-    public static Stamp PlatformStamp(StampId? owner, BlockCuboid plate) =>
-        new(owner, ProvenancePass.Structure,
-            plate.MinY < 0 ? [] : [StampPart.Of(PlatePart, plate.Blocks(), Blocks.Bedrock)]);
+    /// <summary>The bedrock plate buried under a goal, <see cref="PlatformSize"/> square and one course, centred on its frame's origin.</summary>
+    public static Stamp PlatformStamp()
+    {
+        return new Stamp([StampPart.Of(PlatePart,
+            ObjectiveFootprint.Centred(0, 0, PlatformSize, PlatformSize).Box(0, 0).Blocks(), Blocks.Bedrock)]);
+    }
 
     /// <summary>The part name of a goal's plate.</summary>
     public const string PlatePart = "plate";
 
-    /// <summary>A goal's defence chest, set into the surface of the centre column of <paramref name="footprint"/>.</summary>
-    public static Stamp GoalChest(StampId? owner, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, ColumnRect footprint)
-    {
-        var groundTop = PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1);
-        var (chestX, chestZ) = ((footprint.MinX + footprint.LastX) / 2, (footprint.MinZ + footprint.LastZ) / 2);
-        return DefenseChest.Embed(owner, chestX, surfaceTop.GetValueOrDefault((chestX, chestZ), groundTop), chestZ,
-                                  BlockGeometry.Fronting(Side.South));
-    }
-
-    /// <summary>A defense wall: bedrock in every one of <paramref name="cells"/> from its <paramref name="floor"/> (y 0 by default) up to <paramref name="top"/> (ST4).</summary>
-    public static Stamp Wall(
-        StampId? owner, IReadOnlyCollection<(int X, int Z)> cells, int top, IReadOnlyDictionary<(int X, int Z), int>? floor = null) =>
-        new(owner, ProvenancePass.Structure, [StampPart.Of(WallPart,
-            cells.SelectMany(cell => Enumerable.Range(floor?.GetValueOrDefault(cell) ?? 0, Math.Max(0, top + 1 - (floor?.GetValueOrDefault(cell) ?? 0)))
-                                          .Select(y => (cell.X, y, cell.Z))), Blocks.Bedrock)]);
+    /// <summary>A defense wall: bedrock in each column of its own frame from that column's floor course up to <paramref name="top"/> (ST4).</summary>
+    public static Stamp Wall(IEnumerable<(int X, int Z, int Floor)> columns, int top) =>
+        new([StampPart.Of(WallPart, columns.SelectMany(column =>
+            Enumerable.Range(column.Floor, Math.Max(0, top + 1 - column.Floor)).Select(y => (column.X, y, column.Z))), Blocks.Bedrock)]);
 
     /// <summary>The part name of a defense wall.</summary>
     public const string WallPart = "wall";

@@ -5,6 +5,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -15,13 +16,15 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class ObserverStandStamperTests
 {
+    private static readonly Placement AtNinety = new(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(90));
+
     private static readonly Side[] FourSides = [Side.North, Side.South, Side.West, Side.East];
 
     [Test]
     public async Task A_pad_and_four_holders_with_eight_signs()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, null, ObserverStandStamper.Stand(0, 0, 90, FourSides, "Outback", ["alice", "bob"], ["ctw"]));
+        Placer.Place(w, null, ObserverStandStamper.Stand(FourSides, "Outback", ["alice", "bob"], ["ctw"]), AtNinety);
 
         // The pad: the four cells round the anchor's corner.
         foreach (var (x, z) in new[] { (-1, -1), (0, -1), (-1, 0), (0, 0) })
@@ -76,7 +79,7 @@ public sealed class ObserverStandStamperTests
                                                               int authorsZ)
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, ObserverStandStamper.Stand(0, 0, 90, [side], "Outback", ["alice"], ["ctw"]));
+        Placer.Place(world, null, ObserverStandStamper.Stand([side], "Outback", ["alice"], ["ctw"]), AtNinety);
 
         await Assert.That((await SignLinesAt(world, nameX, 91, nameZ))[2]).Contains("Outback");
         await Assert.That((await SignLinesAt(world, authorsX, 91, authorsZ))[0]).Contains("made by");
@@ -88,7 +91,7 @@ public sealed class ObserverStandStamperTests
     public async Task One_holder_stamps_the_pad_and_that_holder_alone()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, ObserverStandStamper.Stand(0, 0, 90, [Side.North], "Outback", ["alice"], ["ctw"]));
+        Placer.Place(world, null, ObserverStandStamper.Stand([Side.North], "Outback", ["alice"], ["ctw"]), AtNinety);
 
         var solid = Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => (x, z)))
             .Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Bedrock);
@@ -166,7 +169,7 @@ public sealed class ObserverStandStamperTests
     public async Task The_map_sign_names_the_modes_the_map_carries(string[] modes, string label)
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, ObserverStandStamper.Stand(0, 0, 90, FourSides, "Outback", ["alice"], modes));
+        Placer.Place(world, null, ObserverStandStamper.Stand(FourSides, "Outback", ["alice"], modes), AtNinety);
 
         var lines = await SignLinesAt(world, -1, 91, -2);
         await Assert.That(lines[1]).Contains(label);
@@ -179,7 +182,7 @@ public sealed class ObserverStandStamperTests
     public async Task A_map_with_no_objective_names_no_mode()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, ObserverStandStamper.Stand(0, 0, 90, FourSides, "Outback", ["alice"], []));
+        Placer.Place(world, null, ObserverStandStamper.Stand(FourSides, "Outback", ["alice"], []), AtNinety);
 
         var lines = await SignLinesAt(world, -1, 91, -2);
         await Assert.That(lines[1]).Contains("Outback");
@@ -193,7 +196,7 @@ public sealed class ObserverStandStamperTests
     public async Task A_map_naming_no_author_gets_no_authors_sign()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, ObserverStandStamper.Stand(0, 0, 90, FourSides, "Outback", [], ["ctw"]));
+        Placer.Place(world, null, ObserverStandStamper.Stand(FourSides, "Outback", [], ["ctw"]), AtNinety);
 
         // The map-name sign still stands on every holder; the authors cell beside it is empty.
         await Assert.That(world.GetBlock(-1, 91, -2).Id).IsEqualTo(Blocks.WallSign);

@@ -128,24 +128,20 @@ public static class ObserverStandStamper
     /// <summary>The thing the observer stand is claimed for.</summary>
     public static readonly StampId Owner = new("observer", "observer", 0);
 
-    /// <summary>The stand at an anchor corner, floor course at <paramref name="floorY"/>, a holder on each of
-    /// <paramref name="sides"/>.</summary>
-    /// <param name="anchorX">The integer corner the pad is anchored on, X.</param>
-    /// <param name="anchorZ">The same corner's Z.</param>
-    /// <param name="floorY">The floor course; the observer stands one above it.</param>
+    /// <summary>The stand, its origin on the pad's anchor corner, floor at y 0, a holder on each of <paramref name="sides"/>.</summary>
     /// <param name="sides">The sides of the pad that carry a holder.</param>
     /// <param name="mapName">What the signs call the map.</param>
     /// <param name="authors">Who made it; empty leaves the authors signs off.</param>
     /// <param name="gamemodes">What the map is played as; empty leaves the mode line off.</param>
     /// <param name="block">The block the floor and holders are laid in.</param>
-    public static Stamp Stand(int anchorX, int anchorZ, int floorY, IReadOnlyList<Facing> sides, string mapName,
+    public static Stamp Stand(IReadOnlyList<Facing> sides, string mapName,
                               IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes,
                               int block = Blocks.Bedrock)
     {
         var floor = StampPart.Of(FloorPart,
-            Footprint(anchorX, anchorZ, sides).Select(column => (column.X, floorY, column.Z)), block);
+            Footprint(0, 0, sides).Select(column => (column.X, 0, column.Z)), block);
         var holders = StampPart.Of(HoldersPart, sides.SelectMany(side => new[] { Holders[side].WallA, Holders[side].WallB })
-            .Select(cell => (anchorX + cell.Dx, floorY + 1, anchorZ + cell.Dz)), block);
+            .Select(cell => (cell.Dx, 1, cell.Dz)), block);
 
         var nameLines = MapNameSign(mapName, gamemodes);
         var authorLines = AuthorsSign(authors);
@@ -153,11 +149,11 @@ public static class ObserverStandStamper
         foreach (var side in sides)
         {
             var holder = Holders[side];
-            signs.Add((anchorX + holder.MapName.Dx, floorY + 1, anchorZ + holder.MapName.Dz, holder.Facing, nameLines));
+            signs.Add((holder.MapName.Dx, 1, holder.MapName.Dz, holder.Facing, nameLines));
             if (authorLines is not null)
-                signs.Add((anchorX + holder.Authors.Dx, floorY + 1, anchorZ + holder.Authors.Dz, holder.Facing, authorLines));
+                signs.Add((holder.Authors.Dx, 1, holder.Authors.Dz, holder.Facing, authorLines));
         }
-        return new Stamp(Owner, ProvenancePass.Structure, [floor, holders, SignBuilder.WallSigns(SignsPart, signs)]);
+        return new Stamp([floor, holders, SignBuilder.WallSigns(SignsPart, signs)]);
     }
 
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)
