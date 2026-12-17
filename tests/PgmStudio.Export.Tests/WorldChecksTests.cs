@@ -25,8 +25,8 @@ public sealed class WorldChecksTests
     private static BuiltWorld Built(params (int X, int Z)[] paved)
     {
         var provenance = new WorldProvenance();
-        provenance.ClaimRect(-10, -10, 10, 10, 0, 7, ProvenancePass.Ground);
-        provenance.ClaimRect(0, 0, 4, 4, 8, 10, ProvenancePass.Structure, House);
+        provenance.ClaimRect(-10, -10, 10, 10, 0, 7);
+        provenance.ClaimRect(0, 0, 4, 4, 8, 10, House);
         provenance.AddRoute(new ProvenanceRoute(new StampId(ThingKinds.Stroke, "lane", 0), true,
             [(-6, 2), (6, 2)], [.. paved.Select(cell => (cell.X, 7, cell.Z))]));
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn);
@@ -198,7 +198,7 @@ public sealed class WorldChecksTests
         };
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);
-        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(plate.MinY)));
+        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, 0, 0, new Height.Absolute(plate.MinY)));
         foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
         return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
             RoomShells.BuiltIn);
@@ -246,13 +246,13 @@ public sealed class WorldChecksTests
     {
         var provenance = new WorldProvenance();
         var field = Enumerable.Range(0, 25).SelectMany(x => Enumerable.Range(0, 25).Select(z => (x, z))).ToList();
-        provenance.Claim(field, 0, 9, ProvenancePass.Ground);
+        provenance.Claim(field, 0, 9);
         provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (field.ToDictionary(cell => cell, _ => (0, 9))).Sets()));
         var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(ThingKinds.Cloud, "puff", 0);
-        provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff);
+        provenance.Claim(cloud.Keys, cloud, puff);
         Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(0),
-            new Placement(GoalMarkerStamper.OwnerOf(new StampId(ThingKinds.WoolRoom, "w", 0)), ProvenancePass.Structure, 20, 20, new Height.Absolute(markerFloor)));
+            new Placement(GoalMarkerStamper.OwnerOf(new StampId(ThingKinds.WoolRoom, "w", 0)), 20, 20, new Height.Absolute(markerFloor)));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
@@ -326,11 +326,11 @@ public sealed class WorldChecksTests
     {
         var provenance = new WorldProvenance();
         var board = Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(z => (x, z))).ToList();
-        provenance.ClaimRect(-30, -30, 30, 30, 0, 7, ProvenancePass.Ground);
+        provenance.ClaimRect(-30, -30, 30, 30, 0, 7);
         provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (board.ToDictionary(cell => cell, _ => (0, 7))).Sets()));
-        provenance.ClaimRect(0, 0, 4, 4, 8, 10, ProvenancePass.Structure, House);
-        provenance.Claim(20, 0, 8, 10, ProvenancePass.Structure, new StampId(ThingKinds.WoolRoom, "red", 0));
-        provenance.Claim(-20, 0, 8, 10, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.ClaimRect(0, 0, 4, 4, 8, 10, House);
+        provenance.Claim(20, 0, 8, 10, new StampId(ThingKinds.WoolRoom, "red", 0));
+        provenance.Claim(-20, 0, 8, 10, new StampId("wall", "w", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, (board.ToDictionary(cell => cell, _ => (8, 10))).Sets()));
         provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }).Sets()));
         provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }).Sets()));
@@ -338,7 +338,7 @@ public sealed class WorldChecksTests
         {
             var road = new StampId(ThingKinds.Stroke, $"road{at}", 0);
             provenance.AddRoute(new ProvenanceRoute(road, true, lines[at], []));
-            provenance.Claim(lines[at], 7, 7, ProvenancePass.Prop, road);
+            provenance.Claim(lines[at], 7, 7, road);
         }
         provenance.AddRoute(new ProvenanceRoute(new StampId(ThingKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)], []));
         var ground = new Dictionary<(int X, int Z), int>();

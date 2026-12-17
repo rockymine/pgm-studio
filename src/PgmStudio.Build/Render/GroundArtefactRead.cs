@@ -69,7 +69,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         }
         var topOnGround = HeightDifference.TopOnGround(provenance);
         var found = GroundArtefacts.Find(surface,
-            (x, z) => topOnGround(x, z)?.Pass is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
+            (x, z) => topOnGround(x, z)?.OfTheGround is not false,
             (x, z) => LaidBy((x, z)) is var stage and not "-" ? stage : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);

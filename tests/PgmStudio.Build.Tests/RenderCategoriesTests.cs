@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
 using PgmStudio.World;
@@ -10,6 +11,10 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class RenderCategoriesTests
 {
+    private static readonly ColumnClaim Built = new(new StampId(ThingKinds.House, "h", 0));
+    private static readonly ColumnClaim Schematic = new(new StampId(ThingKinds.Schematic, "s", 0));
+    private static readonly ColumnClaim Ground = new(new StampId(ThingKinds.Shape, "g", 0));
+
     // A perceptual "redmean" distance rather than a plain Euclidean one, so two colours that differ mostly in
     // green (where the eye is most sensitive) are not scored as close just because their raw RGB numbers are.
     private static double Distance(int a, int b)
@@ -83,7 +88,7 @@ public sealed class RenderCategoriesTests
     public async Task A_structure_claim_reads_as_structure_whatever_the_material_is()
     {
         // Stone (1) reads Ground by material alone (see the table above) — the recorded claim overrides it.
-        await Assert.That(RenderCategories.Of(1, ProvenancePass.Structure)).IsEqualTo(RenderCategory.Structure);
+        await Assert.That(RenderCategories.Of(1, Built)).IsEqualTo(RenderCategory.Structure);
     }
 
     [Test]
@@ -93,7 +98,7 @@ public sealed class RenderCategoriesTests
         // failing case the provenance overload exists to fix: a plaza painted in it is still ground once the
         // build says so.
         await Assert.That(RenderCategories.Of(98, null)).IsEqualTo(RenderCategory.Structure);
-        await Assert.That(RenderCategories.Of(98, ProvenancePass.Ground)).IsEqualTo(RenderCategory.Ground);
+        await Assert.That(RenderCategories.Of(98, Ground)).IsEqualTo(RenderCategory.Ground);
     }
 
     [Test]
@@ -112,7 +117,7 @@ public sealed class RenderCategoriesTests
     {
         // Neither is ever what a pass claimed a column for, so both stay material questions whatever a caller
         // hands in beside them.
-        await Assert.That(RenderCategories.Of(blockId, ProvenancePass.Structure)).IsEqualTo(expected);
+        await Assert.That(RenderCategories.Of(blockId, Built)).IsEqualTo(expected);
     }
 
     [Test]
@@ -122,7 +127,7 @@ public sealed class RenderCategoriesTests
         // as a post. Reading the material first turned every log-posted building into a grove — the village
         // rows on a board with eleven houses a side read as foliage along their outlines. A claim is the only
         // thing that can tell a post from a trunk, so it wins.
-        await Assert.That(RenderCategories.Of(Blocks.Log, ProvenancePass.Structure)).IsEqualTo(RenderCategory.Structure);
+        await Assert.That(RenderCategories.Of(Blocks.Log, Built)).IsEqualTo(RenderCategory.Structure);
     }
 
     [Test]
@@ -131,7 +136,7 @@ public sealed class RenderCategoriesTests
         // The mirror of the case above, and why a Ground claim cannot use the same rule: a tree carries no
         // claim of its own — it stands on ground the rasterizer claimed — so the block is the only thing left
         // that can say a trunk is there.
-        await Assert.That(RenderCategories.Of(Blocks.Log, ProvenancePass.Ground)).IsEqualTo(RenderCategory.Foliage);
+        await Assert.That(RenderCategories.Of(Blocks.Log, Ground)).IsEqualTo(RenderCategory.Foliage);
     }
 
     [Test]
@@ -140,10 +145,10 @@ public sealed class RenderCategoriesTests
         // A balloon's envelope is wool and its basket is planks, so material alone reads one as a stamp and
         // the other as a building — and the pass that laid both is the rasterizer, so a Ground claim reads
         // them as the field they fly over. Only the claim's own kind says what they are.
-        await Assert.That(RenderCategories.Of(Blocks.Wool, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
-        await Assert.That(RenderCategories.Of(Blocks.Planks, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
+        await Assert.That(RenderCategories.Of(Blocks.Wool, Schematic)).IsEqualTo(RenderCategory.Schematic);
+        await Assert.That(RenderCategories.Of(Blocks.Planks, Schematic)).IsEqualTo(RenderCategory.Schematic);
         // And a leaf on a schematic is part of the thing, not a tree standing on it.
-        await Assert.That(RenderCategories.Of(Blocks.Leaves, ProvenancePass.Schematic)).IsEqualTo(RenderCategory.Schematic);
+        await Assert.That(RenderCategories.Of(Blocks.Leaves, Schematic)).IsEqualTo(RenderCategory.Schematic);
     }
 
     [Test]

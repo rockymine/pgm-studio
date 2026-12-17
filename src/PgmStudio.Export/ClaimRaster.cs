@@ -331,7 +331,7 @@ public static class ClaimRaster
         var claimed = new Dictionary<(int X, int Z), int>();
         foreach (var claim in placements)
         {
-            var claimedClass = claim.Pass == ProvenancePass.Structure ? Structure : claim.Owner.Kind switch
+            var claimedClass = claim.Owner.Kind switch
             {
                 ThingKinds.Fluid => Fluid,
                 ThingKinds.Stroke => Route,

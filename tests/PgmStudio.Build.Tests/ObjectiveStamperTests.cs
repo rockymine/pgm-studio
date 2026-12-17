@@ -36,7 +36,7 @@ public sealed class ObjectiveStamperTests
         var world = World();
         var record = new WorldProvenance();
         record.Grounded(surface ?? FlatSurface());
-        Placer.Place(world, record, stamp, new Placement(Goal, ProvenancePass.Structure, 0, 0, height));
+        Placer.Place(world, record, stamp, new Placement(Goal, 0, 0, height));
         return (world, record.BoxOf(Goal)!.Value);
     }
 

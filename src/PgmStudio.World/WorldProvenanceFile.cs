@@ -5,37 +5,12 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.World;
 
-/// <summary>
-/// Persists a <see cref="WorldProvenance"/> beside a built world's region files — the "survives the build"
-/// half of the record. A block carries no provenance byte of its own, so the
-/// record has to live somewhere the voxels do not; this writes it into the same folder the <c>.mca</c> files
-/// land in, one JSON file per region directory, so the two travel together and a render reading a region back
-/// off disk — the corpus harness, a second look at a map already built — finds the same answer a freshly built
-/// world would have given it in memory.
-///
-/// <para>Each step's claims are encoded as one run per contiguous stretch of a Z row rather than one entry per column: a stamped
-/// footprint and the terrain around it are each one run far more often than not, so a board of tens of
-/// thousands of columns costs a few hundred rows' worth of runs rather than a dictionary entry per cell. A
-/// run breaks on an owner change as well as a pass change — two buildings that stand wall to wall are
-/// two runs even though both are <see cref="ProvenancePass.Structure"/> — and the owner itself is written
-/// once into a small id table rather than once per run: every distinct owner string in the record gets one
-/// slot, and a run carries a slot number rather than the string, so an identity per column costs an int per
-/// run rather than a string per cell.</para>
-///
-/// <para>The paint stage's decisions are runs the same way, against a table of the distinct themes, rules and
-/// course runs under the top course a board paints with; a stroke image is its owner's slot, its line and its paved courses as flat
-/// integer lists.</para>
-/// </summary>
+/// <summary>Writes a <see cref="WorldProvenance"/> beside a built world's region files and reads it back, claims as runs along a Z row.</summary>
 public static class WorldProvenanceFile
 {
     private const string FileName = "provenance.json";
 
-    // OwnerId 0 is reserved for a claim with no id and never appears in the table — every such claim shares
-    // that reading without needing a slot, since it is one value rather than one per pass. `pass` likewise
-    // defaults away: Ground is the commonest claim on any board by a wide margin, so writing it only where it
-    // is something else keeps the file to the runs that say something.
     private sealed record Run(int Z, int MinX, int MaxX,
-        [property: JsonPropertyName("pass"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Pass,
         [property: JsonPropertyName("owner"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int OwnerId,
         [property: JsonPropertyName("floor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Floor = null,
         [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null,
@@ -138,7 +113,7 @@ public static class WorldProvenanceFile
                 for (var x = run.MinX; x <= run.MaxX; x++)
                 {
                     if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
-                    stack.Add(new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId),
+                    stack.Add(new ColumnClaim(OwnerOf(run.OwnerId),
                         CoursesOf(run), run.Part));
                 }
             provenance.AddStep(new BuildStep(step.Stage, step.Kind, Columns(step.Set))
@@ -224,8 +199,6 @@ public static class WorldProvenanceFile
         }
     }
 
-    /// <summary>Every claimed column, grouped into maximal same-pass, same-owner runs along X within each Z
-    /// row, with every distinct stamp collapsed to one id-table slot.</summary>
     private static Sidecar Encode(WorldProvenance provenance)
     {
         var ownerIds = new Dictionary<StampId, int>();
@@ -292,10 +265,10 @@ public static class WorldProvenanceFile
     }
 
     private static List<Run> EncodeCourses(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, Func<StampId?, int> ownerId) =>
-        EncodeClaims(courses.ToDictionary(column => column.Key, column => new ColumnClaim(ProvenancePass.Ground, null, column.Value)), ownerId);
+        EncodeClaims(courses.ToDictionary(column => column.Key, column => new ColumnClaim(null, column.Value)), ownerId);
 
     private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<StampId?, int> ownerId) =>
-        new(z, minX, maxX, (int)claim.Pass, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
+        new(z, minX, maxX, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
             claim.Courses is { IsRun: false, IsEmpty: false } broken
                 ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null, claim.Part);
 

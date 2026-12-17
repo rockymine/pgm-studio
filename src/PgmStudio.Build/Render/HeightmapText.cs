@@ -48,7 +48,7 @@ public static class HeightmapText
 
                 var standing = topOnGround(x, z);
                 var owner = standing?.Owner;
-                if (owner?.Kind == ThingKinds.House || standing?.Pass == ProvenancePass.Structure)
+                if (owner?.Kind == ThingKinds.House || standing?.Built == true)
                     glyph[col, row] = 'H';
                 else if (owner?.Kind == ThingKinds.Fluid)
                     glyph[col, row] = '~';

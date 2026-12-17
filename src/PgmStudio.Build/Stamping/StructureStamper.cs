@@ -41,7 +41,7 @@ public static class StructureStamper
     {
         var (x, z) = new ColumnRect(minX, minZ, maxX, maxZ).Centre;
         Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, x, z),
-            new Placement(thing, ProvenancePass.Structure, x, z, new Height.Absolute(0)));
+            new Placement(thing, x, z, new Height.Absolute(0)));
     }
 
     /// <summary>The stone raising a footprint's ground to its level, framed at column <paramref name="originX"/>, <paramref name="originZ"/>, y 0.</summary>

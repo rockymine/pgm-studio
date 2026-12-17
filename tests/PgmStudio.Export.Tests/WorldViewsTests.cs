@@ -40,12 +40,12 @@ public sealed class WorldViewsTests
     };
 
     private static PlacementClaim House(int image, int x) =>
-        new(new StampId(ThingKinds.House, "house-1", image), ProvenancePass.Structure, [(x, 0), (x + 1, 0)]);
+        new(new StampId(ThingKinds.House, "house-1", image), [(x, 0), (x + 1, 0)]);
 
     private static BuiltWorld Built(MapIntent intent, params PlacementClaim[] placed)
     {
         var record = new WorldProvenance();
-        foreach (var claim in placed) record.Claim(claim.Cells, Top, Top, claim.Pass, claim.Owner);
+        foreach (var claim in placed) record.Claim(claim.Cells, Top, Top, claim.Owner);
         return new(new VoxelWorld(), 0, Top + 1, 0, intent, record, RoomShells.BuiltIn,
             Dressing: new DressingPlacement(Owners: [.. placed.Select(claim => claim.Owner)], Record: record), Ground: Ground());
     }

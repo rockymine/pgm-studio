@@ -8,65 +8,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// The built structures standing on a world, found and drawn over the terrain they sit on.
-///
-/// <para><b>A building is recognised by its material, not by its height.</b> Elevation alone cannot separate
-/// a hut from the boulder beside it — both are flat-topped lumps standing over their surroundings — and a
-/// long hall on level ground has no elevation signature at all. What every building does have is a surface a
-/// world does not generate: planks, stairs, slabs, brick, glass, wool. Each column is classified by the block
-/// on top of it once vegetation is stripped, the built ones are joined into connected components, and each
-/// component is one candidate structure.</para>
-///
-/// <para><b>Height is then measured against the ground the structure hides.</b> The natural surface under a
-/// building is not visible, so the comparison is with a ring of natural columns just outside the component's
-/// own footprint; a structure's height is its roof over that ring's median. This is what separates a building
-/// from a path or a plaza, which are built surfaces with no height at all, and it is reported rather than
-/// used as a filter — a paved road is a real find, it is simply not a building.</para>
-///
-/// <para><b>"Built" alone cannot separate a building from the ground it stands on</b>, because it is a
-/// yes/no over every material at once: any two neighbouring built columns would join, whatever either was
-/// built <i>of</i>. A roof's edge touching the plaza it stands over fuses to the plaza even in two different
-/// materials, and a themed map that paints its terrain in the palette it builds with — a stone-brick cottage
-/// on a stone-brick town square, a clay cage on a clay field — fuses doubly, since the two are not just both
-/// built but built alike. Absent a recorded extent, what separates them is not material but the step between
-/// them: a wall or a roof stands several blocks over the ground it grows from, while a plaza's own
-/// surface is flat. The flood therefore joins two
-/// neighbouring built columns only when their tops are within <c>maximumStep</c> of each other, the same
-/// discipline <c>--buildings</c> already applies to a roof — a pitch or a storey rises a block or two at a
-/// time, while a painted floor beside a wall sits three or more below the wall it touches. That step test is
-/// a geometric improvement over material alone, not a full fix: a roof laid flush with the plaza's own
-/// paving height defeats it, since nothing steps between two flat surfaces of one material.</para>
-///
-/// <para><b>A recorded <see cref="WorldProvenance"/> closes that residual gap, and is preferred
-/// whenever one is given.</b> A built map knows which columns a stamp claimed at the moment it claimed them,
-/// so "built" stops being read off the block on top and becomes a lookup: a column is a candidate only when
-/// the build itself recorded it as <see cref="ProvenancePass.Structure"/>, whatever it is made of and
-/// however level it sits against the paving beside it. A stamped building's extent is then recorded rather
-/// than flooded for, so a roof flush with its own plaza cannot fuse with it — the plaza was never a
-/// candidate at all — and the step test (which can still fragment one tall roof into two components by
-/// height alone) is dropped in favour of the recorded extent. A world with no provenance — a scanned map, or
-/// one built before this recording existed — keeps the step test, since material is the only signal it has.</para>
-///
-/// <para><b>With provenance, a candidate column is grouped rather than flooded.</b> Adjacency alone cannot
-/// tell two buildings that genuinely touch — a terrace, a shared wall — apart, so each stamp's claim carries
-/// an owner and the candidates are partitioned by it directly: every column a given owner claimed is one
-/// finding, whether or not it happens to neighbour a column another owner claimed. Two houses that stand
-/// wall to wall read as two structures for exactly the reason a flood could never give — the columns were
-/// never one claim to begin with. A column whose claim carries no id groups with every other column that also
-/// carries none, which is the degraded reading for an unidentified claim rather than a case this reader tries
-/// to recover from. Where an id <em>is</em> carried it names the unit and the orbit image separately, so a
-/// building and its own mirror are one identity seen twice and are coloured as one thing.</para>
-///
-/// <para>The natural ground a component is measured against is read the same way — <c>naturalY</c> looks
-/// past the paint to the terrain underneath at every column, built or not, so a ring sampled around a
-/// component still finds real ground even where the whole map wears one material.</para>
-///
-/// <para>The render puts the findings over a desaturated height profile, because a structure's placement only
-/// means something against the terrain it was placed on. Nothing here reads what a material means (no
-/// per-theme roof/path spec, unlike <c>--buildings</c>/<c>--flora</c>), which is what makes it the stage
-/// image a generator can always ask for: it needs no knowledge of which theme built the world.</para>
-/// </summary>
+/// <summary>The built structures standing on a world, found by material or by the claims a build recorded, and drawn over the terrain.</summary>
 public static class StructureFinder
 {
     /// <summary>How far one column's top may step from its neighbour's and still belong to the same
@@ -176,7 +118,7 @@ public static class StructureFinder
         var topOnGround = provenance is null ? null : HeightDifference.TopOnGround(provenance);
         var builtCells = topOnGround is null
             ? new HashSet<(int X, int Z)>(topId.Where(entry => BlockRoles.IsBuilt(entry.Value)).Select(entry => entry.Key))
-            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => topOnGround(cell.X, cell.Z)?.Pass == ProvenancePass.Structure));
+            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => topOnGround(cell.X, cell.Z)?.Built == true));
         var structures = new List<Structure>();
         var claimed = new Dictionary<(int X, int Z), int>();
 

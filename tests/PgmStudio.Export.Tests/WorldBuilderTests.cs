@@ -124,7 +124,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.ResolvedIntent.Wools![0].Monuments.Count).IsEqualTo(1);
-        await Assert.That(built.Provenance.TopAt(-20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(-20, 0)?.Built).IsTrue();
     }
 
     // ── the build record ───────────────────────────────────────────────────────────────────────
@@ -672,8 +672,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
         // The default 10×10 shell centred on the (snapped) red wool spawn (-10, 10) — well inside its frame.
-        await Assert.That(built.Provenance.TopAt(-10, 10)?.Pass).IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(built.Provenance.TopAt(20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);   // blue's spawn cube
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Built).IsTrue();   // blue's spawn cube
     }
 
     [Test]
@@ -717,10 +717,10 @@ public sealed class WorldBuilderTests
         await Assert.That(RenderCategories.Of(blockId)).IsEqualTo(RenderCategory.Structure);
 
         // The recorded provenance disagrees, correctly: nothing stamped this column, so it is Ground.
-        await Assert.That(built.Provenance.TopAt(-20, 20)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(built.Provenance.TopAt(-20, 20)?.OfTheGround).IsTrue();
 
         // Well away from the spawn cube it stamped, which IS Structure.
-        await Assert.That(built.Provenance.TopAt(30, -30)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(30, -30)?.Built).IsTrue();
     }
 
     // ── provenance owner ──────────────────────────────────────────────────────────────────────
@@ -749,8 +749,8 @@ public sealed class WorldBuilderTests
         var woolOwner = built.Provenance.TopAt(-10, 10)?.Owner;   // red wool room
         var spawnOwner = built.Provenance.TopAt(20, 0)?.Owner;    // blue's spawn cube
 
-        await Assert.That(built.Provenance.TopAt(-10, 10)?.Pass).IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(built.Provenance.TopAt(20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Built).IsTrue();
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Built).IsTrue();
         await Assert.That(woolOwner).IsNotEqualTo(spawnOwner);
     }
 
@@ -758,7 +758,7 @@ public sealed class WorldBuilderTests
     public async Task Ground_far_from_every_stamp_is_owned_by_the_shape_that_laid_it()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        await Assert.That(built.Provenance.TopAt(0, -30)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(built.Provenance.TopAt(0, -30)?.OfTheGround).IsTrue();
         await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "a", 0));
     }
 

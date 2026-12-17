@@ -412,8 +412,6 @@ public sealed class DecoratorTests
         await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
         await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == ThingKinds.Schematic)).IsEqualTo(4);
-        await Assert.That(placed.Placements.Where(claim => claim.Owner.Kind == ThingKinds.Schematic)
-            .All(claim => claim.Pass == ProvenancePass.Schematic)).IsTrue();
     }
 
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
@@ -2829,8 +2827,8 @@ public sealed class DecoratorTests
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
         await Assert.That(oneRecord.Routes.SelectMany(route => route.Paved))
             .IsEquivalentTo(twoRecord.Routes.SelectMany(route => route.Paved), TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        await Assert.That(one.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)))
-            .IsEquivalentTo(two.Placements.Select(claim => (claim.Owner, claim.Pass, claim.Cells.Count)));
+        await Assert.That(one.Placements.Select(claim => (claim.Owner, claim.Cells.Count)))
+            .IsEquivalentTo(two.Placements.Select(claim => (claim.Owner, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))
             .IsEquivalentTo(two.Placements.SelectMany(claim => claim.Cells));
         await Assert.That(Placed(first.World, first.SurfaceTop.Keys, 1, 40))

@@ -25,8 +25,8 @@ public sealed class ClaimRasterTests
         return surface;
     }
 
-    private static PlacementClaim Claim(string kind, ProvenancePass pass, params (int X, int Z)[] cells) =>
-        new(new StampId(kind, "u", 0), pass, cells);
+    private static PlacementClaim Claim(string kind, params (int X, int Z)[] cells) =>
+        new(new StampId(kind, "u", 0), cells);
 
     [Test]
     public async Task The_grid_spans_the_surfaces_own_bounding_box()
@@ -46,7 +46,7 @@ public sealed class ClaimRasterTests
     public async Task A_cell_a_claim_and_a_keep_out_both_hold_shows_the_claim()
     {
         var surface = Ground(0, 0, 4, 0);
-        var claims = new[] { Claim("tree", ProvenancePass.Prop, (2, 0)) };
+        var claims = new[] { Claim("tree", (2, 0)) };
         var grid = ClaimRaster.Read(claims, surface, (_, _) => KeepOut.Structure, (_, _) => false);
 
         await Assert.That(grid.Rows[0][2]).IsEqualTo('4');   // tree, not 'b' (structure keep-out)
@@ -58,7 +58,7 @@ public sealed class ClaimRasterTests
         var surface = Ground(0, 0, 2, 0);
         // A claim naming a cell the surface never had ground on — a board never builds one, but the raster
         // must still read it as void rather than let a stray claim widen the grid or paint over the gap.
-        var claims = new[] { Claim("tree", ProvenancePass.Prop, (5, 5)) };
+        var claims = new[] { Claim("tree", (5, 5)) };
         var grid = ClaimRaster.Read(claims, surface, (_, _) => KeepOut.Structure, (_, _) => true);
 
         await Assert.That(grid.Rows[0]).DoesNotContain('5');
@@ -100,16 +100,16 @@ public sealed class ClaimRasterTests
     }
 
     [Test]
-    [Arguments("fluid", ProvenancePass.Prop, '1')]
-    [Arguments("stroke", ProvenancePass.Prop, '2')]
-    [Arguments("tree", ProvenancePass.Prop, '4')]
-    [Arguments("boulder", ProvenancePass.Prop, '5')]
-    [Arguments("flora", ProvenancePass.Prop, '6')]
-    [Arguments("house", ProvenancePass.Structure, '3')]
-    public async Task Every_claimed_kind_prints_its_own_digit(string kind, ProvenancePass pass, char digit)
+    [Arguments("fluid", '1')]
+    [Arguments("stroke", '2')]
+    [Arguments("tree", '4')]
+    [Arguments("boulder", '5')]
+    [Arguments("flora", '6')]
+    [Arguments("house", '3')]
+    public async Task Every_claimed_kind_prints_its_own_digit(string kind, char digit)
     {
         var surface = Ground(0, 0, 0, 0);
-        var grid = ClaimRaster.Read([Claim(kind, pass, (0, 0))], surface, (_, _) => null, (_, _) => false);
+        var grid = ClaimRaster.Read([Claim(kind, (0, 0))], surface, (_, _) => null, (_, _) => false);
 
         await Assert.That(grid.Rows[0]).IsEqualTo(digit.ToString());
     }
@@ -122,8 +122,8 @@ public sealed class ClaimRasterTests
         var surface = Ground(0, 0, 0, 0);
         var claims = new[]
         {
-            Claim("stroke", ProvenancePass.Prop, (0, 0)),
-            Claim("house", ProvenancePass.Structure, (0, 0)),
+            Claim("stroke", (0, 0)),
+            Claim("house", (0, 0)),
         };
         var grid = ClaimRaster.Read(claims, surface, (_, _) => null, (_, _) => false);
 
@@ -138,7 +138,7 @@ public sealed class ClaimRasterTests
         // Free ground x 0..4 with a boulder at x 2: a tree's 1x1 seats at 0, 1, 3 and 4; its 2x1 only at
         // 0 and 3, since the box is laid from its minimum corner.
         var surface = Ground(0, 0, 4, 0);
-        var grid = ClaimRaster.Read([Claim("boulder", ProvenancePass.Prop, (2, 0))], surface,
+        var grid = ClaimRaster.Read([Claim("boulder", (2, 0))], surface,
                                     (_, _) => null, (_, _) => false);
 
         await Assert.That(ClaimRaster.Seat(grid, "tree", standoff: 0, width: 1, depth: 1).Rows[0])
@@ -153,9 +153,9 @@ public sealed class ClaimRasterTests
         // Cover is placed last, so a bed of flora is not what stops a tree — on the next pass the flora
         // meets the tree. A tree's claim does stop the flora, which is the same rule read the other way.
         var surface = Ground(0, 0, 2, 0);
-        var flora = ClaimRaster.Read([Claim("flora", ProvenancePass.Prop, (1, 0))], surface,
+        var flora = ClaimRaster.Read([Claim("flora", (1, 0))], surface,
                                      (_, _) => null, (_, _) => false);
-        var tree = ClaimRaster.Read([Claim("tree", ProvenancePass.Prop, (1, 0))], surface,
+        var tree = ClaimRaster.Read([Claim("tree", (1, 0))], surface,
                                     (_, _) => null, (_, _) => false);
 
         await Assert.That(ClaimRaster.Seat(flora, "tree", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("111");
@@ -332,7 +332,7 @@ public sealed class ClaimRasterTests
         // A route cell at x 0, a tree's standoff of 3: x 1 and x 2 are strictly nearer and refuse, x 3 is
         // exactly at the standoff and stands — GroundClaims.NearerThan's own comparison.
         var surface = Ground(0, 0, 5, 0);
-        var grid = ClaimRaster.Read([Claim("stroke", ProvenancePass.Prop, (0, 0))], surface,
+        var grid = ClaimRaster.Read([Claim("stroke", (0, 0))], surface,
                                     (_, _) => null, (_, _) => false);
 
         var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
@@ -348,7 +348,7 @@ public sealed class ClaimRasterTests
         // anchored at z 2 it covers z 2–4, the route through its middle, and is refused as DR-ROAD.
         var surface = Ground(0, 0, 8, 8);
         var route = Enumerable.Range(0, 9).Select(x => (x, 3)).ToArray();
-        var grid = ClaimRaster.Read([Claim("stroke", ProvenancePass.Prop, route)], surface,
+        var grid = ClaimRaster.Read([Claim("stroke", route)], surface,
                                     (_, _) => null, (_, _) => false);
 
         var seating = ClaimRaster.Seat(grid, "boulder", standoff: 0, width: 3, depth: 3);
@@ -361,7 +361,7 @@ public sealed class ClaimRasterTests
     public async Task Every_cell_is_either_a_seat_or_one_rules_refusal()
     {
         var surface = Ground(0, 0, 9, 9);
-        var grid = ClaimRaster.Read([Claim("stroke", ProvenancePass.Prop, (0, 0), (1, 0))], surface,
+        var grid = ClaimRaster.Read([Claim("stroke", (0, 0), (1, 0))], surface,
                                     (x, _) => x == 9 ? KeepOut.Spawn : null, (_, z) => z == 9);
 
         var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
