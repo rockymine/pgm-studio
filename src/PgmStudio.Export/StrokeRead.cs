@@ -50,7 +50,7 @@ public static class StrokeRead
     public static Walked? Of(BuiltWorld built, string id, int image)
     {
         var routes = built.Provenance.Routes
-            .Where(route => route.Owner.Kind == PropKinds.Stroke && route.Owner.Unit == id)
+            .Where(route => route.Owner.Kind == ThingKinds.Stroke && route.Owner.Unit == id)
             .OrderBy(route => route.Owner.Image).ToList();
         if (routes.Count == 0) return null;
         var route = routes.FirstOrDefault(each => each.Owner.Image == image)
@@ -84,7 +84,7 @@ public static class StrokeRead
 
     /// <summary>The stroke ids the build record holds routes for, each once, in the order they were laid.</summary>
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
-        [.. built.Provenance.Routes.Where(route => route.Owner.Kind == PropKinds.Stroke)
+        [.. built.Provenance.Routes.Where(route => route.Owner.Kind == ThingKinds.Stroke)
                                    .Select(route => route.Owner.Unit).Distinct()];
 
     /// <summary>What the road is made of at a station: the first solid block under the recorded surface,

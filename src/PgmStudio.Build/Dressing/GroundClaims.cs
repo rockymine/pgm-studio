@@ -282,8 +282,8 @@ public static class Overlaps
     public static readonly IReadOnlyList<Row> Rows =
     [
         new(ClaimKind.Fluid, claimant => claimant.Wades, Overlap.Shares),
-        new(ClaimKind.Fluid, claimant => claimant.Kind == PropKinds.Flora, Overlap.Shares),
-        new(ClaimKind.Paving, claimant => claimant.Kind == PropKinds.House, Overlap.Shares),
+        new(ClaimKind.Fluid, claimant => claimant.Kind == ThingKinds.Flora, Overlap.Shares),
+        new(ClaimKind.Paving, claimant => claimant.Kind == ThingKinds.House, Overlap.Shares),
         new(ClaimKind.Paving, claimant => claimant.EdgeOnRoutes, Overlap.Shares),
         new(ClaimKind.Tree, claimant => claimant.ApartByBlock, Overlap.Shares),
         new(ClaimKind.Paving, _ => true, Overlap.Taken),
@@ -305,8 +305,8 @@ public sealed class GroundClaims
 
     /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
     public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<(int X, int Z), int>?> surface,
-                        int clearance = DressingRules.StructureClearance) =>
-        (Record, Surface, Clearance) = (record, surface, Math.Max(0, clearance));
+                        int clearance = DressingRules.StructureClearance, IReadOnlySet<StampId>? things = null) =>
+        (Record, Surface, Clearance, Things) = (record, surface, Math.Max(0, clearance), things ?? new HashSet<StampId>());
 
     /// <summary>The part name of a stroke's blocks where the stroke claims its ground.</summary>
     public const string Paving = "paving";
@@ -320,6 +320,9 @@ public sealed class GroundClaims
     /// <summary>The spacing rule round a building: how many blocks past its claim read as held by it.</summary>
     public int Clearance { get; }
 
+    /// <summary>The sketch's things, whose claims hold no ground.</summary>
+    public IReadOnlySet<StampId> Things { get; }
+
     /// <summary>The claims as one layer sees them, for one thing asking, the top surface where a prop names no layer.</summary>
     public LayerClaims On(string? layer, string kind, string unit, string? part = null) =>
         new(this, layer ?? "", kind, unit, part, Surface(layer ?? "") ?? NoGround, []);
@@ -327,11 +330,11 @@ public sealed class GroundClaims
     /// <summary>What a claim of <paramref name="kind"/> and <paramref name="part"/> holds its ground as, or null where it stands on the ground.</summary>
     public static ClaimKind? KindOf(string kind, string? part) => kind switch
     {
-        PropKinds.Fluid => ClaimKind.Fluid,
-        PropKinds.Stroke => part == Paving ? ClaimKind.Paving : null,
-        PropKinds.House => ClaimKind.Structure,
-        PropKinds.Tree => ClaimKind.Tree,
-        PropKinds.Boulder or PropKinds.Chest or PropKinds.Schematic => ClaimKind.Scatter,
+        ThingKinds.Fluid => ClaimKind.Fluid,
+        ThingKinds.Stroke => part == Paving ? ClaimKind.Paving : null,
+        ThingKinds.House => ClaimKind.Structure,
+        ThingKinds.Tree => ClaimKind.Tree,
+        ThingKinds.Boulder or ThingKinds.Chest or ThingKinds.Schematic => ClaimKind.Scatter,
         _ => null,
     };
 
@@ -402,7 +405,8 @@ public sealed class GroundClaims
             (ClaimKind Kind, string Owner)? over = null;
             for (var index = stack.Count - 1; index >= 0; index--)
             {
-                if (stack[index] is not { Owner: { } owner, Courses: { } courses } claim || KindOf(owner.Kind, claim.Part) is not { } kind)
+                if (stack[index] is not { Owner: { } owner, Courses: { } courses } claim || Book.Things.Contains(owner)
+                    || KindOf(owner.Kind, claim.Part) is not { } kind)
                     continue;
                 if (courses.Contains(top - 1) || courses.Contains(top)) return (kind, owner.Unit);
                 if (courses.Highest > top) over ??= (kind, owner.Unit);

@@ -333,11 +333,11 @@ public static class ClaimRaster
         {
             var claimedClass = claim.Pass == ProvenancePass.Structure ? Structure : claim.Owner.Kind switch
             {
-                "fluid" => Fluid,
-                "stroke" => Route,
-                "tree" => Tree,
-                "boulder" => Boulder,
-                "flora" => Flora,
+                ThingKinds.Fluid => Fluid,
+                ThingKinds.Stroke => Route,
+                ThingKinds.Tree => Tree,
+                ThingKinds.Boulder => Boulder,
+                ThingKinds.Flora => Flora,
                 _ => Structure,
             };
             foreach (var cell in claim.Cells) claimed.TryAdd(cell, claimedClass);

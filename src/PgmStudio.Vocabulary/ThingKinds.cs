@@ -1,23 +1,126 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// What a thing on a board is: one id and one of these words for every structure, prop and schematic, whether a
-/// sketch states it or the build derives it. The sketch names the thing a layer belongs to, the build record names
-/// the thing that laid a column, and a render isolates one kind by it.
-/// </summary>
+/// <summary>What a thing on a board is: the one closed set every stamp id, play piece, prop and ground maker names its kind from.</summary>
 public static class ThingKinds
 {
-    /// <summary>A game piece the build stamps or derives from what the author states: a room, a wall, a monument,
-    /// an enclosure.</summary>
-    public const string Structure = "structure";
+    /// <summary>A team's spawn room.</summary>
+    public const string Spawn = "spawn";
 
-    /// <summary>A decorative thing with variables of its own, which brings its own paint and is never painted
-    /// over: a tree grown from a species, a boulder.</summary>
-    public const string Prop = "prop";
+    /// <summary>A wool room.</summary>
+    public const string WoolRoom = "woolRoom";
 
-    /// <summary>A fixed block body placed by its id and only turned: a hand-built tree, a ship, a statue.</summary>
+    /// <summary>A destroyable objective.</summary>
+    public const string Destroyable = "destroyable";
+
+    /// <summary>A core objective.</summary>
+    public const string Core = "core";
+
+    /// <summary>A control point: a pad a team holds by standing on it.</summary>
+    public const string ControlPoint = "controlPoint";
+
+    /// <summary>A flag's post.</summary>
+    public const string FlagPost = "flagPost";
+
+    /// <summary>A bedrock approach wall.</summary>
+    public const string Wall = "wall";
+
+    /// <summary>An entrance line of redstone.</summary>
+    public const string RedstoneLine = "redstoneLine";
+
+    /// <summary>An iron cube.</summary>
+    public const string IronCube = "ironCube";
+
+    /// <summary>An item spawner's pad.</summary>
+    public const string Spawner = "spawner";
+
+    /// <summary>A goal's sky marker.</summary>
+    public const string Marker = "marker";
+
+    /// <summary>The build region's outline.</summary>
+    public const string Outline = "outline";
+
+    /// <summary>The observer's spawn and the stand it starts on.</summary>
+    public const string Observer = "observer";
+
+    /// <summary>The pedestal, cap and sign a wool is placed on.</summary>
+    public const string WoolMonument = "woolMonument";
+
+    /// <summary>A build area: ground over the void a player may build on.</summary>
+    public const string BuildArea = "buildArea";
+
+    /// <summary>A water lane: a gap that opens part-way through the match.</summary>
+    public const string WaterLane = "waterLane";
+
+    /// <summary>The point a spawn's team arrives at, inside its spawn room.</summary>
+    public const string SpawnPoint = "spawnPoint";
+
+    /// <summary>The point a wool is dispensed at, inside its wool room.</summary>
+    public const string WoolSpawn = "woolSpawn";
+
+    /// <summary>One chest, holding the items its author or its loadout states.</summary>
+    public const string Chest = "chest";
+
+    /// <summary>A band of surface along a drawn line, repainting the top course of what it crosses.</summary>
+    public const string Stroke = "stroke";
+
+    /// <summary>A channel or pool of water or lava.</summary>
+    public const string Fluid = "fluid";
+
+    /// <summary>Scattered greenery: grass, flowers, the ground's own cover.</summary>
+    public const string Flora = "flora";
+
+    /// <summary>One tree, grown from a species and a wood.</summary>
+    public const string Tree = "tree";
+
+    /// <summary>One boulder, bedded into the ground it stands on.</summary>
+    public const string Boulder = "boulder";
+
+    /// <summary>One building, stamped from a room style.</summary>
+    public const string House = "house";
+
+    /// <summary>One cumulus cloud in glass, floating at the height its author states.</summary>
+    public const string Cloud = "cloud";
+
+    /// <summary>A fixed block body placed as it is stated and only turned: a hand-built tree, a ship, a statue.</summary>
     public const string Schematic = "schematic";
 
+    /// <summary>An enclosure: its lanes, ramp and plates, and the bedrock that closes them in.</summary>
+    public const string Enclosure = "enclosure";
+
+    /// <summary>A drawn shape of the sketch, the ground it lays.</summary>
+    public const string Shape = "shape";
+
+    /// <summary>A modifier of the sketch's stack.</summary>
+    public const string Modifier = "modifier";
+
+    /// <summary>A fix the sketch's ground takes after its shapes, the ground it lays.</summary>
+    public const string Fix = "fix";
+
+    /// <summary>A tunnel, chamber or shaft cut into the ground.</summary>
+    public const string Carve = "carve";
+
+    /// <summary>The play rooms stating a height, the ground they lay.</summary>
+    public const string Room = "room";
+
+    /// <summary>Ground left after every ground step, laid by none of them alone.</summary>
+    public const string Ground = "ground";
+
+    /// <summary>The kinds a room lays a foundation for.</summary>
+    public static readonly string[] Rooms = [Spawn, WoolRoom];
+
+    /// <summary>The kinds a sketch draws as play pieces.</summary>
+    public static readonly string[] PlayPieces =
+        [Spawn, WoolRoom, Destroyable, Core, BuildArea, WaterLane, IronCube, ControlPoint, Wall, Chest, Observer, SpawnPoint, WoolSpawn];
+
+    /// <summary>The kinds a dressing placement is, each its own record.</summary>
+    public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Schematic];
+
+    /// <summary>The kinds that lay a sketch's ground.</summary>
+    public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Enclosure, Ground];
+
     /// <summary>Every kind.</summary>
-    public static readonly string[] All = [Structure, Prop, Schematic];
+    public static readonly string[] All =
+        [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
+         Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
+         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground];
 }

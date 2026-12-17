@@ -139,9 +139,8 @@ public sealed record Enclosure(
     /// <summary>The parts laid among the first steps, before any standing shape; the rest are laid after the ground's fixes.</summary>
     public static readonly string[] FirstParts = [TreadsPart, PlatesPart];
 
-    /// <summary>The structure this enclosure is: a thing the build derives from its touching floors and the document
-    /// never states, with its id.</summary>
-    public BoardThing Thing => new(Id, ThingKinds.Structure, Layers);
+    /// <summary>The thing this enclosure is, derived from its touching floors, under its id.</summary>
+    public BoardThing Thing => new(Id, ThingKinds.Enclosure, Layers);
 
     /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
     /// its shapes are drawn on, with the treads and cheek walls past the surround. A play piece standing in the hall

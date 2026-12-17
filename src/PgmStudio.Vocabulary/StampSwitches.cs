@@ -8,13 +8,13 @@ namespace PgmStudio.Vocabulary;
 public static class StampSwitches
 {
     /// <summary>The marker hanging over a wool room, a destroyable, a core or a control point.</summary>
-    public const string Marker = "marker";
+    public const string Marker = ThingKinds.Marker;
 
     /// <summary>The redstone outline round a build area.</summary>
-    public const string Outline = "outline";
+    public const string Outline = ThingKinds.Outline;
 
     /// <summary>An approach wall's own bedrock.</summary>
-    public const string Wall = "wall";
+    public const string Wall = ThingKinds.Wall;
 
     /// <summary>The chests of a wool room.</summary>
     public const string Loot = "loot";
@@ -28,15 +28,14 @@ public static class StampSwitches
     /// <summary>Every switch, in the order a rail offers them.</summary>
     public static readonly string[] All = [Marker, Outline, Wall, Loot, KitPairing, FloatCheck];
 
-    /// <summary>The stamps a piece of <paramref name="kind"/> (<see cref="PlayPieceKinds"/>) has, in the order a rail
-    /// offers them; none for a kind that has no stamp to switch.</summary>
+    /// <summary>The stamps a piece of <paramref name="kind"/> has, in the order a rail offers them.</summary>
     public static string[] Of(string kind) => kind switch
     {
-        PlayPieceKinds.WoolRoom => [Marker, Loot],
-        PlayPieceKinds.Destroyable or PlayPieceKinds.Core => [Marker, KitPairing, FloatCheck],
-        PlayPieceKinds.ControlPoint => [Marker],
-        PlayPieceKinds.BuildArea => [Outline],
-        PlayPieceKinds.Wall => [Wall],
+        ThingKinds.WoolRoom => [Marker, Loot],
+        ThingKinds.Destroyable or ThingKinds.Core => [Marker, KitPairing, FloatCheck],
+        ThingKinds.ControlPoint => [Marker],
+        ThingKinds.BuildArea => [Outline],
+        ThingKinds.Wall => [Wall],
         _ => [],
     };
 

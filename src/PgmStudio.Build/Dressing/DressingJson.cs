@@ -114,7 +114,7 @@ public static class DressingJson
             TreeProp tree => (tree.Style, "tree", key => tree with { StyleKey = key }),
             BoulderProp boulder => (boulder.Style, "boulder", key => boulder with { StyleKey = key }),
             HouseProp house => (new HouseStyleRef { Shell = house.Style }, "house", key => house with { StyleKey = key }),
-            SchematicProp schematic => (schematic.Style, Vocabulary.PropKinds.Schematic, key => schematic with { StyleKey = key }),
+            SchematicProp schematic => (schematic.Style, Vocabulary.ThingKinds.Schematic, key => schematic with { StyleKey = key }),
             _ => (null, "", _ => prop),
         };
 
@@ -246,7 +246,7 @@ public static class DressingJson
     private static string StyleWord(PropStyle style) => style switch
     {
         TreeStyle => "tree", BoulderStyle => "boulder", HouseStyleRef => "house",
-        SchematicStyle => Vocabulary.PropKinds.Schematic, _ => "different",
+        SchematicStyle => Vocabulary.ThingKinds.Schematic, _ => "different",
     };
 
     public static string SerializeProp(PlacedProp prop) => JsonSerializer.Serialize(prop, Options);
@@ -382,7 +382,7 @@ public static class DressingJson
         {
             if (node is not JsonObject recipe || Word(recipe["kind"]) != "tree" || Word(recipe["form"]) != "copied"
                 || recipe["cut"] is not null) continue;
-            var schematic = new JsonObject { ["kind"] = Vocabulary.PropKinds.Schematic };
+            var schematic = new JsonObject { ["kind"] = Vocabulary.ThingKinds.Schematic };
             if (recipe["body"] is { } body) schematic["body"] = body.DeepClone();
             if (recipe["builder"] is { } builder) schematic["builder"] = builder.DeepClone();
             styles[key] = schematic;
@@ -394,7 +394,7 @@ public static class DressingJson
             : document["kind"] is not null ? [document] : [];
         foreach (var prop in props)
             if (Word(prop["kind"]) == "tree" && Word(prop["style"]) is { } key && made.Contains(key))
-                prop["kind"] = Vocabulary.PropKinds.Schematic;
+                prop["kind"] = Vocabulary.ThingKinds.Schematic;
     }
 
     private static string? Word(JsonNode? node)
@@ -424,7 +424,7 @@ public static class DressingJson
         {
             if (node is not JsonObject prop) continue;
             var kind = prop["kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
-            if (kind is not ("tree" or "boulder" or "house" or Vocabulary.PropKinds.Schematic)) continue;
+            if (kind is not ("tree" or "boulder" or "house" or Vocabulary.ThingKinds.Schematic)) continue;
             // A prop already naming its recipe is one this has read before: the key is a string where an
             // unlifted recipe is an object (a house's shell) or a spread of fields (a tree's, a boulder's).
             if (prop["style"] is JsonValue) continue;
@@ -458,7 +458,7 @@ public static class DressingJson
         {
             "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
                        "leafSize", "body", "cut", "builder"],
-            Vocabulary.PropKinds.Schematic => ["body", "builder"],
+            Vocabulary.ThingKinds.Schematic => ["body", "builder"],
             _ => ["form", "size", "rock", "mossy"],
         };
 
@@ -484,7 +484,7 @@ public static class DressingJson
         if (kind == "boulder") return $"{Text("form", "round")}-{Number("size", 4)}";
 
         var blocks = recipe["body"] is JsonArray body ? body.Count : 0;
-        if (kind == Vocabulary.PropKinds.Schematic || (Text("form", "template") == "copied" && recipe["cut"] is null))
+        if (kind == Vocabulary.ThingKinds.Schematic || (Text("form", "template") == "copied" && recipe["cut"] is null))
             return $"schematic-{blocks}";
         if (Text("form", "template") == "copied") return $"copied-{blocks}";
         return $"{Slug(Text("species", "oak"))}-{Number("height", 12)}";

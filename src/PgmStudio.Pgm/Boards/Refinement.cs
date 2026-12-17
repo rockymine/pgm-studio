@@ -388,7 +388,7 @@ public sealed record Refinement
             }
             foreach (var prop in props.Where(prop => Text(prop["id"]) == id))
             {
-                if (Text(prop["kind"]) is var kind && kind is not (PropKinds.Stroke or PropKinds.Fluid or PropKinds.Flora))
+                if (Text(prop["kind"]) is var kind && kind is not (ThingKinds.Stroke or ThingKinds.Fluid or ThingKinds.Flora))
                 { unread.Add($"a {kind} prop"); continue; }
                 prop["points"] = Points(ring);
                 reached++;

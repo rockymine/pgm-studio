@@ -147,14 +147,14 @@ public partial class SketchDressingInspector
     {
         // The block picker's offered list is the export's own palette, so a path and a rock cannot be paved
         // with something the painter has no colour for.
-        if (blocks.Count == 0 && kind is PropKinds.Stroke or PropKinds.Boulder or PropKinds.Fluid) blocks = await Library.BlocksAsync();
-        if (styles.Count == 0 && kind is PropKinds.Stroke or PropKinds.Boulder or PropKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
+        if (blocks.Count == 0 && kind is ThingKinds.Stroke or ThingKinds.Boulder or ThingKinds.Fluid) blocks = await Library.BlocksAsync();
+        if (styles.Count == 0 && kind is ThingKinds.Stroke or ThingKinds.Boulder or ThingKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
-        if (kind == PropKinds.Stroke && strokeStyles.Count == 0) strokeStyles = await Library.StrokeStylesAsync(Spec(PropFields.Pave));
-        if (kind == PropKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
-        if (kind == PropKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
-        if (kind == PropKinds.House && shells.Count == 0) shells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
-        if (kind == PropKinds.Tree && trees.Count == 0) trees = await Library.ListAsync<TreeStyleSummary>(LibraryKinds.Trees);
+        if (kind == ThingKinds.Stroke && strokeStyles.Count == 0) strokeStyles = await Library.StrokeStylesAsync(Spec(PropFields.Pave));
+        if (kind == ThingKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
+        if (kind == ThingKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
+        if (kind == ThingKinds.House && shells.Count == 0) shells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
+        if (kind == ThingKinds.Tree && trees.Count == 0) trees = await Library.ListAsync<TreeStyleSummary>(LibraryKinds.Trees);
     }
 
     /// <summary>The shell a building would be raised in, offered as the library's own cards. Picking one pulls
@@ -240,7 +240,7 @@ public partial class SketchDressingInspector
         if (Handle is null) return;
         var recipe = new JsonObject
         {
-            ["kind"] = PropKinds.Tree, [TreeFields.Form] = TreeForms.Template,
+            ["kind"] = ThingKinds.Tree, [TreeFields.Form] = TreeForms.Template,
             [TreeFields.Species] = TreeSpecies, [TreeFields.Height] = height,
         };
         if (await Handle.InvokeAsync<string?>("pullRecipe", TreeSpecies, recipe.ToJsonString()) is not { } key) return;
@@ -252,9 +252,9 @@ public partial class SketchDressingInspector
     /// the way a tuned tree is.</summary>
     private double? sizeDraft, widthDraft, heightShareDraft;
 
-    private JsonObject BoulderRecipe => WornRecipe is { } held && held["kind"]?.GetValue<string>() == PropKinds.Boulder
+    private JsonObject BoulderRecipe => WornRecipe is { } held && held["kind"]?.GetValue<string>() == ThingKinds.Boulder
         ? (JsonObject)held.DeepClone()
-        : new JsonObject { ["kind"] = PropKinds.Boulder, [BoulderFields.Form] = "round", [BoulderFields.Size] = 4, [BoulderFields.Mossy] = true };
+        : new JsonObject { ["kind"] = ThingKinds.Boulder, [BoulderFields.Form] = "round", [BoulderFields.Size] = 4, [BoulderFields.Mossy] = true };
 
     private string BoulderForm => BoulderRecipe[BoulderFields.Form]?.GetValue<string>() ?? "round";
     private double BoulderSize => BoulderRecipe[BoulderFields.Size] is { } size && double.TryParse(size.ToString(), out var value) ? value : 4;
@@ -319,10 +319,8 @@ public partial class SketchDressingInspector
         if (field == PropFields.Pave) strokeStyles = await Library.StrokeStylesAsync(Spec(field));
     }
 
-    /// <summary>Whether this kind reads its seed: a hand-built tree, a chest and a building build the same
-    /// whatever it is.</summary>
-    private bool SeedMatters => kind is PropKinds.Stroke or PropKinds.Fluid or PropKinds.Flora or PropKinds.Boulder
-        || (kind == PropKinds.Tree && IsGeneratedTree);
+    private bool SeedMatters => kind is ThingKinds.Stroke or ThingKinds.Fluid or ThingKinds.Flora or ThingKinds.Boulder
+        || (kind == ThingKinds.Tree && IsGeneratedTree);
 
     /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>Side</c>
     /// serializes as. Named here rather than in the markup because a Razor markup lambda cannot hold a string
@@ -335,8 +333,7 @@ public partial class SketchDressingInspector
     /// <summary>The four turns a tree or a schematic may state, in degrees clockwise as the canvas draws them.</summary>
     private static readonly int[] Turns = [0, 90, 180, 270];
 
-    /// <summary>Whether the prop's body turns: a tree or a schematic.</summary>
-    private bool Turnable => kind is PropKinds.Tree or PropKinds.Schematic;
+    private bool Turnable => kind is ThingKinds.Tree or ThingKinds.Schematic;
 
     /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
     /// author actually chose rather than a stock one.</summary>
@@ -361,7 +358,7 @@ public partial class SketchDressingInspector
     /// <summary>A building in hand before its rectangle is dragged has no wing to draw, so it asks for no picture
     /// and raises no refusal: the header says how to place it.</summary>
     private bool UnplacedBuilding
-        => !editingSelection && kind == PropKinds.House && prop?["wings"] is not JsonArray { Count: > 0 };
+        => !editingSelection && kind == ThingKinds.House && prop?["wings"] is not JsonArray { Count: > 0 };
 
     /// <summary>Ask the pass whether it takes the prop as it now stands, one request at a time: the answer's refusal
     /// is what the inspector shows. The request runs the real pass and a dragged slider changes the prop faster than
@@ -598,7 +595,7 @@ public static class BoulderFields
     public const string Rock = "rock";
 }
 
-/// <summary>A prop's own fields (see <see cref="PropKinds"/> for why these are constants).</summary>
+/// <summary>A prop's own fields (see <see cref="ThingKinds"/> for why these are constants).</summary>
 public static class PropFields
 {
     public const string Radius = "radius";
@@ -700,13 +697,13 @@ public static class DressingTools
     /// (<see cref="PropKindNames"/>), so the dock and the Placed list cannot name one kind two ways.</summary>
     public static readonly (string Tool, string Kind)[] All =
     [
-        (Stroke, PropKinds.Stroke),
-        (Fluid, PropKinds.Fluid),
-        (Flora, PropKinds.Flora),
-        (House, PropKinds.House),
-        (Tree, PropKinds.Tree),
-        (Boulder, PropKinds.Boulder),
-        (Chest, PropKinds.Chest),
+        (Stroke, ThingKinds.Stroke),
+        (Fluid, ThingKinds.Fluid),
+        (Flora, ThingKinds.Flora),
+        (House, ThingKinds.House),
+        (Tree, ThingKinds.Tree),
+        (Boulder, ThingKinds.Boulder),
+        (Chest, ThingKinds.Chest),
     ];
 
     /// <summary>The kind of prop a tool places, or null when the tool places none.</summary>

@@ -420,13 +420,13 @@ public static class SketchGeometryEdit
         if (prop is null) return GeometryEdit.Missing;
 
         var kind = Text(prop["kind"]);
-        if (kind is not (PropKinds.Stroke or PropKinds.Fluid or PropKinds.Flora))
+        if (kind is not (ThingKinds.Stroke or ThingKinds.Fluid or ThingKinds.Flora))
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline a point edit takes",
                 Field: "kind", Subjects: [id]));
 
-        var closed = kind == PropKinds.Flora
-            || kind == PropKinds.Fluid && Enum.TryParse<FluidShape>(Text(prop["shape"]), ignoreCase: true, out var form)
+        var closed = kind == ThingKinds.Flora
+            || kind == ThingKinds.Fluid && Enum.TryParse<FluidShape>(Text(prop["shape"]), ignoreCase: true, out var form)
                && form is FluidShape.Pool or FluidShape.Basin;
         var least = closed ? 3 : 2;
         if (prop["points"] is not JsonArray points || points.Count < least)

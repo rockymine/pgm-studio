@@ -1,3 +1,5 @@
+using PgmStudio.Vocabulary;
+
 namespace PgmStudio.World;
 
 /// <summary>How a step of the build history is named: a word, an id, and a count where the id repeats (<c>shape wall #2</c>).</summary>
@@ -6,13 +8,13 @@ public static class StageNames
     private const string Count = " #";
 
     /// <summary>The word a standing shape's step is named with.</summary>
-    public const string Shape = "shape";
+    public const string Shape = ThingKinds.Shape;
     /// <summary>The word a modifier's step is named with.</summary>
-    public const string Modifier = "modifier";
+    public const string Modifier = ThingKinds.Modifier;
     /// <summary>The word a fix's step is named with.</summary>
-    public const string Fix = "fix";
+    public const string Fix = ThingKinds.Fix;
     /// <summary>The word a carve's step is named with.</summary>
-    public const string Carve = "carve";
+    public const string Carve = ThingKinds.Carve;
     /// <summary>The word an enclosure part's step is named with.</summary>
     public const string Enclose = "enclose";
 
@@ -39,7 +41,7 @@ public static class StageNames
     /// <summary>What laid a ground step: its enclosure, or the shape, modifier, fix or carve its name holds.</summary>
     public static StampId MakerOf(BuildStep step)
     {
-        if (step.Thing is { } thing) return new StampId(Enclose, thing, 0);
+        if (step.Thing is { } thing) return new StampId(ThingKinds.Enclosure, thing, 0);
         foreach (var word in (string[])[Shape, Modifier, Fix, Carve])
             if (Is(step.Stage, word)) return new StampId(word, IdOf(step.Stage), 0);
         return new StampId(step.Kind, step.Stage, 0);

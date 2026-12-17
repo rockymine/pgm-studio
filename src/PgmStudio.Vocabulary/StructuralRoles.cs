@@ -13,10 +13,10 @@ namespace PgmStudio.Vocabulary;
 public static class StructuralRoles
 {
     /// <summary>A spawn piece: the team's protection region and the ground its room stands on.</summary>
-    public const string Spawn = "spawn";
+    public const string Spawn = ThingKinds.Spawn;
 
-    /// <summary>A wool-room piece — the same thing for a cage.</summary>
-    public const string WoolRoom = "woolRoom";
+    /// <summary>A wool room piece: a cage's protection region and the ground it stands on.</summary>
+    public const string WoolRoom = ThingKinds.WoolRoom;
 
     /// <summary>The footprint the shell is stamped on, inside whichever region raises it. It carries no
     /// height of its own: the region shape states it.</summary>

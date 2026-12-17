@@ -222,7 +222,7 @@ public sealed class WorldProvenanceFileTests
         {
             var written = new WorldProvenance();
             var spawn = new StampId("spawn", "red", 0);
-            var road = new StampId(PropKinds.Stroke, "lane", 0);
+            var road = new StampId(ThingKinds.Stroke, "lane", 0);
             written.ClaimRect(0, 0, 3, 0, 0, 5, ProvenancePass.Ground);
             written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, Wide()));
             written.ClaimRect(1, 0, 2, 0, 0, 5, ProvenancePass.Structure, spawn);
@@ -249,8 +249,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            var rock = new StampId(PropKinds.Boulder, "rock", 0);
-            var crown = new StampId(PropKinds.Tree, "oak", 0);
+            var rock = new StampId(ThingKinds.Boulder, "rock", 0);
+            var crown = new StampId(ThingKinds.Tree, "oak", 0);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(30, 32) }, ProvenancePass.Prop, rock);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) }, ProvenancePass.Prop, crown);
             written.AddStep(new BuildStep("props", BuildStepKinds.Props, Wide()));
@@ -354,7 +354,7 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            var owner = new StampId(PropKinds.Stroke, "lane", 1);
+            var owner = new StampId(ThingKinds.Stroke, "lane", 1);
             written.AddRoute(new ProvenanceRoute(owner, true, [(0, 0), (1, 0), (2, 1)], [(0, 7, 0), (2, 8, 1), (1, 7, 0)]));
             WorldProvenanceFile.Write(written, dir);
 

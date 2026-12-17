@@ -283,7 +283,7 @@ public sealed class WorldBuilderTests
         var intent = SampleIntent();
         intent = intent with
         {
-            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new StampId("wool", "0", image) })],
+            Wools = [.. intent.Wools!.Select((wool, image) => wool with { Stamp = new StampId(ThingKinds.WoolRoom, "0", image) })],
         };
 
         var wool = ShellComplaints(WorldBuilder.Build(Layout, intent)).Single(finding => finding.Field == "roomStyles.wool");
@@ -408,7 +408,7 @@ public sealed class WorldBuilderTests
         static string WithSlab(bool thing) =>
             """
             {"setup":{"mirror_mode":"none","center":{"cx":0,"cz":0}},
-             "things":[{"id":"hut","kind":"structure"}],
+             "things":[{"id":"hut","kind":"schematic"}],
              "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} },
                         { "id": "slab", "base_y": 0, THING "layout":{"shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":24,"min_z":24,"max_x":30,"max_z":30,"floor":10,"height":1}],"groups":[]} }]}
             """.Replace("THING", thing ? "\"thing\": \"hut\"," : "");
@@ -802,7 +802,7 @@ public sealed class WorldBuilderTests
                 new WoolIntent
                 {
                     Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
-                    Stamp = new StampId("wool", "w0", 0),
+                    Stamp = new StampId(ThingKinds.WoolRoom, "w0", 0),
                     Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
                 },
@@ -883,13 +883,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: "wool" })) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: ThingKinds.WoolRoom })) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: "wool" }))).IsEqualTo((x, z, false));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: ThingKinds.WoolRoom }))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────

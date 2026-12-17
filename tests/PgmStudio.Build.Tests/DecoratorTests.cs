@@ -179,7 +179,7 @@ public sealed class DecoratorTests
         ]), record);
 
         var route = record.Routes.Single();
-        await Assert.That(route.Owner).IsEqualTo(new StampId(PropKinds.Stroke, "p", 0));
+        await Assert.That(route.Owner).IsEqualTo(new StampId(ThingKinds.Stroke, "p", 0));
         await Assert.That(route.ClaimsGround).IsTrue();
         await Assert.That(route.From).IsEqualTo((16, 20));
         await Assert.That(route.To).IsEqualTo((35, 20));
@@ -411,8 +411,8 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
         await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
-        await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == PropKinds.Schematic)).IsEqualTo(4);
-        await Assert.That(placed.Placements.Where(claim => claim.Owner.Kind == PropKinds.Schematic)
+        await Assert.That(placed.Placements.Count(claim => claim.Owner.Kind == ThingKinds.Schematic)).IsEqualTo(4);
+        await Assert.That(placed.Placements.Where(claim => claim.Owner.Kind == ThingKinds.Schematic)
             .All(claim => claim.Pass == ProvenancePass.Schematic)).IsTrue();
     }
 
@@ -619,7 +619,7 @@ public sealed class DecoratorTests
         var report = Decorator.Decorate(world, Context(top, [Erratic()]));
 
         var stamp = report.WholeStamps.Single();
-        await Assert.That(stamp.Owner).IsEqualTo(new StampId(PropKinds.Boulder, "rock", 0));
+        await Assert.That(stamp.Owner).IsEqualTo(new StampId(ThingKinds.Boulder, "rock", 0));
         await Assert.That(open.WholeStamps.Single().Missing(bare)).IsEmpty();
         await Assert.That(stamp.Missing(world).Count()).IsGreaterThan(0);
         await Assert.That(stamp.Missing(world).All(block => world.GetBlock(block.X, block.Y, block.Z).Id == Blocks.IronBlock))
@@ -639,7 +639,7 @@ public sealed class DecoratorTests
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])], Style = new HouseStyle() }]));
 
         var stamp = report.WholeStamps.Single();
-        await Assert.That(stamp.Owner).IsEqualTo(new StampId(PropKinds.House, "h", 0));
+        await Assert.That(stamp.Owner).IsEqualTo(new StampId(ThingKinds.House, "h", 0));
         await Assert.That(stamp.Blocks.Count).IsGreaterThan(100);
         await Assert.That(stamp.Missing(world)).IsEmpty();
 
@@ -1796,7 +1796,7 @@ public sealed class DecoratorTests
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Grass);
         await Assert.That(world.GetBlock(16, 7, 20).Id).IsEqualTo(Blocks.StationaryWater);
-        var water = report.Placements.Where(claim => claim.Owner.Kind == PropKinds.Fluid).SelectMany(claim => claim.Cells)
+        var water = report.Placements.Where(claim => claim.Owner.Kind == ThingKinds.Fluid).SelectMany(claim => claim.Cells)
             .ToHashSet();
         await Assert.That(water.Contains((16, 20))).IsTrue();
         await Assert.That(water.Any(cell => cell.X is >= 18 and <= 21)).IsFalse();

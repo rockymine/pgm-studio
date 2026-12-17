@@ -21,7 +21,7 @@ public sealed class ControlPointPieceTests
 
     private static (MapIntent Intent, string Id) Placed(int x, int z)
     {
-        var (added, id, refused) = PlayPieceAdd.Apply(Board(), PlayPieceKinds.ControlPoint, new PgmRectangle(x, z, x + 1, z + 1), board: Rotated);
+        var (added, id, refused) = PlayPieceAdd.Apply(Board(), ThingKinds.ControlPoint, new PgmRectangle(x, z, x + 1, z + 1), board: Rotated);
         if (refused.Count > 0) throw new InvalidOperationException(refused[0].Message);
         return (added!, id);
     }
@@ -34,7 +34,7 @@ public sealed class ControlPointPieceTests
         await Assert.That(added.ControlPoints!.Count).IsEqualTo(2);
         var authored = added.ControlPoints.Single(point => point.Id == id);
         var piece = PlayPieces.Of(added).Single(piece => piece.Id == id);
-        await Assert.That(piece.Kind).IsEqualTo(PlayPieceKinds.ControlPoint);
+        await Assert.That(piece.Kind).IsEqualTo(ThingKinds.ControlPoint);
         await Assert.That(piece.Rect).IsEqualTo(new PgmRectangle(17, -33, 24, -26)).Because("a 7-block pad centred on block (20, -30)");
         await Assert.That(added.ControlPoints[1].Stamp.Identity).IsEqualTo(authored.Stamp.Identity);
         await Assert.That(piece.Shape).IsEqualTo(ControlPointShapes.Square);
@@ -55,7 +55,7 @@ public sealed class ControlPointPieceTests
         var (moved, refused) = PlayPieceMove.Apply(added, id, null, new PgmRectangle(19, -31, 26, -24), board: Rotated);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        var pieces = PlayPieces.Of(moved!).Where(piece => piece.Kind == PlayPieceKinds.ControlPoint).ToList();
+        var pieces = PlayPieces.Of(moved!).Where(piece => piece.Kind == ThingKinds.ControlPoint).ToList();
         await Assert.That(pieces[0].Rect).IsEqualTo(new PgmRectangle(19, -31, 26, -24));
         await Assert.That(pieces[1].Rect).IsEqualTo(new PgmRectangle(-26, 24, -19, 31)).Because("the image, a turn of (17, -33)..(24, -26) about the grid line, moves two blocks the other way");
     }

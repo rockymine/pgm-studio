@@ -84,7 +84,7 @@ public static class StructureStamper
     }
 
     /// <summary>The stamp families that lay a <see cref="StampFoundation"/>: the two rooms.</summary>
-    public static readonly IReadOnlySet<string> FoundationKinds = new HashSet<string>(StampKinds.Rooms, StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> FoundationKinds = new HashSet<string>(ThingKinds.Rooms, StringComparer.Ordinal);
 
     /// <summary>The columns <see cref="StampFoundation"/> fills, for a caller recording what it covered. Its
     /// footprint is <b>max-exclusive</b> and a provenance rect is max-inclusive, so the two disagree by a

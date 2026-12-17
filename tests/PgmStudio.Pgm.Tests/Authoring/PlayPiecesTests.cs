@@ -46,7 +46,7 @@ public sealed class PlayPiecesTests
     {
         var kinds = PlayPieces.Of(Board()).Select(piece => piece.Kind).ToList();
 
-        await Assert.That(kinds).IsEquivalentTo(PlayPieceKinds.All.Append(PlayPieceKinds.IronCube))
+        await Assert.That(kinds).IsEquivalentTo(ThingKinds.PlayPieces.Append(ThingKinds.IronCube))
             .Because("the spawn's own iron cube is drawn beside the standalone one");
     }
 
@@ -73,7 +73,7 @@ public sealed class PlayPiecesTests
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         };
 
-        var areas = PlayPieces.Of(mirrored).Where(piece => piece.Kind == PlayPieceKinds.BuildArea).ToList();
+        var areas = PlayPieces.Of(mirrored).Where(piece => piece.Kind == ThingKinds.BuildArea).ToList();
 
         await Assert.That(areas.Select(area => area.Carried)).IsEquivalentTo(new[] { false, true });
         await Assert.That(areas[1].Rect).IsEqualTo(new PgmRectangle(190, 20, 200, 30));

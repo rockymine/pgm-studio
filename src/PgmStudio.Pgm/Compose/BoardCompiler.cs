@@ -188,7 +188,7 @@ internal static class BoardCompiler
                 spawns.Add(new SpawnIntent
                 {
                     Team = teams[k].Id,
-                    Stamp = Stamp("spawn", s.Id, spawnIndex, k),
+                    Stamp = Stamp(ThingKinds.Spawn, s.Id, spawnIndex, k),
                     Reflected = Symmetry.Reflects(d.Mode, k),
                     // Y here is the plan's own flat nominal height, exactly as ResolveGoalAnchor's is:
                     // informational, carried for a caller with no built world to read yet, and never the
@@ -230,7 +230,7 @@ internal static class BoardCompiler
                 wools.Add(new WoolIntent
                 {
                     Owner = teams[k].Id,
-                    Stamp = Stamp("wool", w.Id, i, k),
+                    Stamp = Stamp(ThingKinds.WoolRoom, w.Id, i, k),
                     Reflected = Symmetry.Reflects(d.Mode, k),
                     Color = color,
                     // The whole wool-room piece: the room region, and the ground the cage is framed on.
@@ -333,7 +333,7 @@ internal static class BoardCompiler
                 int x1 = r.MinX, z1 = r.MinZ, x2 = r.MaxX - 1, z2 = r.MaxZ - 1;
                 if (lineSeen.Add((x1, z1, x2, z2)) && lineSeen.Add((x2, z2, x1, z1)))
                     s.RedstoneLines.Add(new RedstoneLine(x1, z1, x2, z2,
-                        new StampId(StampKinds.RedstoneLine, entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
+                        new StampId(ThingKinds.RedstoneLine, entrance.ToString(System.Globalization.CultureInfo.InvariantCulture), k)));
             }
         }
 
@@ -366,7 +366,7 @@ internal static class BoardCompiler
                 var onMinFace = thinAlongX ? face.MaxX <= r.MinX + 1 : face.MaxZ <= r.MinZ + 1;
                 var image = k;
                 var (wall, chests) = ApproachWalls.OverSeam(new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ), topY, onMinFace,
-                    new StampId(StampKinds.Wall, unit, k), chest => new StampId(PropKinds.Chest, $"{unit}-{chest}", image));
+                    new StampId(ThingKinds.Wall, unit, k), chest => new StampId(ThingKinds.Chest, $"{unit}-{chest}", image));
                 s.Walls.Add(wall);
                 s.Chests.AddRange(chests);
             }

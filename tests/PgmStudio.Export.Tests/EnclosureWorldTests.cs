@@ -95,7 +95,7 @@ public sealed class EnclosureWorldTests
         var built = WorldBuilder.Build(Board, new MapIntent(), stopAfter: "ground");
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
-        await Assert.That(lane.Thing.Kind).IsEqualTo(ThingKinds.Structure);
+        await Assert.That(lane.Thing.Kind).IsEqualTo(ThingKinds.Enclosure);
         var parts = built.Provenance.Steps.Where(step => step.Thing == lane.Id).Select(step => step.Part!).ToList();
         await Assert.That(parts).IsEquivalentTo(lane.Laid);
     }

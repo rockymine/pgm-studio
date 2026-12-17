@@ -25,22 +25,19 @@ internal sealed class WordSetSchemas : ISchemaProcessor
         foreach (var property in context.ContextualType.Type
                      .GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (Declared(property) is not { } declaring) continue;
+            if (Declared(property) is not { } declared) continue;
             if (!context.Schema.Properties.TryGetValue(SchemaFields.OnTheWire(property), out var schema)) continue;
 
             // A list of words takes them on its items: the list itself is never one of them.
             var takes = schema.Type.HasFlag(JsonObjectType.Array) && schema.Item is { } item ? item : schema;
             takes.Enumeration.Clear();
-            foreach (var word in Words.Of(declaring)) takes.Enumeration.Add(word);
+            foreach (var word in declared.Words) takes.Enumeration.Add(word);
         }
     }
 
-    /// <summary>The class whose words this property takes, read off the property or off the record's
-    /// positional parameter of the same name — a positional record carries the attribute on the parameter
-    /// unless it is written <c>[property: …]</c>, and both spellings mean the same thing.</summary>
-    private static Type? Declared(PropertyInfo property) =>
-        (property.GetCustomAttribute<WordSetAttribute>()
-         ?? Parameter(property)?.GetCustomAttribute<WordSetAttribute>())?.Declaring;
+    private static WordSetAttribute? Declared(PropertyInfo property) =>
+        property.GetCustomAttribute<WordSetAttribute>()
+        ?? Parameter(property)?.GetCustomAttribute<WordSetAttribute>();
 
     private static ParameterInfo? Parameter(PropertyInfo property) =>
         property.DeclaringType?.GetConstructors()

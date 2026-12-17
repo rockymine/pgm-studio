@@ -28,45 +28,45 @@ public sealed class GroundClaimsTests
     public async Task A_cell_is_held_by_the_newest_thing_on_its_ground_and_a_building_takes_paving()
     {
         var book = Book();
-        Lay(book, PropKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (5, 5));
-        await Assert.That(book.On(null, PropKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+        Lay(book, ThingKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (5, 5));
+        await Assert.That(book.On(null, ThingKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
 
-        Lay(book, PropKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
-        await Assert.That(book.On(null, PropKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        Lay(book, ThingKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
+        await Assert.That(book.On(null, ThingKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
     }
 
     [Test]
     public async Task A_road_under_a_crown_keeps_its_cell_and_paint_holds_nothing()
     {
         var book = Book();
-        Lay(book, PropKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (5, 5));
-        Lay(book, PropKinds.Tree, "crown", Top + 4, Top + 6, null, (5, 5));
-        Lay(book, PropKinds.Stroke, "paint", Top - 1, Top - 1, null, (6, 5));
+        Lay(book, ThingKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (5, 5));
+        Lay(book, ThingKinds.Tree, "crown", Top + 4, Top + 6, null, (5, 5));
+        Lay(book, ThingKinds.Stroke, "paint", Top - 1, Top - 1, null, (6, 5));
 
-        await Assert.That(book.On(null, PropKinds.Boulder, "rock").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(book.On(null, PropKinds.Boulder, "rock").At(6, 5)).IsNull();
+        await Assert.That(book.On(null, ThingKinds.Boulder, "rock").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+        await Assert.That(book.On(null, ThingKinds.Boulder, "rock").At(6, 5)).IsNull();
 
-        Lay(book, PropKinds.Tree, "crown", Top + 4, Top + 6, null, (7, 5));
-        await Assert.That(book.On(null, PropKinds.Boulder, "rock").At(7, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Tree, "crown"));
+        Lay(book, ThingKinds.Tree, "crown", Top + 4, Top + 6, null, (7, 5));
+        await Assert.That(book.On(null, ThingKinds.Boulder, "rock").At(7, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Tree, "crown"));
     }
 
     [Test]
     public async Task A_thing_holds_its_own_cells_before_its_claims_land()
     {
         var book = Book();
-        var road = book.On(null, PropKinds.Stroke, "road", GroundClaims.Paving);
+        var road = book.On(null, ThingKinds.Stroke, "road", GroundClaims.Paving);
         road.Claim(5, 5);
 
         await Assert.That(road.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(book.On(null, PropKinds.Boulder, "rock").At(5, 5)).IsNull();
+        await Assert.That(book.On(null, ThingKinds.Boulder, "rock").At(5, 5)).IsNull();
     }
 
     [Test]
     public async Task A_standoff_is_kept_at_its_own_distance_and_broken_inside_it()
     {
         var book = Book();
-        Lay(book, PropKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (10, 10));
-        var claims = book.On(null, PropKinds.Tree, "t");
+        Lay(book, ThingKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (10, 10));
+        var claims = book.On(null, ThingKinds.Tree, "t");
 
         await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsEqualTo(((int, int)?)(10, 10));
         await Assert.That(claims.NearerThan(13, 10, ClaimKind.Paving, 3)).IsNull();
@@ -78,31 +78,31 @@ public sealed class GroundClaimsTests
     public async Task A_standoff_only_measures_to_its_own_kind()
     {
         var book = Book();
-        Lay(book, PropKinds.Fluid, "channel", Top - 3, Top - 1, null, (10, 10));
-        Lay(book, PropKinds.Boulder, "rock", Top - 1, Top + 1, null, (11, 10));
+        Lay(book, ThingKinds.Fluid, "channel", Top - 3, Top - 1, null, (10, 10));
+        Lay(book, ThingKinds.Boulder, "rock", Top - 1, Top + 1, null, (11, 10));
 
-        await Assert.That(book.On(null, PropKinds.Tree, "t").NearerThan(12, 10, ClaimKind.Paving, 3)).IsNull();
+        await Assert.That(book.On(null, ThingKinds.Tree, "t").NearerThan(12, 10, ClaimKind.Paving, 3)).IsNull();
     }
 
     [Test]
     public async Task A_storey_holds_only_its_own_ground()
     {
         var book = Book();
-        Lay(book, PropKinds.Fluid, "river", Top - 3, Top - 1, null, (7, 7));
+        Lay(book, ThingKinds.Fluid, "river", Top - 3, Top - 1, null, (7, 7));
 
-        await Assert.That(book.On("ground", PropKinds.Tree, "t").Holds(7, 7)).IsTrue();
-        await Assert.That(book.On("sky", PropKinds.Tree, "t").Holds(7, 7)).IsFalse();
-        await Assert.That(book.On("sky", PropKinds.Tree, "t").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
-        await Assert.That(book.On("cave", PropKinds.Tree, "t").Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("ground", ThingKinds.Tree, "t").Holds(7, 7)).IsTrue();
+        await Assert.That(book.On("sky", ThingKinds.Tree, "t").Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("sky", ThingKinds.Tree, "t").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
+        await Assert.That(book.On("cave", ThingKinds.Tree, "t").Holds(7, 7)).IsFalse();
     }
 
     [Test]
     public async Task A_rock_takes_a_cell_from_the_water_and_from_nothing_else()
     {
         var book = Book();
-        Lay(book, PropKinds.Fluid, "pond", Top - 3, Top - 1, null, (3, 3));
-        Lay(book, PropKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (4, 3));
-        var rock = book.On(null, PropKinds.Boulder, "rock");
+        Lay(book, ThingKinds.Fluid, "pond", Top - 3, Top - 1, null, (3, 3));
+        Lay(book, ThingKinds.Stroke, "road", Top - 1, Top - 1, GroundClaims.Paving, (4, 3));
+        var rock = book.On(null, ThingKinds.Boulder, "rock");
         rock.ClaimThroughFluid(3, 3);
         rock.ClaimThroughFluid(4, 3);
 
@@ -114,8 +114,8 @@ public sealed class GroundClaimsTests
     public async Task A_building_holds_its_clearance_round_what_it_stamps()
     {
         var book = Book(clearance: 1);
-        Lay(book, PropKinds.House, "house", Top - 1, Top + 4, null, (5, 5), (6, 5));
-        var rock = book.On(null, PropKinds.Boulder, "rock");
+        Lay(book, ThingKinds.House, "house", Top - 1, Top + 4, null, (5, 5), (6, 5));
+        var rock = book.On(null, ThingKinds.Boulder, "rock");
 
         await Assert.That(rock.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
         await Assert.That(rock.At(7, 6)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
@@ -128,21 +128,21 @@ public sealed class GroundClaimsTests
     public async Task Claims_with_no_clearance_hold_only_what_was_claimed()
     {
         var book = Book(clearance: 0);
-        Lay(book, PropKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
+        Lay(book, ThingKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
 
-        await Assert.That(book.On(null, PropKinds.Tree, "t").Holds(5, 5)).IsTrue();
-        await Assert.That(book.On(null, PropKinds.Tree, "t").Holds(6, 5)).IsFalse();
+        await Assert.That(book.On(null, ThingKinds.Tree, "t").Holds(5, 5)).IsTrue();
+        await Assert.That(book.On(null, ThingKinds.Tree, "t").Holds(6, 5)).IsFalse();
     }
 
     [Test]
     public async Task Only_the_overlaps_the_table_names_are_shared()
     {
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Boulder, Wades: true), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Tree), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Tree, ApartByBlock: true), ClaimKind.Tree)).IsEqualTo(Overlap.Shares);
-        await Assert.That(Overlaps.Of(new Claimant(PropKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.Boulder, Wades: true), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.Tree), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.Tree, ApartByBlock: true), ClaimKind.Tree)).IsEqualTo(Overlap.Shares);
+        await Assert.That(Overlaps.Of(new Claimant(ThingKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
     }
 }

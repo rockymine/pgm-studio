@@ -92,15 +92,15 @@ public partial class SketchDressingList
         var recipe = Recipe(prop, styles);
         return kind switch
         {
-            PropKinds.Tree => new Row(id, TreeLabel(prop, recipe), Cell(prop), "Position"),
-            PropKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
-            PropKinds.Stroke => new Row(id, StrokeLabel(prop), Length(prop), "Length along the line"),
-            PropKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
-            PropKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
-            PropKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
-            PropKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
-            PropKinds.Cloud => new Row(id, $"{Capital(Field(prop, "form", "heap"))} cloud · y{Whole(Number(prop, "y", 0))}", Cell(prop), "Position"),
-            PropKinds.Schematic => new Row(id, SchematicLabel(prop, recipe), Cell(prop), "Position"),
+            ThingKinds.Tree => new Row(id, TreeLabel(prop, recipe), Cell(prop), "Position"),
+            ThingKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
+            ThingKinds.Stroke => new Row(id, StrokeLabel(prop), Length(prop), "Length along the line"),
+            ThingKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
+            ThingKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
+            ThingKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
+            ThingKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
+            ThingKinds.Cloud => new Row(id, $"{Capital(Field(prop, "form", "heap"))} cloud · y{Whole(Number(prop, "y", 0))}", Cell(prop), "Position"),
+            ThingKinds.Schematic => new Row(id, SchematicLabel(prop, recipe), Cell(prop), "Position"),
             _ => new Row(id, Capital(kind), "", ""),
         };
     }
@@ -127,7 +127,7 @@ public partial class SketchDressingList
     /// <summary>A schematic by the key it is stated under and the courses it stands.</summary>
     private static string SchematicLabel(JsonElement prop, JsonElement recipe)
     {
-        var name = Words(Field(prop, PropFields.Style, PropKinds.Schematic));
+        var name = Words(Field(prop, PropFields.Style, ThingKinds.Schematic));
         return recipe.ValueKind == JsonValueKind.Object && BodyHeight(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
     }
 

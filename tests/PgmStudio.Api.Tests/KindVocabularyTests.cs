@@ -30,7 +30,7 @@ public sealed class KindVocabularyTests
             .ToList();
 
         await Assert.That(declared.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(PropKinds.All.Order(StringComparer.Ordinal));
+            .IsEquivalentTo(ThingKinds.Props.Order(StringComparer.Ordinal));
     }
 
     /// <summary>Every prop kind answers the two questions the pass asks of one — where it goes in the order,
@@ -38,7 +38,7 @@ public sealed class KindVocabularyTests
     [Test]
     public async Task Every_prop_kind_has_a_prototype_the_pass_can_ask()
     {
-        foreach (var kind in PropKinds.All)
+        foreach (var kind in ThingKinds.Props)
             await Assert.That(PlacedProp.PlacementOrderOf(kind)).IsNotNull()
                 .Because($"'{kind}' is a prop kind and the pass has no order for it");
     }

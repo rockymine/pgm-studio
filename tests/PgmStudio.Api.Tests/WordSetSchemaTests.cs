@@ -33,7 +33,7 @@ public sealed class WordSetSchemaTests
         typeof(BoulderForms), typeof(BlockKinds), typeof(BiomeKinds), typeof(PieceParts), typeof(EdgeWords),
         typeof(SizeBands), typeof(AccessModes), typeof(StudioRoles),
         typeof(NoteStatuses), typeof(NoteAnchors), typeof(DocumentNames), typeof(SymmetryModes),
-        typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PlayPieceKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlaceKinds), typeof(PlaceVerdicts),
+        typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(ThingKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlaceKinds), typeof(PlaceVerdicts),
         typeof(ControlPointShapes), typeof(CaptureModes), typeof(HouseFootprints), typeof(ArtefactKinds),
     ];
 
@@ -59,7 +59,7 @@ public sealed class WordSetSchemaTests
         foreach (var record in Records())
             foreach (var property in record.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                if (Declared(property) is not { } declaring) continue;
+                if (Declared(property) is not { } declared) continue;
                 if (!schemas.TryGetProperty(record.Name, out var schema)) continue;
                 // A record that inherits its fields publishes only its own; the marked ones are checked on
                 // the base that declares them, which is where the attribute is.
@@ -71,8 +71,8 @@ public sealed class WordSetSchemaTests
                 var published = holder.TryGetProperty("enum", out var words)
                     ? words.EnumerateArray().Select(word => word.GetString()!).ToList()
                     : [];
-                await Assert.That(published).IsEquivalentTo(Words.Of(declaring))
-                    .Because($"{record.Name}.{Wire(property)} takes {declaring.Name}'s words");
+                await Assert.That(published).IsEquivalentTo(declared.Words)
+                    .Because($"{record.Name}.{Wire(property)} takes {declared.Declaring.Name}.{declared.Set}");
                 checkedFields++;
             }
 
@@ -88,7 +88,8 @@ public sealed class WordSetSchemaTests
         var marked = Records()
             .SelectMany(record => record.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             .Select(Declared)
-            .OfType<Type>()
+            .OfType<WordSetAttribute>()
+            .Select(declared => declared.Declaring)
             .ToHashSet();
 
         await Assert.That(Sets.Where(set => !marked.Contains(set)).Select(set => set.Name)).IsEmpty();
@@ -100,12 +101,12 @@ public sealed class WordSetSchemaTests
         typeof(PgmStudio.Contracts.MapSummary).Assembly.GetTypes()
             .Concat(typeof(PgmStudio.Vocabulary.Place).Assembly.GetTypes()).Where(type => type.IsClass);
 
-    private static Type? Declared(PropertyInfo property) =>
-        (property.GetCustomAttribute<WordSetAttribute>()
-         ?? property.DeclaringType?.GetConstructors()
-             .SelectMany(constructor => constructor.GetParameters())
-             .FirstOrDefault(parameter => parameter.Name == property.Name)
-             ?.GetCustomAttribute<WordSetAttribute>())?.Declaring;
+    private static WordSetAttribute? Declared(PropertyInfo property) =>
+        property.GetCustomAttribute<WordSetAttribute>()
+        ?? property.DeclaringType?.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .FirstOrDefault(parameter => parameter.Name == property.Name)
+            ?.GetCustomAttribute<WordSetAttribute>();
 
     private static string Wire(PropertyInfo property) =>
         property.GetCustomAttribute<System.Text.Json.Serialization.JsonPropertyNameAttribute>()?.Name
