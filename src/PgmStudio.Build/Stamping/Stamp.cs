@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using fNbt;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Measures;
@@ -110,6 +113,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 }
 
 /// <summary>How high a thing is placed: its height difference to the ground, or an absolute course for its frame's y 0.</summary>
+[JsonConverter(typeof(HeightJson))]
 public abstract record Height
 {
     /// <summary>Its lowest block <paramref name="Difference"/> over the highest ground under its whole footprint.</summary>
@@ -123,6 +127,42 @@ public abstract record Height
 
     /// <summary>Standing level on the ground.</summary>
     public static readonly Height OnGround = new Area(0);
+}
+
+/// <summary>A stored height: <c>{"over": 2}</c> for a height difference over the ground, <c>{"at": 70}</c> for an absolute course.</summary>
+public sealed class HeightJson : JsonConverter<Height>
+{
+    /// <summary>The member naming a height difference over the ground.</summary>
+    public const string Over = "over";
+
+    /// <summary>The member naming an absolute course.</summary>
+    public const string At = "at";
+
+    /// <inheritdoc/>
+    public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var node = JsonNode.Parse(ref reader) as JsonObject ?? throw new JsonException("a height is an object");
+        if (node.Count != 1) throw new JsonException($"a height states one of '{Over}' or '{At}'");
+        return node.Single() switch
+        {
+            ({ } name, { } value) when name == Over => new Height.Area(value.GetValue<int>()),
+            ({ } name, { } value) when name == At => new Height.Absolute(value.GetValue<int>()),
+            var (name, _) => throw new JsonException($"'{name}' is not '{Over}' or '{At}'"),
+        };
+    }
+
+    /// <inheritdoc/>
+    public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        switch (value)
+        {
+            case Height.Area area: writer.WriteNumber(Over, area.Difference); break;
+            case Height.Absolute absolute: writer.WriteNumber(At, absolute.Y); break;
+            default: throw new JsonException("a height per column is not stored");
+        }
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>Where a thing goes: what it is, how it is claimed, its anchor column, its height and its turn.</summary>

@@ -2265,7 +2265,7 @@ Seven things can be placed, in three placement geometries.
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a mossy erratic of size 4, until it is tuned |
-| Chest | `chest` | a click | on the ground, fronting `north`, holding nothing until its stacks are listed |
+| Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
 wears a grip on each of its points, and a grip drags that point alone. Hovering an edge offers a point at its
@@ -2579,11 +2579,17 @@ placement already on the board is made of is never rewritten by a later pick. Th
 the key: a map holds a snapshot and never a foreign key into the library, and a number that looks resolvable
 and is not would read as one.
 
-**A tree and a schematic state a turn.** `turn` is 0, 90, 180 or 270 degrees clockwise as the canvas draws it,
-absent 0, and any other value refuses the document (`DR-DOC`). The body's cells swing about the placement's
-anchor and every block with a direction turns with them (`BlockGeometry.Turned`) before an orbit image's own turn
-is applied, so each image keeps the same turn against its own half of the board. The inspector offers the four
-turns as chips.
+**Every thing placed at a point states one placement.** A tree, a boulder, a schematic, a chest and a cloud each
+store `x` and `z` for the anchor column, `turn`, and `height` (`IPointPlacement`). `turn` is 0, 90, 180 or 270 degrees
+clockwise as the canvas draws it, absent 0, and any other value refuses the document (`DR-DOC`). The body's cells
+swing about the anchor and every block with a direction turns with them (`BlockGeometry.Turned`) before an orbit
+image's own turn is applied, so each image keeps the same turn against its own half of the board. A chest fronts
+north before its turn. The inspector offers the four turns as chips.
+
+**A missing height stands the thing on the ground.** `height` is `{"over": n}`, a height difference over the
+ground, or `{"at": y}`, an absolute course. A chest at a course stands exactly there on whatever holds it up, and a
+cloud states the course its base floats at. A height difference other than 0, a tree, boulder or schematic at a
+course, and a cloud with no course each refuse the document (`DR-DOC`).
 
 **A clipped tree or schematic names every block it did not land.** A body is written wherever it meets air, so
 a block meeting terrain, a boulder or another prop is skipped. The build record keeps each skipped block with its
@@ -2592,7 +2598,7 @@ prop, its image, its position, the block wanted and the block that stood there (
 or more inside something standing, is a `DR-CUT` complaint. A building and a boulder are placed whole and held
 to their stamps instead.
 
-**A cloud and a goal marker stand clear of the ground.** A cloud floats at its stated `y`, and a goal marker hangs
+**A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
 `BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record claims both like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
 the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. A

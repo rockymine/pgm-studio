@@ -176,23 +176,14 @@
       }
       else if (kind == ThingKinds.Chest)
       {
-        <Field Label="Front" Note="The side the latch faces. Symmetry copies turn to match.">
-          <ChildContent><div class="chip-row">
-            @foreach (var side in Sides)
-            {
-              <Chip Active="Text(PropFields.Facing, Sides[0].Key) == side.Key" @key="side.Key"
-                    OnClick="() => Set(PropFields.Facing, JsonValue.Create(side.Key))">@side.Label</Chip>
-            }
-          </div></ChildContent>
-        </Field>
         <Field Label="Stands">
           <ChildContent><div class="chip-row">
-            <Chip Active="prop?[PropFields.Y] is null" OnClick="() => Set(PropFields.Y, null)">On the ground</Chip>
-            <Chip Active="prop?[PropFields.Y] is not null" OnClick="() => Set(PropFields.Y, JsonValue.Create((int)Num(PropFields.Y, 64)))">At a height</Chip>
+            <Chip Active="Course() is null" OnClick="() => Set(PropFields.Height, null)">On the ground</Chip>
+            <Chip Active="Course() is not null" OnClick="() => SetCourse(Course() ?? 64)">At a height</Chip>
           </div>
-            @if (prop?[PropFields.Y] is not null)
+            @if (Course() is { } course)
             {
-              <NumberField Value="Num(PropFields.Y, 64)" ValueChanged="v => Set(PropFields.Y, JsonValue.Create((int)v))" Min="1" Step="1" aria-label="World y" />
+              <NumberField Value="course" ValueChanged="v => SetCourse((int)v)" Min="1" Step="1" aria-label="World y" />
             }
           </ChildContent>
         </Field>

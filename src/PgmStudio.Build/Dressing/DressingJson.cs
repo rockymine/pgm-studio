@@ -180,21 +180,25 @@ public static class DressingJson
     private static PlacedProp Resolved(
         PlacedProp prop, Dictionary<string, PropStyle> styles, string subject) => prop switch
     {
-        TreeProp { Turn: var turn } when !TreeProp.Turns.Contains(turn) => throw Unturnable(subject, turn),
-        SchematicProp { Turn: var turn } when !TreeProp.Turns.Contains(turn) => throw Unturnable(subject, turn),
+        IPointPlacement { Turn: var turn } when !IPointPlacement.Turns.Contains(turn) => throw Unturnable(subject, turn),
+        IPointPlacement { Height: Stamping.Height.Area { Difference: not 0 } over } =>
+            throw new DressingParseException(subject, "height", $"is {over.Difference} over the ground, and only 0 is built"),
+        CloudProp { Course: null } => throw new DressingParseException(subject, "height", "states no course for the cloud to float at"),
+        CloudProp { Course: < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight } cloud =>
+            throw new DressingParseException(subject, "height", $"is y{cloud.Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
+        TreeProp or BoulderProp or SchematicProp when ((IPointPlacement)prop).Course is { } course =>
+            throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedProp.KindOf(prop)} is built on the ground only"),
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
         SchematicProp schematic => schematic with { Style = Recipe<SchematicStyle>(styles, schematic.StyleKey, subject) },
         ChestProp chest => Checked(chest, subject),
-        CloudProp { Y: var y } when y < 1 || y >= Minecraft.Anvil.VoxelWorld.MaxHeight =>
-            throw new DressingParseException(subject, "y", $"is y{y}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         _ => prop,
     };
 
     private static DressingParseException Unturnable(string subject, int turn) =>
-        new(subject, "turn", $"is {turn}, not one of {string.Join(", ", TreeProp.Turns)}");
+        new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");
 
     /// <summary>A chest's contents, refused where the game could not hold them: more stacks than a chest has
     /// slots, a slot outside it or taken twice, an empty item, a count outside a stack, and an enchantment
@@ -204,8 +208,8 @@ public static class DressingJson
         if (chest.Items.Count > ChestItem.Slots)
             throw new DressingParseException(subject, "items",
                 $"holds {chest.Items.Count} stacks, more than {ChestItem.Slots}");
-        if (chest.Y is { } y && (y < 1 || y >= Minecraft.Anvil.VoxelWorld.MaxHeight - 1))
-            throw new DressingParseException(subject, "y", $"is y{y}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 2}");
+        if (chest.Course is { } y && (y < 1 || y >= Minecraft.Anvil.VoxelWorld.MaxHeight - 1))
+            throw new DressingParseException(subject, "height", $"is y{y}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 2}");
         var slots = new HashSet<int>();
         for (var index = 0; index < chest.Items.Count; index++)
         {

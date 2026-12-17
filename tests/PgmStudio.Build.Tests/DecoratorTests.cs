@@ -6,6 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -1266,7 +1267,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
-            [new ChestProp { Id = "loot", X = 10, Z = 12, Facing = Side.North, Items = ABowAndArrows }],
+            [new ChestProp { Id = "loot", X = 10, Z = 12, Items = ABowAndArrows }],
             symmetry: "rot_180", centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
@@ -1290,7 +1291,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         foreach (var (x, z) in new[] { (10, 12), (29, 27) }) world.SetBlock(x, 17, z, Blocks.Planks);
         var tally = Decorator.Decorate(world, Context(top,
-            [new ChestProp { Id = "deck", X = 10, Z = 12, Y = 18, Items = ABowAndArrows }],
+            [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
             symmetry: "rot_180", centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
@@ -1299,7 +1300,7 @@ public sealed class DecoratorTests
         var (bare, bareTop) = Plateau();
         bare.SetBlock(10, 17, 12, Blocks.Planks);
         var refused = Decorator.Decorate(bare, Context(bareTop,
-            [new ChestProp { Id = "deck", X = 10, Z = 12, Y = 18, Items = ABowAndArrows }],
+            [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
             symmetry: "rot_180", centerX: 20, centerZ: 20));
         await Assert.That(refused.Chests).IsEqualTo(0);
         await Assert.That(bare.GetBlock(10, 18, 12).Id).IsEqualTo(Blocks.Air);

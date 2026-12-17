@@ -333,7 +333,7 @@ public partial class SketchDressingInspector
     /// <summary>The four turns a tree or a schematic may state, in degrees clockwise as the canvas draws them.</summary>
     private static readonly int[] Turns = [0, 90, 180, 270];
 
-    private bool Turnable => kind is ThingKinds.Tree or ThingKinds.Schematic;
+    private bool Turnable => kind is ThingKinds.Tree or ThingKinds.Schematic or ThingKinds.Boulder or ThingKinds.Chest or ThingKinds.Cloud;
 
     /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
     /// author actually chose rather than a stock one.</summary>
@@ -471,6 +471,10 @@ public partial class SketchDressingInspector
 
     // ── a chest's stacks ─────────────────────────────────────────────────────────
     private JsonArray ChestItems() => prop?[PropFields.Items] as JsonArray ?? [];
+
+    private int? Course() => prop?[PropFields.Height]?["at"]?.GetValue<int>();
+
+    private Task SetCourse(int course) => Set(PropFields.Height, new JsonObject { ["at"] = course });
 
     /// <summary>Write the stacks back whole: the list is small, and one patch of it is the edit the canvas takes.</summary>
     private Task WriteChestItems(JsonArray items) => Set(PropFields.Items, items);
@@ -621,11 +625,9 @@ public static class PropFields
     public const string Edge = "edge";
     public const string Shore = "shore";
     public const string ShoreWander = "shoreWander";
-    /// <summary>How far a tree's or a schematic's body is turned, in degrees clockwise.</summary>
+    /// <summary>How far a point prop is turned, in degrees clockwise.</summary>
     public const string Turn = "turn";
-    /// <summary>A chest's front, the course it stands at, and its stacks.</summary>
-    public const string Facing = "facing";
-    public const string Y = "y";
+    /// <summary>A chest's stacks.</summary>
     public const string Items = "items";
     /// <summary>What a fluid prop's bed is filled with, and its two words.</summary>
     public const string Fluid = "fluid";
