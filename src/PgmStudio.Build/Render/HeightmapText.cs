@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
@@ -37,6 +38,7 @@ public static class HeightmapText
         var height = (maxZ - minZ) / every + 1;
         var glyph = new char[width, height];
 
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         for (var row = 0; row < height; row++)
             for (var col = 0; col < width; col++)
             {
@@ -44,7 +46,7 @@ public static class HeightmapText
                 glyph[col, row] = surface.TryGetValue((x, z), out var elevation)
                     ? TextGrid.Base36(Math.Min(Bands - 1, (elevation - low) / band)) : ' ';
 
-                var standing = provenance.TopAt(x, z);
+                var standing = topOnGround(x, z);
                 var owner = standing?.Owner;
                 if (owner?.Kind == "house" || standing?.Pass == ProvenancePass.Structure)
                     glyph[col, row] = 'H';

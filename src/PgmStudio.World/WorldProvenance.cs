@@ -240,12 +240,12 @@ public sealed class WorldProvenance
         foreach (var cell in cells) Set(cell, new ColumnClaim(pass, owner), fill: true);
     }
 
-    /// <summary>Claim the courses a thing owns in each column, floating where <paramref name="aloft"/>; empty columns are dropped.</summary>
+    /// <summary>Claim the courses a thing owns in each column; a column it wrote nothing in is dropped.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      ProvenancePass pass, StampId? owner, string? part = null, bool aloft = false)
+                      ProvenancePass pass, StampId? owner, string? part = null)
     {
         foreach (var cell in cells)
-            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null, part, aloft), fill: false);
+            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null, part), fill: false);
     }
 
     /// <summary>The courses <paramref name="owner"/> claimed for <paramref name="part"/>, column by column, over every step.</summary>
@@ -284,19 +284,18 @@ public sealed class WorldProvenance
     /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
     public IReadOnlyList<PlacementClaim> Placed(IEnumerable<StampId> owners)
     {
-        var cells = new Dictionary<StampId, (ProvenancePass Pass, HashSet<(int X, int Z)> Cells, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft)>();
+        var cells = new Dictionary<StampId, (ProvenancePass Pass, HashSet<(int X, int Z)> Cells)>();
         foreach (var (cell, stack) in _stack)
             foreach (var claim in stack)
                 if (claim.Owner is { } owner)
                 {
-                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = (claim.Pass, [], []);
+                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = (claim.Pass, []);
                     owned.Cells.Add(cell);
-                    if (claim is { Aloft: true, Span: { } span }) owned.Aloft[cell] = Widened(owned.Aloft, cell, span);
                 }
         var placed = new List<PlacementClaim>();
         foreach (var owner in owners.Distinct())
             if (cells.TryGetValue(owner, out var owned))
-                placed.Add(new PlacementClaim(owner, owned.Pass, [.. owned.Cells], owned.Aloft.Count > 0 ? owned.Aloft : null));
+                placed.Add(new PlacementClaim(owner, owned.Pass, [.. owned.Cells]));
         return placed;
     }
 
@@ -312,43 +311,17 @@ public sealed class WorldProvenance
     /// <summary>Every claim a column holds over every step, oldest first.</summary>
     public IReadOnlyList<ColumnClaim> StackAt(int x, int z) => _stack.TryGetValue((x, z), out var stack) ? stack : [];
 
-    /// <summary>The span the floating claims of a column hold, or null where nothing floats there.</summary>
-    public (int Floor, int TopCourse)? AloftAt(int x, int z)
-    {
-        (int Floor, int TopCourse)? held = null;
-        foreach (var claim in StackAt(x, z))
-            if (claim is { Aloft: true, Span: { } span })
-                held = held is { } wide ? (Math.Min(wide.Floor, span.Floor), Math.Max(wide.TopCourse, span.TopCourse)) : span;
-        return held;
-    }
-
-    /// <summary>Every column something floats over, with the span its floating claims hold.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft
-    {
-        get
-        {
-            var aloft = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-            foreach (var (cell, claim) in Every)
-                if (claim is { Aloft: true, Span: { } span }) aloft[cell] = Widened(aloft, cell, span);
-            return aloft;
-        }
-    }
-
-    private static (int Floor, int TopCourse) Widened(
-        Dictionary<(int X, int Z), (int Floor, int TopCourse)> spans, (int X, int Z) cell, (int Floor, int TopCourse) span) =>
-        spans.TryGetValue(cell, out var held) ? (Math.Min(held.Floor, span.Floor), Math.Max(held.TopCourse, span.TopCourse)) : span;
-
     /// <summary>Every claim of every column, oldest first within a column, in no particular column order.</summary>
     public IEnumerable<((int X, int Z) Cell, ColumnClaim Claim)> Every =>
         _stack.SelectMany(entry => entry.Value.Select(claim => (entry.Key, claim)));
 
-    /// <summary>The claim owning the highest course of a column under anything floating, or null where nothing claimed it.</summary>
-    public ColumnClaim? TopAt(int x, int z)
+    /// <summary>The claim owning the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
+    public ColumnClaim? TopAt(int x, int z, Func<ColumnClaim, bool>? among = null)
     {
         if (!_stack.TryGetValue((x, z), out var stack)) return null;
         ColumnClaim? top = null;
         for (var i = stack.Count - 1; i >= 0; i--)
-            if (!stack[i].Aloft && stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
+            if ((among?.Invoke(stack[i]) ?? true) && stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
                 top = stack[i];
         return top;
     }

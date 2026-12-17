@@ -42,16 +42,12 @@ internal static class DebugBoards
         return board;
     }
 
-    /// <summary>The columns a player walking them stands under a roof, as the goal checks read a roof: the walk's
-    /// own headroom over each place it can stand on, with a thing held aloft, such as a goal's sky marker or a
-    /// cloud, read as open sky. A map with no projected document has no walk, so a block two courses over the
-    /// terrain's top stands in for it.</summary>
     private static HashSet<(int X, int Z)> CoveredColumns(BuiltRead read)
     {
         var covered = new HashSet<(int X, int Z)>();
         if (read.Doc is { } doc && MapWalk.Built(read.Built, doc) is { Eyes: { } eyes } walk)
         {
-            var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+            var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
             if (ground.Clear is { } clear)
                 foreach (var place in clear.Keys) covered.Add((place.X, place.Z));
 
@@ -118,7 +114,7 @@ internal static class DebugBoards
         if (walk.Eyes is not { } eyes) return;
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
 
         foreach (var goal in eyes.Goals.Concat(eyes.Rooms))
         {

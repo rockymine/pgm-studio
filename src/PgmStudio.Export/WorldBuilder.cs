@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.World;
 using System.Globalization;
 using PgmStudio.Domain;
@@ -462,9 +463,6 @@ public static class WorldBuilder
             boardSymmetry is null ? intent.Flags : SymmetryExpander.FillFlags(intent.Flags, intent.Teams ?? [], boardSymmetry),
             intent.Teams, provenance);
 
-        // A marker floats over its goal as a cloud does, so the record keeps it aloft and every read takes it the
-        // way it takes a cloud: no column's surface, never stood on. Its stage is its own, so the courses between a
-        // goal and the marker over it stay the stages' that laid them.
         if (StageBegins(BuildStepKinds.Markers)) return Stopped();
         foreach (var (mx, mz, data, goal) in pendingMarkers)
             Placer.Place(world, provenance, GoalMarkerStamper.Marker(Goal(goal), mx, mz, markerFloor, data));
@@ -539,10 +537,11 @@ public static class WorldBuilder
         var thingOf = ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
                                    .GroupBy(entry => entry.layer, StringComparer.Ordinal)
                                    .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
+        var clearOfGround = HeightDifference.AtLeast(provenance, 1);
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, thingTop) in thingCells)
-                    if (StampAt(provenance, cell) is null && thingTop >= terrain.SurfaceTop[cell])
+                    if (StampAt(provenance, clearOfGround, cell) is null && thingTop >= terrain.SurfaceTop[cell])
                         provenance.Claim([cell], new Dictionary<(int X, int Z), CourseSet>
                             {
                                 [cell] = thingSpans.TryGetValue((layer, cell.X, cell.Z), out var spans)
@@ -568,10 +567,11 @@ public static class WorldBuilder
             HeldBy(provenance, columns, thingLayers)), provenance);
 
         var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
+        clearOfGround = HeightDifference.AtLeast(provenance, 1);
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, _) in thingCells)
-                    if (StampAt(provenance, cell) is { } stampClaim && SharesACourse(world, cell, layer, thingSpans, groundTop))
+                    if (StampAt(provenance, clearOfGround, cell) is { } stampClaim && SharesACourse(world, cell, layer, thingSpans, groundTop))
                     {
                         var owner = stampClaim.Owner;
                         var standing = owner is { Kind.Length: > 0 } stamp
@@ -705,8 +705,9 @@ public static class WorldBuilder
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 
-    private static ColumnClaim? StampAt(WorldProvenance provenance, (int X, int Z) cell) =>
-        provenance.StackAt(cell.X, cell.Z).Where(claim => claim is { Pass: ProvenancePass.Structure, Aloft: false } && claim.Owner?.Kind != BoardThing.StampKind)
+    private static ColumnClaim? StampAt(WorldProvenance provenance, IReadOnlySet<StampId> clear, (int X, int Z) cell) =>
+        provenance.StackAt(cell.X, cell.Z).Where(claim => claim.Pass == ProvenancePass.Structure && claim.Owner is { } owner
+                                                          && owner.Kind != BoardThing.StampKind && !clear.Contains(owner))
             .Select(claim => (ColumnClaim?)claim).LastOrDefault();
 
     /// <summary>Every thing layer's spans, keyed by the layer and the cell — the floor and top the rasterizer

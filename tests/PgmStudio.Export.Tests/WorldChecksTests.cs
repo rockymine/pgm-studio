@@ -244,10 +244,13 @@ public sealed class WorldChecksTests
     private static BuiltWorld Floating(int cloudFloor, int markerFloor)
     {
         var provenance = new WorldProvenance();
+        var field = Enumerable.Range(0, 25).SelectMany(x => Enumerable.Range(0, 25).Select(z => (x, z))).ToList();
+        provenance.Claim(field, ProvenancePass.Ground);
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, field.ToDictionary(cell => cell, _ => (0, 9))));
         var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(PropKinds.Cloud, "puff", 0);
-        provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff, aloft: true);
-        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(null, 20, 20, markerFloor, 0));
+        provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff);
+        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(new StampId("wool", "w", 0), 20, 20, markerFloor, 0));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);
@@ -256,16 +259,16 @@ public sealed class WorldChecksTests
     [Test]
     public async Task A_cloud_and_a_marker_over_the_build_ceiling_raise_nothing()
     {
-        await Assert.That(WorldChecks.AloftOverCeiling(Floating(cloudFloor: 41, markerFloor: 45)).ToList()).IsEmpty();
+        await Assert.That(WorldChecks.OverCeiling(Floating(cloudFloor: 41, markerFloor: 45)).ToList()).IsEmpty();
     }
 
     [Test]
     public async Task A_cloud_at_the_build_ceiling_is_named_at_its_lowest_block()
     {
-        var findings = WorldChecks.AloftOverCeiling(Floating(cloudFloor: 40, markerFloor: 45)).ToList();
+        var findings = WorldChecks.OverCeiling(Floating(cloudFloor: 40, markerFloor: 45)).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(1);
-        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.AloftUnderCeiling);
+        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.UnderCeiling);
         await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(findings[0].Message).Contains("cloud 'puff' holds (3, 40, 3)");
     }
@@ -273,7 +276,7 @@ public sealed class WorldChecksTests
     [Test]
     public async Task A_marker_under_the_build_ceiling_is_named_by_where_it_floats()
     {
-        var findings = WorldChecks.AloftOverCeiling(Floating(cloudFloor: 41, markerFloor: 38)).ToList();
+        var findings = WorldChecks.OverCeiling(Floating(cloudFloor: 41, markerFloor: 38)).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(1);
         await Assert.That(findings[0].Message).Contains("the lowest at (19, 38, 19)");

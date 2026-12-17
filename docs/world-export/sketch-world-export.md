@@ -417,8 +417,7 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 **A stamper answers a `Stamp` and lays nothing itself.** A `Stamp` names the thing it builds, the pass it is claimed
 as and its parts in laying order; a `StampPart` is a name, its blocks and their tile entities. `Placer.Place` is the
 one writer: it sets every block of every part, adds the tiles, and claims each part's courses for the owner under
-the part's name in the step that is open. A stamp floating over the map (the sky marker) is claimed with its courses
-marked aloft. A stamp with no owner is laid and claimed by nothing, unless it floats.
+the part's name in the step that is open. A stamp with no owner is laid and claimed by nothing.
 
 **The recipes and their parts.**
 
@@ -429,7 +428,7 @@ marked aloft. A stamp with no owner is laid and claimed by nothing, unless it fl
 | `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneline` stamp |
 | `StructureStamper.PlatformStamp`, `GoalChest` | `plate`; `chest`, `lid` | the goal |
 | `DefenseChest.At` | `chest`, `lid` | the intent's `chest` stamp |
-| `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal, aloft |
+| `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal |
 | `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
 | `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
 | `PadStamp.Pad` | `pad` | the spawner, or the room laying it |

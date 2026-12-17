@@ -2589,11 +2589,11 @@ prop, its image, its position, the block wanted and the block that stood there (
 or more inside something standing, is a `DR-CUT` complaint. A building and a boulder are placed whole and held
 to their stamps instead.
 
-**What floats holds its courses aloft.** A cloud floats at its stated `y`, and a goal marker hangs
-`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record claims both like any thing, with their
-courses marked aloft, so every read takes them alike: the top-down picture reads the column
-under them, and the walk takes their blocks as a prop's and never as ground. A course at or under the map's max
-build height is a `DR-SKY` complaint, naming the cloud and its lowest block.
+**A cloud and a goal marker stand clear of the ground.** A cloud floats at its stated `y`, and a goal marker hangs
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record claims both like any thing. Their height
+difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
+the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. A
+course at or under the map's max build height is a `DR-SKY` complaint, naming the cloud and its lowest block.
 
 **On a stacked board a prop says which storey it rests on.** Every entry takes an optional `layer` — the id of
 the layer whose surface it sits on, as the tree above states it. Naming none takes the board's **ground** —

@@ -885,13 +885,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.TopAt(x, z)?.Owner is { Kind: "wool" }) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: "wool" })) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsNotEqualTo((x, z, "wool"));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(claim => claim.Owner is { Kind: "wool" }))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────

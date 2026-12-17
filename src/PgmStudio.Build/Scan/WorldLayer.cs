@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
@@ -93,12 +94,14 @@ public static class WorldLayer
     {
         var whole = WorldColumns.Tops(world);
         var narrowed = new WorldProvenance();
+        var clear = HeightDifference.AtLeast(provenance, 1);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         foreach (var (x, z, runs) in WorldColumns.Of(cut))
         {
             var top = runs[0].YTopCourse;
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
-                if (provenance.TopAt(x, z) is { Courses: { } courses } claim)
+                if (topOnGround(x, z) is { Courses: { } courses } claim)
                     narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, claim.Pass, claim.Owner, claim.Part);
             }
             else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn)
@@ -107,9 +110,9 @@ public static class WorldLayer
             }
         }
         foreach (var (cell, claim) in provenance.Every)
-            if (claim is { Aloft: true, Courses: { } courses, Span: { } span } && window.TryGetValue(cell, out var keep)
-                && span.Floor <= keep.Ceiling && span.TopCourse >= keep.Floor)
-                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, claim.Pass, claim.Owner, claim.Part, aloft: true);
+            if (claim is { Owner: { } owner, Courses: { } courses, Span: { } span } && clear.Contains(owner)
+                && window.TryGetValue(cell, out var keep) && span.Floor <= keep.Ceiling && span.TopCourse >= keep.Floor)
+                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, claim.Pass, owner, claim.Part);
         return narrowed;
     }
 

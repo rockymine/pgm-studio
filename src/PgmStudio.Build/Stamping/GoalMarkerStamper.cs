@@ -28,6 +28,5 @@ public static class GoalMarkerStamper
     public static Stamp Marker(StampId? goal, int centerX, int centerZ, int floorY, int woolDamage) =>
         new(goal is { } owner ? new StampId(Kind, $"{owner.Kind}:{owner.Unit}", owner.Image) : null, ProvenancePass.Structure,
             floorY < 0 || floorY + Size > VoxelWorld.MaxHeight ? []
-                : [StampPart.Of(MarkerPart, Box(centerX, centerZ, floorY).Blocks(), Blocks.Wool, woolDamage)],
-            Aloft: true);
+                : [StampPart.Of(MarkerPart, Box(centerX, centerZ, floorY).Blocks(), Blocks.Wool, woolDamage)]);
 }

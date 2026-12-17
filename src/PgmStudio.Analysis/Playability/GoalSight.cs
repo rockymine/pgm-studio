@@ -296,13 +296,12 @@ public static class GoalSight
             ? $"; hidden mostly by {most.Step}, such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
             : "";
 
-    /// <summary>The same ground with every place whose only roof is a thing held aloft (a goal's sky marker, a
-    /// cloud) read as under open sky. <paramref name="aloft"/> is each column's floating span.</summary>
+    /// <summary>The same ground with every place whose only cover is a span in <paramref name="over"/> read as under open sky.</summary>
     public static WalkGround UnderSky(WalkGround ground,
-        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> aloft)
+        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> over)
     {
-        if (ground.Clear is not { } clear || aloft.Count == 0) return ground;
-        var kept = clear.Where(entry => !(aloft.TryGetValue(entry.Key.Cell, out var span)
+        if (ground.Clear is not { } clear || over.Count == 0) return ground;
+        var kept = clear.Where(entry => !(over.TryGetValue(entry.Key.Cell, out var span)
                                           && entry.Key.Y + entry.Value == span.Floor))
             .ToDictionary(entry => entry.Key, entry => entry.Value);
         return ground with { Clear = kept };

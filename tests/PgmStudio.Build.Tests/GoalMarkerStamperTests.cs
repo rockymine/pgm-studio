@@ -33,7 +33,7 @@ public sealed class GoalMarkerStamperTests
     }
 
     [Test]
-    public async Task A_marker_is_claimed_aloft_by_a_marker_of_its_goal()
+    public async Task A_marker_is_claimed_by_a_marker_of_its_goal()
     {
         var w = new VoxelWorld();
         var record = new WorldProvenance();

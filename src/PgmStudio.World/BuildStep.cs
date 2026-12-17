@@ -74,8 +74,7 @@ public sealed record BuildStep(
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
 /// <param name="Courses">Every course the thing owns there, or null where unknown.</param>
 /// <param name="Part">The thing's part laid there, or null.</param>
-/// <param name="Aloft">Whether the thing floats there, resting on nothing.</param>
-public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, CourseSet? Courses = null, string? Part = null, bool Aloft = false)
+public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, CourseSet? Courses = null, string? Part = null)
 {
     /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
     public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;
