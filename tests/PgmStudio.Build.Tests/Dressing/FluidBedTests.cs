@@ -12,7 +12,7 @@ public sealed class FluidBedTests
     {
         // The whole reason water needs its own carve rather than the path's flat repaint: the fill has to sit
         // in a U, so the deepest cut is on the line the author drew and it rises to a single block at the shore.
-        var cells = FluidBed.Cells(Straight, radius: 4, depth: 4, ChannelForm.Canal, edge: 0, seed: 5).ToList();
+        var cells = FluidBed.Cells([[4, 20.5], [36, 20.5]], radius: 4, depth: 4, ChannelForm.Canal, edge: 0, seed: 5).ToList();
         await Assert.That(cells).IsNotEmpty();
 
         // Somewhere along the run, the centerline is cut to the full depth and the band's outermost cells to one.
@@ -124,5 +124,21 @@ public sealed class FluidBedTests
     public async Task No_beach_width_is_no_beach()
     {
         await Assert.That(FluidBed.ShoreCells(Straight, radius: 4, ChannelForm.Natural, shoreWidth: 0, edge: 0.8, wander: true, seed: 5)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_round_ended_channel_carves_round_its_ends_and_its_shore_follows()
+    {
+        var square = FluidBed.Cells([[4, 20.5], [36, 20.5]], radius: 3, depth: 2, ChannelForm.Canal, edge: 0, seed: 5).ToList();
+        var round = FluidBed.Cells([[4, 20.5], [36, 20.5]], radius: 3, depth: 2, ChannelForm.Canal, edge: 0, seed: 5,
+            ends: PgmStudio.Geom.Algorithms.LineEnds.Round).ToList();
+        var shore = FluidBed.ShoreCells([[4, 20.5], [36, 20.5]], radius: 3, ChannelForm.Canal, shoreWidth: 2, edge: 0,
+            wander: false, seed: 5, ends: PgmStudio.Geom.Algorithms.LineEnds.Round).ToList();
+
+        await Assert.That(square.Min(cell => cell.X)).IsEqualTo(4);
+        await Assert.That(round.Min(cell => cell.X)).IsEqualTo(1);
+        await Assert.That(round.Max(cell => cell.X)).IsEqualTo(38);
+        await Assert.That(shore.Any(cell => cell.X < 1)).IsTrue();
+        await Assert.That(shore.Intersect(round.Select(cell => (cell.X, cell.Z)))).IsEmpty();
     }
 }

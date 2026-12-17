@@ -48,16 +48,17 @@ public static class FluidBed
     /// the deepest cut on the centerline, and <paramref name="edge"/> the amplitude of the width wobble a natural
     /// or stream form carries (in blocks).</summary>
     public static IEnumerable<BedCell> Cells(
-        IReadOnlyList<double[]> points, double radius, double depth, ChannelForm form, double edge, uint seed)
+        IReadOnlyList<double[]> points, double radius, double depth, ChannelForm form, double edge, uint seed,
+        LineEnds ends = LineEnds.Square)
     {
         var centerline = Centerline.Of(points);
         if (centerline.Count < 2 || radius <= 0 || depth <= 0) yield break;
 
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed);
-        foreach (var (x, z, hit) in Polyline.Hits(centerline, radius + Math.Max(0, edge) + 1, reach))
+        foreach (var (x, z, hit) in Shape.Line(centerline, radius + Math.Max(0, edge) + 1, ends: ends).Hits(reach))
         {
             var here = WidthAt(form, radius, edge, x, z, hit, seed);
-            if (here <= 0 || hit.Distance > here) continue;
+            if (here <= 0) continue;
 
             // How far this cell sits from the centerline, as a fraction of the local half-width: 0 on the line,
             // 1 at the shore. The bowl is deepest at 0 and one block deep at 1.
@@ -82,7 +83,8 @@ public static class FluidBed
     /// a plain spatial field does on a bend. With <paramref name="wander"/> off the beach is an even band the whole
     /// way; with it on, a smooth field along the arc opens and closes it, dropping it to nothing in places.</para></summary>
     public static IEnumerable<(int X, int Z)> ShoreCells(
-        IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed)
+        IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed,
+        LineEnds ends = LineEnds.Square)
     {
         if (shoreWidth <= 0) yield break;
         var centerline = Centerline.Of(points);
@@ -90,7 +92,7 @@ public static class FluidBed
 
         var scan = radius + Math.Max(0, edge) + shoreWidth + 1;
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed) + ShoreAt(shoreWidth, wander, hit, seed);
-        foreach (var (x, z, hit) in Polyline.Hits(centerline, scan, reach))
+        foreach (var (x, z, hit) in Shape.Line(centerline, scan, ends: ends).Hits(reach))
         {
             var halfWidth = WidthAt(form, radius, edge, x, z, hit, seed);
             if (hit.Distance <= halfWidth) continue;   // inside the fluid — that is the bed's, not the beach's
@@ -161,14 +163,14 @@ public static class FluidBed
         var inside = new HashSet<(int, int)>(RingCells(ring, edge, seed).Select(cell => (cell.X, cell.Z)));
         var scanned = new HashSet<(int, int)>();
 
-        foreach (var (x, z) in Polyline.Hits(Closed(ring), shoreWidth + Math.Max(0, edge) + 1)
-                                       .Select(hit => (hit.X, hit.Z)))
+        var closed = Closed(ring);
+        foreach (var (x, z) in Shape.Line(closed, shoreWidth + Math.Max(0, edge) + 1).Cells())
         {
             if (inside.Contains((x, z)) || !scanned.Add((x, z))) continue;
             var width = wander
                 ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(x, z, seed + 91, ShoreScale) - 0.25))
                 : shoreWidth;
-            if (DistanceToRing(ring, x + 0.5, z + 0.5) <= width) yield return (x, z);
+            if (Polyline.Nearest(closed, x + 0.5, z + 0.5).Distance <= width) yield return (x, z);
         }
     }
 
@@ -183,35 +185,15 @@ public static class FluidBed
         var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
         var slack = Math.Max(0, edge) + 1;
         var outline = Cast(ring);
+        var closed = Closed(ring);
         for (var x = (int)Math.Floor(minX - slack); x <= (int)Math.Ceiling(maxX + slack); x++)
         for (var z = (int)Math.Floor(minZ - slack); z <= (int)Math.Ceiling(maxZ + slack); z++)
         {
             var wobble = edge <= 0 ? 0 : edge * (PatternNoise.Value(x, z, seed + 5, WidthNoiseScale) - 0.5);
-            var reach = DistanceToRing(ring, x + 0.5, z + 0.5);
+            var reach = Polyline.Nearest(closed, x + 0.5, z + 0.5).Distance;
             var inset = Polygon.PointInRing(x + 0.5, z + 0.5, outline) ? reach : -reach;
             if (inset + wobble > 0) yield return (x, z, Math.Max(0, inset + wobble));
         }
-    }
-
-    private static double DistanceToRing(IReadOnlyList<double[]> ring, double px, double pz)
-    {
-        var best = double.MaxValue;
-        for (var i = 0; i < ring.Count; i++)
-        {
-            var a = ring[i];
-            var b = ring[(i + 1) % ring.Count];
-            best = Math.Min(best, SegmentDistance(px, pz, a[0], a[1], b[0], b[1]));
-        }
-        return best;
-    }
-
-    private static double SegmentDistance(double px, double pz, double ax, double az, double bx, double bz)
-    {
-        double dx = bx - ax, dz = bz - az;
-        var length = dx * dx + dz * dz;
-        var t = length <= 0 ? 0 : Math.Clamp(((px - ax) * dx + (pz - az) * dz) / length, 0, 1);
-        double cx = ax + t * dx, cz = az + t * dz;
-        return Math.Sqrt((px - cx) * (px - cx) + (pz - cz) * (pz - cz));
     }
 
     private static List<double[]> Closed(IReadOnlyList<double[]> ring)

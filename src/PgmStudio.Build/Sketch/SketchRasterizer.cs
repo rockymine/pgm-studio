@@ -2477,7 +2477,8 @@ public static class SketchRasterizer
         ShapeKinds.Rectangle => Shape.Rectangle(s.MinX ?? 0, s.MinZ ?? 0, s.MaxX ?? 0, s.MaxZ ?? 0),
         ShapeKinds.Circle    => Shape.Circle(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
         ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(s.Vertices ?? [], HandlesOf(s.Controls)),
-        ShapeKinds.Polyline => Shape.Line(s.Vertices ?? [], s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0),
+        ShapeKinds.Polyline => Shape.Line(Centerline.Of(s.Vertices ?? []), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
+                                                  s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
         _ => SketchSolids.BodyOf(s) is { } body ? Shape.Of(body) : Shape.Area([]),
     };
 

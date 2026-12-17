@@ -20,6 +20,7 @@ const ROUGH_PERIOD = 8;             // curve samples per wander of a rough edge
 const ROUGH_SWING  = 0.45;          // how much of the width a rough edge may gain or lose
 const ROUGH_SIDE   = 512;           // the noise row the right edge reads, so the two sides differ
 const TAPER_ENDS   = 0.35;          // what is left of the width where a tapered stroke runs out
+const CAP_STEPS    = 8;
 
 // Parity constants — must match C# Geom.Algorithms.Centerline's wander.
 export const DEFAULT_WANDER_LENGTH = 16;   // blocks of line one bend takes when none is stated
@@ -153,8 +154,29 @@ export function strokeRing(prop) {
         widths(centerline.length, radius, edge, seed, 0),
         widths(centerline.length, radius, edge, seed, ROUGH_SIDE));
   if (ring.length < 3) return [];
+  if (prop.ends === "round" && ring.length === 2 * centerline.length) {
+    const n = centerline.length;
+    const endCap = cap(centerline[n - 1], ring[n - 1], ring[n]);
+    const startCap = cap(centerline[0], ring[ring.length - 1], ring[0]);
+    ring.splice(n, 0, ...endCap);
+    ring.push(...startCap);
+  }
   ring.push(ring[0]);
   return ring;
+}
+
+function cap(centre, from, to) {
+  const [fx, fz] = [from[0] - centre[0], from[1] - centre[1]];
+  const [tx, tz] = [to[0] - centre[0], to[1] - centre[1]];
+  const start = Math.atan2(fz, fx), fromRadius = Math.hypot(fx, fz), toRadius = Math.hypot(tx, tz);
+  const points = [];
+  for (let step = 1; step < CAP_STEPS; step++) {
+    const share = step / CAP_STEPS;
+    const angle = start - Math.PI * share;
+    const reach = fromRadius + (toRadius - fromRadius) * share;
+    points.push([centre[0] + reach * Math.cos(angle), centre[1] + reach * Math.sin(angle)]);
+  }
+  return points;
 }
 
 // The half-width at each point of the dense centerline. A taper reads how far along the stroke a point is;

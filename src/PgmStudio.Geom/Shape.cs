@@ -30,11 +30,18 @@ public sealed class Shape
     private static readonly IReadOnlyList<double[]> NoRing = [];
 
     private readonly Func<IReadOnlyList<double[]>> _drawOutline;
+    private readonly StrokeEdge _edge;
+    private readonly uint _seed;
+    private readonly LineEnds _ends;
     private IReadOnlyList<double[]>? _outline;
 
     private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Func<IReadOnlyList<double[]>> outline, Solid? body = null,
-                  double halfWidth = 0, EllipseAxes? axes = null)
+                  double halfWidth = 0, EllipseAxes? axes = null, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
+                  LineEnds ends = LineEnds.Square)
     {
+        _ends = ends;
+        _edge = edge;
+        _seed = seed;
         Kind = kind;
         Points = points;
         _drawOutline = outline;
@@ -64,9 +71,16 @@ public sealed class Shape
     /// <summary>One spot.</summary>
     public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]], () => NoRing);
 
-    /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline, its two edges drawn as <paramref name="edge"/>.</summary>
-    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0)
-        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed), halfWidth: halfWidth);
+    /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline of straight legs; a closed one has no ends.</summary>
+    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
+                             LineEnds ends = LineEnds.Square)
+        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed, ends), halfWidth: halfWidth,
+               edge: edge, seed: seed, ends: ends);
+
+    /// <summary>The band <paramref name="halfWidth"/> to each side of the line through the centres of
+    /// <paramref name="columns"/>.</summary>
+    public static Shape Line(IReadOnlyList<Column> columns, double halfWidth)
+        => Line([.. columns.Select(column => column.Centre)], halfWidth);
 
     /// <summary>The inside of <paramref name="ring"/>, as given.</summary>
     public static Shape Area(IReadOnlyList<double[]> ring) => new(ShapeKind.Area, ring, () => ring.Count >= 3 ? ring : NoRing);
@@ -123,18 +137,53 @@ public sealed class Shape
         return new(ShapeKind.Solid, [], () => [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]], body);
     }
 
-    /// <summary>The columns the shape covers: a solid's, those whose centre is inside the outline, or a point's one.</summary>
+    /// <summary>The columns the shape covers, each tested at its centre; a line's are its <see cref="Hits"/>.</summary>
     public IEnumerable<(int X, int Z)> Cells() => Kind switch
     {
         ShapeKind.Point => [((int)Math.Floor(Points[0][0]), (int)Math.Floor(Points[0][1]))],
         ShapeKind.Solid => SolidCells(),
+        ShapeKind.Line => Hits().Select(hit => (hit.X, hit.Z)),
         _ => Inside(Outline),
     };
 
-    /// <summary>Whether the point is inside the outline, or is the point itself.</summary>
-    public bool Holds(double x, double z) => Kind == ShapeKind.Point
-        ? Math.Floor(x) == Math.Floor(Points[0][0]) && Math.Floor(z) == Math.Floor(Points[0][1])
-        : Outline.Count >= 3 && PgmStudio.Geom.Polygon.PointInRing(x, z, Outline);
+    /// <summary>A line's columns whose centre is within its half-width, past neither square end, in order along it.</summary>
+    /// <param name="halfWidthAt">The half-width at a column, at most twice <see cref="HalfWidth"/>.</param>
+    public IEnumerable<(int X, int Z, PolylineHit Hit)> Hits(Func<int, int, PolylineHit, double>? halfWidthAt = null)
+    {
+        if (Kind != ShapeKind.Line) throw new InvalidOperationException("Only a line has hits.");
+        if (Points.Count < 2 || HalfWidth <= 0 || Polyline.Length(Points) <= 0) return [];
+        var reach = HalfWidth * 2 + 2;
+        var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(Points);
+        var found = new List<(int X, int Z, PolylineHit Hit)>();
+        for (var z = (int)Math.Floor(minZ - reach); z <= (int)Math.Ceiling(maxZ + reach); z++)
+        for (var x = (int)Math.Floor(minX - reach); x <= (int)Math.Ceiling(maxX + reach); x++)
+        {
+            var centre = new Column(x, z).Centre;
+            if (OnLine(centre[0], centre[1], halfWidthAt is null ? null : hit => halfWidthAt(x, z, hit)) is { } hit)
+                found.Add((x, z, hit));
+        }
+        return found.OrderBy(cell => cell.Hit.Arc).ThenBy(cell => cell.X).ThenBy(cell => cell.Z);
+    }
+
+    // A centre on the band's edge is on the band, as PGM holds a point on a region's edge (RegionSpan).
+    private const double EdgeTolerance = 1e-9;
+
+    private PolylineHit? OnLine(double x, double z, Func<PolylineHit, double>? halfWidthAt)
+    {
+        var hit = Polyline.Locate(Points, x, z, out var pastEnd);
+        if (pastEnd && _ends == LineEnds.Square) return null;
+        var here = halfWidthAt?.Invoke(hit)
+                   ?? StrokeOutline.HalfWidth(HalfWidth, _edge, _seed, hit.Along * (Points.Count - 1), Points.Count, hit.Side);
+        return hit.Distance <= here + EdgeTolerance ? hit : null;
+    }
+
+    /// <summary>Whether the point is on a line's band, inside an area's outline, or is the point itself.</summary>
+    public bool Holds(double x, double z) => Kind switch
+    {
+        ShapeKind.Point => Math.Floor(x) == Math.Floor(Points[0][0]) && Math.Floor(z) == Math.Floor(Points[0][1]),
+        ShapeKind.Line => Points.Count >= 2 && HalfWidth > 0 && Polyline.Length(Points) > 0 && OnLine(x, z, null) is not null,
+        _ => Outline.Count >= 3 && PgmStudio.Geom.Polygon.PointInRing(x, z, Outline),
+    };
 
     /// <summary>The columns whose centre is inside <paramref name="ring"/>, x by x.</summary>
     public static IEnumerable<(int X, int Z)> Inside(IReadOnlyList<double[]> ring)

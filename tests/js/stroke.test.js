@@ -23,6 +23,14 @@ test("a straight line becomes a closed band of the width asked for", () => {
   assert.equal(Math.max(...ring.map(([x]) => x)), 40);
 });
 
+test("a round-ended line closes each end with a half circle of its half-width", () => {
+  const ring = strokeRing(line(4, { ends: "round" }));
+  assert.deepEqual(ring[0], ring[ring.length - 1]);
+  assert.ok(Math.abs(Math.min(...ring.map(([x]) => x)) + 4) < 1e-9);
+  assert.ok(Math.abs(Math.max(...ring.map(([x]) => x)) - 44) < 1e-9);
+  assert.ok(ring.every(([x, z]) => Math.hypot(x - Math.min(Math.max(x, 0), 40), z) <= 4 + 1e-9));
+});
+
 test("a line with nowhere to go is no band", () => {
   assert.deepEqual(strokeRing({ points: [[5, 5]], radius: 3 }), []);
   assert.deepEqual(strokeRing(line(0)), []);

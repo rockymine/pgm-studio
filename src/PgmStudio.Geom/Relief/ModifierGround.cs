@@ -23,7 +23,7 @@ internal sealed class AreaView
             for (var i = 0; i < xs.Length; i++)
             {
                 var fix = area.Fix(xs[i], zs[i]);
-                (E[i], Along[i], Side[i]) = (fix.Distance / area.Scale, fix.Along, fix.Side);
+                (E[i], Along[i], Side[i]) = (fix.Distance / area.Scale, fix.Arc, fix.Side);
             }
             return;
         }

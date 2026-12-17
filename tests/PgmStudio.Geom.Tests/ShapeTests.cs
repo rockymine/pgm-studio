@@ -72,6 +72,79 @@ public sealed class ShapeTests
     }
 
     [Test]
+    public async Task A_line_on_a_grid_line_two_blocks_wide_fills_the_box_two_blocks_thick()
+    {
+        var cells = Shape.Line([[11, 0], [11, 20]], 1).Cells().ToHashSet();
+        var box = Enumerable.Range(10, 2).SelectMany(x => Enumerable.Range(0, 20).Select(z => (x, z))).ToHashSet();
+
+        await Assert.That(cells.SetEquals(box)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_diagonal_line_is_as_wide_across_as_a_straight_one_and_cut_square_at_its_ends()
+    {
+        var cells = Shape.Line([[0, 0], [20, 20]], 1).Cells().ToList();
+
+        foreach (var (x, z) in cells)
+        {
+            var across = Math.Abs(x + 0.5 - (z + 0.5)) / Math.Sqrt(2);
+            await Assert.That(across).IsLessThanOrEqualTo(1);
+            await Assert.That(x + z + 1).IsGreaterThanOrEqualTo(0).And.IsLessThanOrEqualTo(40);
+        }
+        await Assert.That(cells).Contains((10, 10));
+        await Assert.That(cells).Contains((10, 9));
+        await Assert.That(cells).Contains((9, 10));
+    }
+
+    [Test]
+    public async Task A_bent_line_fills_the_outside_of_its_bend()
+    {
+        var cells = Shape.Line([[0, 0], [10, 0], [10, 10]], 1).Cells().ToList();
+        var legs = Shape.Line([[0, 0], [10, 0]], 1).Cells().Concat(Shape.Line([[10, 0], [10, 10]], 1).Cells()).ToHashSet();
+
+        await Assert.That(cells).Contains((10, -1)).Because("the outer corner of the bend");
+        await Assert.That(cells.Count).IsEqualTo(cells.Distinct().Count());
+        await Assert.That(legs.IsSubsetOf(cells)).IsTrue();
+        await Assert.That(cells.Count - legs.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_one_block_line_through_column_centres_holds_both_end_columns_in_order()
+    {
+        var cells = Shape.Line([new Column(2, 5), new Column(7, 5)], 0.5).Cells().ToList();
+
+        await Assert.That(cells).IsEquivalentTo(new List<(int X, int Z)> { (2, 5), (3, 5), (4, 5), (5, 5), (6, 5), (7, 5) },
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task A_line_that_ends_where_it_starts_has_no_ends()
+    {
+        double[][] ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+        var cells = Shape.Line(ring, 1).Cells().ToHashSet();
+
+        await Assert.That(cells).Contains((-1, -1)).Because("the corner where the ring closes is round, as every other corner is");
+        await Assert.That(cells).Contains((10, -1));
+    }
+
+    [Test]
+    public async Task A_line_of_no_length_covers_nothing()
+    {
+        await Assert.That(Shape.Line([[4, 4], [4, 4]], 1).Cells().Any()).IsFalse();
+    }
+
+    [Test]
+    public async Task A_line_holds_a_point_exactly_where_its_cells_are()
+    {
+        var line = Shape.Line([[0, 0], [7, 3], [12, 9]], 1.5, StrokeEdge.Rough, seed: 4);
+        var cells = line.Cells().ToHashSet();
+
+        for (var x = -4; x < 16; x++)
+            for (var z = -4; z < 14; z++)
+                await Assert.That(line.Holds(x + 0.5, z + 0.5)).IsEqualTo(cells.Contains((x, z)));
+    }
+
+    [Test]
     public async Task A_solid_covers_the_columns_its_body_meets_and_its_outline_is_its_plan_box()
     {
         var body = new Solid(SolidForm.Sphere, 10, 10, 6, 6, 6);
@@ -100,5 +173,30 @@ public sealed class ShapeTests
 
         await Assert.That(ellipse.Axes).IsEqualTo(new EllipseAxes(3, 4, 5, 2, 30));
         await Assert.That(Shape.Polygon([[0, 0], [4, 0], [4, 4]]).Axes).IsNull();
+    }
+
+    [Test]
+    public async Task A_round_ended_line_reaches_its_half_width_past_each_end()
+    {
+        var square = Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2).Cells().ToHashSet();
+        var round = Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Cells().ToHashSet();
+
+        await Assert.That(square.Contains((-1, 0))).IsFalse();
+        await Assert.That(round.IsSupersetOf(square)).IsTrue();
+        await Assert.That(round.Contains((-2, 0))).IsTrue();
+        await Assert.That(round.Contains((12, 0))).IsTrue();
+        await Assert.That(round.Contains((-2, 1))).IsFalse();
+        await Assert.That(round.Contains((13, 0))).IsFalse();
+        await Assert.That(round.All(cell => Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Holds(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_round_ended_lines_outline_rounds_each_end()
+    {
+        var outline = Shape.Line([[0, 0], [20, 0]], 3, ends: LineEnds.Round).Outline;
+
+        await Assert.That(outline.Min(point => point[0])).IsEqualTo(-3).Within(1e-9);
+        await Assert.That(outline.Max(point => point[0])).IsEqualTo(23).Within(1e-9);
+        await Assert.That(outline.All(point => double.Hypot(point[0] - Math.Clamp(point[0], 0, 20), point[1]) <= 3 + 1e-9)).IsTrue();
     }
 }

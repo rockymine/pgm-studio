@@ -64,6 +64,23 @@ public sealed class DressingJsonTests
         await Assert.That((back.Wander, back.WanderLength)).IsEqualTo((3.0, (int?)12));
     }
 
+    [Test]
+    public async Task A_lines_ends_are_written_only_when_round()
+    {
+        var square = DressingJson.Serialize(new DressingDoc { Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]] }] });
+        await Assert.That(square).DoesNotContain("ends");
+
+        var json = DressingJson.Serialize(new DressingDoc
+        {
+            Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]], Ends = LineEnds.Round },
+                     new FluidProp { Id = "f", Points = [[0, 4], [10, 4]], Ends = LineEnds.Round }],
+        });
+        await Assert.That(json).Contains("\"ends\":\"round\"");
+        var back = DressingJson.Deserialize(json).Props;
+        await Assert.That(((StrokeProp)back[0]).Ends).IsEqualTo(LineEnds.Round);
+        await Assert.That(((FluidProp)back[1]).Ends).IsEqualTo(LineEnds.Round);
+    }
+
     // ── the first-key constraint ────────────────────────────────────────────────────────────────
     [Test]
     public async Task A_copied_tree_round_trips_with_its_body_and_names_its_key_by_its_block_count()

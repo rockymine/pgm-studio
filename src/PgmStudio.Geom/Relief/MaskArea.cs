@@ -1,7 +1,6 @@
-namespace PgmStudio.Geom.Relief;
+using PgmStudio.Geom.Algorithms;
 
-/// <summary>A point against a line mask: its distance in blocks, the arc length to its nearest point, and its hand (+1 right).</summary>
-public readonly record struct LineFix(double Distance, double Along, int Side);
+namespace PgmStudio.Geom.Relief;
 
 /// <summary>
 /// One outline of a modifier's mask, measured as <see cref="E"/>: 0 at its middle or deepest point, 1 on its rim
@@ -18,6 +17,7 @@ public sealed class MaskArea
     private readonly double _alongXx, _alongXz, _alongZx, _alongZz;
     private readonly (double X, double Z)[] _points = [];
     private readonly double[] _arc = [];
+    private readonly double[][] _line = [];
     private readonly bool _flipped;
     private string? _axis;
     private string[] _folding = [];
@@ -73,6 +73,7 @@ public sealed class MaskArea
         _points = points;
         _flipped = flipped;
         Scale = halfWidth;
+        _line = [.. points.Select(point => new[] { point.X, point.Z })];
         _arc = new double[points.Length];
         for (var i = 1; i < points.Length; i++)
             _arc[i] = _arc[i - 1] + double.Hypot(points[i].X - points[i - 1].X, points[i].Z - points[i - 1].Z);
@@ -170,26 +171,12 @@ public sealed class MaskArea
                 _points[segment - 1].Z + (_points[segment].Z - _points[segment - 1].Z) * blend);
     }
 
-    /// <summary>Where a point stands against a line. Only a line answers.</summary>
-    public LineFix Fix(double x, double z)
+    /// <summary>Where a point stands against a line mask, its hand as the image runs; only a line answers.</summary>
+    public PolylineHit Fix(double x, double z)
     {
         if (_field != Field.Line) throw new InvalidOperationException("Only a line has a side and a run.");
-        var best = double.PositiveInfinity;
-        var along = 0.0;
-        var right = 1;
-        for (var i = 1; i < _points.Length; i++)
-        {
-            var (ax, az) = _points[i - 1];
-            var (bx, bz) = _points[i];
-            double dx = bx - ax, dz = bz - az, lengthSquared = dx * dx + dz * dz;
-            var at = lengthSquared > 0 ? Math.Clamp(((x - ax) * dx + (z - az) * dz) / lengthSquared, 0, 1) : 0;
-            var distance = double.Hypot(x - (ax + at * dx), z - (az + at * dz));
-            if (distance >= best) continue;
-            best = distance;
-            along = _arc[i - 1] + at * (_arc[i] - _arc[i - 1]);
-            right = dx * (z - az) - dz * (x - ax) >= 0 ? 1 : -1;
-        }
-        return new LineFix(best, along, _flipped ? -right : right);
+        var hit = Polyline.Nearest(_line, x, z);
+        return _flipped ? hit with { Side = -hit.Side } : hit;
     }
 
     /// <summary>A line as a Catmull-Rom curve through its points, sampled about every

@@ -5,7 +5,7 @@
  *
  * A *shape* is `{ type, …params }`: rectangle `{min_x,min_z,max_x,max_z}`, circle
  * `{center_x,center_z,radius}`, polygon|lasso `{vertices:[[x,z],…], controls?}`, path
- * `{vertices:[[x,z],…], radius, stroke_edge?, stroke_seed?}`. Region/sketch metadata (category/color,
+ * `{vertices:[[x,z],…], radius, stroke_edge?, stroke_seed?, stroke_ends?}`. Region/sketch metadata (category/color,
  * operation/override) lives on top — not in the geometry.
  *
  * A solid (box, cylinder, sphere) stands in the block grid and is drawn as the footprint of the kind it reads —
@@ -141,7 +141,7 @@ export function toRing(shape) {
  *  dressing prop, which spells the same three things `points`/`style`/`seed`. */
 function strokeRingOf(shape) {
   return strokeRing({ points: shape.vertices, radius: shape.radius,
-                    style: shape.stroke_edge, seed: shape.stroke_seed });
+                    style: shape.stroke_edge, seed: shape.stroke_seed, ends: shape.stroke_ends });
 }
 
 /**

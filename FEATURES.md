@@ -2204,8 +2204,8 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   its own centreline — the same spline and the same orbit fan the pass laid it with — and answers per block
   the ground, whether the paving reached it, what it is made of and the step from the block before, then the
   worst step, the materials with the count of unbroken runs, and every stretch the paving misses.
-  `RouteRead` in Export; `?format=text` is the station table. The integer line both this and `transect` walk
-  moved into `Geom.Cells.Line`, so the two follow a line the same way.
+  `RouteRead` in Export; `?format=text` is the station table. Both this and `transect` walk the line
+  `Geom.Shape.Line` lays through the columns of the drawn points, so the two follow a line the same way.
 - **A theme census counts a board's paint (WS22).** `GET /map/{slug}/themes/census` counts every ground cell
   by the theme that paints it — cells and share per theme, the distinct surface materials each spends, which
   theme borders which over how many cells, and the board's palette count — resolved the way
@@ -10381,7 +10381,7 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   as a member, keeping the map's own where it states none. (`Contracts/PlacesDtos`, `Api/Services/PlacesCheck`,
   `docs/tools/sketch.md`)
 - **An approach wall is a line of bedrock at any angle, and its chest a marker (`WE167`).** A wall is two ends on
-  block corners, two blocks thick across its line (`Geom/WallLine`), bedrock to three courses over the highest
+  block corners, two blocks thick across its line (`WallStructure.Line`, a `Geom.Shape.Line`), bedrock to three courses over the highest
   ground it crosses and nothing over it; a defence chest is a `ChestMarker` of its own, one block out from the
   face the compile derives, fronting away from the wall. Layout drags a wall along a line and clicks a chest
   down, and a chest turns. `M0079` carried every stored wall, current and recorded, into the line down its box
@@ -11732,10 +11732,19 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   capture time in seconds and its points. A disc is laid round (`ControlPointStamper.Cells`) and captured inside a
   `<cylinder>` (`ObjectiveRegion.EmitCylinder`). `docs/tools/sketch.md` *Draw*, `docs/pgm/control-points.md` §9.
 - **A wall bends (`TS214`).** A wall states `points`, two or more block corners, laid two blocks thick along every
-  leg with the four blocks round each bend filled (`WallLine`). In Layout a picked wall wears a grip on each corner:
+  leg with the four blocks round each bend filled (`WallStructure.Line`). In Layout a picked wall wears a grip on each corner:
   a drag moves one, a shift-press on a leg adds one and a shift-press on a corner takes it out
   (`WallCornerController`), each written whole through `PUT …/intent/pieces/{id}/line` (`PlayPieceLine`) and carried
   to every image. `M0089` carried every stored wall's two ends into two corners; `ST4` amended (60).
+- **Every line is laid by one rasterizer.** A sketch polyline, a stroke, a channel and its shore, a pool's rim,
+  a wall, a redstone line, a route and a transect are each a `Geom.Shape.Line`, a centreline with a half width, and
+  its columns are the ones whose centre lies within the half width and not past either end (`Shape.Hits`); a centre
+  on the band's edge counts, as a region holds a point on its edge. A rough or tapered edge is the half width
+  varying along the line (`StrokeOutline.HalfWidth`). `WallLine`, `Cells.Line`, `Cells.Along` and the band scan in
+  `Polyline` are gone, and `Build.Tests/LineRasterTests` names every method that turns points into columns.
+- **A line ends square or round.** A sketch polyline's `stroke_ends`, a stroke's and a channel's `ends`, take
+  `square` (the default) or `round`; a round end covers every column within the half width of the end point, and
+  the outline closes it with a half circle on the canvas and in `StrokeOutline.Ring` (`LineEnds`).
 - **Every stamp switched per piece, and the float check (`WE174`).** A piece's `stampsOff` lists the stamps it
   switches off (`StampSwitches`): a goal's marker, a build area's outline, a wall's bedrock, a wool room's chests, a
   destroyable's or core's kit pairing and float check, each a box in the rail's *Stamps* section. The float check
