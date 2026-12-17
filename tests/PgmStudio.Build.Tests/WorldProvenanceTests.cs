@@ -77,13 +77,13 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
-    public async Task A_claim_the_step_wrote_no_block_for_owns_no_place()
+    public async Task A_claim_the_step_wrote_no_block_for_is_dropped()
     {
         var provenance = new WorldProvenance();
         provenance.Claim(5, 5, ProvenancePass.Structure, new StampId("spawn", "red", 0));
         provenance.AddStep(Step("structures", BuildStepKinds.Structures));
 
-        await Assert.That(provenance.StackAt(5, 5).Count).IsEqualTo(1);
+        await Assert.That(provenance.StackAt(5, 5)).IsEmpty();
         await Assert.That(provenance.TopAt(5, 5)).IsNull();
     }
 

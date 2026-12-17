@@ -127,7 +127,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Minecraft` | 34 | 5,535 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 167 | 29,182 | `Authoring/` 42 · `Compose/` 41 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
 | `Vocabulary` | 59 | 4,206 | flat |
-| `World` | 6 | 905 | flat |
+| `World` | 6 | 908 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
