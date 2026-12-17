@@ -5,6 +5,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.World;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
 
@@ -32,9 +33,9 @@ public sealed class ControlPointStamperTests
         Dictionary<(int X, int Z), int> surface, int size, bool round = false, VoxelWorld? world = null)
     {
         world ??= new VoxelWorld();
-        var record = new WorldProvenance();
+        var record = new WorldProvenance().Grounded(surface);
         Placer.Place(world, record, ControlPointStamper.Pad(size, round),
-            new Placement(Point, ProvenancePass.Structure, 0, 0, new Height.Area(-1)), surface);
+            new Placement(Point, ProvenancePass.Structure, 0, 0, new Height.Area(-1)));
         var pad = record.BoxOf(Point)!.Value;
         var capture = ControlPointStamper.Capture(pad);
         Placer.Place(world, record, ControlPointStamper.Skirt(record.PartOf(Point, ControlPointStamper.PadPart).Keys, pad.MinY, (0, 0), surface),

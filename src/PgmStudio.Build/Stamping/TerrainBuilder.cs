@@ -45,6 +45,10 @@ public sealed record BuiltTerrain(
     public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : Ground;
 
+    /// <summary>The first air courses of the layer <paramref name="layer"/> names, which a placement's ground stays under, or null for none.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int>? Under(string? layer) =>
+        layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : null;
+
     /// <summary>The floor of the ground a thing placed on <paramref name="layer"/> stands on, per cell of
     /// <see cref="SurfaceFor"/>: the lowest course of that layer's runs, or — for no layer, or one this board does
     /// not have — of the layer whose top is <see cref="Ground"/> there. A wall rises from it, so one stood on

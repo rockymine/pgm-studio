@@ -38,6 +38,9 @@ public sealed record WoolStructure
     /// against and what the plinth is filled up to.</summary>
     public required IReadOnlyDictionary<(int X, int Z), int> Ground { get; init; }
 
+    /// <summary>The first air courses of the layer it names, which its placements' ground stays under, or null for none.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int>? Under { get; init; }
+
     /// <summary>The entrance row, as a pair of block ends sharing an axis.</summary>
     public (int X1, int Z1, int X2, int Z2)? Entrance { get; init; }
 
@@ -93,7 +96,7 @@ public static class WoolStructureStamper
         {
             var (x, z) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
             Placer.Place(world, record, StructureStamper.RedstoneLine(line.X1 - x, line.Z1 - z, line.X2 - x, line.Z2 - z),
-                new Placement(thing, ProvenancePass.Structure, x, z, new Height.Local(0)), room.Ground);
+                new Placement(thing, ProvenancePass.Structure, x, z, new Height.Local(0)), room.Under);
         }
 
         return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);

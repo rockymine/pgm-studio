@@ -6,6 +6,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
@@ -190,7 +191,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, null, StructureStamper.RedstoneLine(-2, 0, 3, 0), new Placement(null, ProvenancePass.Structure, 6, 3, new Height.Local(0)), surf);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.RedstoneLine(-2, 0, 3, 0), new Placement(null, ProvenancePass.Structure, 6, 3, new Height.Local(0)));
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -209,7 +210,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, null, StructureStamper.IronCube(span), new Placement(null, ProvenancePass.Structure, cx, cz, Height.OnGround), surf);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureStamper.IronCube(span), new Placement(null, ProvenancePass.Structure, cx, cz, Height.OnGround));
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -395,6 +396,6 @@ public sealed class StructureStamperTests
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, null, DefenseChest.Chest(Side.South), new Placement(null, ProvenancePass.Structure, x, z, Height.OnGround), surface);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South), new Placement(null, ProvenancePass.Structure, x, z, Height.OnGround));
     }
 }
