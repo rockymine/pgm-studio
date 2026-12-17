@@ -23,7 +23,7 @@ internal static class RecordFixtures
     /// <summary>Claim each column's ground from course 0 up to under its first air course.</summary>
     public static WorldProvenance Grounded(this WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> firstAir)
     {
-        foreach (var (cell, air) in firstAir) record.Claim(cell.X, cell.Z, 0, air - 1, ProvenancePass.Ground);
+        foreach (var (cell, air) in firstAir) record.Claim(cell.X, cell.Z, 0, air - 1);
         return record;
     }
 
