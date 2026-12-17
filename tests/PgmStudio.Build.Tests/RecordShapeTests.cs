@@ -6,9 +6,9 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The build record stores what stands where and nothing else; a new store or claim field fails here.</summary>
 public class RecordShapeTests
 {
-    // Paint, routes, clips and holds still await folding into the claims; each fold strikes its line.
+    // Paint, routes and clips still await folding into the claims; each fold strikes its line.
     private static readonly string[] Stores =
-        ["_open", "_stack", "_steps", "_holders", "_openHolds", "_paint", "_routes", "_clips"];
+        ["_open", "_stack", "_steps", "_paint", "_routes", "_clips"];
 
     [Test]
     public async Task The_record_keeps_only_its_named_stores()

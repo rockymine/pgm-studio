@@ -109,11 +109,12 @@ laid ground (`WE183`); a build replays to any stage and the stages render side b
 files, per layer and column, the theme, band and rule that decided its surface, and every path files the line it
 ran and the courses it paved (`WE183`).
 
-**The record is also the permission.** Each step keeps, per layer and column, the thing holding the ground there
-(`BuildStep.Holds`), and the dressing writes its claims straight into the step it is recording. A thing placed later
-yields to what already holds its cell unless `Overlaps.Rows` lets it take the cell, as a house takes the paving it
-stands on and a rock takes the water it stands in. `GroundClaims` is the dressing's view of that record, and the
-file saves the holders with the step.
+**The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
+top course or the course on it, and else where its claim stands over that ground; a stroke holds only as its part
+`paving`, and flora and clouds hold nothing. A thing placed later yields to what already holds its cell unless
+`Overlaps.Rows` lets it take the cell, as a house takes the paving it stands on and a rock takes the water it stands in.
+`GroundClaims` is the dressing's view of that record, read at each layer's own ground, so two props on one ground meet
+whatever layer name each states.
 
 **What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
 a column a board thing owns is `KeepOut.Thing`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a

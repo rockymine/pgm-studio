@@ -45,30 +45,6 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task The_ground_each_layer_is_held_for_reads_back()
-    {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            var river = new StampId(PropKinds.Fluid, "river", 0);
-            var rock = new StampId(PropKinds.Boulder, "rock", 1);
-            written.Hold(null, 3, 4, ProvenancePass.Prop, river);
-            written.Hold(null, 4, 4, ProvenancePass.Prop, river);
-            written.Hold("deck", 4, 4, ProvenancePass.Prop, rock);
-            written.AddStep(Stamps());
-            WorldProvenanceFile.Write(written, dir);
-
-            var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.HolderAt(null, 4, 4)?.Owner).IsEqualTo(river);
-            await Assert.That(read.HolderAt("deck", 4, 4)?.Owner).IsEqualTo(rock);
-            await Assert.That(read.HolderAt("deck", 3, 4)).IsNull();
-            await Assert.That(read.Steps[^1].Holds.Count).IsEqualTo(3);
-        }
-        finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
     public async Task Non_contiguous_runs_on_one_row_read_back_distinctly()
     {
         // Two separate Structure runs on the same Z with a Ground gap between them — the encoder has to

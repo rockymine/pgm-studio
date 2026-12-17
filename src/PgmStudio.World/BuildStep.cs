@@ -31,9 +31,6 @@ public sealed record BuildStep(
     private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> NoStacks =
         new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
 
-    private static readonly IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> NoHolds =
-        new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
-
     /// <summary>The thing that laid the step, where one did.</summary>
     public string? Thing { get; init; }
 
@@ -54,9 +51,6 @@ public sealed record BuildStep(
 
     /// <summary>Per column, the last claim the step made there.</summary>
     public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims => Stacks.ToDictionary(stack => stack.Key, stack => stack.Value[^1]);
-
-    /// <summary>Per layer and column, the thing holding the ground there when the step closed, the empty layer the top.</summary>
-    public IReadOnlyDictionary<(string Layer, int X, int Z), ColumnClaim> Holds { get; init; } = NoHolds;
 
     /// <summary>Whether the step is one of the ground's own history, laid by the sketch.</summary>
     public bool OfTheGround => BuildStepKinds.OfTheGround.Contains(Kind);
