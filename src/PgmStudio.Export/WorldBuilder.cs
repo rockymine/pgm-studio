@@ -320,7 +320,7 @@ public static class WorldBuilder
         // monLoc[(woolIndex, team)] = the air cell where that team places that wool, filled as the monuments go in.
         var monLoc = new Dictionary<(int Wool, string Team), Pt>();
         var resolvedSpawns = new List<SpawnIntent>(intent.Spawns.Count);
-        var spawnRooms = new List<(SpawnStructure Room, string Team, List<(WoolIntent w, int i)> Captured)>();
+        var spawnRooms = new List<(SpawnStructure Room, string Team, List<(WoolIntent w, int i)> Captured, StampId Spawn)>();
         for (var spawnIndex = 0; spawnIndex < intent.Spawns.Count; spawnIndex++)
         {
             var s = intent.Spawns[spawnIndex];
@@ -343,7 +343,7 @@ public static class WorldBuilder
                 Seats = RoomHouse.Interior(s.House, frame, out _).Monuments,
             };
             SpawnStructureStamper.StampShell(world, spawnRoom);
-            spawnRooms.Add((spawnRoom, s.Team, captured));
+            spawnRooms.Add((spawnRoom, s.Team, captured, s.Stamp));
             Raise(plinths, StructureStamper.FoundationTops(
                 spawnGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
@@ -394,11 +394,12 @@ public static class WorldBuilder
         if (StageBegins(BuildStepKinds.Gameplay)) return Stopped();
         for (var i = 0; i < wools.Count; i++)
             WoolStructureStamper.StampContents(world, woolRooms[i]);
-        foreach (var (room, team, captured) in spawnRooms)
+        foreach (var (room, team, captured, spawn) in spawnRooms)
         {
-            var placed = SpawnStructureStamper.StampContents(world, room).Monuments;
+            var placed = SpawnStructureStamper.StampContents(world, room, provenance, spawn).Monuments;
             for (var k = 0; k < placed.Count && k < captured.Count; k++)
-                monLoc[(captured[k].i, team)] = new Pt(placed[k].X, placed[k].Y, placed[k].Z);
+                if (MonumentStamper.WoolAt(provenance, placed[k]) is var (mx, my, mz))
+                    monLoc[(captured[k].i, team)] = new Pt(mx, my, mz);
         }
         // Fill each wool's monuments with the derived world locations.
         for (var i = 0; i < wools.Count; i++)
@@ -853,8 +854,6 @@ public static class WorldBuilder
             var (ax, az) = ObjectiveFootprint.AnchorCell(b.Anchor.X, b.Anchor.Z);
             // A grounded goal's floor is its anchor's own course, whatever the ground there is.
             int? floor = b.Grounded ? (int)Math.Floor(b.Anchor.Y) : null;
-            var box = ObjectiveStamper.DestroyableBox(
-                terrain.SurfaceFor(b.Layer), ax, az, style, b.Float, size: b.Size, floor: floor);
 
             // What the goal is actually built in. A material its size is wrong for, or one this studio does
             // not build at all, is corrected rather than refused — and the correction rides into the resolved
@@ -866,8 +865,10 @@ public static class WorldBuilder
                     $"monument '{b.GoalName}' {correction}",
                     Severity.Complaint, Subjects: [owner.Unit]));
 
-            ObjectiveStamper.StampDestroyable(world, box, style, DestroyableMaterials.BlockId(materials), b.Core);
-            provenance.ClaimRect(box.MinX, box.MinZ, box.LastX, box.LastZ, ProvenancePass.Structure, owner);
+            Placer.Place(world, provenance, ObjectiveStamper.Destroyable(style, DestroyableMaterials.BlockId(materials), b.Size, b.Core),
+                new Placement(owner, ProvenancePass.Structure, ax, az, floor is { } course ? new Height.Absolute(course) : new Height.Area(b.Float)),
+                terrain.SurfaceFor(b.Layer));
+            if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("monument", b.GoalName, owner, box));
 
             // A buried bedrock plate under the goal, so the monument cannot be undermined from below and the
@@ -925,12 +926,14 @@ public static class WorldBuilder
             var size = Math.Clamp(point.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize);
 
             var round = point.Shape == ControlPointShapes.Disc;
-            var pad = ControlPointStamper.PadBox(surface, ax, az, size);
-            var capture = ControlPointStamper.CaptureBox(pad);
-            ControlPointStamper.StampPad(world, pad, surface, Blocks.StainedClay,
-                                         BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor), round);
-            ControlPointStamper.ClearCaptureVolume(world, capture, round);
-            provenance.ClaimRect(pad.MinX, pad.MinZ, pad.LastX, pad.LastZ, ProvenancePass.Structure, point.Stamp);
+            var color = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
+            Placer.Place(world, provenance, ControlPointStamper.Pad(size, round, Blocks.StainedClay, color),
+                new Placement(point.Stamp, ProvenancePass.Structure, ax, az, new Height.Area(-1)), surface);
+            if (provenance.BoxOf(point.Stamp) is not { } capture) continue;
+            var pad = capture with { MaxY = capture.MinY + 1 };
+            Placer.Place(world, provenance,
+                ControlPointStamper.Skirt(provenance.PartOf(point.Stamp, ControlPointStamper.PadPart).Keys, pad.MinY, (ax, az), surface, Blocks.StainedClay, color),
+                new Placement(point.Stamp, ProvenancePass.Structure, ax, az, new Height.Absolute(pad.MinY)));
 
             resolved.Add(point with { Size = size, PadBox = pad, CaptureBox = capture });
         }
@@ -947,10 +950,10 @@ public static class WorldBuilder
         {
             Posts = [.. flag.Posts.Select(post =>
             {
-                var banner = FlagStamper.BannerBox(terrain.SurfaceFor(post.Layer), post.At.X, post.At.Z);
-                FlagStamper.Stamp(world, banner, flag.BannerColor(teams), post.Yaw);
-                provenance.ClaimRect(banner.MinX, banner.MinZ, banner.LastX, banner.LastZ, ProvenancePass.Structure, post.Stamp);
-                return post with { BannerBox = banner };
+                Placer.Place(world, provenance, FlagStamper.Banner(flag.BannerColor(teams), post.Yaw),
+                    new Placement(post.Stamp, ProvenancePass.Structure, (int)Math.Floor(post.At.X), (int)Math.Floor(post.At.Z), Height.OnGround),
+                    terrain.SurfaceFor(post.Layer));
+                return post with { BannerBox = provenance.BoxOf(post.Stamp) };
             })],
         })];
     }
@@ -1105,9 +1108,9 @@ public static class WorldBuilder
             var c = cores[i];
             var owner = c.Stamp;
             var (ax, az) = ObjectiveFootprint.AnchorCell(c.Anchor.X, c.Anchor.Z);
-            var box = ObjectiveStamper.CoreBox(terrain.SurfaceFor(c.Layer), ax, az, c.Size, c.Height, c.Float);
-            ObjectiveStamper.StampCore(world, box, Blocks.Obsidian, c.Shell, c.OpenTop);
-            provenance.ClaimRect(box.MinX, box.MinZ, box.LastX, box.LastZ, ProvenancePass.Structure, owner);
+            Placer.Place(world, provenance, ObjectiveStamper.Core(Blocks.Obsidian, c.Size, c.Height, c.Shell, c.OpenTop),
+                new Placement(owner, ProvenancePass.Structure, ax, az, new Height.Area(c.Float)), terrain.SurfaceFor(c.Layer));
+            if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("core", c.GoalName, owner, box));
 
             // The defence chest a destroyable stands over, and no plate: a core is won by digging under it

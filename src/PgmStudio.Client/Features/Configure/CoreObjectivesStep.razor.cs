@@ -151,10 +151,6 @@ public partial class CoreObjectivesStep
         selected = cores.Count - 1;
     }
 
-    // A hand-placed core: the drawn rectangle is the casing footprint, and its base sits `float` blocks above
-    // the ground under it — the world-export stamper's own rule (ObjectiveStamper.CoreBox), so a core placed
-    // here and one built from a plan end up at the same height over the same terrain. A column with no
-    // segment data leaves the volume unresolved rather than guessing a Y.
     private async Task AddManualAsync(int minX, int minZ, int maxX, int maxZ)
     {
         var size = Math.Max(1, Math.Max(maxX - minX + 1, maxZ - minZ + 1));

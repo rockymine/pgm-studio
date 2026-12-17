@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -14,21 +15,12 @@ namespace PgmStudio.Build.Stamping;
 /// </summary>
 public static class FlagStamper
 {
-    /// <summary>The block a post's banner stands in: the post's own column, in the first air over its ground.</summary>
-    public static BlockCuboid BannerBox(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, double x, double z)
-    {
-        var (cellX, cellZ) = ((int)Math.Floor(x), (int)Math.Floor(z));
-        var y = PositionSnap.SurfaceYOver(surfaceTop, [new Column(cellX, cellZ)], 1);
-        return BlockCuboid.FromLast(cellX, y, cellZ, cellX, y, cellZ);
-    }
+    /// <summary>The part name of a flag's banner.</summary>
+    public const string BannerPart = "banner";
 
-    /// <summary>Stand a banner of <paramref name="color"/> in <paramref name="box"/>, turned to
-    /// <paramref name="yaw"/> (south where none is stated).</summary>
-    public static void Stamp(VoxelWorld world, BlockCuboid box, string color, double? yaw)
-    {
-        world.SetBlock(box.MinX, box.MinY, box.MinZ, Blocks.StandingBanner, Rotation(yaw));
-        world.AddTileEntity(box.MinX, box.MinZ, Banner(box.MinX, box.MinY, box.MinZ, color));
-    }
+    /// <summary>A standing banner of <paramref name="color"/> turned to <paramref name="yaw"/>, south where none is stated.</summary>
+    public static Stamp Banner(string color, double? yaw) =>
+        new([new StampPart(BannerPart, [new LaidBlock(0, 0, 0, Blocks.StandingBanner, Rotation(yaw))], [Banner(0, 0, 0, color)])]);
 
     /// <summary>A standing banner's data value for a yaw: sixteenths of a turn from south, clockwise.</summary>
     public static int Rotation(double? yaw) => (int)Math.Round(((yaw ?? 0) % 360 + 360) % 360 / 22.5) % 16;
