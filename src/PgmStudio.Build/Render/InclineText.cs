@@ -58,8 +58,9 @@ public static class InclineText
                 ground++;
                 glyph[col, row] = (char)('0' + tens);
 
-                var owner = provenance.OwnerAt(x, z);
-                if (owner?.Kind == "house" || provenance.PassAt(x, z) == ProvenancePass.Structure)
+                var standing = provenance.TopAt(x, z);
+                var owner = standing?.Owner;
+                if (owner?.Kind == "house" || standing?.Pass == ProvenancePass.Structure)
                     glyph[col, row] = 'H';
                 else if (owner?.Kind == PropKinds.Fluid)
                     glyph[col, row] = '~';

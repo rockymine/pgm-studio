@@ -35,11 +35,11 @@ public sealed class WorldProvenanceFileTests
 
             var read = WorldProvenanceFile.TryRead(dir);
             await Assert.That(read).IsNotNull();
-            await Assert.That(read!.PassAt(-2, -2)).IsEqualTo(ProvenancePass.Ground);
-            await Assert.That(read.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(1, 1)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(2, 2)).IsEqualTo(ProvenancePass.Ground);
-            await Assert.That(read.PassAt(9, 9)).IsNull();
+            await Assert.That(read!.StackAt(-2, -2).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(1, 1).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(2, 2).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.StackAt(9, 9)).IsEmpty();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -84,12 +84,12 @@ public sealed class WorldProvenanceFileTests
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(1, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(4, 0)).IsEqualTo(ProvenancePass.Ground);
-            await Assert.That(read.PassAt(7, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(8, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(10, 0)).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
+            await Assert.That(read.StackAt(7, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(8, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(10, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -118,8 +118,8 @@ public sealed class WorldProvenanceFileTests
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.OwnerAt(0, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
-            await Assert.That(read.OwnerAt(3, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(3, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -139,10 +139,10 @@ public sealed class WorldProvenanceFileTests
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.OwnerAt(4, 0)).IsEqualTo(new StampId("house", "d-h1", 0));
-            await Assert.That(read.OwnerAt(5, 0)).IsEqualTo(new StampId("house", "d-h2", 0));
-            await Assert.That(read.PassAt(4, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.PassAt(5, 0)).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h1", 0));
+            await Assert.That(read.StackAt(5, 0).LastOrDefault().Owner).IsEqualTo(new StampId("house", "d-h2", 0));
+            await Assert.That(read.StackAt(4, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(5, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -159,7 +159,7 @@ public sealed class WorldProvenanceFileTests
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.OwnerAt(0, 0)).IsNull();
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsNull();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -254,8 +254,8 @@ public sealed class WorldProvenanceFileTests
             await Assert.That(read.Steps[0].Claims.Count).IsEqualTo(4);
             await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(ProvenancePass.Structure, spawn));
             await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
-            await Assert.That(read.OwnerAt(2, 0)).IsEqualTo(road);
-            await Assert.That(read.HeldAt(2, 0).Select(claim => claim.Owner).ToList()).IsEquivalentTo(
+            await Assert.That(read.StackAt(2, 0).LastOrDefault().Owner).IsEqualTo(road);
+            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<StampId>().ToList()).IsEquivalentTo(
                 new[] { spawn, road }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -281,7 +281,7 @@ public sealed class WorldProvenanceFileTests
                 new ColumnClaim(ProvenancePass.Prop, rock, CourseSet.Span(30, 32)),
                 new ColumnClaim(ProvenancePass.Prop, crown, CourseSet.Span(35, 36).With(38)),
             }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
-            await Assert.That(read.OwnerAt(4, 4)).IsEqualTo(crown);
+            await Assert.That(read.StackAt(4, 4).LastOrDefault().Owner).IsEqualTo(crown);
             await Assert.That(read.Placed([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
         }
         finally { Directory.Delete(dir, recursive: true); }

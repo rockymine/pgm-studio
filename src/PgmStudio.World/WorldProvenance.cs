@@ -113,48 +113,9 @@ public sealed record ProvenanceRoute(
 /// <param name="Stood">The block id that stood there when the prop was placed.</param>
 public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Wanted, int Stood);
 
-/// <summary>
-/// Which pass claimed each column of a world the studio built, and — for a <see cref="ProvenancePass.Structure"/>
-/// claim — which stamped thing did the claiming, recorded beside the voxels because a block carries no
-/// provenance byte of its own.
-///
-/// <para><b>Each claim is a step's.</b> A column is claimed while a step of the build record is being recorded, and
-/// the step holds it (<see cref="BuildStep.Claims"/>); the last claim of a column is the latest step's that claimed
-/// it, which is what <see cref="PassAt"/> and <see cref="OwnerAt"/> answer.</para>
-///
-/// <para><b>Composited in placement order.</b> The rasterizer claims every column it lays as <see
-/// cref="ProvenancePass.Ground"/> first; every stamp that follows — a wool room, a spawn room,
-/// a wall, an iron cube, a redstone line, a destroyable, a core, a dressing-placed building — claims its own
-/// footprint as <see cref="ProvenancePass.Structure"/> over it. A later claim always overwrites an earlier
-/// one, so the final answer at a column is whichever pass claimed it last, exactly the reading
-/// <c>docs/tools/mapgen-review.md</c> asks for: a stone-brick plaza the painter finishes
-/// stays <see cref="ProvenancePass.Ground"/> because nothing after the rasterizer claims it, and a
-/// stone-brick cottage on that same plaza is <see cref="ProvenancePass.Structure"/> because the house
-/// stamp claims its footprint afterwards — two different things because two different passes put them
-/// there, whatever they are made of.</para>
-///
-/// <para><b>The owner is the claim's identity, not its material.</b> Two houses that genuinely touch — a
-/// terrace, a shared wall — are two different claims even where their columns are neighbours, because the
-/// pass that stamps each one already knows which thing it is stamping: a dressing prop carries its own
-/// <c>Id</c>, a wool room belongs to a room, a spawn to a team, a destroyable to its marker. Recording that
-/// alongside the pass is what lets a reader (the structure finder) tell two abutting
-/// buildings apart by grouping on the owner rather than by flooding across every contiguous claimed column,
-/// which cannot distinguish them at all. A null owner is every <see cref="ProvenancePass.Ground"/> claim —
-/// the terrain is not a "thing" a render would ever need to tell apart from the terrain beside it — and is
-/// also what an unidentified claim degrades to: cells sharing it are read as one claim, so a pass with
-/// something to distinguish always gives it a real <see cref="StampId"/>.</para>
-///
-/// <para><b>The id says which image of which unit, not merely which entry.</b> A stamp and its own mirror
-/// carry the same <see cref="StampId.Identity"/> and differ only in <see cref="StampId.Image"/>, so a reader
-/// pairs the two halves of a board by asking rather than by matching cell sets geometrically and hoping.</para>
-///
-/// <para>A world the studio only <em>scanned</em> carries no provenance at all: nothing recorded what placed
-/// its blocks, so a renderer falls back to the material estimate (<c>RenderCategories.Of</c>)
-/// and says so rather than pretending to a certainty it does not have.</para>
-/// </summary>
+/// <summary>The build record of a built world: its steps in build order, and per column a stack of claims owning their courses.</summary>
 public sealed class WorldProvenance
 {
-    private readonly Dictionary<(int X, int Z), ColumnClaim> _claims = [];
     private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
     private readonly Dictionary<(string Layer, int X, int Z), ColumnClaim> _holders = [];
     private readonly Dictionary<StampId, (ProvenancePass Pass, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans)> _aloftOwned = [];
@@ -211,7 +172,6 @@ public sealed class WorldProvenance
                 var stacked = _stack[cell];
                 stacked.RemoveRange(stacked.Count - filled.Count, filled.Count);
                 stacked.AddRange(filled);
-                _claims[cell] = stacked[^1];
                 stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. filled] : filled;
             }
             step = step with { Stacks = stacks };
@@ -261,9 +221,9 @@ public sealed class WorldProvenance
         return null;
     }
 
-    /// <summary>Every column one thing claimed last, every image of it, by its owner's family and unit.</summary>
+    /// <summary>Every column a claim of one thing holds, every image of it, by its owner's family and unit.</summary>
     public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>
-        _claims.Where(entry => entry.Value.Owner?.Identity == thing).Select(entry => entry.Key);
+        _stack.Where(entry => entry.Value.Any(claim => claim.Owner?.Identity == thing)).Select(entry => entry.Key);
 
     /// <summary>Every stage the build recorded, in build order — what a later stage, a check or a render reads
     /// to know which stage laid which courses of a column, where the column claims answer only who claimed it
@@ -281,7 +241,7 @@ public sealed class WorldProvenance
 
     /// <summary>Claim the courses a thing owns in each column, or the column with no courses where it wrote nothing there.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      ProvenancePass pass, StampId owner, string? part = null)
+                      ProvenancePass pass, StampId? owner, string? part = null)
     {
         foreach (var cell in cells)
             Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null, part), fill: false);
@@ -318,37 +278,7 @@ public sealed class WorldProvenance
     {
         if (!_stack.TryGetValue(cell, out var stack)) _stack[cell] = stack = [];
         stack.Add(claim);
-        _claims[cell] = claim;
     }
-
-    /// <summary>The pass that claimed a column last, or null when nothing ever claimed it — a hole in the
-    /// rasterized ground, or (for a scanned world) provenance that was never recorded at all.</summary>
-    public ProvenancePass? PassAt(int x, int z) => _claims.TryGetValue((x, z), out var claim) ? claim.Pass : null;
-
-    /// <summary>The stamp that claimed a column last, or null both when nothing ever claimed it and when what
-    /// claimed it had no id — the terrain always, and a stamp that identified nothing. Ask
-    /// <see cref="PassAt"/> to tell the two apart.</summary>
-    public StampId? OwnerAt(int x, int z) => _claims.TryGetValue((x, z), out var claim) ? claim.Owner : null;
-
-    /// <summary>Every identified owner a column has held, in claim order, each once per unbroken run.</summary>
-    public IEnumerable<(ProvenancePass Pass, StampId Owner)> HeldAt(int x, int z)
-    {
-        if (!_stack.TryGetValue((x, z), out var stack)) yield break;
-        StampId? previous = null;
-        foreach (var claim in stack)
-            if (claim.Owner is { } owner && owner != previous)
-            {
-                previous = owner;
-                yield return (claim.Pass, owner);
-            }
-    }
-
-    /// <summary>Whether a prop that stands as a volume of its own claimed a column last — a <c>tree</c> or a
-    /// <c>boulder</c>, as against a path, a fluid's bed or a bed of flora, which are laid on or into the
-    /// ground rather than standing on it. What stands above the terrain in such a column is the prop's.</summary>
-    public bool PropVolumeAt(int x, int z) =>
-        _claims.TryGetValue((x, z), out var claim)
-        && claim is { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" };
 
     /// <summary>Record the courses a floating thing holds in each of its columns — a cloud, which rests on
     /// nothing and so claims no column. Where two float over one column the record keeps the span holding
@@ -407,10 +337,18 @@ public sealed class WorldProvenance
     /// <summary>Every column something floats over, with the courses it holds.</summary>
     public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft => _aloft;
 
-    public int Count => _claims.Count;
+    /// <summary>Every claim of every column, oldest first within a column, in no particular column order.</summary>
+    public IEnumerable<((int X, int Z) Cell, ColumnClaim Claim)> Every =>
+        _stack.SelectMany(entry => entry.Value.Select(claim => (entry.Key, claim)));
 
-    /// <summary>Every claimed column with the last claim of it over every step, the step being recorded
-    /// included, in no particular order.</summary>
-    public IEnumerable<((int X, int Z) Cell, ProvenancePass Pass, StampId? Owner)> Claims =>
-        _claims.Select(entry => (entry.Key, entry.Value.Pass, entry.Value.Owner));
+    /// <summary>The claim owning the highest claimed course of a column, or null where nothing claimed it.</summary>
+    public ColumnClaim? TopAt(int x, int z)
+    {
+        if (!_stack.TryGetValue((x, z), out var stack)) return null;
+        ColumnClaim? top = null;
+        for (var i = stack.Count - 1; i >= 0; i--)
+            if (stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
+                top = stack[i];
+        return top;
+    }
 }

@@ -101,8 +101,8 @@ public static class DressingScope
                 .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
                 .ToHashSet()
             : [];
-        foreach (var (cell, _, owner) in record.Claims)
-            if (owner is { } stamp && stated.Contains(stamp)) Keep(cell.X, cell.Z, KeepOut.Structure);
+        foreach (var placed in record.Placed(stated))
+            foreach (var cell in placed.Cells) Keep(cell.X, cell.Z, KeepOut.Structure);
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
         // through a gate of has to keep its own columns and not a two-block verge either side of them.

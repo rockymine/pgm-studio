@@ -542,7 +542,7 @@ public static class WorldBuilder
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, thingTop) in thingCells)
-                    if (!StampedAt(provenance, cell) && thingTop >= terrain.SurfaceTop[cell])
+                    if (StampAt(provenance, cell) is null && thingTop >= terrain.SurfaceTop[cell])
                         provenance.Claim([cell], new Dictionary<(int X, int Z), CourseSet>
                             {
                                 [cell] = thingSpans.TryGetValue((layer, cell.X, cell.Z), out var spans)
@@ -571,9 +571,9 @@ public static class WorldBuilder
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, _) in thingCells)
-                    if (StampedAt(provenance, cell) && SharesACourse(world, cell, layer, thingSpans, groundTop))
+                    if (StampAt(provenance, cell) is { } stampClaim && SharesACourse(world, cell, layer, thingSpans, groundTop))
                     {
-                        var owner = provenance.OwnerAt(cell.X, cell.Z);
+                        var owner = stampClaim.Owner;
                         var standing = owner is { Kind.Length: > 0 } stamp
                             ? stamp.Unit is { Length: > 0 } unit ? $"{stamp.Kind} '{unit}'" : stamp.Kind
                             : "structure";
@@ -705,10 +705,9 @@ public static class WorldBuilder
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 
-    /// <summary>Whether a stamp claimed a column: a structure no thing drawn out of layers owns.</summary>
-    private static bool StampedAt(WorldProvenance provenance, (int X, int Z) cell) =>
-        provenance.PassAt(cell.X, cell.Z) == ProvenancePass.Structure
-        && provenance.OwnerAt(cell.X, cell.Z)?.Kind != BoardThing.StampKind;
+    private static ColumnClaim? StampAt(WorldProvenance provenance, (int X, int Z) cell) =>
+        provenance.StackAt(cell.X, cell.Z).Where(claim => claim.Pass == ProvenancePass.Structure && claim.Owner?.Kind != BoardThing.StampKind)
+            .Select(claim => (ColumnClaim?)claim).LastOrDefault();
 
     /// <summary>Every thing layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
     /// laid each segment at. It is the thing's own record rather than a read of the world, which matters

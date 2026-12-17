@@ -97,14 +97,16 @@ public static class WorldChecks
         foreach (var route in provenance.Routes)
             foreach (var (x, _, z) in route.Paved)
             {
-                if (provenance.PassAt(x, z) != ProvenancePass.Structure
-                    || provenance.OwnerAt(x, z) is not { Kind: PropKinds.House } house) continue;
-                if (Cells.N4((x, z)).Any(side => provenance.OwnerAt(side.Item1, side.Item2) != house)) continue;
+                if (HouseAt(provenance, x, z) is not { } house) continue;
+                if (Cells.N4((x, z)).Any(side => HouseAt(provenance, side.Item1, side.Item2) != house)) continue;
                 yield return new Finding(DressingRules.StrokeInBuilding,
                     $"stroke '{route.Owner.Unit}' lays its material at ({x}, {z}) inside building '{house.Unit}'",
                     Severity.Complaint, Field: "dressing.props", Subjects: [route.Owner.Unit, house.Unit]);
             }
     }
+
+    private static StampId? HouseAt(WorldProvenance provenance, int x, int z) =>
+        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Pass: ProvenancePass.Structure, Owner.Kind: PropKinds.House }).Owner;
 
     /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
     /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>
@@ -357,12 +359,7 @@ public static class WorldChecks
     private static readonly HashSet<string> Destinations =
         ["wool", "spawn", "destroyable", "core", "controlpoint", "flagpost", PropKinds.House];
 
-    /// <summary><b><c>DR-END</c> — every road ends at a place</b>: each end of the line of every route that claims
-    /// its ground lies on a column the record has claimed for an objective, a spawn, a wool room or a building
-    /// (<see cref="WorldProvenance.HeldAt"/>, since the road's own paving claims the column over it), on a cave
-    /// mouth the carves cut open to the sky, on the line of another road, or at the void: a column beside it with no
-    /// ground, the edge a player crosses to the board's other side. A road meeting its own image across a board
-    /// joined in the middle ends on that image's line.</summary>
+    /// <summary><b><c>DR-END</c></b>: each road end lies on a claimed place, a cave mouth, another road or the void.</summary>
     [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]
     public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
     {
@@ -373,8 +370,8 @@ public static class WorldChecks
         bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
                                            && carved.Any(spans => spans.TryGetValue(cell, out var span) && span.TopCourse >= top - 1);
         bool Place((int X, int Z) cell, ProvenanceRoute from) =>
-            provenance.HeldAt(cell.X, cell.Z).Any(claim => claim.Pass == ProvenancePass.Structure
-                                                           && Destinations.Contains(claim.Owner.Kind))
+            provenance.StackAt(cell.X, cell.Z).Any(claim => claim is { Pass: ProvenancePass.Structure, Owner: { } owner }
+                                                            && Destinations.Contains(owner.Kind))
             || Mouth(cell)
             || Void(cell)
             || roads.Any(other => !ReferenceEquals(other, from) && other.Line.Contains(cell));

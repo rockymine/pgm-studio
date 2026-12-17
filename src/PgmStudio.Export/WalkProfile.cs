@@ -59,7 +59,7 @@ public static class WalkProfile
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
-        bool IsWall(WalkPlace place) => provenance.OwnerAt(place.X, place.Z)?.Kind == "wall";
+        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == "wall";
     }
 
     /// <summary>One thing the provenance record names within a stated distance of a route: the claim, the
@@ -92,9 +92,9 @@ public static class WalkProfile
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)
                                               .ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
         {
-            if (provenance.OwnerAt(cell.X, cell.Z) is not { } owner || !StandingKinds.Contains(owner.Kind)) continue;
-            if (found.ContainsKey(owner)) continue;
-            found[owner] = new Neighbour(owner, cell.X, cell.Z, near);
+            foreach (var claim in provenance.StackAt(cell.X, cell.Z))
+                if (claim.Owner is { } owner && StandingKinds.Contains(owner.Kind) && !found.ContainsKey(owner))
+                    found[owner] = new Neighbour(owner, cell.X, cell.Z, near);
         }
         return [.. found.Values.OrderBy(n => n.Distance).ThenBy(n => n.Owner.Kind).ThenBy(n => n.Owner.Unit)];
     }

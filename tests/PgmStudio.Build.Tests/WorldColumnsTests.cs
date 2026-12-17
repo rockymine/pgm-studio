@@ -4,6 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Build.Tests;
@@ -333,8 +334,12 @@ public sealed class WorldColumnsTests
         for (var y = 11; y <= 14; y++) world.SetBlock(2, y, 0, Blocks.Planks);
 
         var provenance = new WorldProvenance();
-        provenance.Claim([(0, 0), (1, 0)], ProvenancePass.Prop, new StampId("tree", "oak", 0));
         provenance.Claim(2, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (11, 14) }));
+        provenance.Claim([(0, 0), (1, 0)], ProvenancePass.Prop, new StampId("tree", "oak", 0));
+        provenance.AddStep(new BuildStep("props", BuildStepKinds.Props,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (11, 18), [(1, 0)] = (16, 18) }));
         ColumnSegment[] terrain =
             [new(0, 0, 1, 11, "ground"), new(2, 0, 1, 11, "ground"), new(3, 0, 1, 11, "ground")];
 

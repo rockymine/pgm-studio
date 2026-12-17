@@ -3,6 +3,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Domain;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests.Render;
 
@@ -308,8 +309,12 @@ public sealed class TopDownRenderTests
         world.SetBlock(0, 5, 0, Blocks.Stone);
         var here = new WorldProvenance();
         here.Claim(0, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+        here.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (5, 5) }));
         var elsewhere = new WorldProvenance();
         elsewhere.Claim(40, 40, ProvenancePass.Structure, new StampId("house", "h2", 0));
+        elsewhere.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(40, 40)] = (5, 5) }));
 
         await Assert.That(TopDownRender.Render(AnvilRegion.FromWorld(world), map: null, yMax: null,
             provenance: here)!.ClaimedColumns).IsEqualTo(1);

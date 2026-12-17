@@ -91,8 +91,9 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            var owner = provenance.OwnerAt(cell.X, cell.Z);
-            var pass = provenance.PassAt(cell.X, cell.Z);
+            var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? provenance.TopAt(cell.X, cell.Z);
+            var owner = claim?.Owner;
+            var pass = claim?.Pass;
             if (owner?.Kind == "spawn") return Spawn;
             if (owner?.Kind is "destroyable" or "core") return GoalMarker;
             if (owner?.Kind == "wool") return Wool;

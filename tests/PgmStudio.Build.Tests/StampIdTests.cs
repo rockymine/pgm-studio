@@ -40,8 +40,8 @@ public sealed class StampIdTests
         var stamp = new StampId("spawn", "s1", 1);
         provenance.ClaimRect(0, 0, 2, 2, ProvenancePass.Structure, stamp);
 
-        await Assert.That(provenance.OwnerAt(1, 1)).IsEqualTo(stamp);
-        await Assert.That(provenance.OwnerAt(1, 1)!.Value.Image).IsEqualTo(1);
+        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner).IsEqualTo(stamp);
+        await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner!.Value.Image).IsEqualTo(1);
     }
 
     [Test]
@@ -51,9 +51,9 @@ public sealed class StampIdTests
         var provenance = new WorldProvenance();
         provenance.Claim(0, 0, ProvenancePass.Ground);
 
-        await Assert.That(provenance.OwnerAt(0, 0)).IsNull();
-        await Assert.That(provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Ground);
-        await Assert.That(provenance.PassAt(9, 9)).IsNull();          // never claimed at all
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Owner).IsNull();
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.StackAt(9, 9)).IsEmpty();          // never claimed at all
     }
 
     [Test]
@@ -65,8 +65,8 @@ public sealed class StampIdTests
         provenance.Claim(0, 0, ProvenancePass.Prop, new StampId("tree", "t1", 0));
         provenance.Claim(1, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
 
-        await Assert.That(provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Prop);
-        await Assert.That(provenance.PassAt(1, 0)).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Prop);
+        await Assert.That(provenance.StackAt(1, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
     }
 
     [Test]
@@ -86,11 +86,11 @@ public sealed class StampIdTests
 
             // Three fields, three layers, both images — all of it back, or the record proves nothing to a
             // reader that comes to it off disk rather than in memory.
-            await Assert.That(read.OwnerAt(0, 0)).IsEqualTo(new StampId("tree", "t1", 0));
-            await Assert.That(read.OwnerAt(1, 0)).IsEqualTo(new StampId("tree", "t1", 1));
-            await Assert.That(read.PassAt(1, 0)).IsEqualTo(ProvenancePass.Prop);
-            await Assert.That(read.PassAt(2, 0)).IsEqualTo(ProvenancePass.Structure);
-            await Assert.That(read.OwnerAt(0, 0)!.Value.Identity).IsEqualTo(read.OwnerAt(1, 0)!.Value.Identity);
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(new StampId("tree", "t1", 0));
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Owner).IsEqualTo(new StampId("tree", "t1", 1));
+            await Assert.That(read.StackAt(1, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Prop);
+            await Assert.That(read.StackAt(2, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
+            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner!.Value.Identity).IsEqualTo(read.StackAt(1, 0).LastOrDefault().Owner!.Value.Identity);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
