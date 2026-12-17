@@ -451,6 +451,12 @@ core floats its float, a flag's banner stands on the ground, and a control point
 | `FlagStamper.Banner` | `banner` | the intent's post stamp |
 | `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolmonument` of the spawn and its seat |
 
+**A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer frame at an offset and a
+turn, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
+with a thing of its own is claimed for that thing; one without is claimed for the outer thing, its part names
+prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolmonument` thing
+set in at each seat one course over the floor.
+
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
 flag's banner box are the smallest box holding every course the thing claims (`WorldProvenance.BoxOf`), and a wool
 monument's location is the cell over its `pedestal`. The pad box is the capture box's lowest course, and a control

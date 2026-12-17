@@ -80,22 +80,25 @@ public static class SpawnStructureStamper
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings);
     }
 
-    /// <summary>The team's spawn pad, and a monument for each wool it captures, owned by <paramref name="spawn"/>'s monument things.</summary>
+    /// <summary>The room's contents as one recipe: the spawn's pad, with a monument thing set in per captured wool.</summary>
     public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
     {
         var frame = room.Frame;
-        var point = PadStamp.Lay(world, frame.Pad, room.FloorY, Blocks.Wool, room.TeamColor);
-
+        var (ax, az) = PadStamp.Anchor(frame.Pad);
+        var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, room.TeamColor).Parts);
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
         var monuments = new List<StampId>();
         for (var i = 0; i < room.CapturedWools.Count && i < slots.Count; i++)
         {
             var slot = slots[i];
             var owner = MonumentStamper.OwnerOf(spawn, i);
-            Placer.Place(world, record, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
-                new Placement(owner, ProvenancePass.Structure, slot.X, slot.Z, new Height.Absolute(room.FloorY + 1)));
+            pieces.Add(new StampInStamp(MonumentStamper.Kind, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
+                slot.X - ax, 1, slot.Z - az, Thing: owner));
             monuments.Add(owner);
         }
+        Placer.Place(world, record, new Stamp(pieces),
+            new Placement(spawn, ProvenancePass.Structure, ax, az, new Height.Absolute(room.FloorY)));
+        var point = new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
         return new PlacedSpawn(point, monuments);
     }
 }
