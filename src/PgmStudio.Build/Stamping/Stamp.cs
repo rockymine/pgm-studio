@@ -7,24 +7,75 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 
+/// <summary>One named piece of a stamp: blocks of its own, or another recipe set into it.</summary>
+/// <param name="Name">The piece's name, which its claims carry.</param>
+public abstract record StampPiece(string Name);
+
 /// <summary>One named part of a stamp: its blocks and their tile entities, in the thing's own frame.</summary>
 /// <param name="Name">The part's name, which its claims carry.</param>
 /// <param name="Blocks">Every block the part lays, air included.</param>
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
-public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null)
+public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
     public static StampPart Of(string name, IEnumerable<(int X, int Y, int Z)> cells, int block, int data = 0) =>
         new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block, data))]);
 }
 
-/// <summary>What a recipe builds: a thing's parts in its own frame, x east, z south, origin on its footprint centre.</summary>
-/// <param name="Parts">Its parts, laid first to last.</param>
-public sealed record Stamp(IReadOnlyList<StampPart> Parts)
+/// <summary>A recipe set into another: its stamp, where its origin lands in the outer frame, its turn, and its own thing.</summary>
+/// <param name="Name">The piece's name, prefixing its parts' names under the outer thing.</param>
+/// <param name="Inner">The recipe's stamp.</param>
+/// <param name="X">Where its origin lands, x.</param>
+/// <param name="Y">Where its origin lands, y.</param>
+/// <param name="Z">Where its origin lands, z.</param>
+/// <param name="Turn">How it is turned about its origin.</param>
+/// <param name="Thing">The thing its parts are claimed for, null for the outer one.</param>
+public sealed record StampInStamp(string Name, Stamp Inner, int X, int Y, int Z, BoxTurn Turn = BoxTurn.None, StampId? Thing = null)
+    : StampPiece(Name);
+
+/// <summary>What a recipe builds: a thing's pieces in its own frame, x east, z south, origin on its footprint centre.</summary>
+/// <param name="Parts">Its pieces, laid first to last.</param>
+public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {
+    /// <summary>Every part with the thing it is claimed for, recipes set into it walked into this frame.</summary>
+    public IEnumerable<(StampId? Thing, StampPart Part)> Walk(StampId? thing) =>
+        Parts.SelectMany(piece => piece switch
+        {
+            StampPart part => [(thing, part)],
+            StampInStamp nested => nested.Inner.Walk(nested.Thing ?? thing).Select(inner =>
+                (inner.Thing, Moved(inner.Part, nested, nested.Thing is null ? $"{nested.Name}/{inner.Part.Name}" : inner.Part.Name))),
+            _ => throw new ArgumentOutOfRangeException(nameof(piece), piece, null),
+        });
+
     /// <summary>The columns its blocks stand in, in its own frame.</summary>
     public IEnumerable<(int X, int Z)> Footprint =>
-        Parts.SelectMany(part => part.Blocks).Select(block => (block.X, block.Z)).Distinct();
+        Walk(null).SelectMany(piece => piece.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
+
+    private static StampPart Moved(StampPart part, StampInStamp nested, string name)
+    {
+        (int X, int Y, int Z, int Data) At(int x, int y, int z, int id, int data)
+        {
+            var (dx, dz) = nested.Turn.Direction(x, z);
+            var turned = nested.Turn == BoxTurn.None ? data
+                : BlockGeometry.Turned(id, data, (ax, az) => nested.Turn.Direction(ax, az));
+            return (nested.X + dx, nested.Y + y, nested.Z + dz, turned);
+        }
+        var blocks = part.Blocks.Select(block =>
+        {
+            var (x, y, z, data) = At(block.X, block.Y, block.Z, block.Id, block.Data);
+            return new LaidBlock(x, y, z, block.Id, data);
+        }).ToList();
+        var tiles = part.Tiles?.Select(tile =>
+        {
+            var (x, y, z, _) = At(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value, tile.Get<NbtInt>("z")!.Value, Blocks.Air, 0);
+            var moved = (NbtCompound)tile.Clone();
+            moved.Get<NbtInt>("x")!.Value = x;
+            moved.Get<NbtInt>("y")!.Value = y;
+            moved.Get<NbtInt>("z")!.Value = z;
+            return moved;
+        }).ToList();
+        return new StampPart(name, blocks, tiles);
+    }
 }
 
 /// <summary>How high a thing is placed: its height difference to the ground, or an absolute course for its frame's y 0.</summary>
@@ -62,13 +113,14 @@ public static class Placer
     public static void Place(VoxelWorld world, WorldProvenance? record, Stamp stamp, Placement placement,
         IReadOnlyDictionary<(int X, int Z), int>? ground = null)
     {
-        var floor = FloorOf(stamp, placement, ground);
-        var laid = stamp.Parts.Select(part => part.Blocks.Select(block => Laid(block, placement, floor)).ToList()).ToList();
+        var parts = stamp.Walk(placement.Thing).ToList();
+        var floor = FloorOf(parts, placement, ground);
+        var laid = parts.Select(piece => piece.Part.Blocks.Select(block => Laid(block, placement, floor)).ToList()).ToList();
         if (laid.Any(blocks => blocks.Any(block => block.Y < 0 || block.Y >= VoxelWorld.MaxHeight))) return;
 
-        for (var index = 0; index < stamp.Parts.Count; index++)
+        for (var index = 0; index < parts.Count; index++)
         {
-            var part = stamp.Parts[index];
+            var (thing, part) = parts[index];
             var courses = new Dictionary<(int X, int Z), CourseSet>();
             foreach (var block in laid[index])
             {
@@ -86,7 +138,7 @@ public static class Placer
                 placed.Get<NbtInt>("z")!.Value = at.Z;
                 world.AddTileEntity(at.X, at.Z, placed);
             }
-            if (record is not null && courses.Count > 0 && placement.Thing is { } owner)
+            if (record is not null && courses.Count > 0 && thing is { } owner)
                 record.Claim(courses.Keys, courses, placement.Pass, owner, part.Name);
         }
     }
@@ -100,7 +152,7 @@ public static class Placer
         return new LaidBlock(x, floor((x, z)) + block.Y, z, block.Id, data);
     }
 
-    private static Func<(int X, int Z), int> FloorOf(Stamp stamp, Placement placement,
+    private static Func<(int X, int Z), int> FloorOf(IReadOnlyList<(StampId? Thing, StampPart Part)> parts, Placement placement,
         IReadOnlyDictionary<(int X, int Z), int>? ground)
     {
         switch (placement.Height)
@@ -110,9 +162,9 @@ public static class Placer
             case Height.Local local:
                 return column => (ground?.GetValueOrDefault(column, NoGround) ?? NoGround) + local.Difference;
             case Height.Area area:
-                var lowest = stamp.Parts.SelectMany(part => part.Blocks).Select(block => block.Y).DefaultIfEmpty(0).Min();
+                var lowest = parts.SelectMany(piece => piece.Part.Blocks).Select(block => block.Y).DefaultIfEmpty(0).Min();
                 var highest = int.MinValue;
-                foreach (var (x, z) in stamp.Footprint)
+                foreach (var (x, z) in parts.SelectMany(piece => piece.Part.Blocks).Select(block => (block.X, block.Z)).Distinct())
                 {
                     var (dx, dz) = placement.Turn.Direction(x, z);
                     if (ground is not null && ground.TryGetValue((placement.X + dx, placement.Z + dz), out var top))

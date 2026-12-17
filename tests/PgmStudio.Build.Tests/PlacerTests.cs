@@ -132,4 +132,33 @@ public sealed class PlacerTests
 
         await Assert.That(world.GetBlock(1, VoxelWorld.MaxHeight - 1, 1).Id).IsEqualTo(Blocks.Air);
     }
+
+    [Test]
+    public async Task A_recipe_set_into_another_lands_at_its_offset_and_turn_under_its_own_name()
+    {
+        var record = new WorldProvenance();
+        var world = new VoxelWorld();
+        var outer = new Stamp([new StampInStamp("arm", new Stamp([StampPart.Of("tip", [(2, 0, 0)], Blocks.Stone)]), 0, 3, 0, BoxTurn.Clockwise)]);
+        Placer.Place(world, record, outer, new Placement(Goal, ProvenancePass.Structure, 10, 10, new Height.Absolute(0)));
+
+        var (dx, dz) = BoxTurn.Clockwise.Direction(2, 0);
+        await Assert.That(world.GetBlock(10 + dx, 3, 10 + dz).Id).IsEqualTo(Blocks.Stone);
+        await Assert.That(record.PartOf(Goal, "arm/tip").Keys).IsEquivalentTo(new[] { (10 + dx, 10 + dz) });
+    }
+
+    [Test]
+    public async Task A_recipe_set_in_with_a_thing_of_its_own_is_claimed_for_that_thing()
+    {
+        var record = new WorldProvenance();
+        var inner = new StampId("woolmonument", "spawn:0", 0);
+        var outer = new Stamp([
+            StampPart.Of("pad", [(0, 0, 0)], Blocks.Wool),
+            new StampInStamp("woolmonument", new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), 2, 1, 0, Thing: inner),
+        ]);
+        Placer.Place(new VoxelWorld(), record, outer, AtOrigin);
+
+        await Assert.That(record.PartOf(Goal, "pad").Keys).IsEquivalentTo(new[] { (0, 0) });
+        await Assert.That(record.PartOf(inner, "pedestal").Keys).IsEquivalentTo(new[] { (2, 0) });
+        await Assert.That(record.PartOf(Goal, "woolmonument/pedestal")).IsEmpty();
+    }
 }
