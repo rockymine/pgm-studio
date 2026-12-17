@@ -4,6 +4,7 @@ using PgmStudio.Domain;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The sidecar that lets a recorded provenance survive a round trip through disk — written
@@ -28,8 +29,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(-2, -2, 2, 2, ProvenancePass.Ground);
-            written.ClaimRect(0, 0, 1, 1, ProvenancePass.Structure);   // overwrites the middle of the rect above
+            written.ClaimRect(-2, -2, 2, 2, 0, 5, ProvenancePass.Ground);
+            written.ClaimRect(0, 0, 1, 1, 0, 5, ProvenancePass.Structure);   // overwrites the middle of the rect above
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -53,9 +54,9 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 10, 0, ProvenancePass.Ground);
-            written.ClaimRect(0, 0, 1, 0, ProvenancePass.Structure);
-            written.ClaimRect(7, 0, 8, 0, ProvenancePass.Structure);
+            written.ClaimRect(0, 0, 10, 0, 0, 5, ProvenancePass.Ground);
+            written.ClaimRect(0, 0, 1, 0, 0, 5, ProvenancePass.Structure);
+            written.ClaimRect(7, 0, 8, 0, 0, 5, ProvenancePass.Structure);
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -89,7 +90,7 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 3, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.ClaimRect(0, 0, 3, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -109,8 +110,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 4, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
-            written.ClaimRect(5, 0, 9, 0, ProvenancePass.Structure, new StampId("house", "d-h2", 0));
+            written.ClaimRect(0, 0, 4, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.ClaimRect(5, 0, 9, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "d-h2", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -124,18 +125,22 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task A_column_with_no_owner_reads_back_with_no_owner()
+    public async Task The_blocks_a_step_removed_read_back_and_stay_unowned()
     {
         var dir = TempDir();
         try
         {
             var written = new WorldProvenance();
-            written.Claim(0, 0, ProvenancePass.Ground);
+            written.Claim(0, 0, 0, 5, ProvenancePass.Ground);
             written.AddStep(Stamps());
+            written.AddStep(new BuildStep("carve cave", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (2, 3) })
+                { Removed = new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) } });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.StackAt(0, 0).LastOrDefault().Owner).IsNull();
+            await Assert.That(read.Steps[1].Removed[(0, 0)]).IsEqualTo(CourseSet.Span(2, 3));
+            await Assert.That(read.ClaimAt(0, 2, 0)).IsNull();
+            await Assert.That(read.StackAt(0, 0).Single().Courses).IsEqualTo(CourseSet.Span(0, 1).Union(CourseSet.Span(4, 5)));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -195,8 +200,8 @@ public sealed class WorldProvenanceFileTests
         try
         {
             var written = new WorldProvenance();
-            written.ClaimRect(0, 0, 2, 0, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
-            written.ClaimRect(0, 5, 2, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));   // same owner, a distant row
+            written.ClaimRect(0, 0, 2, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));
+            written.ClaimRect(0, 5, 2, 5, 0, 5, ProvenancePass.Structure, new StampId("house", "d-h1", 0));   // same owner, a distant row
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 
@@ -218,11 +223,11 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             var spawn = new StampId("spawn", "red", 0);
             var road = new StampId(PropKinds.Stroke, "lane", 0);
-            written.ClaimRect(0, 0, 3, 0, ProvenancePass.Ground);
+            written.ClaimRect(0, 0, 3, 0, 0, 5, ProvenancePass.Ground);
             written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, Wide()));
-            written.ClaimRect(1, 0, 2, 0, ProvenancePass.Structure, spawn);
+            written.ClaimRect(1, 0, 2, 0, 0, 5, ProvenancePass.Structure, spawn);
             written.AddStep(Stamps());
-            written.Claim(2, 0, ProvenancePass.Prop, road);
+            written.Claim(2, 0, 0, 5, ProvenancePass.Prop, road);
             written.AddStep(new BuildStep("props", BuildStepKinds.Props, Wide()));
             WorldProvenanceFile.Write(written, dir);
 
@@ -261,16 +266,6 @@ public sealed class WorldProvenanceFileTests
             await Assert.That(read.Placed([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
         }
         finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
-    public async Task A_claim_with_no_span_of_its_own_owns_the_courses_its_step_wrote()
-    {
-        var written = new WorldProvenance();
-        written.Claim(1, 1, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        written.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(1, 1)] = (8, 12) }));
-        await Assert.That(written.StackAt(1, 1).Single().Span).IsEqualTo(((int, int)?)(8, 12));
     }
 
     [Test]

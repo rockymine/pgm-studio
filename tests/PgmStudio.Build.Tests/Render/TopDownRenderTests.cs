@@ -5,6 +5,7 @@ using PgmStudio.Domain;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>The stage-image top-down: a column read per block over an in-memory <see cref="VoxelWorld"/>, via
@@ -308,11 +309,11 @@ public sealed class TopDownRenderTests
         var world = new VoxelWorld();
         world.SetBlock(0, 5, 0, Blocks.Stone);
         var here = new WorldProvenance();
-        here.Claim(0, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+        here.Claim(0, 0, 5, 5, ProvenancePass.Structure, new StampId("house", "h1", 0));
         here.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (5, 5) }));
         var elsewhere = new WorldProvenance();
-        elsewhere.Claim(40, 40, ProvenancePass.Structure, new StampId("house", "h2", 0));
+        elsewhere.Claim(40, 40, 5, 5, ProvenancePass.Structure, new StampId("house", "h2", 0));
         elsewhere.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(40, 40)] = (5, 5) }));
 

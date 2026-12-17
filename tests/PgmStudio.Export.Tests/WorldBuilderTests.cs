@@ -755,13 +755,11 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
-    public async Task Every_column_of_a_ground_claim_shares_the_no_owner_reading()
+    public async Task Ground_far_from_every_stamp_is_owned_by_the_shape_that_laid_it()
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
-        // Terrain far from every stamp: still plain rasterized ground, so its owner is the shared "nothing
-        // identified" reading rather than a per-column identity nobody assigned it.
         await Assert.That(built.Provenance.TopAt(0, -30)?.Pass).IsEqualTo(ProvenancePass.Ground);
-        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsNull();
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "a", 0));
     }
 
     [Test]
@@ -849,7 +847,7 @@ public sealed class WorldBuilderTests
         foreach (var (x, z) in new[] { (15, 5), (14, 6), (15, 6) })
         {
             await Assert.That((x, z, built.World.GetBlock(x, 2, z).Id)).IsNotEqualTo((x, z, Blocks.Bedrock));
-            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsEqualTo((x, z, (string?)null));
+            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsNotEqualTo((x, z, (string?)"wall"));
         }
     }
 

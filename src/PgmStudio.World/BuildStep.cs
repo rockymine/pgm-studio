@@ -30,6 +30,7 @@ public sealed record BuildStep(
     private static readonly IReadOnlySet<(int X, int Z)> NoSides = new HashSet<(int X, int Z)>();
     private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> NoStacks =
         new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
+    private static readonly IReadOnlyDictionary<(int X, int Z), CourseSet> NoneRemoved = new Dictionary<(int X, int Z), CourseSet>();
 
     /// <summary>The thing that laid the step, where one did.</summary>
     public string? Thing { get; init; }
@@ -48,6 +49,9 @@ public sealed record BuildStep(
 
     /// <summary>Per column, every claim the step made there in claim order, each with the courses it owns where known.</summary>
     public IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> Stacks { get; init; } = NoStacks;
+
+    /// <summary>Per column, the blocks the step removed, which no claim owns after it.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = NoneRemoved;
 
     /// <summary>Per column, the last claim the step made there.</summary>
     public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims => Stacks.ToDictionary(stack => stack.Key, stack => stack.Value[^1]);
@@ -72,4 +76,7 @@ public readonly record struct ColumnClaim(ProvenancePass Pass, StampId? Owner, C
 {
     /// <summary>The lowest and highest course the thing owns there, or null where unknown.</summary>
     public (int Floor, int TopCourse)? Span => Courses is { IsEmpty: false } courses ? (courses.Lowest, courses.Highest) : null;
+
+    /// <summary>Whether the claim is the ground's: laid by a step of the ground's history.</summary>
+    public bool OfTheGround => Pass == ProvenancePass.Ground;
 }

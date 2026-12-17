@@ -52,8 +52,12 @@ source.
 **The build keeps a record of which stage wrote which courses.** `WorldProvenance.Steps` lists every step in build
 order, each with, per column, the lowest and the highest course it wrote, and every claim it made
 (`BuildStep.Stacks`: per column the pass, the stamp and the courses it owns, several things stacked in one column). A
-claim is made while a step is recorded and the step holds it; the laid ground's step claims every column as ground,
-a dressing prop claims the courses it wrote, and a claim stating no courses owns those its step wrote there. A claim owning no block is dropped when its step closes, so every claim in the record owns at least one block. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
+claim is made while a step is recorded and the step holds it, and it states the courses it owns. Each step of the
+ground's history claims the blocks it laid for what laid it: a drawn shape and its image (`shape <id>`), a modifier,
+a fix, an enclosure part or the held rooms (`StageNames.MakerOf`), each holding only blocks the laid ground holds,
+and the `ground` step claims any laid block none of them names. A placed thing and a dressing prop claim only the
+blocks they wrote that are not air. A step records the blocks it set to air (`BuildStep.Removed`), and those blocks
+leave every claim, so no claim owns air. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
 asks a place in space: `WorldProvenance.ClaimAt` answers the claim owning one block, `StackAt` every claim of a
 column with its courses, `TopAt` the claim owning a column's highest claimed course, and the record's file keeps
 every claim. A sketch's ground arrives with its own history

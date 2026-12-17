@@ -3,6 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The build record answers a place in space: the claim owning a block, a column's stack, and the claim of its highest course.</summary>
@@ -25,10 +26,10 @@ public sealed class WorldProvenanceTests
     public async Task A_step_holds_the_claims_made_while_it_was_recorded()
     {
         var provenance = new WorldProvenance();
-        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
-        provenance.Claim(5, 5, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.Claim(6, 5, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.Claim(5, 5, 10, 12, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.Claim(6, 5, 10, 12, ProvenancePass.Structure, new StampId("wall", "w", 0));
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (10, 12)), ((6, 5), (10, 12))));
         provenance.AddStep(Step("paint", BuildStepKinds.Paint));
 
@@ -43,7 +44,7 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var cloud = new StampId("cloud", "puff", 0);
-        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
         provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(40, 42) },
                          ProvenancePass.Prop, cloud);
@@ -59,7 +60,7 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var path = new StampId("stroke", "road", 0);
-        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
         provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(9, 9) },
                          ProvenancePass.Prop, path);
@@ -100,9 +101,9 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var wall = new StampId("wall", "w", 0);
-        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 5, ProvenancePass.Ground);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 5))));
-        provenance.Claim(5, 5, ProvenancePass.Structure, wall);
+        provenance.Claim(5, 5, 4, 8, ProvenancePass.Structure, wall);
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (4, 8))));
 
         await Assert.That(provenance.ClaimAt(5, 3, 5)?.Pass).IsEqualTo(ProvenancePass.Ground);
@@ -116,9 +117,9 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var house = new StampId("house", "h", 0);
-        provenance.Claim(5, 5, ProvenancePass.Structure, house);
+        provenance.Claim(5, 5, 0, 10, ProvenancePass.Structure, house);
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (0, 10))));
-        provenance.Claim(5, 5, ProvenancePass.Prop, new StampId("flora", "f", 0));
+        provenance.Claim(5, 5, 0, 3, ProvenancePass.Prop, new StampId("flora", "f", 0));
         provenance.AddStep(Step("props", BuildStepKinds.Props, ((5, 5), (0, 3))));
 
         await Assert.That(provenance.TopAt(5, 5)?.Owner).IsEqualTo(house);
@@ -126,10 +127,11 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
-    public async Task A_claim_the_step_wrote_no_block_for_is_dropped()
+    public async Task A_claim_owning_no_course_is_dropped()
     {
         var provenance = new WorldProvenance();
-        provenance.Claim(5, 5, ProvenancePass.Structure, new StampId("spawn", "red", 0));
+        provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = default },
+                         ProvenancePass.Structure, new StampId("spawn", "red", 0));
         provenance.AddStep(Step("structures", BuildStepKinds.Structures));
 
         await Assert.That(provenance.StackAt(5, 5)).IsEmpty();
@@ -137,18 +139,17 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
-    public async Task ClaimRect_covers_every_inclusive_column_and_nothing_outside_it()
+    public async Task A_block_a_step_removed_belongs_to_no_claim()
     {
         var provenance = new WorldProvenance();
-        var wool = new StampId("wool", "0", 0);
-        provenance.ClaimRect(0, 0, 2, 2, ProvenancePass.Structure, wool);
-        provenance.AddStep(Step("structures", BuildStepKinds.Structures,
-            [.. Enumerable.Range(0, 4).SelectMany(x => Enumerable.Range(0, 3).Select(z => ((x, z), (0, 1))))]));
+        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
+        provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
+        provenance.AddStep(Step("carve cave", BuildStepKinds.Carve, ((5, 5), (4, 6))) with
+            { Removed = new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(4, 6) } });
 
-        await Assert.That(provenance.TopAt(0, 0)?.Owner).IsEqualTo(wool);
-        await Assert.That(provenance.TopAt(2, 2)?.Owner).IsEqualTo(wool);
-        await Assert.That(provenance.TopAt(3, 0)).IsNull();
-        await Assert.That(provenance.ColumnsOf(("wool", "0")).Count()).IsEqualTo(9);
+        await Assert.That(provenance.ClaimAt(5, 5, 5)).IsNull();
+        await Assert.That(provenance.ClaimAt(5, 3, 5)?.Owner).IsEqualTo(RecordFixtures.Ground);
+        await Assert.That(provenance.ClaimAt(5, 7, 5)?.Owner).IsEqualTo(RecordFixtures.Ground);
     }
 
     private static BuildStep Step(string stage, string kind, params ((int X, int Z) Cell, (int Floor, int TopCourse) Span)[] courses) =>

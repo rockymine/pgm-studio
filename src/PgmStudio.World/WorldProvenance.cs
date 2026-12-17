@@ -116,7 +116,7 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 /// <summary>The build record of a built world: its steps in build order, and per column the claims, each block owned by its last writer.</summary>
 public sealed class WorldProvenance
 {
-    private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
+    private Dictionary<(int X, int Z), List<ColumnClaim>> _open = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
@@ -161,20 +161,11 @@ public sealed class WorldProvenance
         {
             var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>(step.Stacks);
             foreach (var (cell, open) in _open)
-            {
-                var filled = open.Select(made => made.Fill && made.Claim.Courses is null && step.Courses.TryGetValue(cell, out var span)
-                    ? made.Claim with { Courses = CourseSet.Span(span.Floor, span.TopCourse) } : made.Claim)
-                    .Where(claim => claim.Courses is { IsEmpty: false }).ToList();
-                var stacked = _stack[cell];
-                stacked.RemoveRange(stacked.Count - open.Count, open.Count);
-                stacked.AddRange(filled);
-                if (stacked.Count == 0) _stack.Remove(cell);
-                if (filled.Count == 0) continue;
-                stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. filled] : filled;
-            }
+                if (open.Count > 0) stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. open] : open;
             step = step with { Stacks = stacks };
             _open = [];
         }
+        Clear(step.Removed);
         foreach (var cell in step.Stacks.Keys) Yield(cell);
         _steps.Add(step);
     }
@@ -210,21 +201,33 @@ public sealed class WorldProvenance
     /// last.</summary>
     public IReadOnlyList<BuildStep> Steps => _steps;
 
-    /// <summary>Claim one column for the open step, owning the courses the step writes there; a null owner is the terrain.</summary>
-    public void Claim(int x, int z, ProvenancePass pass, StampId? owner = null) => Set((x, z), new ColumnClaim(pass, owner), fill: true);
-
-    /// <summary>Claim every column in a set, cheaper to call at a stamp site than looping by hand.</summary>
-    public void Claim(IEnumerable<(int X, int Z)> cells, ProvenancePass pass, StampId? owner = null)
-    {
-        foreach (var cell in cells) Set(cell, new ColumnClaim(pass, owner), fill: true);
-    }
-
-    /// <summary>Claim the courses a thing owns in each column; a column it wrote nothing in is dropped.</summary>
+    /// <summary>Claim for the open step the courses a thing laid in each column, dropping a column it laid nothing in.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      ProvenancePass pass, StampId? owner, string? part = null)
+                      ProvenancePass pass, StampId owner, string? part = null)
     {
         foreach (var cell in cells)
-            Set(cell, new ColumnClaim(pass, owner, courses.TryGetValue(cell, out var owned) ? owned : null, part), fill: false);
+            if (courses.TryGetValue(cell, out var owned) && !owned.IsEmpty) Set(cell, new ColumnClaim(pass, owner, owned, part));
+    }
+
+    private void Clear(IReadOnlyDictionary<(int X, int Z), CourseSet> removed)
+    {
+        foreach (var (cell, courses) in removed)
+        {
+            if (courses.IsEmpty || !_stack.TryGetValue(cell, out var stack)) continue;
+            var open = _open.GetValueOrDefault(cell) ?? [];
+            var kept = Kept(stack.Take(stack.Count - open.Count), courses).ToList();
+            var keptOpen = Kept(open, courses).ToList();
+            stack.Clear();
+            stack.AddRange(kept);
+            stack.AddRange(keptOpen);
+            if (stack.Count == 0) _stack.Remove(cell);
+            if (_open.ContainsKey(cell)) _open[cell] = keptOpen;
+        }
+
+
+        static IEnumerable<ColumnClaim> Kept(IEnumerable<ColumnClaim> claims, CourseSet courses) =>
+            claims.Select(claim => claim with { Courses = claim.Courses?.Except(courses) })
+                  .Where(claim => claim.Courses is { IsEmpty: false });
     }
 
     /// <summary>The courses <paramref name="owner"/> claimed for <paramref name="part"/>, column by column, over every step.</summary>
@@ -252,20 +255,11 @@ public sealed class WorldProvenance
         return box;
     }
 
-    /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint
-    /// already is.</summary>
-    public void ClaimRect(int minX, int minZ, int maxX, int maxZ, ProvenancePass pass, StampId? owner = null)
-    {
-        for (var z = minZ; z <= maxZ; z++)
-        for (var x = minX; x <= maxX; x++)
-            Set((x, z), new ColumnClaim(pass, owner), fill: true);
-    }
-
-    private void Set((int X, int Z) cell, ColumnClaim claim, bool fill)
+    private void Set((int X, int Z) cell, ColumnClaim claim)
     {
         Index(cell, claim);
         if (!_open.TryGetValue(cell, out var open)) _open[cell] = open = [];
-        open.Add((claim, fill));
+        open.Add(claim);
     }
 
     private void Yield((int X, int Z) cell)

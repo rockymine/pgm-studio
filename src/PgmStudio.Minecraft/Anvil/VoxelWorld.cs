@@ -79,6 +79,20 @@ public sealed class VoxelWorld
         return recorded;
     }
 
+    /// <summary>Per column, the courses of <paramref name="courses"/> that hold a block, or with <paramref name="air"/> the ones that hold air.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> Holding(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, bool air = false)
+    {
+        var held = new Dictionary<(int X, int Z), CourseSet>();
+        foreach (var (cell, set) in courses)
+        {
+            var kept = default(CourseSet);
+            foreach (var y in set.Courses())
+                if ((GetBlock(cell.X, y, cell.Z).Id == 0) == air) kept = kept.With(y);
+            if (!kept.IsEmpty) held[cell] = kept;
+        }
+        return held;
+    }
+
     /// <summary>Set the block at world <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>.</summary>
     public void SetBlock(int x, int y, int z, int id, int data = 0)
     {

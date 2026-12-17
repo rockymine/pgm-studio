@@ -68,7 +68,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
-        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null);
+        [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null,
+        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null);
 
     /// <summary>One entry of the paint table: a theme, the rule that met the column, and the courses it laid as
     /// four integers a run, flat: how far under the column's top course the run's lowest and highest course stand,
@@ -155,6 +156,10 @@ public static class WorldProvenanceFile
                                {
                                    Hold = step.Hold, Thing = step.Thing, Part = step.Part,
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
+                                   Removed = (step.Removed ?? []).SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1)
+                                       .Select(x => (Cell: (x, run.Z), Courses: CoursesOf(run))))
+                                       .Where(entry => entry.Courses is { IsEmpty: false })
+                                       .ToDictionary(entry => entry.Cell, entry => entry.Courses!.Value),
                                });
         }
         var paints = sidecar.Paints ?? [];
@@ -278,7 +283,8 @@ public static class WorldProvenanceFile
         }
 
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses),
-            step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null)).ToList();
+            step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
+            step.Removed.Count > 0 ? EncodeClaims(step.Removed.ToDictionary(column => column.Key, column => new ColumnClaim(ProvenancePass.Ground, null, column.Value)), OwnerId) : null)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();

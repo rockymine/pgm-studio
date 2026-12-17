@@ -2,6 +2,7 @@ using PgmStudio.World;
 using PgmStudio.Build.Render;
 using PgmStudio.Vocabulary;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>A built ground's artefacts, each named by the build step that last laid the ground under it.</summary>
@@ -46,7 +47,7 @@ public sealed class GroundArtefactReadTests
         var surface = Level(9, 11);
         surface[(4, 4)] = 14;
         var provenance = new WorldProvenance();
-        provenance.Claim(4, 4, ProvenancePass.Structure);
+        provenance.Claim(4, 4, 0, 14, ProvenancePass.Structure, new StampId("house", "h", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }));
 

@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 public class HeightDifferenceTests
@@ -10,7 +11,7 @@ public class HeightDifferenceTests
     private static WorldProvenance Field(params (StampId Thing, int X, int Floor, int Top)[] things)
     {
         var record = new WorldProvenance();
-        for (var x = 0; x < 4; x++) record.Claim(x, 0, ProvenancePass.Ground);
+        for (var x = 0; x < 4; x++) record.Claim(x, 0, 0, 9, ProvenancePass.Ground);
         record.AddStep(new BuildStep("ground", BuildStepKinds.Ground,
             Enumerable.Range(0, 4).ToDictionary(x => (x, 0), _ => (0, 9))));
         foreach (var (thing, x, floor, top) in things)
