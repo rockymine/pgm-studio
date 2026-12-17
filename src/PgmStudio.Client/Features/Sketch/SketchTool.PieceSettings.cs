@@ -26,8 +26,8 @@ public partial class SketchTool
         spawnYaw = null;
         stampsOff = null;
         if (selectedStructural is not { } piece) return;
-        var settled = piece.Role is PlayPieceKinds.Spawn or PlayPieceKinds.WoolRoom or PlayPieceKinds.Destroyable
-            or PlayPieceKinds.Core or PlayPieceKinds.ControlPoint;
+        var settled = piece.Role is ThingKinds.Spawn or ThingKinds.WoolRoom or ThingKinds.Destroyable
+            or ThingKinds.Core or ThingKinds.ControlPoint;
         if (!settled && StampSwitches.Of(piece.Role).Length == 0) return;
         try
         {
@@ -35,12 +35,12 @@ public partial class SketchTool
             var intent = await Http.GetFromJsonAsync<JsonElement>($"api/map/{Slug}/intent");
             var (holder, list) = piece.Role switch
             {
-                PlayPieceKinds.Spawn => ("", "spawns"),
-                PlayPieceKinds.WoolRoom => ("", "wools"),
-                PlayPieceKinds.Destroyable => ("", "destroyables"),
-                PlayPieceKinds.ControlPoint => ("", "controlPoints"),
-                PlayPieceKinds.BuildArea => ("build", "areas"),
-                PlayPieceKinds.Wall => ("structures", "walls"),
+                ThingKinds.Spawn => ("", "spawns"),
+                ThingKinds.WoolRoom => ("", "wools"),
+                ThingKinds.Destroyable => ("", "destroyables"),
+                ThingKinds.ControlPoint => ("", "controlPoints"),
+                ThingKinds.BuildArea => ("build", "areas"),
+                ThingKinds.Wall => ("structures", "walls"),
                 _ => ("", "cores"),
             };
             // A pick made while this read was out is the one the inspector shows.
@@ -57,7 +57,7 @@ public partial class SketchTool
                         ? [.. off.EnumerateArray().Select(word => word.GetString() ?? "")]
                         : [];
                 if (!settled) continue;
-                if (piece.Role == PlayPieceKinds.Spawn)
+                if (piece.Role == ThingKinds.Spawn)
                     spawnYaw = entry.TryGetProperty("yaw", out var yaw) ? yaw.GetDouble() : 0;
                 else
                     pieceSettings = new ObjectiveFieldValues(

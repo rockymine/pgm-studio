@@ -112,7 +112,7 @@ public sealed class ThingInBuiltTests
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 120, 120, floor: 30), intent);
 
-        var columns = built.Provenance.ColumnsOf((BoardThing.StampKind, "balloon")).ToList();
+        var columns = built.Provenance.ColumnsOf((ThingKinds.Schematic, "balloon")).ToList();
         await Assert.That(columns.Count).IsEqualTo(2 * 8 * 8); // the eight-block envelope at both images of the board
         foreach (var (x, z) in columns)
             await Assert.That(built.Provenance.TopAt(x, z)?.Pass).IsEqualTo(ProvenancePass.Schematic);

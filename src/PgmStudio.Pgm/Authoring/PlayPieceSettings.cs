@@ -154,23 +154,23 @@ public static class PlayPieceSettings
 
         switch (kind)
         {
-            case PlayPieceKinds.WoolRoom:
+            case ThingKinds.WoolRoom:
                 var wools = intent.Wools!;
                 return (intent with { Wools = Unit(wools, wools.FindIndex(wool => wool.Id == id), wool => wool.Stamp, alone,
                     wool => wool with { StampsOff = Set(wool.StampsOff) }) }, Findings.None);
-            case PlayPieceKinds.Destroyable:
+            case ThingKinds.Destroyable:
                 var goals = intent.Destroyables!;
                 return (intent with { Destroyables = Unit(goals, goals.FindIndex(goal => goal.Id == id), goal => goal.Stamp, alone,
                     goal => goal with { StampsOff = Set(goal.StampsOff) }) }, Findings.None);
-            case PlayPieceKinds.Core:
+            case ThingKinds.Core:
                 var cores = intent.Cores!;
                 return (intent with { Cores = Unit(cores, cores.FindIndex(core => core.Id == id), core => core.Stamp, alone,
                     core => core with { StampsOff = Set(core.StampsOff) }) }, Findings.None);
-            case PlayPieceKinds.ControlPoint:
+            case ThingKinds.ControlPoint:
                 var points = intent.ControlPoints!;
                 return (intent with { ControlPoints = Unit(points, points.FindIndex(point => point.Id == id), point => point.Stamp, alone,
                     point => point with { StampsOff = Set(point.StampsOff) }) }, Findings.None);
-            case PlayPieceKinds.Wall:
+            case ThingKinds.Wall:
                 var walls = intent.Structures!.Walls;
                 return (intent with { Structures = intent.Structures with { Walls = Unit(walls, walls.FindIndex(wall => wall.Id == id),
                     wall => wall.Stamp, alone, wall => wall with { StampsOff = Set(wall.StampsOff) }) } }, Findings.None);

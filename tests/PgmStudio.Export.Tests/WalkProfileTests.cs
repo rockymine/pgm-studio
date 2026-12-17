@@ -75,8 +75,8 @@ public sealed class WalkProfileTests
     /// and each is named beside it.</summary>
     [Test]
     [Arguments("wall")]
-    [Arguments("redstoneline")]
-    [Arguments("controlpoint")]
+    [Arguments(ThingKinds.RedstoneLine)]
+    [Arguments(ThingKinds.ControlPoint)]
     public async Task Beside_names_a_structure_the_route_passes_through(string kind)
     {
         var path = Path((0, 0, 10), (1, 0, 14), (2, 0, 10));

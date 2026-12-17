@@ -63,8 +63,7 @@ public partial class SketchStructuralInspector
     /// <summary>Turn a spawn's facing a quarter clockwise.</summary>
     [Parameter] public EventCallback OnFace { get; set; }
 
-    /// <summary>The objective fields' word for the piece's kind.</summary>
-    private string ObjectiveKind => Piece.Role == PlayPieceKinds.WoolRoom ? "wool" : Piece.Role;
+    private string ObjectiveKind => Piece.Role == ThingKinds.WoolRoom ? "wool" : Piece.Role;
 
     /// <summary>Delete the piece and its images; offered only where pieces are added, which is Layout.</summary>
     [Parameter] public Func<Task>? OnDelete { get; set; }
@@ -83,10 +82,10 @@ public partial class SketchStructuralInspector
     /// <summary>How the canvas moves and reshapes the picked piece, in at most 25 words.</summary>
     private string PositionDescription =>
         House is not null ? "Drag to move it. Drag a wing's corner or edge to resize it, or click + on a free wall to add a wing."
-        : Reshapes && Piece.Role == PlayPieceKinds.Wall ? "Drag to move it, or drag a corner alone. Shift-click a leg to add a corner, or a corner to take it out."
-        : Reshapes && Piece.Role == PlayPieceKinds.ControlPoint ? "Drag to move it, or drag a corner or an edge to resize its pad."
+        : Reshapes && Piece.Role == ThingKinds.Wall ? "Drag to move it, or drag a corner alone. Shift-click a leg to add a corner, or a corner to take it out."
+        : Reshapes && Piece.Role == ThingKinds.ControlPoint ? "Drag to move it, or drag a corner or an edge to resize its pad."
         : Reshapes && Piece.IsRegion ? "Drag to move it with all it holds, or drag a corner or an edge to resize it."
-        : Reshapes && Piece.Role is PlayPieceKinds.BuildArea or PlayPieceKinds.WaterLane ? "Drag to move it, or drag a corner or an edge to resize it."
+        : Reshapes && Piece.Role is ThingKinds.BuildArea or ThingKinds.WaterLane ? "Drag to move it, or drag a corner or an edge to resize it."
         : Piece.IsPoint ? "Drag to move it."
         : Piece.IsRegion ? "Drag to move it with all it holds. It can't be resized."
         : !Piece.Piece ? "Drag to move it. The room under it stays where it is."

@@ -366,7 +366,7 @@
     {
       "id": "wool-red-red",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 0
       },
@@ -403,7 +403,7 @@
     {
       "id": "wool-blue-blue",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 1
       },
@@ -440,7 +440,7 @@
     {
       "id": "wool-yellow-yellow",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 2
       },
@@ -477,7 +477,7 @@
     {
       "id": "wool-green-green",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 3
       },
@@ -530,7 +530,7 @@
         "x2": -26,
         "z2": 55,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 0
         }
@@ -541,7 +541,7 @@
         "x2": -56,
         "z2": -26,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 1
         }
@@ -552,7 +552,7 @@
         "x2": 34,
         "z2": -56,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 2
         }
@@ -563,7 +563,7 @@
         "x2": 55,
         "z2": 34,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 3
         }
@@ -574,7 +574,7 @@
         "x2": -26,
         "z2": 64,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 0
         }
@@ -585,7 +585,7 @@
         "x2": -56,
         "z2": -26,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 1
         }
@@ -596,7 +596,7 @@
         "x2": 25,
         "z2": -56,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 2
         }
@@ -607,7 +607,7 @@
         "x2": 64,
         "z2": 25,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 3
         }

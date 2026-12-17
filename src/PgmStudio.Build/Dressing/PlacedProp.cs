@@ -26,15 +26,15 @@ namespace PgmStudio.Build.Dressing;
 /// one, which is the same contract the layout itself has had all along.</para>
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(StrokeProp), PropKinds.Stroke)]
-[JsonDerivedType(typeof(FluidProp), PropKinds.Fluid)]
-[JsonDerivedType(typeof(TreeProp), PropKinds.Tree)]
-[JsonDerivedType(typeof(BoulderProp), PropKinds.Boulder)]
-[JsonDerivedType(typeof(FloraProp), PropKinds.Flora)]
-[JsonDerivedType(typeof(HouseProp), PropKinds.House)]
-[JsonDerivedType(typeof(ChestProp), PropKinds.Chest)]
-[JsonDerivedType(typeof(CloudProp), PropKinds.Cloud)]
-[JsonDerivedType(typeof(SchematicProp), PropKinds.Schematic)]
+[JsonDerivedType(typeof(StrokeProp), ThingKinds.Stroke)]
+[JsonDerivedType(typeof(FluidProp), ThingKinds.Fluid)]
+[JsonDerivedType(typeof(TreeProp), ThingKinds.Tree)]
+[JsonDerivedType(typeof(BoulderProp), ThingKinds.Boulder)]
+[JsonDerivedType(typeof(FloraProp), ThingKinds.Flora)]
+[JsonDerivedType(typeof(HouseProp), ThingKinds.House)]
+[JsonDerivedType(typeof(ChestProp), ThingKinds.Chest)]
+[JsonDerivedType(typeof(CloudProp), ThingKinds.Cloud)]
+[JsonDerivedType(typeof(SchematicProp), ThingKinds.Schematic)]
 public abstract record PlacedProp
 {
     /// <summary>Stable id, so a canvas can select, move and delete one prop among many.</summary>

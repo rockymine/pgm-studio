@@ -5,16 +5,13 @@ using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Authoring;
 
-/// <summary>One play piece where the sketch draws it: its id, its kind, the colour it is told apart by, the
-/// rectangle it stands on, and whether it moves only with something else.</summary>
+/// <summary>One play piece where the sketch draws it: its id, kind, colour, rectangle, and whether it moves only with another.</summary>
 /// <param name="Id">The piece's id, which the piece route moves it by.</param>
-/// <param name="Kind">What it is, a <see cref="PlayPieceKinds"/> word.</param>
-/// <param name="Color">The team or dye colour it is drawn in, or empty.</param>
+/// <param name="Kind">What it is, a <see cref="ThingKinds"/> word.</param>
+/// <param name="Color">The colour it is drawn in, or empty.</param>
 /// <param name="Rect">Where it stands, in blocks.</param>
-/// <param name="Carried">True where the piece is not picked on its own: an image the symmetry draws and the
-/// intent does not store, an image of an orbit other than its authored one, which moves with it, or an iron cube
-/// seated in a room.</param>
-/// <param name="Line">A wall's corners in order, each <c>[x, z]</c> on a block corner; null for every other piece.</param>
+/// <param name="Carried">Whether it moves only with another, as an image or seated cube.</param>
+/// <param name="Line">A wall's corners in order, on block corners; null for any other.</param>
 /// <param name="Shape">A control point's pad (<see cref="ControlPointShapes"/>); null for every other piece.</param>
 public readonly record struct PlayPiece(
     string Id, string Kind, string Color, PgmRectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null);
@@ -39,12 +36,12 @@ public static class PlayPieces
         {
             if (spawn.Protection.Count > 0)
             {
-                yield return Piece(spawn.Id, PlayPieceKinds.Spawn, TeamColor(spawn.Team), spawn.Protection[0], spawn.Stamp);
-                yield return new PlayPiece(PlayIds.Marker(spawn.Id), PlayPieceKinds.SpawnPoint, TeamColor(spawn.Team),
+                yield return Piece(spawn.Id, ThingKinds.Spawn, TeamColor(spawn.Team), spawn.Protection[0], spawn.Stamp);
+                yield return new PlayPiece(PlayIds.Marker(spawn.Id), ThingKinds.SpawnPoint, TeamColor(spawn.Team),
                                            Marker(spawn.Point), Carried(spawn.Id, spawn.Stamp));
             }
             for (var at = 0; at < spawn.Iron.Count; at++)
-                yield return new PlayPiece($"{spawn.Id}-iron-{at + 1}", PlayPieceKinds.IronCube, TeamColor(spawn.Team),
+                yield return new PlayPiece($"{spawn.Id}-iron-{at + 1}", ThingKinds.IronCube, TeamColor(spawn.Team),
                                            Iron(RoomFrames.IronCorner(spawn.Iron[at].X), RoomFrames.IronCorner(spawn.Iron[at].Z)),
                                            true);
         }
@@ -52,28 +49,28 @@ public static class PlayPieces
             if (wool.Protection.Count > 0)
             {
                 var color = wool.Color.Length > 0 ? wool.Color : TeamColor(wool.Owner);
-                yield return Piece(wool.Id, PlayPieceKinds.WoolRoom, color, wool.Protection[0], wool.Stamp);
-                yield return new PlayPiece(PlayIds.Marker(wool.Id), PlayPieceKinds.WoolSpawn, color, Marker(wool.Spawn),
+                yield return Piece(wool.Id, ThingKinds.WoolRoom, color, wool.Protection[0], wool.Stamp);
+                yield return new PlayPiece(PlayIds.Marker(wool.Id), ThingKinds.WoolSpawn, color, Marker(wool.Spawn),
                                            Carried(wool.Id, wool.Stamp));
             }
         foreach (var goal in expanded.Destroyables ?? [])
-            yield return Piece(goal.Id, PlayPieceKinds.Destroyable, TeamColor(goal.Owner), Destroyable(goal), goal.Stamp);
+            yield return Piece(goal.Id, ThingKinds.Destroyable, TeamColor(goal.Owner), Destroyable(goal), goal.Stamp);
         foreach (var core in expanded.Cores ?? [])
-            yield return Piece(core.Id, PlayPieceKinds.Core, TeamColor(core.Owner), Core(core), core.Stamp);
+            yield return Piece(core.Id, ThingKinds.Core, TeamColor(core.Owner), Core(core), core.Stamp);
         foreach (var point in expanded.ControlPoints ?? [])
-            yield return Piece(point.Id, PlayPieceKinds.ControlPoint, "", ControlPoint(point), point.Stamp) with { Shape = point.Shape };
+            yield return Piece(point.Id, ThingKinds.ControlPoint, "", ControlPoint(point), point.Stamp) with { Shape = point.Shape };
         foreach (var area in expanded.Build?.Areas ?? [])
-            yield return Piece(area.Id, PlayPieceKinds.BuildArea, "", area.Rect);
+            yield return Piece(area.Id, ThingKinds.BuildArea, "", area.Rect);
         foreach (var lane in expanded.WaterLanes?.Rects ?? [])
-            yield return Piece(lane.Id, PlayPieceKinds.WaterLane, "", lane.Rect);
+            yield return Piece(lane.Id, ThingKinds.WaterLane, "", lane.Rect);
         foreach (var cube in expanded.Structures?.IronCubes ?? [])
-            yield return Piece(cube.Id, PlayPieceKinds.IronCube, "", Iron(cube.MinX, cube.MinZ), cube.Stamp);
+            yield return Piece(cube.Id, ThingKinds.IronCube, "", Iron(cube.MinX, cube.MinZ), cube.Stamp);
         foreach (var wall in expanded.Structures?.Walls ?? [])
-            yield return Piece(wall.Id, PlayPieceKinds.Wall, "", Wall(wall), wall.Stamp) with { Line = wall.Points };
+            yield return Piece(wall.Id, ThingKinds.Wall, "", Wall(wall), wall.Stamp) with { Line = wall.Points };
         foreach (var chest in expanded.Structures?.Chests ?? [])
-            yield return Piece(chest.Id, PlayPieceKinds.Chest, "", Chest(chest), chest.Stamp);
+            yield return Piece(chest.Id, ThingKinds.Chest, "", Chest(chest), chest.Stamp);
         if (expanded.Observer is { } observer)
-            yield return Piece(PlayIds.Observer, PlayPieceKinds.Observer, "", Observer(observer));
+            yield return Piece(PlayIds.Observer, ThingKinds.Observer, "", Observer(observer));
     }
 
     /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks.</summary>

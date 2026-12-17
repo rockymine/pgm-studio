@@ -46,7 +46,7 @@
          card in use is what the inspector shows. *@
 
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
-      @if (kind == PropKinds.Stroke)
+      @if (kind == ThingKinds.Stroke)
       {
         <Field Label="Type">
           <div class="filter-group-options">
@@ -94,7 +94,7 @@
                       Unbound="@UnboundLabel(PropFields.Pave)" ValueChanged="fill => Fill(PropFields.Pave, fill)" />
         </Field>
       }
-      else if (kind == PropKinds.Fluid)
+      else if (kind == ThingKinds.Fluid)
       {
         <div class="section-header"><h2 class="section-title">Form</h2></div>
         <div class="prop-cards">
@@ -141,7 +141,7 @@
                       Unbound="@UnboundLabel(PropFields.Bank)" ValueChanged="fill => Fill(PropFields.Bank, fill)" /></ChildContent>
         </Field>
       }
-      else if (kind == PropKinds.Flora)
+      else if (kind == ThingKinds.Flora)
       {
         @* How much grows, then what: each plant a share of what grows, two to a row. *@
         <div class="field-grid">
@@ -174,7 +174,7 @@
           @ShareRow("Ripeness", SpecFields.Ripeness, 1, note: "From just sown to ready, varying a little from plot to plot.", half: false)
         }
       }
-      else if (kind == PropKinds.Chest)
+      else if (kind == ThingKinds.Chest)
       {
         <Field Label="Front" Note="The side the latch faces. Symmetry copies turn to match.">
           <ChildContent><div class="chip-row">
@@ -215,7 +215,7 @@
           }
         </Field>
       }
-      else if (kind == PropKinds.Tree)
+      else if (kind == ThingKinds.Tree)
       {
         @if (!IsGeneratedTree && WornTree is { Builder: { Length: > 0 } builder })
         {
@@ -253,7 +253,7 @@
                    ValueChanged="value => heightDraft = value" OnCommit="SetTreeHeight" /></ChildContent></Field>
         }
       }
-      else if (kind == PropKinds.Boulder)
+      else if (kind == ThingKinds.Boulder)
       {
         <div class="prop-cards">
           @foreach (var option in boulderForms)
@@ -285,7 +285,7 @@
           </div>
         </Field>
       }
-      else if (kind == PropKinds.House)
+      else if (kind == ThingKinds.House)
       {
         <Field Label="House" Note="@HouseCopyNote">
           <div class="prop-cards">

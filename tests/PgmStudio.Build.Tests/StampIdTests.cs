@@ -14,6 +14,18 @@ namespace PgmStudio.Build.Tests;
 public sealed class StampIdTests
 {
     [Test]
+    public async Task A_stamp_id_names_its_kind_from_the_one_set_or_is_unset()
+    {
+        await Assert.That(() => new StampId("ironcube", "0", 0)).Throws<ArgumentException>();
+        await Assert.That(() => new StampId(ThingKinds.Wall, "0", 0) with { Kind = "thing" }).Throws<ArgumentException>();
+        await Assert.That(() => System.Text.Json.JsonSerializer.Deserialize<StampId>("""{"kind":"wool","unit":"0","image":0}""",
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))).Throws<ArgumentException>();
+        await Assert.That(default(StampId).Kind).IsNull();
+        foreach (var kind in ThingKinds.All)
+            await Assert.That(new StampId(kind, "0", 0).Kind).IsEqualTo(kind);
+    }
+
+    [Test]
     public async Task Two_images_of_one_unit_share_an_identity_and_differ_only_in_the_image()
     {
         var authored = new StampId("house", "w1", 0);
@@ -31,7 +43,7 @@ public sealed class StampIdTests
         await Assert.That(new StampId("house", "w1", 0).Identity)
                     .IsNotEqualTo(new StampId("house", "w2", 0).Identity);
         await Assert.That(new StampId("spawn", "0", 0).Identity)
-                    .IsNotEqualTo(new StampId("wool", "0", 0).Identity);
+                    .IsNotEqualTo(new StampId(ThingKinds.WoolRoom, "0", 0).Identity);
     }
 
     [Test]

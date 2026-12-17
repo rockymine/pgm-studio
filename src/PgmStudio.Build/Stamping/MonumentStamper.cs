@@ -12,7 +12,7 @@ namespace PgmStudio.Build.Stamping;
 public static class MonumentStamper
 {
     /// <summary>The kind of a wool monument's thing.</summary>
-    public const string Kind = StampKinds.WoolMonument;
+    public const string Kind = ThingKinds.WoolMonument;
 
     /// <summary>The part name of the bedrock the wool is placed on.</summary>
     public const string PedestalPart = "pedestal";

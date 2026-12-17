@@ -115,7 +115,7 @@ public static class DressingScope
                 && BuildStepKinds.Stamps.Contains(kind))
                 built.Add(cell);
         var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(claim =>
-                claim.Owner?.Kind == BoardThing.StampKind && claim.Courses is { IsEmpty: false } courses && courses.Highest >= column.Value - 1))
+                claim is { Pass: not ProvenancePass.Ground, Owner.Kind: ThingKinds.Schematic or ThingKinds.Enclosure } && claim.Courses is { IsEmpty: false } courses && courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
         foreach (var (x, z) in built.Concat(things))
             for (var dz = -margin; dz <= margin; dz++)
@@ -302,7 +302,7 @@ public static class DressingScope
         TreeProp => "tree",
         BoulderProp => "boulder",
         HouseProp => "building",
-        SchematicProp => PropKinds.Schematic,
+        SchematicProp => ThingKinds.Schematic,
         _ => null,
     };
 

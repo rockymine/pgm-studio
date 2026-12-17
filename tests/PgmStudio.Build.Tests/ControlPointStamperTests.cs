@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -24,7 +25,7 @@ public sealed class ControlPointStamperTests
         return top;
     }
 
-    private static readonly StampId Point = new("control-point", "hill", 0);
+    private static readonly StampId Point = new(ThingKinds.ControlPoint, "hill", 0);
 
     // A pad laid at the origin with its skirt, the world, and its pad and capture boxes read from the record.
     private static (VoxelWorld World, BlockCuboid Pad, BlockCuboid Capture) Laid(

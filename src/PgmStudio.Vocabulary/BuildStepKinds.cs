@@ -32,19 +32,19 @@ public static class BuildStepKinds
     public const string Override = "override";
 
     /// <summary>A modifier of the stack.</summary>
-    public const string Modifier = "modifier";
+    public const string Modifier = ThingKinds.Modifier;
 
     /// <summary>A fix of the ground the steps before it laid.</summary>
-    public const string Fix = "fix";
+    public const string Fix = ThingKinds.Fix;
 
     /// <summary>The play rooms stating a height.</summary>
-    public const string Room = "room";
+    public const string Room = ThingKinds.Room;
 
     /// <summary>A part of an enclosure.</summary>
-    public const string Enclosure = "enclosure";
+    public const string Enclosure = ThingKinds.Enclosure;
 
     /// <summary>The ground as it was laid: its solid runs after every step before it.</summary>
-    public const string Ground = "ground";
+    public const string Ground = ThingKinds.Ground;
 
     /// <summary>The rooms, walls and other structures the build stamps.</summary>
     public const string Structures = "structures";
@@ -59,7 +59,7 @@ public static class BuildStepKinds
     public const string Paint = "paint";
 
     /// <summary>A tunnel, chamber or shaft cut into the finished ground.</summary>
-    public const string Carve = "carve";
+    public const string Carve = ThingKinds.Carve;
 
     /// <summary>The pads under the spawners.</summary>
     public const string SpawnerPads = "spawner pads";
@@ -74,7 +74,7 @@ public static class BuildStepKinds
     public const string ScoreBoxes = "score boxes";
 
     /// <summary>The stand an observer starts on.</summary>
-    public const string Observer = "observer";
+    public const string Observer = ThingKinds.Observer;
 
     /// <summary>The kinds of a standing shape that is not a mesh.</summary>
     public static readonly IReadOnlySet<string> Standing = new HashSet<string>(StringComparer.Ordinal)

@@ -15,7 +15,7 @@ public static class GoalMarkerStamper
     public const string MarkerPart = "marker";
 
     /// <summary>The thing kind a sky marker is owned as, beside the goal it marks.</summary>
-    public const string Kind = StampKinds.Marker;
+    public const string Kind = ThingKinds.Marker;
 
     /// <summary>The box a marker centred on the column over <paramref name="floorY"/> fills.</summary>
     public static BlockCuboid Box(int centerX, int centerZ, int floorY)

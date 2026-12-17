@@ -96,7 +96,7 @@ public sealed class SketchLayoutCheckTests
     // group, so where it stands decides whether declining the fan can be right.
     private static string Unmirrored(string shape, bool mirrors = false, string mode = "rot_180") =>
         "{\"setup\":{\"mirror_mode\":\"" + mode + "\",\"center\":{\"cx\":0,\"cz\":0}},"
-        + "\"things\":[{\"id\":\"wall\",\"kind\":\"structure\"}],"
+        + "\"things\":[{\"id\":\"wall\",\"kind\":\"schematic\"}],"
         + "\"layers\":[{\"base_y\":0,\"thing\":\"wall\",\"layout\":{\"shapes\":[" + shape + "],"
         + "\"groups\":[{\"id\":\"wall\",\"name\":\"Wall\",\"mirrors\":"
         + (mirrors ? "true" : "false") + ",\"shapeIds\":[\"w1\"]}]}}]}";

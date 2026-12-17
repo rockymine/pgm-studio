@@ -24,13 +24,9 @@ public enum ProvenancePass { Ground = 0, Structure = 1, Schematic = 2, Prop = 3 
 /// <summary>The pass a thing of each kind claims its columns as.</summary>
 public static class ProvenancePasses
 {
-    /// <summary>The pass a thing of <paramref name="kind"/> claims, a schematic for a word no kind is.</summary>
-    public static ProvenancePass Of(string? kind) => kind switch
-    {
-        ThingKinds.Structure => ProvenancePass.Structure,
-        ThingKinds.Prop => ProvenancePass.Prop,
-        _ => ProvenancePass.Schematic,
-    };
+    /// <summary>The pass a thing of <paramref name="kind"/> claims: a structure for an enclosure, a schematic for any other.</summary>
+    public static ProvenancePass Of(string kind) =>
+        kind == ThingKinds.Enclosure ? ProvenancePass.Structure : ProvenancePass.Schematic;
 }
 
 /// <summary>One run of courses the paint stage laid in a column: the lowest and the highest course, the band they

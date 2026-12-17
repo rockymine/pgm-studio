@@ -23,8 +23,8 @@ public sealed class PlayPieceSettingsTests
             new SpawnIntent { Id = "spawn-blue", Team = "blue", Stamp = new StampId("spawn", "0", 1), Yaw = 90,
                               Doors = [new StatedDoor("west")], Protection = [new PgmRectangle(30, -6, 40, 6)] },
         ],
-        Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId("wool", "0", 0) },
-                 new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId("wool", "0", 1) }],
+        Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Stamp = new StampId(ThingKinds.WoolRoom, "0", 0) },
+                 new WoolIntent { Id = "wool-blue", Owner = "blue", Stamp = new StampId(ThingKinds.WoolRoom, "0", 1) }],
         Destroyables =
         [
             new DestroyableIntent { Id = "destroyable-red", Owner = "red", Name = "Red Monument", Stamp = new StampId("destroyable", "0", 0) },

@@ -1095,7 +1095,7 @@ props of the layer being drawn on.
 
 Everything above describes **ground**: slabs stacked into decks, galleries and terraces, each one terrain that
 a player stands on. A layer can hold something else. A ship, a balloon, a statue or a gatehouse is a **thing**:
-one structure, prop or schematic with an id and a kind, drawn out of layers because layers are what can hold an
+one thing with an id and a kind, drawn out of layers because layers are what can hold an
 arbitrary solid, shape by shape, in the same editor and by the same set algebra as the ground.
 
 **The sketch states its things once, in `things`, and a layer names the one it draws.** A thing spanning several
@@ -1105,7 +1105,7 @@ ground.
 | Field | On | Takes | Says |
 |---|---|---|---|
 | `id` | a thing | any name, unique in the sketch | what the layers, the provenance and the stages call it |
-| `kind` | a thing | `structure` · `prop` · `schematic` | which of the three the thing is: a game piece stamped or derived, a decorative piece with variables that brings its own paint, or a fixed block body placed by id and only rotated |
+| `kind` | a thing | a `ThingKinds` word, `schematic` for a hand-built body | what the thing is; the build record names the thing's columns by this kind and its id |
 | `name` | a thing | any text | what an author reads it as |
 | `thing` | a layer | a thing's id | that the layer is one slice of that thing |
 | `seat` | a layer | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |
