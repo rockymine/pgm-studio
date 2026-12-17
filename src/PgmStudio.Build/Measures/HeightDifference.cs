@@ -12,7 +12,7 @@ public static class HeightDifference
         foreach (var group in record.Every.GroupBy(entry => entry.Cell))
         {
             var stack = record.StackAt(group.Key.X, group.Key.Z);
-            foreach (var thing in stack.Where(claim => claim.Owner is not null).Select(claim => claim.Owner!.Value).Distinct())
+            foreach (var thing in stack.Where(claim => claim.Owner is not null && !claim.OfTheGround).Select(claim => claim.Owner!.Value).Distinct())
             {
                 var lowest = stack.Where(claim => claim.Owner == thing && claim.Courses is { IsEmpty: false })
                     .Select(claim => claim.Courses!.Value.Lowest).DefaultIfEmpty(-1).Min();
@@ -38,7 +38,7 @@ public static class HeightDifference
     public static Func<int, int, ColumnClaim?> TopOnGround(WorldProvenance record)
     {
         var clear = AtLeast(record, 1);
-        return (x, z) => record.TopAt(x, z, claim => claim.Owner is not { } owner || !clear.Contains(owner));
+        return (x, z) => record.TopAt(x, z, claim => claim.OfTheGround || claim.Owner is not { } owner || !clear.Contains(owner));
     }
 
     /// <summary>Each column's span claimed by things at least <paramref name="blocks"/> over the ground.</summary>
@@ -47,7 +47,7 @@ public static class HeightDifference
         var clear = AtLeast(record, blocks);
         var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
         foreach (var (cell, claim) in record.Every)
-            if (claim is { Owner: { } owner, Span: { } span } && clear.Contains(owner))
+            if (claim is { OfTheGround: false, Owner: { } owner, Span: { } span } && clear.Contains(owner))
                 spans[cell] = spans.TryGetValue(cell, out var held)
                     ? (Math.Min(held.Floor, span.Floor), Math.Max(held.TopCourse, span.TopCourse)) : span;
         return spans;

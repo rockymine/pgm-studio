@@ -206,7 +206,7 @@ public static class Decorator
         {
             world.BeginRecording();
             try { return place(); }
-            finally { written = world.EndRecordingCourses(); }
+            finally { written = world.Holding(world.EndRecordingCourses()); }
         }
         var propIndex = 0;
         // A schematic is a thing of its own kind, a fixed body, and claims as one; every other dressing prop is grown
@@ -263,7 +263,7 @@ public static class Decorator
         {
             world.BeginRecording();
             var result = PlaceStroke(world, context, prop, claims.On(prop.Layer, PropKinds.Stroke, IdOf(prop.Id, propIndex), prop.ClaimsGround ? GroundClaims.Paving : null), out var laid);
-            written = world.EndRecordingCourses();
+            written = world.Holding(world.EndRecordingCourses());
             Cover(result, PropKinds.Stroke, prop.Id, prop.ClaimsGround ? GroundClaims.Paving : null);
             for (var image = 0; image < laid.Count; image++)
                 if (laid[image].Line.Count > 0)
@@ -559,11 +559,8 @@ public static class Decorator
                 // above the ground the column actually has would be a shelf hanging in the basin.
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid)
                 { var (id, data) = Bank(x, bedFloor, z); world.SetBlock(x, bedFloor, z, id, data); }
-                if (context.KeptClearAt(x, z) != KeepOut.Thing)
-                {
-                    if (!fillOnly) claims.Claim(x, z);
-                    covered.Add((x, z));
-                }
+                if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
+                covered.Add((x, z));
                 if (line >= 1 && world.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
                 if (!fillOnly && surfaceSolid - line > cutWall.Courses)
                     cutWall = (surfaceSolid - line, (x, z), line);

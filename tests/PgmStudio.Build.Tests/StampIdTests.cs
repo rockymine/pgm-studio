@@ -2,6 +2,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
@@ -38,20 +39,19 @@ public sealed class StampIdTests
     {
         var provenance = new WorldProvenance();
         var stamp = new StampId("spawn", "s1", 1);
-        provenance.ClaimRect(0, 0, 2, 2, ProvenancePass.Structure, stamp);
+        provenance.ClaimRect(0, 0, 2, 2, 0, 5, ProvenancePass.Structure, stamp);
 
         await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner).IsEqualTo(stamp);
         await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Owner!.Value.Image).IsEqualTo(1);
     }
 
     [Test]
-    public async Task The_terrain_carries_a_layer_and_no_id()
+    public async Task A_ground_claim_names_the_shape_that_laid_it()
     {
-        // A null owner and an unclaimed column are different answers, and the layer is what tells them apart.
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, ProvenancePass.Ground);
+        provenance.Claim(0, 0, 0, 5, ProvenancePass.Ground);
 
-        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Owner).IsNull();
+        await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Owner).IsEqualTo(RecordFixtures.Ground);
         await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Ground);
         await Assert.That(provenance.StackAt(9, 9)).IsEmpty();          // never claimed at all
     }
@@ -62,8 +62,8 @@ public sealed class StampIdTests
         // The distinction the Prop layer exists for: a reader asking for buildings must not be handed a tree,
         // however the tree's blocks happen to read.
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, ProvenancePass.Prop, new StampId("tree", "t1", 0));
-        provenance.Claim(1, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+        provenance.Claim(0, 0, 0, 5, ProvenancePass.Prop, new StampId("tree", "t1", 0));
+        provenance.Claim(1, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "h1", 0));
 
         await Assert.That(provenance.StackAt(0, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Prop);
         await Assert.That(provenance.StackAt(1, 0).LastOrDefault().Pass).IsEqualTo(ProvenancePass.Structure);
@@ -76,9 +76,9 @@ public sealed class StampIdTests
         try
         {
             var written = new WorldProvenance();
-            written.Claim(0, 0, ProvenancePass.Prop, new StampId("tree", "t1", 0));
-            written.Claim(1, 0, ProvenancePass.Prop, new StampId("tree", "t1", 1));
-            written.Claim(2, 0, ProvenancePass.Structure, new StampId("house", "h1", 0));
+            written.Claim(0, 0, 0, 5, ProvenancePass.Prop, new StampId("tree", "t1", 0));
+            written.Claim(1, 0, 0, 5, ProvenancePass.Prop, new StampId("tree", "t1", 1));
+            written.Claim(2, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "h1", 0));
             written.AddStep(Stamps());
             WorldProvenanceFile.Write(written, dir);
 

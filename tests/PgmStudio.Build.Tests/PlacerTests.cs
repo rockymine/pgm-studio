@@ -5,6 +5,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The one placer: it lays every part of a stamp and claims each part by name for its owner.</summary>
@@ -78,7 +79,7 @@ public sealed class PlacerTests
     public async Task A_block_is_answered_by_the_claim_that_owns_its_course()
     {
         var record = new WorldProvenance();
-        record.Claim(0, 0, ProvenancePass.Ground);
+        record.Claim(0, 0, 0, 12, ProvenancePass.Ground);
         record.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (0, 12) }));
         Placer.Place(new VoxelWorld(), record, TwoParts(), AtOrigin);

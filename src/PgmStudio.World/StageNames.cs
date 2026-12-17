@@ -36,6 +36,15 @@ public static class StageNames
         return counted;
     }
 
+    /// <summary>What laid a ground step: its enclosure, or the shape, modifier, fix or carve its name holds.</summary>
+    public static StampId MakerOf(BuildStep step)
+    {
+        if (step.Thing is { } thing) return new StampId(Enclose, thing, 0);
+        foreach (var word in (string[])[Shape, Modifier, Fix, Carve])
+            if (Is(step.Stage, word)) return new StampId(word, IdOf(step.Stage), 0);
+        return new StampId(step.Kind, step.Stage, 0);
+    }
+
     /// <summary>A stage's id: its name after the word for what laid it, without the count a repeat takes.</summary>
     public static string IdOf(string stage)
     {

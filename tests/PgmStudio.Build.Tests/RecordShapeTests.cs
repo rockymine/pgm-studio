@@ -26,4 +26,13 @@ public class RecordShapeTests
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
         await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Owner", "Part", "Pass" });
     }
+
+    [Test]
+    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_and_removed_blocks()
+    {
+        var fields = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(property => property.SetMethod is not null)
+            .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
+        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
+    }
 }
