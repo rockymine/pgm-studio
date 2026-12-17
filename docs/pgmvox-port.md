@@ -122,7 +122,7 @@ fluid also fills under and round a thing's own blocks, so a bridge keeps its riv
 
 **A column can be owned by several things at once.** Each claim carries every course its thing owns there
 (`ColumnClaim.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and
-`WorldProvenance.StackAt` answers both. The report of what each prop placed is read off these claims
+`WorldProvenance.StackAt` answers both. A course belongs to one claim only, the one that laid it last. The report of what each prop placed is read off these claims
 (`WorldProvenance.Placed`).
 
 **A tree is held apart from the trees the record already holds.** A new tree asks the claims of every standing tree

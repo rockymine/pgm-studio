@@ -121,13 +121,13 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 25 | 4,388 | `Map/` 7 · `Features/` 6 · `Theme/` 5 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,525 | flat |
 | `Export` | 35 | 7,246 | flat |
-| `Geom` | 90 | 10,192 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
+| `Geom` | 90 | 10,196 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
 | `Import` | 4 | 499 | flat |
 | `Migrations` | 119 | 10,007 | `Migrations/` 117 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,535 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 167 | 29,182 | `Authoring/` 42 · `Compose/` 41 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |
 | `Vocabulary` | 59 | 4,206 | flat |
-| `World` | 6 | 872 | flat |
+| `World` | 6 | 888 | flat |
 <!-- /census -->
 
 **`Pgm` is two projects wearing one name**, and the table above is where that is visible: it is the largest
