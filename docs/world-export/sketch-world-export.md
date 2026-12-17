@@ -53,7 +53,7 @@ source.
 order, each with, per column, the lowest and the highest course it wrote, and every claim it made
 (`BuildStep.Stacks`: per column the pass, the stamp and the courses it owns, several things stacked in one column). A
 claim is made while a step is recorded and the step holds it; the laid ground's step claims every column as ground,
-a dressing prop claims the courses it wrote, and a claim stating no courses owns those its step wrote there. A claim owning no block is dropped when its step closes, so every claim in the record owns at least one block. A read
+a dressing prop claims the courses it wrote, and a claim stating no courses owns those its step wrote there. A claim owning no block is dropped when its step closes, so every claim in the record owns at least one block. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
 asks a place in space: `WorldProvenance.ClaimAt` answers the claim owning one block, `StackAt` every claim of a
 column with its courses, `TopAt` the claim owning a column's highest claimed course, and the record's file keeps
 every claim. A sketch's ground arrives with its own history

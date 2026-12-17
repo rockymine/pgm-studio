@@ -113,7 +113,7 @@ public sealed record ProvenanceRoute(
 /// <param name="Stood">The block id that stood there when the prop was placed.</param>
 public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Wanted, int Stood);
 
-/// <summary>The build record of a built world: its steps in build order, and per column a stack of claims owning their courses.</summary>
+/// <summary>The build record of a built world: its steps in build order, and per column the claims, each block owned by its last writer.</summary>
 public sealed class WorldProvenance
 {
     private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
@@ -178,6 +178,7 @@ public sealed class WorldProvenance
             step = step with { Stacks = stacks };
             _open = [];
         }
+        foreach (var cell in step.Stacks.Keys) Yield(cell);
         if (_openHolds.Count > 0)
         {
             var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>(step.Holds);
@@ -273,6 +274,21 @@ public sealed class WorldProvenance
         Index(cell, claim);
         if (!_open.TryGetValue(cell, out var open)) _open[cell] = open = [];
         open.Add((claim, fill));
+    }
+
+    private void Yield((int X, int Z) cell)
+    {
+        if (!_stack.TryGetValue(cell, out var stack)) return;
+        var taken = default(CourseSet);
+        for (var i = stack.Count - 1; i >= 0; i--)
+        {
+            if (stack[i].Courses is not { } courses) continue;
+            var kept = courses.Except(taken);
+            taken = taken.Union(courses);
+            if (kept.IsEmpty) stack.RemoveAt(i);
+            else if (kept != courses) stack[i] = stack[i] with { Courses = kept };
+        }
+        if (stack.Count == 0) _stack.Remove(cell);
     }
 
     private void Index((int X, int Z) cell, ColumnClaim claim)

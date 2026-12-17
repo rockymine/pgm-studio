@@ -55,6 +55,38 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
+    public async Task A_block_laid_over_belongs_only_to_its_last_writer_and_the_steps_keep_both()
+    {
+        var provenance = new WorldProvenance();
+        var path = new StampId("stroke", "road", 0);
+        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
+        provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(9, 9) },
+                         ProvenancePass.Prop, path);
+        provenance.AddStep(Step("props", BuildStepKinds.Props));
+
+        var stack = provenance.StackAt(5, 5);
+        await Assert.That(stack.Count).IsEqualTo(2);
+        await Assert.That(stack[0].Courses!.Value.Highest).IsEqualTo(8);
+        await Assert.That(provenance.ClaimAt(5, 9, 5)?.Owner).IsEqualTo(path);
+        await Assert.That(provenance.Steps[0].Stacks[(5, 5)][0].Courses!.Value.Highest).IsEqualTo(9);
+    }
+
+    [Test]
+    public async Task A_thing_laid_over_entirely_leaves_the_column()
+    {
+        var provenance = new WorldProvenance();
+        var first = new StampId("stroke", "a", 0);
+        var second = new StampId("stroke", "b", 0);
+        var course = new Dictionary<(int X, int Z), CourseSet> { [(1, 1)] = CourseSet.Span(4, 4) };
+        provenance.Claim([(1, 1)], course, ProvenancePass.Prop, first);
+        provenance.Claim([(1, 1)], course, ProvenancePass.Prop, second);
+        provenance.AddStep(Step("props", BuildStepKinds.Props));
+
+        await Assert.That(provenance.StackAt(1, 1).Select(claim => claim.Owner)).IsEquivalentTo(new StampId?[] { second });
+    }
+
+    [Test]
     public async Task An_unclaimed_place_answers_null()
     {
         var provenance = new WorldProvenance();

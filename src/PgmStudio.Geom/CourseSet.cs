@@ -40,6 +40,10 @@ public readonly record struct CourseSet
     public CourseSet Union(CourseSet other) =>
         new(_first | other._first, _second | other._second, _third | other._third, _fourth | other._fourth);
 
+    /// <summary>Every course in this set and not in <paramref name="other"/>.</summary>
+    public CourseSet Except(CourseSet other) =>
+        new(_first & ~other._first, _second & ~other._second, _third & ~other._third, _fourth & ~other._fourth);
+
     /// <summary>Whether <paramref name="course"/> is in the set.</summary>
     public bool Contains(int course) => course is >= 0 and < Height && (Word(course >> 6) & (1UL << (course & 63))) != 0;
 

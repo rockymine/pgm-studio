@@ -255,8 +255,8 @@ public sealed class WorldProvenanceFileTests
             await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(ProvenancePass.Structure, spawn, CourseSet.Span(0, 5)));
             await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
             await Assert.That(read.StackAt(2, 0).LastOrDefault().Owner).IsEqualTo(road);
-            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<StampId>().ToList()).IsEquivalentTo(
-                new[] { spawn, road }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<StampId>().ToList()).IsEquivalentTo(new[] { road });
+            await Assert.That(read.Steps[1].Stacks[(2, 0)].Single().Owner).IsEqualTo(spawn);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
