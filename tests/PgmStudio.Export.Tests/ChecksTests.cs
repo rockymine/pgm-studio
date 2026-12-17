@@ -87,7 +87,7 @@ public sealed class ChecksTests
         {
             var courses = tree.Blocks.GroupBy(block => (block.X, block.Z))
                 .ToDictionary(column => column.Key, column => column.Aggregate(default(CourseSet), (set, block) => set.With(block.Y)));
-            record.Claim(courses.Keys, courses, ProvenancePass.Prop, tree.Owner);
+            record.Claim(courses.Keys, courses, tree.Owner);
         }
         record.AddStep(new BuildStep("props", BuildStepKinds.Props, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()).Sets()));
         return built with { Dressing = built.Dressing with { Owners = [.. trees.Select(tree => tree.Owner)], Record = record } };

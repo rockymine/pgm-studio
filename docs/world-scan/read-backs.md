@@ -588,10 +588,10 @@ provenance sidecar and draws what the build recorded itself placing.
 
 **Each thing is pictured under its kind.** A ship, a balloon, a crane and a car are things laid on layers of
 their own, so a render keyed on the surface alone would draw a balloon flying thirty blocks over a field as that
-field's surface. The build claims the columns a thing tops after the dressing pass for the pass of the thing's
-kind, owned by its id, and the dressing claims a placed schematic for the schematic pass and any other prop for
-the prop pass. So `subject=structure` carries buildings, stamps and structure things, `subject=schematic` the
-fixed bodies and `subject=prop` the props, each over the terrain it stands on or flies above. A cloud and a goal
+field's surface. Every claim is owned by a thing id, and its kind says what the picture draws. So
+`subject=structure` carries buildings, chests, stamps and enclosures, `subject=schematic` the fixed bodies and
+`subject=prop` the grown dressing (water, strokes, flora, trees, boulders, clouds), each over the terrain it
+stands on or flies above. A cloud and a goal
 marker have a height difference to the ground (`HeightDifference`, a measure over the record), and every picture reads the
 column under them.
 

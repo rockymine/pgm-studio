@@ -90,13 +90,13 @@ public static class WoolStructureStamper
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
             pieces.Add(new StampInStamp(ChestPart, WoolChests.Stack(chest.Facing), chest.X - ax, 1, chest.Z - az));
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(thing, ProvenancePass.Structure, ax, az, new Height.Absolute(room.FloorY)));
+            new Placement(thing, ax, az, new Height.Absolute(room.FloorY)));
 
         if (room.Entrance is { } line)
         {
             var (x, z) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
             Placer.Place(world, record, StructureStamper.RedstoneLine(line.X1 - x, line.Z1 - z, line.X2 - x, line.Z2 - z),
-                new Placement(thing, ProvenancePass.Structure, x, z, new Height.Local(0)), room.Under);
+                new Placement(thing, x, z, new Height.Local(0)), room.Under);
         }
 
         return new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);

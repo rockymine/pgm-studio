@@ -16,7 +16,7 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class ObserverStandStamperTests
 {
-    private static readonly Placement AtNinety = new(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(90));
+    private static readonly Placement AtNinety = new(null, 0, 0, new Height.Absolute(90));
 
     private static readonly Side[] FourSides = [Side.North, Side.South, Side.West, Side.East];
 

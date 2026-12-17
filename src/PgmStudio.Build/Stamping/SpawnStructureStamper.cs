@@ -92,7 +92,7 @@ public static class SpawnStructureStamper
             monuments.Add(owner);
         }
         Placer.Place(world, record, new Stamp(pieces),
-            new Placement(spawn, ProvenancePass.Structure, ax, az, new Height.Absolute(room.FloorY)));
+            new Placement(spawn, ax, az, new Height.Absolute(room.FloorY)));
         var point = new PlacedPad(frame.Pad.CenterX, room.FloorY + 1, frame.Pad.CenterZ);
         return new PlacedSpawn(point, monuments);
     }

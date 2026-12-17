@@ -125,7 +125,7 @@ public readonly record struct DressingPlacement(
     /// <summary>Just the buildings — what a caller asking about <em>built</em> things wants, since the
     /// report carries the trees and the roads beside them.</summary>
     public IEnumerable<PlacementClaim> Structures =>
-        Placements.Where(claim => claim.Pass == ProvenancePass.Structure);
+        Placements.Where(claim => ColumnClaim.BuiltBy(claim.Owner));
 }
 
 /// <summary>
@@ -183,15 +183,12 @@ public static class Decorator
             finally { written = world.Holding(world.EndRecordingCourses()); }
         }
         var propIndex = 0;
-        // A schematic is a thing of its own kind, a fixed body, and claims as one; every other dressing prop is grown
-        // from its variables and claims as a prop.
         void Cover(Placed result, string kind, string id, string? part = null)
         {
-            var pass = kind == ThingKinds.Schematic ? ProvenancePass.Schematic : ProvenancePass.Prop;
             for (var image = 0; image < result.Images.Count; image++)
                 if (result.Images[image].Count > 0)
                     Land(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
-                                            pass, result.Images[image]), part);
+                                            result.Images[image]), part);
             foreach (var clip in result.Clipped ?? [])
                 record.AddClip(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
                                                   clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
@@ -199,7 +196,7 @@ public static class Decorator
         void Land(PlacementClaim claim, string? part = null)
         {
             owners.Add(claim.Owner);
-            record.Claim(claim.Cells, written, claim.Pass, claim.Owner, part);
+            record.Claim(claim.Cells, written, claim.Owner, part);
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -1316,8 +1313,7 @@ public static class Decorator
             // stamped extent rather than the wall rectangle — a roof's overhang and verge reach past the walls
             // and are as much the building as they are — and they come from HouseStamper's own function, so
             // the claim and the stamp read one derivation instead of two that agree today.
-            raised.Add(new PlacementClaim(new StampId(ThingKinds.House, house.Id, k), ProvenancePass.Structure,
-                                          ClaimedCells(image, house.Style)));
+            raised.Add(new PlacementClaim(new StampId(ThingKinds.House, house.Id, k), ClaimedCells(image, house.Style)));
         }
 
         // What the seat cost the ground, reported once for the orbit at the image that dug deepest, and only
@@ -1332,7 +1328,7 @@ public static class Decorator
         return raised;
     }
 
-    private static readonly Placement InWorld = new(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(0));
+    private static readonly Placement InWorld = new(null, 0, 0, new Height.Absolute(0));
 
     /// <summary>Every block of the columns <paramref name="extent"/> names, bottom to top.</summary>
     private static (int Id, int Data)[] Columns(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent)
@@ -1603,7 +1599,7 @@ public static class Decorator
                 var (x, z) = context.Symmetry.ImageCell(chest.X, chest.Z, image);
                 if (ground.TryGetValue((x, z), out var top) && world.GetBlock(x, top, z).Id == Blocks.Chest)
                     Placer.Place(world, null, ChestBuilder.Recipe(world.GetBlock(x, top, z).Data, chest.Items),
-                        new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(top)));
+                        new Placement(null, x, z, new Height.Absolute(top)));
             }
             return fanned;
         }
@@ -1632,7 +1628,7 @@ public static class Decorator
         foreach (var ((x, z), turned) in sites)
         {
             Placer.Place(world, null, ChestBuilder.Recipe(turned[0].Data, chest.Items),
-                new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(stated)));
+                new Placement(null, x, z, new Height.Absolute(stated)));
             claims.Claim(x, z);
             covered.Add([(x, z)]);
         }

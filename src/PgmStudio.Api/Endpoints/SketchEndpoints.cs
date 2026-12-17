@@ -343,7 +343,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
             var seat = claim.Cells.Count > 0 ? claim.Cells[0] : (X: 0, Z: 0);
             return new DressingPropDto(
                 claim.Owner.Kind, claim.Owner.Unit, claim.Owner.Image,
-                claim.Pass == PgmStudio.World.ProvenancePass.Structure ? "structure" : "prop",
+                PgmStudio.World.ColumnClaim.BuiltBy(claim.Owner) ? "structure" : "prop",
                 claim.Cells.Count, seat.X, seat.Z, tops.GetValueOrDefault(seat, 0),
                 [.. claim.Cells.Take(NamedCells).Select(cell => new CellDto(cell.X, cell.Z))]);
         }).ToList();

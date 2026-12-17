@@ -43,7 +43,7 @@ public sealed class WalkProfileTests
     {
         var path = Path((0, 0, 14), (1, 0, 16), (2, 0, 20), (3, 0, 14), (4, 0, 14));
         var provenance = new WorldProvenance();
-        provenance.Claim(2, 0, 14, 19, ProvenancePass.Structure, new StampId("wall", "0", 0));
+        provenance.Claim(2, 0, 14, 19, new StampId("wall", "0", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (14, 19) }).Sets()));
 
@@ -61,8 +61,8 @@ public sealed class WalkProfileTests
     {
         var path = Path((0, 0, 10), (1, 0, 10), (2, 0, 10));
         var provenance = new WorldProvenance();
-        provenance.Claim(3, 0, 10, 14, ProvenancePass.Prop, new StampId("tree", "t1", 0));    // 1 cell off the route
-        provenance.Claim(1, 1, 10, 14, ProvenancePass.Prop, new StampId("flora", "f1", 0));   // in range, excluded kind
+        provenance.Claim(3, 0, 10, 14, new StampId("tree", "t1", 0));    // 1 cell off the route
+        provenance.Claim(1, 1, 10, 14, new StampId("flora", "f1", 0));   // in range, excluded kind
 
         var found = WalkProfile.Beside(path, provenance, 2);
 
@@ -81,7 +81,7 @@ public sealed class WalkProfileTests
     {
         var path = Path((0, 0, 10), (1, 0, 14), (2, 0, 10));
         var provenance = new WorldProvenance();
-        provenance.Claim(1, 0, 10, 14, ProvenancePass.Structure, new StampId(kind, "0", 0));
+        provenance.Claim(1, 0, 10, 14, new StampId(kind, "0", 0));
 
         var found = WalkProfile.Beside(path, provenance, 1);
 
@@ -95,8 +95,8 @@ public sealed class WalkProfileTests
         var path = Path((0, 0, 10));
         var provenance = new WorldProvenance();
         var owner = new StampId("house", "h1", 0);
-        provenance.Claim(2, 0, 10, 14, ProvenancePass.Structure, owner);
-        provenance.Claim(1, 0, 10, 14, ProvenancePass.Structure, owner);   // nearer — this is "the first cell met"
+        provenance.Claim(2, 0, 10, 14, owner);
+        provenance.Claim(1, 0, 10, 14, owner);   // nearer — this is "the first cell met"
 
         var found = WalkProfile.Beside(path, provenance, 3);
 
@@ -110,7 +110,7 @@ public sealed class WalkProfileTests
     {
         var path = Path((0, 0, 10));
         var provenance = new WorldProvenance();
-        provenance.Claim(0, 0, 10, 14, ProvenancePass.Prop, new StampId("tree", "t1", 0));
+        provenance.Claim(0, 0, 10, 14, new StampId("tree", "t1", 0));
 
         await Assert.That(WalkProfile.Beside(path, provenance, 0)).IsEmpty();
     }

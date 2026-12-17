@@ -275,7 +275,7 @@ public sealed class BuildMarkerStamperTests
         var world = new VoxelWorld();
         var cells = BuildMarkerStamper.MarkerCells([new ColumnRect(0, 0, 8, 8)], NoHoles, Terrain());
         Placer.Place(world, null, BuildMarkerStamper.Outline(cells),
-            new Placement(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(BuildMarkerStamper.MarkerY)));
+            new Placement(null, 0, 0, new Height.Absolute(BuildMarkerStamper.MarkerY)));
 
         var wire = world.GetBlock(-2, 1, 0);
         await Assert.That(wire.Id).IsEqualTo(Blocks.RedstoneWire);

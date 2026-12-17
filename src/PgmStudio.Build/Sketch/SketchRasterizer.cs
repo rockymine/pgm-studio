@@ -277,7 +277,7 @@ public static class SketchRasterizer
         {
             if (run.YTop <= run.YFloor || !drawnBy.TryGetValue((run.Layer, run.X, run.Z), out var owner)) continue;
             if (!stacks.TryGetValue((run.X, run.Z), out var stack)) stacks[(run.X, run.Z)] = stack = [];
-            stack.Add(new ColumnClaim(ProvenancePass.Ground, owner, CourseSet.Span(run.YFloor, run.YTop - 1)));
+            stack.Add(new ColumnClaim(owner, CourseSet.Span(run.YFloor, run.YTop - 1)));
         }
         return stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value);
     }

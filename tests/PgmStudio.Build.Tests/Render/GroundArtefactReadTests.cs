@@ -47,7 +47,7 @@ public sealed class GroundArtefactReadTests
         var surface = Level(9, 11);
         surface[(4, 4)] = 14;
         var provenance = new WorldProvenance();
-        provenance.Claim(4, 4, 0, 14, ProvenancePass.Structure, new StampId("house", "h", 0));
+        provenance.Claim(4, 4, 0, 14, new StampId("house", "h", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }).Sets()));
 

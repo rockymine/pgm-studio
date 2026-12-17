@@ -89,7 +89,7 @@ public static class TopDownRender
     private const double TreeCrownWeight = 0.55;
 
     private sealed record Column(int SurfaceY, RenderCategory Category, int BlockId, int BlockData, int WaterDepth,
-                                 ProvenancePass? Pass = null);
+                                 StampId? Owner = null);
 
     /// <summary><paramref name="ClaimedColumns"/> is how many columns took their category from a recorded
     /// claim rather than from the material estimate — what tells a picture drawn over a record from one drawn
@@ -343,10 +343,10 @@ public static class TopDownRender
         var claimed = 0;
         foreach (var block in surface)
         {
-            var pass = topOnGround?.Invoke(block.WorldX, block.WorldZ)?.Pass;
-            if (pass is not null) claimed++;
+            var claim = topOnGround?.Invoke(block.WorldX, block.WorldZ);
+            if (claim is not null) claimed++;
             byCell[(block.WorldX, block.WorldZ)] = new Column(block.WorldY,
-                RenderCategories.Of(block.BlockId, pass), block.BlockId, block.BlockData, 0, pass);
+                RenderCategories.Of(block.BlockId, claim), block.BlockId, block.BlockData, 0, claim?.Owner);
         }
 
         // Only the water columns need the second, deeper read, so the bed lookup is built for those alone.
@@ -446,7 +446,7 @@ public static class TopDownRender
             TopDownSubject.Objectives => ContextRgb,
             TopDownSubject.Ground => column.Category == RenderCategory.Ground ? RenderCategories.HighlightOf(RenderCategory.Ground) : ContextRgb,
             TopDownSubject.Structure => column.Category == RenderCategory.Structure ? RenderCategories.HighlightOf(RenderCategory.Structure) : ContextRgb,
-            TopDownSubject.Prop => column.Pass == ProvenancePass.Prop ? PropRgb : ContextRgb,
+            TopDownSubject.Prop => column.Owner is { } owner && Array.IndexOf(ThingKinds.Grown, owner.Kind) >= 0 ? PropRgb : ContextRgb,
             TopDownSubject.Schematic => column.Category == RenderCategory.Schematic ? RenderCategories.HighlightOf(RenderCategory.Schematic) : ContextRgb,
             TopDownSubject.Foliage => column.Category == RenderCategory.Foliage ? RenderCategories.HighlightOf(RenderCategory.Foliage) : ContextRgb,
             _ => categoryRgb,
