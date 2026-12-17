@@ -23,16 +23,20 @@ public static class PadStamp
     /// <summary>The pad's one part name.</summary>
     public const string PadPart = "pad";
 
-    /// <summary>The pad's square of <paramref name="blockId"/> laid into the floor course <paramref name="floorY"/>.</summary>
-    public static Stamp Pad(StampId? owner, SpawnPad pad, int floorY, int blockId, int data) =>
-        new(owner, ProvenancePass.Structure,
-            [StampPart.Of(PadPart, new ColumnRect(pad.MinX, pad.MinZ, pad.MinX + pad.Size, pad.MinZ + pad.Size)
-                .Box(floorY, floorY).Blocks(), blockId, data)]);
+    /// <summary>The pad's square of <paramref name="blockId"/>, one course, centred on its frame's origin.</summary>
+    public static Stamp Pad(int size, int blockId, int data)
+    {
+        return new Stamp([StampPart.Of(PadPart, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, 0).Blocks(), blockId, data)]);
+    }
 
-    /// <summary>Lays the pad unclaimed and answers the point it resolves to.</summary>
+    /// <summary>Where the pad's frame origin lands: the centre column of its square.</summary>
+    public static (int X, int Z) Anchor(SpawnPad pad) => new ColumnRect(pad.MinX, pad.MinZ, pad.MinX + pad.Size, pad.MinZ + pad.Size).Centre;
+
+    /// <summary>Lays the pad unclaimed into the floor course <paramref name="floorY"/> and answers the point it resolves to.</summary>
     public static PlacedPad Lay(VoxelWorld world, SpawnPad pad, int floorY, int blockId, int data)
     {
-        Placer.Place(world, null, Pad(null, pad, floorY, blockId, data));
+        var (x, z) = Anchor(pad);
+        Placer.Place(world, null, Pad(pad.Size, blockId, data), new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(floorY)));
         return new PlacedPad(pad.CenterX, floorY + 1, pad.CenterZ);
     }
 }

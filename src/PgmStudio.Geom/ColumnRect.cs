@@ -22,6 +22,9 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public double CenterX => (MinX + MaxX) / 2.0;
     public double CenterZ => (MinZ + MaxZ) / 2.0;
 
+    /// <summary>Its middle column, the lower of the two middle columns along a side of even span.</summary>
+    public (int X, int Z) Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
+
     /// <summary>Whether it holds no column.</summary>
     public bool IsEmpty => Width <= 0 || Depth <= 0;
 

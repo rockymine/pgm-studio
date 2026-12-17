@@ -3,6 +3,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -272,7 +273,9 @@ public sealed class BuildMarkerStamperTests
     public async Task The_stamp_lays_unpowered_wire_at_y_one_and_leaves_the_region_itself_clear()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, null, BuildMarkerStamper.Outline([new ColumnRect(0, 0, 8, 8)], NoHoles, Terrain()));
+        var cells = BuildMarkerStamper.MarkerCells([new ColumnRect(0, 0, 8, 8)], NoHoles, Terrain());
+        Placer.Place(world, null, BuildMarkerStamper.Outline(cells),
+            new Placement(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(BuildMarkerStamper.MarkerY)));
 
         var wire = world.GetBlock(-2, 1, 0);
         await Assert.That(wire.Id).IsEqualTo(Blocks.RedstoneWire);

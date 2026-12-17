@@ -197,7 +197,7 @@ public sealed class WorldChecksTests
         };
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);
-        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(null, plate));
+        if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(plate.MinY)));
         foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
         return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
             RoomShells.BuiltIn);
@@ -250,7 +250,8 @@ public sealed class WorldChecksTests
         var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(PropKinds.Cloud, "puff", 0);
         provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff);
-        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(new StampId("wool", "w", 0), 20, 20, markerFloor, 0));
+        Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(0),
+            new Placement(GoalMarkerStamper.OwnerOf(new StampId("wool", "w", 0)), ProvenancePass.Structure, 20, 20, new Height.Absolute(markerFloor)));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };
         return new BuiltWorld(new VoxelWorld(), 0, 8, 0, intent, provenance, RoomShells.BuiltIn, Dressing: dressing);

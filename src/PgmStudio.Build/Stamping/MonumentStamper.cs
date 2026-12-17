@@ -33,8 +33,8 @@ public static class MonumentStamper
 
         // The sign stands one cell off the wall the monument backs onto and looks away from it, into the room.
         var (signDx, signDz) = wall.Inward();
-        Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
-            [SignBuilder.WallSigns("sign", [(x + signDx, floorY + 1, z + signDz, wall.Opposite(), Label(woolSlug))])]));
+        Placer.Place(world, null, new Stamp([SignBuilder.WallSigns("sign", [(0, 0, 0, wall.Opposite(), Label(woolSlug))])]),
+            new Placement(null, ProvenancePass.Structure, x + signDx, z + signDz, new Height.Absolute(floorY + 1)));
 
         return new PlacedMonument(woolSlug, x, floorY + 2, z);
     }

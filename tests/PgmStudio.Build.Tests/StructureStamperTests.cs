@@ -4,6 +4,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -172,8 +173,8 @@ public sealed class StructureStamperTests
         for (var y = 0; y <= 20; y++)
             w.SetBlock(x, y, z, Blocks.Stone);               // ordinary terrain for the plate to be cut into
 
-        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(10, 10, groundTop: 21)));
-        Placer.Place(w, null, StructureStamper.GoalChest(null, surf, new ColumnRect(8, 8, 13, 13)));
+        PlacePlate(w, StructureStamper.Platform(10, 10, groundTop: 21));
+        PlaceGoalChest(w, surf, new ColumnRect(8, 8, 13, 13));
 
         await Assert.That(w.GetBlock(8, 21 - 1 - StructureStamper.PlatformDepth, 8).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(10, 21, 10).Id).IsEqualTo(Blocks.Chest);   // standing on the ground
@@ -189,7 +190,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, null, StructureStamper.RedstoneLine(null, surf, x1: 4, z1: 3, x2: 9, z2: 3));
+        Placer.Place(w, null, StructureStamper.RedstoneLine(-2, 0, 3, 0), new Placement(null, ProvenancePass.Structure, 6, 3, new Height.Local(0)), surf);
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -207,7 +208,8 @@ public sealed class StructureStamperTests
         var span = RoomFrames.IronSpan;
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
-        Placer.Place(w, null, StructureStamper.IronCube(null, surf, minX: 1, minZ: 2, span));
+        var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
+        Placer.Place(w, null, StructureStamper.IronCube(span), new Placement(null, ProvenancePass.Structure, cx, cz, Height.OnGround), surf);
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -313,7 +315,7 @@ public sealed class StructureStamperTests
     public async Task Platform_is_a_5x5_bedrock_plate_three_courses_beneath_the_ground()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 20)));
+        PlacePlate(w, StructureStamper.Platform(0, 0, groundTop: 20));
 
         // Three courses below the ground's own top block (19 - 3 = 16), full 5×5 footprint.
         for (var x = -2; x <= 2; x++)
@@ -336,7 +338,7 @@ public sealed class StructureStamperTests
     {
         var w = new VoxelWorld();
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);   // first air Y 20
-        Placer.Place(w, null, StructureStamper.GoalChest(null, surf, new ColumnRect(-2, -2, 3, 3)));
+        PlaceGoalChest(w, surf, new ColumnRect(-2, -2, 3, 3));
 
         await Assert.That(w.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Chest);    // on the ground's own surface
         await Assert.That(w.GetBlock(0, 21, 0).Id).IsEqualTo(Blocks.Air);      // the lid's own air
@@ -353,13 +355,13 @@ public sealed class StructureStamperTests
         var surf = FlatSurface(-10, -10, 10, 10, top: 20);
 
         var plateOnly = new VoxelWorld();
-        Placer.Place(plateOnly, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 20)));
+        PlacePlate(plateOnly, StructureStamper.Platform(0, 0, groundTop: 20));
         await Assert.That(plateOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(plateOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Air)
             .Because("a core takes this stamp's opposite number and no plate");
 
         var chestOnly = new VoxelWorld();
-        Placer.Place(chestOnly, null, StructureStamper.GoalChest(null, surf, new ColumnRect(-2, -2, 3, 3)));
+        PlaceGoalChest(chestOnly, surf, new ColumnRect(-2, -2, 3, 3));
         await Assert.That(chestOnly.GetBlock(0, 20, 0).Id).IsEqualTo(Blocks.Chest);
         await Assert.That(chestOnly.GetBlock(0, 16, 0).Id).IsEqualTo(Blocks.Air)
             .Because("the terrain under a core is the dig its float/leak pair asks for");
@@ -369,7 +371,7 @@ public sealed class StructureStamperTests
     public async Task Platform_noops_when_the_terrain_is_too_shallow_to_bury_a_course_under()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, null, StructureStamper.PlatformStamp(null, StructureStamper.Platform(0, 0, groundTop: 3)));
+        PlacePlate(w, StructureStamper.Platform(0, 0, groundTop: 3));
 
         await Assert.That(w.GetBlock(0, 0, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.IsEmpty).IsTrue();      // no plate means no chest either
@@ -379,7 +381,20 @@ public sealed class StructureStamperTests
                                  IReadOnlyCollection<(int X, int Z)> cells, int topY)
     {
         var top = StructureStamper.WallTop(surface, cells, topY);
-        Placer.Place(world, null, StructureStamper.Wall(null, cells, top));
+        Placer.Place(world, null, StructureStamper.Wall(cells.Select(cell => (cell.X, cell.Z, 0)), top),
+            new Placement(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(0)));
         return top;
+    }
+
+    private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
+    {
+        var (x, z) = plate.Footprint.Centre;
+        Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(plate.MinY)));
+    }
+
+    private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
+    {
+        var (x, z) = footprint.Centre;
+        Placer.Place(world, null, DefenseChest.Chest(Side.South), new Placement(null, ProvenancePass.Structure, x, z, Height.OnGround), surface);
     }
 }

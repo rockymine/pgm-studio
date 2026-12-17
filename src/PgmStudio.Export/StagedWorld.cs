@@ -67,11 +67,12 @@ public static class StagedWorld
             var signs = Signs(copies.Count, stage);
             var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
             var labelZ = bounds.MaxZ + 2;
-            Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
+            var middle = (signs.Count - 1) / 2;
+            Placer.Place(world, null, new Stamp(
             [
-                StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (labelX + i, 1, labelZ)), Blocks.Bedrock),
-                SignBuilder.WallSigns("signs", signs.Select((lines, i) => (labelX + i, 1, labelZ + 1, Side.South, lines))),
-            ]));
+                StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (i - middle, 0, 0)), Blocks.Bedrock),
+                SignBuilder.WallSigns("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
+            ]), new Placement(null, ProvenancePass.Structure, labelX + middle, labelZ, new Height.Absolute(1)));
             nextX = bounds.MaxX + offset + 1 + Gap;
         }
 
