@@ -444,6 +444,11 @@ nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolut
 course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; a marker, the
 observer stand, the build outline, a goal's plate, a wool monument and a spawner pad take an absolute course.
 
+**The ground a thing is placed on is read from the build record.** The placer asks `HeightDifference.GroundAt`
+for the highest course a ground step laid in each column, kept under the surface of the layer a placement names, so
+a thing placed on the ground measures a height difference of 0 by the same record its measure reads. A test builds
+every fixture board and holds each iron cube, chest, flag banner and entrance line to that 0.
+
 **A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
 core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
 `Height.Area(-1)` lays it in place of the ground's top block.
