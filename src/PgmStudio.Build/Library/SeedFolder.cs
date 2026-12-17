@@ -7,16 +7,7 @@ using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Build.Library;
 
-/// <summary>
-/// What a fresh library holds, read out of the data beside this file: <c>patterns.json</c>, a theme per file
-/// under <c>themes/</c>, a house per file under <c>houses/</c>, <c>boulders.json</c>, and <c>trees.json</c>, the
-/// trees cut out of the showcase world. One seeder reads it and nothing else states a seeded row.
-///
-/// <para>Every entry is in its own document's form — a pattern is a material, a theme the painter's theme, a
-/// house the stamper's style, a recipe the dressing's — so a seeded row is a row an author could have written
-/// and a board can copy one without the library. The roofs, storeys and porches a library lists are not stated
-/// here: they are the houses' own, cut out of them by the seeder.</para>
-/// </summary>
+/// <summary>What a fresh library holds, read from the data beside this file, each entry in its own document's form.</summary>
 public static class SeedFolder
 {
     private const string Prefix = "library/";
@@ -33,6 +24,12 @@ public static class SeedFolder
 
     /// <summary>The boulder recipes, by name.</summary>
     public static IReadOnlyList<(string Name, BoulderStyle Style)> Boulders => boulders.Value;
+
+    /// <summary>The chest loadouts, by name.</summary>
+    public static IReadOnlyList<(string Name, IReadOnlyList<ChestItem> Items)> Loadouts => loadouts.Value;
+
+    /// <summary>One loadout by name; throws for a name the folder does not hold.</summary>
+    public static IReadOnlyList<ChestItem> Loadout(string name) => Loadouts.Single(loadout => loadout.Name == name).Items;
 
     /// <summary>The copied trees: the world they were cut from, and each tree with the foot it stood on there.</summary>
     public static CutTrees Trees => trees.Value;
@@ -57,6 +54,11 @@ public static class SeedFolder
 
     private static readonly Lazy<IReadOnlyList<(string, BoulderStyle)>> boulders = new(() =>
         [.. Named(Read("boulders.json")).Select(entry => (entry.Name, (BoulderStyle)Style(entry.Json)))]);
+
+    private static readonly Lazy<IReadOnlyList<(string, IReadOnlyList<ChestItem>)>> loadouts = new(() =>
+        [.. Named(Read("loadouts.json")).Select(entry => (entry.Name,
+            JsonSerializer.Deserialize<IReadOnlyList<ChestItem>>(entry.Json, DressingJson.Options)
+            ?? throw new InvalidDataException("a seeded loadout is null")))]);
 
     private static readonly Lazy<CutTrees> trees = new(() =>
     {

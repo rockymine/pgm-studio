@@ -1333,7 +1333,7 @@ public static class Decorator
             // stamped extent rather than the wall rectangle — a roof's overhang and verge reach past the walls
             // and are as much the building as they are — and they come from HouseStamper's own function, so
             // the claim and the stamp read one derivation instead of two that agree today.
-            raised.Add(new PlacementClaim(new StampId("house", house.Id, k), ProvenancePass.Structure,
+            raised.Add(new PlacementClaim(new StampId(PropKinds.House, house.Id, k), ProvenancePass.Structure,
                                           ClaimedCells(image, house.Style)));
         }
 
@@ -1627,7 +1627,8 @@ public static class Decorator
             {
                 var (x, z) = context.Symmetry.ImageCell(chest.X, chest.Z, image);
                 if (ground.TryGetValue((x, z), out var top) && world.GetBlock(x, top, z).Id == Blocks.Chest)
-                    ChestBuilder.Place(world, x, top, z, world.GetBlock(x, top, z).Data, ChestBuilder.Contents(chest.Items));
+                    Placer.Place(world, null, ChestBuilder.Recipe(world.GetBlock(x, top, z).Data, chest.Items),
+                        new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(top)));
             }
             return fanned;
         }
@@ -1655,7 +1656,8 @@ public static class Decorator
         var covered = new List<List<(int X, int Z)>>();
         foreach (var ((x, z), turned) in sites)
         {
-            ChestBuilder.Place(world, x, stated, z, turned[0].Data, ChestBuilder.Contents(chest.Items));
+            Placer.Place(world, null, ChestBuilder.Recipe(turned[0].Data, chest.Items),
+                new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(stated)));
             claims.Claim(x, z);
             covered.Add([(x, z)]);
         }
@@ -2032,7 +2034,7 @@ public static class Decorator
                     + (met is { } standingTree ? $"tree '{standingTree.Tree.Unit}'" : "its own image")), remarks, out decline))
                 return true;
             anchors.Add(anchor);
-            orbit.Add(new TreeOutline(new StampId("tree", id, orbit.Trees.Count), writes));
+            orbit.Add(new TreeOutline(new StampId(PropKinds.Tree, id, orbit.Trees.Count), writes));
         }
         return false;
     }

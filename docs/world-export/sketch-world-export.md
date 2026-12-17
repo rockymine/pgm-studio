@@ -191,10 +191,11 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 ### 2a. Wool-cage chests
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
-house states the cells they stand on. A "row" = 9 slots.
+house states the cells they stand on. Both are the one chest recipe (`ChestBuilder.Recipe`), holding the library
+loadouts `wool lower` and `wool upper` from the seed folder's `loadouts.json`. A "row" = 9 slots.
 
-- **Chest A** — row of **planks ×16**; row of **Speed I potions (3:00)**; row of **golden apples ×16**.
-- **Chest B** — row of **diamond leggings**; row of **Power I + Infinity bows**; row of **planks ×16**.
+- **Lower** — row of **planks ×16**; row of **Speed I potions (3:00)**; row of **golden apples ×16**.
+- **Upper** — row of **diamond leggings**; row of **Power I + Infinity bows**; row of **planks ×16**.
 
 ### 2c. The goal's buried plate, and the chest under it
 
@@ -221,7 +222,7 @@ is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
 floats over, with the block over it left air so the lid opens (`DefenseChest.Chest`, placed on the ground); a defender
-reaches it from any side of the monument. It is the same 27-slot loadout an approach wall carries
+reaches it from any side of the monument. It is the library loadout `defense`, the same 27 slots an approach wall carries
 (`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
 team holds, which is why it is one chest rather than two designs.
@@ -440,7 +441,11 @@ core floats its float, a flag's banner stands on the ground, and a control point
 | `StructureStamper.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneline` stamp |
 | `StructureStamper.PlatformStamp` | `plate` | the goal |
+| `ChestBuilder.Recipe` | `chest` | whatever sets it in, or a dressing chest |
 | `DefenseChest.Chest` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
+| `WoolChests.Stack` | `lower/chest`, `upper/chest` | the wool room |
+| `StructureStamper.Foundation` | `foundation` | the room |
+| `HouseRecipe.Place` | `house` | the room |
 | `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal |
 | `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
 | `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
@@ -455,7 +460,13 @@ core floats its float, a flag's banner stands on the ground, and a control point
 turn, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
 with a thing of its own is claimed for that thing; one without is claimed for the outer thing, its part names
 prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolmonument` thing
-set in at each seat one course over the floor.
+set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in
+at each stack's cell.
+
+**A room's house is a recipe a function makes.** `Stamp.Recorded` runs the house stamper into a copy of the world's
+window around the house and takes every block it set, as it left it, as the part `house`; the placer then lays it at
+the room's floor. The foundation is the stone that raises the footprint to its level, the part `foundation`. Both are
+claimed for the room, block by block.
 
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
 flag's banner box are the smallest box holding every course the thing claims (`WorldProvenance.BoxOf`), and a wool
