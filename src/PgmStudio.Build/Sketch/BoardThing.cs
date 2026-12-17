@@ -11,5 +11,5 @@ namespace PgmStudio.Build.Sketch;
 public sealed record BoardThing(string Id, string Kind, IReadOnlyList<string> Layers)
 {
     /// <summary>The family a thing's claims name in the build record, its id the unit.</summary>
-    public const string StampKind = "thing";
+    public const string StampKind = StampKinds.Thing;
 }

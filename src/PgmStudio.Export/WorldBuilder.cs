@@ -117,24 +117,24 @@ public static class WorldBuilder
 
         return intent with
         {
-            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, "spawn", i) })],
-            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, "wool", i) }).ToList(),
-            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, "destroyable", i) }).ToList(),
-            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, "core", i) }).ToList(),
-            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, "controlpoint", i) }).ToList(),
+            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, StampKinds.Spawn, i) })],
+            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, StampKinds.Wool, i) }).ToList(),
+            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, StampKinds.Destroyable, i) }).ToList(),
+            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, StampKinds.Core, i) }).ToList(),
+            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, StampKinds.ControlPoint, i) }).ToList(),
             Flags = intent.Flags?.Select((flag, f) => flag with
             {
                 Posts = [.. flag.Posts.Select((post, i) => post with
                 {
-                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId("flagpost", $"{f}-{i}", 0),
+                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(StampKinds.FlagPost, $"{f}-{i}", 0),
                 })],
             }).ToList(),
             Structures = intent.Structures is not { } structures ? null : new StructureIntent
             {
-                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, "redstoneline", i) })],
-                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, "ironcube", i) })],
-                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, "wall", i) })],
-                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, "chest", i) })],
+                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, StampKinds.RedstoneLine, i) })],
+                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, StampKinds.IronCube, i) })],
+                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, StampKinds.Wall, i) })],
+                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, PropKinds.Chest, i) })],
             },
         };
     }
@@ -352,7 +352,7 @@ public static class WorldBuilder
                 {
                     var (cx, cz) = new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size).Centre;
                     Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
-                        new Placement(new StampId("ironcube", $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
+                        new Placement(new StampId(StampKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
                             ProvenancePass.Structure, cx, cz, Height.OnGround), spawnGround);
                 }
                 }
@@ -1029,7 +1029,7 @@ public static class WorldBuilder
             {
                 var (px, pz) = PadStamp.Anchor(laid.Pad);
                 Placer.Place(world, provenance, PadStamp.Pad(laid.Pad.Size, laid.BlockId, laid.Data),
-                    new Placement(new StampId("spawner", spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
+                    new Placement(new StampId(StampKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
                         ProvenancePass.Structure, px, pz, new Height.Absolute((int)Math.Floor(spawner.At.Y) - 1)));
             }
     }

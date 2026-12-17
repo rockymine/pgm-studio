@@ -390,7 +390,7 @@ public static class SymmetryExpander
         {
             Posts = [.. flag.Posts.Select((post, i) => post with
             {
-                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId("flagpost", $"{f}-{i}", 0),
+                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(StampKinds.FlagPost, $"{f}-{i}", 0),
             })],
         }).ToList();
 
