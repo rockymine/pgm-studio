@@ -126,12 +126,11 @@ public abstract record Height
 
 /// <summary>Where a thing goes: what it is, how it is claimed, its anchor column, its height and its turn.</summary>
 /// <param name="Thing">The thing it builds, or null for one nothing claims.</param>
-/// <param name="Pass">The pass its columns are claimed as.</param>
 /// <param name="X">The column its frame's origin lands on, x.</param>
 /// <param name="Z">The same column's z.</param>
 /// <param name="Height">How high it stands.</param>
 /// <param name="Turn">How its frame is turned about the origin.</param>
-public sealed record Placement(StampId? Thing, ProvenancePass Pass, int X, int Z, Height Height, BoxTurn Turn = BoxTurn.None);
+public sealed record Placement(StampId? Thing, int X, int Z, Height Height, BoxTurn Turn = BoxTurn.None);
 
 /// <summary>Lays a stamp into a world at its placement and claims it in the build record.</summary>
 public static class Placer
@@ -169,7 +168,7 @@ public static class Placer
                 world.AddTileEntity(at.X, at.Z, placed);
             }
             if (record is not null && thing is { } owner && world.Holding(courses) is { Count: > 0 } owned)
-                record.Claim(owned.Keys, owned, placement.Pass, owner, part.Name);
+                record.Claim(owned.Keys, owned, owner, part.Name);
         }
     }
 

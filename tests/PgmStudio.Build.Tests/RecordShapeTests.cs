@@ -19,12 +19,12 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_claim_is_its_pass_owner_courses_and_part()
+    public async Task A_claim_is_its_owner_courses_and_part()
     {
         var fields = typeof(ColumnClaim).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.GetMethod?.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)) == true)
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Owner", "Part", "Pass" });
+        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Owner", "Part" });
     }
 
     [Test]

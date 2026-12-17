@@ -34,11 +34,11 @@ public sealed class ControlPointStamperTests
         world ??= new VoxelWorld();
         var record = new WorldProvenance();
         Placer.Place(world, record, ControlPointStamper.Pad(size, round),
-            new Placement(Point, ProvenancePass.Structure, 0, 0, new Height.Area(-1)), surface);
+            new Placement(Point, 0, 0, new Height.Area(-1)), surface);
         var pad = record.BoxOf(Point)!.Value;
         var capture = ControlPointStamper.Capture(pad);
         Placer.Place(world, record, ControlPointStamper.Skirt(record.PartOf(Point, ControlPointStamper.PadPart).Keys, pad.MinY, (0, 0), surface),
-            new Placement(Point, ProvenancePass.Structure, 0, 0, new Height.Absolute(pad.MinY)));
+            new Placement(Point, 0, 0, new Height.Absolute(pad.MinY)));
         return (world, pad, capture);
     }
 

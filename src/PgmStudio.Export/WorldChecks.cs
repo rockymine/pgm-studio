@@ -107,7 +107,7 @@ public static class WorldChecks
     }
 
     private static StampId? HouseAt(WorldProvenance provenance, int x, int z) =>
-        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Pass: ProvenancePass.Structure, Owner.Kind: ThingKinds.House }).Owner;
+        provenance.StackAt(x, z).LastOrDefault(claim => claim is { Owner.Kind: ThingKinds.House }).Owner;
 
     /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
     /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>
@@ -371,7 +371,7 @@ public static class WorldChecks
                                            && carved.Any(step => step.Courses.GetValueOrDefault(cell).Union(step.Removed.GetValueOrDefault(cell))
                                                                      is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
         bool Place((int X, int Z) cell, ProvenanceRoute from) =>
-            provenance.StackAt(cell.X, cell.Z).Any(claim => claim is { Pass: ProvenancePass.Structure, Owner: { } owner }
+            provenance.StackAt(cell.X, cell.Z).Any(claim => claim is { Owner: { } owner }
                                                             && Destinations.Contains(owner.Kind))
             || Mouth(cell)
             || Void(cell)

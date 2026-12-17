@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
@@ -16,6 +17,8 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class DressingProvenanceTests
 {
+    private static readonly ColumnClaim Grown = new(new StampId(ThingKinds.Tree, "t", 0));
+
     private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(int size = 48)
     {
         var world = new VoxelWorld();
@@ -55,7 +58,7 @@ public sealed class DressingProvenanceTests
 
         await Assert.That(claims).IsNotEmpty();
         await Assert.That(claims.Sum(claim => claim.Cells.Count)).IsGreaterThan(0);
-        await Assert.That(claims.Select(claim => claim.Pass).Distinct()).IsEquivalentTo(new[] { ProvenancePass.Prop });
+        await Assert.That(claims.Select(claim => ColumnClaim.BuiltBy(claim.Owner)).Distinct()).IsEquivalentTo(new[] { false });
     }
 
     [Test]
@@ -84,10 +87,10 @@ public sealed class DressingProvenanceTests
             new TreeProp { Id = "t1", X = -10, Z = -10, Seed = 5 },
         ]);
 
-        await Assert.That(placed.Placements.Single(c => c.Owner.Kind == "house").Pass)
-                    .IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(placed.Placements.Single(c => c.Owner.Kind == "tree").Pass)
-                    .IsEqualTo(ProvenancePass.Prop);
+        await Assert.That(ColumnClaim.BuiltBy(placed.Placements.Single(c => c.Owner.Kind == "house").Owner))
+                    .IsTrue();
+        await Assert.That(ColumnClaim.BuiltBy(placed.Placements.Single(c => c.Owner.Kind == "tree").Owner))
+                    .IsFalse();
         await Assert.That(placed.Structures.Select(c => c.Owner.Kind)).IsEquivalentTo(new[] { "house" });
     }
 
@@ -130,9 +133,9 @@ public sealed class DressingProvenanceTests
     {
         // The layer is a provenance answer, not a colour one: a tree's leaves stay foliage and a road's
         // gravel stays ground, so recording them changes no picture.
-        await Assert.That(RenderCategories.Of(Blocks.Leaves, ProvenancePass.Prop))
+        await Assert.That(RenderCategories.Of(Blocks.Leaves, Grown))
                     .IsEqualTo(RenderCategory.Foliage);
-        await Assert.That(RenderCategories.Of(Blocks.Gravel, ProvenancePass.Prop))
+        await Assert.That(RenderCategories.Of(Blocks.Gravel, Grown))
                     .IsEqualTo(RenderCategory.Ground);
     }
 }

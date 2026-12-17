@@ -76,8 +76,8 @@ public sealed class TransectTests
     {
         var surface = FlatSurface(0, 5, 0, 5);
         var provenance = new WorldProvenance();
-        provenance.Claim(2, 2, 0, 5, ProvenancePass.Structure, new StampId("house", "near", 0));   // 2 cells off (2,0)
-        provenance.Claim(2, 3, 0, 5, ProvenancePass.Structure, new StampId("house", "far", 0));    // 3 cells off
+        provenance.Claim(2, 2, 0, 5, new StampId("house", "near", 0));   // 2 cells off (2,0)
+        provenance.Claim(2, 3, 0, 5, new StampId("house", "far", 0));    // 3 cells off
 
         var walked = Transect.Walk(new VoxelWorld(), provenance, surface, null, [(0, 0), (5, 0)],
             every: 1, beside: 2);
@@ -91,7 +91,7 @@ public sealed class TransectTests
     {
         var surface = FlatSurface(0, 5, 0, 5);
         var provenance = new WorldProvenance();
-        provenance.Claim(2, 0, 0, 5, ProvenancePass.Structure, new StampId("house", "onthenose", 0));
+        provenance.Claim(2, 0, 0, 5, new StampId("house", "onthenose", 0));
 
         var walked = Transect.Walk(new VoxelWorld(), provenance, surface, null, [(0, 0), (5, 0)],
             every: 1, beside: 0);

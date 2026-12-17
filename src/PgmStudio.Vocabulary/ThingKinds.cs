@@ -116,7 +116,10 @@ public static class ThingKinds
     public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Schematic];
 
     /// <summary>The kinds that lay a sketch's ground.</summary>
-    public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Enclosure, Ground];
+    public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Ground];
+
+    /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>
+    public static readonly string[] Grown = [Fluid, Stroke, Flora, Tree, Boulder, Cloud];
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =

@@ -102,7 +102,7 @@ public sealed class WorldLayerTests
     public async Task A_storey_reads_the_record_for_the_courses_it_shows()
     {
         var record = new WorldProvenance();
-        record.Claim(0, 0, 20, 25, ProvenancePass.Structure, new StampId(ThingKinds.Schematic, "m1", 0));   // the world's top, y25
+        record.Claim(0, 0, 20, 25, new StampId(ThingKinds.Schematic, "m1", 0));   // the world's top, y25
         record.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
             (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (20, 25) }).Sets()));
 
@@ -110,11 +110,10 @@ public sealed class WorldLayerTests
         var yard = WorldLayer.Of(Board(), Spans(), "yard", record)!;
 
         // The deck storey shows the column's own top, so the claim is what it was recorded as.
-        await Assert.That(deck.Provenance.TopAt(0, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
         await Assert.That(deck.Provenance.TopAt(0, 0)?.Owner).IsEqualTo(new StampId(ThingKinds.Schematic, "m1", 0));
         // The yard storey tops out at the hut on y8, which the mast's claim never described. The hut stands
         // over the layer's drawn span, so nothing is attributed to it rather than the mast being.
-        await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsNull();
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.Owner).IsNull();
     }
 
     /// <summary>Where the course a storey shows is inside the layer's own drawn span, it reads as the ground claim that owns that block.</summary>
@@ -124,12 +123,12 @@ public sealed class WorldLayerTests
         var world = Board();
         for (var y = 5; y <= 8; y++) world.SetBlock(0, y, 0, 0, 0);   // no hut: the yard's own top is y4
         var record = new WorldProvenance();
-        record.Claim(0, 0, 0, 4, ProvenancePass.Ground);
-        record.Claim(0, 0, 20, 25, ProvenancePass.Structure, new StampId(ThingKinds.Schematic, "m1", 0));
+        record.Claim(0, 0, 0, 4);
+        record.Claim(0, 0, 20, 25, new StampId(ThingKinds.Schematic, "m1", 0));
 
         var yard = WorldLayer.Of(world, Spans(), "yard", record)!;
 
-        await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.OfTheGround).IsTrue();
         await Assert.That(yard.Provenance.TopAt(0, 0)?.Owner).IsEqualTo(RecordFixtures.Ground);
     }
 

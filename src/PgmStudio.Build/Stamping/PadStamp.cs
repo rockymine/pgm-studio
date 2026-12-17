@@ -36,7 +36,7 @@ public static class PadStamp
     public static PlacedPad Lay(VoxelWorld world, SpawnPad pad, int floorY, int blockId, int data)
     {
         var (x, z) = Anchor(pad);
-        Placer.Place(world, null, Pad(pad.Size, blockId, data), new Placement(null, ProvenancePass.Structure, x, z, new Height.Absolute(floorY)));
+        Placer.Place(world, null, Pad(pad.Size, blockId, data), new Placement(null, x, z, new Height.Absolute(floorY)));
         return new PlacedPad(pad.CenterX, floorY + 1, pad.CenterZ);
     }
 }

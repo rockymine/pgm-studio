@@ -113,6 +113,6 @@ public sealed class WoolChestsTests
     {
         foreach (var chest in chests)
             Placer.Place(world, null, WoolChests.Stack(chest.Facing),
-                new Placement(null, ProvenancePass.Structure, chest.X, chest.Z, new Height.Absolute(floorY + 1)));
+                new Placement(null, chest.X, chest.Z, new Height.Absolute(floorY + 1)));
     }
 }

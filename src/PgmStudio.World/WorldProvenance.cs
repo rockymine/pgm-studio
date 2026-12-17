@@ -3,32 +3,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
 
-/// <summary>
-/// Which build pass claimed a column, last: the ground, or the kind of the thing that claimed it
-/// (<see cref="ThingKinds"/>), whose id the claim's owner carries. <see cref="Ground"/> is the rasterizer's own
-/// terrain, whatever the painter later finishes it with. <see cref="Structure"/> is a game piece the build stamps
-/// or derives: a wool room, a spawn room, a wall, an objective, a dressing-placed building, an enclosure.
-/// <see cref="Prop"/> is a thing the dressing pass grows from its variables, a tree, a boulder, flora, a path, a
-/// fluid's bed, which is placed rather than built and must not read as a building. <see cref="Schematic"/> is a
-/// fixed block body: a hand-built schematic the dressing pass places, or a thing drawn out of layers that states
-/// that kind.
-///
-/// <para>A thing drawn out of layers stands wherever it was drawn, over water or thirty blocks up, and its columns
-/// are the rasterizer's, so without a claim of its own a balloon would read as the field under it. The claim
-/// is what separates the two and what lets a picture isolate one kind of thing over the terrain.</para>
-///
-/// <para>The numbers are what the build record's file stores, so each pass keeps its own.</para>
-/// </summary>
-public enum ProvenancePass { Ground = 0, Structure = 1, Schematic = 2, Prop = 3 }
-
-/// <summary>The pass a thing of each kind claims its columns as.</summary>
-public static class ProvenancePasses
-{
-    /// <summary>The pass a thing of <paramref name="kind"/> claims: a structure for an enclosure, a schematic for any other.</summary>
-    public static ProvenancePass Of(string kind) =>
-        kind == ThingKinds.Enclosure ? ProvenancePass.Structure : ProvenancePass.Schematic;
-}
-
 /// <summary>One run of courses the paint stage laid in a column: the lowest and the highest course, the band they
 /// fell in, and whether the column's paint rule laid them over that band's own material.</summary>
 public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
@@ -195,10 +169,10 @@ public sealed class WorldProvenance
 
     /// <summary>Claim for the open step the courses a thing laid in each column, dropping a column it laid nothing in.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
-                      ProvenancePass pass, StampId owner, string? part = null)
+                      StampId owner, string? part = null)
     {
         foreach (var cell in cells)
-            if (courses.TryGetValue(cell, out var owned) && !owned.IsEmpty) Set(cell, new ColumnClaim(pass, owner, owned, part));
+            if (courses.TryGetValue(cell, out var owned) && !owned.IsEmpty) Set(cell, new ColumnClaim(owner, owned, part));
     }
 
     private void Clear(IReadOnlyDictionary<(int X, int Z), CourseSet> removed)
@@ -278,18 +252,18 @@ public sealed class WorldProvenance
     /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
     public IReadOnlyList<PlacementClaim> Placed(IEnumerable<StampId> owners)
     {
-        var cells = new Dictionary<StampId, (ProvenancePass Pass, HashSet<(int X, int Z)> Cells)>();
+        var cells = new Dictionary<StampId, HashSet<(int X, int Z)>>();
         foreach (var (cell, stack) in _stack)
             foreach (var claim in stack)
                 if (claim.Owner is { } owner)
                 {
-                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = (claim.Pass, []);
-                    owned.Cells.Add(cell);
+                    if (!cells.TryGetValue(owner, out var owned)) cells[owner] = owned = [];
+                    owned.Add(cell);
                 }
         var placed = new List<PlacementClaim>();
         foreach (var owner in owners.Distinct())
             if (cells.TryGetValue(owner, out var owned))
-                placed.Add(new PlacementClaim(owner, owned.Pass, [.. owned.Cells]));
+                placed.Add(new PlacementClaim(owner, [.. owned]));
         return placed;
     }
 

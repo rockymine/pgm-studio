@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 
@@ -95,15 +96,7 @@ public static class RenderCategories
         [RenderCategory.Ground, RenderCategory.Structure, RenderCategory.Schematic, RenderCategory.Foliage,
          RenderCategory.Water];
 
-    /// <summary>What a column's topmost recorded block reads as, from material alone. Liquid outranks foliage
-    /// and a built surface outranks bare ground, the same priority every scan in this suite already gives a
-    /// column's single answer; a block that is none of those — bare dirt, stone, sand, a thin decoration like
-    /// a torch or a sign — is the ground itself.
-    ///
-    /// <para>This is the <b>estimate</b>: the only reading available for a world the studio scanned rather than
-    /// built, and the reason it is wrong for a built world is the finding the record exists for — stone brick is stone brick
-    /// whether it is a cottage wall or a plaza the painter finished. <see cref="Of(int, ProvenancePass?)"/> is
-    /// the answer a built world can give instead.</para></summary>
+    /// <summary>What a column's top block reads as by its material alone: liquid, then foliage, then built, else ground.</summary>
     public static RenderCategory Of(int blockId) =>
         blockId == 0 ? RenderCategory.Void
         : BlockRoles.IsLiquid(blockId) ? RenderCategory.Water
@@ -111,39 +104,16 @@ public static class RenderCategories
         : BlockRoles.IsBuilt(blockId) ? RenderCategory.Structure
         : RenderCategory.Ground;
 
-    /// <summary>What a column reads as when a build recorded which pass claimed it. Void and liquid stay
-    /// material questions, since neither is ever what a pass claimed a column *for*. Everything else defers to
-    /// the record, because two of the three material tests below can lie about a built thing.
-    /// <para>A <see cref="ProvenancePass.Structure"/> claim wins over the foliage test as well as the built
-    /// test, and the reason is <see cref="BlockFamilies.IsLog"/>'s own: a log is the half of a tree that is also
-    /// furniture, standing at the corner of a house as a post, so a building whose posts are spruce reads as a
-    /// grove to a material test. A column a stamper or a dressing-placed building claimed is that building
-    /// whatever block sits on top of it.</para>
-    /// <para>A <see cref="ProvenancePass.Ground"/> claim still answers the foliage test first, because a tree
-    /// carries no claim of its own — it stands on ground the rasterizer claimed, so the block is the only
-    /// thing that can say a canopy is there. Ground then reads as ground even over a block
-    /// <see cref="BlockRoles.IsBuilt"/> would call built, which is the case a plaza painted in a built-looking
-    /// material needs. <paramref name="provenance"/> null falls back to the material estimate entirely: a
-    /// scanned world, or a column the build never claimed.</para></summary>
-    public static RenderCategory Of(int blockId, ProvenancePass? provenance) =>
+    /// <summary>What a column reads as by its recorded claim: a schematic, a structure, or ground and foliage by material.</summary>
+    public static RenderCategory Of(int blockId, ColumnClaim? claim) =>
         blockId == 0 ? RenderCategory.Void
         : BlockRoles.IsLiquid(blockId) ? RenderCategory.Water
-        : provenance switch
+        : claim switch
         {
-            ProvenancePass.Structure => RenderCategory.Structure,
-            // A schematic is neither: a fixed body standing where it was placed, so a house beside a balloon
-            // reads as a house beside a balloon rather than as a house standing on ground the balloon happens
-            // to be the top of.
-            ProvenancePass.Schematic => RenderCategory.Schematic,
-            // A prop and the ground both answer the material test, and answer it correctly: a tree's leaves
-            // read as foliage, a road's cobble and a boulder's stone read as ground. The layer is what says a
-            // pass put them there, which is a provenance question rather than a colour one — so the two share
-            // a branch on purpose.
-            ProvenancePass.Prop or ProvenancePass.Ground =>
-                Grown(blockId) ? RenderCategory.Foliage : RenderCategory.Ground,
-            _ => Grown(blockId) ? RenderCategory.Foliage
-                : BlockRoles.IsBuilt(blockId) ? RenderCategory.Structure
-                : RenderCategory.Ground,
+            null => Of(blockId),
+            { Owner.Kind: ThingKinds.Schematic } => RenderCategory.Schematic,
+            { Built: true } => RenderCategory.Structure,
+            _ => Grown(blockId) ? RenderCategory.Foliage : RenderCategory.Ground,
         };
 
     private static bool Grown(int blockId) => BlockRoles.IsTree(blockId) || BlockRoles.IsFlora(blockId);

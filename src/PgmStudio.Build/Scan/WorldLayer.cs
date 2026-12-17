@@ -90,18 +90,18 @@ public static class WorldLayer
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
                 if (topOnGround(x, z) is { Owner: { } owner, Courses: { } courses } claim)
-                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, claim.Pass, owner, claim.Part);
+                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, owner, claim.Part);
             }
             else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn
                      && provenance.ClaimAt(x, top, z) is { Owner: { } owner } laid)
             {
-                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, laid.Pass, owner, laid.Part);
+                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, owner, laid.Part);
             }
         }
         foreach (var (cell, claim) in provenance.Every)
             if (claim is { Owner: { } owner, Courses: { } courses, Span: { } span } && clear.Contains(owner)
                 && window.TryGetValue(cell, out var keep) && span.Floor <= keep.Ceiling && span.TopCourse >= keep.Floor)
-                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, claim.Pass, owner, claim.Part);
+                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, owner, claim.Part);
         return narrowed;
     }
 

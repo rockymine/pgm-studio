@@ -26,17 +26,17 @@ public sealed class WorldProvenanceTests
     public async Task A_step_holds_the_claims_made_while_it_was_recorded()
     {
         var provenance = new WorldProvenance();
-        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
-        provenance.Claim(5, 5, 10, 12, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.Claim(6, 5, 10, 12, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.Claim(5, 5, 10, 12, new StampId("wall", "w", 0));
+        provenance.Claim(6, 5, 10, 12, new StampId("wall", "w", 0));
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (10, 12)), ((6, 5), (10, 12))));
         provenance.AddStep(Step("paint", BuildStepKinds.Paint));
 
-        await Assert.That(provenance.Steps[0].Claims[(5, 5)].Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.Steps[0].Claims[(5, 5)].OfTheGround).IsTrue();
         await Assert.That(provenance.Steps[1].Claims.Count).IsEqualTo(2);
         await Assert.That(provenance.Steps[2].Claims.Count).IsEqualTo(0);
-        await Assert.That(provenance.TopAt(5, 5)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(provenance.TopAt(5, 5)?.Built).IsTrue();
     }
 
     [Test]
@@ -44,15 +44,15 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var cloud = new StampId("cloud", "puff", 0);
-        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
         provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(40, 42) },
-                         ProvenancePass.Prop, cloud);
+                         cloud);
         provenance.AddStep(Step("props", BuildStepKinds.Props));
 
         await Assert.That(provenance.ClaimAt(5, 41, 5)?.Owner).IsEqualTo(cloud);
         await Assert.That(provenance.TopAt(5, 5)?.Owner).IsEqualTo(cloud);
-        await Assert.That(provenance.TopAt(5, 5, claim => claim.Owner != cloud)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.TopAt(5, 5, claim => claim.Owner != cloud)?.OfTheGround).IsTrue();
     }
 
     [Test]
@@ -60,10 +60,10 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var path = new StampId("stroke", "road", 0);
-        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
         provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(9, 9) },
-                         ProvenancePass.Prop, path);
+                         path);
         provenance.AddStep(Step("props", BuildStepKinds.Props));
 
         var stack = provenance.StackAt(5, 5);
@@ -80,8 +80,8 @@ public sealed class WorldProvenanceTests
         var first = new StampId("stroke", "a", 0);
         var second = new StampId("stroke", "b", 0);
         var course = new Dictionary<(int X, int Z), CourseSet> { [(1, 1)] = CourseSet.Span(4, 4) };
-        provenance.Claim([(1, 1)], course, ProvenancePass.Prop, first);
-        provenance.Claim([(1, 1)], course, ProvenancePass.Prop, second);
+        provenance.Claim([(1, 1)], course, first);
+        provenance.Claim([(1, 1)], course, second);
         provenance.AddStep(Step("props", BuildStepKinds.Props));
 
         await Assert.That(provenance.StackAt(1, 1).Select(claim => claim.Owner)).IsEquivalentTo(new StampId?[] { second });
@@ -101,12 +101,12 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var wall = new StampId("wall", "w", 0);
-        provenance.Claim(5, 5, 0, 5, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 5);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 5))));
-        provenance.Claim(5, 5, 4, 8, ProvenancePass.Structure, wall);
+        provenance.Claim(5, 5, 4, 8, wall);
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (4, 8))));
 
-        await Assert.That(provenance.ClaimAt(5, 3, 5)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.ClaimAt(5, 3, 5)?.OfTheGround).IsTrue();
         await Assert.That(provenance.ClaimAt(5, 5, 5)?.Owner).IsEqualTo(wall);
         await Assert.That(provenance.ClaimAt(5, 8, 5)?.Owner).IsEqualTo(wall);
         await Assert.That(provenance.ClaimAt(5, 9, 5)).IsNull();
@@ -117,9 +117,9 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         var house = new StampId("house", "h", 0);
-        provenance.Claim(5, 5, 0, 10, ProvenancePass.Structure, house);
+        provenance.Claim(5, 5, 0, 10, house);
         provenance.AddStep(Step("structures", BuildStepKinds.Structures, ((5, 5), (0, 10))));
-        provenance.Claim(5, 5, 0, 3, ProvenancePass.Prop, new StampId("flora", "f", 0));
+        provenance.Claim(5, 5, 0, 3, new StampId("flora", "f", 0));
         provenance.AddStep(Step("props", BuildStepKinds.Props, ((5, 5), (0, 3))));
 
         await Assert.That(provenance.TopAt(5, 5)?.Owner).IsEqualTo(house);
@@ -131,7 +131,7 @@ public sealed class WorldProvenanceTests
     {
         var provenance = new WorldProvenance();
         provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = default },
-                         ProvenancePass.Structure, new StampId("spawn", "red", 0));
+                         new StampId("spawn", "red", 0));
         provenance.AddStep(Step("structures", BuildStepKinds.Structures));
 
         await Assert.That(provenance.StackAt(5, 5)).IsEmpty();
@@ -142,7 +142,7 @@ public sealed class WorldProvenanceTests
     public async Task A_block_a_step_removed_belongs_to_no_claim()
     {
         var provenance = new WorldProvenance();
-        provenance.Claim(5, 5, 0, 9, ProvenancePass.Ground);
+        provenance.Claim(5, 5, 0, 9);
         provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
         provenance.AddStep(Step("carve cave", BuildStepKinds.Carve, ((5, 5), (4, 6))) with
             { Removed = new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(4, 6) } });
