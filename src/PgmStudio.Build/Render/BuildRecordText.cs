@@ -25,7 +25,7 @@ public static class BuildRecordText
                 continue;
             }
             var cells = step.Courses.Keys;
-            var courses = $"{step.Courses.Values.Min(span => span.Floor)}..{step.Courses.Values.Max(span => span.TopCourse)}";
+            var courses = $"{step.Courses.Values.Min(set => set.Lowest)}..{step.Courses.Values.Max(set => set.Highest)}";
             var laid = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
             var xs = $"{laid.MinX}..{laid.LastX}";
             var zs = $"{laid.MinZ}..{laid.LastZ}";

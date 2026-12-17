@@ -311,11 +311,11 @@ public sealed class TopDownRenderTests
         var here = new WorldProvenance();
         here.Claim(0, 0, 5, 5, ProvenancePass.Structure, new StampId("house", "h1", 0));
         here.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (5, 5) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (5, 5) }).Sets()));
         var elsewhere = new WorldProvenance();
         elsewhere.Claim(40, 40, 5, 5, ProvenancePass.Structure, new StampId("house", "h2", 0));
         elsewhere.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(40, 40)] = (5, 5) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(40, 40)] = (5, 5) }).Sets()));
 
         await Assert.That(TopDownRender.Render(AnvilRegion.FromWorld(world), map: null, yMax: null,
             provenance: here)!.ClaimedColumns).IsEqualTo(1);

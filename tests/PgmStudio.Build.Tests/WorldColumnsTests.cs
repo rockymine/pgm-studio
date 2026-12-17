@@ -337,11 +337,11 @@ public sealed class WorldColumnsTests
         var provenance = new WorldProvenance();
         provenance.Claim(2, 0, 11, 14, ProvenancePass.Structure, new StampId("house", "h1", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (11, 14) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (11, 14) }).Sets()));
         provenance.Claim(0, 0, 11, 18, ProvenancePass.Prop, new StampId("tree", "oak", 0));
         provenance.Claim(1, 0, 16, 18, ProvenancePass.Prop, new StampId("tree", "oak", 0));
         provenance.AddStep(new BuildStep("props", BuildStepKinds.Props,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (11, 18), [(1, 0)] = (16, 18) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (11, 18), [(1, 0)] = (16, 18) }).Sets()));
         ColumnSegment[] terrain =
             [new(0, 0, 1, 11, "ground"), new(2, 0, 1, 11, "ground"), new(3, 0, 1, 11, "ground")];
 

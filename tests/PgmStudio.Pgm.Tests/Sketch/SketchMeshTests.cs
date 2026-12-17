@@ -178,7 +178,7 @@ public sealed class SketchMeshTests
 
         var land = SketchRasterizer.GroundHistory(board).Single(made => made.Stage == "shape land").Courses;
         await Assert.That(land.Count).IsEqualTo(raised.Count);
-        await Assert.That(raised.All(column => land[column.Key] == (1, column.Value - 1))).IsTrue();
+        await Assert.That(raised.All(column => land[column.Key] == CourseSet.Span(1, column.Value - 1))).IsTrue();
 
         // Stopped before the mesh, the ground is the plain board's.
         var before = Tops(SketchSteps.Through(board, "shape road"));

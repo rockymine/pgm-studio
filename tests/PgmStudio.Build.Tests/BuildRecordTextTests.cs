@@ -2,6 +2,8 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Render;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The build record read as a table, one row per step.</summary>
@@ -11,11 +13,11 @@ public sealed class BuildRecordTextTests
     public async Task Every_step_is_a_row_with_its_columns_courses_and_reach_and_an_empty_one_says_so()
     {
         var provenance = new WorldProvenance();
-        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
         {
             [(-2, 0)] = (0, 4), [(3, 5)] = (0, 9),
-        }));
-        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+        }).Sets()));
+        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()).Sets()));
 
         var lines = BuildRecordText.Of("board", provenance).Split('\n', StringSplitOptions.RemoveEmptyEntries);
 

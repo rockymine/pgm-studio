@@ -23,9 +23,9 @@ public enum GroundHold
 /// <summary>One step of a build: what laid it, the courses it wrote per column, and the columns and ground it claimed.</summary>
 /// <param name="Stage">What the build record names the step.</param>
 /// <param name="Kind">What laid it, a <see cref="BuildStepKinds"/> word.</param>
-/// <param name="Courses">Per column, the lowest and the highest course the step set.</param>
+/// <param name="Courses">Per column, every course the step set.</param>
 public sealed record BuildStep(
-    string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)
+    string Stage, string Kind, IReadOnlyDictionary<(int X, int Z), CourseSet> Courses)
 {
     private static readonly IReadOnlySet<(int X, int Z)> NoSides = new HashSet<(int X, int Z)>();
     private static readonly IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> NoStacks =
@@ -52,6 +52,25 @@ public sealed record BuildStep(
 
     /// <summary>Per column, the blocks the step removed, which no claim owns after it.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = NoneRemoved;
+
+    /// <summary>Every column the step set or removed a block in.</summary>
+    public IEnumerable<(int X, int Z)> Columns => Courses.Keys.Union(Removed.Keys);
+
+    /// <summary>The step setting what each column gains between its first before and last after, and removing what it loses.</summary>
+    public static BuildStep Between(string stage, string kind,
+                                    IEnumerable<((int X, int Z) Cell, CourseSet Before, CourseSet After)> columns)
+    {
+        var moved = new Dictionary<(int X, int Z), (CourseSet Before, CourseSet After)>();
+        foreach (var (cell, before, after) in columns)
+            moved[cell] = moved.TryGetValue(cell, out var known) ? (known.Before, after) : (before, after);
+        var (set, removed) = (new Dictionary<(int X, int Z), CourseSet>(), new Dictionary<(int X, int Z), CourseSet>());
+        foreach (var (cell, (before, after)) in moved)
+        {
+            if (after.Except(before) is { IsEmpty: false } added) set[cell] = added;
+            if (before.Except(after) is { IsEmpty: false } taken) removed[cell] = taken;
+        }
+        return new BuildStep(stage, kind, set) { Removed = removed };
+    }
 
     /// <summary>Per column, the last claim the step made there.</summary>
     public IReadOnlyDictionary<(int X, int Z), ColumnClaim> Claims => Stacks.ToDictionary(stack => stack.Key, stack => stack.Value[^1]);

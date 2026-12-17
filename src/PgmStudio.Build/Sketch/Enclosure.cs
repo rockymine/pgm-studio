@@ -547,28 +547,26 @@ public sealed record Enclosure(
                     ? (Math.Min(held.Floor, run.YFloor), Math.Max(held.Top, run.YTop))
                     : (run.YFloor, run.YTop);
             segments.RemoveAll(run => run.Layer == drawn.Layer && touched.Contains(run.Cell));
+            var standing = SketchRasterizer.Courses(segments.Where(run => touched.Contains(run.Cell)));
             var bottoms = above.ToDictionary(run => run.Key, run => run.Value.Floor);
             var under = new Dictionary<(int X, int Z), (int Floor, int Top)>();
             var faces = new Dictionary<(int X, int Z), (int Floor, int Top)>();
 
             foreach (var part in later)
             {
-                var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+                var moved = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
                 foreach (var copy in copies)
                     foreach (var (cell, runs) in copy.Columns(part, above, under, bottoms))
                     {
-                        var changed = Changed([above.GetValueOrDefault(cell), under.GetValueOrDefault(cell), faces.GetValueOrDefault(cell)],
-                                              [runs.Above, runs.Under, runs.Face]);
+                        var others = standing.GetValueOrDefault(cell);
+                        var before = Solid([above.GetValueOrDefault(cell), under.GetValueOrDefault(cell), faces.GetValueOrDefault(cell)]).Union(others);
                         Put(above, cell, runs.Above);
                         Put(under, cell, runs.Under);
                         Put(faces, cell, runs.Face);
-                        if (changed is not { } span) continue;
-                        courses[cell] = courses.TryGetValue(cell, out var known)
-                            ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
-                            : span;
+                        moved.Add((cell, before, Solid([runs.Above, runs.Under, runs.Face]).Union(others)));
                     }
-                stages.Add(new BuildStep(drawn.StageOf(part), BuildStepKinds.Enclosure, courses)
-                           { Hold = GroundHold.Structure, Thing = drawn.Id, Part = part });
+                stages.Add(BuildStep.Between(drawn.StageOf(part), BuildStepKinds.Enclosure, moved)
+                           with { Hold = GroundHold.Structure, Thing = drawn.Id, Part = part });
             }
 
             foreach (var (cell, run) in above) segments.Add(new ColumnSegment(cell.X, cell.Z, run.Floor, run.Top, drawn.Layer));
@@ -654,19 +652,8 @@ public sealed record Enclosure(
         }
     }
 
-    /// <summary>The lowest and the highest course at which a column's solid blocks differ between
-    /// <paramref name="before"/> and <paramref name="after"/>, each the runs standing in it; null where none
-    /// does.</summary>
-    private static (int Floor, int TopCourse)? Changed((int Floor, int Top)?[] before, (int Floor, int Top)?[] after)
-    {
-        static bool Solid((int Floor, int Top)?[] runs, int y) => runs.Any(run => run is { } stands && stands.Floor <= y && y < stands.Top);
-        var ends = before.Concat(after).Where(run => run is { } stands && stands.Top > stands.Floor).Select(run => run!.Value).ToList();
-        if (ends.Count == 0) return null;
-        var (low, high) = (ends.Min(run => run.Floor), ends.Max(run => run.Top) - 1);
-        while (low <= high && Solid(before, low) == Solid(after, low)) low++;
-        while (high >= low && Solid(before, high) == Solid(after, high)) high--;
-        return low <= high ? (low, high) : null;
-    }
+    private static CourseSet Solid((int Floor, int Top)?[] runs) =>
+        runs.Aggregate(default(CourseSet), (solid, run) => run is { } stands ? solid.Union(CourseSet.Span(stands.Floor, stands.Top - 1)) : solid);
 
     /// <summary>The cells round <paramref name="openings"/> the surround leaves open: those within
     /// <paramref name="wall"/> of an opening and farther from the rest of the hall, <paramref name="inside"/>

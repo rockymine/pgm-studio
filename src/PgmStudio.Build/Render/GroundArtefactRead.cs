@@ -64,7 +64,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         string LaidBy((int X, int Z) cell)
         {
             for (var index = laying.Count - 1; index >= 0; index--)
-                if (laying[index].Courses.ContainsKey(cell)) return laying[index].Stage;
+                if (laying[index].Courses.ContainsKey(cell) || laying[index].Removed.ContainsKey(cell)) return laying[index].Stage;
             return "-";
         }
         var topOnGround = HeightDifference.TopOnGround(provenance);

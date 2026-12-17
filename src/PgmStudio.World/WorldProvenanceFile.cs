@@ -50,21 +50,10 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("unit")] string Unit,
         [property: JsonPropertyName("image")] int Image);
 
-    /// <summary>One stretch of a Z row that one stage wrote at the same lowest and highest course.</summary>
-    private sealed record SpanRun(
-        [property: JsonPropertyName("z")] int Z,
-        [property: JsonPropertyName("minX")] int MinX,
-        [property: JsonPropertyName("maxX")] int MaxX,
-        [property: JsonPropertyName("floor")] int Floor,
-        [property: JsonPropertyName("top")] int Top);
-
-    /// <summary>One step of the build record, its kind and the courses it wrote, as runs, with what holds its
-    /// ground, the thing and the part that laid it where one did, and the columns it claimed, as runs. A fix's reach and a standing shape's lofted
-    /// sides are the ground station's to read while the sketch is laid, and are not kept.</summary>
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
         [property: JsonPropertyName("kind")] string Kind,
-        [property: JsonPropertyName("spans")] List<SpanRun> Spans,
+        [property: JsonPropertyName("set")] List<Run> Set,
         [property: JsonPropertyName("hold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] GroundHold Hold = GroundHold.None,
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
@@ -152,14 +141,11 @@ public static class WorldProvenanceFile
                     stack.Add(new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId),
                         CoursesOf(run), run.Part));
                 }
-            provenance.AddStep(new BuildStep(step.Stage, step.Kind, Spans(step.Spans))
+            provenance.AddStep(new BuildStep(step.Stage, step.Kind, Columns(step.Set))
                                {
                                    Hold = step.Hold, Thing = step.Thing, Part = step.Part,
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
-                                   Removed = (step.Removed ?? []).SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1)
-                                       .Select(x => (Cell: (x, run.Z), Courses: CoursesOf(run))))
-                                       .Where(entry => entry.Courses is { IsEmpty: false })
-                                       .ToDictionary(entry => entry.Cell, entry => entry.Courses!.Value),
+                                   Removed = Columns(step.Removed ?? []),
                                });
         }
         var paints = sidecar.Paints ?? [];
@@ -187,40 +173,10 @@ public static class WorldProvenanceFile
         return provenance;
     }
 
-    /// <summary>Span runs back out into one span per column.</summary>
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Spans(IEnumerable<SpanRun> runs)
-    {
-        var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-        foreach (var run in runs)
-            for (var x = run.MinX; x <= run.MaxX; x++)
-                spans[(x, run.Z)] = (run.Floor, run.Top);
-        return spans;
-    }
-
-    /// <summary>One stage's spans grouped into maximal runs along X within each Z row that share a lowest and a
-    /// highest course.</summary>
-    private static List<SpanRun> EncodeSpans(IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans)
-    {
-        var runs = new List<SpanRun>();
-        foreach (var row in spans.GroupBy(entry => entry.Key.Z).OrderBy(group => group.Key))
-        {
-            var sorted = row.OrderBy(entry => entry.Key.X).ToList();
-            var runStartX = sorted[0].Key.X;
-            var runSpan = sorted[0].Value;
-            var previousX = runStartX;
-            for (var i = 1; i < sorted.Count; i++)
-            {
-                var (cell, span) = (sorted[i].Key, sorted[i].Value);
-                if (cell.X == previousX + 1 && span == runSpan) { previousX = cell.X; continue; }
-                runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.TopCourse));
-                runStartX = cell.X;
-                runSpan = span;
-                previousX = cell.X;
-            }
-            runs.Add(new SpanRun(row.Key, runStartX, previousX, runSpan.Floor, runSpan.TopCourse));
-        }
-        return runs;
-    }
+    private static Dictionary<(int X, int Z), CourseSet> Columns(IEnumerable<Run> runs) =>
+        runs.SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1).Select(x => (Cell: (x, run.Z), Courses: CoursesOf(run))))
+            .Where(entry => entry.Courses is { IsEmpty: false })
+            .ToDictionary(entry => entry.Cell, entry => entry.Courses!.Value);
 
     /// <summary>The paint stage's columns, layer by layer, grouped into maximal runs along X within each Z row that
     /// share one decision and one top course, with every distinct decision collapsed to one slot of the paint
@@ -282,9 +238,9 @@ public static class WorldProvenanceFile
             return id;
         }
 
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeSpans(step.Courses),
+        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeCourses(step.Courses, OwnerId),
             step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
-            step.Removed.Count > 0 ? EncodeClaims(step.Removed.ToDictionary(column => column.Key, column => new ColumnClaim(ProvenancePass.Ground, null, column.Value)), OwnerId) : null)).ToList();
+            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null)).ToList();
         var routes = provenance.Routes.Select(route => new RouteEntry(OwnerId(route.Owner), route.ClaimsGround,
             [.. route.Line.SelectMany(cell => new[] { cell.X, cell.Z })],
             [.. route.Paved.SelectMany(cell => new[] { cell.X, cell.Y, cell.Z })])).ToList();
@@ -334,6 +290,9 @@ public static class WorldProvenanceFile
         }
         return runs;
     }
+
+    private static List<Run> EncodeCourses(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, Func<StampId?, int> ownerId) =>
+        EncodeClaims(courses.ToDictionary(column => column.Key, column => new ColumnClaim(ProvenancePass.Ground, null, column.Value)), ownerId);
 
     private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<StampId?, int> ownerId) =>
         new(z, minX, maxX, (int)claim.Pass, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,

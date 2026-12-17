@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Geom;
 using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -213,5 +214,5 @@ public sealed class StructureFinderTests
     private static BuildStep Laid(string stage, string kind, int minX, int minZ, int maxX, int maxZ) =>
         new(stage, kind, Enumerable.Range(minX, maxX - minX + 1)
             .SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (x, z)))
-            .ToDictionary(cell => cell, _ => (0, 10)));
+            .ToDictionary(cell => cell, _ => CourseSet.Span(0, 10)));
 }

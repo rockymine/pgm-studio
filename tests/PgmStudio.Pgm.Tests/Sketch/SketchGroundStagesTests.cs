@@ -76,18 +76,20 @@ public sealed class SketchGroundStagesTests
         var stood = Tops(SketchSteps.Through(board, "shapes"));
         var drawn = history[0].Courses;
         await Assert.That(stood.Count).IsEqualTo(drawn.Count);
-        await Assert.That(stood.All(column => drawn[column.Key].TopCourse + 1 == column.Value)).IsTrue();
+        await Assert.That(stood.All(column => drawn[column.Key].Highest + 1 == column.Value)).IsTrue();
 
-        foreach (var (stage, _, courses) in history.Skip(1))
+        foreach (var step in history.Skip(1))
         {
+            var stage = step.Stage;
             var after = Tops(SketchSteps.Through(board, stage));
             var moved = after.Where(column => stood[column.Key] != column.Value)
                              .ToDictionary(column => column.Key,
                                            column => (Floor: Math.Min(stood[column.Key], column.Value),
                                                       Top: Math.Max(stood[column.Key], column.Value) - 1));
             await Assert.That(after.Count).IsEqualTo(stood.Count);
-            await Assert.That(moved.Count).IsEqualTo(courses.Count).Because(stage);
-            await Assert.That(moved.All(column => courses.TryGetValue(column.Key, out var span) && span == column.Value))
+            await Assert.That(moved.Count).IsEqualTo(step.Columns.Count()).Because(stage);
+            await Assert.That(moved.All(column => step.Courses.GetValueOrDefault(column.Key).Union(step.Removed.GetValueOrDefault(column.Key))
+                                         == CourseSet.Span(column.Value.Floor, column.Value.Top)))
                 .IsTrue().Because(stage);
             // A fix finds nothing on a board without its artefact; every other stage moves ground.
             if (!StageNames.Is(stage, StageNames.Fix)) await Assert.That(moved.Count > 0).IsTrue().Because(stage);

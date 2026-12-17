@@ -104,7 +104,7 @@ public sealed class WorldLayerTests
         var record = new WorldProvenance();
         record.Claim(0, 0, 20, 25, ProvenancePass.Structure, new StampId(ThingKinds.Schematic, "m1", 0));   // the world's top, y25
         record.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (20, 25) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (20, 25) }).Sets()));
 
         var deck = WorldLayer.Of(Board(), Spans(), "deck", record)!;
         var yard = WorldLayer.Of(Board(), Spans(), "yard", record)!;

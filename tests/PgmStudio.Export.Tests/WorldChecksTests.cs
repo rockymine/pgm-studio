@@ -247,7 +247,7 @@ public sealed class WorldChecksTests
         var provenance = new WorldProvenance();
         var field = Enumerable.Range(0, 25).SelectMany(x => Enumerable.Range(0, 25).Select(z => (x, z))).ToList();
         provenance.Claim(field, 0, 9, ProvenancePass.Ground);
-        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, field.ToDictionary(cell => cell, _ => (0, 9))));
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (field.ToDictionary(cell => cell, _ => (0, 9))).Sets()));
         var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(ThingKinds.Cloud, "puff", 0);
         provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff);
@@ -327,13 +327,13 @@ public sealed class WorldChecksTests
         var provenance = new WorldProvenance();
         var board = Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(z => (x, z))).ToList();
         provenance.ClaimRect(-30, -30, 30, 30, 0, 7, ProvenancePass.Ground);
-        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, board.ToDictionary(cell => cell, _ => (0, 7))));
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (board.ToDictionary(cell => cell, _ => (0, 7))).Sets()));
         provenance.ClaimRect(0, 0, 4, 4, 8, 10, ProvenancePass.Structure, House);
         provenance.Claim(20, 0, 8, 10, ProvenancePass.Structure, new StampId(ThingKinds.WoolRoom, "red", 0));
         provenance.Claim(-20, 0, 8, 10, ProvenancePass.Structure, new StampId("wall", "w", 0));
-        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, board.ToDictionary(cell => cell, _ => (8, 10))));
-        provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }));
-        provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, (board.ToDictionary(cell => cell, _ => (8, 10))).Sets()));
+        provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }).Sets()));
+        provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }).Sets()));
         for (var at = 0; at < lines.Length; at++)
         {
             var road = new StampId(ThingKinds.Stroke, $"road{at}", 0);

@@ -1279,7 +1279,7 @@ Changing one without the other does not fail loudly; it produces a world whose e
 by a fraction of a block, which is why the constants carry cross-referencing comments on both sides.
 
 **The ground is made in stages, and each standing shape is one.** `SketchRasterizer.GroundHistory` answers them in
-the order they are laid, each with the courses it wrote per column. `shapes` is first: every layer as its drawn
+the order they are laid, each with the blocks it set and removed per column. `shapes` is first: every layer as its drawn
 shapes make it, where a shape stating a `height_mode`, `frames`, `sides` or `points` has laid only its outline,
 one course thick at its `floor`. Then come the first steps: `rooms`, where a play room stating a height raised or
 cut the ground it stands on, and each enclosure's `enclose <id> treads` and `enclose <id> plates`.
@@ -1288,7 +1288,8 @@ every mesh after every other shape, each
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier <id>`, the last of them holding what the stack
 settled after it: the banks raised to their water and the shapes that ride. Then comes one stage per fix,
-`fix <name>` (below), and last the remaining parts of each enclosure, `enclose <id> <part>`. A name is the shape's or the modifier's own
+`fix <name>` (below), then `seat`, where a seated thing layer or a hung underside moved the ground, and last the
+remaining parts of each enclosure, `enclose <id> <part>`. Each stage holds the blocks it set and the blocks it removed. A name is the shape's or the modifier's own
 `id` after the word for what it is; where two standing shapes state one id the second is `shape <id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 

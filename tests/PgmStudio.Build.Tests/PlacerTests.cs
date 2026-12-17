@@ -21,7 +21,7 @@ public sealed class PlacerTests
         StampPart.Of("chest", [(0, 8, 0)], Blocks.Chest),
     ]);
 
-    private static BuildStep Step() => new("gameplay", BuildStepKinds.Gameplay, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
+    private static BuildStep Step() => new("gameplay", BuildStepKinds.Gameplay, new Dictionary<(int X, int Z), CourseSet>());
 
     [Test]
     public async Task Every_block_of_every_part_is_laid()
@@ -81,7 +81,7 @@ public sealed class PlacerTests
         var record = new WorldProvenance();
         record.Claim(0, 0, 0, 12, ProvenancePass.Ground);
         record.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (0, 12) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (0, 12) }).Sets()));
         Placer.Place(new VoxelWorld(), record, TwoParts(), AtOrigin);
         record.AddStep(Step());
 

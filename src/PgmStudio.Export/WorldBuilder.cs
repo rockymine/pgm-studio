@@ -154,18 +154,44 @@ public static class WorldBuilder
                        BuildOptions.OfSketch(layoutJson, placesJson) with { StopAfter = stopAfter });
     }
 
+    private static Dictionary<string, BoardThing> ThingOf(BuildGround ground) =>
+        ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
+                     .GroupBy(entry => entry.layer, StringComparer.Ordinal)
+                     .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
+
+    private static Dictionary<(int X, int Z), List<ColumnClaim>> ThingClaims(BuildGround ground)
+    {
+        var thingOf = ThingOf(ground);
+        var claims = new Dictionary<(int X, int Z), List<ColumnClaim>>();
+        foreach (var ((layer, x, z), spans) in ThingSpans(ground.Columns, ground.ThingLayers))
+            if (thingOf.TryGetValue(layer, out var thing) && ground.Terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells)
+                && thingCells.TryGetValue((x, z), out var thingTop) && thingTop >= ground.Terrain.SurfaceTop[(x, z)])
+            {
+                if (!claims.TryGetValue((x, z), out var stack)) claims[(x, z)] = stack = [];
+                stack.Add(new ColumnClaim(ProvenancePasses.Of(thing.Kind), new StampId(thing.Kind, thing.Id, 0),
+                    spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))));
+            }
+        return claims;
+    }
+
     private static IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> GroundClaims(
-        BuildStep step, IReadOnlyDictionary<(int X, int Z), CourseSet> solid)
+        BuildStep step, IReadOnlyDictionary<(int X, int Z), CourseSet> solid,
+        IReadOnlyDictionary<(int X, int Z), List<ColumnClaim>> things)
     {
         var stacks = step.Stacks.Count > 0 ? step.Stacks : step.Courses.ToDictionary(
             column => column.Key,
             column => (IReadOnlyList<ColumnClaim>)[new ColumnClaim(ProvenancePass.Ground, StageNames.MakerOf(step),
-                CourseSet.Span(column.Value.Floor, column.Value.TopCourse), step.Part)]);
+                column.Value, step.Part)]);
         var held = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>();
         foreach (var (cell, stack) in stacks)
         {
             if (!solid.TryGetValue(cell, out var blocks)) continue;
+            var thingsHere = things.GetValueOrDefault(cell) ?? [];
             var kept = stack.Select(claim => claim with { Courses = claim.Courses?.Intersect(blocks) })
+                            .SelectMany(claim => thingsHere.Aggregate(
+                                new List<ColumnClaim> { claim },
+                                (split, thing) => [.. split.Select(part => part with { Courses = part.Courses?.Except(thing.Courses!.Value) }),
+                                                   thing with { Courses = claim.Courses?.Intersect(thing.Courses!.Value), Part = claim.Part }]))
                             .Where(claim => claim.Courses is { IsEmpty: false }).ToList();
             if (kept.Count > 0) held[cell] = kept;
         }
@@ -185,6 +211,14 @@ public static class WorldBuilder
     }
 
     private static readonly StampId LaidGround = new(ThingKinds.Ground, ThingKinds.Ground, 0);
+
+    private static BuildStep Laid(BuildStep step, IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks) =>
+        step with
+        {
+            Stacks = stacks,
+            Courses = stacks.ToDictionary(stack => stack.Key,
+                stack => stack.Value.Aggregate(default(CourseSet), (laid, claim) => laid.Union(claim.Courses.GetValueOrDefault()))),
+        };
 
     /// <summary>The layer whose surface is the ground's at a column, or the ground layer where none states it.</summary>
     private static string GroundLayer(IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
@@ -224,10 +258,11 @@ public static class WorldBuilder
         // writes: StageBegins closes the stage running, files what it set, opens the next, and answers whether
         // the build was asked to stop after the stage it closed (BuildOptions.StopAfter).
         var solid = world.Holding(SketchRasterizer.Courses(columns).ToDictionary(
-            column => column.Key, column => CourseSet.Span(0, column.Value.TopCourse)));
-        foreach (var step in ground.History ?? []) provenance.AddStep(step with { Stacks = GroundClaims(step, solid) });
-        provenance.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, SketchRasterizer.Courses(columns))
-            { Stacks = Unclaimed(provenance, solid) });
+            column => column.Key, column => CourseSet.Span(0, column.Value.Highest)));
+        var things = ThingClaims(ground);
+        foreach (var step in ground.History ?? []) provenance.AddStep(Laid(step, GroundClaims(step, solid, things)));
+        provenance.AddStep(Laid(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground, new Dictionary<(int X, int Z), CourseSet>()),
+                                Unclaimed(provenance, solid)));
         (string Name, string Kind)? stage = null;
         bool StageBegins(string? next, string? kind = null)
         {
@@ -235,7 +270,7 @@ public static class WorldBuilder
             if (stage is { } closed)
             {
                 var set = world.EndRecordingCourses();
-                provenance.AddStep(new BuildStep(closed.Name, closed.Kind, set.ToDictionary(column => column.Key, column => (column.Value.Lowest, column.Value.Highest)))
+                provenance.AddStep(new BuildStep(closed.Name, closed.Kind, world.Holding(set))
                     { Removed = world.Holding(set, air: true) });
             }
             stage = next is null ? null : (next, kind ?? next);
@@ -578,22 +613,9 @@ public static class WorldBuilder
         var goals = intent with { Destroyables = resolvedDestroyables, Cores = resolvedCores };
         if (StageBegins(BuildStepKinds.Props)) return Stopped();
         var thingSpans = ThingSpans(columns, thingLayers);
-        var thingOf = ground.Things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing)))
-                                   .GroupBy(entry => entry.layer, StringComparer.Ordinal)
-                                   .ToDictionary(group => group.Key, group => group.First().thing, StringComparer.Ordinal);
+        var thingOf = ThingOf(ground);
         var thingOwners = ground.Things.Select(thing => new StampId(thing.Kind, thing.Id, 0)).ToHashSet();
         var clearOfGround = HeightDifference.AtLeast(provenance, 1);
-        foreach (var layer in thingLayers)
-            if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
-                foreach (var (cell, thingTop) in thingCells)
-                    if (StampAt(provenance, clearOfGround, thingOwners, cell) is null && thingTop >= terrain.SurfaceTop[cell])
-                        provenance.Claim([cell], new Dictionary<(int X, int Z), CourseSet>
-                            {
-                                [cell] = thingSpans.TryGetValue((layer, cell.X, cell.Z), out var spans)
-                                    ? spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))
-                                    : CourseSet.Span(thingTop - 1, thingTop - 1),
-                            },
-                            ProvenancePasses.Of(thing.Kind), new StampId(thing.Kind, thing.Id, 0));
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
@@ -731,9 +753,6 @@ public static class WorldBuilder
     }
 
 
-    /// <summary>Whether a course holds what the ground did not lay, which no prop and no carve writes over: the courses each stamp
-    /// stage set (<see cref="BuildStepKinds.Stamps"/>), read off the build record, and every thing layer's runs. A
-    /// stage's record is per column, from the lowest course it set to the highest.</summary>
     private static Func<int, int, int, bool> HeldBy(
         WorldProvenance provenance, IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
     {
@@ -744,7 +763,9 @@ public static class WorldBuilder
             spans.Add((floor, top));
         }
         foreach (var step in provenance.Steps.Where(step => BuildStepKinds.Stamps.Contains(step.Kind)))
-            foreach (var (cell, span) in step.Courses) Hold(cell, span.Floor, span.TopCourse + 1);
+            foreach (var cell in step.Columns)
+                if (step.Courses.GetValueOrDefault(cell).Union(step.Removed.GetValueOrDefault(cell)) is { IsEmpty: false } wrote)
+                    Hold(cell, wrote.Lowest, wrote.Highest + 1);
         foreach (var ((_, x, z), spans) in ThingSpans(columns, thingLayers))
             foreach (var (floor, top) in spans) Hold((x, z), floor, top);
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);

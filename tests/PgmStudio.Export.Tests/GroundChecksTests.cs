@@ -4,6 +4,8 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
 
+using PgmStudio.Tests;
+
 namespace PgmStudio.Export.Tests;
 
 /// <summary>The ground station: every stage of a sketch ground's history is asked what it cut, where it lies,
@@ -14,9 +16,12 @@ public sealed class GroundChecksTests
 
     private static BuildStep Stage(string name, string kind, GroundHold hold = GroundHold.None,
                                    HashSet<(int X, int Z)>? sides = null,
+                                   (int X, int Z, int Floor, int TopCourse)[]? removed = null,
                                    params (int X, int Z, int Floor, int TopCourse)[] spans) =>
-        new(name, kind, spans.ToDictionary(span => (span.X, span.Z), span => (span.Floor, span.TopCourse)))
-            { Hold = hold, Sides = sides ?? NoSides };
+        new(name, kind, Spans(spans)) { Hold = hold, Sides = sides ?? NoSides, Removed = Spans(removed ?? []) };
+
+    private static Dictionary<(int X, int Z), CourseSet> Spans((int X, int Z, int Floor, int TopCourse)[] spans) =>
+        spans.ToDictionary(span => (span.X, span.Z), span => CourseSet.Span(span.Floor, span.TopCourse));
 
     private static BuildStep Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
         Stage("shapes", BuildStepKinds.Shapes, spans: spans);
@@ -26,7 +31,7 @@ public sealed class GroundChecksTests
     private static List<Finding> Asked(IReadOnlyList<BuildStep> history, IReadOnlyList<ColumnSegment>? columns = null)
     {
         columns ??= [.. GroundStage.Replayed(history, [])[^1].Record!
-            .Select(column => new ColumnSegment(column.Key.X, column.Key.Z, column.Value.Floor, column.Value.TopCourse + 1, "ground"))];
+            .Select(column => new ColumnSegment(column.Key.X, column.Key.Z, column.Value.Lowest, column.Value.Highest + 1, "ground"))];
         return [.. GroundStage.Replayed(history, columns).SelectMany(stage => Checks.Run(CheckStation.Ground, stage))];
     }
 
@@ -96,7 +101,7 @@ public sealed class GroundChecksTests
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
             Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9)]),
             Stage("shape land", BuildStepKinds.Mesh, spans: [(1, 0, 1, 9)]),
-            Stage("modifier pit", BuildStepKinds.Modifier, spans: [(0, 0, 6, 9), (1, 0, 6, 9)]),
+            Stage("modifier pit", BuildStepKinds.Modifier, removed: [(0, 0, 6, 9), (1, 0, 6, 9)]),
         ]);
 
         var finding = raised.Single();
@@ -110,10 +115,8 @@ public sealed class GroundChecksTests
     [Test]
     public async Task A_fix_reaching_held_lines_may_cut_a_line_but_never_a_place()
     {
-        var reaching = new BuildStep("fix single blocks on lines", BuildStepKinds.Fix, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>
-        {
-            [(0, 0)] = (8, 9), [(1, 0)] = (8, 9),
-        }) { Reach = GroundHold.Line };
+        var reaching = Stage("fix single blocks on lines", BuildStepKinds.Fix, removed: [(0, 0, 8, 9), (1, 0, 8, 9)])
+            with { Reach = GroundHold.Line };
         var raised = Asked(
         [
             Drawn((0, 0, 0, 0), (1, 0, 0, 0)),
@@ -135,7 +138,7 @@ public sealed class GroundChecksTests
             Drawn((0, 0, 0, 0), (1, 0, 0, 0), (2, 0, 0, 12)),
             Stage("shape flat", BuildStepKinds.Place, hold: GroundHold.Place, spans: [(0, 0, 1, 9), (1, 0, 1, 9)]),
             Stage("shape road", BuildStepKinds.Road, hold: GroundHold.Line, sides: [(1, 0), (2, 0)],
-                  spans: [(0, 0, 5, 9), (1, 0, 7, 9), (2, 0, 8, 12)]),
+                  removed: [(0, 0, 5, 9), (1, 0, 7, 9), (2, 0, 8, 12)]),
         ]);
 
         var finding = raised.Single();
@@ -150,7 +153,7 @@ public sealed class GroundChecksTests
         var raised = Asked(
         [
             Drawn((0, 0, 0, 12)),
-            Stage("shape land", BuildStepKinds.Mesh, spans: [(0, 0, 9, 12)]),
+            Stage("shape land", BuildStepKinds.Mesh, removed: [(0, 0, 9, 12)]),
         ]);
 
         await Assert.That(raised.Single().Rule).IsEqualTo(GroundRules.CutsUnread);

@@ -46,13 +46,10 @@ public static class GroundFixes
     /// <summary>Every run's stage name, in the order they run.</summary>
     public static IReadOnlyList<string> Stages { get; } = StageNames.Counted(Chain.Select(fix => StageNames.Of(StageNames.Fix, fix.Name)));
 
-    /// <summary>Runs the fixes over <paramref name="segments"/> in place, as many as the layout's <c>fixes</c> keeps,
-    /// and answers each run as the fix step it is (<see cref="BuildStepKinds.Fix"/>), with per column it moved the
-    /// courses between the top it found and the top it left (the lower of the two to one under the higher).
-    /// <paramref name="history"/> is the ground's stages so far, which say who laid each column, and
-    /// <paramref name="wet"/> the columns under water.</summary>
+    /// <summary>Runs the layout's fixes over the segments in place and answers each run as the fix step it is.</summary>
     internal static List<BuildStep> Run(
-        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<BuildStep> history, IReadOnlySet<(int X, int Z)> wet)
+        SketchLayout? state, List<ColumnSegment> segments, IReadOnlyList<BuildStep> history, IReadOnlySet<(int X, int Z)> wet,
+        IReadOnlySet<(int X, int Z)> modified)
     {
         var ran = new List<BuildStep>();
         var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
@@ -68,10 +65,11 @@ public static class GroundFixes
             var fix = Chain[at];
             var pass = passes[fix] = passes.GetValueOrDefault(fix, -1) + 1;
             if (!movableBy.TryGetValue(fix.Reach, out var movable))
-                movableBy[fix.Reach] = movable = Movable(state, history, wet, fix.Reach, Images);
+                movableBy[fix.Reach] = movable = Movable(state, history, wet, modified, fix.Reach, Images);
             var topOf = SketchTerraform.TopsOf(state, segments);
             var tops = topOf.ToDictionary(entry => entry.Key, entry => segments[entry.Value].YTop);
-            var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+            var moved = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
+            var beside = SketchRasterizer.Beside(segments, topOf);
             foreach (var (drawn, top) in fix.Change(tops, movable.Contains, pass))
             {
                 if (!StandsFor(drawn) || Steepens(tops, movable, drawn, top)) continue;
@@ -81,10 +79,11 @@ public static class GroundFixes
                     var found = segments[index].YTop;
                     segments[index] = segments[index] with { YTop = Math.Max(segments[index].YFloor, top) };
                     var left = segments[index].YTop;
-                    if (found != left) courses[cell] = (Math.Min(found, left), Math.Max(found, left) - 1);
+                    var (floor, others) = (segments[index].YFloor, beside.GetValueOrDefault(cell));
+                    if (found != left) moved.Add(SketchRasterizer.Moved(cell, CourseSet.Span(floor, found - 1), CourseSet.Span(floor, left - 1), others));
                 }
             }
-            ran.Add(new BuildStep(Stages[at], BuildStepKinds.Fix, courses) { Reach = fix.Reach });
+            ran.Add(BuildStep.Between(Stages[at], BuildStepKinds.Fix, moved) with { Reach = fix.Reach });
         }
         return ran;
     }
@@ -113,14 +112,17 @@ public static class GroundFixes
     /// water or beside it, so a bank is never lowered under the water it holds; each of these is kept on every image
     /// of a mirrored board (<paramref name="images"/>).</summary>
     private static HashSet<(int X, int Z)> Movable(SketchLayout? state, IReadOnlyList<BuildStep> history,
-                                                   IReadOnlySet<(int X, int Z)> wet, GroundHold reach,
-                                                   Func<(int X, int Z), IEnumerable<(int X, int Z)>> images)
+                                                   IReadOnlySet<(int X, int Z)> wet, IReadOnlySet<(int X, int Z)> modified,
+                                                   GroundHold reach, Func<(int X, int Z), IEnumerable<(int X, int Z)>> images)
     {
         var last = new Dictionary<(int X, int Z), BuildStep>();
         foreach (var stage in history)
-            foreach (var cell in stage.Courses.Keys)
+            foreach (var cell in stage.Columns)
                 last[cell] = stage;
-        var places = history.Where(stage => stage.Hold is GroundHold.Structure or GroundHold.Place).SelectMany(stage => stage.Courses.Keys).ToHashSet();
+        if (history.LastOrDefault(stage => stage.Kind == BuildStepKinds.Modifier) is { } modifier)
+            foreach (var cell in modified)
+                if (last.GetValueOrDefault(cell)?.Kind != BuildStepKinds.Modifier) last[cell] = modifier;
+        var places = history.Where(stage => stage.Hold is GroundHold.Structure or GroundHold.Place).SelectMany(stage => stage.Columns).ToHashSet();
         var (held, riders) = SketchRasterizer.StackRelations(state);
         var kept = new HashSet<(int X, int Z)>(riders.SelectMany(rider => rider.Cells));
         foreach (var cell in held)
