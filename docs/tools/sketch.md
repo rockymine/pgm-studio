@@ -591,7 +591,7 @@ modifier, `ride` keeps its form and moves it with the ground, and `follow` lets 
 is `follow` for ground and `hold` for a solid. Play rooms always hold. The canvas
 bridge writes only the words `ReliefScopes` and `HeightModes` name, validated against one JS list
 (`shared/relief-words.js`) that a test holds equal to the C# sets. And a polyline carries `stroke_edge`
-(`solid`, `rough`, `tapered`) with a `stroke_seed`, since a polyline is stored as the open centreline it was
+(`solid`, `rough`, `tapered`) with a `stroke_seed`, and `stroke_ends` (`square`, `round`), since a polyline is stored as the open centreline it was
 drawn as and the band around it is derived.
 
 **A polyline is the layout's other curve, and it is the one that does not have to be authored.** The drawn
@@ -601,7 +601,8 @@ reads as a flowing wall rather than a chain of chords. Nothing has to be stated 
 rasterizer does with every polyline. `stroke_edge` then decides what the band's two long edges do along it —
 `solid` holds one width the whole way, `rough` lets the width wander up to 45% either side (the two sides
 reading noise rows far apart, so the band does not merely breathe), `tapered` runs fat in the middle and thin
-at the ends. The ends are cut square, because a stroke in a map arrives somewhere. `opus5-millrace`'s canal
+at the ends. `stroke_ends` decides how the band stops at its first and last point: `square`, the default, cuts it
+there, and `round` closes each end with a half circle of the half width. `opus5-millrace`'s canal
 walls are the worked example: `wall-s` is four points, `radius 1`, `stroke_edge: solid`, and it draws as a
 curve.
 
@@ -2292,7 +2293,8 @@ terrain material**: a solid block, a layer stack, a Voronoi patchwork, a noise r
 offers. The two are independent, so a worn cobble and a solid cobble are both sayable. **`wander`** is the
 line's own question rather than the band's: it bends the path up to that many blocks either side of the curve
 through its points, swinging side to side every `wanderLength` blocks, with both ends left where they were drawn
-— the inspector's **Wander** and **Bend length** sliders, and the canvas draws the bent line.
+— the inspector's **Wander** and **Bend length** sliders, and the canvas draws the bent line. **`ends`** says how
+the band stops at its first and last point: `square`, the default, or `round`.
 
 **`claimsGround` is the third question, and neither of the first two answers it.** A style is a brush; it
 says nothing about whether the paving is a thing on the board or a finish on the ground, and the same brush at
@@ -2325,8 +2327,8 @@ down to. The footprint bounds it either way — the pass never floods outward, s
 (a clean uniform width, deepest on the centreline), `natural` (the width wandered by noise) or `stream` (the
 width pinching and swelling on a beat down the arc, running shallower throughout, so it reads as riffles
 rather than one even channel). Around that: `radius` and `depth`, `edge` for how far a natural or stream bank
-wobbles, `shore` for how wide a beach the fluid meets the land through with `shoreWander` for whether that
-beach opens and closes along the run, and `bank` — again a full terrain material, defaulting to a Voronoi of
+wobbles, `ends` for whether a channel stops `square` (the default) or `round`, `shore` for how wide a beach the
+fluid meets the land through with `shoreWander` for whether that beach opens and closes along the run, and `bank` — again a full terrain material, defaulting to a Voronoi of
 gravel edges, coarse dirt inside them and sand in the middle, which shows through the shallows and continues
 as the beach.
 

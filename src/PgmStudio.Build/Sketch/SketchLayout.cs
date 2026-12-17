@@ -452,6 +452,9 @@ public sealed class SketchShape
     /// author rerolls it.</summary>
     [JsonPropertyName("stroke_seed")] public uint? StrokeSeed { get; set; }
 
+    /// <summary>How a path stops at its first and last point: <c>square</c> when absent, or <c>round</c>.</summary>
+    [JsonPropertyName("stroke_ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? StrokeEnds { get; set; }
+
     // Height. Floor = the shape's elevation (where its base sits), Height = its thickness: the column
     // spans [Floor, Floor + Height]. For a polygon/lasso whose AnchorHeights line up with its Vertices,
     // the thickness varies per vertex (TIN-interpolated across the footprint). All optional; absent = the

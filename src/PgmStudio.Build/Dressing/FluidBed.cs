@@ -48,13 +48,14 @@ public static class FluidBed
     /// the deepest cut on the centerline, and <paramref name="edge"/> the amplitude of the width wobble a natural
     /// or stream form carries (in blocks).</summary>
     public static IEnumerable<BedCell> Cells(
-        IReadOnlyList<double[]> points, double radius, double depth, ChannelForm form, double edge, uint seed)
+        IReadOnlyList<double[]> points, double radius, double depth, ChannelForm form, double edge, uint seed,
+        LineEnds ends = LineEnds.Square)
     {
         var centerline = Centerline.Of(points);
         if (centerline.Count < 2 || radius <= 0 || depth <= 0) yield break;
 
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed);
-        foreach (var (x, z, hit) in Shape.Line(centerline, radius + Math.Max(0, edge) + 1).Hits(reach))
+        foreach (var (x, z, hit) in Shape.Line(centerline, radius + Math.Max(0, edge) + 1, ends: ends).Hits(reach))
         {
             var here = WidthAt(form, radius, edge, x, z, hit, seed);
             if (here <= 0) continue;
@@ -82,7 +83,8 @@ public static class FluidBed
     /// a plain spatial field does on a bend. With <paramref name="wander"/> off the beach is an even band the whole
     /// way; with it on, a smooth field along the arc opens and closes it, dropping it to nothing in places.</para></summary>
     public static IEnumerable<(int X, int Z)> ShoreCells(
-        IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed)
+        IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed,
+        LineEnds ends = LineEnds.Square)
     {
         if (shoreWidth <= 0) yield break;
         var centerline = Centerline.Of(points);
@@ -90,7 +92,7 @@ public static class FluidBed
 
         var scan = radius + Math.Max(0, edge) + shoreWidth + 1;
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed) + ShoreAt(shoreWidth, wander, hit, seed);
-        foreach (var (x, z, hit) in Shape.Line(centerline, scan).Hits(reach))
+        foreach (var (x, z, hit) in Shape.Line(centerline, scan, ends: ends).Hits(reach))
         {
             var halfWidth = WidthAt(form, radius, edge, x, z, hit, seed);
             if (hit.Distance <= halfWidth) continue;   // inside the fluid — that is the bed's, not the beach's

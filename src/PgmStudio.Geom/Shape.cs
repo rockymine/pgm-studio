@@ -32,11 +32,14 @@ public sealed class Shape
     private readonly Func<IReadOnlyList<double[]>> _drawOutline;
     private readonly StrokeEdge _edge;
     private readonly uint _seed;
+    private readonly LineEnds _ends;
     private IReadOnlyList<double[]>? _outline;
 
     private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Func<IReadOnlyList<double[]>> outline, Solid? body = null,
-                  double halfWidth = 0, EllipseAxes? axes = null, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0)
+                  double halfWidth = 0, EllipseAxes? axes = null, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
+                  LineEnds ends = LineEnds.Square)
     {
+        _ends = ends;
         _edge = edge;
         _seed = seed;
         Kind = kind;
@@ -69,9 +72,10 @@ public sealed class Shape
     public static Shape Point(double x, double z) => new(ShapeKind.Point, [[x, z]], () => NoRing);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline of straight legs; a closed one has no ends.</summary>
-    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0)
-        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed), halfWidth: halfWidth,
-               edge: edge, seed: seed);
+    public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, StrokeEdge edge = StrokeEdge.Solid, uint seed = 0,
+                             LineEnds ends = LineEnds.Square)
+        => new(ShapeKind.Line, centreline, () => StrokeOutline.Ring(centreline, halfWidth, edge, seed, ends), halfWidth: halfWidth,
+               edge: edge, seed: seed, ends: ends);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of the line through the centres of
     /// <paramref name="columns"/>.</summary>
@@ -142,7 +146,7 @@ public sealed class Shape
         _ => Inside(Outline),
     };
 
-    /// <summary>A line's columns whose centre is within its half-width and past neither end, in order along it.</summary>
+    /// <summary>A line's columns whose centre is within its half-width, past neither square end, in order along it.</summary>
     /// <param name="halfWidthAt">The half-width at a column, at most twice <see cref="HalfWidth"/>.</param>
     public IEnumerable<(int X, int Z, PolylineHit Hit)> Hits(Func<int, int, PolylineHit, double>? halfWidthAt = null)
     {
@@ -167,7 +171,7 @@ public sealed class Shape
     private PolylineHit? OnLine(double x, double z, Func<PolylineHit, double>? halfWidthAt)
     {
         var hit = Polyline.Locate(Points, x, z, out var pastEnd);
-        if (pastEnd) return null;
+        if (pastEnd && _ends == LineEnds.Square) return null;
         var here = halfWidthAt?.Invoke(hit)
                    ?? StrokeOutline.HalfWidth(HalfWidth, _edge, _seed, hit.Along * (Points.Count - 1), Points.Count, hit.Side);
         return hit.Distance <= here + EdgeTolerance ? hit : null;

@@ -28,6 +28,24 @@ public sealed class SketchRasterizerTests
         await Assert.That(cells.Contains((4, 4))).IsFalse();
     }
 
+    [Test]
+    public async Task A_round_ended_path_covers_past_its_ends_where_a_square_one_stops()
+    {
+        static string Path(string ends) => $$$"""
+        {"setup":{"mirror_mode":"mirror_x","center":{"cx":1000,"cz":0}},
+         "layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"polyline","operation":"add","override":false,
+                   "vertices":[[0.5,0.5],[10.5,0.5]],"radius":2{{{ends}}}}],
+                   "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
+        """;
+        var square = Raster(Path(""));
+        var round = Raster(Path(",\"stroke_ends\":\"round\""));
+
+        await Assert.That(square.Contains((-2, 0))).IsFalse();
+        await Assert.That(round.Contains((-2, 0))).IsTrue();
+        await Assert.That(round.Contains((12, 0))).IsTrue();
+        await Assert.That(round.IsSupersetOf(square)).IsTrue();
+    }
+
     /// <summary><b>Two masses meeting at one height keep the deeper column.</b> A deck drawn over the ground
     /// it crosses tops out where that ground does, and which of the two the cell takes its floor from decided
     /// whether the column reached bedrock or hung over void. Read off the list order it was not the same
