@@ -66,7 +66,10 @@ modifier that states it or its place among the carves where it states none, `spa
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
 `EndRecording`). The record is written into `region/provenance.json`, each step with its courses and its claims as runs
 along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
-a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`).
+a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`). A read names a place in
+space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dressing keeps off a thing only where
+the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
+course over it.
 
 **The record holds what the paint stage decided for every column.** Per layer and column, `WorldProvenance.Paint`
 files a `ProvenancePaint`: the theme whose band stack painted it (a theme id the layout names, the map default's
@@ -433,8 +436,8 @@ with no owner is laid and claimed by nothing.
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
 at the fixed course over the build ceiling.
 
-**The enclosure's bedrock rim and the score boxes go through the placer unclaimed.** The rim lies under the roof's
-cover, and a claim by column span would hold the cover ground the dressing beds into.
+**The enclosure's bedrock rim is the enclosure's part `rim`; the score boxes go through the placer unclaimed.** The
+rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the dressing.
 
 ## 6. Resolved decisions
 

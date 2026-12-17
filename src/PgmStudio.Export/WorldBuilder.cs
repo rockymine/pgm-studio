@@ -255,7 +255,7 @@ public static class WorldBuilder
         // ── The bedrock of each underground section: its ring and its roof's slab, under the paint, which
         // finishes stone only.
         foreach (var enclosure in ground.Enclosures ?? [])
-            Placer.Place(world, null, new Stamp(null, ProvenancePass.Structure,
+            Placer.Place(world, provenance, new Stamp(new StampId(BoardThing.StampKind, enclosure.Id, 0), ProvenancePass.Structure,
                 [StampPart.Of("rim", enclosure.BedrockRuns(columns).SelectMany(run =>
                     Enumerable.Range(Math.Max(run.YFloor, 0), Math.Max(0, Math.Min(run.YTop, VoxelWorld.MaxHeight) - Math.Max(run.YFloor, 0)))
                         .Select(y => (run.X, y, run.Z))), Blocks.Bedrock)]));
@@ -543,8 +543,13 @@ public static class WorldBuilder
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, thingTop) in thingCells)
                     if (!StampedAt(provenance, cell) && thingTop >= terrain.SurfaceTop[cell])
-                        provenance.Claim(cell.X, cell.Z, ProvenancePasses.Of(thing.Kind),
-                                         new StampId(BoardThing.StampKind, thing.Id, 0));
+                        provenance.Claim([cell], new Dictionary<(int X, int Z), CourseSet>
+                            {
+                                [cell] = thingSpans.TryGetValue((layer, cell.X, cell.Z), out var spans)
+                                    ? spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))
+                                    : CourseSet.Span(thingTop - 1, thingTop - 1),
+                            },
+                            ProvenancePasses.Of(thing.Kind), new StampId(BoardThing.StampKind, thing.Id, 0));
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
             options.Props,
@@ -592,8 +597,10 @@ public static class WorldBuilder
         var snowTop = SnowGround(terrain, groundTop, ground.Enclosures ?? []);
         SnowCover.Lay(world, snowTop,
                       (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, snowTop, x, z), x, z).Theme.Snow,
-                      (x, z) => provenance.PassAt(x, z) == ProvenancePass.Ground
-                                || provenance.OwnerAt(x, z) is { Kind: BoardThing.StampKind } owner && enclosureIds.Contains(owner.Unit));
+                      (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.ClaimAt(x, top, z) is null
+                                && provenance.ClaimAt(x, top - 1, z) is { } surface
+                                && (surface.Pass == ProvenancePass.Ground
+                                    || surface.Owner is { Kind: BoardThing.StampKind } owner && enclosureIds.Contains(owner.Unit)));
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.

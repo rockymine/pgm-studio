@@ -76,6 +76,8 @@ public sealed class DressingScopeTests
         record.AddStep(new BuildStep(BuildStepKinds.Gameplay, BuildStepKinds.Gameplay,
             new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(30, 30)] = (7, 7) }));
         record.Claim(10, 30, ProvenancePass.Schematic, new StampId(BoardThing.StampKind, "barrow", 0));
+        record.AddStep(new BuildStep(BuildStepKinds.Structures, BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 30)] = (8, 9) }));
 
         var intent = new MapIntent
         {
