@@ -174,4 +174,29 @@ public sealed class ShapeTests
         await Assert.That(ellipse.Axes).IsEqualTo(new EllipseAxes(3, 4, 5, 2, 30));
         await Assert.That(Shape.Polygon([[0, 0], [4, 0], [4, 4]]).Axes).IsNull();
     }
+
+    [Test]
+    public async Task A_round_ended_line_reaches_its_half_width_past_each_end()
+    {
+        var square = Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2).Cells().ToHashSet();
+        var round = Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Cells().ToHashSet();
+
+        await Assert.That(square.Contains((-1, 0))).IsFalse();
+        await Assert.That(round.IsSupersetOf(square)).IsTrue();
+        await Assert.That(round.Contains((-2, 0))).IsTrue();
+        await Assert.That(round.Contains((12, 0))).IsTrue();
+        await Assert.That(round.Contains((-2, 1))).IsFalse();
+        await Assert.That(round.Contains((13, 0))).IsFalse();
+        await Assert.That(round.All(cell => Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Holds(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_round_ended_lines_outline_rounds_each_end()
+    {
+        var outline = Shape.Line([[0, 0], [20, 0]], 3, ends: LineEnds.Round).Outline;
+
+        await Assert.That(outline.Min(point => point[0])).IsEqualTo(-3).Within(1e-9);
+        await Assert.That(outline.Max(point => point[0])).IsEqualTo(23).Within(1e-9);
+        await Assert.That(outline.All(point => double.Hypot(point[0] - Math.Clamp(point[0], 0, 20), point[1]) <= 3 + 1e-9)).IsTrue();
+    }
 }

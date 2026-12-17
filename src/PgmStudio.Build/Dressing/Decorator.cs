@@ -401,7 +401,7 @@ public static class Decorator
         var images = new List<List<(int X, int Z)>>();
         var centerline = path.Line();
         var stroke = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed,
-                path.Wander, path.WanderLength).ToList();
+                path.Wander, path.WanderLength, path.Ends).ToList();
 
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
@@ -469,7 +469,7 @@ public static class Decorator
         if (fluid.Points.Count < (pool ? 3 : 2) || fluid.Radius <= 0 || fluid.Depth <= 0) return Placed.None;
         var bed = (pool
             ? FluidBed.PoolCells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Edge, fluid.Seed)
-            : FluidBed.Cells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed)).ToList();
+            : FluidBed.Cells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed, fluid.Ends)).ToList();
         if (bed.Count == 0) return Placed.None;
         // How far down a channel's run each bed cell stands, a station a block; a pool has one station.
         List<double[]> centerline = pool ? [] : Centerline.Of(fluid.Points);
@@ -480,7 +480,7 @@ public static class Decorator
         var shore = (pool
             ? FluidBed.PoolShoreCells(fluid.Points, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
             : FluidBed.ShoreCells(fluid.Points, fluid.Radius, fluid.Form, fluid.Shore, fluid.Edge,
-                                  fluid.ShoreWander, fluid.Seed)).ToList();
+                                  fluid.ShoreWander, fluid.Seed, fluid.Ends)).ToList();
 
         // The bank is a full terrain material, so the bed floor and the beach are a voronoi patchwork or any
         // pattern the painter offers, resolved cell by cell exactly as the painter resolves a surface.

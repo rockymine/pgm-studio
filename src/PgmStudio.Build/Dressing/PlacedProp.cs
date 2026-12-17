@@ -133,6 +133,10 @@ public sealed record StrokeProp : PlacedProp
     /// since a road and a smear of dirt can be drawn with the same one.</summary>
     public StrokeStyle Style { get; init; } = StrokeStyle.Solid;
 
+    /// <summary>How the band stops at the first and last point: square, the default, or round.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public LineEnds Ends { get; init; }
+
     /// <summary>Whether the stroke holds the ground it paves against everything placed after it. A claiming
     /// stroke keeps its cells, so a tree and a boulder stay their stated distance off and a building may end
     /// one but not stand across it; paint claims nothing and is planted over freely. It is not a claim that
@@ -217,6 +221,10 @@ public sealed record FluidProp : PlacedProp
     public double? Level { get; init; }
 
     public ChannelForm Form { get; init; } = ChannelForm.Canal;
+
+    /// <summary>How a channel stops at its first and last point: square, the default, or round; a pool has no ends.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public LineEnds Ends { get; init; }
 
     /// <summary>How far a <see cref="ChannelForm.Natural"/> or <see cref="ChannelForm.Stream"/> edge wobbles its
     /// width off the nominal, in blocks — the roughness of the bank. A canal ignores it.</summary>

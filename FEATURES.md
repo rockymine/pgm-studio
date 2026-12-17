@@ -11742,6 +11742,9 @@ landed**, with the per-phase bodies the open work (TODO §Authoring). Contract: 
   on the band's edge counts, as a region holds a point on its edge. A rough or tapered edge is the half width
   varying along the line (`StrokeOutline.HalfWidth`). `WallLine`, `Cells.Line`, `Cells.Along` and the band scan in
   `Polyline` are gone, and `Build.Tests/LineRasterTests` names every method that turns points into columns.
+- **A line ends square or round.** A sketch polyline's `stroke_ends`, a stroke's and a channel's `ends`, take
+  `square` (the default) or `round`; a round end covers every column within the half width of the end point, and
+  the outline closes it with a half circle on the canvas and in `StrokeOutline.Ring` (`LineEnds`).
 - **Every stamp switched per piece, and the float check (`WE174`).** A piece's `stampsOff` lists the stamps it
   switches off (`StampSwitches`): a goal's marker, a build area's outline, a wall's bedrock, a wool room's chests, a
   destroyable's or core's kit pairing and float check, each a box in the rail's *Stamps* section. The float check

@@ -29,13 +29,13 @@ public static class StrokeFill
     /// <summary>The cells the stroke through <paramref name="points"/> paves; a worn one keeps <paramref name="coverage"/> of its band.</summary>
     public static IEnumerable<StrokeCell> Cells(
         IReadOnlyList<double[]> points, double radius, StrokeStyle style, double coverage, uint seed,
-        double wander = 0, int? wanderLength = null)
+        double wander = 0, int? wanderLength = null, LineEnds ends = LineEnds.Square)
     {
         var centerline = Centerline.Of(points, wander, wanderLength, seed);
         if (centerline.Count < 2 || radius <= 0) return [];
         var stoneRadius = Math.Max(1.0, radius);
         var period = stoneRadius * 2 * StoneGap;
-        var line = Shape.Line(centerline, style == StrokeStyle.Stones ? stoneRadius : radius, EdgeOf(style), seed);
+        var line = Shape.Line(centerline, style == StrokeStyle.Stones ? stoneRadius : radius, EdgeOf(style), seed, ends);
         return line.Hits()
             .Where(cell => Paves(style, stoneRadius, period, coverage, cell.X, cell.Z, cell.Hit, seed))
             .Select(cell => new StrokeCell(cell.X, cell.Z));
