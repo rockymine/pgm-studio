@@ -41,9 +41,9 @@
     /// <summary>The kinds in the order the Layout toolbars offer them, each room's point after its room.</summary>
     private static readonly string[] Kinds =
     [
-        PlayPieceKinds.Spawn, PlayPieceKinds.SpawnPoint, PlayPieceKinds.WoolRoom, PlayPieceKinds.WoolSpawn,
-        PlayPieceKinds.BuildArea, PlayPieceKinds.WaterLane, PlayPieceKinds.IronCube, PlayPieceKinds.Destroyable,
-        PlayPieceKinds.Core, PlayPieceKinds.ControlPoint, PlayPieceKinds.Wall, PlayPieceKinds.Chest, PlayPieceKinds.Observer,
+        ThingKinds.Spawn, ThingKinds.SpawnPoint, ThingKinds.WoolRoom, ThingKinds.WoolSpawn,
+        ThingKinds.BuildArea, ThingKinds.WaterLane, ThingKinds.IronCube, ThingKinds.Destroyable,
+        ThingKinds.Core, ThingKinds.ControlPoint, ThingKinds.Wall, ThingKinds.Chest, ThingKinds.Observer,
     ];
 
     private Task Pick(SketchStructuralRow piece) => piece.Carried ? Task.CompletedTask : OnSelect.InvokeAsync(piece.Id);

@@ -38,7 +38,7 @@ public static class PlayPieceAdd
         var owner = team ?? teams.FirstOrDefault()?.Id ?? "";
         if (team is not null && teams.All(listed => listed.Id != team))
             return Refuse(RequestRules.Unreadable, "team", $"the map has no team '{team}'");
-        if (kind == PlayPieceKinds.Wall)
+        if (kind == ThingKinds.Wall)
             return Refuse(RequestRules.Unreadable, "kind", "a wall is placed by its corners, not a rectangle");
         if (placed.MaxX <= placed.MinX || placed.MaxZ <= placed.MinZ)
             return Refuse(RequestRules.Unreadable, "placed", "the placed rectangle has no area");
@@ -50,7 +50,7 @@ public static class PlayPieceAdd
         StampId stamp;
         switch (kind)
         {
-            case PlayPieceKinds.Spawn:
+            case ThingKinds.Spawn:
             {
                 // A team enters at one spawn, and the map's regions are named by it, so a spawn goes to the first
                 // team in orbit order that has none.
@@ -60,7 +60,7 @@ public static class PlayPieceAdd
                 owner = team ?? teams.FirstOrDefault(listed => !spawned.Contains(listed.Id))?.Id ?? "";
                 if (owner.Length == 0)
                     return Refuse(RequestRules.Unreadable, "kind", "every team has a spawn already, and moving one is what places it");
-                stamp = new StampId(StampKinds.Spawn, Unit(intent.Spawns.Select(spawn => spawn.Stamp), "spawn"), 0);
+                stamp = new StampId(ThingKinds.Spawn, Unit(intent.Spawns.Select(spawn => spawn.Stamp), "spawn"), 0);
                 var door = Facing(cx, cz, symmetry);
                 var authored = new SpawnIntent
                 {
@@ -70,17 +70,17 @@ public static class PlayPieceAdd
                 added = intent with { Spawns = [.. intent.Spawns, .. Orbit(new MapIntent { Spawns = [authored] }).Spawns] };
                 break;
             }
-            case PlayPieceKinds.WoolRoom:
+            case ThingKinds.WoolRoom:
             {
-                stamp = new StampId(StampKinds.Wool, Unit((intent.Wools ?? []).Select(wool => wool.Stamp), "wool"), 0);
+                stamp = new StampId(ThingKinds.WoolRoom, Unit((intent.Wools ?? []).Select(wool => wool.Stamp), "wool"), 0);
                 var authored = new WoolIntent { Owner = owner, Stamp = stamp, Spawn = new Pt(markerX, 0, markerZ), Protection = [placed] };
                 var images = Orbit(new MapIntent { Wools = [authored] }).Wools ?? [];
                 added = intent with { Wools = [.. intent.Wools ?? [], .. Coloured(intent.Wools ?? [], images, teams)] };
                 break;
             }
-            case PlayPieceKinds.Destroyable:
+            case ThingKinds.Destroyable:
             {
-                stamp = new StampId(StampKinds.Destroyable, Unit((intent.Destroyables ?? []).Select(goal => goal.Stamp), "destroyable"), 0);
+                stamp = new StampId(ThingKinds.Destroyable, Unit((intent.Destroyables ?? []).Select(goal => goal.Stamp), "destroyable"), 0);
                 var named = teams.FirstOrDefault(listed => listed.Id == owner)?.Name ?? owner;
                 var authored = new DestroyableIntent
                 {
@@ -100,9 +100,9 @@ public static class PlayPieceAdd
                 };
                 break;
             }
-            case PlayPieceKinds.Core:
+            case ThingKinds.Core:
             {
-                stamp = new StampId(StampKinds.Core, Unit((intent.Cores ?? []).Select(core => core.Stamp), "core"), 0);
+                stamp = new StampId(ThingKinds.Core, Unit((intent.Cores ?? []).Select(core => core.Stamp), "core"), 0);
                 var authored = new CoreIntent
                 {
                     Owner = owner, Stamp = stamp, Anchor = Block(placed), Lava = ObjectiveDefaults.CoreLava,
@@ -112,10 +112,10 @@ public static class PlayPieceAdd
                 added = intent with { Cores = [.. intent.Cores ?? [], .. Orbit(new MapIntent { Cores = [authored] }).Cores ?? []] };
                 break;
             }
-            case PlayPieceKinds.ControlPoint:
+            case ThingKinds.ControlPoint:
             {
                 var points = intent.ControlPoints ?? [];
-                stamp = new StampId(StampKinds.ControlPoint, Unit(points.Select(point => point.Stamp), "controlpoint"), 0);
+                stamp = new StampId(ThingKinds.ControlPoint, Unit(points.Select(point => point.Stamp), "controlpoint"), 0);
                 var authored = new ControlPointIntent
                 {
                     Stamp = stamp, Anchor = new Pt(Math.Floor(cx), 0, Math.Floor(cz)),
@@ -124,34 +124,34 @@ public static class PlayPieceAdd
                 added = intent with { ControlPoints = [.. points, .. images] };
                 return Named(added, named => named.ControlPoints!.First(point => point.Stamp == stamp).Id);
             }
-            case PlayPieceKinds.BuildArea:
+            case ThingKinds.BuildArea:
             {
                 var build = intent.Build ?? new BuildIntent();
                 var at = build.Areas.Count;
                 added = intent with { Build = build with { Areas = [.. build.Areas, .. Areas(placed, symmetry)] } };
                 return Named(added, named => named.Build!.Areas[at].Id);
             }
-            case PlayPieceKinds.WaterLane:
+            case ThingKinds.WaterLane:
             {
                 var lanes = intent.WaterLanes ?? new WaterLaneIntent();
                 var at = lanes.Rects.Count;
                 added = intent with { WaterLanes = lanes with { Rects = [.. lanes.Rects, .. Areas(placed, symmetry)] } };
                 return Named(added, named => named.WaterLanes!.Rects[at].Id);
             }
-            case PlayPieceKinds.IronCube:
+            case ThingKinds.IronCube:
             {
                 var structures = intent.Structures ?? new StructureIntent();
-                stamp = new StampId(StampKinds.IronCube, Unit(structures.IronCubes.Select(cube => cube.Stamp), "ironcube"), 0);
+                stamp = new StampId(ThingKinds.IronCube, Unit(structures.IronCubes.Select(cube => cube.Stamp), "ironcube"), 0);
                 var corner = (X: RoomFrames.IronCorner(cx), Z: RoomFrames.IronCorner(cz));
                 var cubes = Images(PlayPieces.Iron(corner.X, corner.Z), symmetry)
                     .Select((image, k) => new IronCube((int)image.MinX, (int)image.MinZ, true, stamp.At(k)));
                 added = intent with { Structures = structures with { IronCubes = [.. structures.IronCubes, .. cubes] } };
                 break;
             }
-            case PlayPieceKinds.Chest:
+            case ThingKinds.Chest:
             {
                 var structures = intent.Structures ?? new StructureIntent();
-                stamp = new StampId(PropKinds.Chest, Unit(structures.Chests.Select(chest => chest.Stamp), "chest"), 0);
+                stamp = new StampId(ThingKinds.Chest, Unit(structures.Chests.Select(chest => chest.Stamp), "chest"), 0);
                 var (x, z) = ((int)Math.Floor(cx), (int)Math.Floor(cz));
                 var (fx, fz) = AwayFromWall(structures.Walls, x, z);
                 var chests = Images(new PgmRectangle(x, z, x + 1, z + 1), symmetry).Select((image, k) =>
@@ -163,7 +163,7 @@ public static class PlayPieceAdd
                 added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };
                 break;
             }
-            case PlayPieceKinds.Observer:
+            case ThingKinds.Observer:
                 if (intent.Observer is not null)
                     return Refuse(RequestRules.Unreadable, "kind", "the map has an observer already, and moving it is what places it");
                 added = intent with { Observer = new ObserverIntent { Point = new Pt(cx, 0, cz) } };
@@ -248,7 +248,7 @@ public static class PlayPieceAdd
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
         var symmetry = intent.Symmetry ?? board;
         var structures = intent.Structures ?? new StructureIntent();
-        var stamp = new StampId(StampKinds.Wall, Unit(structures.Walls.Select(wall => wall.Stamp), "wall"), 0);
+        var stamp = new StampId(ThingKinds.Wall, Unit(structures.Walls.Select(wall => wall.Stamp), "wall"), 0);
         // The stamper levels a wall on the highest ground it crosses; the stated top answers only where no ground
         // does, so it is the one the walls already standing state, or a wall's courses over the nominal ground.
         var top = structures.Walls.Count > 0 ? structures.Walls[0].TopY : RoomFrames.WallCourses - 1;
@@ -344,11 +344,11 @@ public static class PlayPieceAdd
 
     private static string Stamped(MapIntent intent, string kind, StampId stamp) => kind switch
     {
-        PlayPieceKinds.Spawn => intent.Spawns.First(spawn => spawn.Stamp == stamp).Id,
-        PlayPieceKinds.WoolRoom => intent.Wools!.First(wool => wool.Stamp == stamp).Id,
-        PlayPieceKinds.Destroyable => intent.Destroyables!.First(goal => goal.Stamp == stamp).Id,
-        PlayPieceKinds.Core => intent.Cores!.First(core => core.Stamp == stamp).Id,
-        PlayPieceKinds.IronCube => intent.Structures!.IronCubes.First(cube => cube.Stamp == stamp).Id,
+        ThingKinds.Spawn => intent.Spawns.First(spawn => spawn.Stamp == stamp).Id,
+        ThingKinds.WoolRoom => intent.Wools!.First(wool => wool.Stamp == stamp).Id,
+        ThingKinds.Destroyable => intent.Destroyables!.First(goal => goal.Stamp == stamp).Id,
+        ThingKinds.Core => intent.Cores!.First(core => core.Stamp == stamp).Id,
+        ThingKinds.IronCube => intent.Structures!.IronCubes.First(cube => cube.Stamp == stamp).Id,
         _ => intent.Structures!.Chests.First(chest => chest.Stamp == stamp).Id,
     };
 

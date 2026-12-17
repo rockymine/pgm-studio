@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
@@ -26,7 +27,7 @@ public sealed class ObjectiveStamperTests
 
     private static VoxelWorld World() => new();
 
-    private static readonly StampId Goal = new("monument", "goal", 0);
+    private static readonly StampId Goal = new(ThingKinds.Destroyable, "goal", 0);
 
     // A recipe placed at the origin over `surface`, with the world it was laid in and its box read from the record.
     private static (VoxelWorld World, BlockCuboid Box) Placed(Stamp stamp, Height height, Dictionary<(int X, int Z), int>? surface = null)

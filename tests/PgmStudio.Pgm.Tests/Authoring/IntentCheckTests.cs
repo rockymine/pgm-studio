@@ -29,13 +29,13 @@ public sealed class IntentCheckTests
     {
         Symmetry = MirrorX,
         Spawns = [Spawn(0, 0, 4), Spawn(1, 76, 96)],
-        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp("wool", 0), Protection = [new PgmRectangle(20, 0, 30, 10)] }],
+        Wools = [new WoolIntent { Id = "wool-lime", Color = "lime", Stamp = Stamp(ThingKinds.WoolRoom, 0), Protection = [new PgmRectangle(20, 0, 30, 10)] }],
         Destroyables =
         [
             new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0) },
             new DestroyableIntent { Id = "monument-2", Stamp = Stamp("destroyable", 1) },
         ],
-        Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp("ironcube", 0), "iron-1")] },
+        Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp(ThingKinds.IronCube, 0), "iron-1")] },
     };
 
     private static IEnumerable<string> Rules(Findings findings) => findings.Select(finding => finding.Rule);
@@ -207,7 +207,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task Iron_whose_cube_leaves_every_spawn_region_is_complained_of()
     {
-        var stray = Clean() with { Structures = new StructureIntent { IronCubes = [new IronCube(22, 26, false, Stamp("ironcube", 0), "iron-1")] } };
+        var stray = Clean() with { Structures = new StructureIntent { IronCubes = [new IronCube(22, 26, false, Stamp(ThingKinds.IronCube, 0), "iron-1")] } };
 
         var found = IntentCheck.Check(stray).Single();
 

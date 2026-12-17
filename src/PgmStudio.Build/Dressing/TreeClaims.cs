@@ -51,7 +51,7 @@ public sealed class TreeClaims
 
     /// <summary>Every tree among <paramref name="owners"/> standing in <paramref name="record"/>, with every block it owns, in their order.</summary>
     public static IReadOnlyList<TreeOutline> Outlines(WorldProvenance record, IEnumerable<StampId> owners) =>
-        [.. record.Placed(owners.Where(owner => owner.Kind == PropKinds.Tree)).Select(placed => new TreeOutline(placed.Owner,
+        [.. record.Placed(owners.Where(owner => owner.Kind == ThingKinds.Tree)).Select(placed => new TreeOutline(placed.Owner,
             [.. placed.Cells.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).SelectMany(cell => record.StackAt(cell.X, cell.Z)
                 .Where(claim => claim.Owner == placed.Owner && claim.Courses is not null)
                 .SelectMany(claim => claim.Courses!.Value.Courses()).Distinct().Select(y => (cell.X, y, cell.Z)))]))];
@@ -75,7 +75,7 @@ public sealed class TreeClaims
         spans.TryGetValue(cell, out var held) ? held : [];
 
     private static IEnumerable<(int Floor, int TopCourse, StampId Tree)> StandingIn(WorldProvenance record, (int X, int Z) cell) =>
-        record.StackAt(cell.X, cell.Z).Where(claim => claim is { Owner.Kind: PropKinds.Tree, Span: not null })
+        record.StackAt(cell.X, cell.Z).Where(claim => claim is { Owner.Kind: ThingKinds.Tree, Span: not null })
             .Select(claim => (claim.Span!.Value.Floor, claim.Span!.Value.TopCourse, claim.Owner!.Value));
 
     private static IEnumerable<(T Tree, (int X, int Y, int Z) At)> Touching<T>(

@@ -135,9 +135,9 @@ internal sealed class MapReport(
         var claims = DressedBoard.Claims(built, layoutJson);
         reads.Add(Answered("claims", "POST sketch/dressing?format=text",
             () => ClaimRaster.Render(claims, built.Dressing.Placements.Count, built.Dressing.Declines)));
-        foreach (var (kind, width, depth) in new[] { ("tree", 1, 1), ("boulder", 1, 1), ("house", HouseWidth, HouseDepth) })
+        foreach (var (kind, width, depth) in new[] { (ThingKinds.Tree, 1, 1), (ThingKinds.Boulder, 1, 1), (ThingKinds.House, HouseWidth, HouseDepth) })
             reads.Add(Answered($"seats {kind}",
-                kind == "house"
+                kind == ThingKinds.House
                     ? $"POST sketch/seats?kind=house&width={width}&depth={depth}&format=text"
                     : $"POST sketch/seats?kind={kind}&format=text",
                 () => Seats(built, claims, kind, width, depth)));
@@ -279,7 +279,7 @@ internal sealed class MapReport(
     private static string? Seats(BuiltWorld built, ClaimRaster.Grid claims, string kind, int width, int depth)
     {
         if (PlacedProp.PavingStandoffOf(kind) is not { } standoff) return null;
-        var level = kind == "house" ? new ClaimRaster.Level(built.Surface, SiteLevel.Limit(new HouseStyle())) : null;
+        var level = kind == ThingKinds.House ? new ClaimRaster.Level(built.Surface, SiteLevel.Limit(new HouseStyle())) : null;
         return ClaimRaster.RenderSeats(
             ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built)));
     }
@@ -309,7 +309,7 @@ internal sealed class MapReport(
 
         foreach (var claim in built.Dressing.Placements.Where(claim =>
                      claim.Owner.Image == 0 && claim.Cells.Count > 0
-                     && claim.Owner.Kind is PropKinds.House or PropKinds.Fluid or PropKinds.Boulder))
+                     && claim.Owner.Kind is ThingKinds.House or ThingKinds.Fluid or ThingKinds.Boulder))
             yield return ($"{claim.Owner.Kind} {claim.Owner.Unit}",
                 Last(ColumnRect.Around(claim.Cells.Select(cell => (cell.X, cell.Z)))));
 

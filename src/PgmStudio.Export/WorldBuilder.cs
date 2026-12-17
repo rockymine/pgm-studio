@@ -117,24 +117,24 @@ public static class WorldBuilder
 
         return intent with
         {
-            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, StampKinds.Spawn, i) })],
-            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, StampKinds.Wool, i) }).ToList(),
-            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, StampKinds.Destroyable, i) }).ToList(),
-            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, StampKinds.Core, i) }).ToList(),
-            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, StampKinds.ControlPoint, i) }).ToList(),
+            Spawns = [.. intent.Spawns.Select((s, i) => s with { Stamp = Seed(s.Stamp, ThingKinds.Spawn, i) })],
+            Wools = intent.Wools?.Select((w, i) => w with { Stamp = Seed(w.Stamp, ThingKinds.WoolRoom, i) }).ToList(),
+            Destroyables = intent.Destroyables?.Select((d, i) => d with { Stamp = Seed(d.Stamp, ThingKinds.Destroyable, i) }).ToList(),
+            Cores = intent.Cores?.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.Core, i) }).ToList(),
+            ControlPoints = intent.ControlPoints?.Select((p, i) => p with { Stamp = Seed(p.Stamp, ThingKinds.ControlPoint, i) }).ToList(),
             Flags = intent.Flags?.Select((flag, f) => flag with
             {
                 Posts = [.. flag.Posts.Select((post, i) => post with
                 {
-                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(StampKinds.FlagPost, $"{f}-{i}", 0),
+                    Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(ThingKinds.FlagPost, $"{f}-{i}", 0),
                 })],
             }).ToList(),
             Structures = intent.Structures is not { } structures ? null : new StructureIntent
             {
-                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, StampKinds.RedstoneLine, i) })],
-                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, StampKinds.IronCube, i) })],
-                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, StampKinds.Wall, i) })],
-                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, PropKinds.Chest, i) })],
+                RedstoneLines = [.. structures.RedstoneLines.Select((l, i) => l with { Stamp = Seed(l.Stamp, ThingKinds.RedstoneLine, i) })],
+                IronCubes = [.. structures.IronCubes.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.IronCube, i) })],
+                Walls = [.. structures.Walls.Select((w, i) => w with { Stamp = Seed(w.Stamp, ThingKinds.Wall, i) })],
+                Chests = [.. structures.Chests.Select((c, i) => c with { Stamp = Seed(c.Stamp, ThingKinds.Chest, i) })],
             },
         };
     }
@@ -168,7 +168,7 @@ public static class WorldBuilder
                 && thingCells.TryGetValue((x, z), out var thingTop) && thingTop >= ground.Terrain.SurfaceTop[(x, z)])
             {
                 if (!claims.TryGetValue((x, z), out var stack)) claims[(x, z)] = stack = [];
-                stack.Add(new ColumnClaim(ProvenancePasses.Of(thing.Kind), new StampId(BoardThing.StampKind, thing.Id, 0),
+                stack.Add(new ColumnClaim(ProvenancePasses.Of(thing.Kind), new StampId(thing.Kind, thing.Id, 0),
                     spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))));
             }
         return claims;
@@ -210,7 +210,7 @@ public static class WorldBuilder
         return stacks;
     }
 
-    private static readonly StampId LaidGround = new(BuildStepKinds.Ground, BuildStepKinds.Ground, 0);
+    private static readonly StampId LaidGround = new(ThingKinds.Ground, ThingKinds.Ground, 0);
 
     private static BuildStep Laid(BuildStep step, IReadOnlyDictionary<(int X, int Z), IReadOnlyList<ColumnClaim>> stacks) =>
         step with
@@ -337,7 +337,7 @@ public static class WorldBuilder
             Placer.Place(world, provenance, new Stamp([StampPart.Of("rim", runs.SelectMany(run =>
                     Enumerable.Range(Math.Max(run.YFloor, 0), Math.Max(0, Math.Min(run.YTop, VoxelWorld.MaxHeight) - Math.Max(run.YFloor, 0)))
                         .Select(y => (run.X - ex, y, run.Z - ez))), Blocks.Bedrock)]),
-                new Placement(new StampId(BoardThing.StampKind, enclosure.Id, 0), ProvenancePass.Structure, ex, ez, new Height.Absolute(0)));
+                new Placement(new StampId(ThingKinds.Enclosure, enclosure.Id, 0), ProvenancePass.Structure, ex, ez, new Height.Absolute(0)));
         }
 
         // ── Wool rooms (framed by their plan piece + entries, or the marker-anchored default) ────────
@@ -426,7 +426,7 @@ public static class WorldBuilder
                 {
                     var (cx, cz) = new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size).Centre;
                     Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
-                        new Placement(new StampId(StampKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
+                        new Placement(new StampId(ThingKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
                             ProvenancePass.Structure, cx, cz, Height.OnGround), spawnGround);
                 }
                 }
@@ -614,6 +614,7 @@ public static class WorldBuilder
         if (StageBegins(BuildStepKinds.Props)) return Stopped();
         var thingSpans = ThingSpans(columns, thingLayers);
         var thingOf = ThingOf(ground);
+        var thingOwners = ground.Things.Select(thing => new StampId(thing.Kind, thing.Id, 0)).ToHashSet();
         var clearOfGround = HeightDifference.AtLeast(provenance, 1);
         var dressed = Decorator.Decorate(world, new DressingContext(
             groundTop,
@@ -630,14 +631,15 @@ public static class WorldBuilder
                 themeAt(layer is { Length: > 0 } named ? named : SketchLayer.GroundId, x, z).Theme.Surface.Material),
             // The water the modifier stack made, filled before any prop is placed.
             options.StackWater,
-            HeldBy(provenance, columns, thingLayers)), provenance);
+            HeldBy(provenance, columns, thingLayers),
+            thingOwners), provenance);
 
         var shared = new Dictionary<(string Thing, string Built, string Unit), (int Cells, int X, int Z)>();
         clearOfGround = HeightDifference.AtLeast(provenance, 1);
         foreach (var layer in thingLayers)
             if (thingOf.TryGetValue(layer, out var thing) && terrain.SurfaceByLayer.TryGetValue(layer, out var thingCells))
                 foreach (var (cell, _) in thingCells)
-                    if (StampAt(provenance, clearOfGround, cell) is { } stampClaim && SharesACourse(world, cell, layer, thingSpans, groundTop))
+                    if (StampAt(provenance, clearOfGround, thingOwners, cell) is { } stampClaim && SharesACourse(world, cell, layer, thingSpans, groundTop))
                     {
                         var owner = stampClaim.Owner;
                         var standing = owner is { Kind.Length: > 0 } stamp
@@ -659,14 +661,13 @@ public static class WorldBuilder
         //: only a column still claimed as ground, or as an enclosure open to the sky, takes it, at the terrain's
         // own surface.
         if (StageBegins(BuildStepKinds.Snow)) return Stopped();
-        var enclosureIds = (ground.Enclosures ?? []).Select(enclosure => enclosure.Id).ToHashSet(StringComparer.Ordinal);
         var snowTop = SnowGround(terrain, groundTop, ground.Enclosures ?? []);
         SnowCover.Lay(world, snowTop,
                       (x, z) => themeAt(GroundLayer(terrain.SurfaceByLayer, snowTop, x, z), x, z).Theme.Snow,
                       (x, z) => snowTop.TryGetValue((x, z), out var top) && provenance.ClaimAt(x, top, z) is null
                                 && provenance.ClaimAt(x, top - 1, z) is { } surface
                                 && (surface.Pass == ProvenancePass.Ground
-                                    || surface.Owner is { Kind: BoardThing.StampKind } owner && enclosureIds.Contains(owner.Unit)));
+                                    || surface.Owner is { Kind: ThingKinds.Enclosure }));
 
         // ── Score boxes — air a player walks into, cleared over every pass that lays blocks so nothing grows
         // or is stamped into one. Boxes are stated on the intent alone, so they are fanned by team here.
@@ -770,9 +771,10 @@ public static class WorldBuilder
         return (x, y, z) => held.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 
-    private static ColumnClaim? StampAt(WorldProvenance provenance, IReadOnlySet<StampId> clear, (int X, int Z) cell) =>
+    private static ColumnClaim? StampAt(WorldProvenance provenance, IReadOnlySet<StampId> clear, IReadOnlySet<StampId> things,
+                                        (int X, int Z) cell) =>
         provenance.StackAt(cell.X, cell.Z).Where(claim => claim.Pass == ProvenancePass.Structure && claim.Owner is { } owner
-                                                          && owner.Kind != BoardThing.StampKind && !clear.Contains(owner))
+                                                          && !things.Contains(owner) && !clear.Contains(owner))
             .Select(claim => (ColumnClaim?)claim).LastOrDefault();
 
     /// <summary>Every thing layer's spans, keyed by the layer and the cell — the floor and top the rasterizer
@@ -1088,7 +1090,7 @@ public static class WorldBuilder
             {
                 var (px, pz) = PadStamp.Anchor(laid.Pad);
                 Placer.Place(world, provenance, PadStamp.Pad(laid.Pad.Size, laid.BlockId, laid.Data),
-                    new Placement(new StampId(StampKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
+                    new Placement(new StampId(ThingKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
                         ProvenancePass.Structure, px, pz, new Height.Absolute((int)Math.Floor(spawner.At.Y) - 1)));
             }
     }

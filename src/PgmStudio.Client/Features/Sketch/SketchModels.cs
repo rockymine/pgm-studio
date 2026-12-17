@@ -97,11 +97,10 @@ public sealed record SketchStructuralRow(
     public bool IsRegion => !Piece && Role != StructuralRoles.Building;
 
     /// <summary>Whether the piece turns: a room, its building, a build area, a water lane and a defence chest.</summary>
-    public bool Turns => !Piece || Role is PlayPieceKinds.BuildArea or PlayPieceKinds.WaterLane or PlayPieceKinds.Chest;
+    public bool Turns => !Piece || Role is ThingKinds.BuildArea or ThingKinds.WaterLane or ThingKinds.Chest;
 
-    /// <summary>Whether the piece is a room's point — where a spawn's team arrives or a wool is dispensed —
-    /// which stands where its room does and is neither added nor deleted alone.</summary>
-    public bool IsPoint => Role is PlayPieceKinds.SpawnPoint or PlayPieceKinds.WoolSpawn;
+    /// <summary>Whether the piece is a room's point, which moves, comes and goes with its room.</summary>
+    public bool IsPoint => Role is ThingKinds.SpawnPoint or ThingKinds.WoolSpawn;
 
     /// <summary>The point at the middle of the piece, in blocks.</summary>
     public (double X, double Z) Middle => ((MinX + MaxX) / 2, (MinZ + MaxZ) / 2);
@@ -118,14 +117,14 @@ public sealed record SketchStructuralRow(
     /// <summary>The icon a piece of <paramref name="role"/> is shown under, wherever it is offered or listed.</summary>
     public static string IconFor(string role) => role switch
     {
-        PlayPieceKinds.Destroyable => "gem",
-        PlayPieceKinds.Core => "flame",
-        PlayPieceKinds.ControlPoint => "flag",
-        PlayPieceKinds.IronCube => "pickaxe",
-        PlayPieceKinds.Wall => "brick-wall",
-        PlayPieceKinds.Chest => "box",
-        PlayPieceKinds.Observer => "eye",
-        PlayPieceKinds.SpawnPoint or PlayPieceKinds.WoolSpawn => "crosshair",
+        ThingKinds.Destroyable => "gem",
+        ThingKinds.Core => "flame",
+        ThingKinds.ControlPoint => "flag",
+        ThingKinds.IronCube => "pickaxe",
+        ThingKinds.Wall => "brick-wall",
+        ThingKinds.Chest => "box",
+        ThingKinds.Observer => "eye",
+        ThingKinds.SpawnPoint or ThingKinds.WoolSpawn => "crosshair",
         StructuralRoles.Building => "house",
         _ => "square-dashed",
     };
@@ -136,17 +135,17 @@ public sealed record SketchStructuralRow(
         StructuralRoles.Spawn => "Spawn room",
         StructuralRoles.WoolRoom => "Wool room",
         StructuralRoles.Building => "Building",
-        PlayPieceKinds.Destroyable => "Monument",
-        PlayPieceKinds.Core => "Core",
-        PlayPieceKinds.ControlPoint => "Capture point",
-        PlayPieceKinds.BuildArea => "Build region",
-        PlayPieceKinds.WaterLane => "Water lane",
-        PlayPieceKinds.IronCube => "Iron cube",
-        PlayPieceKinds.Wall => "Wall",
-        PlayPieceKinds.Chest => "Defence chest",
-        PlayPieceKinds.Observer => "Observer",
-        PlayPieceKinds.SpawnPoint => "Spawn",
-        PlayPieceKinds.WoolSpawn => "Wool spawn",
+        ThingKinds.Destroyable => "Monument",
+        ThingKinds.Core => "Core",
+        ThingKinds.ControlPoint => "Capture point",
+        ThingKinds.BuildArea => "Build region",
+        ThingKinds.WaterLane => "Water lane",
+        ThingKinds.IronCube => "Iron cube",
+        ThingKinds.Wall => "Wall",
+        ThingKinds.Chest => "Defence chest",
+        ThingKinds.Observer => "Observer",
+        ThingKinds.SpawnPoint => "Spawn",
+        ThingKinds.WoolSpawn => "Wool spawn",
         _ => Role,
     };
 }

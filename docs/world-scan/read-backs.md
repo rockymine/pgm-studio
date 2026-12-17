@@ -352,8 +352,8 @@ the totals `rises`, `falls` and `worstStep` over the whole route. A step onto or
 reads `wall` instead: the bedrock courses are stated across the lane on purpose, so the climb is the wall's
 and `worstStep` leaves it out, answering the worst step the ground makes. `?beside=N` (0 to 6 cells, Chebyshev) adds
 every thing a player meets that the provenance record names within `N` cells of any cell the route passes
-through, with the first cell it is met at and its distance. Those are a `wall`, a wool room's `redstoneline`,
-an `ironcube`, a `spawn`, a `wool`, a `destroyable`, a `core`, a `controlpoint`, a `house`, a `tree`, a
+through, with the first cell it is met at and its distance. Those are a `wall`, a wool room's `redstoneLine`,
+an `ironCube`, a `spawn`, a `woolRoom`, a `destroyable`, a `core`, a `controlPoint`, a `house`, a `tree`, a
 `boulder`, a `chest` and a `fluid`, which is every kind a stamp claims but the ground cover (`flora`) and the paint
 (`stroke`). `?format=text` answers
 the same reading as characters: the route's own numbers, a station at every place it stood with the word and

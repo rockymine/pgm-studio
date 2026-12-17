@@ -273,7 +273,7 @@ public static class CloudShapes
 [JsonDerivedType(typeof(TreeStyle), "tree")]
 [JsonDerivedType(typeof(BoulderStyle), "boulder")]
 [JsonDerivedType(typeof(HouseStyleRef), "house")]
-[JsonDerivedType(typeof(SchematicStyle), PropKinds.Schematic)]
+[JsonDerivedType(typeof(SchematicStyle), ThingKinds.Schematic)]
 public abstract record PropStyle;
 
 /// <summary>A body of blocks carried block for block: <c>[x, y, z, id, data]</c> rows, offsets from the body's

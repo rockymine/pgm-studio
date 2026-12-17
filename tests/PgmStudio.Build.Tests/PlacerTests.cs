@@ -151,10 +151,10 @@ public sealed class PlacerTests
     public async Task A_recipe_set_in_with_a_thing_of_its_own_is_claimed_for_that_thing()
     {
         var record = new WorldProvenance();
-        var inner = new StampId("woolmonument", "spawn:0", 0);
+        var inner = new StampId(ThingKinds.WoolMonument, "spawn:0", 0);
         var outer = new Stamp([
             StampPart.Of("pad", [(0, 0, 0)], Blocks.Wool),
-            new StampInStamp("woolmonument", new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), 2, 1, 0, Thing: inner),
+            new StampInStamp(ThingKinds.WoolMonument, new Stamp([StampPart.Of("pedestal", [(0, 0, 0)], Blocks.Bedrock)]), 2, 1, 0, Thing: inner),
         ]);
         Placer.Place(new VoxelWorld(), record, outer, AtOrigin);
 

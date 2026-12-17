@@ -237,7 +237,7 @@ public sealed class EnclosureTests
         }
         await Assert.That(SketchRasterizer.ThingLayers(SketchLayout.Stated(board))).Contains(enclosure.PartsLayer);
         var thing = SketchRasterizer.Things(SketchLayout.Stated(board)).Single(thing => thing.Id == enclosure.Id);
-        await Assert.That(thing.Kind).IsEqualTo(ThingKinds.Structure);
+        await Assert.That(thing.Kind).IsEqualTo(ThingKinds.Enclosure);
         await Assert.That(thing.Layers).IsEquivalentTo([enclosure.PartsLayer, enclosure.LowerRoofLayer]);
     }
 

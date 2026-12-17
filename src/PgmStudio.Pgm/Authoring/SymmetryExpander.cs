@@ -146,7 +146,7 @@ public static class SymmetryExpander
 
     private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
-        var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, "spawn", index) }).ToList();
+        var seeded = authored.Select((s, index) => s with { Stamp = Seed(s.Stamp, ThingKinds.Spawn, index) }).ToList();
         var result = new List<SpawnIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(s => s.Team));
         foreach (var src in seeded)
@@ -178,7 +178,7 @@ public static class SymmetryExpander
     private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, "wool", index) }).ToList();
+        var seeded = authored.Select((w, index) => w with { Stamp = Seed(w.Stamp, ThingKinds.WoolRoom, index) }).ToList();
         var result = new List<WoolIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(w => w.Owner));
         foreach (var src in seeded)
@@ -225,7 +225,7 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, "destroyable", index) }).ToList();
+        var seeded = authored.Select((d, index) => d with { Stamp = Seed(d.Stamp, ThingKinds.Destroyable, index) }).ToList();
         var result = new List<DestroyableIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(d => d.Owner));
         foreach (var src in seeded)
@@ -257,7 +257,7 @@ public static class SymmetryExpander
         List<CoreIntent>? authored, List<TeamDef> teams, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, "core", index) }).ToList();
+        var seeded = authored.Select((c, index) => c with { Stamp = Seed(c.Stamp, ThingKinds.Core, index) }).ToList();
         var result = new List<CoreIntent>(seeded);
         var have = new HashSet<string>(seeded.Select(core => core.Owner));
         foreach (var src in seeded)
@@ -354,7 +354,7 @@ public static class SymmetryExpander
         List<ControlPointIntent>? authored, SymmetryFrame sym, int order)
     {
         if (authored is null) return null;
-        var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, "controlpoint", index) }).ToList();
+        var result = authored.Select((p, index) => p with { Stamp = Seed(p.Stamp, ThingKinds.ControlPoint, index) }).ToList();
         var placed = result.Select(p => Pad(p.Anchor, p.Size)).ToList();
 
         foreach (var src in result.ToList())
@@ -390,7 +390,7 @@ public static class SymmetryExpander
         {
             Posts = [.. flag.Posts.Select((post, i) => post with
             {
-                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(StampKinds.FlagPost, $"{f}-{i}", 0),
+                Stamp = !string.IsNullOrEmpty(post.Stamp.Kind) ? post.Stamp : new StampId(ThingKinds.FlagPost, $"{f}-{i}", 0),
             })],
         }).ToList();
 

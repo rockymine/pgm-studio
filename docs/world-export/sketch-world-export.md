@@ -445,9 +445,9 @@ core floats its float, a flag's banner stands on the ground, and a control point
 
 | Recipe | Parts | Owner |
 |---|---|---|
-| `StructureStamper.IronCube` | `cube` | the intent's `ironcube` stamp |
+| `StructureStamper.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureStamper.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneline` stamp |
+| `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
 | `StructureStamper.PlatformStamp` | `plate` | the goal |
 | `ChestBuilder.Recipe` | `chest` | whatever sets it in, or a dressing chest |
 | `DefenseChest.Chest` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
@@ -462,12 +462,12 @@ core floats its float, a flag's banner stands on the ground, and a control point
 | `ObjectiveStamper.Core` | `casing`, `lava` | the intent's core stamp |
 | `ControlPointStamper.Pad`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `FlagStamper.Banner` | `banner` | the intent's post stamp |
-| `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolmonument` of the spawn and its seat |
+| `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat |
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer frame at an offset and a
 turn, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
 with a thing of its own is claimed for that thing; one without is claimed for the outer thing, its part names
-prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolmonument` thing
+prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolMonument` thing
 set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in
 at each stack's cell.
 

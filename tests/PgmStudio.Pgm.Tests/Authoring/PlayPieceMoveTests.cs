@@ -496,8 +496,8 @@ public sealed class PlayPieceMoveTests
         WaterLanes = new WaterLaneIntent { Rects = [new PieceArea(30, 0, 34, 8, "water-lane-1")] },
         Structures = new StructureIntent
         {
-            IronCubes = [new IronCube(5, 5, true, new StampId("ironcube", "0", 0), "iron-1"),
-                         new IronCube(92, 5, true, new StampId("ironcube", "0", 1), "iron-2")],
+            IronCubes = [new IronCube(5, 5, true, new StampId(ThingKinds.IronCube, "0", 0), "iron-1"),
+                         new IronCube(92, 5, true, new StampId(ThingKinds.IronCube, "0", 1), "iron-2")],
             Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new StampId("wall", "0", 0), Id: "wall-1"),
                      new WallStructure([[59, 10], [59, 18]], 20, Stamp: new StampId("wall", "0", 1), Id: "wall-2")],
         },

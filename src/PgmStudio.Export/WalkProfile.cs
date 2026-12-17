@@ -18,9 +18,8 @@ public static class WalkProfile
     /// or off a stated wall: the cell it lands on, the signed rise from the place before it, and its word.</summary>
     public readonly record struct Event(int X, int Z, int Rise, string Word);
 
-    /// <summary>The word for a step onto or off a <c>wall</c> claim. A plan's wall is bedrock stated across a
-    /// lane on purpose, so the step it makes is the wall's and not a fault in the ground.</summary>
-    public const string WallWord = "wall";
+    /// <summary>The word for a step onto or off a wall's claim, which the worst step leaves out.</summary>
+    public const string WallWord = ThingKinds.Wall;
 
     /// <summary>The steps of a route that are not a plain walk, and their totals: how many climbed, how
     /// many fell, and the largest in either direction that is not a stated wall — zero where the route never
@@ -60,7 +59,7 @@ public static class WalkProfile
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
-        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == StampKinds.Wall;
+        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == ThingKinds.Wall;
     }
 
     /// <summary>One thing the provenance record names within a stated distance of a route: the claim, the
@@ -73,8 +72,9 @@ public static class WalkProfile
     /// chest and a fluid.</summary>
     private static readonly HashSet<string> StandingKinds =
     [
-        "wall", "redstoneline", "ironcube", "spawn", "wool", "destroyable", "core", "controlpoint",
-        "house", "tree", "boulder", "chest", "fluid",
+        ThingKinds.Wall, ThingKinds.RedstoneLine, ThingKinds.IronCube, ThingKinds.Spawn, ThingKinds.WoolRoom,
+        ThingKinds.Destroyable, ThingKinds.Core, ThingKinds.ControlPoint, ThingKinds.House, ThingKinds.Tree,
+        ThingKinds.Boulder, ThingKinds.Chest, ThingKinds.Fluid,
     ];
 
 
