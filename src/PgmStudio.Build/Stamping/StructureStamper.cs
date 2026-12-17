@@ -1,4 +1,5 @@
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -36,11 +37,22 @@ public static class StructureStamper
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ)
+        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, StampId? thing = null)
     {
-        foreach (var (cell, level) in FoundationTops(surfaceTop, minX, minZ, maxX, maxZ))
-            for (var y = surfaceTop[cell]; y < level; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
+        var (x, z) = new ColumnRect(minX, minZ, maxX, maxZ).Centre;
+        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, x, z),
+            new Placement(thing, ProvenancePass.Structure, x, z, new Height.Absolute(0)));
     }
+
+    /// <summary>The stone raising a footprint's ground to its level, framed at column <paramref name="originX"/>, <paramref name="originZ"/>, y 0.</summary>
+    public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+        int minX, int minZ, int maxX, int maxZ, int originX, int originZ) =>
+        new([StampPart.Of(FoundationPart, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
+            .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
+                .Select(y => (top.Key.X - originX, y, top.Key.Z - originZ))), Blocks.Stone)]);
+
+    /// <summary>The part name of a foundation.</summary>
+    public const string FoundationPart = "foundation";
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under
     /// it, mapped to the levelled top the plinth raises it to. The level is read here and the fill walks it, so
@@ -71,19 +83,8 @@ public static class StructureStamper
         return level;
     }
 
-    /// <summary>The stamps that lay a <see cref="StampFoundation"/>, by the <c>Kind</c> their
-    /// <c>StampId</c> carries — the two room frames, and nothing else.
-    ///
-    /// <para>It sits here rather than with the rule that reads it because this is the file that lays the
-    /// thing: a kind added to the two call sites is a kind added a few lines from this set. What it exists
-    /// for is that a foundation levels a whole footprint at its own highest, and a reader measuring a
-    /// structure against the ground beside it is only entitled to that maximum where something actually
-    /// levelled. A bedrock approach wall is bedrock from <c>y 0</c> by construction, a redstone line is
-    /// wire laid on the surface, and a goal's plate is buried under the ground it already stood on — none
-    /// of the three levels anything, and against a footprint that spans a step the maximum belongs to no
-    /// cell the neighbour touches.</para></summary>
-    public static readonly IReadOnlySet<string> FoundationKinds =
-        new HashSet<string>(StringComparer.Ordinal) { "wool", "spawn" };
+    /// <summary>The stamp families that lay a <see cref="StampFoundation"/>: the two rooms.</summary>
+    public static readonly IReadOnlySet<string> FoundationKinds = new HashSet<string>(StampKinds.Rooms, StringComparer.Ordinal);
 
     /// <summary>The columns <see cref="StampFoundation"/> fills, for a caller recording what it covered. Its
     /// footprint is <b>max-exclusive</b> and a provenance rect is max-inclusive, so the two disagree by a

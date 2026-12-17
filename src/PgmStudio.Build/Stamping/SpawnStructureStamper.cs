@@ -53,30 +53,25 @@ public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<StampId> Monumen
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
-    /// <summary>The spawn room's shell, then its contents, each monument claimed in <paramref name="record"/>.</summary>
+    /// <summary>The spawn room's shell, then its contents, each claimed in <paramref name="record"/>.</summary>
     public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
     {
-        StampShell(world, room);
+        StampShell(world, room, record, spawn);
         return StampContents(world, room, record, spawn);
     }
 
-    /// <summary>The building the room is: its foundation and, where the frame carries walls, its house with an
-    /// open doorway.</summary>
-    public static void StampShell(VoxelWorld world, SpawnStructure room)
+    /// <summary>Lays the spawn's foundation and, on a walled frame, its house with an open doorway, for <paramref name="thing"/>.</summary>
+    public static void StampShell(VoxelWorld world, SpawnStructure room, WorldProvenance? record, StampId? thing)
     {
         var frame = room.Frame;
         if (room.Ground is { } ground)
         {
-            StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ);
+            StructureStamper.StampFoundation(world, ground, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ, record, thing);
             foreach (var wing in room.Wings.Skip(1))
-                StructureStamper.StampFoundation(world, ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1);
+                StructureStamper.StampFoundation(world, ground, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1, record, thing);
         }
-
-        // The frame says whether a building stands here, not the binding: a footprint that cannot carry walls
-        // resolves with none (WX2), and stamping a style onto it would raise a house the room has no floor
-        // for. The spawn point and the monuments are what a room is and go down either way.
         if (room.Shell is { } shell && frame.Wall > 0)
-            HouseStamper.Stamp(world, frame, room.FloorY,
+            HouseRecipe.Place(world, record, thing, frame, room.FloorY,
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings);
     }
 

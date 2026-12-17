@@ -7,20 +7,16 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Stamping;
 
 /// <summary>
-/// Builds 1.8 chest tile entities and item stacks (string ids, <c>Count</c>/<c>Damage</c>, optional
-/// enchantment tag) for placing loot into a synthesised world, and places the chest that holds them — the one
-/// placer every chest in a built world goes through, whoever decided what is in it.
+/// The one chest recipe every built chest is laid from, with the 1.8 tile entity and item stacks it holds.
 /// </summary>
 public static class ChestBuilder
 {
-    /// <summary>Set a chest at <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/> fronting
-    /// <paramref name="facing"/>, holding <paramref name="items"/>: the block and its tile entity, and nothing
-    /// else — what stands around it is the caller's.</summary>
-    public static void Place(VoxelWorld world, int x, int y, int z, int facing, IEnumerable<(int Slot, NbtCompound Item)> items)
-    {
-        world.SetBlock(x, y, z, Blocks.Chest, facing);
-        world.AddTileEntity(x, z, Chest(x, y, z, items));
-    }
+    /// <summary>The part name of a chest.</summary>
+    public const string ChestPart = "chest";
+
+    /// <summary>One chest at its frame's origin with block data <paramref name="facing"/>, holding <paramref name="items"/>.</summary>
+    public static Stamp Recipe(int facing, IReadOnlyList<ChestItem> items) =>
+        new([new StampPart(ChestPart, [new(0, 0, 0, Blocks.Chest, facing)], [Chest(0, 0, 0, Contents(items))])]);
 
     /// <summary>A chest's stated stacks as the slots they fill: a stack naming a slot takes it, and the rest
     /// take the free slots in order. The document has already refused a slot out of range or taken twice, an
@@ -109,20 +105,6 @@ public static class ChestBuilder
         return Item(id, count, damage, new NbtCompound("tag") { ench });
     }
 
-    /// <summary>A <c>bow</c> with the given enchantments (<c>(enchantId, level)</c> pairs — e.g. Power = 48,
-    /// Infinity = 51).</summary>
-    public static NbtCompound EnchantedBow(params (int Id, int Level)[] enchants)
-        => Enchanted("minecraft:bow", 1, 0, enchants);
-
-    /// <summary>Split a total item count into stacks of at most <paramref name="perSlot"/>, each built by
-    /// <paramref name="stack"/> from its own count — how a bulk supply (384 planks) spreads across several
-    /// slots. <paramref name="stack"/> takes the count so a partial last stack carries the remainder.</summary>
-    public static IEnumerable<NbtCompound> Stacks(int total, int perSlot, Func<int, NbtCompound> stack)
-    {
-        var per = Math.Max(1, perSlot);
-        for (var left = total; left > 0; left -= per) yield return stack(Math.Min(per, left));
-    }
-
     /// <summary>A <c>Chest</c> tile entity at <paramref name="x"/>/<paramref name="y"/>/<paramref name="z"/>
     /// holding the given <c>(slot, item)</c> stacks.</summary>
     public static NbtCompound Chest(int x, int y, int z, IEnumerable<(int Slot, NbtCompound Item)> items)
@@ -141,11 +123,5 @@ public static class ChestBuilder
             new NbtInt("z", z),
             list,
         };
-    }
-
-    /// <summary>Fill a chest row (9 slots starting at <paramref name="row"/>×9) with copies of one stack.</summary>
-    public static IEnumerable<(int Slot, NbtCompound Item)> Row(int row, Func<NbtCompound> item)
-    {
-        for (var i = 0; i < 9; i++) yield return (row * 9 + i, item());
     }
 }

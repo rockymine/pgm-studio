@@ -358,7 +358,7 @@ public static class WorldChecks
 
     /// <summary>The kinds of stamp a road may end on: an objective, a spawn or a wool room, and a building.</summary>
     private static readonly HashSet<string> Destinations =
-        ["wool", "spawn", "destroyable", "core", "controlpoint", "flagpost", PropKinds.House];
+        [StampKinds.Wool, StampKinds.Spawn, StampKinds.Destroyable, StampKinds.Core, StampKinds.ControlPoint, StampKinds.FlagPost, PropKinds.House];
 
     /// <summary><b><c>DR-END</c></b>: each road end lies on a claimed place, a cave mouth, another road or the void.</summary>
     [Check(CheckStation.World, Gate = "a road ends at a place", Order = 10)]

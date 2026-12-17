@@ -1,0 +1,433 @@
+{
+ "defense": [
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 5
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 32,
+   "damage": 1
+  },
+  {
+   "item": "minecraft:crafting_table",
+   "count": 32
+  },
+  {
+   "item": "minecraft:crafting_table",
+   "count": 32
+  },
+  {
+   "item": "minecraft:crafting_table",
+   "count": 32
+  },
+  {
+   "item": "minecraft:crafting_table",
+   "count": 32
+  },
+  {
+   "item": "minecraft:end_stone",
+   "count": 32
+  },
+  {
+   "item": "minecraft:redstone_block",
+   "count": 32
+  },
+  {
+   "item": "minecraft:iron_pickaxe",
+   "enchantments": [
+    {
+     "name": "efficiency",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "item": "minecraft:iron_pickaxe",
+   "enchantments": [
+    {
+     "name": "efficiency",
+     "level": 2
+    }
+   ]
+  }
+ ],
+ "wool lower": [
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:potion",
+   "damage": 8194
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  },
+  {
+   "item": "minecraft:golden_apple",
+   "count": 16
+  }
+ ],
+ "wool upper": [
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:diamond_leggings"
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:bow",
+   "enchantments": [
+    {
+     "name": "power",
+     "level": 1
+    },
+    {
+     "name": "infinity",
+     "level": 1
+    }
+   ]
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  },
+  {
+   "item": "minecraft:planks",
+   "count": 16
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -11,7 +12,7 @@ namespace PgmStudio.Build.Stamping;
 public static class MonumentStamper
 {
     /// <summary>The kind of a wool monument's thing.</summary>
-    public const string Kind = "woolmonument";
+    public const string Kind = StampKinds.WoolMonument;
 
     /// <summary>The part name of the bedrock the wool is placed on.</summary>
     public const string PedestalPart = "pedestal";

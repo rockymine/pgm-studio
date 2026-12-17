@@ -1,4 +1,5 @@
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Vocabulary;
 using System.Text;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -59,7 +60,7 @@ public static class WalkProfile
         if (word == "walk") return word;
         return IsWall(here) || IsWall(before) ? WallWord : word;
 
-        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == "wall";
+        bool IsWall(WalkPlace place) => provenance.ClaimAt(place.X, place.Y - 1, place.Z)?.Owner?.Kind == StampKinds.Wall;
     }
 
     /// <summary>One thing the provenance record names within a stated distance of a route: the claim, the

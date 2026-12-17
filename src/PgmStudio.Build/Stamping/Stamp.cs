@@ -51,6 +51,36 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     public IEnumerable<(int X, int Z)> Footprint =>
         Walk(null).SelectMany(piece => piece.Part.Blocks).Select(block => (block.X, block.Z)).Distinct();
 
+    /// <summary>The recipe <paramref name="lay"/> makes: every block it sets in a copy of a window, framed at <paramref name="origin"/>.</summary>
+    /// <param name="world">The world it reads.</param>
+    /// <param name="window">The inclusive columns it may touch.</param>
+    /// <param name="origin">The world block its frame's origin is.</param>
+    /// <param name="part">The one part's name.</param>
+    /// <param name="lay">The function that builds the thing.</param>
+    public static (Stamp Stamp, T Answer) Recorded<T>(VoxelWorld world, (int MinX, int MinZ, int MaxX, int MaxZ) window,
+        (int X, int Y, int Z) origin, string part, Func<VoxelWorld, T> lay)
+    {
+        var scratch = world.Window(window.MinX, window.MinZ, window.MaxX, window.MaxZ);
+        scratch.BeginRecording();
+        var answer = lay(scratch);
+        var blocks = new List<LaidBlock>();
+        foreach (var ((x, z), courses) in scratch.EndRecordingCourses())
+            foreach (var y in courses.Courses())
+            {
+                var (id, data) = scratch.GetBlock(x, y, z);
+                blocks.Add(new LaidBlock(x - origin.X, y - origin.Y, z - origin.Z, id, data));
+            }
+        var tiles = scratch.Chunks.Values.SelectMany(chunk => chunk.TileEntities).Select(tile =>
+        {
+            var moved = (NbtCompound)tile.Clone();
+            moved.Get<NbtInt>("x")!.Value -= origin.X;
+            moved.Get<NbtInt>("y")!.Value -= origin.Y;
+            moved.Get<NbtInt>("z")!.Value -= origin.Z;
+            return moved;
+        }).ToList();
+        return (new Stamp([new StampPart(part, blocks, tiles.Count > 0 ? tiles : null)]), answer);
+    }
+
     private static StampPart Moved(StampPart part, StampInStamp nested, string name)
     {
         (int X, int Y, int Z, int Data) At(int x, int y, int z, int id, int data)

@@ -1,4 +1,5 @@
 using PgmStudio.Build.Measures;
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 using PgmStudio.Domain;
@@ -73,7 +74,7 @@ public static class LaidColumns
             if (over.TryGetValue((x, z), out var raised)) runs = OutOfTheSky(runs, raised, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
-            if (topOnGround(x, z) is not { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" })
+            if (topOnGround(x, z) is not { Pass: ProvenancePass.Prop, Owner.Kind: PropKinds.Tree or PropKinds.Boulder })
             {
                 foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;

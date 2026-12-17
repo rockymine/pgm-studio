@@ -1,4 +1,5 @@
 using PgmStudio.Domain;
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -126,7 +127,7 @@ public static class ObserverStandStamper
     public const string FloorPart = "floor", HoldersPart = "holders", SignsPart = "signs";
 
     /// <summary>The thing the observer stand is claimed for.</summary>
-    public static readonly StampId Owner = new("observer", "observer", 0);
+    public static readonly StampId Owner = new(StampKinds.Observer, StampKinds.Observer, 0);
 
     /// <summary>The stand, its origin on the pad's anchor corner, floor at y 0, a holder on each of <paramref name="sides"/>.</summary>
     /// <param name="sides">The sides of the pad that carry a holder.</param>

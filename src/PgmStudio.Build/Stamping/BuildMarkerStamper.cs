@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -31,7 +32,7 @@ public static class BuildMarkerStamper
     public const string OutlinePart = "outline";
 
     /// <summary>The thing a build outline is owned as.</summary>
-    public static readonly StampId Owner = new("outline", "build", 0);
+    public static readonly StampId Owner = new(StampKinds.Outline, "build", 0);
 
     private static readonly (int X, int Z)[] Sides = [(-1, 0), (1, 0), (0, -1), (0, 1)];
     private static readonly (int First, int Second)[] Corners = [(0, 2), (0, 3), (1, 2), (1, 3)];

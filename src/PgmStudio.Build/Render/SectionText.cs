@@ -1,4 +1,5 @@
 using PgmStudio.Build.Measures;
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
@@ -96,11 +97,11 @@ public static class SectionText
             var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? topOnGround(cell.X, cell.Z);
             var owner = claim?.Owner;
             var pass = claim?.Pass;
-            if (owner?.Kind == "spawn") return Spawn;
-            if (owner?.Kind is "destroyable" or "core" or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
-            if (owner?.Kind == "wool") return Wool;
+            if (owner?.Kind == StampKinds.Spawn) return Spawn;
+            if (owner?.Kind is StampKinds.Destroyable or StampKinds.Core or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
+            if (owner?.Kind == StampKinds.Wool) return Wool;
             if (pass == ProvenancePass.Schematic) return Schematic;
-            if (pass == ProvenancePass.Structure || owner?.Kind == "house") return House;
+            if (pass == ProvenancePass.Structure || owner?.Kind == PropKinds.House) return House;
             return Prop;
         }
 
