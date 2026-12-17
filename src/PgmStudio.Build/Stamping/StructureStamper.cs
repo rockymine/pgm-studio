@@ -36,11 +36,22 @@ public static class StructureStamper
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
         VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int minX, int minZ, int maxX, int maxZ)
+        int minX, int minZ, int maxX, int maxZ, WorldProvenance? record = null, StampId? thing = null)
     {
-        foreach (var (cell, level) in FoundationTops(surfaceTop, minX, minZ, maxX, maxZ))
-            for (var y = surfaceTop[cell]; y < level; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
+        var (x, z) = new ColumnRect(minX, minZ, maxX, maxZ).Centre;
+        Placer.Place(world, record, Foundation(surfaceTop, minX, minZ, maxX, maxZ, x, z),
+            new Placement(thing, ProvenancePass.Structure, x, z, new Height.Absolute(0)));
     }
+
+    /// <summary>The stone raising a footprint's ground to its level, framed at column <paramref name="originX"/>, <paramref name="originZ"/>, y 0.</summary>
+    public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+        int minX, int minZ, int maxX, int maxZ, int originX, int originZ) =>
+        new([StampPart.Of(FoundationPart, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
+            .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
+                .Select(y => (top.Key.X - originX, y, top.Key.Z - originZ))), Blocks.Stone)]);
+
+    /// <summary>The part name of a foundation.</summary>
+    public const string FoundationPart = "foundation";
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under
     /// it, mapped to the levelled top the plinth raises it to. The level is read here and the fill walks it, so

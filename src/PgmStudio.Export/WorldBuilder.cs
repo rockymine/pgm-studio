@@ -289,27 +289,18 @@ public static class WorldBuilder
                 Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Shell = shell, Wings = wings,
                 Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
             };
-            woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i]));
+            woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i], provenance, w.Stamp));
             Raise(plinths, StructureStamper.FoundationTops(
                 woolGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
             {
                 Raise(plinths, StructureStamper.FoundationTops(woolGround, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1));
-                provenance.Claim(StructureStamper.FoundationCells(wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1),
-                                 ProvenancePass.Structure, w.Stamp);
             }
-            // The cells the shell actually filled, walked from the stamper's own function. A RoomFrame's
-            // bounds are grid lines — its Width is MaxX − MinX — so carrying them into a max-inclusive
-            // provenance rect claims a row and a column of ground the room never touched, on the +x/+z side
-            // of every image alike, which no rotation maps onto its partner.
-            provenance.Claim(StructureStamper.FoundationCells(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ),
-                             ProvenancePass.Structure, w.Stamp);
             // One marker per wool room — the room is already one entry per orbit image (BoardCompiler fans
             // team-outer), so no orbit math is needed here to keep a mirrored board's markers matching.
             if (StampSwitches.On(w.StampsOff, StampSwitches.Marker))
                 pendingMarkers.Add(((frame.MinX + frame.MaxX) / 2, (frame.MinZ + frame.MaxZ) / 2,
                     BlockColors.BlockDamage(slug), w.Stamp));
-            provenance.Claim((frame.MinX + frame.MaxX) / 2, (frame.MinZ + frame.MaxZ) / 2, ProvenancePass.Structure, w.Stamp);
             woolFrame[i] = frame;
             woolFloor[i] = fy;
             resolvedWools.Add(w);   // monuments filled in below, once spawn rooms place them
@@ -342,18 +333,14 @@ public static class WorldBuilder
                 CapturedWools = [.. captured.Select(x => ColorSlug(x.w, teams))], Shell = shell, Wings = wings,
                 Seats = RoomHouse.Interior(s.House, frame, out _).Monuments,
             };
-            SpawnStructureStamper.StampShell(world, spawnRoom);
+            SpawnStructureStamper.StampShell(world, spawnRoom, provenance, s.Stamp);
             spawnRooms.Add((spawnRoom, s.Team, captured, s.Stamp));
             Raise(plinths, StructureStamper.FoundationTops(
                 spawnGround, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ));
             foreach (var wing in wings.Skip(1))
             {
                 Raise(plinths, StructureStamper.FoundationTops(spawnGround, wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1));
-                provenance.Claim(StructureStamper.FoundationCells(wing.MinX, wing.MinZ, wing.MaxX + 1, wing.MaxZ + 1),
-                                 ProvenancePass.Structure, s.Stamp);
             }
-            provenance.Claim(StructureStamper.FoundationCells(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ),
-                             ProvenancePass.Structure, s.Stamp);
 
             // The spawn's renewable iron: each placeable cube beside the room (WX8); an unplaceable
             // marker stamps nothing — the validator already flagged it (WX9). Each cube is its own claim —
@@ -393,7 +380,7 @@ public static class WorldBuilder
         // entrance lines, the build-region outline, the goals, the capture points, the flags and the sky markers.
         if (StageBegins(BuildStepKinds.Gameplay)) return Stopped();
         for (var i = 0; i < wools.Count; i++)
-            WoolStructureStamper.StampContents(world, woolRooms[i]);
+            WoolStructureStamper.StampContents(world, woolRooms[i], provenance, wools[i].Stamp);
         foreach (var (room, team, captured, spawn) in spawnRooms)
         {
             var placed = SpawnStructureStamper.StampContents(world, room, provenance, spawn).Monuments;

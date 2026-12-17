@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -18,14 +19,20 @@ public static class WoolChests
     private const int EnchPower = 48;
     private const int EnchInfinity = 51;
 
-    public static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY)
+    /// <summary>The part name of the lower chest.</summary>
+    public const string LowerPart = "lower";
+
+    /// <summary>The part name of the upper chest.</summary>
+    public const string UpperPart = "upper";
+
+    /// <summary>One stack at its frame's origin, fronting <paramref name="facing"/>: chest A, and chest B on it.</summary>
+    public static Stamp Stack(Side facing)
     {
-        foreach (var chest in chests)
-        {
-            var facing = BlockGeometry.Fronting(chest.Facing);
-            ChestBuilder.Place(world, chest.X, floorY + 1, chest.Z, facing, ChestA());   // resting on the bedrock floor
-            ChestBuilder.Place(world, chest.X, floorY + 2, chest.Z, facing, ChestB());
-        }
+        var data = BlockGeometry.Fronting(facing);
+        return new([
+            new StampPart(LowerPart, [new(0, 0, 0, Blocks.Chest, data)], [ChestBuilder.Chest(0, 0, 0, ChestA())]),
+            new StampPart(UpperPart, [new(0, 1, 0, Blocks.Chest, data)], [ChestBuilder.Chest(0, 1, 0, ChestB())]),
+        ]);
     }
 
     private static IEnumerable<(int, NbtCompound)> ChestA() =>

@@ -179,6 +179,24 @@ public sealed class VoxelWorld
         }
     }
 
+    /// <summary>A new world holding copies of the blocks of every chunk over the inclusive column window, without tiles or biomes.</summary>
+    public VoxelWorld Window(int minX, int minZ, int maxX, int maxZ)
+    {
+        var window = new VoxelWorld();
+        for (var cx = minX >> 4; cx <= maxX >> 4; cx++)
+        for (var cz = minZ >> 4; cz <= maxZ >> 4; cz++)
+        {
+            if (!_chunks.TryGetValue((cx, cz), out var chunk)) continue;
+            var copy = window._chunks[(cx, cz)] = new ChunkData();
+            for (var section = 0; section < 16; section++)
+            {
+                copy.Ids[section] = (ushort[]?)chunk.Ids[section]?.Clone();
+                copy.Data[section] = (byte[]?)chunk.Data[section]?.Clone();
+            }
+        }
+        return window;
+    }
+
     private ChunkData? ChunkAt(int x, int z, bool create)
     {
         var key = (x >> 4, z >> 4);
