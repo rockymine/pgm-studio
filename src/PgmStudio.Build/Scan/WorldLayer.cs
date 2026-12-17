@@ -106,9 +106,10 @@ public static class WorldLayer
                 narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, ProvenancePass.Ground, null);
             }
         }
-        narrowed.ClaimAloft(provenance.Aloft.Where(entry =>
-            window.TryGetValue(entry.Key, out var keep)
-            && entry.Value.Floor <= keep.Ceiling && entry.Value.TopCourse >= keep.Floor));
+        foreach (var (cell, claim) in provenance.Every)
+            if (claim is { Aloft: true, Courses: { } courses, Span: { } span } && window.TryGetValue(cell, out var keep)
+                && span.Floor <= keep.Ceiling && span.TopCourse >= keep.Floor)
+                narrowed.Claim([cell], new Dictionary<(int X, int Z), CourseSet> { [cell] = courses }, claim.Pass, claim.Owner, claim.Part, aloft: true);
         return narrowed;
     }
 

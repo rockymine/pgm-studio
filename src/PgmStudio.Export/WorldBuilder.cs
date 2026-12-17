@@ -706,7 +706,7 @@ public static class WorldBuilder
     }
 
     private static ColumnClaim? StampAt(WorldProvenance provenance, (int X, int Z) cell) =>
-        provenance.StackAt(cell.X, cell.Z).Where(claim => claim.Pass == ProvenancePass.Structure && claim.Owner?.Kind != BoardThing.StampKind)
+        provenance.StackAt(cell.X, cell.Z).Where(claim => claim is { Pass: ProvenancePass.Structure, Aloft: false } && claim.Owner?.Kind != BoardThing.StampKind)
             .Select(claim => (ColumnClaim?)claim).LastOrDefault();
 
     /// <summary>Every thing layer's spans, keyed by the layer and the cell — the floor and top the rasterizer

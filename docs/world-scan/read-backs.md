@@ -595,8 +595,7 @@ field's surface. The build claims the columns a thing tops after the dressing pa
 kind, owned by its id, and the dressing claims a placed schematic for the schematic pass and any other prop for
 the prop pass. So `subject=structure` carries buildings, stamps and structure things, `subject=schematic` the
 fixed bodies and `subject=prop` the props, each over the terrain it stands on or flies above. A cloud and a goal
-marker are courses the record holds aloft (`WorldProvenance.Aloft`), and every picture reads the column under
-them.
+marker are claims marked aloft, and every picture reads the column under them (`TopAt` passes over them).
 
 And one that is not a fault: **`surface`'s magenta is not a material.** It is the honest answer for a block no
 tone family claims, and the legend says how many there were.

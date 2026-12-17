@@ -244,9 +244,9 @@ public sealed class WorldChecksTests
     private static BuiltWorld Floating(int cloudFloor, int markerFloor)
     {
         var provenance = new WorldProvenance();
-        var cloud = new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(3, 3)] = (cloudFloor, cloudFloor + 2), [(4, 3)] = (cloudFloor + 1, cloudFloor + 2) };
+        var cloud = new Dictionary<(int X, int Z), CourseSet> { [(3, 3)] = CourseSet.Span(cloudFloor, cloudFloor + 2), [(4, 3)] = CourseSet.Span(cloudFloor + 1, cloudFloor + 2) };
         var puff = new StampId(PropKinds.Cloud, "puff", 0);
-        provenance.ClaimAloftFor(puff, ProvenancePass.Prop, cloud);
+        provenance.Claim(cloud.Keys, cloud, ProvenancePass.Prop, puff, aloft: true);
         Placer.Place(new VoxelWorld(), provenance, GoalMarkerStamper.Marker(null, 20, 20, markerFloor, 0));
         var dressing = new DressingPlacement(Owners: [puff], Record: provenance);
         var intent = new MapIntent { Build = new BuildIntent { MaxHeight = 40 } };

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
@@ -35,6 +36,23 @@ public sealed class WorldProvenanceTests
         await Assert.That(provenance.Steps[1].Claims.Count).IsEqualTo(2);
         await Assert.That(provenance.Steps[2].Claims.Count).IsEqualTo(0);
         await Assert.That(provenance.TopAt(5, 5)?.Pass).IsEqualTo(ProvenancePass.Structure);
+    }
+
+    [Test]
+    public async Task A_floating_claim_owns_its_blocks_and_the_top_read_passes_under_it()
+    {
+        var provenance = new WorldProvenance();
+        var cloud = new StampId("cloud", "puff", 0);
+        provenance.Claim(5, 5, ProvenancePass.Ground);
+        provenance.AddStep(Step("ground", BuildStepKinds.Ground, ((5, 5), (0, 9))));
+        provenance.Claim([(5, 5)], new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(40, 42) },
+                         ProvenancePass.Prop, cloud, aloft: true);
+        provenance.AddStep(Step("props", BuildStepKinds.Props));
+
+        await Assert.That(provenance.ClaimAt(5, 41, 5)?.Owner).IsEqualTo(cloud);
+        await Assert.That(provenance.TopAt(5, 5)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(provenance.AloftAt(5, 5)).IsEqualTo((40, 42));
+        await Assert.That(provenance.Placed([cloud])[0].Aloft![(5, 5)]).IsEqualTo((40, 42));
     }
 
     [Test]

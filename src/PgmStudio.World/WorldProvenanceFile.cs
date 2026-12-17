@@ -40,7 +40,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("floor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Floor = null,
         [property: JsonPropertyName("top"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopCourse = null,
         [property: JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<int>? Courses = null,
-        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
+        [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
+        [property: JsonPropertyName("aloft"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Aloft = false);
 
     /// <summary>One entry of the id table: a stamp's three fields, written once however many runs carry it.
     /// Fields rather than one packed string, because the reader groups on the pair and pairs on the image, and
@@ -111,8 +112,6 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("paints")] List<PaintKey>? Paints = null,
         [property: JsonPropertyName("paint")] List<PaintLayer>? Paint = null,
         [property: JsonPropertyName("routes")] List<RouteEntry>? Routes = null,
-        [property: JsonPropertyName("aloft"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        List<SpanRun>? Aloft = null,
         [property: JsonPropertyName("clips"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         List<int>? Clips = null);
 
@@ -156,7 +155,7 @@ public static class WorldProvenanceFile
                 {
                     if (!stacks.TryGetValue((x, run.Z), out var stack)) stacks[(x, run.Z)] = stack = [];
                     stack.Add(new ColumnClaim((ProvenancePass)run.Pass, OwnerOf(run.OwnerId),
-                        CoursesOf(run), run.Part));
+                        CoursesOf(run), run.Part, run.Aloft));
                 }
             var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>();
             foreach (var layer in step.Holds ?? [])
@@ -169,7 +168,6 @@ public static class WorldProvenanceFile
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
                                });
         }
-        provenance.ClaimAloft(Spans(sidecar.Aloft ?? []));
         var paints = sidecar.Paints ?? [];
         foreach (var layer in sidecar.Paint ?? [])
             foreach (var run in layer.Runs.Where(run => run.Paint >= 0 && run.Paint < paints.Count))
@@ -302,9 +300,7 @@ public static class WorldProvenanceFile
 
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
-        return new Sidecar([.. owners], steps, paints, paint, routes,
-                           provenance.Aloft.Count > 0 ? EncodeSpans(provenance.Aloft) : null,
-                           clips.Count > 0 ? clips : null);
+        return new Sidecar([.. owners], steps, paints, paint, routes, clips.Count > 0 ? clips : null);
     }
 
     private static List<LayerRuns> EncodeHolds(
@@ -354,7 +350,7 @@ public static class WorldProvenanceFile
     private static Run RunOf(int z, int minX, int maxX, ColumnClaim claim, Func<StampId?, int> ownerId) =>
         new(z, minX, maxX, (int)claim.Pass, ownerId(claim.Owner), claim.Span?.Floor, claim.Span?.TopCourse,
             claim.Courses is { IsRun: false, IsEmpty: false } broken
-                ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null, claim.Part);
+                ? [.. broken.Runs().SelectMany(run => new[] { run.Floor, run.TopCourse })] : null, claim.Part, claim.Aloft);
 
     private static CourseSet? CoursesOf(Run run)
     {

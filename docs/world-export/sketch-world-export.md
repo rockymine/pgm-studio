@@ -417,8 +417,8 @@ Each switch is a setting of its piece, written by the rail's *Stamps* section or
 **A stamper answers a `Stamp` and lays nothing itself.** A `Stamp` names the thing it builds, the pass it is claimed
 as and its parts in laying order; a `StampPart` is a name, its blocks and their tile entities. `Placer.Place` is the
 one writer: it sets every block of every part, adds the tiles, and claims each part's courses for the owner under
-the part's name in the step that is open. A stamp floating over the map (the sky marker) is claimed aloft. A stamp
-with no owner is laid and claimed by nothing.
+the part's name in the step that is open. A stamp floating over the map (the sky marker) is claimed with its courses
+marked aloft. A stamp with no owner is laid and claimed by nothing, unless it floats.
 
 **The recipes and their parts.**
 

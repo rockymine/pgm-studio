@@ -224,8 +224,7 @@ public static class Decorator
         void Land(PlacementClaim claim)
         {
             owners.Add(claim.Owner);
-            if (claim.Aloft is { } aloft) record.ClaimAloftFor(claim.Owner, claim.Pass, aloft);
-            else record.Claim(claim.Cells, written, claim.Pass, claim.Owner);
+            record.Claim(claim.Cells, written, claim.Pass, claim.Owner, aloft: claim.Aloft is not null);
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;

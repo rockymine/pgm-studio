@@ -2590,8 +2590,8 @@ or more inside something standing, is a `DR-CUT` complaint. A building and a bou
 to their stamps instead.
 
 **What floats holds its courses aloft.** A cloud floats at its stated `y`, and a goal marker hangs
-`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record keeps both as the courses they hold
-over their columns (`WorldProvenance.Aloft`), so every read takes them alike: the top-down picture reads the column
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. The build record claims both like any thing, with their
+courses marked aloft, so every read takes them alike: the top-down picture reads the column
 under them, and the walk takes their blocks as a prop's and never as ground. A course at or under the map's max
 build height is a `DR-SKY` complaint, naming the cloud and its lowest block.
 
