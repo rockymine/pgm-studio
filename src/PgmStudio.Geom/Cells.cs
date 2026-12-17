@@ -8,53 +8,10 @@ namespace PgmStudio.Geom;
 /// uses.</summary>
 public sealed record Stretch(IReadOnlyList<(int X, int Z)> Cells, int Area, int CentroidX, int CentroidZ);
 
-/// <summary>
-/// Rectilinear cell-set primitives over <c>(x, z)</c> pairs: neighbour iteration, flood fill, lines, stretches,
-/// the ways round a hole and the bounding box. The shape of a set (its parts, holes, bends and folds) is
-/// <see cref="Columns"/>'.
-/// Pure integer-grid geometry over <c>(x, z)</c> cells; references nothing above <c>Geom</c>.
-///
-/// <para>Topology, not travel: what is asked here is whether cells connect and what shape they
-/// make.</para>
-/// </summary>
+/// <summary>Cell-set primitives over <c>(x, z)</c> pairs: neighbours, flood fill, stretches, the ways round a hole,
+/// the bounding box.</summary>
 public static class Cells
 {
-    /// <summary>Every cell a straight walk from <paramref name="from"/> to <paramref name="to"/> passes
-    /// through, both ends included — the standard integer line, so a line a caller asked for is the line
-    /// actually walked rather than an interpolation free to skip a cell. Every read that follows a line over
-    /// the ground takes this one: a transect's polyline, a route's own centreline.</summary>
-    public static IEnumerable<(int X, int Z)> Line((int X, int Z) from, (int X, int Z) to)
-    {
-        int x = from.X, z = from.Z;
-        int dx = Math.Abs(to.X - from.X), sx = from.X < to.X ? 1 : -1;
-        int dz = -Math.Abs(to.Z - from.Z), sz = from.Z < to.Z ? 1 : -1;
-        var err = dx + dz;
-        while (true)
-        {
-            yield return (x, z);
-            if (x == to.X && z == to.Z) yield break;
-            var doubled = 2 * err;
-            if (doubled >= dz) { err += dz; x += sx; }
-            if (doubled <= dx) { err += dx; z += sz; }
-        }
-    }
-
-    /// <summary>The cells a polyline of <c>[x, z]</c> points runs through, in order and each once: every point
-    /// floored to its cell and consecutive cells joined by <see cref="Line"/>, so a curve sampled at any spacing
-    /// is walked block by block.</summary>
-    public static List<(int X, int Z)> Along(IReadOnlyList<double[]> polyline)
-    {
-        var walked = new List<(int X, int Z)>();
-        foreach (var point in polyline)
-        {
-            var cell = ((int)Math.Floor(point[0]), (int)Math.Floor(point[1]));
-            if (walked.Count == 0) { walked.Add(cell); continue; }
-            foreach (var step in Line(walked[^1], cell).Skip(1))
-                if (step != walked[^1]) walked.Add(step);
-        }
-        return walked;
-    }
-
     /// <summary>The four orthogonal neighbours of <paramref name="c"/> (4-connectivity).</summary>
     public static IEnumerable<(int, int)> N4((int, int) c) =>
         Column.Steps(Neighbours.Four).Select(step => (c.Item1 + step.Dx, c.Item2 + step.Dz));

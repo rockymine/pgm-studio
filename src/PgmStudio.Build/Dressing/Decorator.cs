@@ -401,10 +401,7 @@ public static class Decorator
         var images = new List<List<(int X, int Z)>>();
         var centerline = path.Line();
         var stroke = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed,
-                path.Wander, path.WanderLength)
-            .OrderBy(cell => Polyline.Nearest(centerline, cell.X + 0.5, cell.Z + 0.5).Arc)
-            .ThenBy(cell => cell.X).ThenBy(cell => cell.Z)
-            .ToList();
+                path.Wander, path.WanderLength).ToList();
 
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
@@ -443,7 +440,8 @@ public static class Decorator
             paved.Add(new LaidBlock(x, top - 1, z, id, data));
         }
         images.Add(cells);
-        laid.Add((Cells.Along(context.Symmetry.ImageRing(centerline, k)), paved));
+        laid.Add((Shape.Line([.. context.Symmetry.ImageRing(centerline, k).Select(point => Column.Holding(point[0], point[1]))],
+            0.5).Cells().ToList(), paved));
         }
         return new Placed(images.Sum(cells => cells.Count), images);
     }

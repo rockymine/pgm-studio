@@ -100,7 +100,7 @@ public static class StructureStamper
     /// <summary>An entrance line between two columns of its own frame: full-strength redstone wire, a torch at each end (ST1).</summary>
     public static Stamp RedstoneLine(int x1, int z1, int x2, int z2)
     {
-        var cells = Cells.Line((x1, z1), (x2, z2)).ToList();
+        var cells = Shape.Line([new Column(x1, z1), new Column(x2, z2)], 0.5).Cells().ToList();
         var blocks = cells.Select((cell, at) => new LaidBlock(cell.X, 0, cell.Z,
             at == 0 || at == cells.Count - 1 ? Blocks.RedstoneTorch : Blocks.RedstoneWire,
             at == 0 || at == cells.Count - 1 ? 0 : 15));

@@ -17,6 +17,6 @@ public sealed class StrokeFillTests
         await Assert.That(straight.All(cell => Math.Abs(cell.Z) <= 1)).IsTrue();
         await Assert.That(wandering.Any(cell => Math.Abs(cell.Z) >= 3)).IsTrue();
         await Assert.That(wandering).Contains(new StrokeCell(0, 0));
-        await Assert.That(wandering).Contains(new StrokeCell(40, 0));
+        await Assert.That(wandering).Contains(new StrokeCell(39, 0));
     }
 }

@@ -207,7 +207,7 @@ public static class Carves
                 if (groundTop(x, z) is not { } top) continue;
                 var fix = path.Fix(x + 0.5, z + 0.5);
                 if (fix.Distance > widest) continue;
-                var along = fix.Along / Math.Max(path.Length, 1e-9) * length;
+                var along = fix.Arc / Math.Max(path.Length, 1e-9) * length;
                 var breathing = radius * (1 + wander * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
                 if (fix.Distance > breathing) continue;
                 var floor = Math.Round(Ground.Interpolate(run, floorOf, along) - sag * Math.Sin(Math.PI * along / length));

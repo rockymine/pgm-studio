@@ -12,7 +12,7 @@ public sealed class FluidBedTests
     {
         // The whole reason water needs its own carve rather than the path's flat repaint: the fill has to sit
         // in a U, so the deepest cut is on the line the author drew and it rises to a single block at the shore.
-        var cells = FluidBed.Cells(Straight, radius: 4, depth: 4, ChannelForm.Canal, edge: 0, seed: 5).ToList();
+        var cells = FluidBed.Cells([[4, 20.5], [36, 20.5]], radius: 4, depth: 4, ChannelForm.Canal, edge: 0, seed: 5).ToList();
         await Assert.That(cells).IsNotEmpty();
 
         // Somewhere along the run, the centerline is cut to the full depth and the band's outermost cells to one.
