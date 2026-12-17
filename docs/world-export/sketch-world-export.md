@@ -431,6 +431,13 @@ and moves every block and tile into the world, sets them, and claims each part's
 part's name in the step that is open. A placement with no thing is laid and claimed by nothing, and a stamp that
 would reach out of the world is not laid at all.
 
+**A block enters a built world through one of two writers.** `GroundWriter.Set` writes the ground: the laid
+columns, their paint, the caves and the fluid fills. `Placer.Place` writes every thing: the stamps, the dressing's
+trees, boulders, schematics, clouds, plants, paving and houses, and the snow. A dressing prop gathers its blocks in a
+`Laying`, which answers reads over what it set so far, and lays them through the placer when it is done. A house is
+built into a copy of its window of the world (`Stamp.Recorded`), and the placer lays what it recorded.
+`WritersTests` names every file that sets a block, so a third writer fails the build's tests.
+
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
 nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolute` puts the frame's y 0 at a stated
