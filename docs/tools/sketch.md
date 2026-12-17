@@ -1687,7 +1687,7 @@ back. A spawn whose first seat stands in the north-west corner of a 12-block roo
 
 **A wall runs through its corners, and bends at every one between its ends.** A wall states `points`, two or more
 block corners in order, and is laid two blocks thick along every leg, the four blocks round each bend filled so
-the band turns without a notch (`WallLine`). In Layout a picked wall wears a square grip on each corner: dragging
+the band turns without a notch (`WallStructure.Line`, the one `Shape.Line` every line is laid by). In Layout a picked wall wears a square grip on each corner: dragging
 one moves that corner alone, by block corners, and it snaps to the nearest point on a drawn shape's outline
 within 3 blocks, so a wall run from shore to shore meets both. As on every outline the canvas draws, hovering a
 leg offers a corner at its middle, which the press that adds it then drags, and a press on a corner that does not

@@ -188,18 +188,10 @@ public static class Transect
         return (top, fluid);
     }
 
-    /// <summary>Every point of the polyline walked block by block (<see cref="Cells.Line"/>) and thinned to
-    /// one every <paramref name="every"/> blocks — the stations a caller actually sees.</summary>
     private static List<(int X, int Z)> Sampled(IReadOnlyList<(int X, int Z)> points, int every)
     {
         if (every < 1) every = 1;
-        var full = new List<(int X, int Z)>();
-        for (var i = 0; i < points.Count - 1; i++)
-        {
-            var segment = Cells.Line(points[i], points[i + 1]).ToList();
-            if (i > 0) segment.RemoveAt(0);
-            full.AddRange(segment);
-        }
+        var full = Shape.Line([.. points.Select(point => (Column)point)], 0.5).Cells().ToList();
         return [.. full.Where((_, index) => index % every == 0)];
     }
 

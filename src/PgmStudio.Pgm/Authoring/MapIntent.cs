@@ -238,18 +238,14 @@ public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, Stamp
 [method: JsonConstructor]
 public readonly record struct IronCube(int MinX, int MinZ, bool Renew, StampId Stamp = default, string Id = "", string? Layer = null);
 
-/// <summary>A pre-built bedrock approach wall: a line through two or more block corners, <see cref="WallLine.Thickness"/>
-/// blocks thick across every leg at any angle, rising from the floor of the ground it stands on up to <see cref="TopY"/> inclusive (ST4). Its columns
-/// are <see cref="WallLine.Cells"/>.</summary>
-/// <param name="Points">Its corners in order, each <c>[x, z]</c> on a block corner: two for a straight wall, one
-/// more for every bend.</param>
-/// <param name="TopY">The height it rises to where the ground under it has nothing to say, inclusive.</param>
+/// <summary>A bedrock approach wall: a <see cref="Line"/> through block corners, <see cref="Thickness"/> thick,
+/// from its ground up to <see cref="TopY"/> (ST4).</summary>
+/// <param name="Points">Its block corners in order, one more for every bend.</param>
+/// <param name="TopY">The height it rises to over silent ground, inclusive.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
-/// <param name="StampsOff">The stamps switched off for it (<see cref="StampSwitches"/>) — its own bedrock, where the
-/// world has the wall already; null runs every one.</param>
-/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
-/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+/// <param name="StampsOff">The stamps switched off for it; null runs every one.</param>
+/// <param name="Layer">The layer whose ground it stands on; null for the board's.</param>
 [method: JsonConstructor]
 public readonly record struct WallStructure(
     int[][] Points, int TopY, StampId Stamp = default, string Id = "",
@@ -264,11 +260,21 @@ public readonly record struct WallStructure(
     /// <summary>Its last corner.</summary>
     [JsonIgnore] public (int X, int Z) End => (Points[^1][0], Points[^1][1]);
 
-    /// <summary>The columns the wall stands in.</summary>
-    public IEnumerable<(int X, int Z)> Cells() => WallLine.Cells(Corners());
+    /// <summary>How thick a wall is, across its line, in blocks.</summary>
+    public const int Thickness = 2;
 
-    /// <summary>The block rectangle those columns span.</summary>
-    public ColumnRect Bounds() => WallLine.Bounds(Corners());
+    /// <summary>The line through its corners, half its thickness to each side.</summary>
+    public Shape Line() => Shape.Line([.. Points.Select(point => new double[] { point[0], point[1] })], Thickness / 2.0);
+
+    /// <summary>The columns the wall stands in.</summary>
+    public IEnumerable<(int X, int Z)> Cells() => Line().Cells();
+
+    /// <summary>The block rectangle those columns span, max-exclusive; empty at its first corner where it has none.</summary>
+    public ColumnRect Bounds()
+    {
+        var cells = Cells().ToList();
+        return cells.Count == 0 ? new ColumnRect(Start.X, Start.Z, Start.X, Start.Z) : ColumnRect.Around(cells);
+    }
 
     /// <summary>Whether <paramref name="other"/> runs through the same corners, either way along.</summary>
     public bool SameLine(WallStructure other) =>
