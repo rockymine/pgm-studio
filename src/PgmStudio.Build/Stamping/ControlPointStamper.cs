@@ -27,64 +27,39 @@ public static class ControlPointStamper
     /// otherwise build a tower down to the void, so the fall is bounded and the rest is left as it is.</summary>
     public const int MaxSkirt = 8;
 
-    /// <summary>
-    /// The block the pad's top course occupies: its footprint centred on the anchor, at the highest ground
-    /// the footprint spans. The whole footprint is probed rather than the anchor column — the same reason
-    /// every other stamper does, so the height survives the symmetry orbit.
-    /// </summary>
-    public static BlockCuboid PadBox(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int anchorX, int anchorZ, int size)
+    /// <summary>The part name of the pad's top course.</summary>
+    public const string PadPart = "pad";
+
+    /// <summary>The part name of the cleared air a player captures in.</summary>
+    public const string AirPart = "air";
+
+    /// <summary>The part name of the courses under the pad down to the ground.</summary>
+    public const string SkirtPart = "skirt";
+
+    /// <summary>A square or round pad of <paramref name="material"/>, the air over it cleared, <paramref name="height"/> courses in all.</summary>
+    public static Stamp Pad(int size, bool round, int material = Blocks.StainedClay, int color = 0,
+                            int height = ObjectiveDefaults.ControlPointCaptureHeight)
     {
         var (width, depth) = ObjectiveFootprint.ControlPoint(size);
-        var footprint = ObjectiveFootprint.Centred(anchorX, anchorZ, width, depth);
-        var padY = PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(footprint), 1) - 1;
-        return footprint.Box(padY, padY);
+        var cells = Cells(ObjectiveFootprint.Centred(0, 0, width, depth).Box(0, 0), round).ToList();
+        return new Stamp([
+            StampPart.Of(PadPart, cells.Select(cell => (cell.X, 0, cell.Z)), material, color),
+            StampPart.Of(AirPart, cells.SelectMany(cell => Enumerable.Range(1, Math.Max(1, height) - 1).Select(y => (cell.X, y, cell.Z))), Blocks.Air),
+        ]);
     }
 
-    /// <summary>
-    /// The volume a player has to be inside for their team to hold the point: the pad's own footprint,
-    /// starting at the pad course and <paramref name="height"/> blocks tall.
-    /// <para>It starts at the pad rather than above it on purpose. PGM tests the block a player's feet are
-    /// in, which on a pad at <c>y</c> is <c>y + 1</c>; beginning at <c>y</c> puts that block in the middle of
-    /// the volume with room over it for a jump, and matches what 221 of 344 corpus points do.</para>
-    /// </summary>
-    public static BlockCuboid CaptureBox(BlockCuboid pad, int height = ObjectiveDefaults.ControlPointCaptureHeight)
-        => pad with { MaxY = pad.MinY + Math.Max(1, height) };
-
-    /// <summary>
-    /// Lay the pad: one course of <paramref name="material"/>:<paramref name="color"/> filling
-    /// <paramref name="pad"/>, and under each column a skirt down to the ground that column actually has, so
-    /// the pad has no air beneath it.
-    /// <para>The material must be one PGM recolours — stained clay, wool, stained glass and the rest of
-    /// <c>ColorUtils</c>'s set. A pad in anything else is a hill that never changes colour, which is the map's
-    /// only signal that it was captured.</para>
-    /// </summary>
-    public static void StampPad(
-        VoxelWorld world, BlockCuboid pad, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-        int material = Blocks.StainedClay, int color = 0, bool round = false)
+    /// <summary>Under each pad column at <paramref name="padY"/>, the courses down to its ground, at most <see cref="MaxSkirt"/>.</summary>
+    public static Stamp Skirt(IEnumerable<(int X, int Z)> pad, int padY, (int X, int Z) anchor,
+                              IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int material = Blocks.StainedClay, int color = 0)
     {
-        foreach (var (x, z) in Cells(pad, round))
+        var blocks = new List<(int X, int Y, int Z)>();
+        foreach (var (x, z) in pad)
         {
-            world.SetBlock(x, pad.MinY, z, material, color);
-
-            // The column's own ground, as the first air over it — everything from there up to the pad is the
-            // hole the pad would otherwise hang over.
-            var groundTop = surfaceTop.TryGetValue((x, z), out var top) ? top - 1 : pad.MinY;
-            for (var y = pad.MinY - 1; y > groundTop && y >= pad.MinY - MaxSkirt; y--)
-                world.SetBlock(x, y, z, material, color);
+            var groundTop = surfaceTop.TryGetValue((x, z), out var top) ? top - 1 : padY;
+            for (var y = padY - 1; y > groundTop && y >= padY - MaxSkirt; y--)
+                blocks.Add((x - anchor.X, y - padY, z - anchor.Z));
         }
-    }
-
-    /// <summary>
-    /// Clear the capture volume of anything standing in it, so a pad laid under a tree or through a wall is
-    /// still a place a player can stand. The pad course itself is left alone — it is the floor, not the
-    /// volume.
-    /// </summary>
-    public static void ClearCaptureVolume(VoxelWorld world, BlockCuboid capture, bool round = false)
-    {
-        foreach (var (x, z) in Cells(capture, round))
-        for (var y = capture.MinY + 1; y < capture.MaxY; y++)
-            world.SetBlock(x, y, z, Blocks.Air);
+        return new Stamp([StampPart.Of(SkirtPart, blocks, material, color)]);
     }
 
     /// <summary>The columns a pad over <paramref name="box"/> covers: every one of its footprint, or where

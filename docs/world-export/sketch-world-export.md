@@ -426,7 +426,11 @@ would reach out of the world is not laid at all.
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
 nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolute` puts the frame's y 0 at a stated
 course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; a marker, the
-observer stand, the build outline, a goal's plate and a spawner pad take an absolute course.
+observer stand, the build outline, a goal's plate, a wool monument and a spawner pad take an absolute course.
+
+**A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
+core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
+`Height.Area(-1)` lays it in place of the ground's top block.
 
 **The recipes and their parts.**
 
@@ -441,6 +445,16 @@ observer stand, the build outline, a goal's plate and a spawner pad take an abso
 | `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
 | `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
 | `PadStamp.Pad` | `pad` | the spawner, or the room laying it |
+| `ObjectiveStamper.Destroyable` | `body`, `core` | the intent's destroyable stamp |
+| `ObjectiveStamper.Core` | `casing`, `lava` | the intent's core stamp |
+| `ControlPointStamper.Pad`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
+| `FlagStamper.Banner` | `banner` | the intent's post stamp |
+| `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolmonument` of the spawn and its seat |
+
+**A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
+flag's banner box are the smallest box holding every course the thing claims (`WorldProvenance.BoxOf`), and a wool
+monument's location is the cell over its `pedestal`. The pad box is the capture box's lowest course, and a control
+point's skirt is laid under the pad's own columns after the pad.
 
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
 at the fixed course over the build ceiling.

@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
@@ -46,18 +47,17 @@ public sealed record SpawnStructure
     public IReadOnlyList<Wing> Wings { get; init; } = [];
 }
 
-/// <summary>What one spawn structure placed: where the team comes in, and every monument it carries.</summary>
-public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<PlacedMonument> Monuments);
+/// <summary>What one spawn structure placed: where the team comes in, and the thing of every monument it carries.</summary>
+public sealed record PlacedSpawn(PlacedPad Point, IReadOnlyList<StampId> Monuments);
 
 /// <summary>Stamps a <see cref="SpawnStructure"/> (docs/world-export/sketch-world-export.md §2–3).</summary>
 public static class SpawnStructureStamper
 {
-    /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it
-    /// (<see cref="StampContents"/>).</summary>
-    public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room)
+    /// <summary>The spawn room's shell, then its contents, each monument claimed in <paramref name="record"/>.</summary>
+    public static PlacedSpawn Stamp(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
     {
         StampShell(world, room);
-        return StampContents(world, room);
+        return StampContents(world, room, record, spawn);
     }
 
     /// <summary>The building the room is: its foundation and, where the frame carries walls, its house with an
@@ -80,20 +80,21 @@ public static class SpawnStructureStamper
                 shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Wings);
     }
 
-    /// <summary>What the room is played with: the team's spawn pad and the monuments for the wools it captures.
-    /// After the shell, so the pad is the floor the spawn point sits on rather than whatever a style laid.</summary>
-    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room)
+    /// <summary>The team's spawn pad, and a monument for each wool it captures, owned by <paramref name="spawn"/>'s monument things.</summary>
+    public static PlacedSpawn StampContents(VoxelWorld world, SpawnStructure room, WorldProvenance record, StampId spawn)
     {
         var frame = room.Frame;
         var point = PadStamp.Lay(world, frame.Pad, room.FloorY, Blocks.Wool, room.TeamColor);
 
         var slots = room.Seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments;
-        var monuments = new List<PlacedMonument>();
+        var monuments = new List<StampId>();
         for (var i = 0; i < room.CapturedWools.Count && i < slots.Count; i++)
         {
             var slot = slots[i];
-            monuments.Add(MonumentStamper.Place(world, slot.X, room.FloorY, slot.Z,
-                                                room.CapturedWools[i], slot.Wall));
+            var owner = MonumentStamper.OwnerOf(spawn, i);
+            Placer.Place(world, record, MonumentStamper.Monument(room.CapturedWools[i], slot.Wall),
+                new Placement(owner, ProvenancePass.Structure, slot.X, slot.Z, new Height.Absolute(room.FloorY + 1)));
+            monuments.Add(owner);
         }
         return new PlacedSpawn(point, monuments);
     }

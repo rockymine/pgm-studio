@@ -238,6 +238,20 @@ public sealed class WorldProvenance
         return courses;
     }
 
+    /// <summary>The smallest box holding every course <paramref name="owner"/> claims, or null where it claims none.</summary>
+    public BlockCuboid? BoxOf(StampId owner)
+    {
+        BlockCuboid? box = null;
+        foreach (var (cell, stack) in _stack)
+            foreach (var claim in stack)
+                if (claim.Owner == owner && claim.Courses is { IsEmpty: false } owned)
+                    box = box is not { } held
+                        ? BlockCuboid.FromLast(cell.X, owned.Lowest, cell.Z, cell.X, owned.Highest, cell.Z)
+                        : BlockCuboid.FromLast(Math.Min(held.MinX, cell.X), Math.Min(held.MinY, owned.Lowest), Math.Min(held.MinZ, cell.Z),
+                                               Math.Max(held.LastX, cell.X), Math.Max(held.LastY, owned.Highest), Math.Max(held.LastZ, cell.Z));
+        return box;
+    }
+
     /// <summary>Claim every column in an inclusive rectangle — the shape almost every stamp's footprint
     /// already is.</summary>
     public void ClaimRect(int minX, int minZ, int maxX, int maxZ, ProvenancePass pass, StampId? owner = null)

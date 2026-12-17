@@ -4,6 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -25,6 +26,25 @@ public sealed class ObjectiveStamperTests
 
     private static VoxelWorld World() => new();
 
+    private static readonly StampId Goal = new("monument", "goal", 0);
+
+    // A recipe placed at the origin over `surface`, with the world it was laid in and its box read from the record.
+    private static (VoxelWorld World, BlockCuboid Box) Placed(Stamp stamp, Height height, Dictionary<(int X, int Z), int>? surface = null)
+    {
+        var world = World();
+        var record = new WorldProvenance();
+        Placer.Place(world, record, stamp, new Placement(Goal, ProvenancePass.Structure, 0, 0, height), surface ?? FlatSurface());
+        return (world, record.BoxOf(Goal)!.Value);
+    }
+
+    private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
+        int floatBlocks = ObjectiveStamper.DefaultDestroyableFloat, BlockSize? size = null, BlockSize? core = null,
+        Dictionary<(int X, int Z), int>? surface = null) =>
+        Placed(ObjectiveStamper.Destroyable(style, material, size, core), new Height.Area(floatBlocks), surface);
+
+    private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<(int X, int Z), int>? surface = null) =>
+        Placed(ObjectiveStamper.Core(Blocks.Obsidian, openTop: openTop), new Height.Area(ObjectiveStamper.DefaultCoreFloat), surface);
+
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]
     [Arguments(DestroyableStyle.Pillar1, 1, 1, 1)]
@@ -34,7 +54,7 @@ public sealed class ObjectiveStamperTests
     [Arguments(DestroyableStyle.Cube4, 4, 4, 4)]
     public async Task The_box_matches_the_style_dimensions(DestroyableStyle style, int w, int h, int d)
     {
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, style);
+        var (_, box) = Destroyable(style);
         await Assert.That(box.Width).IsEqualTo(w);
         await Assert.That(box.Height).IsEqualTo(h);
         await Assert.That(box.Depth).IsEqualTo(d);
@@ -54,7 +74,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_destroyable_floats_above_the_surface()
     {
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(64), 0, 0, DestroyableStyle.Pillar3);
+        var (_, box) = Destroyable(DestroyableStyle.Pillar3, surface: FlatSurface(64));
         await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveStamper.DefaultDestroyableFloat);
     }
 
@@ -64,7 +84,7 @@ public sealed class ObjectiveStamperTests
     {
         var surface = FlatSurface(64);
         surface[(1, 1)] = 70;                       // a bump under one corner of a 3x3
-        var box = ObjectiveStamper.DestroyableBox(surface, 0, 0, DestroyableStyle.Cube3, floatBlocks: 4);
+        var (_, box) = Destroyable(DestroyableStyle.Cube3, floatBlocks: 4, surface: surface);
         await Assert.That(box.MinY).IsEqualTo(74);
     }
 
@@ -72,9 +92,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_pillar_is_a_single_column_of_its_material()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Pillar3, Blocks.Obsidian);
+        var (world, box) = Destroyable(DestroyableStyle.Pillar3);
 
         for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
@@ -88,9 +106,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_cube_takes_a_concentric_bedrock_centre()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube3, Blocks.EmeraldBlock);
+        var (world, box) = Destroyable(DestroyableStyle.Cube3, Blocks.EmeraldBlock);
 
         var (cx, cy, cz) = (box.MinX + 1, box.MinY + 1, box.MinZ + 1);
         await Assert.That(world.GetBlock(cx, cy, cz).Id).IsEqualTo(Blocks.Bedrock);
@@ -111,9 +127,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_pillar_has_no_centre_to_hollow()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Pillar3, Blocks.Obsidian);
+        var (world, box) = Destroyable(DestroyableStyle.Pillar3);
 
         for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
@@ -122,9 +136,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_four_cube_takes_a_two_by_two_bedrock_centre()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube4);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube4, Blocks.EndStone);
+        var (world, box) = Destroyable(DestroyableStyle.Cube4, Blocks.EndStone);
 
         var bedrock = 0;
         for (var x = box.MinX; x < box.MaxX; x++)
@@ -140,9 +152,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_cube_with_a_larger_stated_core_stamps_that_bedrock_core()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube4, size: new BlockSize(6, 6, 6));
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube4, Blocks.EndStone, new BlockSize(4, 4, 4));
+        var (world, box) = Destroyable(DestroyableStyle.Cube4, Blocks.EndStone, size: new BlockSize(6, 6, 6), core: new BlockSize(4, 4, 4));
 
         var (bedrock, endStone) = (0, 0);
         for (var x = box.MinX; x < box.MaxX; x++)
@@ -163,9 +173,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_cube_stating_a_core_of_no_size_is_solid()
     {
-        var world = World();
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Cube3);
-        ObjectiveStamper.StampDestroyable(world, box, DestroyableStyle.Cube3, Blocks.EmeraldBlock, new BlockSize(0, 0, 0));
+        var (world, box) = Destroyable(DestroyableStyle.Cube3, Blocks.EmeraldBlock, core: new BlockSize(0, 0, 0));
 
         await Assert.That(world.GetBlock(box.MinX + 1, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.EmeraldBlock);
     }
@@ -174,7 +182,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_stated_size_overrides_the_presets()
     {
-        var box = ObjectiveStamper.DestroyableBox(FlatSurface(), 0, 0, DestroyableStyle.Pillar3, size: new BlockSize(1, 5, 1));
+        var (_, box) = Destroyable(DestroyableStyle.Pillar3, size: new BlockSize(1, 5, 1));
         await Assert.That(box.Size).IsEqualTo(new BlockSize(1, 5, 1));
     }
 
@@ -182,9 +190,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_core_is_a_shell_of_its_material_around_lava()
     {
-        var world = World();
-        var box = ObjectiveStamper.CoreBox(FlatSurface(), 0, 0);
-        ObjectiveStamper.StampCore(world, box, Blocks.Obsidian);
+        var (world, box) = Core();
 
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((5, 5, 5));
 
@@ -208,9 +214,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task An_open_top_core_exposes_its_lava_at_the_rim()
     {
-        var world = World();
-        var box = ObjectiveStamper.CoreBox(FlatSurface(), 0, 0);
-        ObjectiveStamper.StampCore(world, box, Blocks.Obsidian, openTop: true);
+        var (world, box) = Core(openTop: true);
 
         await Assert.That(world.GetBlock(box.MinX + 2, box.LastY, box.MinZ + 2).Id).IsEqualTo(Blocks.StationaryLava);
         await Assert.That(world.GetBlock(box.MinX, box.LastY, box.MinZ).Id).IsEqualTo(Blocks.Obsidian);   // rim intact
@@ -220,7 +224,7 @@ public sealed class ObjectiveStamperTests
     [Test]
     public async Task A_core_floats_so_its_lava_can_fall()
     {
-        var box = ObjectiveStamper.CoreBox(FlatSurface(64), 0, 0);
+        var (_, box) = Core(surface: FlatSurface(64));
         await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveStamper.DefaultCoreFloat);
     }
 

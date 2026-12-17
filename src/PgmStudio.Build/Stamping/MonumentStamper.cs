@@ -7,37 +7,41 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>A stamped monument: the wool it captures + the world air-cell the wool goes in, so the exporter
-/// can wire the matching XML monument location.</summary>
-public sealed record PlacedMonument(string WoolSlug, int X, int Y, int Z);
-
-/// <summary>
-/// The monument a wool is placed on: a bedrock pedestal standing on the floor, the air cell above it the wool
-/// goes in, a cap of stained glass in the wool's own colour, and a sign beside it saying which wool it wants.
-///
-/// <para>Here rather than inside the spawn room because a monument is not a thing about spawn rooms. The same
-/// four blocks are what a wool room, a house or a plain plinth on open ground needs, and a second copy of them
-/// is how a map comes to have two monuments that do not look alike.</para>
-/// </summary>
+/// <summary>The monument a wool is placed on: a bedrock pedestal, the wool cell over it, a cap, and a sign naming the wool.</summary>
 public static class MonumentStamper
 {
-    /// <summary>Stamp one monument whose pedestal stands at <paramref name="x"/>/<paramref name="z"/> on
-    /// <paramref name="floorY"/> — the floor block, so the pedestal is the first cell above it.
-    /// <paramref name="wall"/> is the side the monument backs onto; the sign hangs one cell out from it and
-    /// turns to face the room. Returns where the wool goes, which is what the XML has to name.</summary>
-    public static PlacedMonument Place(VoxelWorld world, int x, int floorY, int z, string woolSlug, Facing wall)
+    /// <summary>The kind of a wool monument's thing.</summary>
+    public const string Kind = "woolmonument";
+
+    /// <summary>The part name of the bedrock the wool is placed on.</summary>
+    public const string PedestalPart = "pedestal";
+
+    /// <summary>The part name of the block over the wool cell.</summary>
+    public const string CapPart = "cap";
+
+    /// <summary>The part name of the sign.</summary>
+    public const string SignPart = "sign";
+
+    /// <summary>The thing of the <paramref name="index"/>th monument in the spawn room <paramref name="spawn"/> owns.</summary>
+    public static StampId OwnerOf(StampId spawn, int index) =>
+        new(Kind, $"{spawn.Unit}:{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}", spawn.Image);
+
+    /// <summary>A monument for <paramref name="woolSlug"/> backing onto <paramref name="wall"/>, its cap stained glass of the wool's colour unless one is given.</summary>
+    public static Stamp Monument(string woolSlug, Facing wall, (int Id, int Data)? cap = null)
     {
-        world.SetBlock(x, floorY + 1, z, Blocks.Bedrock);                              // pedestal, on the floor
-        // floorY + 2 is the placement cell and is left air — that is where the wool goes.
-        world.SetBlock(x, floorY + 3, z, Blocks.StainedGlass, BlockColors.BlockDamage(woolSlug));
-
-        // The sign stands one cell off the wall the monument backs onto and looks away from it, into the room.
+        var (capId, capData) = cap ?? (Blocks.StainedGlass, BlockColors.BlockDamage(woolSlug));
         var (signDx, signDz) = wall.Inward();
-        Placer.Place(world, null, new Stamp([SignBuilder.WallSigns("sign", [(0, 0, 0, wall.Opposite(), Label(woolSlug))])]),
-            new Placement(null, ProvenancePass.Structure, x + signDx, z + signDz, new Height.Absolute(floorY + 1)));
-
-        return new PlacedMonument(woolSlug, x, floorY + 2, z);
+        return new Stamp([
+            StampPart.Of(PedestalPart, [(0, 0, 0)], Blocks.Bedrock),
+            StampPart.Of(CapPart, [(0, 2, 0)], capId, capData),
+            SignBuilder.WallSigns(SignPart, [(signDx, 0, signDz, wall.Opposite(), Label(woolSlug))]),
+        ]);
     }
+
+    /// <summary>The cell a monument's wool goes in, read from its pedestal in the record, or null.</summary>
+    public static (int X, int Y, int Z)? WoolAt(WorldProvenance record, StampId monument) =>
+        record.PartOf(monument, PedestalPart) is { Count: 1 } pedestal && pedestal.Single() is var (cell, courses)
+            ? (cell.X, courses.Highest + 1, cell.Z) : null;
 
     /// <summary>The monument label: <c>Place the / {Colour} (bold) / Wool / here!</c>, coloured per wool.</summary>
     private static IReadOnlyList<SignLine> Label(string slug)

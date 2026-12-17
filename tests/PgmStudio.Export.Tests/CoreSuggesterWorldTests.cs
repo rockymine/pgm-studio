@@ -6,6 +6,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Analysis.Suggest;
@@ -93,7 +94,8 @@ public sealed class CoreSuggesterWorldTests
     {
         var built = new VoxelWorld();
         var casing = BlockCuboid.FromLast(0, 20, 0, 6, 26, 6);
-        ObjectiveStamper.StampCore(built, casing, Blocks.Obsidian, shell: 2);
+        Placer.Place(built, null, ObjectiveStamper.Core(Blocks.Obsidian, size: 7, height: 7, shell: 2),
+            new Placement(null, ProvenancePass.Structure, 3, 3, new Height.Absolute(20)));
 
         var world = new Dictionary<(int X, int Y, int Z), int>();
         for (var x = -4; x <= 10; x++)
