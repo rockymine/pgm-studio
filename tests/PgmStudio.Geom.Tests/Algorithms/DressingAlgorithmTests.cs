@@ -126,13 +126,17 @@ public sealed class DressingAlgorithmTests
     public async Task A_band_is_every_cell_within_a_radius_of_the_line()
     {
         double[][] line = [[0, 0], [20, 0]];
-        var band = Polyline.Band(line, radius: 2.5).ToHashSet();
+        var band = Shape.Line(line, 2.5).Cells().ToHashSet();
 
         await Assert.That(band).Contains((10, 0));
+        // A centre on the band's edge is on it, as PGM holds a point on a region's edge.
+        await Assert.That(band).Contains((10, -3));
         await Assert.That(band).Contains((10, 2));
+        await Assert.That(band).DoesNotContain((10, 3));
         await Assert.That(band).DoesNotContain((10, 5));
-        // The ends are capped by a disc, not cut square — a swept disc, not a rectangle.
-        await Assert.That(band).Contains((-2, 0));
+        await Assert.That(band).Contains((0, 0));
+        await Assert.That(band).DoesNotContain((-1, 0));
+        await Assert.That(band).DoesNotContain((20, 0));
     }
 
     [Test]
@@ -150,7 +154,8 @@ public sealed class DressingAlgorithmTests
     {
         double[][] line = [[0, 0], [40, 0]];
         // Fat in the middle, pinched at both ends — the taper gate, as one function.
-        var tapered = Polyline.Band(line, 4, (_, _, hit) => 4 * Math.Sin(hit.Along * Math.PI)).ToHashSet();
+        var tapered = Shape.Line(line, 4).Hits((_, _, hit) => 4 * Math.Sin(hit.Along * Math.PI))
+            .Select(cell => (cell.X, cell.Z)).ToHashSet();
         await Assert.That(tapered).Contains((20, 3));
         await Assert.That(tapered).DoesNotContain((1, 3));
     }

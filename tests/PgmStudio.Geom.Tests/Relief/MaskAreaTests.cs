@@ -142,11 +142,11 @@ public sealed class MaskAreaTests
 
         var south = line.Fix(4, 2);
         var north = line.Fix(4, -2);
-        await Assert.That(south.Along).IsEqualTo(4).Within(1e-12);
+        await Assert.That(south.Arc).IsEqualTo(4).Within(1e-12);
         await Assert.That(south.Distance).IsEqualTo(2).Within(1e-12);
         await Assert.That(south.Side).IsEqualTo(1).Because("walking east, south is the right hand");
         await Assert.That(north.Side).IsEqualTo(-1);
-        await Assert.That(line.Fix(11, 7).Along).IsEqualTo(17).Within(1e-12);
+        await Assert.That(line.Fix(11, 7).Arc).IsEqualTo(17).Within(1e-12);
     }
 
     [Test]
@@ -178,7 +178,7 @@ public sealed class MaskAreaTests
         {
             var (imageX, imageZ) = Symmetry.Apply(x, z, axis, 5, 5);
             await Assert.That(image.E(imageX, imageZ)).IsEqualTo(line.E(x, z)).Within(1e-9);
-            await Assert.That(image.Fix(imageX, imageZ).Along).IsEqualTo(line.Fix(x, z).Along).Within(1e-9);
+            await Assert.That(image.Fix(imageX, imageZ).Arc).IsEqualTo(line.Fix(x, z).Arc).Within(1e-9);
         }
     }
 

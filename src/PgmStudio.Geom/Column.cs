@@ -17,6 +17,9 @@ public readonly record struct Column(int X, int Z)
     /// point, the block PGM reads a location as standing in.</summary>
     public static Column Holding(double x, double z) => new((int)Math.Floor(x), (int)Math.Floor(z));
 
+    /// <summary>The point at the middle of the column, where a test of the column is taken.</summary>
+    public double[] Centre => [X + 0.5, Z + 0.5];
+
     /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
 
