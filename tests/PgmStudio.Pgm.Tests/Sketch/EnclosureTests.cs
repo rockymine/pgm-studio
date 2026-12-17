@@ -322,7 +322,12 @@ public sealed class EnclosureTests
             var after = SketchRasterizer.RasterizeColumns(cut).ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
             var moved = standing.Select(column => column.Key).Union(after.Select(column => column.Key))
                 .Where(cell => !Solid(standing[cell]).SetEquals(Solid(after[cell]))).ToHashSet();
-            await Assert.That(moved.SetEquals(history.Single(entry => entry.Stage == stage).Courses.Keys)).IsTrue();
+            var step = history.Single(entry => entry.Stage == stage);
+            await Assert.That(moved.SetEquals(step.Columns)).IsTrue();
+            await Assert.That(moved.All(cell => Solid(after[cell]).Except(Solid(standing[cell])).ToHashSet()
+                .SetEquals(step.Courses.GetValueOrDefault(cell).Courses()))).IsTrue();
+            await Assert.That(moved.All(cell => Solid(standing[cell]).Except(Solid(after[cell])).ToHashSet()
+                .SetEquals(step.Removed.GetValueOrDefault(cell).Courses()))).IsTrue();
             standing = after;
         }
         var whole = SketchRasterizer.RasterizeColumns(board).ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
@@ -340,7 +345,7 @@ public sealed class EnclosureTests
 
         await Assert.That(last.Step.Kind).IsEqualTo(BuildStepKinds.Enclosure);
         foreach (var (cell, span) in last.Record!)
-            await Assert.That(built[cell].TopCourse).IsEqualTo(span.TopCourse);
+            await Assert.That(built[cell].Highest).IsEqualTo(span.Highest);
     }
 
     [Test]

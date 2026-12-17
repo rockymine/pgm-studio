@@ -25,6 +25,7 @@ public static class StageWool
         [BuildStepKinds.Override] = 2,    // magenta
         [BuildStepKinds.Modifier] = 10,   // purple
         [BuildStepKinds.Fix] = 6,         // pink
+        [BuildStepKinds.Seat] = 11,       // Minecraft wool: blue
         [BuildStepKinds.Room] = 9,        // cyan
         [BuildStepKinds.Enclosure] = 12,  // brown
     };
@@ -36,21 +37,16 @@ public static class StageWool
         var overridden = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override)
             .Keys.Select(cell => (cell.X, cell.Z)).ToHashSet();
         var lastBy = new Dictionary<(int X, int Z), string>();
-        IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)>? ground = null;
-        foreach (var step in built.Provenance.Steps)
-        {
-            if (step.Kind == BuildStepKinds.Ground) { ground = step.Courses; break; }
-            if (!step.OfTheGround) continue;
-            foreach (var cell in step.Courses.Keys) lastBy[cell] = step.Kind;
-        }
+        foreach (var step in built.Provenance.Steps.TakeWhile(step => step.Kind != BuildStepKinds.Ground).Where(step => step.OfTheGround))
+            foreach (var cell in step.Columns) lastBy[cell] = step.Kind;
 
         var painted = new Dictionary<(int X, int Z), string>();
-        foreach (var (cell, span) in ground ?? new Dictionary<(int X, int Z), (int Floor, int TopCourse)>())
+        foreach (var (cell, laid) in SketchRasterizer.Courses(built.Columns ?? []))
         {
             if (!lastBy.TryGetValue(cell, out var kind)) continue;
             if (kind == BuildStepKinds.Shapes && overridden.Contains(cell)) kind = BuildStepKinds.Override;
             var colour = Colours[kind];
-            for (var y = span.TopCourse; y >= Math.Max(0, span.Floor); y--)
+            for (var y = laid.Highest; y >= laid.Lowest; y--)
             {
                 var id = built.World.GetBlock(cell.X, y, cell.Z).Id;
                 if (id is 0 or Blocks.Bedrock) continue;

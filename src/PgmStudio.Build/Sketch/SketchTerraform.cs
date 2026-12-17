@@ -37,7 +37,7 @@ internal static class SketchTerraform
                                                       IReadOnlyList<string> axes, double centreX, double centreZ,
                                                       IReadOnlySet<(int X, int Z)> lofted,
                                                       List<int>? changed = null,
-                                                      List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves = null) =>
+                                                      List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
         RunStack(state, segments, axes, centreX, centreZ, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
@@ -59,7 +59,7 @@ internal static class SketchTerraform
                                                                   IReadOnlyList<string> axes, double centreX, double centreZ,
                                                                   IReadOnlySet<(int X, int Z)> lofted,
                                                                   List<int>? changed,
-                                                                  List<(int At, string Id, Dictionary<(int X, int Z), (int Floor, int TopCourse)> Courses)>? moves)
+                                                                  List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves)
     {
         var wet = new Dictionary<(int X, int Z), WetColumn>();
         moves?.Clear();
@@ -77,6 +77,8 @@ internal static class SketchTerraform
         holding.UnionWith(lofted);
         var moving = topOf.Where(entry => !holding.Contains(entry.Key)).ToArray();
         if (moving.Length == 0) return wet;
+        var beside = moves is null ? [] : SketchRasterizer.Beside(segments, moving);
+        var floors = moving.Select(entry => segments[entry.Value].YFloor).ToArray();
 
         var xs = moving.Select(entry => entry.Key.X + 0.5).ToArray();
         var zs = moving.Select(entry => entry.Key.Z + 0.5).ToArray();
@@ -100,7 +102,7 @@ internal static class SketchTerraform
                     if (weights[at] < 1 && double.IsFinite(heights[at]) && double.IsFinite(previous[at]))
                         heights[at] = previous[at] + (heights[at] - previous[at]) * weights[at];
             if (changed is not null) changed[step.At] = Moved(previous, heights);
-            moves?.Add((step.At, step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving)));
+            moves?.Add((step.At, step.Modifier.Id ?? $"modifier {step.At}", MovedCourses(previous, heights, moving, floors, beside)));
             Array.Copy(heights, previous, heights.Length);
         }
 
@@ -143,7 +145,7 @@ internal static class SketchTerraform
             var left = moving.Select(entry => (double)segments[entry.Value].YTop).ToArray();
             for (var at = 0; at < left.Length; at++)
                 if (!double.IsFinite(heights[at])) left[at] = double.NaN;
-            moves[^1] = moves[^1] with { Courses = MovedCourses(beforeLast!, left, moving) };
+            moves[^1] = moves[^1] with { Columns = MovedCourses(beforeLast!, left, moving, floors, beside) };
         }
         return wet;
     }
@@ -284,19 +286,20 @@ internal static class SketchTerraform
         return moved;
     }
 
-    /// <summary>Per column a step moved by a whole block once rounded, the courses between the top it found and
-    /// the top it left: from the lower of the two to one under the higher.</summary>
-    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> MovedCourses(
-        double[] before, double[] after, KeyValuePair<(int X, int Z), int>[] cells)
+    private static List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> MovedCourses(
+        double[] before, double[] after, KeyValuePair<(int X, int Z), int>[] cells, int[] floors,
+        IReadOnlyDictionary<(int X, int Z), CourseSet> beside)
     {
-        var courses = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
+        var columns = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
         for (var at = 0; at < before.Length; at++)
         {
             if (!double.IsFinite(before[at]) || !double.IsFinite(after[at])) continue;
             var (found, left) = ((int)Math.Floor(before[at] + 0.5), (int)Math.Floor(after[at] + 0.5));
-            if (found != left) courses[cells[at].Key] = (Math.Min(found, left), Math.Max(found, left) - 1);
+            if (found == left) continue;
+            columns.Add(SketchRasterizer.Moved(cells[at].Key, CourseSet.Span(floors[at], found - 1),
+                        CourseSet.Span(floors[at], Math.Max(floors[at], left) - 1), beside.GetValueOrDefault(cells[at].Key)));
         }
-        return courses;
+        return columns;
     }
 
     private static bool Higher(ColumnSegment segment, ColumnSegment other) =>

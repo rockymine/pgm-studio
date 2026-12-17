@@ -24,11 +24,11 @@ public sealed class GroundArtefactReadTests
         var surface = Level(9, 11);
         surface[(4, 4)] = 9;
         var provenance = new WorldProvenance();
-        provenance.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, Spans(surface.Keys)));
-        provenance.AddStep(new BuildStep("shape land", BuildStepKinds.Place, Spans(surface.Keys)));
-        provenance.AddStep(new BuildStep("shape main-road", BuildStepKinds.Road, Spans([(4, 4), (4, 5)])));
-        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, Spans(surface.Keys)));
-        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, Spans(surface.Keys)));
+        provenance.AddStep(new BuildStep("shapes", BuildStepKinds.Shapes, (Spans(surface.Keys)).Sets()));
+        provenance.AddStep(new BuildStep("shape land", BuildStepKinds.Place, (Spans(surface.Keys)).Sets()));
+        provenance.AddStep(new BuildStep("shape main-road", BuildStepKinds.Road, (Spans([(4, 4), (4, 5)])).Sets()));
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, (Spans(surface.Keys)).Sets()));
+        provenance.AddStep(new BuildStep("paint", BuildStepKinds.Paint, (Spans(surface.Keys)).Sets()));
 
         var read = GroundArtefactRead.Of(surface, provenance);
 
@@ -49,7 +49,7 @@ public sealed class GroundArtefactReadTests
         var provenance = new WorldProvenance();
         provenance.Claim(4, 4, 0, 14, ProvenancePass.Structure, new StampId("house", "h", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }).Sets()));
 
         await Assert.That(GroundArtefactRead.Of(surface, provenance).Found).IsEmpty();
 

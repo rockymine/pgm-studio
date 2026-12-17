@@ -37,6 +37,9 @@ public static class BuildStepKinds
     /// <summary>A fix of the ground the steps before it laid.</summary>
     public const string Fix = "fix";
 
+    /// <summary>The things seated on the ground and the undersides hung under their layers, once every fix ran.</summary>
+    public const string Seat = "seat";
+
     /// <summary>The play rooms stating a height.</summary>
     public const string Room = "room";
 
@@ -82,7 +85,7 @@ public static class BuildStepKinds
 
     /// <summary>The kinds the ground's own history is made of, the steps a sketch lays.</summary>
     public static readonly IReadOnlySet<string> OfTheGround = new HashSet<string>(StringComparer.Ordinal)
-        { Shapes, Mesh, Loft, Crest, Road, Cliff, Place, Override, Modifier, Fix, Room, Enclosure };
+        { Shapes, Mesh, Loft, Crest, Road, Cliff, Place, Override, Modifier, Fix, Seat, Room, Enclosure };
 
     /// <summary>The kinds of the steps that stamp what is built rather than lay ground: no prop writes over a
     /// course one of them set.</summary>
@@ -91,6 +94,6 @@ public static class BuildStepKinds
 
     /// <summary>Every kind, in the order a build meets them.</summary>
     public static readonly string[] All =
-        [Shapes, Mesh, Loft, Crest, Road, Cliff, Place, Override, Modifier, Fix, Room, Enclosure,
+        [Shapes, Mesh, Loft, Crest, Road, Cliff, Place, Override, Modifier, Fix, Seat, Room, Enclosure,
          Ground, Structures, Gameplay, Markers, Paint, Carve, SpawnerPads, Props, Snow, ScoreBoxes, Observer];
 }

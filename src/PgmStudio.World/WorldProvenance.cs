@@ -170,19 +170,15 @@ public sealed class WorldProvenance
         _steps.Add(step);
     }
 
-    /// <summary>What laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last step
-    /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
-    /// the paint decided there, read off the first layer painted whose courses hold it. Null where no step set a
-    /// block at that course. A step's courses run from its lowest to its highest in a column, so a course
-    /// between two it set is read as its. <paramref name="pastPaint"/> leaves the paint out and answers the step
-    /// that made the block's shape, which the paint only finishes; null then where only the paint set it.</summary>
+    /// <summary>The step that last set block x, y, z; null where a later step removed it or pastPaint leaves paint.</summary>
     public LaidBy? LaidAt(int x, int y, int z, bool pastPaint = false)
     {
         for (var index = _steps.Count - 1; index >= 0; index--)
         {
             var step = _steps[index];
+            if (step.Removed.TryGetValue((x, z), out var removed) && removed.Contains(y)) return null;
             if (pastPaint && step.Kind == BuildStepKinds.Paint) continue;
-            if (!step.Courses.TryGetValue((x, z), out var span) || y < span.Floor || y > span.TopCourse) continue;
+            if (!step.Courses.TryGetValue((x, z), out var set) || !set.Contains(y)) continue;
             if (step.Kind != BuildStepKinds.Paint) return new LaidBy(step);
             foreach (var (layer, cells) in _paint)
                 if (cells.TryGetValue((x, z), out var paint) && paint.At(y) is { } courses)

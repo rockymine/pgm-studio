@@ -15,6 +15,15 @@ public sealed class BuildRecordTests
           {"id":"hill","type":"rectangle","operation":"add","min_x":-30,"min_z":20,"max_x":-20,"max_z":30,"height":9}],"groups":[]} }]}
         """;
 
+    private const string Dug =
+        """
+        {"setup":{"mirror_mode":"rot_180","center":{"cx":0,"cz":0}},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]} }],
+         "modifiers": [
+           { "id": "pit", "op": "level", "top": 5, "inner": 1, "outer": 1,
+             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -10], [10, -10], [10, 10], [-10, 10]] } ], "mirror": false } } ]}
+        """;
+
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
@@ -65,5 +74,39 @@ public sealed class BuildRecordTests
         await Assert.That(built.Provenance.ClaimAt(35, 2, -35)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "field", 0));
         await Assert.That(built.Provenance.ClaimAt(-25, 7, 25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 0));
         await Assert.That(built.Provenance.ClaimAt(25, 7, -25)?.Owner).IsEqualTo(new StampId(StageNames.Shape, "hill", 1));
+    }
+
+    [Test]
+    [Arguments(Layout)]
+    [Arguments(Dug)]
+    public async Task Every_block_was_laid_by_the_step_whose_claim_owns_it(string layout)
+    {
+        var built = WorldBuilder.Build(layout, Intent());
+        var record = built.Provenance;
+        var disagree = new List<(int X, int Y, int Z)>();
+        foreach (var (x, z, runs) in WorldColumns.Of(built.World))
+            foreach (var run in runs)
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                {
+                    var owner = record.ClaimAt(x, y, z)?.Owner;
+                    var laid = record.LaidAt(x, y, z, pastPaint: true);
+                    var agrees = laid is not null && laid.Step.Stacks.TryGetValue((x, z), out var claims)
+                        && claims.Any(claim => claim.Owner == owner && claim.Courses is { } courses && courses.Contains(y));
+                    if (!agrees) disagree.Add((x, y, z));
+                }
+
+        await Assert.That(disagree).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_dug_block_is_a_removed_block_of_the_step_that_dug_it()
+    {
+        var built = WorldBuilder.Build(Dug, Intent());
+        var pit = built.Provenance.Steps.Single(step => step.Stage == "modifier pit");
+
+        await Assert.That(pit.Removed[(0, 0)].Contains(7)).IsTrue();
+        await Assert.That(built.World.GetBlock(0, 7, 0).Id).IsEqualTo(0);
+        await Assert.That(built.Provenance.LaidAt(0, 7, 0)).IsNull();
+        await Assert.That(built.Provenance.ClaimAt(0, 7, 0)).IsNull();
     }
 }

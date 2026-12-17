@@ -73,12 +73,12 @@ public sealed class DressingScopeTests
             surface[(x, z)] = 8;
         var record = new WorldProvenance();
         record.AddStep(new BuildStep(BuildStepKinds.Ground, BuildStepKinds.Ground,
-            surface.ToDictionary(cell => cell.Key, _ => (0, 7))));
+            (surface.ToDictionary(cell => cell.Key, _ => (0, 7))).Sets()));
         record.AddStep(new BuildStep(BuildStepKinds.Gameplay, BuildStepKinds.Gameplay,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(30, 30)] = (7, 7) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(30, 30)] = (7, 7) }).Sets()));
         record.Claim(10, 30, 8, 9, ProvenancePass.Schematic, new StampId(BoardThing.StampKind, "barrow", 0));
         record.AddStep(new BuildStep(BuildStepKinds.Structures, BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 30)] = (8, 9) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 30)] = (8, 9) }).Sets()));
 
         var intent = new MapIntent
         {

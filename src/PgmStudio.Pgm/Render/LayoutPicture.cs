@@ -25,7 +25,7 @@ public static class LayoutPicture
         var board = new DebugBoard
         {
             Heights = SketchRasterizer.Courses(SketchRasterizer.RasterizeColumns(layout))
-                .ToDictionary(column => column.Key, column => column.Value.TopCourse),
+                .ToDictionary(column => column.Key, column => column.Value.Highest),
         };
         foreach (var (_, _, _, columns) in SketchRasterizer.ShapeOutlines(layout))
             board.Outline(columns, "", ShapeEdge);

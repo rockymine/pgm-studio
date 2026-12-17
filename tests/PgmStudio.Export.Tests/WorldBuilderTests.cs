@@ -143,14 +143,14 @@ public sealed class WorldBuilderTests
         await Assert.That(stages[^1]).IsEqualTo("observer");
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
-        var ground = built.Provenance.Steps.Single(step => step.Stage == "ground").Courses[(-10, 10)];
+        var ground = built.Provenance.Steps.Single(step => step.Stage == "shapes").Courses[(-10, 10)];
         var rooms = built.Provenance.Steps.Single(step => step.Stage == "structures").Courses[(-10, 10)];
-        await Assert.That(ground).IsEqualTo((0, 0));
-        await Assert.That(rooms.TopCourse).IsGreaterThan(ground.TopCourse);
+        await Assert.That(ground.Courses().ToList()).IsEquivalentTo([0]);
+        await Assert.That(rooms.Highest).IsGreaterThan(ground.Highest);
 
         // The observer stand, stated at y20, is the observer stage's and no earlier stage's.
         var observer = built.Provenance.Steps.Single(step => step.Stage == "observer").Courses[(0, 0)];
-        await Assert.That(observer.Floor).IsEqualTo(20);
+        await Assert.That(observer.Lowest).IsEqualTo(20);
     }
 
     [Test]
@@ -213,8 +213,8 @@ public sealed class WorldBuilderTests
             .IsEquivalentTo([.. new[] { "shapes", "modifier hill" }, .. GroundFixes.Stages, "ground"]);
         var shapes = built.Provenance.Steps[0].Courses[(0, 0)];
         var raised = built.Provenance.Steps[1].Courses[(0, 0)];
-        await Assert.That(raised.Floor).IsEqualTo(shapes.TopCourse + 1);
-        await Assert.That(raised.TopCourse).IsGreaterThan(raised.Floor);
+        await Assert.That(raised.Lowest).IsEqualTo(shapes.Highest + 1);
+        await Assert.That(raised.Highest).IsGreaterThan(raised.Lowest);
         await Assert.That(built.Provenance.Steps[1].Courses.ContainsKey((30, 30))).IsFalse();
     }
 
@@ -395,8 +395,8 @@ public sealed class WorldBuilderTests
         var gameplay = built.Provenance.Steps.Single(step => step.Stage == "gameplay").Courses;
         var markers = built.Provenance.Steps.Single(step => step.Stage == "markers").Courses;
 
-        await Assert.That(markers[(-10, 10)].Floor).IsGreaterThanOrEqualTo(floorY);
-        await Assert.That(gameplay.Values.Max(span => span.TopCourse)).IsLessThan(floorY);
+        await Assert.That(markers[(-10, 10)].Lowest).IsGreaterThanOrEqualTo(floorY);
+        await Assert.That(gameplay.Values.Max(span => span.Highest)).IsLessThan(floorY);
         await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Step.Stage).IsEqualTo("markers");
     }
 

@@ -13,6 +13,10 @@ internal static class RecordFixtures
     public static Dictionary<(int X, int Z), CourseSet> Courses(IEnumerable<(int X, int Z)> cells, int floor, int top) =>
         cells.Distinct().ToDictionary(cell => cell, _ => CourseSet.Span(floor, top));
 
+    /// <summary>The courses a step sets, from one floor to top span per column.</summary>
+    public static Dictionary<(int X, int Z), CourseSet> Sets(this IEnumerable<KeyValuePair<(int, int), (int, int)>> spans) =>
+        spans.ToDictionary(span => span.Key, span => CourseSet.Span(span.Value.Item1, span.Value.Item2));
+
     /// <summary>Claim courses <paramref name="floor"/> to <paramref name="top"/> of one column.</summary>
     public static void Claim(this WorldProvenance record, int x, int z, int floor, int top, ProvenancePass pass, StampId? owner = null) =>
         record.Claim([(x, z)], Courses([(x, z)], floor, top), pass, owner ?? Ground);

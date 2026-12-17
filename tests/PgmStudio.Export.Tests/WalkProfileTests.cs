@@ -45,7 +45,7 @@ public sealed class WalkProfileTests
         var provenance = new WorldProvenance();
         provenance.Claim(2, 0, 14, 19, ProvenancePass.Structure, new StampId("wall", "0", 0));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
-            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (14, 19) }));
+            (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (14, 19) }).Sets()));
 
         var profile = WalkProfile.Of(path, provenance, 1);
 

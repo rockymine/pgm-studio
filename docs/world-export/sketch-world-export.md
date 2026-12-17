@@ -55,22 +55,26 @@ order, each with, per column, the lowest and the highest course it wrote, and ev
 claim is made while a step is recorded and the step holds it, and it states the courses it owns. Each step of the
 ground's history claims the blocks it laid for what laid it: a drawn shape and its image (`shape <id>`), a modifier,
 a fix, an enclosure part or the held rooms (`StageNames.MakerOf`), each holding only blocks the laid ground holds,
-and the `ground` step claims any laid block none of them names. A placed thing and a dressing prop claim only the
-blocks they wrote that are not air. A step records the blocks it set to air (`BuildStep.Removed`), and those blocks
-leave every claim, so no claim owns air. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
+and the `ground` step claims any laid block none of them names. A thing layer of the sketch is claimed by its thing
+in the step that laid it. A placed thing and a dressing prop claim only the blocks they wrote that are not air.
+
+**A step records every block it set and every block it removed, and nothing else.** `BuildStep.Courses` holds per
+column the courses the step set, `BuildStep.Removed` the courses it set to air, and those blocks leave every claim,
+so no claim owns air. `WorldProvenance.LaidAt` answers the newest step that set a block, or none where a later step
+removed it, and that step is the one whose claim owns the block. **Every block has one owner: the claim that laid it last.** When a step closes, an earlier claim gives up each course a later one laid, and a claim left with none leaves the column; each step keeps the claims it made, so what a block was before is read by stepping through `Steps`. A read
 asks a place in space: `WorldProvenance.ClaimAt` answers the claim owning one block, `StackAt` every claim of a
 column with its courses, `TopAt` the claim owning a column's highest claimed course, and the record's file keeps
 every claim. A sketch's ground arrives with its own history
 (`SketchRasterizer.GroundHistory`): `shapes`, the drawn layers before any standing shape settles and before any
 modifier, then `shape <id>` for each shape stating a `height_mode`, in the order they settle, with the courses
 its settling raised or cut, then `modifier <id>` for each modifier that ran, with the courses its own run raised
-or cut, then `rooms` and `fix <name>` for each run of the ground's fixes, counted where a fix runs again (`fix corners #2`), with the columns it moved, and the parts of each
+or cut, then `rooms` and `fix <name>` for each run of the ground's fixes, counted where a fix runs again (`fix corners #2`), with the blocks it moved, then `seat`, the blocks the seated things and the hung undersides moved, and the parts of each
 enclosure (`docs/tools/sketch.md`, *What the rasterizer makes of it*). Then come `ground`, the laid result, and the
 stages `BuildOn` runs — `structures`, `gameplay`, `markers`, `paint`, a `carve <id>` for each carve, named by the id of the
 modifier that states it or its place among the carves where it states none, `spawner pads`, `props`, `snow`,
 `score boxes`, `observer` — noted by the world as each writes (`VoxelWorld.BeginRecording` /
-`EndRecording`). The record is written into `region/provenance.json`, each step with its courses and its claims as runs
-along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
+`EndRecording`). The record is written into `region/provenance.json`, each step with the courses it set (`set`), the courses it
+removed (`removed`) and its claims as runs along each row, and read back with them. A claim names the part of its thing laid there (`part`), so the plate under
 a destroyable and its chest are two lookups of one owner (`WorldProvenance.PartOf`). A read names a place in
 space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dressing keeps off a thing only where
 the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
@@ -91,7 +95,7 @@ house's floor or a boulder's foot, belongs to that prop and is not the route's. 
 ends. Routes are written as their owner's slot of the id table and flat lists of integers.
 
 **One block still has one owner.** The paint entries and the routes stand beside the column claims and the
-stage spans and claim nothing: the claims answer which pass and which stamp took a column last, the paint
+steps' courses and claim nothing: the claims answer which pass and which stamp took a column last, the paint
 entries what the painter decided under it, and a route only the courses that are still its own.
 
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage of `BuildOn` (or

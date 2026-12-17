@@ -100,15 +100,10 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
                 new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ).Box(floor, floor + 2)));
         }
         var world = built.World;
-        var enclosures = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
-        foreach (var step in built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Enclosure))
-            foreach (var (column, span) in step.Courses)
-                enclosures[column] = enclosures.TryGetValue(column, out var known)
-                    ? (Math.Min(known.Floor, span.Floor), Math.Max(known.TopCourse, span.TopCourse))
-                    : span;
+        var enclosures = built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Enclosure).SelectMany(step => step.Columns);
         var runs = (built.Columns ?? []).ToLookup(run => run.Cell);
         var enclosureLayers = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Layers).ToHashSet(StringComparer.Ordinal);
-        var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures.Keys).ToHashSet();
+        var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures).ToHashSet();
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
             (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
