@@ -243,16 +243,16 @@ public sealed class WorldProvenanceFileTests
             var spawn = new StampId("spawn", "red", 0);
             var road = new StampId(PropKinds.Stroke, "lane", 0);
             written.ClaimRect(0, 0, 3, 0, ProvenancePass.Ground);
-            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            written.AddStep(new BuildStep("ground", BuildStepKinds.Ground, Wide()));
             written.ClaimRect(1, 0, 2, 0, ProvenancePass.Structure, spawn);
             written.AddStep(Stamps());
             written.Claim(2, 0, ProvenancePass.Prop, road);
-            written.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            written.AddStep(new BuildStep("props", BuildStepKinds.Props, Wide()));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.Steps[0].Claims.Count).IsEqualTo(4);
-            await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(ProvenancePass.Structure, spawn));
+            await Assert.That(read.Steps[1].Claims[(1, 0)]).IsEqualTo(new ColumnClaim(ProvenancePass.Structure, spawn, CourseSet.Span(0, 5)));
             await Assert.That(read.Steps[2].Claims.Keys.ToList()).IsEquivalentTo(new[] { (2, 0) });
             await Assert.That(read.StackAt(2, 0).LastOrDefault().Owner).IsEqualTo(road);
             await Assert.That(read.StackAt(2, 0).Select(claim => claim.Owner).OfType<StampId>().ToList()).IsEquivalentTo(
@@ -272,7 +272,7 @@ public sealed class WorldProvenanceFileTests
             var crown = new StampId(PropKinds.Tree, "oak", 0);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(30, 32) }, ProvenancePass.Prop, rock);
             written.Claim([(4, 4)], new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) }, ProvenancePass.Prop, crown);
-            written.AddStep(new BuildStep("props", BuildStepKinds.Props, new Dictionary<(int X, int Z), (int Floor, int TopCourse)>()));
+            written.AddStep(new BuildStep("props", BuildStepKinds.Props, Wide()));
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -398,5 +398,8 @@ public sealed class WorldProvenanceFileTests
     }
 
     private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
-        new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
+        Wide());
+
+    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Wide() =>
+        Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41).Select(z => (x, z))).ToDictionary(cell => cell, _ => (0, 5));
 }

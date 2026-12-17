@@ -96,5 +96,8 @@ public sealed class StampIdTests
     }
 
     private static BuildStep Stamps() => new("structures", BuildStepKinds.Structures,
-        new Dictionary<(int X, int Z), (int Floor, int TopCourse)>());
+        Wide());
+
+    private static Dictionary<(int X, int Z), (int Floor, int TopCourse)> Wide() =>
+        Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41).Select(z => (x, z))).ToDictionary(cell => cell, _ => (0, 5));
 }

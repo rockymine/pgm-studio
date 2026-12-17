@@ -168,10 +168,13 @@ public sealed class WorldProvenance
             foreach (var (cell, open) in _open)
             {
                 var filled = open.Select(made => made.Fill && made.Claim.Courses is null && step.Courses.TryGetValue(cell, out var span)
-                    ? made.Claim with { Courses = CourseSet.Span(span.Floor, span.TopCourse) } : made.Claim).ToList();
+                    ? made.Claim with { Courses = CourseSet.Span(span.Floor, span.TopCourse) } : made.Claim)
+                    .Where(claim => claim.Courses is { IsEmpty: false }).ToList();
                 var stacked = _stack[cell];
-                stacked.RemoveRange(stacked.Count - filled.Count, filled.Count);
+                stacked.RemoveRange(stacked.Count - open.Count, open.Count);
                 stacked.AddRange(filled);
+                if (stacked.Count == 0) _stack.Remove(cell);
+                if (filled.Count == 0) continue;
                 stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. filled] : filled;
             }
             step = step with { Stacks = stacks };
@@ -239,7 +242,7 @@ public sealed class WorldProvenance
         foreach (var cell in cells) Set(cell, new ColumnClaim(pass, owner), fill: true);
     }
 
-    /// <summary>Claim the courses a thing owns in each column, or the column with no courses where it wrote nothing there.</summary>
+    /// <summary>Claim the courses a thing owns in each column; a column it wrote nothing in is dropped.</summary>
     public void Claim(IEnumerable<(int X, int Z)> cells, IReadOnlyDictionary<(int X, int Z), CourseSet> courses,
                       ProvenancePass pass, StampId? owner, string? part = null)
     {

@@ -320,10 +320,13 @@ public sealed class WorldChecksTests
     private static BuiltWorld Roads(params (int X, int Z)[][] lines)
     {
         var provenance = new WorldProvenance();
+        var board = Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(z => (x, z))).ToList();
         provenance.ClaimRect(-30, -30, 30, 30, ProvenancePass.Ground);
+        provenance.AddStep(new BuildStep("ground", BuildStepKinds.Ground, board.ToDictionary(cell => cell, _ => (0, 7))));
         provenance.ClaimRect(0, 0, 4, 4, ProvenancePass.Structure, House);
         provenance.Claim(20, 0, ProvenancePass.Structure, new StampId("wool", "red", 0));
         provenance.Claim(-20, 0, ProvenancePass.Structure, new StampId("wall", "w", 0));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, board.ToDictionary(cell => cell, _ => (8, 10))));
         provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }));
         provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }));
         for (var at = 0; at < lines.Length; at++)
