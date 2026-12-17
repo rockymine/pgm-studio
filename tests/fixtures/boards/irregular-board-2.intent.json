@@ -128,7 +128,7 @@
     {
       "id": "wool-red-red",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 0
       },
@@ -160,7 +160,7 @@
     {
       "id": "wool-red-orange",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-2",
         "image": 0
       },
@@ -192,7 +192,7 @@
     {
       "id": "wool-blue-blue",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-1",
         "image": 1
       },
@@ -224,7 +224,7 @@
     {
       "id": "wool-blue-light_blue",
       "stamp": {
-        "kind": "wool",
+        "kind": "woolRoom",
         "unit": "wool-2",
         "image": 1
       },
@@ -272,7 +272,7 @@
         "x2": -31,
         "z2": -96,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 0
         }
@@ -283,7 +283,7 @@
         "x2": 44,
         "z2": 95,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "0",
           "image": 1
         }
@@ -294,7 +294,7 @@
         "x2": 44,
         "z2": -96,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 0
         }
@@ -305,7 +305,7 @@
         "x2": -31,
         "z2": 95,
         "stamp": {
-          "kind": "redstoneline",
+          "kind": "redstoneLine",
           "unit": "1",
           "image": 1
         }
