@@ -114,7 +114,7 @@ public static class TerrainBuilder
         {
             var lo = Math.Max(1, yFloor);                          // y=0 is reserved for the bedrock floor
             var hi = Math.Min(VoxelWorld.MaxHeight, yTop);
-            for (var y = lo; y < hi; y++) world.SetBlock(x, y, z, Blocks.Stone);
+            for (var y = lo; y < hi; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
 
             // The floor goes under a column that rests on it — one whose own floor is the bedrock course or
             // the first block over it — and nowhere else. A slab across open void, a bridge over a strait or
@@ -125,7 +125,7 @@ public static class TerrainBuilder
             if (yFloor <= 1) grounded.Add((x, z));
         }
 
-        foreach (var (x, z) in grounded) world.SetBlock(x, 0, z, Blocks.Bedrock);
+        foreach (var (x, z) in grounded) GroundWriter.Set(world, x, 0, z, Blocks.Bedrock);
         return Over(world, runs, propLayers);
     }
 

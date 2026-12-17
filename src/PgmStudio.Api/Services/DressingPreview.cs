@@ -1,3 +1,4 @@
+using PgmStudio.Build.Stamping;
 using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 using PgmStudio.Domain;
@@ -322,7 +323,7 @@ public static class DressingPreview
         for (var z = 0; z < span; z++)
         for (var x = 0; x < span; x++)
         {
-            for (var y = 0; y < GroundTop; y++) world.SetBlock(x, y, z, Blocks.Stone);
+            for (var y = 0; y < GroundTop; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
             surface[(x, z)] = GroundTop;
         }
 

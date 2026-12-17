@@ -1,3 +1,4 @@
+using PgmStudio.Build.Stamping;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Views;
@@ -339,7 +340,7 @@ public static class StylePreview
                 var top = x < StepAt ? Height : LowTop;
                 for (var z = 0; z < Depth; z++)
                 {
-                    for (var y = 0; y < top; y++) world.SetBlock(x, y, z, Blocks.Stone);
+                    for (var y = 0; y < top; y++) GroundWriter.Set(world, x, y, z, Blocks.Stone);
                     surfaceTop[(x, z)] = top;
                 }
             }

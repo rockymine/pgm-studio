@@ -408,7 +408,9 @@ public static class Decorator
             // sampled at the orbit's representative, so the images of one stroke are paved alike.
             var (id, data) = path.Pave.Resolve(new BucketContext(x, top - 1, z, TerrainBucket.Surface, 0)
                 { Sample = context.Symmetry.Canonical(x, z) });
-            world.SetBlock(x, top - 1, z, id, data);
+            var pave = new Laying(world);
+            pave.Set(x, top - 1, z, id, data);
+            pave.Lay(ThingKinds.Stroke);
             if (path.ClaimsGround) claims.Claim(x, z);
             cells.Add((x, z));
             paved.Add(new LaidBlock(x, top - 1, z, id, data));
@@ -519,7 +521,7 @@ public static class Decorator
                     // Over the column's own surface the pass is filling what was air, and anything standing
                     // there belongs to something else — a hull, a mast, a pier. The fluid goes round it.
                     if (y > surfaceSolid && world.GetBlock(x, y, z).Id != Blocks.Air) continue;
-                    world.SetBlock(x, y, z, y <= line ? fluid.FluidBlock : Blocks.Air);
+                    GroundWriter.Set(world, x, y, z, y <= line ? fluid.FluidBlock : Blocks.Air);
                     filled |= y <= line;
                 }
                 // A kept column the fill put no fluid in is ground, not fluid: nothing claims it, nothing
@@ -532,7 +534,7 @@ public static class Decorator
                 // The bank floor the shallows show through, laid only where terrain already stood — a bed floor
                 // above the ground the column actually has would be a shelf hanging in the basin.
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid)
-                { var (id, data) = Bank(x, bedFloor, z); world.SetBlock(x, bedFloor, z, id, data); }
+                { var (id, data) = Bank(x, bedFloor, z); GroundWriter.Set(world, x, bedFloor, z, id, data); }
                 if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
                 covered.Add((x, z));
                 if (line >= 1 && world.GetBlock(x, line, z).Id == fluid.FluidBlock) wet.Add((x, z, line));
@@ -553,7 +555,7 @@ public static class Decorator
                 if (DressingPalette.IsStamp(world.GetBlock(x, surfaceSolid, z).Id)) continue;
 
                 var (id, data) = Bank(x, surfaceSolid, z);
-                world.SetBlock(x, surfaceSolid, z, id, data);
+                GroundWriter.Set(world, x, surfaceSolid, z, id, data);
                 claims.Claim(x, z);
                 if (image < images.Count) images[image].Add((x, z));   // the bank is the channel's, too
             }
@@ -631,7 +633,7 @@ public static class Decorator
                 for (var y = lip; y >= water.FallFloor; y--)
                 {
                     if (world.GetBlock(pastX, y, pastZ).Id != Blocks.Air) break;
-                    world.SetBlock(pastX, y, pastZ, Blocks.Water, FallingWater);
+                    GroundWriter.Set(world, pastX, y, pastZ, Blocks.Water, FallingWater);
                 }
             }
         }
@@ -673,7 +675,7 @@ public static class Decorator
                 for (var y = surfaceSolid + 1; y <= line; y++)
                 {
                     if (world.GetBlock(x, y, z).Id != Blocks.Air) continue;
-                    world.SetBlock(x, y, z, fluid.FluidBlock);
+                    GroundWriter.Set(world, x, y, z, fluid.FluidBlock);
                     filled = true;
                 }
                 if (!filled) continue;
@@ -681,7 +683,7 @@ public static class Decorator
                 if (context.OpenToFluid(x, z))
                 {
                     var (id, data) = Bank(x, surfaceSolid, z);
-                    world.SetBlock(x, surfaceSolid, z, id, data);
+                    GroundWriter.Set(world, x, surfaceSolid, z, id, data);
                     claims.Claim(x, z);
                 }
                 covered.Add((x, z));
@@ -703,7 +705,7 @@ public static class Decorator
                 if (world.GetBlock(x, surfaceSolid + 1, z).Id == fluid.FluidBlock) continue;
 
                 var (id, data) = Bank(x, surfaceSolid, z);
-                world.SetBlock(x, surfaceSolid, z, id, data);
+                GroundWriter.Set(world, x, surfaceSolid, z, id, data);
                 claims.Claim(x, z);
                 images[image].Add((x, z));
             }
@@ -871,7 +873,9 @@ public static class Decorator
             if (StillWaterAt(world, x, top, z) is { } water)
             {
                 if (!Lily(area.Spec, area.Seed, x, z, context.Symmetry)) continue;
-                world.SetBlock(x, water + 1, z, DressingPalette.LilyPad, 0);
+                var pad = new Laying(world);
+                pad.Set(x, water + 1, z, DressingPalette.LilyPad, 0);
+                pad.Lay(ThingKinds.Flora);
                 cells.Add((x, z));
                 continue;
             }
@@ -894,13 +898,17 @@ public static class Decorator
                 if (!Stood(area.Spec, area.Seed, x, z, context.Symmetry)) continue;
                 var courses = CactusCourses(world, area.Seed, x, top, z, context.Symmetry);
                 if (courses == 0) continue;
-                for (var course = 0; course < courses; course++) world.SetBlock(x, top + course, z, plant.Id, 0);
+                var cactus = new Laying(world);
+                for (var course = 0; course < courses; course++) cactus.Set(x, top + course, z, plant.Id, 0);
+                cactus.Lay(ThingKinds.Flora);
                 cells.Add((x, z));
                 continue;
             }
-            world.SetBlock(x, top, z, plant.Id, plant.Data);
+            var grown = new Laying(world);
+            grown.Set(x, top, z, plant.Id, plant.Data);
             if (plant.Tall && top + 1 < VoxelWorld.MaxHeight)
-                world.SetBlock(x, top + 1, z, plant.Id, DressingPalette.DoublePlantUpper);
+                grown.Set(x, top + 1, z, plant.Id, DressingPalette.DoublePlantUpper);
+            grown.Lay(ThingKinds.Flora);
             cells.Add((x, z));
         }
         images.Add(cells);
@@ -1284,14 +1292,20 @@ public static class Decorator
         for (var k = 0; k < images.Count; k++)
         {
             var (image, front, floorY) = images[k];
-            var dug = Excavate(world, ground, image, floorY);
-            if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
             var extent = ClaimedCells(image, house.Style);
+            var cells = extent.Concat(image.Cells()).ToList();
+            var window = (cells.Min(cell => cell.X), cells.Min(cell => cell.Z), cells.Max(cell => cell.X), cells.Max(cell => cell.Z));
+            var site = new Laying(world);
+            var dug = Excavate(site, ground, image, floorY);
+            site.Lay(HouseRecipe.HousePart);
+            if (dug.Blocks > 0 && (deepest is null || dug.Deepest > deepest.Value.Deepest)) deepest = dug;
             var before = Columns(world, extent);
-            HouseStamper.Stamp(
-                world, image, floorY, house.Style,
-                doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
-                reflected: context.Symmetry.Reflects(k));
+            var (building, _) = Stamp.Recorded(world, window, (0, 0, 0), HouseRecipe.HousePart,
+                scratch => HouseStamper.Stamp(
+                    scratch, image, floorY, house.Style,
+                    doors: front is { } side ? Doorway(house.Style, image, side, context.Symmetry.Reflects(k)) : null,
+                    reflected: context.Symmetry.Reflects(k)));
+            Placer.Place(world, null, building, InWorld);
             stamps.Add(new PropStamp(new StampId(ThingKinds.House, house.Id, k), Written(world, extent, before)));
 
             foreach (var (x, z) in ClaimedCells(image, house.Style))
@@ -1317,6 +1331,8 @@ public static class Decorator
                 Severity.Complaint, Subjects: [house.Id]));
         return raised;
     }
+
+    private static readonly Placement InWorld = new(null, ProvenancePass.Structure, 0, 0, new Height.Absolute(0));
 
     /// <summary>Every block of the columns <paramref name="extent"/> names, bottom to top.</summary>
     private static (int Id, int Data)[] Columns(VoxelWorld world, IReadOnlyList<(int X, int Z)> extent)
@@ -1443,17 +1459,7 @@ public static class Decorator
             : (lowest - 1, null, highest - lowest);
     }
 
-    /// <summary>Carve the terrain standing above a building's floor out of its footprint, before the stamp.
-    /// A building seats on the lowest column of its plan, so on a hillside or a Hill the higher ground
-    /// runs straight through where its rooms will be — and the stamper deliberately never cuts terrain (air
-    /// out of a material is a gap left open, not a hole punched), so without this the hill stands inside
-    /// the house. The building wins the ground it was drawn on (the author's ruling, the same rule that keeps
-    /// a tree from rooting in one): every footprint column is cleared from the floor's own course up to its
-    /// old surface, so the house sinks into the slope with its interior intact. Only the wall plan is carved —
-    /// the ground under the eaves is outside the building — and a column whose surface carries a stamp is left
-    /// whole, the rule every pass keeps. Returns what it removed, which <see cref="DressingRules.SiteDug"/>
-    /// reports.</summary>
-    private static Excavation Excavate(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> ground, BuildingPlan plan, int floorY)
+    private static Excavation Excavate(Laying world, IReadOnlyDictionary<(int X, int Z), int> ground, BuildingPlan plan, int floorY)
     {
         int columns = 0, blocks = 0, deepest = 0;
         (int X, int Z) at = default;
@@ -1466,7 +1472,7 @@ public static class Decorator
             {
                 if (y is < 1 or >= VoxelWorld.MaxHeight) continue;
                 if (world.GetBlock(x, y, z).Id != Blocks.Air) removed++;
-                world.SetBlock(x, y, z, Blocks.Air);
+                world.Set(x, y, z, Blocks.Air);
             }
             if (removed == 0) continue;
             columns++;
@@ -1662,6 +1668,7 @@ public static class Decorator
 
         var covered = new List<List<(int X, int Z)>>(images.Count);
         var written = new HashSet<(int X, int Y, int Z)>();
+        var laying = new Laying(world);
         foreach (var (anchor, turned) in images)
         {
             var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
@@ -1669,8 +1676,8 @@ public static class Decorator
             {
                 var (x, y, z) = (anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z);
                 if (y >= VoxelWorld.MaxHeight) continue;
-                if (world.GetBlock(x, y, z).Id != Blocks.Air && !written.Contains((x, y, z))) continue;
-                world.SetBlock(x, y, z, cell.Id, cell.Data);
+                if (laying.GetBlock(x, y, z).Id != Blocks.Air && !written.Contains((x, y, z))) continue;
+                laying.Set(x, y, z, cell.Id, cell.Data);
                 written.Add((x, y, z));
                 spans[(x, z)] = spans.TryGetValue((x, z), out var held)
                     ? (Math.Min(held.Floor, y), Math.Max(held.TopCourse, y))
@@ -1678,6 +1685,7 @@ public static class Decorator
             }
             covered.Add([.. spans.Keys]);
         }
+        laying.Lay(ThingKinds.Cloud);
         return new Placed(images.Count, covered);
     }
 
@@ -1917,13 +1925,14 @@ public static class Decorator
             var landed = new HashSet<(int X, int Y, int Z)>(turned.Count);
             var stamp = new List<LaidBlock>(whole ? turned.Count : 0);
             (int X, int Y, int Z)? stoppedAt = null;
+            var laying = new Laying(world);
             foreach (var cell in turned)
             {
                 var (wx, wy, wz) = (anchor.X + cell.X, baseY + cell.Y, anchor.Z + cell.Z);
                 if (wy is < 1 or >= VoxelWorld.MaxHeight) continue;
                 wanted.Add((wx, wy, wz));
                 if (whole) stamp.Add(new LaidBlock(wx, wy, wz, cell.Id, cell.Data));
-                var there = world.GetBlock(wx, wy, wz).Id;
+                var there = laying.GetBlock(wx, wy, wz).Id;
                 // A buried cell takes the ground's own blocks and never a block something built set.
                 if (there != Blocks.Air && !(wades && IsWater(there))
                     && (!cell.Buried || context.Held?.Invoke(wx, wy, wz) == true))
@@ -1932,12 +1941,13 @@ public static class Decorator
                     if (!whole) clipped.Add(new Clip(owning[image], wx, wy, wz, cell.Id, there));
                     continue;
                 }
-                world.SetBlock(wx, wy, wz, cell.Id, cell.Data);
+                laying.Set(wx, wy, wz, cell.Id, cell.Data);
                 if (wades) claims.ClaimThroughFluid(wx, wz);
                 else claims.Claim(wx, wz);
                 cells.Add((wx, wz));        // a column, once, however many of the prop's blocks stand in it
                 landed.Add((wx, wy, wz));
             }
+            laying.Lay(kind);
             if (owning[image] == image) covered.Add([.. cells]);
             else
             {

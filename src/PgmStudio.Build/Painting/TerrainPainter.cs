@@ -1,3 +1,4 @@
+using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
@@ -117,7 +118,7 @@ public static class TerrainPainter
                 // already finished in one of those is still unpainted ground to an id-only test and the next
                 // layer's pass writes straight through it.
                 if (world.GetBlock(cell.X, y, cell.Z) != (Blocks.Stone, 0)) continue;
-                if (id != Blocks.Stone || data != 0) world.SetBlock(cell.X, y, cell.Z, id, data);
+                if (id != Blocks.Stone || data != 0) GroundWriter.Set(world, cell.X, y, cell.Z, id, data);
             }
         }
     }

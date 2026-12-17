@@ -1,3 +1,4 @@
+using PgmStudio.Build.Stamping;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -38,13 +39,13 @@ public static class CaveCarver
             if (id is Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater
                    or Blocks.Lava or Blocks.StationaryLava) continue;
             if (world.GetBlock(x, y + 1, z).Id is Blocks.Water or Blocks.StationaryWater) continue;
-            world.SetBlock(x, y, z, Blocks.Air);
+            GroundWriter.Set(world, x, y, z, Blocks.Air);
             opened.Add((x, y, z));
         }
         if (carve.Dress) Dress(world, opened, carve.Seed, fold);
         foreach (var (x, y, z, data) in cut.Ladders)
             if (!held(x, y, z) && world.GetBlock(x, y, z).Id == Blocks.Air && world.GetBlock(x, y, z + 1).Id != Blocks.Air)
-                world.SetBlock(x, y, z, Blocks.Ladder, data);
+                GroundWriter.Set(world, x, y, z, Blocks.Ladder, data);
         return opened.Count;
     }
 
@@ -64,8 +65,8 @@ public static class CaveCarver
             if (below is not (Blocks.Air or Blocks.Bedrock or Blocks.Water or Blocks.StationaryWater or Blocks.Ladder))
             {
                 var floor = Floors[(int)(Draw(x, y, z, 0) * Floors.Length)];
-                world.SetBlock(x, y - 1, z, floor.Id, floor.Data);
-                if (Draw(x, y, z, 1) < 0.015) world.SetBlock(x, y, z, Draw(x, y, z, 2) < 0.6 ? BrownMushroom : RedMushroom);
+                GroundWriter.Set(world, x, y - 1, z, floor.Id, floor.Data);
+                if (Draw(x, y, z, 1) < 0.015) GroundWriter.Set(world, x, y, z, Draw(x, y, z, 2) < 0.6 ? BrownMushroom : RedMushroom);
                 continue;
             }
             if (Solid(x, y + 1, z) && below == Blocks.Air && Draw(x, y, z, 3) < 0.05)
@@ -74,7 +75,7 @@ public static class CaveCarver
                 while (headroom < 8 && world.GetBlock(x, y - headroom, z).Id == Blocks.Air) headroom++;
                 var drip = Math.Min(1 + (int)(Draw(x, y, z, 4) * 2.5), headroom - StandingRoom);
                 for (var k = 0; k < drip; k++)
-                    world.SetBlock(x, y - k, z, k < drip - 1 ? Blocks.Stone : CobblestoneWall);
+                    GroundWriter.Set(world, x, y - k, z, k < drip - 1 ? Blocks.Stone : CobblestoneWall);
             }
         }
 
@@ -83,7 +84,7 @@ public static class CaveCarver
             {
                 var (wallX, wallY, wallZ) = (x + dx, y + dy, z + dz);
                 if (world.GetBlock(wallX, wallY, wallZ) != (Blocks.Stone, 0) || Draw(wallX, wallY, wallZ, 5) >= 0.02) continue;
-                world.SetBlock(wallX, wallY, wallZ, Draw(wallX, wallY, wallZ, 6) < 0.6 ? CoalOre : IronOre);
+                GroundWriter.Set(world, wallX, wallY, wallZ, Draw(wallX, wallY, wallZ, 6) < 0.6 ? CoalOre : IronOre);
             }
     }
 

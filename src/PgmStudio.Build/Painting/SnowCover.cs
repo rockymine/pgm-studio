@@ -1,3 +1,5 @@
+using PgmStudio.Build.Stamping;
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -51,19 +53,21 @@ public static class SnowCover
                     || BlockRoles.IsLiquid(world.GetBlock(cell.X, y - 1, cell.Z).Id))
                 continue;
             var laid = false;
+            var snow = new Laying(world);
             for (var whole = eighths / 8; whole > 0 && y < VoxelWorld.MaxHeight; whole--, y++)
             {
                 if (world.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) break;
-                world.SetBlock(cell.X, y, cell.Z, Blocks.SnowBlock, 0);
+                snow.Set(cell.X, y, cell.Z, Blocks.SnowBlock, 0);
                 laid = true;
             }
             if (eighths % 8 is var part and > 0 && y < VoxelWorld.MaxHeight
                 && world.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air
                 && (laid || eighths < 8))
             {
-                world.SetBlock(cell.X, y, cell.Z, Blocks.SnowLayer, part - 1);
+                snow.Set(cell.X, y, cell.Z, Blocks.SnowLayer, part - 1);
                 laid = true;
             }
+            snow.Lay(BuildStepKinds.Snow);
             if (laid) covered++;
         }
         return covered;

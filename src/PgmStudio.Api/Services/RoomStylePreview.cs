@@ -167,7 +167,7 @@ public static class RoomStylePreview
         for (var x = sample.MinX - Margin; x < sample.MaxX + Margin; x++)
         for (var z = sample.MinZ - Margin; z < sample.MaxZ + Margin; z++)
         for (var y = 1; y < FloorY; y++)
-            world.SetBlock(x, y, z, y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt);
+            GroundWriter.Set(world, x, y, z, y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt);
 
         HouseRecipe.Place(world, null, null, sample, FloorY, style, SampleColor, []);
         // The pad belongs to the structure stampers rather than the shell, but a preview is of the room and
