@@ -237,8 +237,8 @@ player does not walk through a trunk — but no place is ever offered on them: t
 somewhere to stand nor ground under somewhere to stand. So a crown hanging past a board's rim leaves those
 columns void to the walk, exactly as `column`, `transect` and the census read them, and a crown over a field
 leaves the field under it walkable up to the crown's underside. Which blocks are a prop's is read off the
-build's own record rather than off their material: in a column a `tree` or `boulder` claimed last
-(`WorldProvenance.PropVolumeAt`), every block outside the spans the rasterizer laid is the prop's
+build's own record rather than off their material: in a column whose highest claimed course is a `tree`
+or `boulder`'s (`WorldProvenance.TopAt`), every block outside the spans the rasterizer laid is the prop's
 (`WorldColumns.ForWalk`). A path, a fluid's bed and a bed of flora are laid on or into the ground rather than
 standing on it, so their blocks read as ground — save lava, which nobody stands in and which reads as a
 prop's volume.

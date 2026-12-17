@@ -174,7 +174,7 @@ public static class StructureFinder
 
         var builtCells = provenance is null
             ? new HashSet<(int X, int Z)>(topId.Where(entry => BlockRoles.IsBuilt(entry.Value)).Select(entry => entry.Key))
-            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => provenance.PassAt(cell.X, cell.Z) == ProvenancePass.Structure));
+            : new HashSet<(int X, int Z)>(topId.Keys.Where(cell => provenance.TopAt(cell.X, cell.Z)?.Pass == ProvenancePass.Structure));
         var structures = new List<Structure>();
         var claimed = new Dictionary<(int X, int Z), int>();
 
@@ -183,7 +183,7 @@ public static class StructureFinder
         // only signal there is.
         var components = provenance is null
             ? Flood(builtCells, topY, maximumStep).Select(cells => (Owner: (StampId?)null, Cells: cells))
-            : builtCells.GroupBy(cell => provenance.OwnerAt(cell.X, cell.Z))
+            : builtCells.GroupBy(cell => provenance.TopAt(cell.X, cell.Z)?.Owner)
                 .Select(group => (Owner: group.Key, Cells: (IReadOnlyList<(int X, int Z)>)[.. group]));
 
         // What each finding is, as opposed to which image of it this one is — the key the accent is chosen

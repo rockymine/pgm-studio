@@ -3,6 +3,7 @@ using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests.Render;
 
@@ -128,7 +129,9 @@ public sealed class StructureFinderTests
         for (var x = 0; x < 6; x++)
             for (var z = 0; z < 6; z++)
                 provenance.Claim(x, z, ProvenancePass.Ground);
+        provenance.AddStep(Laid("ground", BuildStepKinds.Ground, 0, 0, 5, 5));
         provenance.ClaimRect(2, 2, 3, 3, ProvenancePass.Structure);
+        provenance.AddStep(Laid("structures", BuildStepKinds.Structures, 0, 0, 5, 5));
 
         var result = StructureFinder.Render(AnvilRegion.FromWorld(FlushPlazaWithRoom()), minimumArea: 1, provenance: provenance);
 
@@ -161,6 +164,7 @@ public sealed class StructureFinderTests
         // two real 3x3 buildings reads as one finding — the case that must fail before the owner is trusted.
         var provenance = new WorldProvenance();
         provenance.ClaimRect(0, 0, 5, 2, ProvenancePass.Structure);   // no owner: both share WorldProvenance.NoOwner
+        provenance.AddStep(Laid("structures", BuildStepKinds.Structures, 0, 0, 5, 2));
 
         var result = StructureFinder.Render(AnvilRegion.FromWorld(TwoAdjacentBuildings()), minimumArea: 1, provenance: provenance);
 
@@ -177,6 +181,7 @@ public sealed class StructureFinderTests
         var provenance = new WorldProvenance();
         provenance.ClaimRect(0, 0, 2, 2, ProvenancePass.Structure, new StampId("house", "a", 0));
         provenance.ClaimRect(3, 0, 5, 2, ProvenancePass.Structure, new StampId("house", "b", 0));   // touches at x=2/x=3
+        provenance.AddStep(Laid("structures", BuildStepKinds.Structures, 0, 0, 5, 2));
 
         var result = StructureFinder.Render(AnvilRegion.FromWorld(TwoAdjacentBuildings()), minimumArea: 1, provenance: provenance);
 
@@ -203,4 +208,9 @@ public sealed class StructureFinderTests
         }
         finally { File.Delete(outPng); }
     }
+
+    private static BuildStep Laid(string stage, string kind, int minX, int minZ, int maxX, int maxZ) =>
+        new(stage, kind, Enumerable.Range(minX, maxX - minX + 1)
+            .SelectMany(x => Enumerable.Range(minZ, maxZ - minZ + 1).Select(z => (x, z)))
+            .ToDictionary(cell => cell, _ => (0, 10)));
 }

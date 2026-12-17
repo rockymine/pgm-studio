@@ -3,6 +3,7 @@ using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
 
@@ -95,24 +96,24 @@ public sealed class WorldLayerTests
         await Assert.That(yard.GetBlock(0, 2, 0).Id).IsEqualTo(1);
     }
 
-    /// <summary>The record is narrowed with the world. A claim carries no course, so it describes the
-    /// column's topmost block: the hut's claim belongs to the yard storey, which shows y8, and must not be
-    /// read onto the deck storey — nor may the deck's own claim be read down onto the yard.</summary>
+    /// <summary>The record is narrowed with the world: the mast's claim owns the deck storey's top and is not read down onto the yard.</summary>
     [Test]
     public async Task A_storey_reads_the_record_for_the_courses_it_shows()
     {
         var record = new WorldProvenance();
         record.Claim(0, 0, ProvenancePass.Structure, new StampId("mast", "m1", 0));   // the world's top, y25
+        record.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 0)] = (20, 25) }));
 
         var deck = WorldLayer.Of(Board(), Spans(), "deck", record)!;
         var yard = WorldLayer.Of(Board(), Spans(), "yard", record)!;
 
         // The deck storey shows the column's own top, so the claim is what it was recorded as.
-        await Assert.That(deck.Provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(deck.Provenance.OwnerAt(0, 0)).IsEqualTo(new StampId("mast", "m1", 0));
+        await Assert.That(deck.Provenance.TopAt(0, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(deck.Provenance.TopAt(0, 0)?.Owner).IsEqualTo(new StampId("mast", "m1", 0));
         // The yard storey tops out at the hut on y8, which the mast's claim never described. The hut stands
         // over the layer's drawn span, so nothing is attributed to it rather than the mast being.
-        await Assert.That(yard.Provenance.PassAt(0, 0)).IsNull();
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsNull();
     }
 
     /// <summary>Where the course a storey shows is inside the layer's own drawn span, it is the rasterizer's
@@ -128,8 +129,8 @@ public sealed class WorldLayerTests
 
         var yard = WorldLayer.Of(world, Spans(), "yard", record)!;
 
-        await Assert.That(yard.Provenance.PassAt(0, 0)).IsEqualTo(ProvenancePass.Ground);
-        await Assert.That(yard.Provenance.OwnerAt(0, 0)).IsNull();
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(yard.Provenance.TopAt(0, 0)?.Owner).IsNull();
     }
 
     /// <summary>A storey whose layer meets the one over it with no gap. A span is half-open, so the layer

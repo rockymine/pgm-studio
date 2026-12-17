@@ -3,6 +3,7 @@ using PgmStudio.Domain;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
 
@@ -42,6 +43,8 @@ public sealed class WalkProfileTests
         var path = Path((0, 0, 14), (1, 0, 16), (2, 0, 20), (3, 0, 14), (4, 0, 14));
         var provenance = new WorldProvenance();
         provenance.Claim(2, 0, ProvenancePass.Structure, new StampId("wall", "0", 0));
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(2, 0)] = (14, 19) }));
 
         var profile = WalkProfile.Of(path, provenance, 1);
 

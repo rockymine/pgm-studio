@@ -52,7 +52,7 @@ public sealed class PlacerTests
         Placer.Place(new VoxelWorld(), record, TwoParts() with { Owner = null });
         record.AddStep(Step());
 
-        await Assert.That(record.PassAt(0, 0)).IsNull();
+        await Assert.That(record.TopAt(0, 0)?.Pass).IsNull();
     }
 
     [Test]

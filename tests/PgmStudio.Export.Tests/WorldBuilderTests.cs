@@ -124,7 +124,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
         await Assert.That(built.ResolvedIntent.Wools![0].Monuments.Count).IsEqualTo(1);
-        await Assert.That(built.Provenance.PassAt(-20, 0)).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(-20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
     }
 
     // ── the build record ───────────────────────────────────────────────────────────────────────
@@ -672,8 +672,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
         // The default 10×10 shell centred on the (snapped) red wool spawn (-10, 10) — well inside its frame.
-        await Assert.That(built.Provenance.PassAt(-10, 10)).IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(built.Provenance.PassAt(20, 0)).IsEqualTo(ProvenancePass.Structure);   // blue's spawn cube
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);   // blue's spawn cube
     }
 
     [Test]
@@ -717,10 +717,10 @@ public sealed class WorldBuilderTests
         await Assert.That(RenderCategories.Of(blockId)).IsEqualTo(RenderCategory.Structure);
 
         // The recorded provenance disagrees, correctly: nothing stamped this column, so it is Ground.
-        await Assert.That(built.Provenance.PassAt(-20, 20)).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(built.Provenance.TopAt(-20, 20)?.Pass).IsEqualTo(ProvenancePass.Ground);
 
         // Well away from the spawn cube it stamped, which IS Structure.
-        await Assert.That(built.Provenance.PassAt(30, -30)).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(30, -30)?.Pass).IsEqualTo(ProvenancePass.Structure);
     }
 
     // ── provenance owner ──────────────────────────────────────────────────────────────────────
@@ -732,8 +732,8 @@ public sealed class WorldBuilderTests
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
-        var redOwner = built.Provenance.OwnerAt(-10, 10);    // red wool room
-        var blueOwner = built.Provenance.OwnerAt(10, 10);    // blue wool room
+        var redOwner = built.Provenance.TopAt(-10, 10)?.Owner;    // red wool room
+        var blueOwner = built.Provenance.TopAt(10, 10)?.Owner;    // blue wool room
 
         // Both rooms are identified, and the two are different things rather than two entries of one.
         await Assert.That(redOwner).IsNotNull();
@@ -746,11 +746,11 @@ public sealed class WorldBuilderTests
     {
         var built = WorldBuilder.Build(Layout, SampleIntent());
 
-        var woolOwner = built.Provenance.OwnerAt(-10, 10);   // red wool room
-        var spawnOwner = built.Provenance.OwnerAt(20, 0);    // blue's spawn cube
+        var woolOwner = built.Provenance.TopAt(-10, 10)?.Owner;   // red wool room
+        var spawnOwner = built.Provenance.TopAt(20, 0)?.Owner;    // blue's spawn cube
 
-        await Assert.That(built.Provenance.PassAt(-10, 10)).IsEqualTo(ProvenancePass.Structure);
-        await Assert.That(built.Provenance.PassAt(20, 0)).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(-10, 10)?.Pass).IsEqualTo(ProvenancePass.Structure);
+        await Assert.That(built.Provenance.TopAt(20, 0)?.Pass).IsEqualTo(ProvenancePass.Structure);
         await Assert.That(woolOwner).IsNotEqualTo(spawnOwner);
     }
 
@@ -760,8 +760,8 @@ public sealed class WorldBuilderTests
         var built = WorldBuilder.Build(Layout, SampleIntent());
         // Terrain far from every stamp: still plain rasterized ground, so its owner is the shared "nothing
         // identified" reading rather than a per-column identity nobody assigned it.
-        await Assert.That(built.Provenance.PassAt(0, -30)).IsEqualTo(ProvenancePass.Ground);
-        await Assert.That(built.Provenance.OwnerAt(0, -30)).IsNull();
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Pass).IsEqualTo(ProvenancePass.Ground);
+        await Assert.That(built.Provenance.TopAt(0, -30)?.Owner).IsNull();
     }
 
     [Test]
@@ -843,13 +843,13 @@ public sealed class WorldBuilderTests
 
         // The last column inside the footprint carries the bedrock and the claim that names it.
         await Assert.That(built.World.GetBlock(14, 2, 5).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(built.Provenance.OwnerAt(14, 5)?.Kind).IsEqualTo("wall");
+        await Assert.That(built.Provenance.TopAt(14, 5)?.Owner?.Kind).IsEqualTo("wall");
 
         // One column past the max-exclusive bound on either axis: no bedrock, and no claim.
         foreach (var (x, z) in new[] { (15, 5), (14, 6), (15, 6) })
         {
             await Assert.That((x, z, built.World.GetBlock(x, 2, z).Id)).IsNotEqualTo((x, z, Blocks.Bedrock));
-            await Assert.That((x, z, built.Provenance.OwnerAt(x, z)?.Kind)).IsEqualTo((x, z, (string?)null));
+            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsEqualTo((x, z, (string?)null));
         }
     }
 
@@ -865,7 +865,7 @@ public sealed class WorldBuilderTests
         for (var x = -15; x <= 20; x++)
         for (var z = 0; z <= 10; z++)
         {
-            if (built.Provenance.OwnerAt(x, z) is not { Kind: "wall" }) continue;
+            if (built.Provenance.TopAt(x, z)?.Owner is not { Kind: "wall" }) continue;
             claimed++;
             await Assert.That((x, z, built.World.GetBlock(x, 2, z).Id)).IsEqualTo((x, z, Blocks.Bedrock));
         }
@@ -885,13 +885,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.OwnerAt(x, z) is { Kind: "wool" }) claimed++;
+            if (built.Provenance.TopAt(x, z)?.Owner is { Kind: "wool" }) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.OwnerAt(x, z)?.Kind)).IsNotEqualTo((x, z, "wool"));
+            await Assert.That((x, z, built.Provenance.TopAt(x, z)?.Owner?.Kind)).IsNotEqualTo((x, z, "wool"));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────
@@ -939,7 +939,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(walled.World.GetBlock(14, 6, 5).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(unwalled.World.GetBlock(14, 6, 5).Id).IsNotEqualTo(Blocks.Bedrock);
-        await Assert.That(unwalled.Provenance.OwnerAt(14, 5)?.Kind).IsNotEqualTo("wall");
+        await Assert.That(unwalled.Provenance.TopAt(14, 5)?.Owner?.Kind).IsNotEqualTo("wall");
     }
 
     [Test]

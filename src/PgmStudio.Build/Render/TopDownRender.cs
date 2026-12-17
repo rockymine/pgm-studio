@@ -349,7 +349,7 @@ public static class TopDownRender
         var claimed = 0;
         foreach (var block in surface)
         {
-            var pass = provenance?.PassAt(block.WorldX, block.WorldZ);
+            var pass = provenance?.TopAt(block.WorldX, block.WorldZ)?.Pass;
             if (pass is not null) claimed++;
             byCell[(block.WorldX, block.WorldZ)] = new Column(block.WorldY,
                 RenderCategories.Of(block.BlockId, pass), block.BlockId, block.BlockData, 0, pass);

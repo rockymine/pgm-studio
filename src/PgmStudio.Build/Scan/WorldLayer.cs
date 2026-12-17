@@ -98,11 +98,12 @@ public static class WorldLayer
             var top = runs[0].YTopCourse;
             if (whole.TryGetValue((x, z), out var over) && top == over)
             {
-                if (provenance.PassAt(x, z) is { } pass) narrowed.Claim(x, z, pass, provenance.OwnerAt(x, z));
+                if (provenance.TopAt(x, z) is { Courses: { } courses } claim)
+                    narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = courses }, claim.Pass, claim.Owner, claim.Part);
             }
             else if (window.TryGetValue((x, z), out var keep) && top <= keep.Drawn)
             {
-                narrowed.Claim(x, z, ProvenancePass.Ground);
+                narrowed.Claim([(x, z)], new Dictionary<(int X, int Z), CourseSet> { [(x, z)] = CourseSet.Span(top, top) }, ProvenancePass.Ground, null);
             }
         }
         narrowed.ClaimAloft(provenance.Aloft.Where(entry =>

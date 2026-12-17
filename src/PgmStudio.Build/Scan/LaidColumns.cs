@@ -46,20 +46,7 @@ public static class LaidColumns
         }
     }
 
-    /// <summary>Every solid run of a built world as a walk takes it, as <c>(x, z, bottom, top)</c> inclusive,
-    /// split in two: the <c>Ground</c> a player may stand on, and the <c>Props</c> — the blocks a tree or a
-    /// boulder stamped (<see cref="WorldProvenance.PropVolumeAt"/>), which are solid and never stood on. In a
-    /// column a prop claimed, a block inside a span the rasterizer laid (<paramref name="terrain"/>) is the
-    /// ground it stands in and every other block is the prop's, so a crown hanging past a board's rim is the
-    /// prop's all the way down. Lava is taken the way a prop is: nobody stands in it and nothing under it is a
-    /// place to stand, where water is ground a player swims — and the third set, <c>Water</c>, is every column
-    /// a run of water tops, whatever put it there. A block a player walks through
-    /// (<see cref="BlockRoles.WalkedThrough"/>) is in neither set: a ladder, a door or a tuft of grass is the
-    /// air a player stands in, not the ground under them. The fourth set, <c>Lifts</c>, is every run a player
-    /// moves up and down in: a ladder or a vine (<see cref="BlockRoles.Climbable"/>) and a run of water. The courses
-    /// a floating thing holds (<see cref="WorldProvenance.AloftAt"/>) — a cloud — are a prop's too.
-    /// <paramref name="passed"/> are blocks a player passes whatever they are made of — a wool room's breakable
-    /// door — and are in neither set either.</summary>
+    /// <summary>Every solid run of a built world, split for a walk into ground, prop volume, water columns and lifts.</summary>
     public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
         HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain,
@@ -83,7 +70,7 @@ public static class LaidColumns
             if (provenance.AloftAt(x, z) is { } aloft) runs = OutOfTheSky(runs, aloft, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
-            if (!provenance.PropVolumeAt(x, z))
+            if (provenance.TopAt(x, z) is not { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" })
             {
                 foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;

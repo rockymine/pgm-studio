@@ -115,7 +115,7 @@ public sealed class ThingInBuiltTests
         var columns = built.Provenance.ColumnsOf((BoardThing.StampKind, "balloon")).ToList();
         await Assert.That(columns.Count).IsEqualTo(2 * 8 * 8); // the eight-block envelope at both images of the board
         foreach (var (x, z) in columns)
-            await Assert.That(built.Provenance.PassAt(x, z)).IsEqualTo(ProvenancePass.Schematic);
+            await Assert.That(built.Provenance.TopAt(x, z)?.Pass).IsEqualTo(ProvenancePass.Schematic);
     }
 
     /// <summary>A goal marker floats in the record as a cloud does, over the build ceiling, so a read takes it as

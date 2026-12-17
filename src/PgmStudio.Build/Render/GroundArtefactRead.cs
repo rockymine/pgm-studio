@@ -67,7 +67,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
             return "-";
         }
         var found = GroundArtefacts.Find(surface,
-            (x, z) => provenance.PassAt(x, z) is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
+            (x, z) => provenance.TopAt(x, z)?.Pass is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
             (x, z) => LaidBy((x, z)) is var stage and not "-" ? stage : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);

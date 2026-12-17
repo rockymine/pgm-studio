@@ -69,7 +69,7 @@ public static class Transect
             var ground = surface.TryGetValue(cell, out var groundTop) ? groundTop : (int?)null;
             var stationSurface = storeys.TryGetValue(cell, out var storeyTop) ? storeyTop : ground;
             var (top, fluid) = TopAndFluid(world, cell.X, cell.Z);
-            var owner = provenance.OwnerAt(cell.X, cell.Z);
+            var owner = provenance.TopAt(cell.X, cell.Z)?.Owner;
             var standing = owner is { } id ? Named(id.Kind, id.Unit, id.Image)
                 : stationSurface is { } stationTop && ground is { } groundValue && stationTop > groundValue
                     ? "storey" : null;
@@ -161,9 +161,9 @@ public static class Transect
             for (var dz = -radius; dz <= radius; dz++)
                 for (var dx = -radius; dx <= radius; dx++)
                 {
-                    var owner = provenance.OwnerAt(station.X + dx, station.Z + dz);
-                    if (owner is not { } id || !seen.Add(id)) continue;
-                    near.Add(new Neighbour(id.Kind, id.Unit, id.Image, station.X + dx, station.Z + dz));
+                    foreach (var claim in provenance.StackAt(station.X + dx, station.Z + dz))
+                        if (claim.Owner is { } id && seen.Add(id))
+                            near.Add(new Neighbour(id.Kind, id.Unit, id.Image, station.X + dx, station.Z + dz));
                 }
         return near;
     }

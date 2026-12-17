@@ -47,6 +47,8 @@ public sealed class GroundArtefactReadTests
         surface[(4, 4)] = 14;
         var provenance = new WorldProvenance();
         provenance.Claim(4, 4, ProvenancePass.Structure);
+        provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures,
+            new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(4, 4)] = (0, 14) }));
 
         await Assert.That(GroundArtefactRead.Of(surface, provenance).Found).IsEmpty();
 
