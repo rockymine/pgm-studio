@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
@@ -33,27 +34,19 @@ public sealed record MapWalk(Dict Doc, WalkGround Ground, Editability.Result? Zo
     }
 }
 
-/// <summary>What the goal reads need from a built world: the goals as boxes of blocks, which blocks stop an
-/// eye, and which build step laid a block.</summary>
-/// <param name="Goals">Every monument and core as the box it was stamped into, owned by the team id the map
-/// document names, which is the id a spawn carries.</param>
-/// <param name="StopsSight">Whether the block at a position stops an eye (<see cref="BlockRoles.StopsSight"/>).</param>
-/// <param name="CauseAt">The build step that made the block at a position, the paint over it left aside, named as
-/// the history names it, or
-/// null where no step is recorded.</param>
-/// <param name="Rooms">Every wool room as the box a player enters: its footprint, from its floor up three
-/// blocks.</param>
-/// <param name="IsVoid">Whether a column holds no block a player stands on, from two blocks over the bottom of
-/// the world up.</param>
-/// <param name="Aloft">Each column's span of a thing held aloft (a goal's sky marker, a cloud), which roofs
-/// nothing a goal read asks about (<see cref="GoalSight.UnderSky"/>).</param>
-/// <param name="Stands">Whether the block at a position stands in a player's way (<see cref="BlockRoles.InTheWay"/>).</param>
-/// <param name="ThingAt">The thing that laid the block at a position, named, or null where the ground, an enclosure
-/// or a goal laid it (<see cref="ThingOf"/>).</param>
-/// <param name="EnclosureAt">Whether an enclosure laid the block at a position (<see cref="EnclosureOf"/>).</param>
+/// <summary>What the goal reads need from a built world: goal boxes, blocks that stop an eye, and the step that laid a block.</summary>
+/// <param name="Goals">Every monument and core as its stamped box, with its team.</param>
+/// <param name="StopsSight">Whether the block at a position stops an eye.</param>
+/// <param name="CauseAt">The build step that made a block, past the paint, or null.</param>
+/// <param name="Rooms">Every wool room as its footprint, three blocks up.</param>
+/// <param name="IsVoid">Whether a column holds no block a player stands on.</param>
+/// <param name="Cover">Spans of things clear of the ground, which give no cover.</param>
+/// <param name="Stands">Whether the block at a position stands in a player's way.</param>
+/// <param name="ThingAt">The thing that laid a block, or null.</param>
+/// <param name="EnclosureAt">Whether an enclosure laid the block at a position.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms, Func<int, int, bool> IsVoid,
-    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft, Func<int, int, int, bool> Stands,
+    IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Cover, Func<int, int, int, bool> Stands,
     Func<int, int, int, string?>? ThingAt = null, Func<int, int, int, bool>? EnclosureAt = null)
 {
     /// <summary>Whether an enclosure laid the block at <paramref name="x"/>, <paramref name="y"/>,
@@ -119,7 +112,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
             (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
-            built.Provenance.Aloft,
+            HeightDifference.Spans(built.Provenance, blocks: 1),
             (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),
             (x, y, z) => ThingOf(built, runs, enclosureLayers, enclosed, x, y, z),
             (x, y, z) => EnclosureOf(built, runs, enclosureLayers, enclosed, x, y, z));
@@ -163,7 +156,7 @@ public static class WalkChecks
         if (walk.Eyes is not { } eyes || eyes.Goals.Count + eyes.Rooms.Count == 0) return Findings.None;
         var spawns = NavPoints.Of(walk.Doc, Bounds(walk.Ground), walk.Declared)
             .Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
         var goals = eyes.Goals.SelectMany(goal =>
             GoalSight.Check(GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns), ground, eyes.CauseAt,
                 eyes.ThingAt));

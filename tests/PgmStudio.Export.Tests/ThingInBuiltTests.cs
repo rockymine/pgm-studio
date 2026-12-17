@@ -118,18 +118,17 @@ public sealed class ThingInBuiltTests
             await Assert.That(built.Provenance.TopAt(x, z)?.Pass).IsEqualTo(ProvenancePass.Schematic);
     }
 
-    /// <summary>A goal marker floats in the record as a cloud does, over the build ceiling, so a read takes it as
-    /// no column's surface.</summary>
+    /// <summary>A goal marker has a height difference to the ground, as a cloud has, and stands over the build ceiling.</summary>
     [Test]
-    public async Task A_goal_marker_is_held_aloft_over_the_build_ceiling()
+    public async Task A_goal_marker_stands_over_the_build_ceiling_clear_of_the_ground()
     {
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(layout, intent);
 
         var ceiling = built.ResolvedIntent.Build!.MaxHeight!.Value;
-        await Assert.That(built.Provenance.Aloft.Count).IsGreaterThan(0);
-        await Assert.That(built.Provenance.Aloft.Values.Min(span => span.Floor)).IsEqualTo(ceiling + Domain.BuildCeiling.MarkerOver);
-        await Assert.That(WorldChecks.AloftOverCeiling(built).ToList()).IsEmpty();
+        await Assert.That(PgmStudio.Build.Measures.HeightDifference.Spans(built.Provenance, 1).Count).IsGreaterThan(0);
+        await Assert.That(PgmStudio.Build.Measures.HeightDifference.Spans(built.Provenance, 1).Values.Min(span => span.Floor)).IsEqualTo(ceiling + Domain.BuildCeiling.MarkerOver);
+        await Assert.That(WorldChecks.OverCeiling(built).ToList()).IsEmpty();
     }
 
     /// <summary>And the seed as committed carries none, which is what makes the two above a signal rather than

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
@@ -40,7 +41,7 @@ public static class SectionText
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
         (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Schematic, "schematic"),
-        (Spawn, "spawn"), (GoalMarker, "destroyable/core"), (Wool, "wool"), (Prop, "prop"),
+        (Spawn, "spawn"), (GoalMarker, "destroyable/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
     ];
 
     /// <summary>
@@ -71,6 +72,7 @@ public static class SectionText
         var highest = yMax ?? Math.Min(255, highestFound + 1);
         if (highest < lowest) (lowest, highest) = (highest, lowest);
 
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         var byCell = (columns ?? []).GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.ToList());
 
@@ -91,11 +93,11 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? provenance.TopAt(cell.X, cell.Z);
+            var claim = provenance.ClaimAt(cell.X, y, cell.Z) ?? topOnGround(cell.X, cell.Z);
             var owner = claim?.Owner;
             var pass = claim?.Pass;
             if (owner?.Kind == "spawn") return Spawn;
-            if (owner?.Kind is "destroyable" or "core") return GoalMarker;
+            if (owner?.Kind is "destroyable" or "core" or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
             if (owner?.Kind == "wool") return Wool;
             if (pass == ProvenancePass.Schematic) return Schematic;
             if (pass == ProvenancePass.Structure || owner?.Kind == "house") return House;

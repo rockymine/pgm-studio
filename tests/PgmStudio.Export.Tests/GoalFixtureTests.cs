@@ -52,7 +52,7 @@ public sealed class GoalFixtureTests
         var eyes = walk.Eyes!;
         var spawns = NavPoints.Of(walk.Doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
         var monument = eyes.Goals.Single();
         var read = GoalSight.Read(monument, ground, eyes.StopsSight, eyes.Stands, spawns);
 

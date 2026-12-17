@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Domain;
 using PgmStudio.Geom;
@@ -63,13 +64,14 @@ public static class Transect
         var cells = Sampled(points, every);
 
         var stations = new List<Station>(cells.Count);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         int? previousSurface = null;
         foreach (var cell in cells)
         {
             var ground = surface.TryGetValue(cell, out var groundTop) ? groundTop : (int?)null;
             var stationSurface = storeys.TryGetValue(cell, out var storeyTop) ? storeyTop : ground;
             var (top, fluid) = TopAndFluid(world, cell.X, cell.Z);
-            var owner = provenance.TopAt(cell.X, cell.Z)?.Owner;
+            var owner = topOnGround(cell.X, cell.Z)?.Owner;
             var standing = owner is { } id ? Named(id.Kind, id.Unit, id.Image)
                 : stationSurface is { } stationTop && ground is { } groundValue && stationTop > groundValue
                     ? "storey" : null;
@@ -157,12 +159,13 @@ public static class Transect
         if (radius <= 0) return near;
 
         var seen = new HashSet<StampId>();
+        var clear = HeightDifference.AtLeast(provenance, 1);
         foreach (var station in stations)
             for (var dz = -radius; dz <= radius; dz++)
                 for (var dx = -radius; dx <= radius; dx++)
                 {
                     foreach (var claim in provenance.StackAt(station.X + dx, station.Z + dz))
-                        if (claim.Owner is { } id && seen.Add(id))
+                        if (claim.Owner is { } id && !clear.Contains(id) && seen.Add(id))
                             near.Add(new Neighbour(id.Kind, id.Unit, id.Image, station.X + dx, station.Z + dz));
                 }
         return near;

@@ -131,9 +131,8 @@ public sealed class CloudPropTests
 
         var claim = placed.Placements.Single();
         await Assert.That(claim.Owner.Kind).IsEqualTo(PropKinds.Cloud);
-        await Assert.That(claim.Aloft).IsNotNull();
-        await Assert.That(claim.Aloft!.Values.All(span => span.Floor >= cloud.Y && span.TopCourse >= span.Floor)).IsTrue();
-        await Assert.That(claim.Aloft.Keys).IsEquivalentTo(claim.Cells);
+        await Assert.That(claim.Cells.All(cell => placed.Record!.StackAt(cell.X, cell.Z).Any(held =>
+            held.Owner == claim.Owner && held.Courses!.Value.Lowest >= cloud.Y))).IsTrue();
     }
 
     /// <summary>A cloud whose base would sit in the ground is turned away whole, and nothing of it is left.</summary>

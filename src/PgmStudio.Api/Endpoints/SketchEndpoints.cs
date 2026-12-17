@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 ﻿using PgmStudio.Domain;
 using System.Text;
 using System.Text.Json;
@@ -398,10 +399,16 @@ internal static class DressedBoard
     /// and what the pass keeps clear, by the same two functions the pass itself asks a candidate site, read off
     /// the resolved intent — the goals' boxes as the build actually stamped them.</summary>
     public static ClaimRaster.Grid Claims(BuiltWorld built, string layoutJson) =>
-        ClaimRaster.Read(built.Dressing.Placements, built.Surface,
+        ClaimRaster.Read(OnGround(built), built.Surface,
             DressingScope.KeptClearAt(built.Provenance, built.Surface, built.ResolvedIntent, built.Shells,
                 SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson))),
             DressingScope.GoalClearanceAt(built.ResolvedIntent));
+
+    private static List<PgmStudio.World.PlacementClaim> OnGround(BuiltWorld built)
+    {
+        var clear = HeightDifference.AtLeast(built.Provenance, 1);
+        return [.. built.Dressing.Placements.Where(placement => !clear.Contains(placement.Owner))];
+    }
 }
 
 /// <summary>POST /api/map/{slug}/sketch/seats — where a prop of a stated kind and footprint <b>may</b> stand,

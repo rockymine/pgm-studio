@@ -21,8 +21,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
 /// <param name="Owner">The thing the stamp builds, or null for one nothing claims.</param>
 /// <param name="Pass">The pass its columns are claimed as.</param>
 /// <param name="Parts">Its parts, laid first to last.</param>
-/// <param name="Aloft">Whether it floats, claimed as held courses over a column.</param>
-public sealed record Stamp(StampId? Owner, ProvenancePass Pass, IReadOnlyList<StampPart> Parts, bool Aloft = false);
+public sealed record Stamp(StampId? Owner, ProvenancePass Pass, IReadOnlyList<StampPart> Parts);
 
 /// <summary>Lays a stamp into a world and claims it in the build record.</summary>
 public static class Placer
@@ -42,13 +41,7 @@ public static class Placer
             foreach (var tile in part.Tiles ?? [])
                 world.AddTileEntity(tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("z")!.Value, tile);
             if (record is null || courses.Count == 0) continue;
-            if (stamp.Aloft)
-            {
-                var spans = courses.ToDictionary(column => column.Key, column => (column.Value.Lowest, column.Value.Highest));
-                if (stamp.Owner is { } aloftOwner) record.ClaimAloftFor(aloftOwner, stamp.Pass, spans);
-                else record.ClaimAloft(spans);
-            }
-            else if (stamp.Owner is { } owner)
+            if (stamp.Owner is { } owner)
                 record.Claim(courses.Keys, courses, stamp.Pass, owner, part.Name);
         }
     }

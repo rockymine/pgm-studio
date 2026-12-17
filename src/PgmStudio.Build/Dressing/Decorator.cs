@@ -216,7 +216,7 @@ public static class Decorator
             for (var image = 0; image < result.Images.Count; image++)
                 if (result.Images[image].Count > 0)
                     Land(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
-                                            pass, result.Images[image], result.Aloft?[image]));
+                                            pass, result.Images[image]));
             foreach (var clip in result.Clipped ?? [])
                 record.AddClip(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
                                                   clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
@@ -224,8 +224,7 @@ public static class Decorator
         void Land(PlacementClaim claim)
         {
             owners.Add(claim.Owner);
-            if (claim.Aloft is { } aloft) record.ClaimAloftFor(claim.Owner, claim.Pass, aloft);
-            else record.Claim(claim.Cells, written, claim.Pass, claim.Owner);
+            record.Claim(claim.Cells, written, claim.Pass, claim.Owner);
         }
         static string IdOf(string id, int index) =>
             string.IsNullOrEmpty(id) ? index.ToString(CultureInfo.InvariantCulture) : id;
@@ -376,7 +375,6 @@ public static class Decorator
     }
 
     private readonly record struct Placed(int Count, IReadOnlyList<List<(int X, int Z)>> Images,
-                                          IReadOnlyList<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>? Aloft = null,
                                           IReadOnlyList<List<LaidBlock>>? Stamps = null,
                                           IReadOnlyList<Clip>? Clipped = null)
     {
@@ -1691,7 +1689,6 @@ public static class Decorator
         }
 
         var covered = new List<List<(int X, int Z)>>(images.Count);
-        var aloft = new List<Dictionary<(int X, int Z), (int Floor, int TopCourse)>>(images.Count);
         var written = new HashSet<(int X, int Y, int Z)>();
         foreach (var (anchor, turned) in images)
         {
@@ -1708,9 +1705,8 @@ public static class Decorator
                     : (y, y);
             }
             covered.Add([.. spans.Keys]);
-            aloft.Add(spans);
         }
-        return new Placed(images.Count, covered, Aloft: aloft);
+        return new Placed(images.Count, covered);
     }
 
     /// <summary>The share of a lobe's own unit past which a cloud block is its rim.</summary>

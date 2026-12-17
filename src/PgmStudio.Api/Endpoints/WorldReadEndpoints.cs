@@ -1258,7 +1258,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var eyes = walk.Eyes!;
         var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.X, walk.Ground.Bounds.Z, walk.Ground.Bounds.MaxX,
             walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
-        var ground = GoalSight.UnderSky(walk.Ground, eyes.Aloft);
+        var ground = GoalSight.UnderSky(walk.Ground, eyes.Cover);
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)
             .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();

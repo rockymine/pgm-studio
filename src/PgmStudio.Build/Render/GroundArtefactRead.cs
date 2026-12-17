@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Render;
 using System.Text;
@@ -66,8 +67,9 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
                 if (laying[index].Courses.ContainsKey(cell)) return laying[index].Stage;
             return "-";
         }
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         var found = GroundArtefacts.Find(surface,
-            (x, z) => provenance.TopAt(x, z)?.Pass is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
+            (x, z) => topOnGround(x, z)?.Pass is not (ProvenancePass.Structure or ProvenancePass.Prop or ProvenancePass.Schematic),
             (x, z) => LaidBy((x, z)) is var stage and not "-" ? stage : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);

@@ -118,7 +118,6 @@ public sealed class WorldProvenance
 {
     private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
     private readonly Dictionary<(string Layer, int X, int Z), ColumnClaim> _holders = [];
-    private readonly Dictionary<StampId, (ProvenancePass Pass, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Spans)> _aloftOwned = [];
     private Dictionary<(string Layer, int X, int Z), ColumnClaim> _openHolds = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
@@ -152,7 +151,6 @@ public sealed class WorldProvenance
 
     /// <summary>Every block a clipped prop did not land, in the order the props stage met them.</summary>
     public IReadOnlyList<ProvenanceClip> Clips => _clips;
-    private readonly Dictionary<(int X, int Z), (int Floor, int TopCourse)> _aloft = [];
 
     /// <summary>Record what one step of the build wrote, and close it: the columns claimed since the step before it
     /// was added are the step's claims (<see cref="BuildStep.Claims"/>), over any it already carries. Steps are kept
@@ -283,24 +281,6 @@ public sealed class WorldProvenance
         stack.Add(claim);
     }
 
-    /// <summary>Record the courses a floating thing holds in each of its columns — a cloud, which rests on
-    /// nothing and so claims no column. Where two float over one column the record keeps the span holding
-    /// both.</summary>
-    public void ClaimAloft(IEnumerable<KeyValuePair<(int X, int Z), (int Floor, int TopCourse)>> spans)
-    {
-        foreach (var (cell, span) in spans)
-            _aloft[cell] = _aloft.TryGetValue(cell, out var held)
-                ? (Math.Min(held.Floor, span.Floor), Math.Max(held.TopCourse, span.TopCourse))
-                : span;
-    }
-
-    /// <summary>Record the courses a floating thing holds, with the thing that holds them.</summary>
-    public void ClaimAloftFor(StampId owner, ProvenancePass pass, IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans)
-    {
-        ClaimAloft(spans);
-        _aloftOwned[owner] = (pass, spans);
-    }
-
     /// <summary>Every column each of <paramref name="owners"/> ever claimed, in their order, leaving out an owner that claimed none.</summary>
     public IReadOnlyList<PlacementClaim> Placed(IEnumerable<StampId> owners)
     {
@@ -314,9 +294,7 @@ public sealed class WorldProvenance
                 }
         var placed = new List<PlacementClaim>();
         foreach (var owner in owners.Distinct())
-            if (_aloftOwned.TryGetValue(owner, out var aloft))
-                placed.Add(new PlacementClaim(owner, aloft.Pass, [.. aloft.Spans.Keys], aloft.Spans));
-            else if (cells.TryGetValue(owner, out var owned))
+            if (cells.TryGetValue(owner, out var owned))
                 placed.Add(new PlacementClaim(owner, owned.Pass, [.. owned.Cells]));
         return placed;
     }
@@ -333,24 +311,17 @@ public sealed class WorldProvenance
     /// <summary>Every claim a column holds over every step, oldest first.</summary>
     public IReadOnlyList<ColumnClaim> StackAt(int x, int z) => _stack.TryGetValue((x, z), out var stack) ? stack : [];
 
-    /// <summary>The courses floating things hold over a column, or null where nothing floats there. What stands
-    /// in them is scenery: never stood on, and no part of the column a render reads from above.</summary>
-    public (int Floor, int TopCourse)? AloftAt(int x, int z) => _aloft.TryGetValue((x, z), out var span) ? span : null;
-
-    /// <summary>Every column something floats over, with the courses it holds.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> Aloft => _aloft;
-
     /// <summary>Every claim of every column, oldest first within a column, in no particular column order.</summary>
     public IEnumerable<((int X, int Z) Cell, ColumnClaim Claim)> Every =>
         _stack.SelectMany(entry => entry.Value.Select(claim => (entry.Key, claim)));
 
-    /// <summary>The claim owning the highest claimed course of a column, or null where nothing claimed it.</summary>
-    public ColumnClaim? TopAt(int x, int z)
+    /// <summary>The claim owning the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
+    public ColumnClaim? TopAt(int x, int z, Func<ColumnClaim, bool>? among = null)
     {
         if (!_stack.TryGetValue((x, z), out var stack)) return null;
         ColumnClaim? top = null;
         for (var i = stack.Count - 1; i >= 0; i--)
-            if (stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
+            if ((among?.Invoke(stack[i]) ?? true) && stack[i].Courses is { IsEmpty: false } courses && (top?.Courses is not { } held || courses.Highest > held.Highest))
                 top = stack[i];
         return top;
     }

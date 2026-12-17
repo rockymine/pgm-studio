@@ -139,7 +139,7 @@ public static class DressingRules
     /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
     /// <remarks>Set the <c>y</c> of the cloud in <c>dressing.props</c> to more than the build ceiling.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
-    public const string AloftUnderCeiling = "DR-SKY";
+    public const string UnderCeiling = "DR-SKY";
 
     /// <summary>How many of a prop's blocks the clip has to cut off from its own footing before
     /// <see cref="PropCut"/> is raised. Under it what came away is a leaf or two and reads as foliage; at it

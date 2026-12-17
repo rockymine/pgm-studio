@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
@@ -46,6 +47,7 @@ public static class InclineText
         var decade = new int[9];
         var ground = 0;
 
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         for (var row = 0; row < height; row++)
             for (var col = 0; col < width; col++)
             {
@@ -58,7 +60,7 @@ public static class InclineText
                 ground++;
                 glyph[col, row] = (char)('0' + tens);
 
-                var standing = provenance.TopAt(x, z);
+                var standing = topOnGround(x, z);
                 var owner = standing?.Owner;
                 if (owner?.Kind == "house" || standing?.Pass == ProvenancePass.Structure)
                     glyph[col, row] = 'H';

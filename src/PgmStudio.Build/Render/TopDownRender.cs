@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Domain;
 using PgmStudio.Geom.Render;
 using PgmStudio.Geom;
@@ -331,25 +332,18 @@ public static class TopDownRender
         }
     }
 
-    /// <summary>Surface category + height per column, with water resolved to its bed for the depth reading
-    /// (the category stays <see cref="RenderCategory.Water"/> regardless of what the bed is made of).
-    /// <paramref name="provenance"/> null reads every column by the material estimate; non-null lets a
-    /// recorded Ground claim override a built-looking material's own reading. A claim is recorded per column
-    /// and carries no course, so it is the claim over what a <paramref name="yMax"/> cut leaves standing as
-    /// much as over the column's own top — which is what a cut taken to look under a roof wants, the room
-    /// under it being the same claimed building. A stacked board's storeys are cut by layer instead
-    /// (<c>WorldLayer</c>), which narrows the record with the world. A column something floats over — a
-    /// cloud (<see cref="WorldProvenance.AloftAt"/>) — is read under it, so the sky does not cover the board.</summary>
     private static (Dictionary<(int X, int Z), Column> Columns, int Claimed) ReadColumns(
         List<AnvilRegion.Chunk> chunks, int? yMax, WorldProvenance? provenance)
     {
+        var over = provenance is null ? null : HeightDifference.Spans(provenance, blocks: 1);
+        var topOnGround = provenance is null ? null : HeightDifference.TopOnGround(provenance);
         var surface = SurfaceExtractors.Surface(chunks, maxBuildHeight: yMax,
-            ceilingAt: provenance is null ? null : (x, z) => provenance.AloftAt(x, z)?.Floor - 1).ToList();
+            ceilingAt: over is null ? null : (x, z) => over.TryGetValue((x, z), out var span) ? span.Floor - 1 : null).ToList();
         var byCell = new Dictionary<(int X, int Z), Column>(surface.Count);
         var claimed = 0;
         foreach (var block in surface)
         {
-            var pass = provenance?.TopAt(block.WorldX, block.WorldZ)?.Pass;
+            var pass = topOnGround?.Invoke(block.WorldX, block.WorldZ)?.Pass;
             if (pass is not null) claimed++;
             byCell[(block.WorldX, block.WorldZ)] = new Column(block.WorldY,
                 RenderCategories.Of(block.BlockId, pass), block.BlockId, block.BlockData, 0, pass);

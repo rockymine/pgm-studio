@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;
@@ -388,34 +389,33 @@ public static class WorldChecks
                         Severity.Complaint, Field: "dressing.props", Subjects: [road.Owner.Unit]);
     }
 
-    /// <summary><b><c>DR-SKY</c> — what floats stands above the build ceiling</b>: every course a floating thing holds
-    /// (<see cref="WorldProvenance.Aloft"/>: a cloud, a goal marker) lies over the map's max build height, so no
-    /// player builds up to it or stands on it. One finding per cloud naming its lowest block, and one for whatever
-    /// else floats under the ceiling.</summary>
+    /// <summary><b><c>DR-SKY</c></b>: every block of a cloud or a goal marker lies over the build ceiling.</summary>
     [Check(CheckStation.World, Gate = "what floats stands above the build ceiling", Order = 14)]
-    public static IEnumerable<Finding> AloftOverCeiling(BuiltWorld built)
+    public static IEnumerable<Finding> OverCeiling(BuiltWorld built)
     {
         if (built.ResolvedIntent.Build?.MaxHeight is not { } ceiling) yield break;
-        var under = built.Provenance.Aloft.Where(entry => entry.Value.Floor <= ceiling)
-            .ToDictionary(entry => entry.Key, entry => entry.Value.Floor);
+        var under = new Dictionary<(int X, int Z), int>();
+        foreach (var (cell, claim) in built.Provenance.Every)
+            if (claim is { Owner.Kind: PropKinds.Cloud or GoalMarkerStamper.Kind, Span: { } span } && span.Floor <= ceiling)
+                under[cell] = under.TryGetValue(cell, out var held) ? Math.Min(held, span.Floor) : span.Floor;
         if (under.Count == 0) yield break;
 
         var named = new HashSet<string>(StringComparer.Ordinal);
         foreach (var claim in built.Dressing.Placements)
         {
-            if (claim.Aloft is not { } aloft) continue;
-            var low = aloft.Where(entry => entry.Value.Floor <= ceiling)
-                .OrderBy(entry => entry.Value.Floor).ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).ToList();
-            foreach (var cell in aloft.Keys) under.Remove(cell);
+            if (claim.Owner.Kind != PropKinds.Cloud) continue;
+            var low = claim.Cells.Where(under.ContainsKey).Select(cell => (Cell: cell, Floor: under[cell]))
+                .OrderBy(entry => entry.Floor).ThenBy(entry => entry.Cell.X).ThenBy(entry => entry.Cell.Z).ToList();
+            foreach (var cell in claim.Cells) under.Remove(cell);
             if (low.Count == 0 || !named.Add(claim.Owner.Unit)) continue;
-            var ((x, z), (floor, _)) = (low[0].Key, low[0].Value);
-            yield return new Finding(DressingRules.AloftUnderCeiling,
+            var ((x, z), floor) = (low[0].Cell, low[0].Floor);
+            yield return new Finding(DressingRules.UnderCeiling,
                 $"{claim.Owner.Kind} '{claim.Owner.Unit}' holds ({x}, {floor}, {z}), at or under the build ceiling at y{ceiling}",
                 Severity.Complaint, Field: "dressing.props", Subjects: [claim.Owner.Unit]);
         }
         if (under.Count == 0) yield break;
         var lowest = under.OrderBy(entry => entry.Value).ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).First();
-        yield return new Finding(DressingRules.AloftUnderCeiling,
+        yield return new Finding(DressingRules.UnderCeiling,
             $"something floating holds {Wording.Count(under.Count, "column", "columns")} at or under the build ceiling at "
             + $"y{ceiling}, the lowest at ({lowest.Key.X}, {lowest.Value}, {lowest.Key.Z})",
             Severity.Complaint);

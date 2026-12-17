@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 using PgmStudio.Domain;
@@ -61,16 +62,18 @@ public static class LaidColumns
         var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         var water = new HashSet<(int X, int Z)>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
+        var over = HeightDifference.Spans(provenance, blocks: 1);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         foreach (var (x, z, read) in WorldColumns.Of(world))
         {
             foreach (var run in read)
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
             var runs = read.Where(run => !BlockRoles.WalkedThrough(run.BlockId)).ToList();
             if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
-            if (provenance.AloftAt(x, z) is { } aloft) runs = OutOfTheSky(runs, aloft, x, z, props);
+            if (over.TryGetValue((x, z), out var raised)) runs = OutOfTheSky(runs, raised, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
-            if (provenance.TopAt(x, z) is not { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" })
+            if (topOnGround(x, z) is not { Pass: ProvenancePass.Prop, Owner.Kind: "tree" or "boulder" })
             {
                 foreach (var run in runs) (IsLava(run.BlockId) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;
@@ -117,18 +120,16 @@ public static class LaidColumns
             return kept;
         }
 
-        // The courses something floating holds are a prop's, and the runs either side of them are read as
-        // the column's own.
-        static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int TopCourse) aloft, int x, int z,
+        static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int TopCourse) over, int x, int z,
                                            List<(int X, int Z, int YFloor, int YTopCourse)> props)
         {
             var kept = new List<ColumnRun>(runs.Count);
             foreach (var run in runs)
             {
-                if (run.YBottom > aloft.TopCourse || run.YTopCourse < aloft.Floor) { kept.Add(run); continue; }
-                if (run.YTopCourse > aloft.TopCourse) kept.Add(run with { YBottom = aloft.TopCourse + 1 });
-                props.Add((x, z, Math.Max(run.YBottom, aloft.Floor), Math.Min(run.YTopCourse, aloft.TopCourse)));
-                if (run.YBottom < aloft.Floor) kept.Add(run with { YTopCourse = aloft.Floor - 1 });
+                if (run.YBottom > over.TopCourse || run.YTopCourse < over.Floor) { kept.Add(run); continue; }
+                if (run.YTopCourse > over.TopCourse) kept.Add(run with { YBottom = over.TopCourse + 1 });
+                props.Add((x, z, Math.Max(run.YBottom, over.Floor), Math.Min(run.YTopCourse, over.TopCourse)));
+                if (run.YBottom < over.Floor) kept.Add(run with { YTopCourse = over.Floor - 1 });
             }
             return kept;
         }
