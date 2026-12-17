@@ -360,7 +360,7 @@ public static class WorldBuilder
             // The house now; what is played in it with the gameplay stage below.
             woolRooms[i] = new WoolStructure
             {
-                Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Shell = shell, Wings = wings,
+                Frame = frame, FloorY = fy, WoolSlug = slug, Ground = woolGround, Under = terrain.Under(w.Layer), Shell = shell, Wings = wings,
                 Chests = StampSwitches.On(w.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(w.House, frame, out _).Chests : [],
             };
             woolDoors.UnionWith(WoolStructureStamper.StampShell(world, woolRooms[i], provenance, w.Stamp));
@@ -427,7 +427,7 @@ public static class WorldBuilder
                     var (cx, cz) = new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size).Centre;
                     Placer.Place(world, provenance, StructureStamper.IronCube(iron.Size),
                         new Placement(new StampId(ThingKinds.IronCube, $"{s.Stamp.Unit}:{ironIndex++}", s.Stamp.Image),
-                            cx, cz, Height.OnGround), spawnGround);
+                            cx, cz, Height.OnGround), terrain.Under(s.Layer));
                 }
                 }
 
@@ -852,7 +852,7 @@ public static class WorldBuilder
         {
             var (cx, cz) = new ColumnRect(ic.MinX, ic.MinZ, ic.MinX + RoomFrames.IronSpan, ic.MinZ + RoomFrames.IronSpan).Centre;
             Placer.Place(world, provenance, StructureStamper.IronCube(RoomFrames.IronSpan),
-                new Placement(ic.Stamp, cx, cz, Height.OnGround), terrain.SurfaceFor(ic.Layer));
+                new Placement(ic.Stamp, cx, cz, Height.OnGround), terrain.Under(ic.Layer));
         }
         return said;
     }
@@ -862,12 +862,12 @@ public static class WorldBuilder
         if (s is null) return;
         foreach (var chest in s.Chests)
             Placer.Place(world, provenance, DefenseChest.Chest(SideWords.OfWord(chest.Facing) ?? Side.South),
-                new Placement(chest.Stamp, chest.X, chest.Z, Height.OnGround), terrain.SurfaceFor(chest.Layer));
+                new Placement(chest.Stamp, chest.X, chest.Z, Height.OnGround), terrain.Under(chest.Layer));
         foreach (var line in s.RedstoneLines)
         {
             var (lx, lz) = ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre;
             Placer.Place(world, provenance, StructureStamper.RedstoneLine(line.X1 - lx, line.Z1 - lz, line.X2 - lx, line.Z2 - lz),
-                new Placement(line.Stamp, lx, lz, new Height.Local(0)), terrain.SurfaceFor(line.Layer));
+                new Placement(line.Stamp, lx, lz, new Height.Local(0)), terrain.Under(line.Layer));
         }
     }
 
@@ -916,7 +916,7 @@ public static class WorldBuilder
 
             Placer.Place(world, provenance, ObjectiveStamper.Destroyable(style, DestroyableMaterials.BlockId(materials), b.Size, b.Core),
                 new Placement(owner, ax, az, floor is { } course ? new Height.Absolute(course) : new Height.Area(b.Float)),
-                terrain.SurfaceFor(b.Layer));
+                terrain.Under(b.Layer));
             if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("monument", b.GoalName, owner, box));
 
@@ -937,7 +937,7 @@ public static class WorldBuilder
                     new Placement(owner, ax, az, new Height.Absolute(plate.MinY)));
                 var (chestX, chestZ) = plate.Footprint.Centre;
                 Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
-                    new Placement(owner, chestX, chestZ, Height.OnGround), terrain.SurfaceFor(b.Layer));
+                    new Placement(owner, chestX, chestZ, Height.OnGround), terrain.Under(b.Layer));
             }
 
             // One marker per destroyable — already one orbit image per entry (BoardCompiler fans team-outer).
@@ -976,7 +976,7 @@ public static class WorldBuilder
             var round = point.Shape == ControlPointShapes.Disc;
             var color = BlockColors.BlockDamage(ObjectiveDefaults.ControlPointColor);
             Placer.Place(world, provenance, ControlPointStamper.Pad(size, round, Blocks.StainedClay, color),
-                new Placement(point.Stamp, ax, az, new Height.Area(-1)), surface);
+                new Placement(point.Stamp, ax, az, new Height.Area(-1)), terrain.Under(point.Layer));
             if (provenance.BoxOf(point.Stamp) is not { } pad) continue;
             var capture = ControlPointStamper.Capture(pad);
             Placer.Place(world, provenance,
@@ -1000,7 +1000,7 @@ public static class WorldBuilder
             {
                 Placer.Place(world, provenance, FlagStamper.Banner(flag.BannerColor(teams), post.Yaw),
                     new Placement(post.Stamp, (int)Math.Floor(post.At.X), (int)Math.Floor(post.At.Z), Height.OnGround),
-                    terrain.SurfaceFor(post.Layer));
+                    terrain.Under(post.Layer));
                 return post with { BannerBox = provenance.BoxOf(post.Stamp) };
             })],
         })];
@@ -1157,7 +1157,7 @@ public static class WorldBuilder
             var owner = c.Stamp;
             var (ax, az) = ObjectiveFootprint.AnchorCell(c.Anchor.X, c.Anchor.Z);
             Placer.Place(world, provenance, ObjectiveStamper.Core(Blocks.Obsidian, c.Size, c.Height, c.Shell, c.OpenTop),
-                new Placement(owner, ax, az, new Height.Area(c.Float)), terrain.SurfaceFor(c.Layer));
+                new Placement(owner, ax, az, new Height.Area(c.Float)), terrain.Under(c.Layer));
             if (provenance.BoxOf(owner) is not { } box) continue;
             ceiling.Add(("core", c.GoalName, owner, box));
 
@@ -1166,7 +1166,7 @@ public static class WorldBuilder
             // (the author's ruling). The dig is bounded by the terrain the board actually has.
             var (chestX, chestZ) = ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize).Centre;
             Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
-                new Placement(owner, chestX, chestZ, Height.OnGround), terrain.SurfaceFor(c.Layer));
+                new Placement(owner, chestX, chestZ, Height.OnGround), terrain.Under(c.Layer));
 
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
             if (StampSwitches.On(c.StampsOff, StampSwitches.Marker))

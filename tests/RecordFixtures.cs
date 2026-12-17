@@ -20,6 +20,13 @@ internal static class RecordFixtures
     public static Dictionary<(int X, int Z), CourseSet> Sets(this IEnumerable<KeyValuePair<(int, int), (int, int)>> spans) =>
         spans.ToDictionary(span => span.Key, span => CourseSet.Span(span.Value.Item1, span.Value.Item2));
 
+    /// <summary>Claim each column's ground from course 0 up to under its first air course.</summary>
+    public static WorldProvenance Grounded(this WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> firstAir)
+    {
+        foreach (var (cell, air) in firstAir) record.Claim(cell.X, cell.Z, 0, air - 1, ProvenancePass.Ground);
+        return record;
+    }
+
     /// <summary>Claim courses <paramref name="floor"/> to <paramref name="top"/> of one column.</summary>
     public static void Claim(this WorldProvenance record, int x, int z, int floor, int top, StampId? owner = null) =>
         record.Claim([(x, z)], Courses([(x, z)], floor, top), owner ?? Ground);

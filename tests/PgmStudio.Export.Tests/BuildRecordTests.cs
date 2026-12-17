@@ -1,6 +1,9 @@
+using System.Text.Json;
+using PgmStudio.Build.Measures;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
@@ -40,6 +43,33 @@ public sealed class BuildRecordTests
         Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
+
+    private static readonly string[] Standing = [ThingKinds.IronCube, ThingKinds.Chest, ThingKinds.FlagPost, ThingKinds.RedstoneLine];
+
+    private static IEnumerable<string> Boards()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(dir!.FullName, "tests", "fixtures", "boards"))) dir = dir.Parent;
+        return Directory.GetFiles(Path.Combine(dir.FullName, "tests", "fixtures", "boards"), "*.layout.json").Order();
+    }
+
+    [Test]
+    public async Task Every_thing_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
+    {
+        var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var flag = new FlagIntent { Name = "Flag", Color = "yellow", Posts = [new FlagPostIntent { Name = "Hill", At = new Pt(-20.5, 0, 25.5) }] };
+        var boards = Boards().Select(layout => (Name: Path.GetFileName(layout), Layout: File.ReadAllText(layout),
+                Intent: JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(layout.Replace(".layout.json", ".intent.json")), web)!))
+            .Append(("flag", Layout, Intent() with { Flags = [flag] }));
+        var standing = new Dictionary<StampId, int>();
+        foreach (var (name, layout, intent) in boards)
+            foreach (var (thing, height) in HeightDifference.OfThings(WorldBuilder.Build(layout, intent).Provenance)
+                         .Where(entry => Standing.Contains(entry.Key.Kind)))
+                standing[thing with { Unit = $"{name}:{thing.Unit}" }] = height;
+
+        await Assert.That(standing.Keys.Select(thing => thing.Kind).Distinct()).IsEquivalentTo(Standing);
+        await Assert.That(standing.Where(entry => entry.Value != 0)).IsEmpty();
+    }
 
     [Test]
     public async Task Every_block_has_one_named_owner_and_no_air_is_owned()

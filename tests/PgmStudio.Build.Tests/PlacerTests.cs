@@ -1,3 +1,4 @@
+using PgmStudio.Build.Measures;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -95,8 +96,8 @@ public sealed class PlacerTests
     {
         var world = new VoxelWorld();
         var ground = new Dictionary<(int X, int Z), int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
-        Placer.Place(world, null, new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 0).Blocks(), Blocks.IronBlock)]),
-            new Placement(null, 10, 10, Height.OnGround), ground);
+        Placer.Place(world, new WorldProvenance().Grounded(ground), new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 0).Blocks(), Blocks.IronBlock)]),
+            new Placement(null, 10, 10, Height.OnGround));
 
         foreach (var cell in ground.Keys)
             await Assert.That(world.GetBlock(cell.X, 7, cell.Z).Id).IsEqualTo(Blocks.IronBlock);
@@ -108,11 +109,37 @@ public sealed class PlacerTests
     {
         var world = new VoxelWorld();
         var ground = new Dictionary<(int X, int Z), int> { [(0, 0)] = 5, [(1, 0)] = 9 };
-        Placer.Place(world, null, new Stamp([StampPart.Of("line", [(0, 0, 0), (1, 0, 0)], Blocks.RedstoneWire)]),
-            new Placement(null, 0, 0, new Height.Local(0)), ground);
+        Placer.Place(world, new WorldProvenance().Grounded(ground), new Stamp([StampPart.Of("line", [(0, 0, 0), (1, 0, 0)], Blocks.RedstoneWire)]),
+            new Placement(null, 0, 0, new Height.Local(0)));
 
         await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.RedstoneWire);
         await Assert.That(world.GetBlock(1, 9, 0).Id).IsEqualTo(Blocks.RedstoneWire);
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(3)]
+    public async Task A_thing_placed_at_a_height_difference_measures_that_difference(int difference)
+    {
+        var ground = new Dictionary<(int X, int Z), int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
+        var record = new WorldProvenance().Grounded(ground);
+        Placer.Place(new VoxelWorld(), record, new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 1).Blocks(), Blocks.IronBlock)]),
+            new Placement(Goal, 10, 10, new Height.Area(difference)));
+
+        await Assert.That(HeightDifference.OfThings(record)[Goal]).IsEqualTo(difference);
+    }
+
+    [Test]
+    public async Task A_named_layer_keeps_the_ground_under_its_own_surface()
+    {
+        var world = new VoxelWorld();
+        var record = new WorldProvenance();
+        record.Claim(0, 0, 0, 4);
+        record.Claim(0, 0, 10, 12);
+        Placer.Place(world, record, new Stamp([StampPart.Of("chest", [(0, 0, 0)], Blocks.Chest)]),
+            new Placement(null, 0, 0, Height.OnGround), new Dictionary<(int X, int Z), int> { [(0, 0)] = 5 });
+
+        await Assert.That(world.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Chest);
     }
 
     [Test]

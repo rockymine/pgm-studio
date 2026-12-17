@@ -17,17 +17,27 @@ public static class HeightDifference
                 var lowest = stack.Where(claim => claim.Owner == thing && claim.Courses is { IsEmpty: false })
                     .Select(claim => claim.Courses!.Value.Lowest).DefaultIfEmpty(-1).Min();
                 if (lowest < 0) continue;
-                var ground = -1;
-                foreach (var claim in stack)
-                    if (claim.Owner != thing && claim.Courses is { } other)
-                        foreach (var (floor, top) in other.Runs())
-                            if (floor < lowest) ground = Math.Max(ground, Math.Min(top, lowest - 1));
+                var ground = Highest(stack, lowest, claim => claim.Owner != thing);
                 if (ground < 0) continue;
                 var height = lowest - ground - 1;
                 heights[thing] = heights.TryGetValue(thing, out var known) ? Math.Min(known, height) : height;
             }
         }
         return heights;
+    }
+
+    /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
+    public static int? GroundAt(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
+        Highest(record.StackAt(x, z), below, claim => claim.OfTheGround) is >= 0 and var top ? top + 1 : null;
+
+    private static int Highest(IReadOnlyList<ColumnClaim> stack, int below, Func<ColumnClaim, bool> counts)
+    {
+        var highest = -1;
+        foreach (var claim in stack)
+            if (counts(claim) && claim.Courses is { } courses)
+                foreach (var (floor, top) in courses.Runs())
+                    if (floor < below) highest = Math.Max(highest, Math.Min(top, below - 1));
+        return highest;
     }
 
     /// <summary>Every thing whose height difference to the ground is at least <paramref name="blocks"/>.</summary>

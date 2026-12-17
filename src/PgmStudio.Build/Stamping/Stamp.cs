@@ -1,5 +1,6 @@
 using fNbt;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -138,12 +139,13 @@ public static class Placer
     /// <summary>The first course of air over ground where the ground map names no column.</summary>
     public const int NoGround = 1;
 
-    /// <summary>Lay every part of <paramref name="stamp"/> at <paramref name="placement"/> over <paramref name="ground"/>'s first air courses, and claim each part.</summary>
+    /// <summary>Lay every part of <paramref name="stamp"/> at <paramref name="placement"/> over the ground <paramref name="record"/> holds under <paramref name="below"/>, and claim each part.</summary>
     public static void Place(VoxelWorld world, WorldProvenance? record, Stamp stamp, Placement placement,
-        IReadOnlyDictionary<(int X, int Z), int>? ground = null)
+        IReadOnlyDictionary<(int X, int Z), int>? below = null)
     {
         var parts = stamp.Walk(placement.Thing).ToList();
-        var floor = FloorOf(parts, placement, ground);
+        var floor = FloorOf(parts, placement, column => record is null ? null
+            : HeightDifference.GroundAt(record, column.X, column.Z, below?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue));
         var laid = parts.Select(piece => piece.Part.Blocks.Select(block => Laid(block, placement, floor)).ToList()).ToList();
         if (laid.Any(blocks => blocks.Any(block => block.Y < 0 || block.Y >= VoxelWorld.MaxHeight))) return;
 
@@ -182,22 +184,21 @@ public static class Placer
     }
 
     private static Func<(int X, int Z), int> FloorOf(IReadOnlyList<(StampId? Thing, StampPart Part)> parts, Placement placement,
-        IReadOnlyDictionary<(int X, int Z), int>? ground)
+        Func<(int X, int Z), int?> ground)
     {
         switch (placement.Height)
         {
             case Height.Absolute absolute:
                 return _ => absolute.Y;
             case Height.Local local:
-                return column => (ground?.GetValueOrDefault(column, NoGround) ?? NoGround) + local.Difference;
+                return column => (ground(column) ?? NoGround) + local.Difference;
             case Height.Area area:
                 var lowest = parts.SelectMany(piece => piece.Part.Blocks).Select(block => block.Y).DefaultIfEmpty(0).Min();
                 var highest = int.MinValue;
                 foreach (var (x, z) in parts.SelectMany(piece => piece.Part.Blocks).Select(block => (block.X, block.Z)).Distinct())
                 {
                     var (dx, dz) = placement.Turn.Direction(x, z);
-                    if (ground is not null && ground.TryGetValue((placement.X + dx, placement.Z + dz), out var top))
-                        highest = Math.Max(highest, top);
+                    if (ground((placement.X + dx, placement.Z + dz)) is { } top) highest = Math.Max(highest, top);
                 }
                 var level = (highest == int.MinValue ? NoGround : highest) + area.Difference - lowest;
                 return _ => level;

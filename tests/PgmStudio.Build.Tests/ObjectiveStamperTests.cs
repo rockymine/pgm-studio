@@ -7,6 +7,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
 using PgmStudio.World;
 
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
@@ -34,7 +35,8 @@ public sealed class ObjectiveStamperTests
     {
         var world = World();
         var record = new WorldProvenance();
-        Placer.Place(world, record, stamp, new Placement(Goal, 0, 0, height), surface ?? FlatSurface());
+        record.Grounded(surface ?? FlatSurface());
+        Placer.Place(world, record, stamp, new Placement(Goal, 0, 0, height));
         return (world, record.BoxOf(Goal)!.Value);
     }
 
