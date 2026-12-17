@@ -298,38 +298,41 @@ public static class Overlaps
     }
 }
 
-/// <summary>The dressing pass's view of who holds which cell of ground, read from and written into the build record.</summary>
+/// <summary>The dressing pass's view of who holds which cell of ground, read from the build record at each layer's ground.</summary>
 public sealed class GroundClaims
 {
-    /// <summary>A view over <paramref name="record"/> whose buildings keep <paramref name="clearance"/> blocks clear round what they stamp.</summary>
-    public GroundClaims(WorldProvenance record, int clearance = DressingRules.StructureClearance) =>
-        (Record, Clearance) = (record, Math.Max(0, clearance));
+    private static readonly IReadOnlyDictionary<(int X, int Z), int> NoGround = new Dictionary<(int X, int Z), int>();
 
-    /// <summary>The build record the claims are held in.</summary>
+    /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
+    public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<(int X, int Z), int>?> surface,
+                        int clearance = DressingRules.StructureClearance) =>
+        (Record, Surface, Clearance) = (record, surface, Math.Max(0, clearance));
+
+    /// <summary>The part name of a stroke's blocks where the stroke claims its ground.</summary>
+    public const string Paving = "paving";
+
+    /// <summary>The build record the claims are read from.</summary>
     public WorldProvenance Record { get; }
+
+    /// <summary>Each layer's surface tops, the top surface under the empty name.</summary>
+    public Func<string, IReadOnlyDictionary<(int X, int Z), int>?> Surface { get; }
 
     /// <summary>The spacing rule round a building: how many blocks past its claim read as held by it.</summary>
     public int Clearance { get; }
 
     /// <summary>The claims as one layer sees them, for one thing asking, the top surface where a prop names no layer.</summary>
-    public LayerClaims On(string? layer, string kind, string unit) => new(this, layer ?? "", kind, unit);
+    public LayerClaims On(string? layer, string kind, string unit, string? part = null) =>
+        new(this, layer ?? "", kind, unit, part, Surface(layer ?? "") ?? NoGround, []);
 
-    /// <summary>What a thing of <paramref name="kind"/> claims its ground as.</summary>
-    public static ClaimKind KindOf(string kind) => kind switch
+    /// <summary>What a claim of <paramref name="kind"/> and <paramref name="part"/> holds its ground as, or null where it stands on the ground.</summary>
+    public static ClaimKind? KindOf(string kind, string? part) => kind switch
     {
         PropKinds.Fluid => ClaimKind.Fluid,
-        PropKinds.Stroke => ClaimKind.Paving,
+        PropKinds.Stroke => part == Paving ? ClaimKind.Paving : null,
         PropKinds.House => ClaimKind.Structure,
         PropKinds.Tree => ClaimKind.Tree,
-        _ => ClaimKind.Scatter,
-    };
-
-    /// <summary>The pass a thing of <paramref name="kind"/> claims its columns as.</summary>
-    public static ProvenancePass PassOf(string kind) => kind switch
-    {
-        PropKinds.House => ProvenancePass.Structure,
-        PropKinds.Schematic => ProvenancePass.Schematic,
-        _ => ProvenancePass.Prop,
+        PropKinds.Boulder or PropKinds.Chest or PropKinds.Schematic => ClaimKind.Scatter,
+        _ => null,
     };
 
     /// <summary>One layer's view of the claims, with the verbs bound to the layer and the thing asking.</summary>
@@ -337,35 +340,38 @@ public sealed class GroundClaims
     /// <param name="Layer">The layer the asking thing rests on.</param>
     /// <param name="Kind">The asking thing's kind word.</param>
     /// <param name="Unit">The asking thing's id.</param>
-    public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit)
+    /// <param name="Part">The part the asking thing claims its blocks as.</param>
+    /// <param name="Ground">The layer's surface tops.</param>
+    /// <param name="Own">The cells the asking thing holds before its claims land.</param>
+    public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit, string? Part,
+                                              IReadOnlyDictionary<(int X, int Z), int> Ground, HashSet<(int X, int Z)> Own)
     {
-        /// <summary>Hold this cell for image <paramref name="image"/> of the asking thing, where nothing holds it.</summary>
-        public void Claim(int x, int z, int image)
+        /// <summary>Hold this cell for the asking thing where nothing holds it.</summary>
+        public void Claim(int x, int z)
         {
-            if (At(x, z) is null) Take(x, z, image);
+            if (At(x, z) is null) Take(x, z);
         }
 
         /// <summary>Hold this cell for the asking thing whatever held it, as a building takes the paving it stands on.</summary>
-        public void Take(int x, int z, int image) =>
-            Book.Record.Hold(Layer, x, z, PassOf(Kind), new StampId(Kind, Unit, image));
+        public void Take(int x, int z) => Own.Add((x, z));
 
         /// <summary>Hold a cell nothing or a fluid holds, as a rock standing in the water does.</summary>
-        public void ClaimThroughFluid(int x, int z, int image)
+        public void ClaimThroughFluid(int x, int z)
         {
-            if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Take(x, z, image);
+            if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Take(x, z);
         }
 
         /// <summary>What holds the cell: its holder, else a building within the clearance, else null.</summary>
         public (ClaimKind Kind, string Owner)? At(int x, int z)
         {
-            if (Book.Record.HolderAt(Layer, x, z) is { Owner: { } held }) return (KindOf(held.Kind), held.Unit);
+            if (HolderAt(x, z) is { } held) return held;
             if (Book.Clearance == 0) return null;
-            var (record, layer) = (Book.Record, Layer);
+            var claims = this;
             string? near = null;
             new Column(x, z).NearestWithin(Book.Clearance, column =>
             {
-                if (record.HolderAt(layer, column.X, column.Z) is not { Owner: { Kind: PropKinds.House } house }) return false;
-                near = house.Unit;
+                if (claims.HolderAt(column.X, column.Z) is not { Kind: ClaimKind.Structure } house) return false;
+                near = house.Owner;
                 return true;
             });
             return near is null ? null : (ClaimKind.Structure, near);
@@ -381,10 +387,27 @@ public sealed class GroundClaims
         public (int X, int Z)? NearerThan(int x, int z, ClaimKind kind, int standoff)
         {
             if (standoff <= 0) return null;
-            var (record, layer) = (Book.Record, Layer);
+            var claims = this;
             return new Column(x, z).NearestWithin(standoff - 1, column =>
-                record.HolderAt(layer, column.X, column.Z) is { Owner: { } held } && KindOf(held.Kind) == kind) is { } found
+                claims.HolderAt(column.X, column.Z) is { } held && held.Kind == kind) is { } found
                 ? (found.X, found.Z) : null;
+        }
+
+        /// <summary>Who holds the ground at a cell: the asking thing, else the newest claim on the ground, else over it.</summary>
+        public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)
+        {
+            if (Own.Contains((x, z)) && KindOf(Kind, Part) is { } own) return (own, Unit);
+            if (!Ground.TryGetValue((x, z), out var top)) return null;
+            var stack = Book.Record.StackAt(x, z);
+            (ClaimKind Kind, string Owner)? over = null;
+            for (var index = stack.Count - 1; index >= 0; index--)
+            {
+                if (stack[index] is not { Owner: { } owner, Courses: { } courses } claim || KindOf(owner.Kind, claim.Part) is not { } kind)
+                    continue;
+                if (courses.Contains(top - 1) || courses.Contains(top)) return (kind, owner.Unit);
+                if (courses.Highest > top) over ??= (kind, owner.Unit);
+            }
+            return over;
         }
     }
 }

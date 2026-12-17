@@ -117,8 +117,6 @@ public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Want
 public sealed class WorldProvenance
 {
     private Dictionary<(int X, int Z), List<(ColumnClaim Claim, bool Fill)>> _open = [];
-    private readonly Dictionary<(string Layer, int X, int Z), ColumnClaim> _holders = [];
-    private Dictionary<(string Layer, int X, int Z), ColumnClaim> _openHolds = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
     private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
@@ -159,7 +157,6 @@ public sealed class WorldProvenance
     {
         foreach (var (cell, stack) in step.Stacks)
             foreach (var claim in stack) Index(cell, claim);
-        foreach (var (cell, claim) in step.Holds) _holders[cell] = claim;
         if (_open.Count > 0)
         {
             var stacks = new Dictionary<(int X, int Z), IReadOnlyList<ColumnClaim>>(step.Stacks);
@@ -179,27 +176,8 @@ public sealed class WorldProvenance
             _open = [];
         }
         foreach (var cell in step.Stacks.Keys) Yield(cell);
-        if (_openHolds.Count > 0)
-        {
-            var holds = new Dictionary<(string Layer, int X, int Z), ColumnClaim>(step.Holds);
-            foreach (var (cell, claim) in _openHolds) holds[cell] = claim;
-            step = step with { Holds = holds };
-            _openHolds = [];
-        }
         _steps.Add(step);
     }
-
-    /// <summary>Record that <paramref name="owner"/> holds a column of a layer's ground for the open step, taking it from any earlier holder.</summary>
-    public void Hold(string? layer, int x, int z, ProvenancePass pass, StampId owner)
-    {
-        var claim = new ColumnClaim(pass, owner);
-        _holders[(layer ?? "", x, z)] = claim;
-        _openHolds[(layer ?? "", x, z)] = claim;
-    }
-
-    /// <summary>The thing holding a column of a layer's ground, or null where nothing holds it.</summary>
-    public ColumnClaim? HolderAt(string? layer, int x, int z) =>
-        _holders.TryGetValue((layer ?? "", x, z), out var claim) ? claim : null;
 
     /// <summary>What laid the block at <paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>: the last step
     /// in build order whose courses at the column hold <paramref name="y"/>, and where that step is the paint, what
