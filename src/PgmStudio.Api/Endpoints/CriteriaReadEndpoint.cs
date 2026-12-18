@@ -49,7 +49,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
                 [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
             .ToList();
 
-        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, ZoneStatements.Of(read.Built.ResolvedIntent));
+        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, ZoneStatements.Of(read.Built.ResolvedIntent),
+            PgmStudio.Export.BuiltWalk.Ground(read.Built, null));
         var zones = judged.Where(judgement => !failing || !judgement.Met)
             .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
             .ToList();
