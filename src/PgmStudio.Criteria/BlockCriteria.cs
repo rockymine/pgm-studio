@@ -1,3 +1,4 @@
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -14,7 +15,7 @@ public sealed record BlockJudgement(string Criterion, IReadOnlyList<(int X, int 
 /// <summary>The criteria judged block by block over a built world and the record of who laid each block.</summary>
 public static class BlockCriteria
 {
-    /// <summary>The top block of the ground was laid by paint.</summary>
+    /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
     public const string GroundPainted = "groundPainted";
 
     /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
@@ -52,7 +53,7 @@ public static class BlockCriteria
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
                 var claim = record.ClaimAt(x, y, z);
-                if (!topSeen && y > 0 && claim is { OfTheGround: true } && record.LaidAt(x, y, z)?.Kind != BuildStepKinds.Paint)
+                if (!topSeen && y > 0 && claim is { OfTheGround: true } && record.LaidAt(x, y, z) is not { Kind: BuildStepKinds.Paint, Thing: not CellPaint.DefaultName })
                     faults[GroundPainted].Add((x, y, z));
                 topSeen = true;
                 if (id == Blocks.Bedrock && !(y == 0 && claim is null or { OfTheGround: true })

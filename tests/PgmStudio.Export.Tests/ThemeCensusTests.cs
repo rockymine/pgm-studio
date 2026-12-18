@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
@@ -67,6 +68,20 @@ public sealed class ThemeCensusTests
         await Assert.That(census.Adjacency[0].Cells).IsGreaterThan(0);
         await Assert.That(new[] { census.Adjacency[0].A, census.Adjacency[0].B })
             .IsEquivalentTo(new[] { "red", "blue" });
+    }
+
+    [Test]
+    public async Task A_theme_that_lays_stone_is_the_step_that_laid_its_top_blocks()
+    {
+        var themes = new Dictionary<string, JsonElement> { ["map"] = Surfaced(1) };
+        var built = Built(Layout(themes, "map", Rect("r", 0, 0, 10, 10, null)));
+
+        var laidBy = built.Surface
+            .Select(entry => built.Provenance.LaidAt(entry.Key.X, entry.Value - 1, entry.Key.Z)?.Kind)
+            .Distinct().ToList();
+
+        await Assert.That(built.Surface.Count).IsGreaterThan(0);
+        await Assert.That(string.Join(",", laidBy.Select(kind => kind ?? "none"))).IsEqualTo(BuildStepKinds.Paint);
     }
 
     [Test]
