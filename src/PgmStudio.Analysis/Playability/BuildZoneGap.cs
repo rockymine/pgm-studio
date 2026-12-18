@@ -23,6 +23,15 @@ namespace PgmStudio.Analysis.Playability;
 /// </summary>
 public static class BuildZoneGap
 {
+    /// <summary>One gap: its box in blocks, how many columns it covers and its widest run across.</summary>
+    /// <param name="MinX">Its west block.</param>
+    /// <param name="MinZ">Its north block.</param>
+    /// <param name="MaxX">Its east block.</param>
+    /// <param name="MaxZ">Its south block.</param>
+    /// <param name="Columns">How many columns it covers.</param>
+    /// <param name="Width">Its widest run across, in blocks.</param>
+    public readonly record struct Gap(int MinX, int MinZ, int MaxX, int MaxZ, int Columns, int Width);
+
     /// <summary>How far out from a coast a build zone still counts as the one that coast was meant to reach,
     /// in columns. Past it the void is a crossing the board asks for, not a strip the zone stops short of.</summary>
     public const int Reach = 10;
@@ -48,6 +57,29 @@ public static class BuildZoneGap
     public static Findings Check(Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied)
     {
         if (!zones.HasY0) return Findings.None;
+        var patches = Patches(BuildZoneFit.GridOf(zones), occupied.Contains);
+        var findings = new List<Finding>();
+        foreach (var patch in patches.Take(MostReported))
+            findings.Add(new Finding(EditZoneRules.BuildZoneGap,
+                $"the void between a coast and a build region at x between {patch.MinX} and {patch.MaxX}, "
+                + $"z between {patch.MinZ} and {patch.MaxZ} is up to {Wording.Count(patch.Width, "block")} wide across "
+                + $"{Wording.Count(patch.Columns, "column", "columns")}, less than {Reach} blocks",
+                Severity.Complaint, Subjects: [$"{patch.MinX},{patch.MinZ}"]));
+        if (patches.Count > MostReported)
+            findings.Add(new Finding(EditZoneRules.BuildZoneGap,
+                $"the layout has {Wording.Count(patches.Count - MostReported, "further void", "further voids")} "
+                + "between a coast and a build region, across "
+                + $"{Wording.Count(patches.Skip(MostReported).Sum(patch => patch.Columns), "column", "columns")}, "
+                + $"each less than {Reach} blocks wide",
+                Severity.Complaint));
+        return findings;
+    }
+
+    /// <summary>Every gap between a coast and a build zone over <paramref name="zones"/>, largest first.</summary>
+    /// <param name="zones">The void and the zone of each column.</param>
+    /// <param name="occupied">Whether a block stands in a column at any height.</param>
+    public static IReadOnlyList<Gap> Patches(ZoneFront.Grid zones, Func<(int X, int Z), bool> occupied)
+    {
         var grid = new Grid(zones);
 
         // The shortest run through each gap column, per axis (0 along x, 1 along z).
@@ -55,7 +87,7 @@ public static class BuildZoneGap
         for (var iz = 0; iz < zones.Height; iz++)
         for (var ix = 0; ix < zones.Width; ix++)
         {
-            if (zones.IsVoid[iz * zones.Width + ix]) continue;
+            if (zones.Void[iz * zones.Width + ix]) continue;
             foreach (var (dx, dz) in Axes)
                 for (var step = 1; step <= Reach; step++)
                 {
@@ -72,33 +104,15 @@ public static class BuildZoneGap
                     break;
                 }
         }
-        if (runs.Count == 0) return Findings.None;
+        if (runs.Count == 0) return [];
 
-        var patches = GridComponents.Label(runs.Keys, connectivity: 4)
-            .Where(patch => !patch.All(occupied.Contains))
+        return [.. GridComponents.Label(runs.Keys, connectivity: 4)
+            .Where(patch => !patch.All(cell => occupied(cell)))
             .Select(patch => new Patch(patch))
             .Where(patch => !IsBay(grid.HoleOf(patch)))
             .OrderByDescending(patch => patch.Cells.Count)
-            .ToList();
-
-        var findings = new List<Finding>();
-        foreach (var patch in patches.Take(MostReported))
-        {
-            var width = patch.Cells.Max(cell => Width(patch, cell, runs[cell]));
-            findings.Add(new Finding(EditZoneRules.BuildZoneGap,
-                $"the void between a coast and a build region at x between {patch.MinX} and {patch.MaxX}, "
-                + $"z between {patch.MinZ} and {patch.MaxZ} is up to {Wording.Count(width, "block")} wide across "
-                + $"{Wording.Count(patch.Cells.Count, "column", "columns")}, less than {Reach} blocks",
-                Severity.Complaint, Subjects: [$"{patch.MinX},{patch.MinZ}"]));
-        }
-        if (patches.Count > MostReported)
-            findings.Add(new Finding(EditZoneRules.BuildZoneGap,
-                $"the layout has {Wording.Count(patches.Count - MostReported, "further void", "further voids")} "
-                + "between a coast and a build region, across "
-                + $"{Wording.Count(patches.Skip(MostReported).Sum(patch => patch.Cells.Count), "column", "columns")}, "
-                + $"each less than {Reach} blocks wide",
-                Severity.Complaint));
-        return findings;
+            .Select(patch => new Gap(patch.MinX, patch.MinZ, patch.MaxX, patch.MaxZ, patch.Cells.Count,
+                patch.Cells.Max(cell => Width(patch, cell, runs[cell]))))];
     }
 
     /// <summary>Whether an enclosed hole reads as meant: a near-perfect rectangle at least
@@ -143,8 +157,7 @@ public static class BuildZoneGap
     /// build zone on every side, as its bounding box and the share of it the hole fills.</summary>
     private readonly record struct Hole(int Wide, int Deep, double Fill);
 
-    /// <summary>The zone grid, read in world cells, with the void and the zones labelled once.</summary>
-    private sealed class Grid(Editability.Result zones)
+    private sealed class Grid(ZoneFront.Grid zones)
     {
         private Dictionary<(int X, int Z), int>? holeIds;
         private List<Hole?>? holes;
@@ -154,9 +167,9 @@ public static class BuildZoneGap
 
         private int Index((int X, int Z) cell) => (cell.Z - zones.MinZ) * zones.Width + cell.X - zones.MinX;
 
-        public bool Void((int X, int Z) cell) => zones.IsVoid[Index(cell)];
+        public bool Void((int X, int Z) cell) => zones.Void[Index(cell)];
 
-        public bool Bridgeable((int X, int Z) cell) => Inside(cell) && zones.Bridgeable(Index(cell));
+        public bool Bridgeable((int X, int Z) cell) => Inside(cell) && zones.Zone[Index(cell)];
 
         private IEnumerable<(int X, int Z)> Cells() =>
             Enumerable.Range(0, zones.Height).SelectMany(iz => Enumerable.Range(0, zones.Width)

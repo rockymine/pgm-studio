@@ -126,4 +126,13 @@ public sealed class BuildZoneCriteriaTests
         await Assert.That(near.Met).IsFalse();
         await Assert.That(clear.Met).IsTrue();
     }
+
+    [Test]
+    public async Task A_zone_stopping_blocks_short_of_a_coast_leaves_a_void_slit()
+    {
+        var slit = Failing(Coasts(), Zone(Box(12, 0, 23, 19)));
+        var whole = Failing(Coasts(), Zone(Box(10, 0, 23, 19)));
+        await Assert.That(slit.Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit).At).IsEqualTo((10, 0));
+        await Assert.That(whole.Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.NoVoidSlit);
+    }
 }
