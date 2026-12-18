@@ -386,6 +386,30 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_criteria_read_answers_every_block_criterion_and_failing_keeps_only_faults()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var every = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria");
+        var named = every.GetProperty("blocks").EnumerateArray().Select(block => block.GetProperty("criterion").GetString()!).ToList();
+        await Assert.That(named).IsEquivalentTo(PgmStudio.Criteria.BlockCriteria.All);
+
+        var failing = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria?failing=1&limit=1");
+        foreach (var block in failing.GetProperty("blocks").EnumerateArray())
+        {
+            await Assert.That(block.GetProperty("count").GetInt32()).IsGreaterThan(0);
+            await Assert.That(block.GetProperty("blocks").GetArrayLength()).IsLessThanOrEqualTo(1);
+        }
+        foreach (var thing in failing.GetProperty("things").EnumerateArray())
+            await Assert.That(thing.GetProperty("met").GetBoolean()).IsFalse();
+
+        var text = await client.GetAsync($"/api/map/{slug}/criteria?format=text");
+        await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        await Assert.That(await text.Content.ReadAsStringAsync()).Contains("block criteria find blocks");
+    }
+
+    [Test]
     public async Task A_transect_with_one_point_is_refused()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

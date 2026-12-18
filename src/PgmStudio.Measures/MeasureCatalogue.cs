@@ -1,5 +1,3 @@
-using PgmStudio.World;
-
 namespace PgmStudio.Measures;
 
 /// <summary>One kind of a measure: its name, its kind, the unit it answers in and the method on the build record that takes it.</summary>
@@ -14,8 +12,11 @@ public sealed record MeasureKind(string Measure, string Kind, string Unit, Type 
 /// <param name="Name">The relation's name.</param>
 /// <param name="Measure">The measure it reads.</param>
 /// <param name="Kind">The kind of that measure it reads.</param>
-/// <param name="Reads">The method on <see cref="Relations"/> that answers it.</param>
-public sealed record NamedRelation(string Name, string Measure, string Kind, Func<WorldProvenance, Subject, bool> Reads);
+/// <param name="Of">The method answering it of one subject, or null.</param>
+/// <param name="Between">The method answering it between two subjects, or null.</param>
+public sealed record NamedRelation(
+    string Name, string Measure, string Kind,
+    Func<Space, Subject, bool>? Of = null, Func<Space, Subject, Subject, bool>? Between = null);
 
 /// <summary>Every measure the studio takes over the build record, each kind once, with the one method that takes it.</summary>
 public static class MeasureCatalogue
@@ -31,16 +32,25 @@ public static class MeasureCatalogue
         new("heightDifference", "local", "blocks", typeof(HeightDifference), nameof(HeightDifference.Local)),
         new("heightDifference", "area", "blocks", typeof(HeightDifference), nameof(HeightDifference.OfThings)),
         new("heightDifference", "beside", "blocks", typeof(HeightDifference), nameof(HeightDifference.Beside)),
+        new("distance", "walked", "blocks", typeof(Distance), nameof(Distance.Walked)),
+        new("extent", "box", "blocks", typeof(Extent), nameof(Extent.Box)),
+        new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
+        new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),
     ];
 
     /// <summary>Every named relation, each read off one kind above.</summary>
     public static readonly IReadOnlyList<NamedRelation> Named =
     [
-        new("floats", "distance", "steps", Relations.Floats),
-        new("standsOnGround", "heightDifference", "local", Relations.StandsOnGround),
-        new("touchesOnlyAtCorners", "distance", "steps", Relations.TouchesOnlyAtCorners),
-        new("liesLevel", "heightDifference", "beside", Relations.LiesLevel),
-        new("floatsWithWhatItTouches", "distance", "steps", Relations.FloatsWithWhatItTouches),
+        new("floats", "distance", "steps", Of: Relations.Floats),
+        new("standsOnGround", "heightDifference", "local", Of: Relations.StandsOnGround),
+        new("touchesOnlyAtCorners", "distance", "steps", Of: Relations.TouchesOnlyAtCorners),
+        new("liesLevel", "heightDifference", "beside", Of: Relations.LiesLevel),
+        new("floatsWithWhatItTouches", "distance", "steps", Of: Relations.FloatsWithWhatItTouches),
+        new("present", "extent", "box", Of: Relations.Present),
+        new("reachableOnFoot", "distance", "walked", Of: Relations.ReachableOnFoot),
+        new("openToTheSky", "cover", "up", Of: Relations.OpenToTheSky),
+        new("walkableBetween", "distance", "walked", Between: Relations.WalkableBetween),
+        new("inSightOf", "sight", "line", Between: Relations.InSightOf),
     ];
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>

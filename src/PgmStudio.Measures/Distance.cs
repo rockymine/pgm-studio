@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -28,4 +29,10 @@ public static class Distance
                 }
         return nearest;
     }
+
+    /// <summary>The fewest blocks walked from where a player stands at <paramref name="first"/> to where one stands at <paramref name="second"/>, or null.</summary>
+    public static int? Walked(Space space, Subject first, Subject second) =>
+        space.Ground is { } ground && space.SeatOf(first) is { } from && space.SeatOf(second) is { } to
+            ? Walk.Between(from, to, ground)?.Cost.Distance
+            : null;
 }

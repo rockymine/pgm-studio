@@ -240,17 +240,22 @@ gets a pad on x and z −1..0. It is placed at the observer's **authored, floati
 floor course is bedrock written through whatever occupies those cells; a lift is reported as `EX5`.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
-The signs hang on the holder's face toward the pad at the floor plus one, and the floor course runs under the
-sign row and the holder, so a stand over the void is walkable to its signs. Top-down, a stand with a holder to
-the north and one to the south (`H` = holder, `s` = sign, `P` = pad, the floor course under every cell):
+The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
+platform** of stone, one block wider on every side than the pad, the sign rows and the holders, so the holders
+stand on it and a stand over the void is walkable to its signs. The platform is a stand-in for a piece the map
+builds itself, and the criterion `observerDecorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
+Top-down, a stand with a holder to the north and one to the south (`H` = holder, `s` = sign, `P` = pad, `.` = the
+platform, the platform's course under the signs and holders too):
 
 ```
-HH
-ss
-PP
-PP
-ss
-HH
+....
+.HH.
+.ss.
+.PP.
+.PP.
+.ss.
+.HH.
+....
 ```
 
 **Which sides carry a holder is read off the map, not stated.** The observer is **on the middle** when every
@@ -505,6 +510,6 @@ rim lies under the roof's cover, and every read asks the course it means, so the
   layer 4, light slit at layer 6, roof hole at layer 8. Colour-strip size is identical across both variants; the
   only differences are door count/size and chests (wool cage) vs monuments (spawn cube).
 
-- **Observer stand (§2b)** — a 2×2 bedrock pad and one, two or four 1×2 bedrock holders, each one row out with
+- **Observer stand (§2b)** — a 2×2 bedrock pad in a default stone platform and one, two or four 1×2 bedrock holders, each one row out with
   its sign pair in the row between, read off the board's symmetry and teams; per holder the **left sign = map
   name**, **right sign = authors**; placed at the observer's **floating authored Y** (not terrain-snapped).

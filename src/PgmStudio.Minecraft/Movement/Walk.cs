@@ -313,6 +313,33 @@ public enum WalkAim
 /// </summary>
 public static class Walk
 {
+    private const int SeatSearch = 4;
+
+    /// <summary>The place nearest a box's middle where a player stands to reach it, beside the box first, or null.</summary>
+    public static WalkPlace? SeatBy(BlockCuboid box, WalkGround ground) =>
+        SeatBy(box, ground, beside: true) ?? SeatBy(box, ground, beside: false);
+
+    private static WalkPlace? SeatBy(BlockCuboid box, WalkGround ground, bool beside)
+    {
+        var middle = Sight.Middle(box);
+        WalkPlace? best = null;
+        var bestDistance = double.MaxValue;
+        for (var x = box.MinX - SeatSearch; x <= box.LastX + SeatSearch; x++)
+            for (var z = box.MinZ - SeatSearch; z <= box.LastZ + SeatSearch; z++)
+            {
+                if (beside && box.Footprint.Contains(x, z)) continue;
+                if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
+                foreach (var place in places)
+                {
+                    if (place.Y > box.MinY + 1) continue;
+                    var distance = Math.Pow(place.X + 0.5 - middle.X, 2) + Math.Pow(place.Y - middle.Y, 2)
+                                   + Math.Pow(place.Z + 0.5 - middle.Z, 2);
+                    if (distance < bestDistance) (best, bestDistance) = (place, distance);
+                }
+            }
+        return best;
+    }
+
     /// <summary>An orthogonal step, in hundredths of a block.</summary>
     public const int Straight = 100;
 

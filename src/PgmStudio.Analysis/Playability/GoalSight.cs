@@ -100,9 +100,6 @@ public static class GoalSight
     /// <summary>How many steps ahead on its walk a walking player looks.</summary>
     public const int LookAhead = 4;
 
-    /// <summary>How far from a goal's box its seat is looked for, in blocks.</summary>
-    private const int SeatSearch = 4;
-
     /// <summary>The way every check judges a goal by: the one placing the fewest blocks, since a player takes
     /// the stairs and the way round before building through a wall.</summary>
     public const WalkAim Judged = WalkAim.Reach;
@@ -115,7 +112,7 @@ public static class GoalSight
     public static GoalRead Read(GoalTarget goal, WalkGround ground, Func<int, int, int, bool> stopsSight,
         Func<int, int, int, bool> stands, IEnumerable<NavPoint> spawns, WalkAim aim = Judged)
     {
-        if (SeatOf(goal.Box, ground) is not { } seat)
+        if (Walk.SeatBy(goal.Box, ground) is not { } seat)
             return new GoalRead(goal, null, null, 0, 0, [], [], []);
 
         var fieldAim = aim == WalkAim.Comfort ? WalkAim.Travel : aim;
@@ -309,36 +306,6 @@ public static class GoalSight
 
     /// <summary>The eye of a player standing at <paramref name="place"/>.</summary>
     public static Vec3 Eye(WalkPlace place) => Sight.EyeAt(place.X, place.Y, place.Z);
-
-    /// <summary>The place a player stands at to reach a goal: the place under or beside its box nearest the
-    /// box's middle, looked for up to a few blocks out from the box and with the feet no higher than a block over
-    /// the box's bottom, so the top of the goal itself is never its seat. Null where no ground stands that
-    /// near.</summary>
-    public static WalkPlace? SeatOf(BlockCuboid box, WalkGround ground) =>
-        SeatOf(box, ground, beside: true) ?? SeatOf(box, ground, beside: false);
-
-    /// <summary>The seat looked for beside the box only, where <paramref name="beside"/>, so the goal's own blocks
-    /// do not roof it; else under it too.</summary>
-    private static WalkPlace? SeatOf(BlockCuboid box, WalkGround ground, bool beside)
-    {
-        var middle = Sight.Middle(box);
-        WalkPlace? best = null;
-        var bestDistance = double.MaxValue;
-        for (var x = box.MinX - SeatSearch; x <= box.LastX + SeatSearch; x++)
-            for (var z = box.MinZ - SeatSearch; z <= box.LastZ + SeatSearch; z++)
-            {
-                if (beside && box.Footprint.Contains(x, z)) continue;
-                if (!ground.Stacks.TryGetValue((x, z), out var places)) continue;
-                foreach (var place in places)
-                {
-                    if (place.Y > box.MinY + 1) continue;
-                    var distance = Math.Pow(place.X + 0.5 - middle.X, 2) + Math.Pow(place.Y - middle.Y, 2)
-                                   + Math.Pow(place.Z + 0.5 - middle.Z, 2);
-                    if (distance < bestDistance) (best, bestDistance) = (place, distance);
-                }
-            }
-        return best;
-    }
 
     private static GoalJourney Journey(GoalTarget goal, bool attacks, string team, WalkPath path, WalkGround ground,
         Func<int, int, int, bool> stopsSight, Func<int, int, int, bool> stands)
