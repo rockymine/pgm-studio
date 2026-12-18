@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PgmStudio.Analysis\PgmStudio.Analysis.csproj" />
     <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
     <ProjectReference Include="..\PgmStudio.Measures\PgmStudio.Measures.csproj" />
+    <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

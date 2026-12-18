@@ -1,8 +1,10 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Domain;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Contracts;
+using PgmStudio.Criteria;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Pgm.Authoring;
@@ -144,7 +146,7 @@ public static class Preflights
     // Every coast must reach the build zone beside it: void between the two that nobody may build across is a
     // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
     // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
-    private static (IReadOnlyList<Finding> Findings, BuildZoneFit.Reading? Reading) BuildZoneReach(
+    private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
         Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied, MapIntent intent, List<string> log)
     {
         if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void) return ([], null);
@@ -162,7 +164,7 @@ public static class Preflights
     }
 
     // The middle zone's measures in one line, every span as its first and last block.
-    private static string Line(BuildZoneFit.Reading reading)
+    private static string Line(ZoneFront.Reading reading)
     {
         static string Blocks((int Min, int Max) span) => $"{span.Min} to {span.Max - 1}";
         static string Ends(EdgeAlignment ends) => $"{ends.Low} and {ends.High}";
@@ -179,7 +181,7 @@ public static class Preflights
         return $"Middle build area: {string.Join(", ", parts)}.";
     }
 
-    private static BuildZoneReadDto Dto(BuildZoneFit.Reading reading)
+    private static BuildZoneReadDto Dto(ZoneFront.Reading reading)
     {
         static BlockSpanDto Span((int Min, int Max) span) => new(span.Min, span.Max);
         static AlignmentDto Ends(EdgeAlignment ends) => new(ends.Low, ends.High);
@@ -193,22 +195,10 @@ public static class Preflights
     // The middle build zone against the front the two teams' coasts offer (EZ8, EZ9). Each team stands where its
     // own things stand: its spawns, the wools it defends and the destroyables and cores it owns, read over the
     // expanded intent so a symmetric map's copies count on the side they land.
-    private static (Findings Findings, BuildZoneFit.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
+    private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
     {
-        var expanded = SymmetryExpander.Expand(intent);
-        var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
-        if (teams.Count != 2) return (Findings.None, null);
-        List<(double X, double Z)> Things(string team) =>
-        [
-            .. expanded.Spawns.Where(spawn => Same(spawn.Team, team)).Select(spawn => (spawn.Point.X, spawn.Point.Z)),
-            .. (expanded.Wools ?? []).Where(wool => Same(wool.Owner, team)).Select(wool => (wool.Spawn.X, wool.Spawn.Z)),
-            .. (expanded.Destroyables ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
-            .. (expanded.Cores ?? []).Where(goal => Same(goal.Owner, team)).Select(goal => (goal.Anchor.X, goal.Anchor.Z)),
-        ];
-        var (first, second) = (Things(teams[0]), Things(teams[1]));
+        var (first, second) = ZoneStatements.Teams(SymmetryExpander.Expand(intent));
         return (BuildZoneFit.Check(zones, first, second), BuildZoneFit.Read(zones, first, second));
-
-        static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
     }
 
     private static int ListCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as List<object?>)?.Count ?? 0;

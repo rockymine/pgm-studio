@@ -1,4 +1,5 @@
 using FastEndpoints;
+using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Criteria;
@@ -7,7 +8,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/criteria: every record and block criterion judged on the built map.</summary>
+/// <summary>GET /api/map/{slug}/criteria: every record, block and build zone criterion judged on the built map.</summary>
 [Queued]
 [Operation(Area.World, "Judge every criterion on the built map")]
 internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -48,15 +49,26 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
                 [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
             .ToList();
 
+        var (judged, reading) = BuildZoneCriteria.Judge(read.Built.World, ZoneStatements.Of(read.Built.ResolvedIntent));
+        var zones = judged.Where(judgement => !failing || !judgement.Met)
+            .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
+            .ToList();
+        var front = reading is null ? null
+            : $"front {BuildZoneFit.Where(reading, reading.Front)}, zone {BuildZoneFit.Where(reading, reading.Zone)} "
+              + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
+              + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
+              + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
+
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks, zones, front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(things, blocks), ct);
+        await Send.OkAsync(new CriteriaReadDto(things, blocks, zones, front), ct);
     }
 
-    private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks)
+    private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks,
+        IReadOnlyList<ZoneVerdictDto> zones, string? front)
     {
         var lines = new List<string>
         {
@@ -76,6 +88,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
                 lines.Add("  " + string.Join("; ", block.Blocks.Select(at => $"{at[0]},{at[1]},{at[2]}"))
                     + (block.Count > block.Blocks.Count ? $"; and {block.Count - block.Blocks.Count} more" : ""));
         }
+        if (front is not null) lines.Add($"middle build zone: {front}");
+        foreach (var zone in zones)
+            lines.Add($"{zone.Criterion} at {zone.X},{zone.Z}: {(zone.Met ? "met" : "FAILS")}, {zone.Says}");
         return string.Join('\n', lines) + "\n";
     }
 }

@@ -356,7 +356,18 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
 /// <summary>Every criterion judged on one built map.</summary>
 /// <param name="Things">Each record criterion judged on each thing it names.</param>
 /// <param name="Blocks">Each block criterion with the blocks at fault.</param>
-public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks);
+/// <param name="Zones">Each build zone criterion judged at each place it reads.</param>
+/// <param name="Front">The middle zone against the front, in words, or null.</param>
+public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks,
+    IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
+
+/// <summary>One build zone criterion judged at one place.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="X">The column's x it was judged at.</param>
+/// <param name="Z">The column's z.</param>
+/// <param name="Met">Whether the zone meets it there.</param>
+/// <param name="Says">What was measured.</param>
+public sealed record ZoneVerdictDto(string Criterion, int X, int Z, bool Met, string Says);
 
 /// <summary>One record criterion judged on one thing or one of its parts.</summary>
 /// <param name="Criterion">The criterion's name.</param>
