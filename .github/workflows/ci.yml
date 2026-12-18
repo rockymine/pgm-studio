@@ -46,7 +46,7 @@ jobs:
       - name: Test projects with no database
         run: |
           failed=0
-          for project in Vocabulary Geom Domain Pgm Analysis Minecraft Measures Build Export; do
+          for project in Vocabulary Geom Domain Pgm Analysis Minecraft Measures Build Criteria Export; do
             echo "::group::PgmStudio.$project.Tests"
             dotnet run --no-build --project "tests/PgmStudio.$project.Tests" || failed=1
             echo "::endgroup::"

@@ -10,10 +10,10 @@ public static class Distance
     public static BlockRelation Between(WorldProvenance record, StampId first, StampId second) =>
         BlockRelation.Of(record.BlocksOf(first), record.BlocksOf(second));
 
-    /// <summary>The fewest steps from <paramref name="thing"/> to a block another owns, or null beyond <paramref name="within"/>.</summary>
-    public static int? ToNearest(WorldProvenance record, StampId thing, int within)
+    /// <summary>The fewest steps from <paramref name="subject"/> to a block outside it, or null beyond <paramref name="within"/>.</summary>
+    public static int? ToNearest(WorldProvenance record, Subject subject, int within)
     {
-        var own = record.BlocksOf(thing);
+        var own = subject.BlocksIn(record);
         int? nearest = null;
         foreach (var ((x, z), courses) in own)
             for (var acrossX = -within; acrossX <= within; acrossX++)
@@ -21,10 +21,7 @@ public static class Distance
                 {
                     var plan = Math.Max(Math.Abs(acrossX), Math.Abs(acrossZ));
                     if (nearest is { } best && plan >= best) continue;
-                    var others = default(CourseSet);
-                    foreach (var claim in record.StackAt(x + acrossX, z + acrossZ))
-                        if (claim.Owner != thing && claim.Courses is { } held) others = others.Union(held);
-                    others = others.Except(own.GetValueOrDefault((x + acrossX, z + acrossZ)));
+                    var others = Subject.Others(record, (x + acrossX, z + acrossZ), own);
                     if (others.IsEmpty) continue;
                     var reach = Math.Max(plan, courses.NearestTo(others));
                     if (reach <= within && (nearest is not { } known || reach < known)) nearest = reach;

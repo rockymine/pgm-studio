@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -26,14 +27,15 @@ public static class HeightDifference
         return heights;
     }
 
-    /// <summary>A thing's height difference to the ground in each column of its footprint that has ground below.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, StampId thing)
+    /// <summary>A subject's height difference to the blocks under it in each column of its footprint that has any.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, Subject subject)
     {
         var heights = new Dictionary<(int X, int Z), int>();
-        foreach (var (cell, courses) in record.BlocksOf(thing))
+        var own = subject.BlocksIn(record);
+        foreach (var (cell, courses) in own)
         {
-            var ground = Highest(record.StackAt(cell.X, cell.Z), courses.Lowest, claim => claim.Owner != thing);
-            if (ground >= 0) heights[cell] = courses.Lowest - ground - 1;
+            var under = Subject.Others(record, cell, own).Intersect(CourseSet.Span(0, courses.Lowest - 1));
+            if (!under.IsEmpty) heights[cell] = courses.Lowest - under.Highest - 1;
         }
         return heights;
     }

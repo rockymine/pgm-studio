@@ -31,7 +31,8 @@ public sealed class MeasureCatalogueTests
     {
         var relations = typeof(Relations).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(method => method.Name).ToHashSet();
 
-        await Assert.That(MeasureCatalogue.Named.Select(relation => relation.Method).ToHashSet().SetEquals(relations)).IsTrue();
+        await Assert.That(MeasureCatalogue.Named.Select(relation => relation.Reads.Method.Name).ToHashSet().SetEquals(relations)).IsTrue();
+        await Assert.That(MeasureCatalogue.Named.All(relation => relation.Reads.Method.DeclaringType == typeof(Relations))).IsTrue();
         foreach (var relation in MeasureCatalogue.Named)
             await Assert.That(MeasureCatalogue.All.Any(kind => kind.Measure == relation.Measure && kind.Kind == relation.Kind)).IsTrue();
     }
