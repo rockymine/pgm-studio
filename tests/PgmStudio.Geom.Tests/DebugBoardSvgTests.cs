@@ -178,6 +178,52 @@ public sealed class DebugBoardSvgTests
         await Assert.That(svg.Contains("width='30' height='10' fill='url(#roof)'")).IsTrue();
     }
 
+    /// <summary>A cut draws a higher block above a lower one and prints its heights unnegated on the ruler.</summary>
+    [Test]
+    public async Task A_cut_draws_heights_rising_up_the_page()
+    {
+        var board = new DebugBoard { Plane = DebugPlane.CutAlongX }
+            .Columns([(0, 60)], "low", "#111111", 1)
+            .Columns([(0, 61)], "high", "#222222", 1);
+        var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(0, 58, 2, 64), CellPixels: 10));
+
+        await Assert.That(YOf(svg, "fill='#222222' fill-opacity='1'")).IsLessThan(YOf(svg, "fill='#111111' fill-opacity='1'"));
+        await Assert.That(svg).Contains(">60</text>");
+        await Assert.That(svg.Contains(">-60</text>")).IsFalse();
+        await Assert.That(svg).Contains("x → y ↑");
+    }
+
+    /// <summary>A region in a cut is outlined over the blocks it names, its top row the highest course.</summary>
+    [Test]
+    public async Task A_region_in_a_cut_covers_its_own_courses()
+    {
+        var board = new DebugBoard { Plane = DebugPlane.CutAlongZ }.Region(new ColumnRect(0, 60, 3, 63), "", "#ff00ff", filled: false);
+        var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(0, 58, 4, 66), CellPixels: 10));
+
+        await Assert.That(svg).Contains("<rect x='35.25' y='65.25' width='27.5' height='27.5' fill='none' stroke='#ff00ff'");
+    }
+
+    /// <summary>Tones replace the height tone with each cell's own colour.</summary>
+    [Test]
+    public async Task Tones_draw_each_cell_in_its_own_colour()
+    {
+        var board = new DebugBoard
+        {
+            Tones = new Dictionary<(int X, int Z), int> { [(0, 0)] = 0x336699, [(1, 0)] = 0x996633 },
+        };
+        var svg = DebugBoardSvg.Render(board, new DebugView(new ColumnRect(0, 0, 2, 1), CellPixels: 10));
+
+        await Assert.That(svg).Contains("fill='#336699'");
+        await Assert.That(svg).Contains("fill='#996633'");
+    }
+
+    private static double YOf(string svg, string needle)
+    {
+        var at = svg.IndexOf(needle, StringComparison.Ordinal);
+        var start = svg.LastIndexOf("y='", at, StringComparison.Ordinal) + 3;
+        return double.Parse(svg[start..svg.IndexOf('\'', start)], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private static int CountOf(string text, string needle)
     {
         var count = 0;

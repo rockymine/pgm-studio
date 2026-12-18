@@ -79,7 +79,8 @@ blocks, since a marker's own coordinates are a block in a room rather than a cel
 agent should draw such a thing with. It answers an SVG, so it scales to any size and a crop of it stays legible.
 
 The ground is a lit height map. Tone follows the terrain's height and light falls from the north-west, so a
-hill face reads as a face and a flat as a flat; no block colour is drawn, because colour belongs to the overlays.
+hill face reads as a face and a flat as a flat; colour belongs to the overlays, and a block's own colour is drawn
+only where `tone=blocks` asks for it.
 Each block prints its height as a number, one per block in a close crop and one per few blocks over a wide one.
 The numbers sit at absolute multiples, so two crops of one board print the same block's number.
 
@@ -102,6 +103,19 @@ without a new route.
 `shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on
 the boundaries of the blocks it covers. A shape that takes ground away is dashed.
 
+`outline` marks block rectangles, `x0,z0,x1,z1` each with both corners included, by a line drawn inside their
+blocks, so a window a measure read is shown without covering the blocks around it.
+
+`tone=blocks` draws each column in the colour of its top ground block, with its biome's tint, and keeps the light,
+so a slope still reads. It is asked for a rule judged on blocks, such as ground painted in too many blocks; unasked,
+no block colour is drawn.
+
+`cut=z:N` draws an upright cut along x at z N, and `cut=x:N` one along z at x N, with the heights rising up the page
+and the ruler printing them. Every block is coloured by who owns it in the build record: the thing, the ground,
+another thing, a fluid, or no claim at all. `thing=x,y,z` names a block, and the thing owning it is the one drawn
+as the thing; unasked, `box` frames the cut around it, `a0,y0,a1,y1` along the cut and up. With `tone=blocks` the
+cut draws every block in its own colour and outlines the thing.
+
 The renderer is `PgmStudio.Geom.Render.DebugBoardSvg` over a `DebugBoard`, which holds data only: the heights
 or, at a stage with no height, ground rectangles, and then any number of layers. A column set tints any set of
 blocks, such as ground too steep or a hole. A region outlines a rectangle. A path is a route whose segments each
@@ -112,6 +126,9 @@ rectangles. A mark is a labelled point. Edges draw block edges on the boundary b
 inside what it outlines: an edge's line lies on its inside column and a region's rectangle within its blocks, so no
 stroke covers a block beyond the ones it names. Every colour is the caller's.
 
+Tones give cells colours of their own in place of the height tone, and the plane says whether the board looks down
+or is a cut, whose second coordinate is a height drawn rising.
+
 A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
 picture, flat where there is no height. `DebugView.Bare` draws the ground alone, edge to edge, with no numbers,
 labels, legend, grid or rulers; `LayoutPicture` draws a layout's ground, shape edges, spawn and wool rooms and build zone that way for the Generator's and the shape
@@ -120,6 +137,16 @@ board, so a caller never converts one.
 
 `DebugMosaic` puts many boards in one SVG. Each tile carries a large red number and a caption, and one legend
 under the whole sheet names every colour used, so a reader can say "on 7 the gap is too wide".
+
+`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words `render/debug` takes and a
+caption, so one request draws the same scene on many maps, and a refusal names the tile it came from.
+
+```
+POST /api/render/debug/mosaic
+{"tiles": [{"map": "<slug>", "query": "box=-54,15,-30,39&tone=blocks&numbers=0&outline=-43,26,-41,28", "caption": "window"},
+           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"}],
+ "columns": 2, "tileWidth": 380, "title": "two scenes"}
+```
 
 ```
 GET /api/map/{slug}/render/debug?box=-20,-20,20,20&from=-18,0&to=18,0

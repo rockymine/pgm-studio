@@ -13515,6 +13515,11 @@ these are the ones that shipped a map that could not be played as intended, and 
   the lit height of the ground with every block's height printed on a grid, roofed blocks hatched, the spawns,
   goals, wool rooms and regions outlined, and with `from` and `to` a walk with its length, thicker under a roof;
   `shapes=1` outlines every sketch shape, each symmetry copy apart.
+- **One debug image writer for every scene (`WS105`).** `render/debug` takes `outline` (block rectangles marked
+  inside their blocks), `tone=blocks` (each column's top ground block in its own colour, for a rule judged on
+  blocks) and `cut=z:N` or `cut=x:N` (an upright cut, every block coloured by who owns it in the build record,
+  `thing=x,y,z` naming the one judged). `POST /api/render/debug/mosaic` sets many maps' boards in one numbered
+  SVG with one legend, so no scratch script draws a scene of its own. `docs/world-scan/read-backs.md`.
 - **One picture for every board card.** Generator cards, shape catalog cards and the shape probe draw the ground of
   the board's sketch, its shape edges, spawn and wool rooms and build zone outline through `LayoutPicture` and `DebugView.Bare`: no numbers, rulers, legend, title, labels or
   roles; a library fill redraws every stored picture the renderer now draws differently. Every outline, in the debug board

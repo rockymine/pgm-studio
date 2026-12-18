@@ -6,6 +6,7 @@ using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Sketch;
@@ -20,12 +21,13 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 internal static class DebugBoards
 {
-    public static DebugBoard Of(BuiltRead read)
+    public static DebugBoard Of(BuiltRead read, bool blocks = false)
     {
         var surface = read.Built.Surface;
         var board = new DebugBoard
         {
             Heights = surface,
+            Tones = blocks ? TopBlockTones(read.Built) : null,
             Covered = CoveredColumns(read),
             Title = read.Name,
         };
@@ -41,6 +43,89 @@ internal static class DebugBoards
 
         return board;
     }
+
+    private static Dictionary<(int X, int Z), int> TopBlockTones(BuiltWorld built)
+    {
+        var tones = new Dictionary<(int X, int Z), int>();
+        foreach (var ((x, z), top) in built.Surface)
+        {
+            var y = top;
+            while (y > 0 && built.World.GetBlock(x, y, z).Id == 0) y--;
+            var (id, data) = built.World.GetBlock(x, y, z);
+            tones[(x, z)] = BlockPalette.PackedRgbIn(id, data, built.World.GetBiome(x, z), x, z);
+        }
+        return tones;
+    }
+
+    /// <summary>An upright cut through the built world, each block coloured by its owner in the build record, or by itself.</summary>
+    public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, (int X, int Y, int Z)? thing, bool blocks,
+        ref ColumnRect? crop)
+    {
+        var world = read.Built.World;
+        var record = read.Built.Provenance;
+        (int X, int Z) Place(int across) => plane == DebugPlane.CutAlongX ? (across, at) : (at, across);
+        var owner = thing is { } named ? record.ClaimAt(named.X, named.Y, named.Z)?.Owner : null;
+
+        if (crop is null)
+        {
+            if (thing is { } centre)
+            {
+                var across = plane == DebugPlane.CutAlongX ? centre.X : centre.Z;
+                crop = new ColumnRect(across - 10, centre.Y - 10, across + 11, centre.Y + 9);
+            }
+            else
+            {
+                var line = read.Built.Surface
+                    .Where(entry => (plane == DebugPlane.CutAlongX ? entry.Key.Z : entry.Key.X) == at)
+                    .Select(entry => (Across: plane == DebugPlane.CutAlongX ? entry.Key.X : entry.Key.Z, Top: entry.Value))
+                    .ToList();
+                crop = line.Count == 0
+                    ? new ColumnRect(-16, 48, 17, 97)
+                    : new ColumnRect(line.Min(entry => entry.Across), line.Min(entry => entry.Top) - 6,
+                        line.Max(entry => entry.Across) + 1, line.Max(entry => entry.Top) + 13);
+            }
+        }
+
+        var classes = CutClasses.ToDictionary(entry => entry.Label, _ => new List<(int X, int Z)>());
+        var tones = blocks ? new Dictionary<(int X, int Z), int>() : null;
+        var owned = new List<Column>();
+        var frame = crop.Value;
+        for (var across = frame.MinX; across < frame.MaxX; across++)
+            for (var y = Math.Max(frame.MinZ, 0); y < Math.Min(frame.MaxZ, VoxelWorld.MaxHeight); y++)
+            {
+                var (x, z) = Place(across);
+                var (id, data) = world.GetBlock(x, y, z);
+                if (id == 0) continue;
+                var claim = record.ClaimAt(x, y, z);
+                var label = owner is not null && claim?.Owner == owner ? TheThing
+                    : BlockRoles.IsLiquid(id) ? "fluid"
+                    : claim is null ? "unowned block"
+                    : claim.Value.OfTheGround ? "ground"
+                    : "another thing";
+                if (label == TheThing) owned.Add(new Column(across, y));
+                if (tones is not null) tones[(across, y)] = BlockPalette.PackedRgb(id, data);
+                else classes[label].Add((across, y));
+            }
+
+        var title = plane == DebugPlane.CutAlongX ? $"{read.Name}, cut at z {at}" : $"{read.Name}, cut at x {at}";
+        var board = new DebugBoard { Plane = plane, Tones = tones, Title = title };
+        foreach (var (label, color) in CutClasses)
+            if (classes[label].Count > 0) board.Columns(classes[label], label, color, 1);
+        if (tones is not null && owned.Count > 0)
+        {
+            var inside = owned.ToHashSet();
+            board.Edges(BlockEdge.Leaving(owned, inside.Contains), TheThing, CutClasses[0].Color);
+        }
+        return board;
+    }
+
+    private const string TheThing = "the thing";
+
+    private static readonly (string Label, string Color)[] CutClasses =
+    [
+        (TheThing, "#d93636"), ("ground", "#c4a57a"), ("another thing", "#3465a4"),
+        ("fluid", "#74b9ff"), ("unowned block", "#8a8a8a"),
+    ];
 
     private static HashSet<(int X, int Z)> CoveredColumns(BuiltRead read)
     {

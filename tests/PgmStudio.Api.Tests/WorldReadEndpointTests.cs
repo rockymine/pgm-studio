@@ -209,6 +209,39 @@ public sealed class WorldReadEndpointTests
 
         var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
         await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        var toned = await client.GetAsync($"/api/map/{slug}/render/debug?box=-6,-6,6,6&tone=blocks&outline=-1,-1,1,1");
+        await Assert.That(toned.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await toned.Content.ReadAsStringAsync()).Contains("stroke='#ff00ff'");
+
+        var cut = await client.GetAsync($"/api/map/{slug}/render/debug?cut=z:0");
+        await Assert.That(cut.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await cut.Content.ReadAsStringAsync());
+        var cutSvg = await cut.Content.ReadAsStringAsync();
+        await Assert.That(cutSvg).Contains("x → y ↑");
+        await Assert.That(cutSvg).Contains(">ground</text>");
+
+        var badCut = await client.GetAsync($"/api/map/{slug}/render/debug?cut=y:3");
+        await Assert.That(badCut.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        var mosaic = await client.PostAsJsonAsync("/api/render/debug/mosaic", new
+        {
+            tiles = new[]
+            {
+                new { map = slug, query = "box=-6,-6,6,6&tone=blocks", caption = "plan" },
+                new { map = slug, query = "cut=x:0", caption = "cut" },
+            },
+            columns = 2,
+        });
+        await Assert.That(mosaic.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await mosaic.Content.ReadAsStringAsync());
+        var sheet = await mosaic.Content.ReadAsStringAsync();
+        await Assert.That(sheet).Contains(">plan</text>");
+        await Assert.That(sheet).Contains(">2</text>");
+
+        var badTile = await client.PostAsJsonAsync("/api/render/debug/mosaic",
+            new { tiles = new[] { new { map = slug, query = "box=nowhere", caption = "" } } });
+        await Assert.That(badTile.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var refusal = await badTile.Content.ReadFromJsonAsync<JsonElement>();
+        await Assert.That(refusal.GetProperty("findings")[0].GetProperty("field").GetString()).IsEqualTo("tiles[0].box");
     }
 
     [Test]
