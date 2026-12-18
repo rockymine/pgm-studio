@@ -710,7 +710,7 @@ null, and every snapshot a map, a composed board or a recorded change keeps had 
 as `null`. `M0096` gave every room style the `footprint` its card is drawn on, `8x8` for every stored row. `M0060` made every stored name a library name — a `+` spelled `plus`, any other character a name may not
 hold a space — gave each later row sharing a name, compared without case, the first free count after it, put a
 unique index over every table's names, and made each map's current refinement follow a renamed row. `M0061`
-gave the nine tables `seed_key`, empty, which the next start fills. `M0113` added `chest_loadout`, which the
+gave the nine tables `seed_key`, empty, which the next start fills. `M0114` added `chest_loadout`, which the
 next start seeds. Nothing stored is rewritten for the
 review's rules, which complain rather than refuse: a row keeps what it states, and a map keeps the houses it
 was built with, so an old board keeps the houses of its day (author).

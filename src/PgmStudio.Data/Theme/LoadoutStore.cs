@@ -4,7 +4,7 @@ using PgmStudio.Data.Schema;
 
 namespace PgmStudio.Data.Theme;
 
-/// <summary>Persistence for the library's chest loadouts (M0113), one row per loadout.</summary>
+/// <summary>Persistence for the library's chest loadouts (M0114), one row per loadout.</summary>
 public sealed class LoadoutStore(PgmDb db)
 {
     public Task<List<ChestLoadoutRow>> ListAsync(CancellationToken ct = default)

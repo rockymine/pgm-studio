@@ -1115,7 +1115,7 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>A chest loadout (M0113): the stacks a chest holds, as the JSON list a chest states its items in.</summary>
+/// <summary>A chest loadout (M0114): the stacks a chest holds, as the JSON list a chest states its items in.</summary>
 [Table("chest_loadout")]
 public sealed class ChestLoadoutRow : ILibraryRow
 {

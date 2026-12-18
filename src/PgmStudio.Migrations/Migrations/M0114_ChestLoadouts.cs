@@ -3,8 +3,8 @@ using FluentMigrator;
 namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>The library's chest loadouts: a name, the seed folder entry it holds, its maker and its stacks as JSON.</summary>
-[Migration(113, "Chest loadouts")]
-public sealed class M0113_ChestLoadouts : Migration
+[Migration(114, "Chest loadouts")]
+public sealed class M0114_ChestLoadouts : Migration
 {
     public override void Up()
     {
