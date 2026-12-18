@@ -106,5 +106,25 @@ public readonly record struct CourseSet
             for (var course = floor; course <= top; course++) yield return course;
     }
 
+    /// <summary>This set moved one course up, the top course dropping off.</summary>
+    public CourseSet Up() =>
+        new(_first << 1, (_second << 1) | (_first >> 63), (_third << 1) | (_second >> 63), (_fourth << 1) | (_third >> 63));
+
+    /// <summary>This set moved one course down, course 0 dropping off.</summary>
+    public CourseSet Down() =>
+        new((_first >> 1) | (_second << 63), (_second >> 1) | (_third << 63), (_third >> 1) | (_fourth << 63), _fourth >> 1);
+
+    /// <summary>The fewest courses from this set to <paramref name="other"/>, 0 when sharing one, -1 when either is empty.</summary>
+    public int NearestTo(CourseSet other)
+    {
+        if (IsEmpty || other.IsEmpty) return -1;
+        var (up, down) = (this, this);
+        for (var apart = 0; ; apart++)
+        {
+            if (!up.Intersect(other).IsEmpty || !down.Intersect(other).IsEmpty) return apart;
+            (up, down) = (up.Up(), down.Down());
+        }
+    }
+
     private ulong Word(int index) => index switch { 0 => _first, 1 => _second, 2 => _third, _ => _fourth };
 }
