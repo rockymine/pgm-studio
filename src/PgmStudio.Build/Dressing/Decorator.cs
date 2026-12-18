@@ -309,10 +309,23 @@ public static class Decorator
             placed = placed with { Chests = placed.Chests + result.Count };
             propIndex++;
         }
+        void Placing(Placed result, string kind, string unit, IPointPlacement point, string recipe)
+        {
+            if (result.Count == 0) return;
+            var anchors = new List<(int X, int Z)>();
+            for (var image = 0; image < context.Symmetry.Order; image++)
+            {
+                var anchor = context.Symmetry.ImageCell(point.X, point.Z, image);
+                if (anchors.Contains(anchor)) continue;
+                anchors.Add(anchor);
+                record?.Place(new ThingPlacement(new StampId(kind, unit, image), recipe.Length > 0 ? recipe : null, anchor.X, anchor.Z, point.Turn));
+            }
+        }
         foreach (var prop in context.Props.OfType<BoulderProp>())
         {
             var result = Writes(() => PlaceBoulder(world, context, prop, claims.On(prop.Layer, ThingKinds.Boulder, IdOf(prop.Id, propIndex)), declined));
             Cover(result, "boulder", prop.Id);
+            Placing(result, ThingKinds.Boulder, IdOf(prop.Id, propIndex), prop, prop.StyleKey);
             for (var image = 0; image < (result.Stamps?.Count ?? 0); image++)
                 stamps.Add(new PropStamp(new StampId(ThingKinds.Boulder, IdOf(prop.Id, propIndex), image), result.Stamps![image]));
             placed = placed with { Boulders = placed.Boulders + result.Count };
@@ -323,6 +336,7 @@ public static class Decorator
         {
             var result = Writes(() => PlaceTree(world, context, prop, claims.On(prop.Layer, ThingKinds.Tree, IdOf(prop.Id, propIndex)), record, declined));
             Cover(result, "tree", prop.Id);
+            Placing(result, ThingKinds.Tree, IdOf(prop.Id, propIndex), prop, prop.StyleKey);
             placed = placed with { Trees = placed.Trees + result.Count };
             if (result.Count > 0 && prop.Style.Form == TreeForm.Copied) Credit(builders, prop.Style.Builder);
             propIndex++;
@@ -333,6 +347,7 @@ public static class Decorator
             var result = Writes(() => Fan(world, context, context.GroundFor(prop), (prop.X, prop.Z), TurnedBy(Stamped(prop.Style.BodyCells), prop.Turn),
                 claims.On(prop.Layer, ThingKinds.Schematic, IdOf(prop.Id, propIndex)), prop.RouteStandoff, prop.Id, ThingKinds.Schematic, declined));
             Cover(result, ThingKinds.Schematic, prop.Id);
+            Placing(result, ThingKinds.Schematic, IdOf(prop.Id, propIndex), prop, prop.StyleKey);
             placed = placed with { Schematics = placed.Schematics + result.Count };
             if (result.Count > 0) Credit(makers, prop.Style.Builder);
             propIndex++;

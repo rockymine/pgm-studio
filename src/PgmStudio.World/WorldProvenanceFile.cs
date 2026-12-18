@@ -25,6 +25,13 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("unit")] string Unit,
         [property: JsonPropertyName("image")] int Image);
 
+    private sealed record PlacedEntry(
+        [property: JsonPropertyName("owner")] int OwnerId,
+        [property: JsonPropertyName("x")] int X,
+        [property: JsonPropertyName("z")] int Z,
+        [property: JsonPropertyName("turn"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Turn = 0,
+        [property: JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Recipe = null);
+
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
         [property: JsonPropertyName("kind")] string Kind,
@@ -33,7 +40,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Thing = null,
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part = null,
         [property: JsonPropertyName("claims"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Claims = null,
-        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null);
+        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<Run>? Removed = null,
+        [property: JsonPropertyName("placed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PlacedEntry>? Placed = null);
 
     private sealed record Sidecar(
         [property: JsonPropertyName("owners")] List<OwnerEntry> Owners,
@@ -86,6 +94,8 @@ public static class WorldProvenanceFile
                                    Hold = step.Hold, Thing = step.Thing, Part = step.Part,
                                    Stacks = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnClaim>)stack.Value),
                                    Removed = Columns(step.Removed ?? []),
+                                   Placements = [.. (step.Placed ?? []).Where(placed => OwnerOf(placed.OwnerId) is not null)
+                                       .Select(placed => new ThingPlacement(OwnerOf(placed.OwnerId)!.Value, placed.Recipe, placed.X, placed.Z, placed.Turn))],
                                });
         }
         return provenance;
@@ -110,7 +120,10 @@ public static class WorldProvenanceFile
 
         var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Kind, EncodeCourses(step.Courses, OwnerId),
             step.Hold, step.Thing, step.Part, step.Stacks.Count > 0 ? EncodeStacks(step.Stacks, OwnerId) : null,
-            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null)).ToList();
+            step.Removed.Count > 0 ? EncodeCourses(step.Removed, OwnerId) : null,
+            step.Placements.Count > 0
+                ? [.. step.Placements.Select(placed => new PlacedEntry(OwnerId(placed.Thing), placed.X, placed.Z, placed.Turn, placed.Recipe))]
+                : null)).ToList();
         var owners = new OwnerEntry[ownerIds.Count];
         foreach (var (owner, id) in ownerIds) owners[id - 1] = new OwnerEntry(owner.Kind, owner.Unit, owner.Image);
         return new Sidecar([.. owners], steps);

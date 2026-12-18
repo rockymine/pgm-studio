@@ -53,6 +53,9 @@ public sealed record BuildStep(
     /// <summary>Per column, the blocks the step removed, which no claim owns after it.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = NoneRemoved;
 
+    /// <summary>Where the step put each thing it placed from a recipe, and how it turned it.</summary>
+    public IReadOnlyList<ThingPlacement> Placements { get; init; } = [];
+
     /// <summary>Every column the step set or removed a block in.</summary>
     public IEnumerable<(int X, int Z)> Columns => Courses.Keys.Union(Removed.Keys);
 
@@ -85,6 +88,14 @@ public sealed record BuildStep(
     /// <summary>The step with the thing and part that laid it, where one did: <c>enclose hall (hall treads)</c>.</summary>
     public string Named => Thing is null ? Stage : Part is null ? $"{Stage} ({Thing})" : $"{Stage} ({Thing} {Part})";
 }
+
+/// <summary>Where a thing was put from a recipe: its anchor column and its turn in the drawn image of the map.</summary>
+/// <param name="Thing">The thing placed.</param>
+/// <param name="Recipe">The library recipe it was built from, or null.</param>
+/// <param name="X">The anchor column's x.</param>
+/// <param name="Z">The anchor column's z.</param>
+/// <param name="Turn">Degrees clockwise as drawn; a symmetry image carries the same turn.</param>
+public readonly record struct ThingPlacement(StampId Thing, string? Recipe, int X, int Z, int Turn);
 
 /// <summary>One claim of a column: the thing that claimed it, its part, and the courses it owns there where known.</summary>
 /// <param name="Owner">The thing that claimed it, or null for the terrain.</param>
