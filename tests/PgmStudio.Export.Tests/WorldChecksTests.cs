@@ -200,6 +200,9 @@ public sealed class WorldChecksTests
         var world = new VoxelWorld();
         var plate = StructureStamper.Platform(0, 0, groundTop: 20);
         if (plated) Placer.Place(world, null, StructureStamper.PlatformStamp(), new Placement(null, 0, 0, new Height.Absolute(plate.MinY)));
+        for (var x = -2; x <= 2; x++)
+            for (var z = -2; z <= 2; z++)
+                for (var y = plate.MinY + 1; y < 20; y++) world.SetBlock(x, y, z, PgmStudio.Minecraft.Palette.Blocks.Stone);
         foreach (var (x, z) in dug) world.SetBlock(x, plate.MinY, z, PgmStudio.Minecraft.Palette.Blocks.Air);
         return new BuiltWorld(world, 0, 21, 0, new MapIntent { Destroyables = [goal] }, new WorldProvenance(),
             RoomShells.BuiltIn);
@@ -230,6 +233,20 @@ public sealed class WorldChecksTests
 
         await Assert.That(finding.Message).StartsWith("monument 'red-monument' has 2 of the 25 blocks");
         await Assert.That(finding.Message).EndsWith("first at (1, 16, 2)");
+    }
+
+    [Test]
+    public async Task A_monument_on_a_deck_one_course_thick_over_air_stands_on_ground_too_thin()
+    {
+        var built = WithMonument(plated: true);
+        built.World.SetBlock(0, 17, 0, PgmStudio.Minecraft.Palette.Blocks.Air);
+        built.World.SetBlock(0, 18, 0, PgmStudio.Minecraft.Palette.Blocks.Air);
+
+        var finding = WorldChecks.MonumentsHavePlatforms(built).Single();
+
+        await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
+        await Assert.That(finding.Message)
+            .IsEqualTo("monument 'red-monument' stands on ground thinner than 4 courses over its plate: 2 blocks of air or fluid under it, first at (0, 17, 0)");
     }
 
     [Test]

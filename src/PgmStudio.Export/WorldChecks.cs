@@ -33,10 +33,7 @@ public static class WorldChecks
     public static IEnumerable<Finding> ObjectivesFloat(BuiltWorld built) =>
         MapExportComposer.CheckGoalsFloat(built.World, built.ResolvedIntent);
 
-    /// <summary><b><c>ST6</c> — every monument has its plate</b>: the bedrock square the stamper lays under each
-    /// destroyable (<see cref="StructureStamper.Platform"/>), read back off the world as built, so a carve cutting it
-    /// or ground too shallow to bury it under is heard. A core and a grounded monument take no plate and are not
-    /// asked.</summary>
+    /// <summary><b><c>ST6</c>: every monument has its bedrock plate under solid ground</b>, read back off the built world.</summary>
     [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]
     public static IEnumerable<Finding> MonumentsHavePlatforms(BuiltWorld built)
     {
@@ -49,14 +46,25 @@ public static class WorldChecks
             for (var x = plate.MinX; x < plate.MaxX; x++)
             for (var z = plate.MinZ; z < plate.MaxZ; z++)
                 if (plate.MinY < 0 || built.World.GetBlock(x, plate.MinY, z).Id != Blocks.Bedrock) bare.Add((x, z));
-            if (bare.Count == 0) continue;
+            var hollow = new List<(int X, int Y, int Z)>();
+            for (var x = box.MinX; x < box.MaxX; x++)
+            for (var z = box.MinZ; z < box.MaxZ; z++)
+            for (var y = Math.Max(0, plate.MinY + 1); y < box.MinY - goal.Float; y++)
+                if (built.World.GetBlock(x, y, z).Id is var id && (id == Blocks.Air || BlockRoles.IsLiquid(id))) hollow.Add((x, y, z));
 
             var name = goal.GoalName;
-            yield return new Finding(LayoutRules.MonumentPlatform,
-                $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
-                + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
-                Severity.Complaint, Field: "destroyables", Subjects: [name],
-                Measured: new Measurement(bare.Count, High: 0));
+            if (bare.Count > 0)
+                yield return new Finding(LayoutRules.MonumentPlatform,
+                    $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
+                    + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
+                    Severity.Complaint, Field: "destroyables", Subjects: [name],
+                    Measured: new Measurement(bare.Count, High: 0));
+            if (hollow.Count > 0)
+                yield return new Finding(LayoutRules.MonumentPlatform,
+                    $"monument '{name}' stands on ground thinner than {StructureStamper.PlatformDepth + 1} courses over its plate: "
+                    + $"{Wording.Count(hollow.Count, "block")} of air or fluid under it, first at ({hollow[0].X}, {hollow[0].Y}, {hollow[0].Z})",
+                    Severity.Complaint, Field: "destroyables", Subjects: [name],
+                    Measured: new Measurement(hollow.Count, High: 0));
         }
     }
 

@@ -402,6 +402,19 @@ public sealed class SketchLayoutCheckTests
             .Count(finding => finding.Rule == SketchRules.PaintStatedTwice)).IsEqualTo(0);
     }
 
+    [Test]
+    public async Task An_override_sinking_from_the_ground_it_clears_is_refused_and_a_plain_sink_is_not()
+    {
+        const string Pit =
+            """{"id":"pond","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":8,"max_z":8,"height":3,"override":true,"height_mode":"sink"}""";
+        const string Sunk =
+            """{"id":"yard","type":"rectangle","operation":"add","min_x":20,"min_z":20,"max_x":24,"max_z":24,"height":3,"height_mode":"sink"}""";
+        var findings = SketchLayoutCheck.Check(Layout(string.Join(",", Pit, Sunk)))
+            .Where(finding => finding.Rule == SketchRules.OverrideMeasuresCleared).ToList();
+
+        await Assert.That(findings.Select(finding => (finding.SubjectIds![0], finding.Severity))).IsEquivalentTo([("pond", Severity.Refusal)]);
+    }
+
     // ── the two readings ─────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The document reading answers everything a pass over the JSON can and none of the seven read

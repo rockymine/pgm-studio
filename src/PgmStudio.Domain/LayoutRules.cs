@@ -382,7 +382,7 @@ public static class LayoutRules
     public const string WallHeight = "ST4";
 
     /// <summary>A monument has no bedrock plate of 5 by 5 blocks laid 3 blocks below the top of the ground it stands
-    /// on.</summary>
+    /// on, or air or fluid lies between that plate and the ground's top under the monument.</summary>
     /// <remarks>Move the monument in the <c>destroyables</c> of the game settings until the ground under it is at
     /// least 4 blocks deep and no carve cuts it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
