@@ -1,4 +1,5 @@
 using FastEndpoints;
+using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Criteria;
@@ -53,10 +54,10 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Select(judgement => new ZoneVerdictDto(judgement.Criterion, judgement.At.X, judgement.At.Z, judgement.Met, judgement.Says))
             .ToList();
         var front = reading is null ? null
-            : $"front {reading.Axis} {reading.Front.Min} to {reading.Front.Max - 1}, zone {reading.Zone.Min} to {reading.Zone.Max - 1} "
+            : $"front {BuildZoneFit.Where(reading, reading.Front)}, zone {BuildZoneFit.Where(reading, reading.Zone)} "
               + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
-              + (reading.Diagonal ? ", teams diagonally apart (not judged)" : "") + (reading.Joined ? ", halves joined by ground" : "");
+              + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
 
         if (TextAnswer.Wanted(HttpContext))
         {

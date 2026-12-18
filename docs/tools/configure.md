@@ -321,7 +321,9 @@ This is the phase the *Checks* step sends an author back to, because an unbridge
 **The mid build region has to close the front the two teams' coasts offer, and `EZ8` and `EZ9` say where it does
 not.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
 there falls. `ZoneFront` reads the zone grid in rows running across the line between the teams, whose sides are
-where their spawns, the wools they defend and the goals they own stand.
+where their spawns, the wools they defend and the goals they own stand. Where the teams lie diagonally apart, the
+grid is sampled on a lattice turned to their line, one block a step, so the rows still run across it and the axis
+reads `slant`, its spans counted in blocks from the line's middle.
 
 **The front is read row by row from the centre line.** Each row is walked out to the first coast on either side,
 and a ground piece lying wholly inside the zone's reach is a stepping stone, which the walk passes. The front is
@@ -338,8 +340,7 @@ Halves joined by ground over at least 10 rows and half the front need no zone, a
 the front's rows the zone covers, and how the zone's ends stand inside the front's and the mid island's edges,
 positive inset and negative overhang. It also names each team's half of the front, the rows where its own coast stands within 3 blocks of where it
 stands under the zone, and how far the high half lies shifted from the low one at each end; a pair of halves
-built one block apart reads 1 at both ends. Teams lying diagonally apart stand apart by design, so there the
-shift is left out. Each offset is one `Geom.EdgeAlignment`, and the log carries the same
+built one block apart reads 1 at both ends. Each offset is one `Geom.EdgeAlignment`, and the log carries the same
 reading as one line.
 
 **The void rule is the buildable region's own edge, and there is exactly one of it.** The generator wires

@@ -51,7 +51,6 @@ public static class BuildZoneCriteria
                         $"meets the piece at {pieces[second][0].X},{pieces[second][0].Z} at a corner only"));
 
         var front = Extent.Front(world, statements.Zone, statements.First, statements.Second);
-        if (front is { Diagonal: true }) return (judgements, front);
         if (front is { Joined: true })
             judgements.Add(new ZoneJudgement(ZoneClosesFront, front.At(front.Zone.Min), true, "the halves are joined by ground"));
         if (front is { Joined: false })
@@ -61,7 +60,7 @@ public static class BuildZoneCriteria
             judgements.Add(offered.Count == 0
                 ? new ZoneJudgement(CrossingHasZone, front.At(front.Zone.Min), true, "no coasts face each other across open void")
                 : new ZoneJudgement(CrossingHasZone, front.At(offered[0].Rows.Min), false, string.Join("; ", offered.Select(crossing =>
-                    $"{crossing.Rows.Max - crossing.Rows.Min} rows at {front.Axis} {crossing.Rows.Min} to {crossing.Rows.Max - 1} face across {crossing.Gap} blocks"))));
+                    $"{crossing.Rows.Max - crossing.Rows.Min} rows {BuildZoneFit.Where(front, crossing.Rows)} face across {crossing.Gap} blocks"))));
         }
         return (judgements, front);
     }
@@ -72,9 +71,9 @@ public static class BuildZoneCriteria
         bool OnIsland(int end) => end <= BuildZoneFit.IslandSlack && end >= -BuildZoneFit.IslandSlack;
         var lowShort = front.Ends.Low > allowed && !(front.IslandEnds is { } low && OnIsland(low.Low));
         var highShort = front.Ends.High > allowed && !(front.IslandEnds is { } high && OnIsland(high.High));
-        var says = $"zone {front.Axis} {front.Zone.Min} to {front.Zone.Max - 1} on a front {front.Front.Min} to {front.Front.Max - 1}, "
+        var says = $"zone {BuildZoneFit.Where(front, front.Zone)} on a front {BuildZoneFit.Where(front, front.Front)}, "
                    + $"ends inset {front.Ends.Low} and {front.Ends.High}"
-                   + (front.Island is { } island ? $", mid island {island.Min} to {island.Max - 1}" : "");
+                   + (front.Island is { } island ? $", mid island {BuildZoneFit.Where(front, island)}" : "");
         return new ZoneJudgement(ZoneClosesFront, front.At(lowShort || !highShort ? front.Zone.Min : front.Zone.Max - 1),
             !lowShort && !highShort, says);
     }

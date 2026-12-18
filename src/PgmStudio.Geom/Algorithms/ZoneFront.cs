@@ -35,8 +35,9 @@ public static class ZoneFront
     public readonly record struct Crossing((int Min, int Max) Rows, int Gap);
 
     /// <summary>The middle zone against the front, in world blocks, every span half-open.</summary>
-    /// <param name="Axis">The axis the front runs along: <c>x</c> or <c>z</c>.</param>
-    /// <param name="Centre">The line on the other axis the rows are read from.</param>
+    /// <param name="Axis">The axis the front runs along: <c>x</c>, <c>z</c> or <c>slant</c>.</param>
+    /// <param name="Origin">Where the centre line's row 0 stands.</param>
+    /// <param name="Step">The world step from one row to the next.</param>
     /// <param name="Front">The rows where the coasts face each other.</param>
     /// <param name="Zone">The rows the middle zone spans.</param>
     /// <param name="Pieces">How many build pieces make the middle zone.</param>
@@ -46,18 +47,19 @@ public static class ZoneFront
     /// <param name="IslandEnds">How the zone's ends stand inside the mid island's.</param>
     /// <param name="LowHalf">The low side's half of the front.</param>
     /// <param name="HighHalf">The high side's half of the front.</param>
-    /// <param name="Halves">How far the high half's front lies shifted, null on diagonals.</param>
+    /// <param name="Halves">How far the high half's front lies shifted, or null.</param>
     /// <param name="Diagonal">Whether the teams lie diagonally apart.</param>
     /// <param name="Joined">Whether ground joins the halves so no zone is needed.</param>
     /// <param name="Crossings">Every run of rows whose coasts face across no zone.</param>
     public sealed record Reading(
-        string Axis, int Centre, (int Min, int Max) Front, (int Min, int Max) Zone, int Pieces, double Share,
+        string Axis, (double X, double Z) Origin, (double X, double Z) Step, (int Min, int Max) Front, (int Min, int Max) Zone, int Pieces, double Share,
         EdgeAlignment Ends, (int Min, int Max)? Island, EdgeAlignment? IslandEnds,
         (int Min, int Max)? LowHalf, (int Min, int Max)? HighHalf, EdgeAlignment? Halves, bool Diagonal, bool Joined,
         IReadOnlyList<Crossing> Crossings)
     {
         /// <summary>The world column at <paramref name="across"/> on the centre line.</summary>
-        public (int X, int Z) At(int across) => Axis == "z" ? (Centre, across) : (across, Centre);
+        public (int X, int Z) At(int across) =>
+            ((int)Math.Floor(Origin.X + across * Step.X), (int)Math.Floor(Origin.Z + across * Step.Z));
     }
 
     /// <summary>The middle zone against the front between two teams' things, or null.</summary>
@@ -76,13 +78,17 @@ public static class ZoneFront
         private readonly bool alongX;
         private readonly int centre;
         private readonly bool diagonal;
+        private readonly (double X, double Z) origin;
+        private readonly (double X, double Z) step;
 
-        private Frame(Grid grid, bool alongX, int centre, bool diagonal)
+        private Frame(Grid grid, bool alongX, int centre, bool diagonal, (double X, double Z) origin, (double X, double Z) step)
         {
             this.grid = grid;
             this.alongX = alongX;
             this.centre = centre;
             this.diagonal = diagonal;
+            this.origin = origin;
+            this.step = step;
         }
 
         private int Along => alongX ? grid.Width : grid.Height;
@@ -93,33 +99,47 @@ public static class ZoneFront
         private bool Bridge(int along, int across) => grid.Zone[Index(along, across)];
 
         private int WorldAcross(int across) => across + (alongX ? grid.MinZ : grid.MinX);
-        private int WorldAlong(int along) => along + (alongX ? grid.MinX : grid.MinZ);
 
         public static Frame? Of(Grid grid, (double X, double Z) first, (double X, double Z) second)
         {
-            var (dx, dz) = (Math.Abs(second.X - first.X), Math.Abs(second.Z - first.Z));
+            var (dx, dz) = (second.X - first.X, second.Z - first.Z);
             var mid = ((first.X + second.X) / 2, (first.Z + second.Z) / 2);
+            if (Math.Max(Math.Abs(dx), Math.Abs(dz)) <= 1.25 * Math.Min(Math.Abs(dx), Math.Abs(dz)))
+                return Slanted(grid, mid, (dx, dz));
             int cx = (int)Math.Round(mid.Item1) - grid.MinX, cz = (int)Math.Round(mid.Item2) - grid.MinZ;
-            bool alongX;
-            var diagonal = Math.Max(dx, dz) <= 1.25 * Math.Min(dx, dz);
-            if (!diagonal) alongX = dx >= dz;
-            else alongX = GroundNear(grid, cx, true) < GroundNear(grid, cz, false);
+            var alongX = Math.Abs(dx) >= Math.Abs(dz);
             var centre = alongX ? cx : cz;
             if (centre < 0 || centre >= (alongX ? grid.Width : grid.Height)) return null;
-            return new Frame(grid, alongX, centre, diagonal);
+            return new Frame(grid, alongX, centre, false,
+                alongX ? (centre + grid.MinX, 0) : (0, centre + grid.MinZ), alongX ? (0, 1) : (1, 0));
         }
 
-        private static int GroundNear(Grid grid, int line, bool onX)
+        private static Frame? Slanted(Grid grid, (double X, double Z) mid, (double X, double Z) towards)
         {
-            var count = 0;
-            for (var offset = -2; offset <= 2; offset++)
-            {
-                var at = line + offset;
-                if (at < 0 || at >= (onX ? grid.Width : grid.Height)) continue;
-                for (var other = 0; other < (onX ? grid.Height : grid.Width); other++)
-                    if (!grid.Void[onX ? other * grid.Width + at : at * grid.Width + other]) count++;
-            }
-            return count;
+            var length = Math.Sqrt(towards.X * towards.X + towards.Z * towards.Z);
+            if (length == 0 || grid.Width == 0) return null;
+            var along = (X: towards.X / length, Z: towards.Z / length);
+            var across = (X: -along.Z, Z: along.X);
+            double[] cornersX = [grid.MinX, grid.MinX + grid.Width], cornersZ = [grid.MinZ, grid.MinZ + grid.Height];
+            var corners = cornersX.SelectMany(x => cornersZ.Select(z => (X: x - mid.X, Z: z - mid.Z))).ToList();
+            int alongLow = (int)Math.Floor(corners.Min(corner => corner.X * along.X + corner.Z * along.Z));
+            int alongHigh = (int)Math.Ceiling(corners.Max(corner => corner.X * along.X + corner.Z * along.Z));
+            int acrossLow = (int)Math.Floor(corners.Min(corner => corner.X * across.X + corner.Z * across.Z));
+            int acrossHigh = (int)Math.Ceiling(corners.Max(corner => corner.X * across.X + corner.Z * across.Z));
+            int width = alongHigh - alongLow + 1, height = acrossHigh - acrossLow + 1;
+            var isVoid = new bool[width * height];
+            var zone = new bool[width * height];
+            for (var row = 0; row < height; row++)
+                for (var column = 0; column < width; column++)
+                {
+                    double alongAt = alongLow + column, acrossAt = acrossLow + row;
+                    var x = (int)Math.Floor(mid.X + alongAt * along.X + acrossAt * across.X) - grid.MinX;
+                    var z = (int)Math.Floor(mid.Z + alongAt * along.Z + acrossAt * across.Z) - grid.MinZ;
+                    var inside = x >= 0 && x < grid.Width && z >= 0 && z < grid.Height;
+                    isVoid[row * width + column] = !inside || grid.Void[z * grid.Width + x];
+                    zone[row * width + column] = inside && grid.Zone[z * grid.Width + x];
+                }
+            return new Frame(new Grid(alongLow, acrossLow, width, height, isVoid, zone), true, -alongLow, true, mid, across);
         }
 
         public Reading? Read()
@@ -204,12 +224,12 @@ public static class ZoneFront
                 return new Crossing(World(run.Low, run.High), gaps[gaps.Count / 2]);
             }).ToList();
 
-            return new Reading(alongX ? "z" : "x", WorldAlong(centre), frontSpan, zoneSpan, middlePieces.Count,
+            return new Reading(diagonal ? "slant" : alongX ? "z" : "x", origin, step, frontSpan, zoneSpan, middlePieces.Count,
                 Enumerable.Range(frontLow, frontWidth).Count(across => covered[across]) / (double)frontWidth,
                 EdgeAlignment.Of(frontSpan, zoneSpan),
                 islandSpan, islandSpan is { } islandAt ? EdgeAlignment.Of(islandAt, zoneSpan) : null,
                 lowHalf, highHalf,
-                !diagonal && lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
+                lowHalf is { } lowAt && highHalf is { } highAt ? EdgeAlignment.Shifted(lowAt, highAt) : null,
                 diagonal, halvesJoined, crossings);
 
             (int Min, int Max) World(int lowRow, int highRow) => (WorldAcross(lowRow), WorldAcross(highRow) + 1);

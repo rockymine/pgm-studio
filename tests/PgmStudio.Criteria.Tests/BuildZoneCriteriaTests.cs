@@ -64,4 +64,29 @@ public sealed class BuildZoneCriteriaTests
         await Assert.That(judgements).IsEmpty();
         await Assert.That(front).IsNull();
     }
+
+    private static VoxelWorld Strait()
+    {
+        var world = new VoxelWorld();
+        for (var x = -30; x <= 30; x++)
+            for (var z = -30; z <= 30; z++)
+                if (Math.Abs(x + z) > 10) world.SetBlock(x, 0, z, Blocks.Bedrock);
+        return world;
+    }
+
+    private static HashSet<(int X, int Z)> StraitZone(int reach) =>
+        [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(z => (x, z)))
+            .Where(cell => Math.Abs(cell.x + cell.z) <= 10 && Math.Abs(cell.x - cell.z) <= reach)];
+
+    [Test]
+    public async Task A_strait_on_a_slant_is_read_across_the_line_between_the_teams()
+    {
+        var whole = BuildZoneCriteria.Judge(Strait(), new ZoneStatements(StraitZone(60), [(-20, -20)], [(20, 20)], true));
+        var shortZone = BuildZoneCriteria.Judge(Strait(), new ZoneStatements(StraitZone(30), [(-20, -20)], [(20, 20)], true));
+
+        await Assert.That(whole.Front!.Axis).IsEqualTo("slant");
+        await Assert.That(whole.Judgements.Where(judgement => !judgement.Met)).IsEmpty();
+        await Assert.That(shortZone.Judgements.Where(judgement => !judgement.Met).Select(judgement => judgement.Criterion))
+            .Contains(BuildZoneCriteria.ZoneClosesFront);
+    }
 }

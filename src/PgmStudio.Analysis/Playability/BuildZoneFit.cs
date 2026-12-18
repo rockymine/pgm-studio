@@ -52,21 +52,31 @@ public static class BuildZoneFit
         var findings = new List<Finding>();
         foreach (var crossing in reading.Crossings.Where(crossing => crossing.Rows.Max - crossing.Rows.Min >= CrossingRows))
             findings.Add(new Finding(EditZoneRules.CrossingWithoutZone,
-                $"the coasts face each other across {Wording.Count(crossing.Gap, "block")} at {reading.Axis} between "
-                + $"{crossing.Rows.Min} and {crossing.Rows.Max - 1}, over {Wording.Count(crossing.Rows.Max - crossing.Rows.Min, "row")}, "
+                $"the coasts face each other across {Wording.Count(crossing.Gap, "block")} {Where(reading, crossing.Rows, "at ")}, over {Wording.Count(crossing.Rows.Max - crossing.Rows.Min, "row")}, "
                 + "and no build region spans more than half of the void between them",
                 Severity.Complaint, Subjects: [Subject(reading, crossing.Rows.Min)]));
 
         var allowed = EndAllowance(reading);
         if (Math.Min(reading.Ends.Low, reading.Ends.High) > allowed && !OnIsland(reading))
             findings.Add(new Finding(EditZoneRules.ZoneShortOfFront,
-                $"the mid build region spans {reading.Axis} between {reading.Zone.Min} and {reading.Zone.Max - 1}, "
+                $"the mid build region spans {Where(reading, reading.Zone)}, "
                 + $"{Wording.Count(reading.Ends.Low, "block")} and {Wording.Count(reading.Ends.High, "block")} short of the front's ends "
-                + $"at {reading.Front.Min} and {reading.Front.Max - 1}, more than {Wording.Count((int)Math.Floor(allowed), "block")}"
-                + (reading.Island is { } island ? $", and off the mid island's edges at {island.Min} and {island.Max - 1}" : ""),
+                + $"{Ends(reading, reading.Front)}, more than {Wording.Count((int)Math.Floor(allowed), "block")}"
+                + (reading.Island is { } island ? $", and off the mid island's edges {Ends(reading, island)}" : ""),
                 Severity.Complaint, Subjects: [Subject(reading, reading.Zone.Min)]));
         return findings;
     }
+
+    /// <summary>Where a span of the front's rows lies, in words a player can find in the world.</summary>
+    public static string Where(ZoneFront.Reading reading, (int Min, int Max) span, string at = "")
+    {
+        if (reading.Axis != "slant") return $"{at}{reading.Axis} between {span.Min} and {span.Max - 1}";
+        var (first, last) = (reading.At(span.Min), reading.At(span.Max - 1));
+        return $"across the line between the teams from {first.X},{first.Z} to {last.X},{last.Z}";
+    }
+
+    private static string Ends(ZoneFront.Reading reading, (int Min, int Max) span) =>
+        reading.Axis == "slant" ? Where(reading, span) : $"at {span.Min} and {span.Max - 1}";
 
     private static string Subject(ZoneFront.Reading reading, int across)
     {
