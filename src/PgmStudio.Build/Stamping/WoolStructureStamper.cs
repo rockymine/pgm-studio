@@ -63,10 +63,11 @@ public sealed record WoolStructure
 public static class WoolStructureStamper
 {
     /// <summary>The whole room: its shell (<see cref="StampShell"/>), then what is played in it, claimed for <paramref name="thing"/>.</summary>
-    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing)
+    public static PlacedPad Stamp(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+                                  ChestLoadouts loadouts)
     {
         StampShell(world, room, record, thing);
-        return StampContents(world, room, record, thing);
+        return StampContents(world, room, record, thing, loadouts);
     }
 
     /// <summary>Lays the wool room's foundation and, on a walled frame, its house for <paramref name="thing"/>; answers its filled doorway blocks.</summary>
@@ -82,13 +83,14 @@ public static class WoolStructureStamper
     }
 
     /// <summary>The room's contents as one recipe, the wool pad with its chest stacks set in, then its entrance line.</summary>
-    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing)
+    public static PlacedPad StampContents(VoxelWorld world, WoolStructure room, WorldProvenance? record, StampId thing,
+                                          ChestLoadouts loadouts)
     {
         var frame = room.Frame;
         var (ax, az) = PadStamp.Anchor(frame.Pad);
         var pieces = new List<StampPiece>(PadStamp.Pad(frame.Pad.Size, Blocks.Wool, BlockColors.BlockDamage(room.WoolSlug)).Parts);
         foreach (var chest in room.Chests ?? RoomFrames.Interior(frame, null, null, out _).Chests)
-            pieces.Add(new StampInStamp(ChestPart, WoolChests.Stack(chest.Facing), chest.X - ax, 1, chest.Z - az));
+            pieces.Add(new StampInStamp(ChestPart, WoolChests.Stack(chest.Facing, loadouts), chest.X - ax, 1, chest.Z - az));
         Placer.Place(world, record, new Stamp(pieces),
             new Placement(thing, ax, az, new Height.Absolute(room.FloorY)));
 

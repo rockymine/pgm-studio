@@ -20,27 +20,17 @@ namespace PgmStudio.Api.Services;
 public sealed record LibraryResolved(
     string Applied, string Kept, IReadOnlyDictionary<string, long> ThemeRows, long? BiomeRow, Findings Findings);
 
-/// <summary>
-/// A refinement's library names: <c>{"library": "dunes"}</c> wherever a material, a theme, a room style, a prop
-/// style or a biome is stated, naming a row of the studio's library by its name or its id, with the fields that
-/// differ stated beside it. What the name stands for is decided by where it stands — an entry of <c>themes</c> is a
-/// theme, of <c>roomStyles</c> a room style, a house prop's own <c>style</c> a room style too, of
-/// <c>dressing.styles</c> the prop style its <c>kind</c> says, the <c>biome</c> a biome, and anything else a
-/// material.
-///
-/// <para>A name is resolved at apply into the copy the stored layout holds, so a library edit never rebuilds a
-/// stored board. The refinement the map keeps records each name with the row it resolved to and a hash of what
-/// was copied, which is what lets <see cref="BehindAsync"/> say which rows have moved on since.</para>
-/// </summary>
+/// <summary>A refinement's library names, each resolved at apply into a copy of the row its position names, kept with that row and a hash.</summary>
 public sealed partial class LibraryNames(
-    ThemeStore styles, ThemeLibrary themes, RoomStyleStore rooms, RoomStyleLibrary roomLibrary, PropStyleStore props)
+    ThemeStore styles, ThemeLibrary themes, RoomStyleStore rooms, RoomStyleLibrary roomLibrary, PropStyleStore props,
+    LoadoutStore loadouts)
 {
     public const string Material = "material", Theme = "theme", RoomStyle = "room style", Tree = "tree",
-        Boulder = "boulder", House = "house", Biome = "biome";
+        Boulder = "boulder", House = "house", Biome = "biome", Loadout = "loadout";
 
     /// <summary>The refinement's members a library name may stand in.</summary>
     private static readonly string[] Members =
-        ["materials", "themes", "roomStyles", "dressing", "biome", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
+        ["materials", "themes", "roomStyles", "dressing", "biome", "loadouts", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
 
 
     public async Task<LibraryResolved> ResolveAsync(string refinementJson, CancellationToken ct)
@@ -129,7 +119,7 @@ public sealed partial class LibraryNames(
             foreach (var (key, value) in stated)
                 if (key is not (StatedName.LibraryKey or StatedName.RowKey or StatedName.HashKey))
                     beside[key] = value?.DeepClone();
-            var merged = Refinement.LaidOver(JsonNode.Parse(copy.Json), beside)!;
+            var merged = beside.Count == 0 ? JsonNode.Parse(copy.Json)! : Refinement.LaidOver(JsonNode.Parse(copy.Json), beside)!;
             replace(merged);
             if (kept is JsonObject record)
             {
@@ -189,6 +179,7 @@ public sealed partial class LibraryNames(
         if (path.StartsWith("roomStyles.", StringComparison.Ordinal) && depth == 1) return RoomStyle;
         if (HouseOwnStyle().IsMatch(path)) return RoomStyle;
         if (path == "biome") return Biome;
+        if (path.StartsWith("loadouts.", StringComparison.Ordinal) && depth == 1) return Loadout;
         if (path.StartsWith("dressing.styles.", StringComparison.Ordinal) && depth == 2)
             return stated["kind"]?.GetValue<string>() switch
             {
@@ -238,6 +229,7 @@ public sealed partial class LibraryNames(
         RoomStyle or House => [.. (await rooms.ListAsync(ct)).Select(row => (row.Id, row.Name))],
         Tree => [.. (await props.ListTreesAsync(ct)).Select(row => (row.Id, row.Name))],
         Boulder => [.. (await props.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name))],
+        Loadout => [.. (await loadouts.ListAsync(ct)).Select(row => (row.Id, row.Name))],
         _ => [.. (await styles.ListBiomesAsync(ct: ct)).Select(row => (row.Id, row.Name))],
     };
 
@@ -264,6 +256,8 @@ public sealed partial class LibraryNames(
             case Boulder:
                 return await props.GetBoulderAsync(id, ct) is { } boulder
                     ? new Copy(id, boulder.Name, DressingJson.SerializeStyle(PropStyleLibrary.BoulderOf(boulder))) : null;
+            case Loadout:
+                return await loadouts.GetAsync(id, ct) is { } loadout ? new Copy(id, loadout.Name, loadout.Items) : null;
             default:
                 return await styles.GetBiomeAsync(id, ct) is { } biome ? new Copy(id, biome.Name, biome.Params) : null;
         }

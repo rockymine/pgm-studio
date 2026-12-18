@@ -20,12 +20,12 @@ public static class WoolChests
     public const string UpperPart = "upper";
 
     /// <summary>One stack at its frame's origin, fronting <paramref name="facing"/>: the lower chest, and the upper one on it.</summary>
-    public static Stamp Stack(Side facing)
+    public static Stamp Stack(Side facing, ChestLoadouts loadouts)
     {
         var data = BlockGeometry.Fronting(facing);
         return new([
-            new StampInStamp(LowerPart, ChestBuilder.Recipe(data, SeedFolder.Loadout(LowerLoadout)), 0, 0, 0),
-            new StampInStamp(UpperPart, ChestBuilder.Recipe(data, SeedFolder.Loadout(UpperLoadout)), 0, 1, 0),
+            new StampInStamp(LowerPart, ChestBuilder.Recipe(data, loadouts.Of(LowerLoadout)), 0, 0, 0),
+            new StampInStamp(UpperPart, ChestBuilder.Recipe(data, loadouts.Of(UpperLoadout)), 0, 1, 0),
         ]);
     }
 }

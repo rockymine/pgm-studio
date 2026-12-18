@@ -625,3 +625,18 @@ public sealed record LibraryCount(string List, int Count, IReadOnlyList<string> 
 /// <param name="ThemeJson">The painter's own JSON for the theme, as text — the form a sketch snapshots and
 /// <c>POST /api/themes/import</c> reads back.</param>
 public sealed record ThemeJsonDto(string ThemeJson);
+
+/// <summary>One chest loadout of the library, as a browse row lists it.</summary>
+/// <param name="Id">The row.</param>
+/// <param name="Name">What the library lists it under.</param>
+/// <param name="Stacks">How many stacks it holds.</param>
+public sealed record LoadoutSummary(long Id, string Name, int Stacks);
+
+/// <summary>A chest loadout (GET /api/loadouts/{id}): the save request plus the row's id and whether the seed folder states it.</summary>
+public sealed record LoadoutDetail(long Id, string Name, string ItemsJson, bool Seeded = false)
+    : LoadoutSaveRequest(Name, ItemsJson);
+
+/// <summary>Create or replace a chest loadout: its name and the stacks a chest holds.</summary>
+/// <param name="Name">What the library lists it under.</param>
+/// <param name="ItemsJson">The stacks as a JSON list, as a dressing chest states them.</param>
+public record LoadoutSaveRequest(string Name, string ItemsJson);

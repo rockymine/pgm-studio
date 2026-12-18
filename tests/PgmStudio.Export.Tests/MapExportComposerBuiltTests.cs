@@ -1,6 +1,7 @@
 using PgmStudio.Domain;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Painting;
 using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
@@ -41,7 +42,7 @@ public sealed class MapExportComposerBuiltTests
 
     private static BuildOptions Options() => new(
         RoomStyleScope.StylesOf((SketchLayout?)null), DressingSymmetry.None,
-        (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null);
+        (_, _, _) => new CellPaint(TerrainTheme.Default), [], [], [], null, null, ChestLoadouts.Seeded);
 
     [Test]
     public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()

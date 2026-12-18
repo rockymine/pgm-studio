@@ -455,7 +455,7 @@ public static class WorldBuilder
         // entrance lines, the build-region outline, the goals, the capture points, the flags and the sky markers.
         if (StageBegins(BuildStepKinds.Gameplay)) return Stopped();
         for (var i = 0; i < wools.Count; i++)
-            WoolStructureStamper.StampContents(world, woolRooms[i], provenance, wools[i].Stamp);
+            WoolStructureStamper.StampContents(world, woolRooms[i], provenance, wools[i].Stamp, options.Loadouts);
         foreach (var (room, team, captured, spawn) in spawnRooms)
         {
             var placed = SpawnStructureStamper.StampContents(world, room, provenance, spawn).Monuments;
@@ -483,7 +483,8 @@ public static class WorldBuilder
             };
         }
 
-        StampMarkings(world, provenance, terrain, intent.Structures);
+        var defense = options.Loadouts.Of(DefenseChest.Loadout);
+        StampMarkings(world, provenance, terrain, intent.Structures, defense);
 
         // ── Build-region outline (ST5) — an unpowered redstone line in the void, one air block clear of the
         // region and of the terrain. Derived here rather than in the compiler because the clearance rule reads
@@ -523,10 +524,10 @@ public static class WorldBuilder
 
         var resolvedDestroyables = StampDestroyables(
             world, terrain, intent.Destroyables, teams, pendingMarkers, pendingCeiling, provenance,
-            built);
+            built, defense);
         var resolvedCores = StampCores(
             world, terrain, intent.Cores, teams, pendingMarkers, pendingCeiling, provenance,
-            built);
+            built, defense);
         // Before the terrain finish, like the two above it: the finish paints stone and the pad is clay, so a
         // pad already laid is a pad the finish leaves alone. Laid after it, the pad would be painted over.
         List<ControlPointIntent>? resolvedPoints =
@@ -858,11 +859,12 @@ public static class WorldBuilder
         return said;
     }
 
-    private static void StampMarkings(VoxelWorld world, WorldProvenance provenance, BuiltTerrain terrain, StructureIntent? s)
+    private static void StampMarkings(
+        VoxelWorld world, WorldProvenance provenance, BuiltTerrain terrain, StructureIntent? s, IReadOnlyList<ChestItem> defense)
     {
         if (s is null) return;
         foreach (var chest in s.Chests)
-            Placer.Place(world, provenance, DefenseChest.Chest(SideWords.OfWord(chest.Facing) ?? Side.South),
+            Placer.Place(world, provenance, DefenseChest.Chest(SideWords.OfWord(chest.Facing) ?? Side.South, defense),
                 new Placement(chest.Stamp, chest.X, chest.Z, Height.OnGround), terrain.Under(chest.Layer));
         foreach (var line in s.RedstoneLines)
         {
@@ -888,7 +890,7 @@ public static class WorldBuilder
         VoxelWorld world, BuiltTerrain terrain, List<DestroyableIntent>? destroyables,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, StampId Goal)> markers,
         List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints)
+        List<Finding> complaints, IReadOnlyList<ChestItem> defense)
     {
         if (destroyables is null) return null;
         var resolved = new List<DestroyableIntent>(destroyables.Count);
@@ -937,7 +939,7 @@ public static class WorldBuilder
                 Placer.Place(world, provenance, StructureStamper.PlatformStamp(),
                     new Placement(owner, ax, az, new Height.Absolute(plate.MinY)));
                 var (chestX, chestZ) = plate.Footprint.Centre;
-                Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
+                Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
                     new Placement(owner, chestX, chestZ, Height.OnGround), terrain.Under(b.Layer));
             }
 
@@ -1148,7 +1150,7 @@ public static class WorldBuilder
         VoxelWorld world, BuiltTerrain terrain, List<CoreIntent>? cores,
         IReadOnlyList<TeamDef> teams, List<(int X, int Z, int Data, StampId Goal)> markers,
         List<(string Kind, string Name, StampId Owner, BlockCuboid Box)> ceiling, WorldProvenance provenance,
-        List<Finding> complaints)
+        List<Finding> complaints, IReadOnlyList<ChestItem> defense)
     {
         if (cores is null) return null;
         var resolved = new List<CoreIntent>(cores.Count);
@@ -1166,7 +1168,7 @@ public static class WorldBuilder
             // until the lava leaks, so bedrock at a fixed depth is a floor across the objective's own rules
             // (the author's ruling). The dig is bounded by the terrain the board actually has.
             var (chestX, chestZ) = ObjectiveFootprint.Centred(ax, az, StructureStamper.PlatformSize, StructureStamper.PlatformSize).Centre;
-            Placer.Place(world, provenance, DefenseChest.Chest(Side.South),
+            Placer.Place(world, provenance, DefenseChest.Chest(Side.South, defense),
                 new Placement(owner, chestX, chestZ, Height.OnGround), terrain.Under(c.Layer));
 
             // One marker per core — same already-fanned-per-orbit-image reasoning as the destroyable's.
