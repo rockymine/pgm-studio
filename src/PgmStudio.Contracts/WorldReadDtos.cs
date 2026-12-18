@@ -1,3 +1,5 @@
+using PgmStudio.Vocabulary;
+
 namespace PgmStudio.Contracts;
 
 /// <summary>One station along a walked line (<c>GET /api/map/{slug}/transect</c>) — what stands at one cell of
@@ -350,3 +352,25 @@ public sealed record MapReportHeadlineDto(int Walked, int Scrambled, int Barrier
 /// <param name="Pictures">Every picture, by the route that draws it.</param>
 public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto Headline,
     IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures);
+
+/// <summary>Every criterion judged on one built map.</summary>
+/// <param name="Things">Each record criterion judged on each thing it names.</param>
+/// <param name="Blocks">Each block criterion with the blocks at fault.</param>
+public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks);
+
+/// <summary>One record criterion judged on one thing or one of its parts.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="Relation">The named relation it reads.</param>
+/// <param name="Thing">The thing judged, as kind:unit#image.</param>
+/// <param name="Kind">The thing's kind.</param>
+/// <param name="Part">The part judged, or null for the whole thing.</param>
+/// <param name="Met">Whether the relation answered what the criterion asks.</param>
+/// <param name="Verdict">The verdict where it is not met.</param>
+public sealed record ThingVerdictDto(string Criterion, string Relation, string Thing, string Kind, string? Part,
+    bool Met, Severity Verdict);
+
+/// <summary>One block criterion and the blocks at fault.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="Count">How many blocks are at fault.</param>
+/// <param name="Blocks">The first blocks at fault, each x, y, z.</param>
+public sealed record BlockVerdictDto(string Criterion, int Count, IReadOnlyList<int[]> Blocks);

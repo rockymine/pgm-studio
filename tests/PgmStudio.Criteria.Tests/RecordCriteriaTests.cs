@@ -116,6 +116,23 @@ public sealed class RecordCriteriaTests
         await Assert.That(Met(record, "observerFloats")).IsFalse();
     }
 
+    [Test]
+    public async Task A_default_platform_seats_the_stand_and_is_flagged_as_default()
+    {
+        var record = Board();
+        var owner = ObserverStandStamper.Owner;
+        var pad = new List<(int X, int Z)> { (-1, -1), (-1, 0), (0, -1), (0, 0) };
+        var platform = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).Except(pad).ToList();
+        record.Claim(pad, RecordFixtures.Courses(pad, 30, 30), owner, ObserverStandStamper.FloorPart);
+        record.Claim(platform, RecordFixtures.Courses(platform, 30, 30), owner, ObserverStandStamper.PlatformPart);
+        var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
+        record.Claim(holders, RecordFixtures.Courses(holders, 31, 31), owner, ObserverStandStamper.HoldersPart);
+
+        foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })
+            await Assert.That(Met(record, name)).IsTrue();
+        await Assert.That(Met(record, "observerDecorated")).IsFalse();
+    }
+
     // The floor course replaces the island's top over the stand's footprint; holders stand one course up.
     private static void Observer(WorldProvenance record, int floorY)
     {

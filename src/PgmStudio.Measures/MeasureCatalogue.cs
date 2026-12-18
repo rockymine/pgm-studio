@@ -46,6 +46,7 @@ public static class MeasureCatalogue
         new("touchesOnlyAtCorners", "distance", "steps", Of: Relations.TouchesOnlyAtCorners),
         new("liesLevel", "heightDifference", "beside", Of: Relations.LiesLevel),
         new("floatsWithWhatItTouches", "distance", "steps", Of: Relations.FloatsWithWhatItTouches),
+        new("present", "extent", "box", Of: Relations.Present),
         new("reachableOnFoot", "distance", "walked", Of: Relations.ReachableOnFoot),
         new("openToTheSky", "cover", "up", Of: Relations.OpenToTheSky),
         new("walkableBetween", "distance", "walked", Between: Relations.WalkableBetween),
