@@ -111,7 +111,7 @@ public static class DressingScope
 
         var built = new HashSet<(int X, int Z)>();
         foreach (var (cell, top) in surfaceTop)
-            if (top <= 1 || record.LaidAt(cell.X, top - 1, cell.Z, pastPaint: true) is { Step.Kind: var kind }
+            if (top <= 1 || record.LaidAt(cell.X, top - 1, cell.Z, pastPaint: true) is { Kind: var kind }
                 && BuildStepKinds.Stamps.Contains(kind))
                 built.Add(cell);
         var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(claim =>

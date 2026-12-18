@@ -1,4 +1,5 @@
 using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
@@ -7,6 +8,9 @@ namespace PgmStudio.Build.Painting;
 
 /// <summary>One vertical run of a column assigned to a bucket, min-inclusive / max-exclusive in Y.</summary>
 public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Bucket);
+
+/// <summary>One run of courses a column's paint decided: the lowest and highest course, its band, and whether the paint rule took it.</summary>
+public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
 /// <summary>What paints one cell: the theme its scope resolves to, and <see cref="BucketContext.Turn"/> — how
 /// the orbit image of that scope the cell lies on turns a direction, null on the authored image. The turn is
@@ -45,25 +49,7 @@ public static class TerrainPainter
         Func<int, int, int>? teamDamageAt = null, Func<int, int, (int X, int Z)>? foldAt = null)
         => Paint(world, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
 
-    /// <summary>Paint a board one layer at a time, each against its own surface and its own theme, each block
-    /// turned with the orbit image its cell's scope lies on (<see cref="CellPaint"/>).
-    /// A cell on two layers is painted twice — once per surface it carries — which is what puts turf on a
-    /// gallery floor and a meadow on the deck roofing it. The stone-only invariant keeps the passes from
-    /// treading on each other: a course a lower layer has already finished is no longer stone.
-    ///
-    /// <para><b>Thing layers paint first, then the rest from the bottom of the stack up</b>, each group ordered
-    /// by the lowest surface each layer carries, and layers standing at the same height keep the order the
-    /// document draws them in. A thing is what it is stated to be in every course it spans, the ground's
-    /// top course included, and the ground under it reads what it finished to. Each pass
-    /// paints its column from the bedrock course upward, so a storey painted before the one it stands over
-    /// finds that ground already finished and leaves it alone — and the storey under it never gets its own
-    /// bands. Where a compile emits the ground first, that ground is not the bottom of every board: an
-    /// undercroft appended after it is drawn later and stands lower, which is an authoring accident rather
-    /// than a statement about the stack.</para>
-    /// <para><paramref name="teamDamageAt"/> gives a cell's team colour on a layer, so a thing standing on shared
-    /// ground can wear another colour than the ground under it.</para>
-    /// <para><paramref name="record"/>, where given, takes what was decided for every column of every layer
-    /// (<see cref="WorldProvenance.Paint"/>).</para></summary>
+    /// <summary>Paint each layer against its own surface and theme, filing one paint step per theme, band and rule.</summary>
     public static void Paint(VoxelWorld world,
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
@@ -71,13 +57,20 @@ public static class TerrainPainter
         IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
         IReadOnlySet<string>? thingLayers = null, WorldProvenance? record = null)
     {
+        var steps = new Dictionary<(string Theme, string Part), Dictionary<(int X, int Z), CourseSet>>();
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, tops, (x, z) => paintAt(layer, x, z),
                   teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
                   floorByLayer?.GetValueOrDefault(layer),
-                  record is null ? null : (x, z, paint) => record.Paint(layer, x, z, paint));
+                  record is null ? null : (theme, part, x, y, z) =>
+                  {
+                      if (!steps.TryGetValue((theme, part), out var courses)) steps[(theme, part)] = courses = [];
+                      courses[(x, z)] = courses.GetValueOrDefault((x, z)).With(y);
+                  });
+        foreach (var ((theme, part), courses) in steps)
+            record!.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint, courses) { Thing = theme, Part = part });
     }
 
     /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
@@ -85,30 +78,18 @@ public static class TerrainPainter
     private static int Lowest(IReadOnlyDictionary<(int X, int Z), int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
-    /// <summary>Paint the footprint with a <b>per-cell</b> theme: <paramref name="paintAt"/> resolves the
-    /// theme governing each cell — a piece override, its collection, or the map default — and the turn of the
-    /// orbit image it lies on. Each column resolves its bands and materials against its own theme; the profile
-    /// is theme-agnostic, so per-cell theming needs no new geometry. The single-theme overload is this with a
-    /// constant resolver.
-    /// <para><paramref name="foldAt"/> is the board's symmetry fold: a cell to the representative of its
-    /// orbit, which is what a pattern samples at (<see cref="BucketContext.Sample"/>) so the two halves of a
-    /// mirrored board are painted alike. Once per column rather than once per block — the fold is of the plane.
-    /// Unset, every cell samples itself, which is a board with no symmetry.</para>
-    /// <para><paramref name="noted"/> is told, per column, the theme, the band its top course fell in and the
-    /// rule that met it.</para></summary>
+    /// <summary>Paint every stone block of a layer with its cell's theme, telling <paramref name="noted"/> each block it sets.</summary>
     public static void Paint(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
         IReadOnlyDictionary<(int X, int Z), int>? floorAt = null,
-        Action<int, int, ProvenancePaint>? noted = null)
+        Action<string, string, int, int, int>? noted = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
         foreach (var (cell, decided) in Decide(profile, paintAt, team, foldAt))
         {
-            if (noted is not null
-                && Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule) is { Count: > 0 } laid)
-                noted(cell.X, cell.Z, new ProvenancePaint(decided.Paint.Name, decided.Rule?.Id, laid));
+            IReadOnlyList<PaintedCourses> laid = noted is null ? [] : Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule);
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
                          team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
                          decided.Top))
@@ -118,9 +99,19 @@ public static class TerrainPainter
                 // already finished in one of those is still unpainted ground to an id-only test and the next
                 // layer's pass writes straight through it.
                 if (world.GetBlock(cell.X, y, cell.Z) != (Blocks.Stone, 0)) continue;
-                if (id != Blocks.Stone || data != 0) GroundWriter.Set(world, cell.X, y, cell.Z, id, data);
+                if (id == Blocks.Stone && data == 0) continue;
+                GroundWriter.Set(world, cell.X, y, cell.Z, id, data);
+                if (noted is not null) noted(decided.Paint.Name, PartAt(laid, y, decided.Rule), cell.X, y, cell.Z);
             }
         }
+    }
+
+    private static string PartAt(IReadOnlyList<PaintedCourses> runs, int y, PaintRule? rule)
+    {
+        foreach (var run in runs)
+            if (y >= run.Floor && y <= run.TopCourse)
+                return run.Band.ToString().ToLowerInvariant() + (run.Ruled && rule?.Id is { } id ? $" rule {id}" : "");
+        return "unbanded";
     }
 
     /// <summary>The courses a column's bands lay, bottom first, each band split where the column's paint rule takes

@@ -1067,7 +1067,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             }
             foreach (var block in stack)
                 written.AppendLine($"  y{block.Y,3}  {block.Id,4}:{block.Data,-2}  {block.Name,-24}  "
-                    + (read.Built.Provenance.LaidAt(cell.X, block.Y, cell.Z)?.ToString() ?? "-"));
+                    + (read.Built.Provenance.LaidAt(cell.X, block.Y, cell.Z)?.Named ?? "-"));
         }
 
         await Send.StringAsync(written.ToString(), contentType: "text/plain; charset=utf-8", cancellation: ct);
@@ -1618,6 +1618,6 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         }
 
         HttpContext.Response.ContentType = "text/plain; charset=utf-8";
-        await HttpContext.Response.WriteAsync(BuildRecordText.Of(map.Slug, read.Built.Provenance), ct);
+        await HttpContext.Response.WriteAsync(BuildRecordText.Of(map.Slug, read.Built.Provenance, read.Built.Dressing), ct);
     }
 }

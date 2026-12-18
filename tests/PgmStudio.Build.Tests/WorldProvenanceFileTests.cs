@@ -325,73 +325,20 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task Every_clip_reads_back_with_its_owner_block_and_what_stood_there()
+    public async Task A_paint_step_reads_back_with_its_theme_band_and_the_blocks_it_set()
     {
         var dir = TempDir();
         try
         {
             var written = new WorldProvenance();
-            var tree = new StampId("tree", "oak", 1);
-            written.AddClip(new ProvenanceClip(tree, 4, 12, -3, 18, 1));
-            written.AddClip(new ProvenanceClip(tree, 5, 12, -3, 17, 42));
+            written.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint,
+                new Dictionary<(int X, int Z), CourseSet> { [(3, 7)] = CourseSet.Span(10, 11), [(4, 7)] = CourseSet.Span(11, 11) })
+                { Thing = "meadow", Part = "surface rule scree" });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.Clips.ToList()).IsEquivalentTo(written.Clips.ToList());
-        }
-        finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
-    public async Task Paint_entries_read_back_per_layer_and_column_with_one_table_row_per_decision()
-    {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            var meadow = new ProvenancePaint("meadow", null,
-                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 9, TerrainBucket.Fill, false),
-                 new PaintedCourses(10, 11, TerrainBucket.Surface, false)]);
-            var scree = new ProvenancePaint("meadow", "scree",
-                [new PaintedCourses(0, 2, TerrainBucket.Bedrock, false), new PaintedCourses(3, 10, TerrainBucket.Fill, false),
-                 new PaintedCourses(11, 11, TerrainBucket.Surface, true)]);
-            for (var x = 0; x < 40; x++)
-                for (var z = 0; z < 40; z++)
-                    written.Paint("ground", x, z, x < 20 ? meadow : scree);
-            written.Paint("deck", 5, 5, new ProvenancePaint("material:deck", null, [new PaintedCourses(20, 20, TerrainBucket.Rim, false)]));
-            WorldProvenanceFile.Write(written, dir);
-
-            var read = WorldProvenanceFile.TryRead(dir)!;
-            await Assert.That(read.PaintAt("ground", 3, 7)).IsEqualTo(meadow);
-            await Assert.That(read.PaintAt("ground", 33, 7)).IsEqualTo(scree);
-            await Assert.That(read.PaintAt("deck", 5, 5)!.Surface).IsEqualTo(TerrainBucket.Rim);
-            await Assert.That(read.PaintAt("deck", 5, 5)!.At(20)!.Value.Floor).IsEqualTo(20);
-            await Assert.That(read.PaintAt("deck", 6, 5)).IsNull();
-            await Assert.That(read.Painted["ground"].Count).IsEqualTo(1600);
-            // A theme's name is written once per decision, not once per column.
-            var text = File.ReadAllText(Path.Combine(dir, "provenance.json"));
-            await Assert.That(text.Split("\"scree\"").Length - 1).IsEqualTo(1);
-        }
-        finally { Directory.Delete(dir, recursive: true); }
-    }
-
-    [Test]
-    public async Task A_route_reads_back_with_its_owner_line_ends_and_paved_courses_in_order()
-    {
-        var dir = TempDir();
-        try
-        {
-            var written = new WorldProvenance();
-            var owner = new StampId(ThingKinds.Stroke, "lane", 1);
-            written.AddRoute(new ProvenanceRoute(owner, true, [(0, 0), (1, 0), (2, 1)], [(0, 7, 0), (2, 8, 1), (1, 7, 0)]));
-            WorldProvenanceFile.Write(written, dir);
-
-            var route = WorldProvenanceFile.TryRead(dir)!.Routes.Single();
-            await Assert.That(route.Owner).IsEqualTo(owner);
-            await Assert.That(route.ClaimsGround).IsTrue();
-            await Assert.That(route.From).IsEqualTo((0, 0));
-            await Assert.That(route.To).IsEqualTo((2, 1));
-            await Assert.That(route.Paved).IsEquivalentTo(new[] { (0, 7, 0), (2, 8, 1), (1, 7, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(read.LaidAt(3, 10, 7)!.Named).IsEqualTo("paint (meadow surface rule scree)");
+            await Assert.That(read.LaidAt(4, 10, 7)).IsNull();
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

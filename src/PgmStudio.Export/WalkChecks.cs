@@ -55,7 +55,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     public static bool EnclosureOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
         IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
     {
-        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
+        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true);
         if (step is null) return false;
         if (step.Kind == BuildStepKinds.Enclosure) return true;
         if (step.Kind == BuildStepKinds.Structures) return enclosed.Contains((x, z));
@@ -70,7 +70,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
     public static string? ThingOf(BuiltWorld built, ILookup<(int X, int Z), ColumnSegment> runs,
         IReadOnlySet<string> enclosureLayers, IReadOnlySet<(int X, int Z)> enclosed, int x, int y, int z)
     {
-        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step;
+        var step = built.Provenance.LaidAt(x, y, z, pastPaint: true);
         if (step is null) return null;
         if (step.Kind == BuildStepKinds.Props) return "the props the dressing placed";
         if (step.Kind == BuildStepKinds.Structures) return enclosed.Contains((x, z)) ? null : "a room's shell";
@@ -105,7 +105,7 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         var enclosureLayers = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Layers).ToHashSet(StringComparer.Ordinal);
         var enclosed = (built.Enclosures ?? []).SelectMany(enclosure => enclosure.Roofed).Concat(enclosures).ToHashSet();
         return new GoalEyes(goals, (x, y, z) => BlockRoles.StopsSight(world.GetBlock(x, y, z).Id),
-            (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Step.Named, rooms,
+            (x, y, z) => built.Provenance.LaidAt(x, y, z, pastPaint: true)?.Named, rooms,
             (x, z) => Enumerable.Range(2, PgmStudio.Minecraft.Anvil.VoxelWorld.MaxHeight - 2).All(y => world.GetBlock(x, y, z).Id == 0),
             HeightDifference.Spans(built.Provenance, blocks: 1),
             (x, y, z) => BlockRoles.InTheWay(world.GetBlock(x, y, z).Id),

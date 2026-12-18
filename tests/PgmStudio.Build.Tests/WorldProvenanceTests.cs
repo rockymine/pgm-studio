@@ -16,9 +16,9 @@ public sealed class WorldProvenanceTests
         provenance.AddStep(new BuildStep("enclose lane", BuildStepKinds.Enclosure, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 20) }).Sets()));
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (24, 24) }).Sets()));
         provenance.AddStep(new BuildStep(BuildStepKinds.Paint, BuildStepKinds.Paint, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(5, 5)] = (10, 30) }).Sets()));
-        await Assert.That(provenance.LaidAt(5, 24, 5)!.Step.Stage).IsEqualTo(BuildStepKinds.Paint);
-        await Assert.That(provenance.LaidAt(5, 24, 5, pastPaint: true)!.Step.Stage).IsEqualTo("structures");
-        await Assert.That(provenance.LaidAt(5, 15, 5, pastPaint: true)!.Step.Stage).IsEqualTo("enclose lane");
+        await Assert.That(provenance.LaidAt(5, 24, 5)!.Stage).IsEqualTo(BuildStepKinds.Paint);
+        await Assert.That(provenance.LaidAt(5, 24, 5, pastPaint: true)!.Stage).IsEqualTo("structures");
+        await Assert.That(provenance.LaidAt(5, 15, 5, pastPaint: true)!.Stage).IsEqualTo("enclose lane");
         await Assert.That(provenance.LaidAt(5, 28, 5, pastPaint: true)).IsNull();
     }
 

@@ -138,8 +138,9 @@ public sealed class WorldBuilderTests
         await Assert.That(stages.IndexOf("ground")).IsLessThan(stages.IndexOf("structures"));
         await Assert.That(stages.IndexOf("structures")).IsLessThan(stages.IndexOf("gameplay"));
         await Assert.That(stages.IndexOf("gameplay")).IsLessThan(stages.IndexOf("markers"));
-        await Assert.That(stages.IndexOf("markers")).IsLessThan(stages.IndexOf("paint"));
-        await Assert.That(stages.IndexOf("paint")).IsLessThan(stages.IndexOf("props"));
+        var painted = stages.Select((stage, at) => (stage, at)).Where(entry => entry.stage == BuildStepKinds.Paint).Select(entry => entry.at).ToList();
+        await Assert.That(painted.All(at => at > stages.IndexOf("markers") && at < stages.IndexOf("props"))).IsTrue();
+        await Assert.That(stages.IndexOf("markers")).IsLessThan(stages.IndexOf("props"));
         await Assert.That(stages[^1]).IsEqualTo("observer");
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
@@ -168,29 +169,24 @@ public sealed class WorldBuilderTests
             """;
         var built = WorldBuilder.Build(layout, new MapIntent { Teams = SampleIntent().Teams });
 
-        var painted = built.Provenance.Painted["ground"];
-        await Assert.That(built.Surface.Keys.All(painted.ContainsKey)).IsTrue();
-        await Assert.That(painted[(-35, -35)].Theme).IsEqualTo(Build.Painting.CellPaint.DefaultName);
-        await Assert.That(painted[(-35, -35)].Rule).IsEqualTo("sand");
-
         // The record answers what laid each block of a column: the paint, with its rule, at the top course, and
         // the road's paving where the stroke laid it.
         var top = built.Surface[(-35, -35)] - 1;
         var laid = built.Provenance.LaidAt(-35, top, -35)!;
-        await Assert.That(laid.Step.Stage).IsEqualTo(BuildStepKinds.Paint);
-        await Assert.That((laid.Layer, laid.Paint!.Rule, laid.Courses!.Value.Ruled)).IsEqualTo(("ground", (string?)"sand", true));
-        await Assert.That(laid.ToString()).IsEqualTo("paint: ground default surface rule sand");
-        var paved = built.Provenance.Routes[0].Paved[0];
-        await Assert.That(built.Provenance.LaidAt(paved.X, paved.Y, paved.Z)!.Step.Stage).IsEqualTo("props");
-        await Assert.That(built.Provenance.LaidAt(-35, 250, -35)).IsNull();
+        await Assert.That(laid.Kind).IsEqualTo(BuildStepKinds.Paint);
+        await Assert.That(laid.Named).IsEqualTo("paint (default surface rule sand)");
+        await Assert.That(built.Surface.Keys.All(cell => built.Provenance.Steps.Any(step => step.Kind == BuildStepKinds.Paint && step.Courses.ContainsKey(cell)))).IsTrue();
 
-        var routes = built.Provenance.Routes;
+        var routes = built.Dressing.Routes;
+        var paved = routes[0].Paved(built.Provenance)[0];
+        await Assert.That(built.Provenance.LaidAt(paved.X, paved.Y, paved.Z)!.Stage).IsEqualTo("props");
+        await Assert.That(built.Provenance.LaidAt(-35, 250, -35)).IsNull();
         await Assert.That(routes.Select(route => route.Owner.Image)).IsEquivalentTo(new[] { 0, 1 });
         await Assert.That(routes[0].From).IsEqualTo((-30, -30));
         await Assert.That(routes[1].From).IsEqualTo((30, 30));
-        await Assert.That(routes.All(route => route.Paved.Count > 0)).IsTrue();
+        await Assert.That(routes.All(route => route.Paved(built.Provenance).Count > 0)).IsTrue();
         foreach (var route in routes)
-            await Assert.That(route.Paved.All(course => built.World.GetBlock(course.X, course.Y, course.Z).Id == 13)).IsTrue();
+            await Assert.That(route.Paved(built.Provenance).All(course => built.World.GetBlock(course.X, course.Y, course.Z).Id == 13)).IsTrue();
     }
 
     [Test]
@@ -397,7 +393,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(markers[(-10, 10)].Lowest).IsGreaterThanOrEqualTo(floorY);
         await Assert.That(gameplay.Values.Max(span => span.Highest)).IsLessThan(floorY);
-        await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Step.Stage).IsEqualTo("markers");
+        await Assert.That(built.Provenance.LaidAt(-10, floorY + 1, 10)!.Stage).IsEqualTo("markers");
     }
 
     /// <summary>A slab drawn on a layer naming a thing is that thing's to a goal's roof read; the same slab on a

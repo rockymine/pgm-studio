@@ -270,8 +270,9 @@ public static class WorldBuilder
             if (stage is { } closed)
             {
                 var set = world.EndRecordingCourses();
-                provenance.AddStep(new BuildStep(closed.Name, closed.Kind, world.Holding(set))
-                    { Removed = world.Holding(set, air: true) });
+                if (closed.Kind != BuildStepKinds.Paint)
+                    provenance.AddStep(new BuildStep(closed.Name, closed.Kind, world.Holding(set))
+                        { Removed = world.Holding(set, air: true) });
             }
             stage = next is null ? null : (next, kind ?? next);
             if (next is not null && !stops) world.BeginRecording();

@@ -64,8 +64,9 @@ public sealed class WorldDiffTests
 
         var diff = WorldDiff.Between(before, themed);
 
-        await Assert.That(diff.Steps(WorldDiff.Changes.Surface, before, themed))
-            .IsEquivalentTo(new[] { ("paint", 40 * 40) });
+        var steps = diff.Steps(WorldDiff.Changes.Surface, before, themed);
+        await Assert.That(steps.All(step => step.Step.StartsWith("paint (crest ", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(steps.Sum(step => step.Columns)).IsEqualTo(40 * 40);
         await Assert.That(diff.Steps(WorldDiff.Changes.Ground, before, themed)).IsEmpty();
     }
 

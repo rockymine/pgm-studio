@@ -92,14 +92,51 @@ public sealed record DressingContext(
     }
 }
 
+/// <summary>One image of a stroke as the props stage laid it: the cells its centreline runs through from one end to the other.</summary>
+/// <param name="Owner">The stroke image.</param>
+/// <param name="ClaimsGround">Whether the stroke paves ground a road holds.</param>
+/// <param name="Line">The centreline's cells, end to end.</param>
+public sealed record StrokeRoute(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line)
+{
+    /// <summary>Where the stroke starts: the first cell of its line.</summary>
+    public (int X, int Z) From => Line[0];
+
+    /// <summary>Where the stroke ends: the last cell of its line.</summary>
+    public (int X, int Z) To => Line[^1];
+
+    /// <summary>Every block the build record says the stroke image owns, ordered by x, z and course.</summary>
+    public IReadOnlyList<(int X, int Y, int Z)> Paved(WorldProvenance record) =>
+        [.. record.ColumnsOf(Owner.Identity).OrderBy(cell => cell.X).ThenBy(cell => cell.Z)
+                  .SelectMany(cell => record.StackAt(cell.X, cell.Z)
+                      .Where(claim => claim.Owner == Owner && claim.Courses is not null)
+                      .SelectMany(claim => claim.Courses!.Value.Courses()).Distinct().Order()
+                      .Where(y => record.ClaimAt(cell.X, y, cell.Z)?.Owner == Owner)
+                      .Select(y => (cell.X, y, cell.Z)))];
+}
+
+/// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>
+/// <param name="Owner">The prop image that wanted the block.</param>
+/// <param name="X">The block's x.</param>
+/// <param name="Y">The block's course.</param>
+/// <param name="Z">The block's z.</param>
+/// <param name="Wanted">The block id the prop states there.</param>
+/// <param name="Stood">The block id that stood there when the prop was placed.</param>
+public sealed record PropClip(StampId Owner, int X, int Y, int Z, int Wanted, int Stood);
+
 /// <summary>What one dressing pass placed and declined, counted per orbit image, with what it placed read from the build record.</summary>
 public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
     int Chests = 0, int Clouds = 0, int Schematics = 0,
     IReadOnlyList<StampId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
-    IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null)
+    IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null,
+    IReadOnlyList<StrokeRoute>? Laid = null, IReadOnlyList<PropClip>? Clipped = null)
 {
+    /// <summary>Every stroke image the pass laid, in the order it laid them, never null.</summary>
+    public IReadOnlyList<StrokeRoute> Routes => Laid ?? [];
+
+    /// <summary>Every block a clipped prop did not land, in the order the pass met them, never null.</summary>
+    public IReadOnlyList<PropClip> Clips => Clipped ?? [];
 
     /// <summary>Every building and boulder the pass placed, with every block its stamp sets, one per orbit image.
     /// Never null.</summary>
@@ -170,6 +207,7 @@ public static class Decorator
         var owners = new List<StampId>();
         var declined = new List<Finding>();
         var stamps = new List<PropStamp>();
+        var clips = new List<PropClip>();
 
         // Every pass reports what it covered, and every prop gets a claim of its own — a tree, a boulder, a
         // road and a bed of flora as much as a building. Material can say what a block is; only this can say
@@ -190,8 +228,8 @@ public static class Decorator
                     Land(new PlacementClaim(new StampId(kind, IdOf(id, propIndex), image),
                                             result.Images[image]), part);
             foreach (var clip in result.Clipped ?? [])
-                record.AddClip(new ProvenanceClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
-                                                  clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
+                clips.Add(new PropClip(new StampId(kind, IdOf(id, propIndex), clip.Image),
+                                       clip.X, clip.Y, clip.Z, clip.Wanted, clip.Stood));
         }
         void Land(PlacementClaim claim, string? part = null)
         {
@@ -229,7 +267,7 @@ public static class Decorator
         // board and a building may end one but not cross it (DR-CROSS). Paint is not a way, so only a stroke
         // that claims its ground is here.
         var roads = new List<(string Id, IReadOnlyList<(int X, int Z)> Cells)>();
-        var strokes = new List<(StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)>();
+        var strokes = new List<StrokeRoute>();
         foreach (var prop in context.Props.OfType<StrokeProp>())
         {
             world.BeginRecording();
@@ -237,9 +275,9 @@ public static class Decorator
             written = world.Holding(world.EndRecordingCourses());
             Cover(result, ThingKinds.Stroke, prop.Id, prop.ClaimsGround ? GroundClaims.Paving : null);
             for (var image = 0; image < laid.Count; image++)
-                if (laid[image].Line.Count > 0)
-                        strokes.Add((new StampId(ThingKinds.Stroke, IdOf(prop.Id, propIndex), image), prop.ClaimsGround,
-                                 laid[image].Line, laid[image].Paved));
+                if (laid[image].Count > 0)
+                    strokes.Add(new StrokeRoute(new StampId(ThingKinds.Stroke, IdOf(prop.Id, propIndex), image), prop.ClaimsGround,
+                                                laid[image]));
             if (prop.ClaimsGround)
                 foreach (var image in result.Images.Where(cells => cells.Count > 0))
                     roads.Add((prop.Id, image));
@@ -318,13 +356,6 @@ public static class Decorator
             propIndex++;
         }
 
-        // A stroke's course belongs to whatever wrote it last: a house's floor or a boulder's foot laid over the
-        // paving takes the block, so a route keeps only the courses still carrying what it laid.
-        var routes = strokes.Select(stroke => new ProvenanceRoute(stroke.Owner, stroke.ClaimsGround, stroke.Line,
-            [.. stroke.Paved.Where(course => world.GetBlock(course.X, course.Y, course.Z) == (course.Id, course.Data))
-                            .Select(course => (course.X, course.Y, course.Z))])).ToList();
-        foreach (var route in routes) record.AddRoute(route);
-
         // Null rather than an empty list when nothing was raised or dropped, so a pass that placed a board
         // with nothing to report compares equal to a pass that was never asked to (the Finding.Subjects rule,
         // for the same reason).
@@ -336,6 +367,8 @@ public static class Decorator
             Builders = builders.Count > 0 ? builders : null,
             Makers = makers.Count > 0 ? makers : null,
             Stamped = stamps.Count > 0 ? stamps : null,
+            Laid = strokes.Count > 0 ? strokes : null,
+            Clipped = clips.Count > 0 ? clips : null,
         };
     }
 
@@ -354,17 +387,8 @@ public static class Decorator
     }
 
     // ── strokes (DR-PA) ─────────────────────────────────────────────────────────
-    /// <summary>Repaint the ground a stroke covers. A stroke adds no cell: it swaps the top block of each
-    /// column it crosses, which is why it can run over a slope without becoming a ramp and why a bridge is
-    /// still the draw phase's job.
-    ///
-    /// <para>Only a <see cref="StrokeProp.ClaimsGround"/> claims what it covers. A claim is what later props keep
-    /// clear of, and paint is ground rather than a thing standing on it — so a painted forest floor is
-    /// planted over and a road is not.</para>
-    /// <para><paramref name="laid"/> answers, per image, the cells the centreline runs through from end to end
-    /// and every course paved with the block it took, in order along the stroke.</para></summary>
     private static Placed PlaceStroke(VoxelWorld world, DressingContext context, StrokeProp path, GroundClaims.LayerClaims claims,
-        out List<(IReadOnlyList<(int X, int Z)> Line, List<LaidBlock> Paved)> laid)
+        out List<IReadOnlyList<(int X, int Z)>> laid)
     {
         laid = [];
         var ground = context.GroundFor(path);
@@ -377,7 +401,6 @@ public static class Decorator
         for (var k = 0; k < context.Symmetry.Order; k++)
         {
         var cells = new List<(int X, int Z)>();
-        var paved = new List<LaidBlock>();
         foreach (var cell in stroke)
         {
             var (x, z) = context.Symmetry.ImageCell(cell.X, cell.Z, k);
@@ -410,11 +433,10 @@ public static class Decorator
             pave.Lay(ThingKinds.Stroke);
             if (path.ClaimsGround) claims.Claim(x, z);
             cells.Add((x, z));
-            paved.Add(new LaidBlock(x, top - 1, z, id, data));
         }
         images.Add(cells);
-        laid.Add((Shape.Line([.. context.Symmetry.ImageRing(centerline, k).Select(point => Column.Holding(point[0], point[1]))],
-            0.5).Cells().ToList(), paved));
+        laid.Add(Shape.Line([.. context.Symmetry.ImageRing(centerline, k).Select(point => Column.Holding(point[0], point[1]))],
+            0.5).Cells().ToList());
         }
         return new Placed(images.Sum(cells => cells.Count), images);
     }

@@ -18,13 +18,14 @@ public sealed class ThemeCensusTests
         TerrainThemeJson.Serialize(TerrainTheme.Default with
         {
             Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(id), Depth = 1 },
+            Rim = TerrainTheme.Default.Rim with { Material = new SolidMaterial(id) },
         }));
 
     private static SketchShape Rect(string id, double minX, double minZ, double maxX, double maxZ, string? theme) =>
         new()
         {
             Id = id, Type = "rectangle", Operation = "add",
-            MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Height = 1, Theme = theme,
+            MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Height = 4, Theme = theme,
         };
 
     private static string Layout(Dictionary<string, JsonElement> themes, string mapTheme, params SketchShape[] shapes) =>
