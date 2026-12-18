@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Criteria;
@@ -29,11 +30,25 @@ public static class BuildZoneCriteria
     /// <summary>Coasts facing each other over the front's rows have a zone across the void between them.</summary>
     public const string CrossingHasZone = "crossingHasZone";
 
+    /// <summary>A player walks from some spawn to beside a zone piece without placing a block.</summary>
+    public const string ZoneReachable = "zoneReachable";
+
+    /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
+    public const string ZoneOffObjectives = "zoneOffObjectives";
+
+    /// <summary>How near a middle zone piece may come to a wool's room, in blocks.</summary>
+    public const int WoolClearance = 10;
+
     /// <summary>Every build zone criterion.</summary>
-    public static readonly IReadOnlyList<string> All = [ZoneOverVoid, ZonesShareAFace, ZoneClosesFront, CrossingHasZone];
+    public static readonly IReadOnlyList<string> All =
+        [ZoneOverVoid, ZonesShareAFace, ZoneClosesFront, CrossingHasZone, ZoneReachable, ZoneOffObjectives];
 
     /// <summary>Every build zone criterion judged on <paramref name="world"/>, with the front they read; nothing unless players build over void.</summary>
-    public static (IReadOnlyList<ZoneJudgement> Judgements, ZoneFront.Reading? Front) Judge(VoxelWorld world, ZoneStatements statements)
+    /// <param name="world">The built blocks.</param>
+    /// <param name="statements">What the intent states.</param>
+    /// <param name="onFoot">The ground walked placing no block, or null to leave zoneReachable unjudged.</param>
+    public static (IReadOnlyList<ZoneJudgement> Judgements, ZoneFront.Reading? Front) Judge(
+        VoxelWorld world, ZoneStatements statements, WalkGround? onFoot = null)
     {
         var judgements = new List<ZoneJudgement>();
         if (!statements.OverVoid) return (judgements, null);
@@ -50,6 +65,9 @@ public static class BuildZoneCriteria
                     judgements.Add(new ZoneJudgement(ZonesShareAFace, pieces[first][0], false,
                         $"meets the piece at {pieces[second][0].X},{pieces[second][0].Z} at a corner only"));
 
+        if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
+        judgements.AddRange(OffObjectives(pieces, statements));
+
         var front = Extent.Front(world, statements.Zone, statements.First, statements.Second);
         if (front is { Joined: true })
             judgements.Add(new ZoneJudgement(ZoneClosesFront, front.At(front.Zone.Min), true, "the halves are joined by ground"));
@@ -63,6 +81,49 @@ public static class BuildZoneCriteria
                     $"{crossing.Rows.Max - crossing.Rows.Min} rows {BuildZoneFit.Where(front, crossing.Rows)} face across {crossing.Gap} blocks"))));
         }
         return (judgements, front);
+    }
+
+    private static IEnumerable<ZoneJudgement> Reachable(
+        IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements, WalkGround onFoot)
+    {
+        var seats = (statements.Spawns ?? [])
+            .Select(spawn => onFoot.Nearest(((int)Math.Floor(spawn.X), (int)Math.Floor(spawn.Z)), (int)Math.Floor(spawn.Y)))
+            .OfType<WalkPlace>().Distinct().ToList();
+        var reached = new HashSet<(int X, int Z)>(seats.SelectMany(seat => Walk.Field(seat, onFoot).Keys.Select(place => place.Cell)));
+        foreach (var piece in pieces)
+        {
+            var beside = piece.Where(cell => reached.Contains(cell) || Cells.N4(cell).Any(reached.Contains)).Take(1).ToList();
+            yield return new ZoneJudgement(ZoneReachable, piece[0], beside.Count > 0, beside.Count > 0
+                ? $"a player walks from a spawn to beside it at {beside[0].X},{beside[0].Z}"
+                : seats.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block");
+        }
+    }
+
+    private static IEnumerable<ZoneJudgement> OffObjectives(IReadOnlyList<List<(int X, int Z)>> pieces, ZoneStatements statements)
+    {
+        foreach (var piece in pieces)
+        {
+            var columns = Columns.Of(piece);
+            var touching = (statements.SpawnRooms ?? []).Where(room => ShapeRelation.Of(columns, room).Gap == 0).ToList();
+            var middle = Straddles(piece, statements);
+            var near = middle
+                ? (statements.WoolRooms ?? []).Select(room => ShapeRelation.Of(columns, room)).Where(relation => relation.NearerThan(WoolClearance)).ToList()
+                : [];
+            var says = new List<string>();
+            if (touching.Count > 0) says.Add($"touches {touching.Count} spawn room{(touching.Count == 1 ? "" : "s")} with no void between");
+            if (near.Count > 0) says.Add($"comes {near.Min(relation => relation.Gap)} blocks from a wool room, less than {WoolClearance}");
+            yield return new ZoneJudgement(ZoneOffObjectives, piece[0], says.Count == 0,
+                says.Count == 0 ? middle ? "clear of every spawn room and wool room" : "clear of every spawn room" : string.Join("; ", says));
+        }
+    }
+
+    private static bool Straddles(IReadOnlyList<(int X, int Z)> piece, ZoneStatements statements)
+    {
+        if (statements.First.Count == 0 || statements.Second.Count == 0) return false;
+        double Nearest(IReadOnlyList<(double X, double Z)> things, (int X, int Z) cell) =>
+            things.Min(thing => Math.Pow(cell.X + 0.5 - thing.X, 2) + Math.Pow(cell.Z + 0.5 - thing.Z, 2));
+        var sides = piece.Select(cell => Math.Sign(Nearest(statements.First, cell) - Nearest(statements.Second, cell))).ToHashSet();
+        return sides.Contains(-1) && sides.Contains(1);
     }
 
     private static ZoneJudgement Closes(ZoneFront.Reading front)
