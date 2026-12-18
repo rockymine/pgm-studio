@@ -24,6 +24,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Export  ──> Domain, Analysis, Build, Pgm           (the export path — world build + map.xml, no DB)
    ├── Pgm     ──> Domain, Geom, World, Minecraft
    ├── Analysis──> Domain, Geom, Minecraft
+   ├── Criteria ──> Build, Measures                      (what a built world is judged by: a subject, a named relation, a verdict)
    ├── Build   ──> Domain, Geom, World, Minecraft, Measures (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
@@ -90,7 +91,7 @@ Both are checked by the `.csproj` files rather than by convention: `Analysis` ha
 | Kind | Projects | Charter |
 |---|---|---|
 | **Pure leaves** | `Geom`, `Vocabulary`, `Migrations` (and `Contracts`, over `Vocabulary` alone; `Domain`, over those two) | geometry algorithms and the shapes measured in them · the finding shape and the closed word sets · the DB schema · wire DTOs · PGM entities and the rules over them |
-| **Format and domain logic** | `Pgm`, `Analysis`, `Minecraft`, `Measures`, `Build` | the `map.xml` codec *and* the layout generator · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · atomic measures over geometry and the build record, each kind once in one catalogue · what the studio builds and reads in a world |
+| **Format and domain logic** | `Pgm`, `Analysis`, `Minecraft`, `Measures`, `Build`, `Criteria` | the `map.xml` codec *and* the layout generator · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · atomic measures over geometry and the build record, each kind once in one catalogue · what the studio builds and reads in a world · the criteria a built world is judged by, each naming one relation of the catalogue |
 | **Persistence and ingest** | `Data`, `Import` | the DB codec, repositories and stores · the parquet→relational CLI |
 | **The export path** | `Export` | sketch layout + intent → voxel world + `map.xml`, DB-free — what every driver needs and nothing else |
 | **Presentation** | `Client`, `Api` | the Blazor UI · the FastEndpoints composition root |
@@ -119,12 +120,13 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Build` | 131 | 29,864 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Dressing/` 19 · `Painting/` 19 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 32,954 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,016 | flat |
+| `Criteria` | 2 | 60 | flat |
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,525 | flat |
 | `Export` | 35 | 7,273 | flat |
 | `Geom` | 90 | 10,177 | `Algorithms/` 33 · `Relief/` 14 · `Render/` 9 · 34 at root |
 | `Import` | 4 | 499 | flat |
-| `Measures` | 4 | 189 | flat |
+| `Measures` | 5 | 270 | flat |
 | `Migrations` | 122 | 10,108 | `Migrations/` 120 (nested) · 2 at root |
 | `Minecraft` | 34 | 5,567 | `Palette/` 15 · `Movement/` 7 · `Anvil/` 6 · `Textures/` 6 |
 | `Pgm` | 167 | 29,188 | `Authoring/` 42 · `Compose/` 41 (nested) · `Evaluate/` 23 (nested) · `Editing/` 11 · `Shapes/` 10 · `Derive/` 9 · `Sketch/` 8 · `Boards/` 7 · `Detect/` 1 · `Render/` 1 · 14 at root |

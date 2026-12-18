@@ -37,7 +37,7 @@ The rule: **a unit of code lives in the lowest (most-depended-upon) project that
 dependencies it needs and (b) every consumer can already reach** — push it down for reuse, never up. Then a
 separation by *kind*: **`Domain`** is what things are (entities, and the pure rules over them);
 **`Contracts`** is how they cross the API; **`Pgm`** holds the `map.xml` codec *and* the layout generator;
-**`Analysis`** the NTS-backed derivations; **`Minecraft`** what the game fixes (the Anvil format, the blocks, their textures), **`Measures`** the atomic measures over geometry and the build record; **`Build`** the world the studio builds over it and reads back; **`Data`/`Import`** persistence and
+**`Analysis`** the NTS-backed derivations; **`Minecraft`** what the game fixes (the Anvil format, the blocks, their textures), **`Measures`** the atomic measures over geometry and the build record; **`Build`** the world the studio builds over it and reads back; **`Criteria`** what that world is judged by; **`Data`/`Import`** persistence and
 ingest; **`Client`** the Blazor UI; **`Api`** the composition root. The full map, with sizes and what has
 outgrown its shape, is `docs/project-structure.md`.
 

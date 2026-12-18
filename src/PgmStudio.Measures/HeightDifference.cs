@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -26,16 +27,34 @@ public static class HeightDifference
         return heights;
     }
 
-    /// <summary>A thing's height difference to the ground in each column of its footprint that has ground below.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, StampId thing)
+    /// <summary>A subject's height difference to the blocks under it in each column of its footprint that has any.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, Subject subject)
     {
         var heights = new Dictionary<(int X, int Z), int>();
-        foreach (var (cell, courses) in record.BlocksOf(thing))
+        var own = subject.BlocksIn(record);
+        foreach (var (cell, courses) in own)
         {
-            var ground = Highest(record.StackAt(cell.X, cell.Z), courses.Lowest, claim => claim.Owner != thing);
-            if (ground >= 0) heights[cell] = courses.Lowest - ground - 1;
+            var under = Subject.Others(record, cell, own).Intersect(CourseSet.Span(0, courses.Lowest - 1));
+            if (!under.IsEmpty) heights[cell] = courses.Lowest - under.Highest - 1;
         }
         return heights;
+    }
+
+    /// <summary>For each column beside a subject's footprint, how far the highest other block there lies below the subject's top.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), int?> Beside(WorldProvenance record, Subject subject)
+    {
+        var own = subject.BlocksIn(record);
+        var beside = new Dictionary<(int X, int Z), int?>();
+        if (own.Count == 0) return beside;
+        var top = own.Values.Max(courses => courses.Highest);
+        foreach (var (x, z) in own.Keys)
+            foreach (var cell in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
+            {
+                if (own.ContainsKey(cell) || beside.ContainsKey(cell)) continue;
+                var under = Subject.Others(record, cell, own).Intersect(CourseSet.Span(0, top));
+                beside[cell] = under.IsEmpty ? null : top - under.Highest;
+            }
+        return beside;
     }
 
     /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
