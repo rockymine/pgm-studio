@@ -80,6 +80,7 @@ public sealed class PgmDb : DataConnection
     public ITable<PorchStyleRow> PorchStyles => this.GetTable<PorchStyleRow>();
     public ITable<TreeStyleRow> TreeStyles => this.GetTable<TreeStyleRow>();
     public ITable<BoulderStyleRow> BoulderStyles => this.GetTable<BoulderStyleRow>();
+    public ITable<ChestLoadoutRow> ChestLoadouts => this.GetTable<ChestLoadoutRow>();
     public ITable<BiomePatternRow> BiomePatterns => this.GetTable<BiomePatternRow>();
     public ITable<RoomStyleStoreyRow> RoomStyleStoreys => this.GetTable<RoomStyleStoreyRow>();
 

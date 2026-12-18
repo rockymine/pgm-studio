@@ -112,7 +112,7 @@ public sealed class WoolChestsTests
     private static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY)
     {
         foreach (var chest in chests)
-            Placer.Place(world, null, WoolChests.Stack(chest.Facing),
+            Placer.Place(world, null, WoolChests.Stack(chest.Facing, ChestLoadouts.Seeded),
                 new Placement(null, chest.X, chest.Z, new Height.Absolute(floorY + 1)));
     }
 }

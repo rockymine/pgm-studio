@@ -71,21 +71,17 @@ public sealed record BuildGround(
     }
 }
 
-/// <summary>What the stages after the ground read from a map besides its intent: the room shells, the symmetry
-/// every prop and paint cell is folded through, the paint resolver, the carves, the dressing, the cells kept
-/// clear of it, the water the ground holds, and the biome field.</summary>
-/// <param name="Shells">The building every wool room and every spawn room is finished with.</param>
-/// <param name="Symmetry">The frame every prop is fanned through and every paint cell folded into.</param>
+/// <summary>What the stages after the ground read from a map besides its intent.</summary>
+/// <param name="Shells">The building every wool room and spawn room is finished with.</param>
+/// <param name="Symmetry">The frame every prop is fanned through and paint cell folded into.</param>
 /// <param name="ThemeAt">The paint a cell of a layer takes.</param>
-/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground, each named as its step.</param>
-/// <param name="Props">Everything placed on the ground by hand: trees, boulders, buildings, strokes.</param>
-/// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly, with no margin.</param>
-/// <param name="StackWater">The water the ground's modifier stack made, filled before any prop is placed; null
-/// where there is none.</param>
+/// <param name="Carves">The tunnels, chambers and shafts cut into the finished ground.</param>
+/// <param name="Props">Everything placed on the ground by hand.</param>
+/// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly.</param>
+/// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
-/// <param name="StopAfter">The stage the build stops after (<c>ground</c>, <c>structures</c>, … as the build record
-/// names them), answering the world as it stood then; null builds every stage. What a replay of the build to
-/// one of its stages asks for.</param>
+/// <param name="Loadouts">The loadouts the stamped chests hold.</param>
+/// <param name="StopAfter">The build record stage the build stops after; null builds every stage.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
     DressingSymmetry Symmetry,
@@ -95,6 +91,7 @@ public sealed record BuildOptions(
     IReadOnlyCollection<(int X, int Z)> KeepClear,
     StackedWater? StackWater,
     BiomeField? Biome,
+    ChestLoadouts Loadouts,
     string? StopAfter = null)
 {
     /// <summary>Everything a sketch layout states for the stages after its ground, with the map's places a paint
@@ -110,6 +107,7 @@ public sealed record BuildOptions(
             DressingScope.PropsOf(layoutJson),
             SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
             DressingScope.StackWaterOf(layoutJson),
-            BiomeScope.FieldOf(layoutJson));
+            BiomeScope.FieldOf(layoutJson),
+            ChestLoadouts.OfSketch(layoutJson));
     }
 }

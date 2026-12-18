@@ -80,6 +80,9 @@ public sealed record Refinement
     /// <summary>The dressing document: the recipes and every placed prop.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
 
+    /// <summary>The map's chest loadouts by role, each a list of stacks or a library name.</summary>
+    [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; init; }
+
     /// <summary>The map's own date, as the intent's <c>meta.created</c>.</summary>
     [JsonPropertyName("created")] public string? Created { get; init; }
 
@@ -348,7 +351,7 @@ public sealed record Refinement
             layout["mapTheme"] = refinement["mapTheme"]?.DeepClone() ?? themes.FirstOrDefault().Key;
         }
         else if (refinement["mapTheme"] is { } mapTheme) layout["mapTheme"] = mapTheme.DeepClone();
-        foreach (var key in (string[])["biome", "roomStyles", "dressing"])
+        foreach (var key in (string[])["biome", "roomStyles", "dressing", "loadouts"])
             if (refinement.ContainsKey(key)) layout[key] = refinement[key]?.DeepClone();
     }
 

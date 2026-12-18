@@ -1,3 +1,4 @@
+using PgmStudio.Build.Library;
 using PgmStudio.Geom;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft;
@@ -396,6 +397,6 @@ public sealed class StructureStamperTests
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South), new Placement(null, x, z, Height.OnGround));
+        Placer.Place(world, new WorldProvenance().Grounded(surface), DefenseChest.Chest(Side.South, SeedFolder.Loadout(DefenseChest.Loadout)), new Placement(null, x, z, Height.OnGround));
     }
 }

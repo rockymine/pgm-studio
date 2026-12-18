@@ -200,7 +200,8 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
 house states the cells they stand on. Both are the one chest recipe (`ChestBuilder.Recipe`), holding the library
-loadouts `wool lower` and `wool upper` from the seed folder's `loadouts.json`. A "row" = 9 slots.
+loadouts `wool lower` and `wool upper`: the map's own copy under the layout's `loadouts`, else the seed
+folder's `loadouts.json`. A "row" = 9 slots. The stacks below are the seed's.
 
 - **Lower** — row of **planks ×16**; row of **Speed I potions (3:00)**; row of **golden apples ×16**.
 - **Upper** — row of **diamond leggings**; row of **Power I + Infinity bows**; row of **planks ×16**.
@@ -230,7 +231,7 @@ is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
 floats over, with the block over it left air so the lid opens (`DefenseChest.Chest`, placed on the ground); a defender
-reaches it from any side of the monument. It is the library loadout `defense`, the same 27 slots an approach wall carries
+reaches it from any side of the monument. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
 (`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
 team holds, which is why it is one chest rather than two designs.

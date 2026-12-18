@@ -67,6 +67,10 @@ public sealed class LibrarySeedTests
         }
         await Assert.That((await props.ListBouldersAsync()).Select(row => row.Name))
             .IsEquivalentTo(SeedFolder.Boulders.Select(boulder => boulder.Name));
+
+        var loadouts = await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync();
+        await Assert.That(loadouts.Select(row => (row.Name, LoadoutLibrary.ItemsOf(row).Count)))
+            .IsEquivalentTo(SeedFolder.Loadouts.Select(loadout => (loadout.Name, loadout.Items.Count)));
     }
 
     /// <summary><b>Every house composes back to the building it went in as</b>, field by field, so a house that
@@ -127,8 +131,8 @@ public sealed class LibrarySeedTests
         var again = await seed.SeedAsync();
         await Assert.That((again.PatternsAdded, again.PatternsUpdated, again.PartsAdded, again.PartsUpdated,
                 again.HousesAdded, again.ThemesAdded, again.RecipesAdded, again.RecipesUpdated, again.Retired,
-                again.Released))
-            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+                again.Released, again.LoadoutsAdded, again.LoadoutsUpdated))
+            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     /// <summary>Every row a fresh seed puts down carries the key of the entry it holds, and no two rows of a kind
@@ -155,6 +159,7 @@ public sealed class LibrarySeedTests
             [.. (await scope.ServiceProvider.GetRequiredService<RoomStyleStore>().ListAsync()).Select(row => row.SeedKey)],
             [.. (await props.ListTreesAsync()).Select(row => row.SeedKey)],
             [.. (await props.ListBouldersAsync()).Select(row => row.SeedKey)],
+            [.. (await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync()).Select(row => row.SeedKey)],
         ];
         foreach (var seedKeys in kinds)
         {

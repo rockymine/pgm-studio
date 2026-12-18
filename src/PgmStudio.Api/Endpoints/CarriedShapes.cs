@@ -55,6 +55,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
         // A layout's finish, whose types are Minecraft's.
         new(typeof(SketchLayout), nameof(SketchLayout.Dressing), CarriedForm.Whole, [typeof(DressingDoc)]),
         new(typeof(SketchLayout), nameof(SketchLayout.Biome), CarriedForm.Whole, [typeof(BiomeField)]),
+        new(typeof(SketchLayout), nameof(SketchLayout.Loadouts), CarriedForm.Values, [typeof(List<ChestItem>)]),
         new(typeof(SketchLayout), nameof(SketchLayout.Themes), CarriedForm.Values, [typeof(TerrainTheme)]),
         new(typeof(SketchRoomStyles), nameof(SketchRoomStyles.Wool), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
         new(typeof(SketchRoomStyles), nameof(SketchRoomStyles.Spawn), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
@@ -77,6 +78,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(Refinement), nameof(Refinement.Themes), CarriedForm.Values, [typeof(TerrainTheme), typeof(StatedName)]),
         new(typeof(Refinement), nameof(Refinement.Biome), CarriedForm.Whole, [typeof(BiomeField), typeof(StatedName)]),
         new(typeof(Refinement), nameof(Refinement.Dressing), CarriedForm.Whole, [typeof(DressingDoc)]),
+        new(typeof(Refinement), nameof(Refinement.Loadouts), CarriedForm.Values,
+            [typeof(List<ChestItem>), typeof(StatedName)]),
         new(typeof(Refinement), nameof(Refinement.AddShapes), CarriedForm.Items,
             [typeof(SketchShape), typeof(ShapeJoin)], CarriedJoin.AllOf),
         new(typeof(Refinement), nameof(Refinement.ShapePropsById), CarriedForm.Values, [typeof(SketchShape)]),

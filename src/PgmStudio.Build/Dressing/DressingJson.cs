@@ -200,20 +200,33 @@ public static class DressingJson
     private static DressingParseException Unturnable(string subject, int turn) =>
         new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");
 
-    /// <summary>A chest's contents, refused where the game could not hold them: more stacks than a chest has
-    /// slots, a slot outside it or taken twice, an empty item, a count outside a stack, and an enchantment
-    /// neither PGM nor the game names.</summary>
     private static ChestProp Checked(ChestProp chest, string subject)
     {
-        if (chest.Items.Count > ChestItem.Slots)
-            throw new DressingParseException(subject, "items",
-                $"holds {chest.Items.Count} stacks, more than {ChestItem.Slots}");
         if (chest.Course is { } y && (y < 1 || y >= Minecraft.Anvil.VoxelWorld.MaxHeight - 1))
             throw new DressingParseException(subject, "height", $"is y{y}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 2}");
+        CheckedItems(chest.Items, subject);
+        return chest;
+    }
+
+    /// <summary>A chest's stacks read from <paramref name="json"/>, refused for <paramref name="subject"/> where no chest holds them.</summary>
+    public static IReadOnlyList<ChestItem> ParseItems(string json, string subject)
+    {
+        IReadOnlyList<ChestItem>? items;
+        try { items = JsonSerializer.Deserialize<IReadOnlyList<ChestItem>>(json, Options); }
+        catch (JsonException ex) { throw new DressingParseException(subject, "items", ex.Message); }
+        return CheckedItems(items ?? throw new DressingParseException(subject, "items", "is not stated"), subject);
+    }
+
+    /// <summary>Stacks, refused for too many, a bad or doubled slot, an empty item, a bad count or enchantment.</summary>
+    public static IReadOnlyList<ChestItem> CheckedItems(IReadOnlyList<ChestItem> items, string subject)
+    {
+        if (items.Count > ChestItem.Slots)
+            throw new DressingParseException(subject, "items",
+                $"holds {items.Count} stacks, more than {ChestItem.Slots}");
         var slots = new HashSet<int>();
-        for (var index = 0; index < chest.Items.Count; index++)
+        for (var index = 0; index < items.Count; index++)
         {
-            var item = chest.Items[index];
+            var item = items[index];
             var field = $"items[{index}]";
             if (item.Item.Trim().Length == 0)
                 throw new DressingParseException(subject, $"{field}.item", "names no item");
@@ -233,7 +246,7 @@ public static class DressingJson
                     throw new DressingParseException(subject, $"{field}.enchantments[{at}].level", $"is {enchantment.Level}, less than 1");
             }
         }
-        return chest;
+        return items;
     }
 
     private static TStyle Recipe<TStyle>(
@@ -257,6 +270,9 @@ public static class DressingJson
 
     /// <summary>One recipe as a document states it — what a library row is pulled into a map's registry as.</summary>
     public static string SerializeStyle(PropStyle style) => JsonSerializer.Serialize(style, Options);
+
+    /// <summary>A chest's stacks as the JSON a chest states its items in.</summary>
+    public static string SerializeItems(IReadOnlyList<ChestItem> items) => JsonSerializer.Serialize(items, Options);
 
     /// <summary>One prop, parsed and upgraded, carrying the recipe its <c>style</c> names — out of
     /// <paramref name="registry"/>, the registry of the document it is joining, or out of the recipe it states

@@ -12,10 +12,10 @@ public static class DefenseChest
     /// <summary>The library loadout a defence chest holds by default.</summary>
     public const string Loadout = "defense";
 
-    /// <summary>A chest at its frame's origin fronting <paramref name="facing"/>, holding <paramref name="items"/> or the default loadout, with air over it.</summary>
-    public static Stamp Chest(Side facing, IReadOnlyList<ChestItem>? items = null) =>
+    /// <summary>A chest at its frame's origin fronting <paramref name="facing"/>, holding <paramref name="items"/>, with air over it.</summary>
+    public static Stamp Chest(Side facing, IReadOnlyList<ChestItem> items) =>
         new([
-            .. ChestBuilder.Recipe(BlockGeometry.Fronting(facing), items ?? SeedFolder.Loadout(Loadout)).Parts,
+            .. ChestBuilder.Recipe(BlockGeometry.Fronting(facing), items).Parts,
             new StampPart(LidPart, [new(0, 1, 0, Blocks.Air, 0)]),
         ]);
 
