@@ -1,0 +1,68 @@
+using PgmStudio.Build.Stamping;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Criteria;
+
+/// <summary>One block criterion judged over a built world: every block it finds at fault.</summary>
+/// <param name="Criterion">The criterion's name.</param>
+/// <param name="Blocks">Every block at fault.</param>
+public sealed record BlockJudgement(string Criterion, IReadOnlyList<(int X, int Y, int Z)> Blocks);
+
+/// <summary>The criteria judged block by block over a built world and the record of who laid each block.</summary>
+public static class BlockCriteria
+{
+    /// <summary>The top block of the ground was laid by paint.</summary>
+    public const string GroundPainted = "groundPainted";
+
+    /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
+    public const string BedrockWhereAllowed = "bedrockWhereAllowed";
+
+    /// <summary>A surfacing block, grass or podzol among them, lies on no other surfacing block.</summary>
+    public const string SurfaceOneCourse = "surfaceOneCourse";
+
+    /// <summary>Every block criterion, each a complaint.</summary>
+    public static readonly IReadOnlyList<string> All = [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse];
+
+    /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
+    public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
+    [
+        (ThingKinds.Enclosure, null),
+        (ThingKinds.Wall, StructureStamper.WallPart),
+        (ThingKinds.WoolMonument, MonumentStamper.PedestalPart),
+        (ThingKinds.WoolMonument, StructureStamper.PlatePart),
+        (ThingKinds.Destroyable, StructureStamper.PlatePart),
+        (ThingKinds.Destroyable, ObjectiveStamper.CorePart),
+        (ThingKinds.Core, StructureStamper.PlatePart),
+        (ThingKinds.Observer, ObserverStandStamper.FloorPart),
+        (ThingKinds.Observer, ObserverStandStamper.HoldersPart),
+    ];
+
+    /// <summary>Every block criterion judged over every column the record holds.</summary>
+    public static IReadOnlyList<BlockJudgement> Judge(VoxelWorld world, WorldProvenance record)
+    {
+        var faults = All.ToDictionary(name => name, _ => new List<(int X, int Y, int Z)>());
+        foreach (var (x, z) in record.Every.Select(entry => entry.Cell).Distinct().OrderBy(cell => cell.Z).ThenBy(cell => cell.X))
+        {
+            var topSeen = false;
+            for (var y = VoxelWorld.MaxHeight - 1; y >= 0; y--)
+            {
+                var (id, data) = world.GetBlock(x, y, z);
+                if (id == Blocks.Air) continue;
+                var claim = record.ClaimAt(x, y, z);
+                if (!topSeen && y > 0 && claim is { OfTheGround: true } && record.LaidAt(x, y, z)?.Kind != BuildStepKinds.Paint)
+                    faults[GroundPainted].Add((x, y, z));
+                topSeen = true;
+                if (id == Blocks.Bedrock && !(y == 0 && claim is null or { OfTheGround: true })
+                    && !BedrockAllowed.Any(allowed => claim?.Owner?.Kind == allowed.Kind && (allowed.Part is null || claim?.Part == allowed.Part)))
+                    faults[BedrockWhereAllowed].Add((x, y, z));
+                if (y > 0 && BlockRoles.IsSurfacing(id, data) && world.GetBlock(x, y - 1, z) is var (below, belowData)
+                    && BlockRoles.IsSurfacing(below, belowData))
+                    faults[SurfaceOneCourse].Add((x, y - 1, z));
+            }
+        }
+        return [.. All.Select(name => new BlockJudgement(name, faults[name]))];
+    }
+}
