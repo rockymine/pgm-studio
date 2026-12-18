@@ -65,4 +65,28 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 4, 0, Blocks.Grass);
         await Assert.That(Faults(world, record, BlockCriteria.SurfaceOneCourse)).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task Floor_bedrock_open_above_and_an_enclosure_top_show_and_the_floor_side_a_roof_underside_and_a_defense_wall_do_not()
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 0, 0, Blocks.Bedrock);
+        world.SetBlock(3, 0, 0, Blocks.Bedrock);
+        record.Claim(3, 0, 0, 0, Ground);
+        world.SetBlock(1, 6, 0, Blocks.Bedrock);
+        world.SetBlock(2, 6, 0, Blocks.Bedrock);
+        record.Claim([(1, 0)], RecordFixtures.Courses([(1, 0)], 6, 6), new StampId(ThingKinds.Enclosure, "hall", 0));
+        record.Claim([(2, 0)], RecordFixtures.Courses([(2, 0)], 6, 6), new StampId(ThingKinds.Wall, "0", 0), StructureStamper.WallPart);
+
+        world.SetBlock(5, 9, 0, Blocks.Bedrock);
+        world.SetBlock(5, 10, 0, Blocks.Stone);
+        world.SetBlock(4, 9, 0, Blocks.Stone);
+        world.SetBlock(6, 9, 0, Blocks.Stone);
+        world.SetBlock(5, 9, 1, Blocks.Stone);
+        world.SetBlock(5, 9, -1, Blocks.Stone);
+        record.Claim([(5, 0)], RecordFixtures.Courses([(5, 0)], 9, 9), new StampId(ThingKinds.Enclosure, "hall", 0));
+
+        var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockHidden).Blocks;
+        await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
+    }
 }

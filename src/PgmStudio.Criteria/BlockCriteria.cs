@@ -24,8 +24,11 @@ public static class BlockCriteria
     /// <summary>A surfacing block, grass or podzol among them, lies on no other surfacing block.</summary>
     public const string SurfaceOneCourse = "surfaceOneCourse";
 
+    /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
+    public const string BedrockHidden = "bedrockHidden";
+
     /// <summary>Every block criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<string> All = [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse];
+    public static readonly IReadOnlyList<string> All = [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, BedrockHidden];
 
     /// <summary>The kinds and parts bedrock may be laid in; a null part allows every part of the kind.</summary>
     public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockAllowed =
@@ -37,6 +40,15 @@ public static class BlockCriteria
         (ThingKinds.Destroyable, StructureStamper.PlatePart),
         (ThingKinds.Destroyable, ObjectiveStamper.CorePart),
         (ThingKinds.Core, StructureStamper.PlatePart),
+        (ThingKinds.Observer, ObserverStandStamper.FloorPart),
+        (ThingKinds.Observer, ObserverStandStamper.HoldersPart),
+    ];
+
+    /// <summary>The kinds and parts whose bedrock may face the air: approach walls, pedestals and observer stands.</summary>
+    public static readonly IReadOnlyList<(string Kind, string? Part)> BedrockShown =
+    [
+        (ThingKinds.Wall, StructureStamper.WallPart),
+        (ThingKinds.WoolMonument, MonumentStamper.PedestalPart),
         (ThingKinds.Observer, ObserverStandStamper.FloorPart),
         (ThingKinds.Observer, ObserverStandStamper.HoldersPart),
     ];
@@ -59,6 +71,9 @@ public static class BlockCriteria
                 if (id == Blocks.Bedrock && !(y == 0 && claim is null or { OfTheGround: true })
                     && !BedrockAllowed.Any(allowed => claim?.Owner?.Kind == allowed.Kind && (allowed.Part is null || claim?.Part == allowed.Part)))
                     faults[BedrockWhereAllowed].Add((x, y, z));
+                if (id == Blocks.Bedrock && Shows(world, x, y, z, below: claim?.Owner?.Kind != ThingKinds.Enclosure)
+                    && !BedrockShown.Any(shown => claim?.Owner?.Kind == shown.Kind && (shown.Part is null || claim?.Part == shown.Part)))
+                    faults[BedrockHidden].Add((x, y, z));
                 if (y > 0 && BlockRoles.IsSurfacing(id, data) && world.GetBlock(x, y - 1, z) is var (below, belowData)
                     && BlockRoles.IsSurfacing(below, belowData))
                     faults[SurfaceOneCourse].Add((x, y - 1, z));
@@ -66,4 +81,10 @@ public static class BlockCriteria
         }
         return [.. All.Select(name => new BlockJudgement(name, faults[name]))];
     }
+
+    private static bool Shows(VoxelWorld world, int x, int y, int z, bool below) =>
+        (y + 1 < VoxelWorld.MaxHeight && world.GetBlock(x, y + 1, z).Id == Blocks.Air)
+        || (y > 0 && ((below && world.GetBlock(x, y - 1, z).Id == Blocks.Air) || world.GetBlock(x + 1, y, z).Id == Blocks.Air
+            || world.GetBlock(x - 1, y, z).Id == Blocks.Air || world.GetBlock(x, y, z + 1).Id == Blocks.Air
+            || world.GetBlock(x, y, z - 1).Id == Blocks.Air));
 }
