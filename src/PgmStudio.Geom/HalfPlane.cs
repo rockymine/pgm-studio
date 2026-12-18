@@ -1,0 +1,170 @@
+namespace PgmStudio.Geom;
+
+/// <summary>A PGM <c>half</c> region seen from above: every point on the side its normal points to, the plane included.</summary>
+/// <param name="OriginX">The x of a point on the plane.</param>
+/// <param name="OriginZ">The z of a point on the plane.</param>
+/// <param name="NormalX">The normal's x, in lowest terms.</param>
+/// <param name="NormalZ">The normal's z, in lowest terms.</param>
+public readonly record struct HalfPlane(double OriginX, double OriginZ, int NormalX, int NormalZ)
+{
+    /// <summary>Whether PGM holds the point, by its own arithmetic: unit normal, then <c>n · p ≥ n · origin</c>.</summary>
+    public bool HoldsPoint(double x, double z)
+    {
+        // PGM HalfspaceRegion: the normal is normalized once and the offset is its dot with the origin.
+        var length = Math.Sqrt((double)NormalX * NormalX + (double)NormalZ * NormalZ);
+        double unitX = NormalX / length, unitZ = NormalZ / length;
+        return unitX * x + unitZ * z >= unitX * OriginX + unitZ * OriginZ;
+    }
+
+    /// <summary>Whether PGM holds the block column at <paramref name="x"/>, <paramref name="z"/>, tested at its centre.</summary>
+    public bool HoldsBlock(int x, int z) => HoldsPoint(x + 0.5, z + 0.5);
+}
+
+/// <summary>A convex area as PGM states one: a rectangle intersected with half planes for its slanted edges.</summary>
+/// <param name="Bounds">The rectangle round the piece, on whole blocks.</param>
+/// <param name="Halves">One half plane per slanted edge.</param>
+public sealed record ConvexPiece(PgmRectangle Bounds, IReadOnlyList<HalfPlane> Halves)
+{
+    /// <summary>Whether PGM holds the block column, tested at its centre.</summary>
+    public bool HoldsBlock(int x, int z) =>
+        RegionSpan.HoldsBlock(Bounds, x, z) && Halves.All(half => half.HoldsBlock(x, z));
+}
+
+/// <summary>
+/// A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks
+/// <see cref="Polygon.CentresInside"/> gives the same ring.
+/// </summary>
+public static class HalfPlanes
+{
+    /// <summary>The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.</summary>
+    public const double Margin = 0.25;
+
+    /// <summary>The convex pieces whose union holds the ring's blocks; empty for a ring with no area.</summary>
+    /// <param name="corners">A simple ring on block corners, either winding.</param>
+    public static IReadOnlyList<ConvexPiece> Cover(IReadOnlyList<(int X, int Z)> corners)
+    {
+        var ring = new List<(int X, int Z)>();
+        foreach (var corner in corners)
+            if (ring.Count == 0 || ring[^1] != corner) ring.Add(corner);
+        Straighten(ring);
+        if (ring.Count < 3) return [];
+
+        var points = ring.Select(corner => new double[] { corner.X, corner.Z }).ToList();
+        var pieces = Triangulation.EarClip(points).Select(triangle => new List<int> { triangle.A, triangle.B, triangle.C }).ToList();
+        Merge(pieces, ring);
+
+        var outer = new HashSet<(int From, int To)>();
+        for (var i = 0; i < ring.Count; i++) outer.Add((i, (i + 1) % ring.Count));
+
+        return [.. pieces.Select(piece => Piece(piece, ring, outer))];
+    }
+
+    private static ConvexPiece Piece(List<int> piece, List<(int X, int Z)> ring, HashSet<(int From, int To)> outer)
+    {
+        var halves = new List<HalfPlane>();
+        for (var i = 0; i < piece.Count; i++)
+        {
+            int from = piece[i], to = piece[(i + 1) % piece.Count];
+            var (startX, startZ) = ring[from];
+            var (endX, endZ) = ring[to];
+            int edgeX = endX - startX, edgeZ = endZ - startZ;
+            if (edgeX == 0 || edgeZ == 0) continue;
+
+            var divisor = Gcd(Math.Abs(edgeX), Math.Abs(edgeZ));
+            int normalX = -edgeZ / divisor, normalZ = edgeX / divisor;
+            var included = !outer.Contains((from, to)) || normalX > 0;
+            var shift = included ? -Margin : Margin;
+            halves.Add(Math.Abs(normalZ) == 1 && Math.Abs(normalX) != 1
+                ? new HalfPlane(startX, startZ + shift / normalZ, normalX, normalZ)
+                : new HalfPlane(startX + shift / normalX, startZ, normalX, normalZ));
+        }
+
+        var bounds = new PgmRectangle(
+            piece.Min(i => ring[i].X), piece.Min(i => ring[i].Z), piece.Max(i => ring[i].X), piece.Max(i => ring[i].Z));
+        return new ConvexPiece(bounds, halves);
+    }
+
+    private static void Straighten(List<(int X, int Z)> ring)
+    {
+        if (ring.Count > 1 && ring[0] == ring[^1]) ring.RemoveAt(ring.Count - 1);
+
+        var removed = true;
+        while (removed && ring.Count >= 3)
+        {
+            removed = false;
+            for (var i = 0; i < ring.Count; i++)
+            {
+                var previous = ring[(i + ring.Count - 1) % ring.Count];
+                var next = ring[(i + 1) % ring.Count];
+                if (Cross(previous, ring[i], next) != 0) continue;
+                ring.RemoveAt(i);
+                removed = true;
+                break;
+            }
+        }
+
+        if (ring.Count >= 3 && TwiceArea(ring) < 0) ring.Reverse();
+    }
+
+    private static void Merge(List<List<int>> pieces, List<(int X, int Z)> ring)
+    {
+        var merged = true;
+        while (merged)
+        {
+            merged = false;
+            for (var first = 0; first < pieces.Count && !merged; first++)
+                for (var second = first + 1; second < pieces.Count && !merged; second++)
+                    if (Joined(pieces[first], pieces[second], ring) is { } joined)
+                    {
+                        pieces[first] = joined;
+                        pieces.RemoveAt(second);
+                        merged = true;
+                    }
+        }
+    }
+
+    private static List<int>? Joined(List<int> first, List<int> second, List<(int X, int Z)> ring)
+    {
+        for (var i = 0; i < first.Count; i++)
+        {
+            int start = first[i], end = first[(i + 1) % first.Count];
+            var j = second.IndexOf(end);
+            if (j < 0 || second[(j + 1) % second.Count] != start) continue;
+
+            var joined = new List<int>();
+            for (var k = 0; k < first.Count; k++) joined.Add(first[(i + 1 + k) % first.Count]);
+            for (var k = 2; k < second.Count; k++) joined.Add(second[(j + k) % second.Count]);
+            return Convex(joined, ring) ? Straightened(joined, ring) : null;
+        }
+        return null;
+    }
+
+    private static bool Convex(List<int> piece, List<(int X, int Z)> ring)
+    {
+        for (var i = 0; i < piece.Count; i++)
+            if (Cross(ring[piece[(i + piece.Count - 1) % piece.Count]], ring[piece[i]], ring[piece[(i + 1) % piece.Count]]) < 0)
+                return false;
+        return true;
+    }
+
+    private static List<int> Straightened(List<int> piece, List<(int X, int Z)> ring) =>
+        [.. piece.Where((corner, i) =>
+            Cross(ring[piece[(i + piece.Count - 1) % piece.Count]], ring[corner], ring[piece[(i + 1) % piece.Count]]) != 0)];
+
+    private static long Cross((int X, int Z) previous, (int X, int Z) corner, (int X, int Z) next) =>
+        (long)(corner.X - previous.X) * (next.Z - corner.Z) - (long)(corner.Z - previous.Z) * (next.X - corner.X);
+
+    private static long TwiceArea(List<(int X, int Z)> ring)
+    {
+        long sum = 0;
+        for (var i = 0; i < ring.Count; i++)
+        {
+            var (x, z) = ring[i];
+            var (nextX, nextZ) = ring[(i + 1) % ring.Count];
+            sum += (long)x * nextZ - (long)nextX * z;
+        }
+        return sum;
+    }
+
+    private static int Gcd(int first, int second) => second == 0 ? first : Gcd(second, first % second);
+}
