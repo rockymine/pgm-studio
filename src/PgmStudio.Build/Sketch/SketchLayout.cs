@@ -80,7 +80,8 @@ public sealed class SketchLayout
     [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? Paint { get; set; }
 
     /// <summary>The stacks each stamped chest role holds; a role absent holds the library seed's.</summary>
-    [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; set; }
+    [JsonPropertyName("loadouts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Loadouts { get; set; }
 
     /// <summary>The terraform operations run over the built ground, in the order they run
     /// (<see cref="SketchModifierJson"/>).</summary>
