@@ -1,6 +1,6 @@
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Measures;
+namespace PgmStudio.Measures;
 
 /// <summary>The height difference of a thing to the ground: from its lowest block down to the highest block another claim owns under it.</summary>
 public static class HeightDifference

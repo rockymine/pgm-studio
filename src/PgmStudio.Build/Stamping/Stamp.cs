@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using fNbt;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

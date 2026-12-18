@@ -1,10 +1,10 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 using PgmStudio.Tests;
-namespace PgmStudio.Build.Tests;
+namespace PgmStudio.Measures.Tests;
 
 public class HeightDifferenceTests
 {

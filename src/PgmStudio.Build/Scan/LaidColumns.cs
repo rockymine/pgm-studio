@@ -1,4 +1,4 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
