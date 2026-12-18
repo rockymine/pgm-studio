@@ -208,6 +208,12 @@ public static class SketchRules
     [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
     public const string ThingKindUnknown = "SK37";
 
+    /// <summary>A shape states both <c>override</c> and a <c>height_mode</c> of raise, sink or drape.</summary>
+    /// <remarks>Either set the <c>override</c> of the shape to <c>false</c>, or set its <c>height_mode</c> to
+    /// level with a <c>height</c> counted from the world's floor.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    public const string OverrideMeasuresCleared = "SK38";
+
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>

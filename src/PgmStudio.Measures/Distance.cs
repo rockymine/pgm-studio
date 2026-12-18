@@ -1,4 +1,6 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.World;
 
@@ -35,4 +37,68 @@ public static class Distance
         space.Ground is { } ground && space.SeatOf(first) is { } from && space.SeatOf(second) is { } to
             ? Walk.Between(from, to, ground)?.Cost.Distance
             : null;
+
+    /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
+    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<ColumnClaim?, bool> carries)
+    {
+        if (world.ChunkBounds is not { } bounds) return [];
+        int width = bounds.MaxX - bounds.MinX + 1, depth = bounds.MaxZ - bounds.MinZ + 1;
+        const int height = VoxelWorld.MaxHeight;
+        const byte carrying = 1, held = 2, grouped = 3;
+        var state = new byte[width * depth * height];
+        int At(int x, int y, int z) => ((x - bounds.MinX) * depth + (z - bounds.MinZ)) * height + y;
+        bool Inside(int x, int y, int z) =>
+            x >= bounds.MinX && x <= bounds.MaxX && z >= bounds.MinZ && z <= bounds.MaxZ && y >= 0 && y < height;
+        var floor = new Queue<(int X, int Y, int Z)>();
+        for (var x = bounds.MinX; x <= bounds.MaxX; x++)
+            for (var z = bounds.MinZ; z <= bounds.MaxZ; z++)
+                for (var y = 0; y < height; y++)
+                {
+                    var (id, _) = world.GetBlock(x, y, z);
+                    if (id == Blocks.Air || BlockRoles.IsLiquid(id) || (y > 0 && !carries(record.ClaimAt(x, y, z)))) continue;
+                    state[At(x, y, z)] = y == 0 ? held : carrying;
+                    if (y == 0) floor.Enqueue((x, y, z));
+                }
+        Spread(floor, held, null);
+
+        var groups = new List<Unheld>();
+        for (var x = bounds.MinX; x <= bounds.MaxX; x++)
+            for (var z = bounds.MinZ; z <= bounds.MaxZ; z++)
+                for (var y = 1; y < height; y++)
+                {
+                    if (state[At(x, y, z)] != carrying) continue;
+                    var blocks = new List<(int X, int Y, int Z)>();
+                    state[At(x, y, z)] = grouped;
+                    Spread(new Queue<(int X, int Y, int Z)>([(x, y, z)]), grouped, blocks);
+                    groups.Add(new(blocks, blocks.Any(block => Around(block).Any(near =>
+                        Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
+                }
+        return groups;
+
+        void Spread(Queue<(int X, int Y, int Z)> open, byte mark, List<(int X, int Y, int Z)>? reached)
+        {
+            while (open.TryDequeue(out var block))
+            {
+                reached?.Add(block);
+                foreach (var (acrossX, acrossY, acrossZ) in Faces)
+                {
+                    var (x, y, z) = (block.X + acrossX, block.Y + acrossY, block.Z + acrossZ);
+                    if (!Inside(x, y, z) || state[At(x, y, z)] != carrying) continue;
+                    state[At(x, y, z)] = mark;
+                    open.Enqueue((x, y, z));
+                }
+            }
+        }
+    }
+
+    private static readonly (int, int, int)[] Faces = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+
+    private static IEnumerable<(int X, int Y, int Z)> Around((int X, int Y, int Z) block)
+    {
+        for (var acrossX = -1; acrossX <= 1; acrossX++)
+            for (var acrossY = -1; acrossY <= 1; acrossY++)
+                for (var acrossZ = -1; acrossZ <= 1; acrossZ++)
+                    if (Math.Abs(acrossX) + Math.Abs(acrossY) + Math.Abs(acrossZ) >= 2)
+                        yield return (block.X + acrossX, block.Y + acrossY, block.Z + acrossZ);
+    }
 }

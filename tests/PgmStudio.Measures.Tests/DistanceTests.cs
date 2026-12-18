@@ -1,4 +1,6 @@
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Tests;
 using PgmStudio.World;
 
@@ -67,5 +69,31 @@ public sealed class DistanceTests
         await Assert.That(Distance.Walked(parted, near, far)).IsNull();
         await Assert.That(Relations.WalkableBetween(parted, near, far)).IsFalse();
         await Assert.That(Distance.Walked(new Space(record), near, far)).IsNull();
+    }
+}
+
+public sealed class UnheldTests
+{
+    private static readonly StampId Slab = new("shape", "slab", 0);
+
+    private static void Lay(VoxelWorld world, WorldProvenance record, int minX, int maxX, int y, StampId owner)
+    {
+        record.ClaimRect(minX, 0, maxX, 0, y, y, owner);
+        for (var x = minX; x <= maxX; x++) world.SetBlock(x, y, 0, Blocks.Stone);
+    }
+
+    [Test]
+    public async Task A_slab_on_the_ground_is_held_one_over_air_floats_and_one_past_the_edge_touches()
+    {
+        var (world, record) = (SpaceFixtures.World(), SpaceFixtures.Record());
+        Lay(world, record, -2, 2, 10, Slab);
+        await Assert.That(Distance.Unheld(world, record, _ => true)).IsEmpty();
+
+        Lay(world, record, -2, 2, 14, Slab);
+        Lay(world, record, 11, 12, 10, Slab);
+        var unheld = Distance.Unheld(world, record, _ => true).OrderBy(piece => piece.Blocks[0].Y).ToList();
+
+        await Assert.That(unheld.Select(piece => (piece.Blocks.Count, piece.Touches))).IsEquivalentTo([(2, true), (5, false)]);
+        await Assert.That(Distance.Unheld(world, record, claim => claim?.Owner is null)).IsEmpty();
     }
 }

@@ -356,10 +356,20 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
 /// <summary>Every criterion judged on one built map.</summary>
 /// <param name="Things">Each record criterion judged on each thing it names.</param>
 /// <param name="Blocks">Each block criterion with the blocks at fault.</param>
+/// <param name="Pieces">Each piece of ground or schematic at fault.</param>
 /// <param name="Zones">Each build zone criterion judged at each place it reads.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
 public sealed record CriteriaReadDto(IReadOnlyList<ThingVerdictDto> Things, IReadOnlyList<BlockVerdictDto> Blocks,
-    IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
+    IReadOnlyList<PieceVerdictDto> Pieces, IReadOnlyList<ZoneVerdictDto> Zones, string? Front);
+
+/// <summary>One piece of ground or schematic at fault, by the thing that owns it and the step that laid it.</summary>
+/// <param name="Criterion">The piece criterion not met.</param>
+/// <param name="Owner">Its main owner, as kind:unit#image.</param>
+/// <param name="Step">Its main laying step, or null.</param>
+/// <param name="Count">How many blocks it holds.</param>
+/// <param name="Min">Its lowest corner, as x, y, z.</param>
+/// <param name="Max">Its highest corner, as x, y, z.</param>
+public sealed record PieceVerdictDto(string Criterion, string Owner, string? Step, int Count, int[] Min, int[] Max);
 
 /// <summary>One build zone criterion judged at one place.</summary>
 /// <param name="Criterion">The criterion's name.</param>

@@ -327,6 +327,11 @@ public static class SketchLayoutCheck
             // defined answer (the material, the narrower of the two), so the world is fine and the document is
             // the thing that is wrong, and a theme nothing reads is exactly the silence the rest of this class
             // exists to end.
+            if (shape.Override && shape.HeightMode?.ToLowerInvariant() is HeightModes.Raise or HeightModes.Sink or HeightModes.Drape)
+                findings.Add(new Finding(SketchRules.OverrideMeasuresCleared,
+                    $"{Named(shape)} states `override` with height mode '{shape.HeightMode}', measured from the ground the override clears",
+                    Severity.Refusal, Field: $"{where}.override", Subjects: Ids(shape)));
+
             if (shape.Theme is not null && shape.Material is not null)
                 findings.Add(new Finding(SketchRules.PaintStatedTwice,
                     $"{Named(shape)} states both palette '{shape.Theme}' and a material",

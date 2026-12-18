@@ -103,6 +103,11 @@ public static class IntentCheck
                     + "cube outside the region of every spawn", Severity.Complaint, Subjects: [cube.Id]));
         }
 
+        if (wools.Count == 0)
+            foreach (var wall in (intent.Structures?.Walls ?? []).Where(wall => Authored(wall.Stamp)))
+                findings.Add(new Finding(LayoutRules.WallWithoutWool,
+                    $"approach wall '{wall.Id}' stands on a map with no wool", Severity.Refusal, Subjects: [wall.Id]));
+
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
             if (symmetry is not null && !AtBack(spawn.Point, spawn.Protection[0], symmetry))
                 findings.Add(new Finding(LayoutRules.SpawnAtBack,
