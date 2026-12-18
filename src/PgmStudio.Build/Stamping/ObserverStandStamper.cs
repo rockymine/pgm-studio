@@ -6,15 +6,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 namespace PgmStudio.Build.Stamping;
 
-/// <summary>
-/// Stamps the observer/default-spawn stand (docs/world-export/sketch-world-export.md §2b): a 2×2 bedrock pad the
-/// observer stands on the middle of, and one, two or four sign holders around it. A holder is a 1×2 bedrock wall
-/// one row out from the pad, and the row between them carries its two wall signs facing the pad; viewed from the
-/// pad, the left sign is the map name (<c>=== / [{gamemodes}] / {name} (bold) / ===</c>) and the right sign the
-/// authors (<c>made by (italic) / {authors}</c>). Anchored on the integer corner <c>(anchorX, anchorZ)</c>, the
-/// pad covering <c>anchorX-1 .. anchorX</c> by <c>anchorZ-1 .. anchorZ</c>; the floor course under the pad, the
-/// sign rows and the holders sits at <c>floorY</c>, and the observer stands on top.
-/// </summary>
+/// <summary>The observer stand: a 2×2 bedrock pad level in a default stone platform, with one, two or four sign holders.</summary>
 public static class ObserverStandStamper
 {
     /// <summary>A holder's two wall cells, its map-name and authors sign cells and the way the signs face, on the
@@ -86,19 +78,25 @@ public static class ObserverStandStamper
         _ => 270,
     };
 
-    /// <summary>Every column the stand's floor course covers: the pad, and each holder's sign row and wall.
-    /// </summary>
+    /// <summary>Every column the stand covers: its platform, one block wider than the pad and the holders.</summary>
     public static IEnumerable<(int X, int Z)> Footprint(int anchorX, int anchorZ, IReadOnlyList<Facing> sides)
     {
-        for (var dx = -1; dx <= 0; dx++)
-        for (var dz = -1; dz <= 0; dz++)
-            yield return (anchorX + dx, anchorZ + dz);
-        foreach (var side in sides)
+        var cells = Pad(0, 0).Concat(sides.SelectMany(side =>
         {
             var holder = Holders[side];
-            foreach (var (dx, dz) in new[] { holder.WallA, holder.WallB, holder.MapName, holder.Authors })
+            return new[] { holder.WallA, holder.WallB, holder.MapName, holder.Authors }.Select(cell => (cell.Dx, cell.Dz));
+        })).ToList();
+        for (var x = cells.Min(cell => cell.Item1) - 1; x <= cells.Max(cell => cell.Item1) + 1; x++)
+            for (var z = cells.Min(cell => cell.Item2) - 1; z <= cells.Max(cell => cell.Item2) + 1; z++)
+                yield return (anchorX + x, anchorZ + z);
+    }
+
+    /// <summary>The 2×2 pad the observer stands on the middle of.</summary>
+    private static IEnumerable<(int X, int Z)> Pad(int anchorX, int anchorZ)
+    {
+        for (var dx = -1; dx <= 0; dx++)
+            for (var dz = -1; dz <= 0; dz++)
                 yield return (anchorX + dx, anchorZ + dz);
-        }
     }
 
     /// <summary>The lowest floor at or above <paramref name="wantedY"/> that leaves the stand's own footprint
@@ -123,8 +121,8 @@ public static class ObserverStandStamper
         return highest == int.MinValue ? wantedY : highest + 1;
     }
 
-    /// <summary>The stand's part names: the bedrock floor course, the sign holders, and the signs.</summary>
-    public const string FloorPart = "floor", HoldersPart = "holders", SignsPart = "signs";
+    /// <summary>The stand's part names: the bedrock pad, the default platform round it, the sign holders, and the signs.</summary>
+    public const string FloorPart = "floor", PlatformPart = "platform", HoldersPart = "holders", SignsPart = "signs";
 
     /// <summary>The thing the observer stand is claimed for.</summary>
     public static readonly StampId Owner = new(ThingKinds.Observer, ThingKinds.Observer, 0);
@@ -134,13 +132,16 @@ public static class ObserverStandStamper
     /// <param name="mapName">What the signs call the map.</param>
     /// <param name="authors">Who made it; empty leaves the authors signs off.</param>
     /// <param name="gamemodes">What the map is played as; empty leaves the mode line off.</param>
-    /// <param name="block">The block the floor and holders are laid in.</param>
+    /// <param name="block">The block the pad and holders are laid in.</param>
+    /// <param name="platformBlock">The block the default platform is laid in.</param>
     public static Stamp Stand(IReadOnlyList<Facing> sides, string mapName,
                               IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes,
-                              int block = Blocks.Bedrock)
+                              int block = Blocks.Bedrock, int platformBlock = Blocks.Stone)
     {
-        var floor = StampPart.Of(FloorPart,
-            Footprint(0, 0, sides).Select(column => (column.X, 0, column.Z)), block);
+        var pad = Pad(0, 0).ToHashSet();
+        var floor = StampPart.Of(FloorPart, pad.Select(column => (column.X, 0, column.Z)), block);
+        var platform = StampPart.Of(PlatformPart,
+            Footprint(0, 0, sides).Where(column => !pad.Contains(column)).Select(column => (column.X, 0, column.Z)), platformBlock);
         var holders = StampPart.Of(HoldersPart, sides.SelectMany(side => new[] { Holders[side].WallA, Holders[side].WallB })
             .Select(cell => (cell.Dx, 1, cell.Dz)), block);
 
@@ -154,7 +155,7 @@ public static class ObserverStandStamper
             if (authorLines is not null)
                 signs.Add((holder.Authors.Dx, 1, holder.Authors.Dz, holder.Facing, authorLines));
         }
-        return new Stamp([floor, holders, SignBuilder.WallSigns(SignsPart, signs)]);
+        return new Stamp([floor, platform, holders, SignBuilder.WallSigns(SignsPart, signs)]);
     }
 
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)

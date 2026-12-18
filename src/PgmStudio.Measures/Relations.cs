@@ -61,6 +61,9 @@ public static class Relations
         return true;
     }
 
+    /// <summary>Whether the record holds any block of the subject.</summary>
+    public static bool Present(Space space, Subject subject) => Extent.Box(space.Record, subject) is not null;
+
     /// <summary>Whether a player can stand beside the subject on the walked ground.</summary>
     public static bool ReachableOnFoot(Space space, Subject subject) => space.SeatOf(subject) is not null;
 

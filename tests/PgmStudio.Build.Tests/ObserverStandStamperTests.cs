@@ -29,14 +29,15 @@ public sealed class ObserverStandStamperTests
         // The pad: the four cells round the anchor's corner.
         foreach (var (x, z) in new[] { (-1, -1), (0, -1), (-1, 0), (0, 0) })
             await Assert.That(w.GetBlock(x, 90, z)).IsEqualTo((Blocks.Bedrock, 0));
-        // The corners between the holders are not the stand's.
-        await Assert.That(w.GetBlock(-3, 90, -3)).IsEqualTo((Blocks.Air, 0));
-        await Assert.That(w.GetBlock(2, 90, 2)).IsEqualTo((Blocks.Air, 0));
+        // The default platform fills the corners between the holders, one block past them.
+        await Assert.That(w.GetBlock(-3, 90, -3)).IsEqualTo((Blocks.Stone, 0));
+        await Assert.That(w.GetBlock(3, 90, 3)).IsEqualTo((Blocks.Stone, 0));
+        await Assert.That(w.GetBlock(4, 90, 4)).IsEqualTo((Blocks.Air, 0));
 
         // North holder: the wall two rows out from the pad, the sign in the row between.
         await Assert.That(w.GetBlock(-1, 91, -3)).IsEqualTo((Blocks.Bedrock, 0));
         await Assert.That(w.GetBlock(-1, 91, -2).Id).IsEqualTo(Blocks.WallSign);
-        await Assert.That(w.GetBlock(-1, 90, -2)).IsEqualTo((Blocks.Bedrock, 0));
+        await Assert.That(w.GetBlock(-1, 90, -2)).IsEqualTo((Blocks.Stone, 0));
 
         var dir = Path.Combine(Path.GetTempPath(), "obs_" + Guid.NewGuid().ToString("N"));
         try
@@ -85,17 +86,16 @@ public sealed class ObserverStandStamperTests
         await Assert.That((await SignLinesAt(world, authorsX, 91, authorsZ))[0]).Contains("made by");
     }
 
-    /// <summary>A single holder stamps that holder and no other: the footprint is the pad and one holder's two
-    /// rows.</summary>
+    /// <summary>A single holder stamps that holder alone, on a platform one block wider than the pad and holder.</summary>
     [Test]
     public async Task One_holder_stamps_the_pad_and_that_holder_alone()
     {
         var world = new VoxelWorld();
         Placer.Place(world, null, ObserverStandStamper.Stand([Side.North], "Outback", ["alice"], ["ctw"]), AtNinety);
 
-        var solid = Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => (x, z)))
-            .Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Bedrock);
-        await Assert.That(solid).IsEqualTo(8);
+        var cells = Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => (x, z))).ToList();
+        await Assert.That(cells.Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Bedrock)).IsEqualTo(4);
+        await Assert.That(cells.Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Stone)).IsEqualTo(20);
         await Assert.That(world.GetBlock(-1, 91, 2).Id).IsEqualTo(Blocks.Air);
         await Assert.That(world.GetBlock(-1, 91, 1).Id).IsEqualTo(Blocks.Air);
     }
@@ -245,13 +245,12 @@ public sealed class ObserverStandStamperTests
             .IsEqualTo(31);
     }
 
-    /// <summary>Only the stand's own columns count: a block in a corner between two holders, or beside a side
-    /// that carries none, leaves the stated height where it was.</summary>
+    /// <summary>A block outside the stand's platform leaves the stated height where it was.</summary>
     [Test]
     public async Task A_block_beside_the_footprint_does_not_lift_it()
     {
         var world = new VoxelWorld();
-        world.SetBlock(-3, 60, -3, Blocks.Cobblestone);      // a corner between the north and west holders
+        world.SetBlock(-5, 60, -5, Blocks.Cobblestone);      // past the corner between the north and west holders
         world.SetBlock(-1, 60, 2, Blocks.Cobblestone);       // where a south holder would stand
 
         await Assert.That(ObserverStandStamper.ClearFloorAt(world, ObserverStandStamper.Footprint(0, 0, [Side.North, Side.West]), 24))
