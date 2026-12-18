@@ -1,3 +1,4 @@
+using PgmStudio.Build.Painting;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -27,12 +28,15 @@ public sealed class BlockCriteriaTests
         BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == criterion).Blocks.Count;
 
     [Test]
-    public async Task Ground_stone_no_paint_laid_is_unpainted_and_painted_stone_is_not()
+    public async Task Ground_stone_no_stated_theme_painted_is_unpainted_and_painted_stone_is_not()
     {
         var (world, record) = Column();
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
 
-        record.AddStep(new BuildStep("paint", BuildStepKinds.Paint, RecordFixtures.Courses([(0, 0)], 5, 5)));
+        record.AddStep(new BuildStep("paint", BuildStepKinds.Paint, RecordFixtures.Courses([(0, 0)], 5, 5)) { Thing = CellPaint.DefaultName });
+        await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(1);
+
+        record.AddStep(new BuildStep("paint", BuildStepKinds.Paint, RecordFixtures.Courses([(0, 0)], 5, 5)) { Thing = "meadow" });
         await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(0);
     }
 

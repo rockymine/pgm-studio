@@ -78,7 +78,7 @@ public static class TerrainPainter
     private static int Lowest(IReadOnlyDictionary<(int X, int Z), int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
-    /// <summary>Paint every stone block of a layer with its cell's theme, telling <paramref name="noted"/> each block it sets.</summary>
+    /// <summary>Paint every stone block of a layer with its cell's theme, telling <paramref name="noted"/> each block it paints, stone included.</summary>
     public static void Paint(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, (int X, int Z)>? foldAt = null,
@@ -99,9 +99,9 @@ public static class TerrainPainter
                 // already finished in one of those is still unpainted ground to an id-only test and the next
                 // layer's pass writes straight through it.
                 if (world.GetBlock(cell.X, y, cell.Z) != (Blocks.Stone, 0)) continue;
+                if (noted is not null) noted(decided.Paint.Name, PartAt(laid, y, decided.Rule), cell.X, y, cell.Z);
                 if (id == Blocks.Stone && data == 0) continue;
                 GroundWriter.Set(world, cell.X, y, cell.Z, id, data);
-                if (noted is not null) noted(decided.Paint.Name, PartAt(laid, y, decided.Rule), cell.X, y, cell.Z);
             }
         }
     }
