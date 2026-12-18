@@ -6,7 +6,7 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The build record stores what stands where and nothing else; a new store or claim field fails here.</summary>
 public class RecordShapeTests
 {
-    private static readonly string[] Stores = ["_open", "_stack", "_steps"];
+    private static readonly string[] Stores = ["_open", "_placing", "_stack", "_steps"];
 
     [Test]
     public async Task The_record_keeps_only_its_named_stores()
@@ -43,11 +43,34 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_and_removed_blocks()
+    public async Task A_step_is_its_name_kind_courses_maker_hold_claims_removed_blocks_and_placements()
     {
         var fields = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.SetMethod is not null)
             .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
-        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
+        await Assert.That(fields).IsEquivalentTo(new[] { "Courses", "Hold", "Kind", "Part", "Placements", "Reach", "Removed", "Sides", "Stacks", "Stage", "Thing" });
+    }
+
+    [Test]
+    public async Task A_placement_is_its_thing_recipe_anchor_and_turn_and_survives_the_file()
+    {
+        var fields = typeof(ThingPlacement).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
+        await Assert.That(fields).IsEquivalentTo(new[] { "Recipe", "Thing", "Turn", "X", "Z" });
+
+        var tree = new StampId(PgmStudio.Vocabulary.ThingKinds.Tree, "oak-1", 0);
+        var provenance = new WorldProvenance();
+        provenance.Claim([(0, 0)], new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet> { [(0, 0)] = PgmStudio.Geom.CourseSet.Span(5, 9) }, tree);
+        provenance.Place(new ThingPlacement(tree, "oak-great-3", 0, 0, 90));
+        provenance.AddStep(new BuildStep(PgmStudio.Vocabulary.BuildStepKinds.Props, PgmStudio.Vocabulary.BuildStepKinds.Props,
+            new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet> { [(0, 0)] = PgmStudio.Geom.CourseSet.Span(5, 9) }));
+        var dir = Path.Combine(Path.GetTempPath(), "record-placed-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            WorldProvenanceFile.Write(provenance, dir);
+            var read = WorldProvenanceFile.TryRead(dir)!;
+            await Assert.That(read.Placements.ToList()).IsEquivalentTo(new[] { new ThingPlacement(tree, "oak-great-3", 0, 0, 90) });
+        }
+        finally { Directory.Delete(dir, recursive: true); }
     }
 }
