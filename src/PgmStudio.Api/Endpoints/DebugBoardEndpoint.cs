@@ -1,19 +1,19 @@
 using FastEndpoints;
+using Microsoft.AspNetCore.WebUtilities;
+using PgmStudio.Api.Access;
 using PgmStudio.Api.Services;
+using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
+using PgmStudio.Data.Schema;
 using PgmStudio.Domain;
-using PgmStudio.Geom;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Render;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/render/debug — the one picture rules and findings are judged on: the lit
-/// height of the ground in large numbers, every roofed block hatched, the spawns, goals and the map's regions,
-/// and optionally a walk drawn with its distance, as an SVG that scales. <c>box</c> frames a crop.</summary>
+/// <summary>GET /api/map/{slug}/render/debug: the one picture rules and findings are judged on, as an SVG that scales.</summary>
 [Queued]
-[Operation(Area.World, "Draw the debug board: heights, roofs, goals, regions, shapes and a walk")]
+[Operation(Area.World, "Draw the debug board: heights, roofs, goals, regions, shapes, cuts and a walk")]
 internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -21,108 +21,87 @@ internal sealed class DebugBoardEndpoint(MapRepository repo, MapReader reader, M
     {
         Get("/map/{slug}/render/debug");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/debug"));
-        Description(b => b.Svg().Refuses(404, 422).Reads(
-            new QueryWord("box", "The blocks to draw, as `x0,z0,x1,z1` with both corners included. Absent draws the whole board."),
-            new QueryWord("cell", "Pixels a block takes, 2 to 64. Absent picks one from the width of the crop, large enough for every height to be read.", Min: 2, Max: 64),
-            new QueryWord("from", "With `to`, draws the walk between the two as a route labelled with its length in blocks, `x,z`."),
-            new QueryWord("to", "Where the walk ends, `x,z`."),
-            new QueryWord("numbers", "`0` leaves the heights off. Absent prints them."),
-            new QueryWord("legend", "`0` leaves the legend off. Absent draws it."),
-            new QueryWord("labels", "`0` leaves the labels of regions and marks off. Absent prints them."),
-            new QueryWord("grid", "`1` draws the block grid. Absent leaves it off."),
-            new QueryWord("steps", "Draws the way every spawn walks to every goal, each step coloured by one measurement: "
-                + "`sight` green where an eye facing ahead sees the goal and red where it does not, `roof` where the "
-                + "way runs under a roof, `grade` by how steep it is, `breadth` by how much ground is across it, "
-                + "`crowded` by how much of the space beside it is blocked. Goals are outlined.",
-                ["sight", "roof", "grade", "breadth", "crowded"]),
-            new QueryWord("highlight", "Tints block rectangles, `x0,z0,x1,z1` each with both corners included, several joined by `;`."),
-            new QueryWord("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
-            new QueryWord("shapes", "`1` outlines every shape the sketch is drawn from, each symmetry copy apart, "
-                + "labelled with its id; a shape that takes ground away is dashed. Absent leaves them off."),
-            new QueryWord("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked.")));
+        Description(b => b.Svg().Refuses(404, 422).Reads(DebugAsks.Words));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
+        var drawn = await DebugMosaicEndpoint.DrawAsync(map, reader, artifacts, word => Query<string?>(word, isRequired: false), ct);
+        if (drawn.Refused is { } refusal)
         {
-            await Refusals.WriteAsync(HttpContext, 404, "no world to draw",
-                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored,
-                    "the map has no stored sketch layout")], ct);
+            await Refusals.WriteAsync(HttpContext, refusal, ct);
+            return;
+        }
+        await Send.StringAsync(DebugBoardSvg.Render(drawn.Board!, drawn.View),
+            contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
+    }
+}
+
+/// <summary>POST /api/render/debug/mosaic: many maps' debug boards in one numbered SVG with one legend.</summary>
+[Queued]
+[CostlyRead]
+[Operation(Area.World, "Draw several debug boards as one numbered mosaic")]
+internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : Endpoint<DebugMosaicRequest>
+{
+    private const int MostTiles = 48;
+
+    public override void Configure()
+    {
+        Post("/render/debug/mosaic");
+        Description(b => b.Svg().Refuses(400, 404, 422));
+    }
+
+    public override async Task HandleAsync(DebugMosaicRequest request, CancellationToken ct)
+    {
+        if (request.Tiles is not { Count: > 0 and <= MostTiles } asked)
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "unreadable tiles",
+                [new Vocabulary.Finding(RequestRules.Unreadable, $"`tiles` holds 1 to {MostTiles} pictures", Field: "tiles")], ct);
             return;
         }
 
-        var read = WorldReads.Build(map, documents);
-        if (read.Built.Surface.Count == 0)
+        var tiles = new List<DebugTile>();
+        for (var index = 0; index < asked.Count; index++)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "nothing to draw",
-                [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")], ct);
-            return;
-        }
-
-        ColumnRect? crop = null;
-        if (Query<string?>("box", isRequired: false) is { Length: > 0 } asked)
-        {
-            crop = Crop(asked);
-            if (crop is null)
+            var tile = asked[index];
+            if (await repo.GetBySlugAsync(tile.Map, ct) is not { } map)
             {
-                await Refusals.WriteAsync(HttpContext, 400, "unreadable box",
-                    [new Vocabulary.Finding(RequestRules.Unreadable, "`box` is four whole numbers, `x0,z0,x1,z1`", Field: "box")], ct);
+                await Refusals.WriteAsync(HttpContext, 404, "no such map",
+                    [new Vocabulary.Finding(RequestRules.NoSuchSubject, $"no map `{tile.Map}`", Field: $"tiles[{index}].map")], ct);
                 return;
             }
-        }
-
-        var board = DebugBoards.Of(read);
-        DebugBoards.AddWalk(board, read, Query<string?>("from", isRequired: false),
-            Query<string?>("to", isRequired: false), Query<string?>("team", isRequired: false));
-        if (Query<string?>("highlight", isRequired: false) is { Length: > 0 } boxes)
-            foreach (var box in boxes.Split(';', StringSplitOptions.RemoveEmptyEntries))
-                if (Crop(box) is { } rect)
-                    board.Columns(CellsOf(rect), "highlight", "#ff8c00", 0.5);
-        if (Query<string?>("path", isRequired: false) is { Length: > 0 } route)
-        {
-            var blocks = route.Split(';', StringSplitOptions.RemoveEmptyEntries)
-                .Select(point => point.Split(','))
-                .Where(parts => parts.Length == 2 && int.TryParse(parts[0], out _) && int.TryParse(parts[1], out _))
-                .Select(parts => (X: int.Parse(parts[0]), Z: int.Parse(parts[1]))).ToList();
-            board.Path(blocks, "path", DebugColors.Attack);
-        }
-
-        if (Query<string?>("shapes", isRequired: false) is "1" or "true")
-            DebugBoards.AddShapes(board, documents.LayoutJson);
-        if (Query<string?>("steps", isRequired: false) is { Length: > 0 } measure)
-        {
-            if (!DebugBoards.Measures.Contains(measure))
+            var words = QueryHelpers.ParseQuery(tile.Query.StartsWith('?') ? tile.Query : "?" + tile.Query);
+            var drawn = await DrawAsync(map, reader, artifacts, word => words.TryGetValue(word, out var value) ? value.ToString() : null, ct);
+            if (drawn.Refused is { } refusal)
             {
-                await Refusals.WriteAsync(HttpContext, 400, "unknown measure",
-                    [new Vocabulary.Finding(RequestRules.Unreadable,
-                        $"`steps` is one of {string.Join(", ", DebugBoards.Measures)}", Field: "steps")], ct);
+                await Refusals.WriteAsync(HttpContext, refusal.Status, refusal.Error,
+                    refusal.Findings.Select(finding => finding with { Field = $"tiles[{index}].{finding.Field}" }), ct);
                 return;
             }
-            DebugBoards.AddSteps(board, read, measure);
+            tiles.Add(new DebugTile(drawn.Board!, drawn.View, tile.Caption));
         }
 
-        bool On(string word) => Query<string?>(word, isRequired: false) is not ("0" or "false");
-        var cell = Query<int?>("cell", isRequired: false) is { } pixels ? Math.Clamp(pixels, 2, 64) : 0;
-        await Send.StringAsync(DebugBoardSvg.Render(board, new DebugView(crop, cell, On("numbers"), On("legend"), On("labels"), Query<string?>("grid", isRequired: false) is "1" or "true")),
+        await Send.StringAsync(DebugMosaic.Render(tiles, Math.Clamp(request.Columns, 1, 12), Math.Clamp(request.TileWidth, 120, 1200),
+                request.Title, request.Footnote),
             contentType: "image/svg+xml; charset=utf-8", cancellation: ct);
     }
 
-    private static IEnumerable<(int X, int Z)> CellsOf(ColumnRect rect)
+    /// <summary>One map's debug board as the words ask for it, or the refusal that stops it.</summary>
+    internal static async Task<(DebugBoard? Board, DebugView View, Vocabulary.Refusal? Refused)> DrawAsync(
+        MapRow map, MapReader reader, MapArtifactStore artifacts, Func<string, string?> word, CancellationToken ct)
     {
-        for (var x = rect.MinX; x < rect.MaxX; x++)
-            for (var z = rect.MinZ; z < rect.MaxZ; z++)
-                yield return (x, z);
-    }
+        if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
+            return (null, default, new Vocabulary.Refusal(404, "no world to draw",
+                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")]));
 
-    /// <summary>Two corners, both included, as the block rectangle they span.</summary>
-    private static ColumnRect? Crop(string text)
-    {
-        var parts = text.Split(',');
-        if (parts.Length != 4 || parts.Any(part => !int.TryParse(part, out _))) return null;
-        var numbers = parts.Select(int.Parse).ToArray();
-        return new ColumnRect(Math.Min(numbers[0], numbers[2]), Math.Min(numbers[1], numbers[3]),
-            Math.Max(numbers[0], numbers[2]) + 1, Math.Max(numbers[1], numbers[3]) + 1);
+        var read = WorldReads.Build(map, documents);
+        if (read.Built.Surface.Count == 0)
+            return (null, default, new Vocabulary.Refusal(422, "nothing to draw",
+                [new Vocabulary.Finding(RequestRules.NothingToRead, "the world has no ground column")]));
+
+        var refused = DebugAsks.Ask(read, documents, word, out var board, out var view);
+        return refused is null ? (board, view, null) : (null, default, refused);
     }
 }

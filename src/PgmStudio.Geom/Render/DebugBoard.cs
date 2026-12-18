@@ -33,6 +33,19 @@ public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMa
 
 public enum DebugMarkShape { Dot, Square, Ring }
 
+/// <summary>The plane a board is drawn in: the ground from above, or an upright cut whose second coordinate is the height.</summary>
+public enum DebugPlane
+{
+    /// <summary>Looking down: x across, z down the page.</summary>
+    Plan,
+
+    /// <summary>A cut at one z: x across, y up the page.</summary>
+    CutAlongX,
+
+    /// <summary>A cut at one x: z across, y up the page.</summary>
+    CutAlongZ,
+}
+
 /// <summary>Block edges drawn as lines on the boundary between the two columns of each: the outline of a shape, the
 /// seams where two shapes meet. Edges that run on in one line are drawn as one stroke.</summary>
 /// <param name="Edges">The edges, each between a column and the column beside it.</param>
@@ -46,20 +59,7 @@ public sealed record DebugEdges(IReadOnlyList<BlockEdge> Edges, string Label, st
 /// Both ends are block columns and are drawn at the middle of their block.</summary>
 public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, string Label, string Color);
 
-/// <summary>
-/// One debug picture of a board: the lit height of the ground in large numbers on a grid, what is roofed over,
-/// and any of the overlays a rule is judged by. It holds data only. <see cref="DebugBoardSvg"/> draws it as a
-/// vector graphic, so the same scene scales to a phone or a poster and a crop of it keeps every number legible.
-///
-/// <para>The scene is the same at every stage of a map. A built world gives <see cref="Heights"/> from its
-/// surface; a sketch or a footprint has no height, so it gives <see cref="Ground"/> rectangles instead and the
-/// picture draws the footprint flat with its overlays. The ground is never coloured by block: tone is height and
-/// light, and colour belongs to the overlays.</para>
-///
-/// <para>Every region or point comes in as blocks (<see cref="ColumnRect"/> covers <c>MinX..MaxX-1</c>, a
-/// point is the block it names, drawn at its middle). A PGM rectangle is converted by
-/// <see cref="RegionSpan"/> and by nothing else.</para>
-/// </summary>
+/// <summary>One debug picture as data, in blocks: ground heights or tones, in plan or cut, roofs, and the overlays a rule judges.</summary>
 public sealed class DebugBoard
 {
     private readonly List<(string Color, string Text)> keys = [];
@@ -78,6 +78,12 @@ public sealed class DebugBoard
 
     /// <summary>Columns with a roof over the ground: a block over the head of someone standing there.</summary>
     public IReadOnlySet<(int X, int Z)> Covered { get; init; } = new HashSet<(int X, int Z)>();
+
+    /// <summary>Each cell's own colour as packed RGB, drawn in place of the height tone and lit by any heights.</summary>
+    public IReadOnlyDictionary<(int X, int Z), int>? Tones { get; init; }
+
+    /// <summary>The plane the board's cells lie in; in a cut every second coordinate is a height.</summary>
+    public DebugPlane Plane { get; init; } = DebugPlane.Plan;
 
     /// <summary>The title line drawn above the picture.</summary>
     public string Title { get; init; } = "";
@@ -192,6 +198,35 @@ public sealed class DebugBoard
 
         var label = clearX > 0 && clearZ > 0 ? $"{clearX} × {clearZ} blocks" : $"{Math.Max(clearX, clearZ)} blocks";
         return Distance(start, end, label, color);
+    }
+
+    /// <summary>The same board with every second coordinate negated, so a cut draws with its heights rising up the page.</summary>
+    internal DebugBoard Upright()
+    {
+        static (int X, int Z) Flip((int X, int Z) cell) => (cell.X, -cell.Z);
+        static ColumnRect FlipRect(ColumnRect rect) => new(rect.MinX, 1 - rect.MaxZ, rect.MaxX, 1 - rect.MinZ);
+        static Column FlipColumn(Column column) => new(column.X, -column.Z);
+
+        var upright = new DebugBoard
+        {
+            Heights = Heights?.ToDictionary(entry => Flip(entry.Key), entry => entry.Value),
+            Tones = Tones?.ToDictionary(entry => Flip(entry.Key), entry => entry.Value),
+            Ground = [.. Ground.Select(FlipRect)],
+            Covered = Covered.Select(Flip).ToHashSet(),
+            Title = Title,
+            Plane = Plane,
+        };
+        upright.keys.AddRange(keys);
+        upright.columnSets.AddRange(columnSets.Select(set => set with { Blocks = [.. set.Blocks.Select(Flip)] }));
+        upright.regions.AddRange(regions.Select(region => region with { Blocks = FlipRect(region.Blocks) }));
+        upright.paths.AddRange(paths.Select(path => path with { Blocks = [.. path.Blocks.Select(Flip)] }));
+        upright.marks.AddRange(marks.Select(mark => mark with { Z = -mark.Z }));
+        upright.distances.AddRange(distances.Select(distance => distance with { From = Flip(distance.From), To = Flip(distance.To) }));
+        upright.edgeSets.AddRange(edgeSets.Select(set => set with
+        {
+            Edges = [.. set.Edges.Select(edge => new BlockEdge(FlipColumn(edge.Inside), FlipColumn(edge.Outside)))],
+        }));
+        return upright;
     }
 }
 
