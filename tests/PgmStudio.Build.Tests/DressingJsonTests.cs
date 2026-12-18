@@ -166,6 +166,19 @@ public sealed class DressingJsonTests
         await Assert.That(cart.Style.Builder).IsEqualTo("rockymine");
     }
 
+    /// <summary>A schematic or copied tree body stating one block twice is refused, naming the recipe and place.</summary>
+    [Test]
+    [Arguments("""{"props":[],"styles":{"cart":{"kind":"schematic","body":[[0,0,0,5,0],[1,2,3,5,0],[1,2,3,17,0]]}}}""")]
+    [Arguments("""{"props":[],"styles":{"cart":{"kind":"tree","form":"copied","cut":{"world":"w","x":0,"y":0,"z":0},"body":[[0,0,0,17,0],[1,2,3,18,0],[1,2,3,18,0]]}}}""")]
+    public async Task A_body_stating_one_block_twice_is_refused(string json)
+    {
+        var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json));
+
+        await Assert.That(ex!.Field).IsEqualTo("body");
+        await Assert.That(ex.Message).Contains("recipe 'cart'");
+        await Assert.That(ex.Message).EndsWith("states the block at (1, 2, 3) twice");
+    }
+
     /// <summary>A copied tree carries who built it into the map's registry, and one nobody named writes no
     /// <c>builder</c>.</summary>
     [Test]

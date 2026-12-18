@@ -170,6 +170,15 @@ public static class DressingJson
             {
                 throw Fault($"recipe '{key}'", ex);
             }
+            var body = styles.GetValueOrDefault(key) switch
+            {
+                TreeStyle tree => tree.Body,
+                SchematicStyle schematic => schematic.Body,
+                _ => null,
+            };
+            if (PropBody.Twice(body) is { } twice)
+                throw new DressingParseException($"recipe '{key}'", "body",
+                    $"states the block at ({twice.X}, {twice.Y}, {twice.Z}) twice");
         }
         return styles;
     }
