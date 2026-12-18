@@ -1,4 +1,4 @@
-namespace PgmStudio.Build.Measures;
+namespace PgmStudio.Measures;
 
 /// <summary>One kind of a measure: its name, its kind, the unit it answers in and the method on the build record that takes it.</summary>
 /// <param name="Measure">One of the agreed measure names.</param>
@@ -7,6 +7,13 @@ namespace PgmStudio.Build.Measures;
 /// <param name="Kernel">The type holding the method.</param>
 /// <param name="Method">The method that takes it.</param>
 public sealed record MeasureKind(string Measure, string Kind, string Unit, Type Kernel, string Method);
+
+/// <summary>A relation named once over a measure kind, which a criterion names with no value to set.</summary>
+/// <param name="Name">The relation's name.</param>
+/// <param name="Measure">The measure it reads.</param>
+/// <param name="Kind">The kind of that measure it reads.</param>
+/// <param name="Method">The method on <see cref="Relations"/> that answers it.</param>
+public sealed record NamedRelation(string Name, string Measure, string Kind, string Method);
 
 /// <summary>Every measure the studio takes over the build record, each kind once, with the one method that takes it.</summary>
 public static class MeasureCatalogue
@@ -21,5 +28,13 @@ public static class MeasureCatalogue
         new("distance", "steps", "steps", typeof(Distance), nameof(Distance.ToNearest)),
         new("heightDifference", "local", "blocks", typeof(HeightDifference), nameof(HeightDifference.Local)),
         new("heightDifference", "area", "blocks", typeof(HeightDifference), nameof(HeightDifference.OfThings)),
+    ];
+
+    /// <summary>Every named relation, each read off one kind above.</summary>
+    public static readonly IReadOnlyList<NamedRelation> Named =
+    [
+        new("floats", "distance", "steps", nameof(Relations.Floats)),
+        new("standsOnGround", "heightDifference", "area", nameof(Relations.StandsOnGround)),
+        new("touchesOnlyAtCorners", "distance", "steps", nameof(Relations.TouchesOnlyAtCorners)),
     ];
 }

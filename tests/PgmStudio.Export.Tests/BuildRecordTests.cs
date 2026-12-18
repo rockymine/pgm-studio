@@ -1,5 +1,5 @@
 using System.Text.Json;
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Domain;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Pgm.Authoring;

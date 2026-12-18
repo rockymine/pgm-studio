@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\PgmStudio.Geom\PgmStudio.Geom.csproj" />
+    <ProjectReference Include="..\PgmStudio.Minecraft\PgmStudio.Minecraft.csproj" />
+    <ProjectReference Include="..\PgmStudio.Vocabulary\PgmStudio.Vocabulary.csproj" />
+    <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

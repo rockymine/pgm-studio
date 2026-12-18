@@ -1,4 +1,4 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;

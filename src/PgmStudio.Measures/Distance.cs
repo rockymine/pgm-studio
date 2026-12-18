@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Measures;
+namespace PgmStudio.Measures;
 
 /// <summary>The distance between things in space, read off the blocks the build record says each owns.</summary>
 public static class Distance

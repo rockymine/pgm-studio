@@ -1,4 +1,4 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Domain;
 using PgmStudio.Geom.Render;
 using PgmStudio.Geom;

@@ -1,4 +1,4 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Domain;

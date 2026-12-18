@@ -1,8 +1,8 @@
-using PgmStudio.Build.Measures;
+using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Tests;
+namespace PgmStudio.Measures.Tests;
 
 public sealed class DistanceTests
 {
