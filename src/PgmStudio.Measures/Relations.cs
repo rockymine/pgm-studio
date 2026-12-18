@@ -7,15 +7,16 @@ namespace PgmStudio.Measures;
 public static class Relations
 {
     /// <summary>Whether no block outside the subject lies within one step of it, along all 26 neighbours.</summary>
-    public static bool Floats(WorldProvenance record, Subject subject) => Distance.ToNearest(record, subject, 1) is null;
+    public static bool Floats(Space space, Subject subject) => Distance.ToNearest(space.Record, subject, 1) is null;
 
     /// <summary>Whether the subject's lowest blocks rest on other blocks with no air under them somewhere.</summary>
-    public static bool StandsOnGround(WorldProvenance record, Subject subject) =>
-        HeightDifference.Local(record, subject).Values.DefaultIfEmpty(-1).Min() == 0;
+    public static bool StandsOnGround(Space space, Subject subject) =>
+        HeightDifference.Local(space.Record, subject).Values.DefaultIfEmpty(-1).Min() == 0;
 
     /// <summary>Whether the subject meets other blocks at edges or corners alone, with no face against any.</summary>
-    public static bool TouchesOnlyAtCorners(WorldProvenance record, Subject subject)
+    public static bool TouchesOnlyAtCorners(Space space, Subject subject)
     {
+        var record = space.Record;
         var own = subject.BlocksIn(record);
         var around = new Dictionary<(int X, int Z), CourseSet>();
         foreach (var (x, z) in own.Keys)
@@ -30,12 +31,13 @@ public static class Relations
     }
 
     /// <summary>Whether every column beside the subject holds another block level with the subject's top.</summary>
-    public static bool LiesLevel(WorldProvenance record, Subject subject) =>
-        HeightDifference.Beside(record, subject) is { Count: > 0 } drops && drops.Values.All(drop => drop == 0);
+    public static bool LiesLevel(Space space, Subject subject) =>
+        HeightDifference.Beside(space.Record, subject) is { Count: > 0 } drops && drops.Values.All(drop => drop == 0);
 
     /// <summary>Whether the subject and every thing joined to it, step by step, keep one step clear of the ground.</summary>
-    public static bool FloatsWithWhatItTouches(WorldProvenance record, Subject subject)
+    public static bool FloatsWithWhatItTouches(Space space, Subject subject)
     {
+        var record = space.Record;
         var joined = new HashSet<StampId> { subject.Thing };
         var group = new Dictionary<(int X, int Z), CourseSet>(subject.BlocksIn(record));
         var reached = true;
@@ -58,4 +60,17 @@ public static class Relations
         }
         return true;
     }
+
+    /// <summary>Whether a player can stand beside the subject on the walked ground.</summary>
+    public static bool ReachableOnFoot(Space space, Subject subject) => space.SeatOf(subject) is not null;
+
+    /// <summary>Whether some column of the subject has nothing built over its top.</summary>
+    public static bool OpenToTheSky(Space space, Subject subject) => Cover.Over(space, subject).Values.Any(roof => roof is null);
+
+    /// <summary>Whether a player can walk from where one stands at the first subject to where one stands at the second.</summary>
+    public static bool WalkableBetween(Space space, Subject first, Subject second) => Distance.Walked(space, first, second) is not null;
+
+    /// <summary>Whether a player standing where one reaches the first subject sees the second.</summary>
+    public static bool InSightOf(Space space, Subject first, Subject second) =>
+        space.SeatOf(first) is { } seat && Sightline.Sees(space, seat, second) == true;
 }
