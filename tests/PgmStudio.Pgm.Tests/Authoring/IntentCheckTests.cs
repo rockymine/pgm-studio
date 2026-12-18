@@ -226,6 +226,16 @@ public sealed class IntentCheckTests
     }
 
     [Test]
+    public async Task An_approach_wall_on_a_map_with_no_wool_is_refused()
+    {
+        var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(ThingKinds.Wall, 0), "wall-1")] } };
+
+        await Assert.That(Rules(IntentCheck.Check(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
+        var found = IntentCheck.Check(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);
+        await Assert.That(found.Severity).IsEqualTo(Severity.Refusal);
+    }
+
+    [Test]
     public async Task A_spawn_in_the_half_of_its_region_nearer_the_centre_is_complained_of()
     {
         var forward = Clean() with { Spawns = [Spawn(0, 0, 20), Spawn(1, 76, 80)] };

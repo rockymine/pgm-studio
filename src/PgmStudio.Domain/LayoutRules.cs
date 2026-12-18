@@ -381,8 +381,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Terrain, RuleConcern.World)]
     public const string WallHeight = "ST4";
 
-    /// <summary>A monument has no bedrock plate of 5 by 5 blocks laid 3 blocks below the top of the ground it stands
-    /// on, or air or fluid lies between that plate and the ground's top under the monument.</summary>
+    /// <summary>A monument has no 5 by 5 bedrock plate 3 blocks below the top of its ground, or air or fluid lies
+    /// between the plate and that top.</summary>
     /// <remarks>Move the monument in the <c>destroyables</c> of the game settings until the ground under it is at
     /// least 4 blocks deep and no carve cuts it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
@@ -420,6 +420,11 @@ public static class LayoutRules
     /// roof.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.World)]
     public const string WallUnderRoof = "ST12";
+
+    /// <summary>A map has an approach wall and has no wool.</summary>
+    /// <remarks>Either delete the pair from <c>walls</c>, or add a wool to <c>wools</c> for the walls to stand in front of.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Objective)]
+    public const string WallWithoutWool = "ST15";
 
     /// <summary>A block of the bedrock ring or of the roof's slab of an underground section is not bedrock, or a
     /// block of its fill is air.</summary>
