@@ -115,7 +115,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 |---|---|---|---|
 | `Analysis` | 31 | 5,904 | `Playability/` 20 · `Region/` 3 · `Suggest/` 3 · `Footprint/` 2 · `Scan/` 2 · 1 at root |
 | `Api` | 176 | 24,768 | `Endpoints/` 86 · `Services/` 69 · `Access/` 14 · `Http/` 3 · 4 at root |
-| `Build` | 133 | 29,963 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Dressing/` 19 · `Painting/` 19 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Measures/` 2 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
+| `Build` | 134 | 30,000 | `Sketch/` 26 · `Render/` 22 · `Stamping/` 22 · `Dressing/` 19 · `Painting/` 19 · `Houses/` 11 · `Scan/` 5 · `Views/` 4 · `Measures/` 3 · `Library/` 1 (nested) · `Suggest/` 1 · 1 at root |
 | `Client` | 291 | 32,954 | `Features/` 153 (nested) · `Components/` 107 (nested) · `Pages/` 17 · `Models/` 6 · `Layout/` 5 · 3 at root |
 | `Contracts` | 33 | 4,016 | flat |
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |

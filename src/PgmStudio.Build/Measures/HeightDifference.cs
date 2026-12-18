@@ -26,6 +26,18 @@ public static class HeightDifference
         return heights;
     }
 
+    /// <summary>A thing's height difference to the ground in each column of its footprint that has ground below.</summary>
+    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, StampId thing)
+    {
+        var heights = new Dictionary<(int X, int Z), int>();
+        foreach (var (cell, courses) in record.BlocksOf(thing))
+        {
+            var ground = Highest(record.StackAt(cell.X, cell.Z), courses.Lowest, claim => claim.Owner != thing);
+            if (ground >= 0) heights[cell] = courses.Lowest - ground - 1;
+        }
+        return heights;
+    }
+
     /// <summary>The first air course over the highest ground course of a column under <paramref name="below"/>, or null.</summary>
     public static int? GroundAt(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
         Highest(record.StackAt(x, z), below, claim => claim.OfTheGround) is >= 0 and var top ? top + 1 : null;
