@@ -91,7 +91,6 @@ public static class ObserverStandStamper
                 yield return (anchorX + x, anchorZ + z);
     }
 
-    /// <summary>The 2×2 pad the observer stands on the middle of.</summary>
     private static IEnumerable<(int X, int Z)> Pad(int anchorX, int anchorZ)
     {
         for (var dx = -1; dx <= 0; dx++)

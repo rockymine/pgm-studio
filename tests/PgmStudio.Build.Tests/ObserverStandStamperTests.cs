@@ -29,7 +29,6 @@ public sealed class ObserverStandStamperTests
         // The pad: the four cells round the anchor's corner.
         foreach (var (x, z) in new[] { (-1, -1), (0, -1), (-1, 0), (0, 0) })
             await Assert.That(w.GetBlock(x, 90, z)).IsEqualTo((Blocks.Bedrock, 0));
-        // The default platform fills the corners between the holders, one block past them.
         await Assert.That(w.GetBlock(-3, 90, -3)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(w.GetBlock(3, 90, 3)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(w.GetBlock(4, 90, 4)).IsEqualTo((Blocks.Air, 0));
@@ -250,7 +249,7 @@ public sealed class ObserverStandStamperTests
     public async Task A_block_beside_the_footprint_does_not_lift_it()
     {
         var world = new VoxelWorld();
-        world.SetBlock(-5, 60, -5, Blocks.Cobblestone);      // past the corner between the north and west holders
+        world.SetBlock(-5, 60, -5, Blocks.Cobblestone);
         world.SetBlock(-1, 60, 2, Blocks.Cobblestone);       // where a south holder would stand
 
         await Assert.That(ObserverStandStamper.ClearFloorAt(world, ObserverStandStamper.Footprint(0, 0, [Side.North, Side.West]), 24))
