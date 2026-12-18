@@ -212,7 +212,7 @@ A shape is one entry in a layer's `shapes` array. Its geometry is a rectangle (`
 a circle (`center_x`/`center_z`/`radius`), a vertex list (`vertices`, with optional Bézier `controls` per
 edge), or a solid that reads the footprint of one of those and stands in the block grid (*Solids*, below). Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
-override-adds overwrite whatever column they land on, then override-subtracts remove theirs last.
+override-adds overwrite whatever column they land on, then override-subtracts remove theirs last. An override add states no relative height: `raise`, `sink` and `drape` measure from the ground it clears, so the gate refuses either with it (`SK38`).
 
 **`keepClear` says the shape is not ground to dress.** A shape drawn to *be* something — a town wall, a crop
 bed, a well's rim, a flight of stairs — is terrain by construction: nothing about its material, its layer or
