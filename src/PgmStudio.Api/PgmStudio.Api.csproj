@@ -7,6 +7,7 @@
     <ProjectReference Include="..\PgmStudio.Build\PgmStudio.Build.csproj" />
     <ProjectReference Include="..\PgmStudio.Contracts\PgmStudio.Contracts.csproj" />
     <ProjectReference Include="..\PgmStudio.Export\PgmStudio.Export.csproj" />
+    <ProjectReference Include="..\PgmStudio.Criteria\PgmStudio.Criteria.csproj" />
     <ProjectReference Include="..\PgmStudio.Migrations\PgmStudio.Migrations.csproj" />
     <ProjectReference Include="..\PgmStudio.Client\PgmStudio.Client.csproj" />
   </ItemGroup>
