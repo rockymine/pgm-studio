@@ -42,6 +42,8 @@ public static class PlayPieceAdd
             return Refuse(RequestRules.Unreadable, "kind", "a wall is placed by its corners, not a rectangle");
         if (placed.MaxX <= placed.MinX || placed.MaxZ <= placed.MinZ)
             return Refuse(RequestRules.Unreadable, "placed", "the placed rectangle has no area");
+        if (kind is ThingKinds.BuildArea or ThingKinds.WaterLane && !placed.Equals(placed.Rounded()))
+            return Refuse(RequestRules.Unreadable, "placed", "an area is placed on whole blocks, and the placed rectangle is off the block grid");
 
         var (cx, cz) = ((placed.MinX + placed.MaxX) / 2, (placed.MinZ + placed.MaxZ) / 2);
         // A room's marker shares its parity across both axes, which is the only marker a pad can be squared on.
@@ -197,8 +199,10 @@ public static class PlayPieceAdd
         List<PieceArea> WithoutArea(List<PieceArea> areas)
         {
             var named = areas.First(area => area.Id == id);
-            var images = alone ? [] : Images(named.Rect, symmetry).Skip(1).ToList();
-            return [.. areas.Where(area => area.Id != id && !images.Contains(area.Rect))];
+            var images = alone || symmetry is null ? [] : Enumerable.Range(1, Symmetry.Order(symmetry.Mode) - 1)
+                .Select(step => named.Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step)))
+                .ToList();
+            return [.. areas.Where(area => area.Id != id && !images.Any(image => image.SameGround(area)))];
         }
 
         if (intent.Spawns.Any(spawn => spawn.Id == id))

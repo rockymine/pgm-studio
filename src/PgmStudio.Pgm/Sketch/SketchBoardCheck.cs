@@ -33,7 +33,7 @@ public static class SketchBoardCheck
         var strait = (intent.Wools ?? []).Count > 0 && IntentCheck.Teams(intent, board) == 2;
         var zoneOf = new Dictionary<(int X, int Z), string>();
         foreach (var area in SketchGround.AuthoredAreas(intent, board))
-            foreach (var cell in RegionSpan.Cells(area.Rect))
+            foreach (var cell in area.Cells())
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([
             .. BoardEdges.Check(structure, rooms, strait), .. ZoneReach.Check(structure, zoneOf), .. Hops(structure),

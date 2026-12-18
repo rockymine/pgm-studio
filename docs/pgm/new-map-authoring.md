@@ -188,7 +188,9 @@ block at the surface automatically editable. The islands' terrain therefore **is
 **no region rows are generated for it** (PGM `regions/VoidFilter` + `BlockRegion`).
 
 So `BuildIntent.Areas` are **only the over-void extensions** — the bridges and platforms the author wants
-buildable *across* the void between islands — never the islands themselves. `Holes` are the no-build cutouts
+buildable *across* the void between islands — never the islands themselves. Each is a ring of block corners,
+written as a `rectangle` where it is one and otherwise as rectangles intersected with `half` regions
+(`../tools/configure.md`, Build). `Holes` are the no-build cutouts
 subtracted from that union, emitted as a PGM `complement`, and they are genuine authored intent rather than an
 incidental overlap: the region-categorized corpus survey found **16 of 233 build maps (~7%)** using a real
 inner complement, which is why the shape has to be expressible and preserved rather than re-decomposed.

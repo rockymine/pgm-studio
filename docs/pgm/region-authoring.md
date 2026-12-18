@@ -65,6 +65,12 @@ The primitives are `rectangle`s over the void that must be crossed, or floating 
 unioned, and the **negative** of that union is the not-build area. Max build height is a scalar on the map,
 not a region.
 
+**A slanted edge is a `half`, intersected with a rectangle.** PGM has no polygon region: `<half origin normal>`
+holds every point `p` with `n · p ≥ n · origin`, the normal made unit, and like every region it tests a block at
+its centre (PGM `HalfspaceRegion`). 26 corpus map files use one, always as `intersect(rectangle, half, …)` or
+`complement(rectangle, half)` with small whole normals such as `1,0,1` and `2,0,1`, to cut a diagonal across a
+room or a zone. The studio writes a slanted build area the same way.
+
 **The two halves of the wiring differ, and the asymmetry is the interesting part.** `block_place = not(void)`
 is a flat prohibition: you cannot build into the void, so gaps cannot be bridged outside a build region.
 `block_break` is *not* the mirror of it. Terrain and trees overhang the void, and a map that denied breaking

@@ -285,7 +285,7 @@ public sealed class SymmetryExpanderTests
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(2);
         await Assert.That(outp.Build!.MaxHeight).IsEqualTo(64);
-        await Assert.That(outp.Build!.Areas.Any(r => r.MinX == -12.0 && r.MaxX == -2.0)).IsTrue();
+        await Assert.That(outp.Build!.Areas.Any(r => r.Bounds.MinX == -12.0 && r.Bounds.MaxX == -2.0)).IsTrue();
     }
 
     [Test]

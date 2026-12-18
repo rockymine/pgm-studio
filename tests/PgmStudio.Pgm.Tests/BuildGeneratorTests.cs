@@ -133,6 +133,46 @@ public sealed class BuildGeneratorTests
         await Assert.That(RegionCategorizer.DeriveFacets(doc)["build-area-1"].Category).IsEqualTo("build");
     }
 
+    private static XElement BuildAreaXml(params int[][] ring)
+    {
+        var doc = Map();
+        BuildGenerator.Apply(doc, new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new PieceArea(ring, "band")] } });
+        var xml = XDocument.Parse(XmlWriter.ToXml(Deserializer.FromDict(doc)));
+        return xml.Descendants().Single(element => element.Attribute("id")?.Value == "build-area-1");
+    }
+
+    [Test]
+    public async Task A_rectangular_area_is_written_as_a_rectangle_and_no_half()
+    {
+        var area = BuildAreaXml([0, 0], [10, 0], [10, 6], [0, 6]);
+
+        await Assert.That(area.Name.LocalName).IsEqualTo("rectangle");
+        await Assert.That(area.Attribute("max")!.Value).IsEqualTo("10,6");
+        await Assert.That(area.Descendants("half")).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_slanted_area_is_its_rectangle_intersected_with_a_half_per_slanted_edge()
+    {
+        var area = BuildAreaXml([-40, -30], [-30, -40], [40, 30], [30, 40]);
+
+        await Assert.That(area.Name.LocalName).IsEqualTo("intersect");
+        await Assert.That(area.Elements("rectangle").Single().Attribute("min")!.Value).IsEqualTo("-40,-40");
+        var halves = area.Elements("half").ToList();
+        await Assert.That(halves.Count).IsEqualTo(4);
+        await Assert.That(halves.Select(half => half.Attribute("normal")!.Value))
+            .IsEquivalentTo(new[] { "1,0,1", "-1,0,1", "-1,0,-1", "1,0,-1" });
+    }
+
+    [Test]
+    public async Task A_concave_area_is_a_union_of_convex_pieces()
+    {
+        var area = BuildAreaXml([0, 0], [20, 10], [0, 20], [6, 10]);
+
+        await Assert.That(area.Name.LocalName).IsEqualTo("union");
+        await Assert.That(area.Elements("intersect").Count()).IsEqualTo(2);
+    }
+
     [Test]
     public async Task Reapplying_is_idempotent()
     {

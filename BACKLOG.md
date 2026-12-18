@@ -82,6 +82,12 @@ The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds
 intent (`docs/pgm/new-map-authoring.md`; backend + every page-order step are landed —
 `FEATURES.md`).
 
+- [ ] **TC31** The Build step draws a slanted build area. `BuildLayerStep` draws and resizes rectangles only and
+  shows a stored slanted ring as a fixed outline, so a diagonal band is stated through `PUT …/intent`. Add a
+  polygon tool that places, moves and deletes corners on whole blocks and saves `points`, with symmetry copies
+  mapped per corner as `PieceArea.Mapped` maps them. Evidence: `BuildLayerStep.razor.cs` `AddBoxes`, a ring
+  with more than four corners becomes a ghost.
+
 **A monument sits inside its capturing team's spawn, and that settles which map each entry is about**
 (author; `docs/design-decisions.md`). The studio's own maps derive it — `WorldBuilder` fills the location
 from the air cell the spawn structure stamped, `OB25` says so, and `ConfigureTool.LoadOriginAsync` drops the
@@ -127,6 +133,11 @@ them one rather than with the contract work that shipped them.
 
 The depth pass has shipped (`FEATURES.md` — select/drag, rotate, scale/squash, split, selection highlight);
 what is gathered here is the parked and dormant slices of the same surface.
+
+- [ ] **TS263** The seam check measures a slanted build area's width across its band. `SketchSeamCheck`
+  `CorridorWidth` takes `RegionSpan.Blocks(zone.Bounds).ShortSide`, the bounding rectangle's short side, which
+  overstates a diagonal band: a 45 degree band 10 blocks across has a bounding square of its whole length. Measure
+  the narrowest width over the area's own columns (`PieceArea.Columns`).
 
 ### Painting terrain
 

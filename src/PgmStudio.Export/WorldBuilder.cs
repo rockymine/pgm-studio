@@ -493,7 +493,7 @@ public static class WorldBuilder
         if (intent.Build is { } build)
         {
             var outline = BuildMarkerStamper.MarkerCells(
-                BlockRects(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Select(area => area.Rect)),
+                Columns.Of(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).SelectMany(area => area.Cells())),
                 BlockRects(build.Holes), GroundOverTheBottom(terrain.Ground, ground.Enclosures ?? []));
             if (outline.Count > 0)
             {

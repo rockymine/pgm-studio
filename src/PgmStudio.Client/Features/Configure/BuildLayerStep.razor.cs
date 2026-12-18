@@ -23,6 +23,8 @@ public partial class BuildLayerStep
     {
         public int Id; public bool Hole; public double MinX, MinZ, MaxX, MaxZ;
         public string Piece = "";   // the stored area's id, kept so a save does not rename it
+        public JsonObject? Stored;
+        public List<(double X, double Z)>? Ring;
         public Box? Source;   // the drawn rectangle a symmetry copy is made from; null for a drawn one
 
         public bool Authored => Source is null;
@@ -87,17 +89,19 @@ public partial class BuildLayerStep
     {
         copies = new();
         var order = Symmetry.Order(symMode);
-        var seen = new HashSet<(bool, double, double, double, double)>(boxes.Select(b => (b.Hole, b.MinX, b.MinZ, b.MaxX, b.MaxZ)));
+        var seen = new HashSet<(bool, string)>(boxes.Select(b => (b.Hole, Key(Corners(b)))));
         foreach (var source in boxes)
             for (var k = 1; k < order; k++)
             {
-                var (minX, minZ, maxX, maxZ) = Symmetry.Rect(source.MinX, source.MinZ, source.MaxX, source.MaxZ, symMode, symCx, symCz, k);
-                var image = (source.Hole, Math.Round(minX), Math.Round(minZ), Math.Round(maxX), Math.Round(maxZ));
-                if (!seen.Add(image)) continue;
+                var ring = Corners(source)
+                    .Select(corner => Symmetry.Point(corner.X, corner.Z, symMode, symCx, symCz, k))
+                    .Select(corner => (Math.Round(corner.X), Math.Round(corner.Z))).ToList();
+                if (!seen.Add((source.Hole, Key(ring)))) continue;
+                var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
                 copies.Add(new Box
                 {
                     Id = -(copies.Count + 1), Hole = source.Hole, Source = source,
-                    MinX = image.Item2, MinZ = image.Item3, MaxX = image.Item4, MaxZ = image.Item5,
+                    MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Ring = source.Ring is null ? null : ring,
                 });
             }
     }
@@ -106,8 +110,30 @@ public partial class BuildLayerStep
     {
         if (arr is null) return;
         foreach (var r in arr.OfType<JsonObject>())
-            boxes.Add(new Box { Id = nextId++, Hole = hole, Piece = r["id"]?.GetValue<string>() ?? "", MinX = D(r, "minX"), MinZ = D(r, "minZ"), MaxX = D(r, "maxX"), MaxZ = D(r, "maxZ") });
+        {
+            if (hole)
+            {
+                boxes.Add(new Box { Id = nextId++, Hole = true, MinX = D(r, "minX"), MinZ = D(r, "minZ"), MaxX = D(r, "maxX"), MaxZ = D(r, "maxZ") });
+                continue;
+            }
+            if (r["points"] is not JsonArray points) continue;
+            var ring = points.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>())).ToList();
+            if (ring.Count < 3) continue;
+            var (minX, minZ, maxX, maxZ) = PgmRectangle.Around(ring);
+            var rectangle = ring.Count == 4 && ring.All(corner => (corner.Item1 == minX || corner.Item1 == maxX) && (corner.Item2 == minZ || corner.Item2 == maxZ));
+            boxes.Add(new Box
+            {
+                Id = nextId++, Piece = r["id"]?.GetValue<string>() ?? "", Stored = r,
+                MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Ring = rectangle ? null : ring,
+            });
+        }
     }
+
+    private static List<(double X, double Z)> Corners(Box b) =>
+        b.Ring ?? [(b.MinX, b.MinZ), (b.MaxX, b.MinZ), (b.MaxX, b.MaxZ), (b.MinX, b.MaxZ)];
+
+    private static string Key(IEnumerable<(double X, double Z)> ring) =>
+        string.Join(";", ring.Select(corner => $"{corner.X},{corner.Z}").Order(StringComparer.Ordinal));
 
     private Task OnCanvasReady() => Paint();
 
@@ -127,7 +153,7 @@ public partial class BuildLayerStep
 
     private async Task OnGeometrySaved((string Id, double MinX, double MinZ, double MaxX, double MaxZ) e)
     {
-        if (BoxFromRegion(e.Id) is not { Authored: true } b) return;
+        if (BoxFromRegion(e.Id) is not { Authored: true, Ring: null } b) return;
         b.MinX = e.MinX; b.MinZ = e.MinZ; b.MaxX = e.MaxX; b.MaxZ = e.MaxZ;
         WriteLayer();
         await Paint();
@@ -166,7 +192,8 @@ public partial class BuildLayerStep
         {
             id = RegionId(b.Id),
             type = "rectangle",
-            ghost = !b.Authored,
+            ghost = !b.Authored || b.Ring is not null,
+            polygon_2d = b.Ring is null ? null : new { exterior = b.Ring.Select(corner => new[] { corner.X, corner.Z }).ToArray() },
             label = b.Hole ? "No-build hole" : "Buildable bridge",
             color = b.Hole ? HoleColor : AreaColor,
             bounds = new { min_x = b.MinX, min_z = b.MinZ, max_x = b.MaxX, max_z = b.MaxZ },
@@ -187,7 +214,8 @@ public partial class BuildLayerStep
 
     private static JsonNode AreaNode(Box b)
     {
-        var node = (JsonObject)RectNode(b);
+        var node = b.Stored?.DeepClone() as JsonObject ?? new JsonObject();
+        node["points"] = new JsonArray([.. Corners(b).Select(corner => (JsonNode)new JsonArray(corner.X, corner.Z))]);
         if (b.Piece.Length > 0) node["id"] = b.Piece;
         return node;
     }

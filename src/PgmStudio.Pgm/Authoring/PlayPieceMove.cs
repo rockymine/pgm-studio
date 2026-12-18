@@ -173,11 +173,11 @@ public static class PlayPieceMove
         if (intent.Build is { } build && build.Areas.FindIndex(area => area.Id == id) is var areaAt and >= 0)
         {
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
-            if (SpanOf(build.Areas[areaAt].Rect) != SpanOf(placed))
+            if (SpanOf(build.Areas[areaAt].Bounds) != SpanOf(placed))
                 return OffGrid(placed) is { } offGrid ? (null, offGrid)
                     : (intent with { Build = build with { Areas = StretchAreas(build.Areas, areaAt, placed, symmetry, alone) } },
                        Findings.None);
-            var (dx, dz) = Shift(build.Areas[areaAt].Rect, placed);
+            var (dx, dz) = Shift(build.Areas[areaAt].Bounds, placed);
             return (intent with { Build = build with { Areas = MoveAreas(build.Areas, areaAt, dx, dz, symmetry, alone) } },
                     Findings.None);
         }
@@ -185,11 +185,11 @@ public static class PlayPieceMove
         if (intent.WaterLanes is { } lanes && lanes.Rects.FindIndex(lane => lane.Id == id) is var laneAt and >= 0)
         {
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
-            if (SpanOf(lanes.Rects[laneAt].Rect) != SpanOf(placed))
+            if (SpanOf(lanes.Rects[laneAt].Bounds) != SpanOf(placed))
                 return OffGrid(placed) is { } offGrid ? (null, offGrid)
                     : (intent with { WaterLanes = lanes with { Rects = StretchAreas(lanes.Rects, laneAt, placed, symmetry, alone) } },
                        Findings.None);
-            var (dx, dz) = Shift(lanes.Rects[laneAt].Rect, placed);
+            var (dx, dz) = Shift(lanes.Rects[laneAt].Bounds, placed);
             return (intent with { WaterLanes = lanes with { Rects = MoveAreas(lanes.Rects, laneAt, dx, dz, symmetry, alone) } },
                     Findings.None);
         }
@@ -394,7 +394,7 @@ public static class PlayPieceMove
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var (x, z) = step == 0 ? (dx, dz) : Symmetry.Point(dx, dz, symmetry!.Mode, 0, 0, step);
-            return area with { MinX = area.MinX + x, MinZ = area.MinZ + z, MaxX = area.MaxX + x, MaxZ = area.MaxZ + z };
+            return area.Mapped((cornerX, cornerZ) => (cornerX + x, cornerZ + z));
         });
 
     /// <summary>The areas with the one at <paramref name="at"/> turned a quarter at a time about its middle, and
@@ -403,8 +403,8 @@ public static class PlayPieceMove
         List<PieceArea> areas, int at, int quarters, SymmetryFrame? symmetry, bool alone) =>
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
-            var turned = Pivot.Of(area.Rect, Handed(quarters, symmetry?.Mode, step)).Rect(area.Rect);
-            return area with { MinX = turned.MinX, MinZ = turned.MinZ, MaxX = turned.MaxX, MaxZ = turned.MaxZ };
+            var pivot = Pivot.Of(area.Bounds, Handed(quarters, symmetry?.Mode, step));
+            return area.Mapped(pivot.Turned);
         });
 
     /// <summary>The list with <paramref name="change"/> applied to the area at <paramref name="at"/> (step 0)
@@ -418,16 +418,13 @@ public static class PlayPieceMove
         var named = areas[at];
         for (var step = 1; step < Symmetry.Order(symmetry.Mode); step++)
         {
-            var (minX, minZ, maxX, maxZ) = Symmetry.Rect(named.MinX, named.MinZ, named.MaxX, named.MaxZ,
-                symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-            var image = areas.FindIndex(area => Near(area.MinX, minX) && Near(area.MinZ, minZ)
-                                                && Near(area.MaxX, maxX) && Near(area.MaxZ, maxZ));
+            var carried = named.Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step));
+            var image = areas.FindIndex(area => area.SameGround(carried));
             if (image >= 0 && image != at) changed[image] = change(areas[image], step);
         }
         return changed;
     }
 
-    private static bool Near(double a, double b) => Math.Abs(a - b) < 1e-6;
 
     /// <summary>The intent with the spawn <paramref name="id"/>'s facing — the way its players face on arriving,
     /// and the door that opens that way — turned <paramref name="quarters"/> quarter turns clockwise, its region
@@ -513,7 +510,7 @@ public static class PlayPieceMove
             return pivot with { ShiftX = Math.Floor(turned.MinX) - turned.MinX, ShiftZ = Math.Floor(turned.MinZ) - turned.MinZ };
         }
 
-        private (double X, double Z) Turned(double x, double z)
+        public (double X, double Z) Turned(double x, double z)
         {
             double dx = x - X, dz = z - Z;
             for (var k = 0; k < Quarters; k++) (dx, dz) = (-dz, dx);
@@ -586,7 +583,10 @@ public static class PlayPieceMove
         AreaImages(areas, at, symmetry, alone, (area, step) =>
         {
             var to = ImageOf(placed, symmetry, step);
-            return area with { MinX = to.MinX, MinZ = to.MinZ, MaxX = to.MaxX, MaxZ = to.MaxZ };
+            var from = area.Bounds;
+            return area.Mapped((x, z) => (
+                to.MinX + (x - from.MinX) * (to.MaxX - to.MinX) / (from.MaxX - from.MinX),
+                to.MinZ + (z - from.MinZ) * (to.MaxZ - to.MinZ) / (from.MaxZ - from.MinZ)));
         });
 
     /// <summary>The map a region resized from <see cref="From"/> to <see cref="To"/> carries what stands on it by:

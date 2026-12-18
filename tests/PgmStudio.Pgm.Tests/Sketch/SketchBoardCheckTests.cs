@@ -136,7 +136,7 @@ public sealed class SketchBoardCheckTests
                 """);
             intent = intent with
             {
-                Build = intent.Build! with { Areas = [.. intent.Build!.Areas, new PieceArea(10, -25, 10 + gap, -15, "bridge")] },
+                Build = intent.Build! with { Areas = [.. intent.Build!.Areas, PieceArea.Rectangle(10, -25, 10 + gap, -15, "bridge")] },
             };
             return [.. SketchBoardCheck.Check(layout, intent, SketchLayout.Parse(layout)?.Setup?.Board)];
         }

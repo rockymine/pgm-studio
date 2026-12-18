@@ -110,13 +110,13 @@ public static class SymmetryExpander
     // An area keeps its id and each image it adds states none, the way a filled spawn does.
     private static List<PieceArea> OrbitAreas(List<PieceArea> areas, SymmetryFrame sym, int order)
     {
-        var seen = new HashSet<(double, double, double, double)>();
         var outp = new List<PieceArea>();
-        void Add(PieceArea area) { if (seen.Add((area.MinX, area.MinZ, area.MaxX, area.MaxZ))) outp.Add(area); }
+        void Add(PieceArea area) { if (!outp.Any(kept => kept.SameGround(area))) outp.Add(area); }
         foreach (var area in areas)
         {
             Add(area);
-            for (var k = 1; k < order; k++) Add(TransformRect(area.Rect, sym, k));
+            for (var k = 1; k < order; k++)
+                Add(area.Mapped((x, z) => Symmetry.Point(x, z, sym.Mode, sym.CenterX, sym.CenterZ, k)) with { Id = "", StampsOff = null });
         }
         return outp;
     }

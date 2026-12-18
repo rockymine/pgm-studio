@@ -43,12 +43,12 @@ public static class SketchSeamCheck
 
         foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
         {
-            var across = RegionSpan.Blocks(zone.Rect).ShortSide;
+            var across = RegionSpan.Blocks(zone.Bounds).ShortSide;
             if (across < CorridorMin)
                 findings.Add(Complaint(LayoutRules.CorridorWidth,
                     $"{what} '{zone.Id}' is {across} blocks across its shorter side, less than {CorridorMin} blocks",
                     zone.Id));
-            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => ShapeRelation.Of(region, zone.Rect).Joins))
+            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(region => ShapeRelation.Of(RegionSpan.Columns([region]), zone.Columns()).Joins))
                 .Select(spawn => spawn.Id).ToList();
             if (spawns.Count > 0)
                 findings.Add(Complaint(LayoutRules.ZoneTouchesSpawn,
@@ -57,7 +57,7 @@ public static class SketchSeamCheck
         }
 
         foreach (var lane in lanes)
-            foreach (var owner in Cells(lane.Rect).Where(ground.Filled.ContainsKey).Select(cell => ground.Filled[cell].Owner).Distinct())
+            foreach (var owner in lane.Cells().Where(ground.Filled.ContainsKey).Select(cell => ground.Filled[cell].Owner).Distinct())
                 findings.Add(Complaint(LayoutRules.WaterLaneOverGround,
                     $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects(lane.Id, owner)));
 
@@ -154,12 +154,12 @@ public static class SketchSeamCheck
         int Root(int index) => group[index] == index ? index : group[index] = Root(group[index]);
         for (var i = 0; i < areas.Count; i++)
             for (var j = i + 1; j < areas.Count; j++)
-                if (ShapeRelation.Of(areas[i].Rect, areas[j].Rect).Joins) group[Root(i)] = Root(j);
+                if (ShapeRelation.Of(areas[i].Columns(), areas[j].Columns()).Joins) group[Root(i)] = Root(j);
 
         foreach (var members in Enumerable.Range(0, areas.Count).GroupBy(Root).Select(g => g.Select(index => areas[index]).ToList()))
         {
             if (members.Count < 2) continue;
-            var covered = members.SelectMany(area => Cells(area.Rect)).ToHashSet();
+            var covered = members.SelectMany(area => area.Cells()).ToHashSet();
             var bounds = ColumnRect.Around(covered);
             if (covered.Count != (bounds.MaxX - bounds.MinX) * (bounds.MaxZ - bounds.MinZ)) continue;
             var ids = members.Select(area => area.Id).ToList();

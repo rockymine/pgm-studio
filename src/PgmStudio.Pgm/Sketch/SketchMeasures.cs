@@ -118,10 +118,8 @@ public static class SketchMeasures
 
     private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, SymmetryFrame? board, BoardGround ground)
     {
-        var authored = SketchGround.AuthoredAreas(intent, board).Select(area => area.Rect).ToList();
-        return ground.Build.Where(cell => authored.Any(rect =>
-            (cell.Item1 + 0.5) * ground.Cell >= rect.MinX && (cell.Item1 + 0.5) * ground.Cell < rect.MaxX
-            && (cell.Item2 + 0.5) * ground.Cell >= rect.MinZ && (cell.Item2 + 0.5) * ground.Cell < rect.MaxZ));
+        var authored = SketchGround.AuthoredAreas(intent, board).SelectMany(area => area.Cells()).ToHashSet();
+        return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));
     }
 
     private static bool Authored(StampId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;

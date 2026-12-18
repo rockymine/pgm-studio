@@ -4168,6 +4168,12 @@ Add an entry here the moment a task ships (it leaves `TODO.md`). Board rules: `C
   (`IslandSketchArtifact`). Used to land the stair-aware re-detect across the corpus (348 maps updated).
 
 ## New-map authoring — intent model (backend) ★ headline direction
+- **A build area or water lane is a ring of block corners, and a slanted edge reaches `map.xml` as a PGM half
+  plane (`PG44`).** `PieceArea` states `points`; `HalfPlanes.Cover` cuts a ring into convex pieces, each its
+  bounding rectangle intersected with one `half` per slanted edge, a quarter centre step off the line, and
+  `RegionEditor.CreatePolygon` writes them, a four corner axis ring as a plain `rectangle`. A test holds PGM's
+  arithmetic at every centre to `Polygon.CentresInside`; migration `M0115` carries stored rectangles to rings.
+  (`Geom/HalfPlane`, `Pgm/Editing/RegionEditor`, `Pgm/Authoring/MapIntent`)
 - **A monument's stated location reaches the world, or is reported when it cannot (`OB25`).** Two things
   were wrong and only one of them is the export's. On a map the studio did not build, a wool referencing a
   monument region is written `<wool monument="id"/>` and the server reads the coordinate off `<block id="id">`

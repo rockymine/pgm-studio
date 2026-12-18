@@ -299,8 +299,8 @@ public sealed class PieceMoveRouteTests
         await Assert.That(sketch.IsSuccessStatusCode).IsTrue().Because(await sketch.Content.ReadAsStringAsync());
         var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
             {"meta":{"name":"Weirgate"},
-             "build":{"areas":[{"id":"bridge","minX":10,"minZ":20,"maxX":20,"maxZ":30},
-                               {"id":"bridge-image","minX":80,"minZ":20,"maxX":90,"maxZ":30}]}}
+             "build":{"areas":[{"id":"bridge","points": [[10, 20], [20, 20], [20, 30], [10, 30]]},
+                               {"id":"bridge-image","points": [[80, 20], [90, 20], [90, 30], [80, 30]]}]}}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
@@ -309,7 +309,7 @@ public sealed class PieceMoveRouteTests
 
         var areas = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/intent"))
             .GetProperty("build").GetProperty("areas").EnumerateArray()
-            .Select(area => (area.GetProperty("id").GetString()!, area.GetProperty("minX").GetDouble())).ToList();
+            .Select(area => (area.GetProperty("id").GetString()!, area.GetProperty("points")[0][0].GetDouble())).ToList();
         await Assert.That(areas).IsEquivalentTo(new[] { ("bridge", 12.0), ("bridge-image", 78.0) });
     }
 

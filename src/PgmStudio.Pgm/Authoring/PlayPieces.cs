@@ -13,8 +13,10 @@ namespace PgmStudio.Pgm.Authoring;
 /// <param name="Carried">Whether it moves only with another, as an image or seated cube.</param>
 /// <param name="Line">A wall's corners in order, on block corners; null for any other.</param>
 /// <param name="Shape">A control point's pad (<see cref="ControlPointShapes"/>); null for every other piece.</param>
+/// <param name="Ring">An area's or lane's corners in ring order; null for any other.</param>
 public readonly record struct PlayPiece(
-    string Id, string Kind, string Color, PgmRectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null);
+    string Id, string Kind, string Color, PgmRectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null,
+    int[][]? Ring = null);
 
 /// <summary>
 /// Every play piece of an intent as the sketch draws it, each at the rectangle the piece route reads it as
@@ -60,9 +62,9 @@ public static class PlayPieces
         foreach (var point in expanded.ControlPoints ?? [])
             yield return Piece(point.Id, ThingKinds.ControlPoint, "", ControlPoint(point), point.Stamp) with { Shape = point.Shape };
         foreach (var area in expanded.Build?.Areas ?? [])
-            yield return Piece(area.Id, ThingKinds.BuildArea, "", area.Rect);
+            yield return Piece(area.Id, ThingKinds.BuildArea, "", area.Bounds) with { Ring = area.Points };
         foreach (var lane in expanded.WaterLanes?.Rects ?? [])
-            yield return Piece(lane.Id, ThingKinds.WaterLane, "", lane.Rect);
+            yield return Piece(lane.Id, ThingKinds.WaterLane, "", lane.Bounds) with { Ring = lane.Points };
         foreach (var cube in expanded.Structures?.IronCubes ?? [])
             yield return Piece(cube.Id, ThingKinds.IronCube, "", Iron(cube.MinX, cube.MinZ), cube.Stamp);
         foreach (var wall in expanded.Structures?.Walls ?? [])
