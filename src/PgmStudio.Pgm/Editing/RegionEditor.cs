@@ -1,4 +1,5 @@
-﻿using PgmStudio.Vocabulary;
+﻿using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Editing;
 
 using Dict = Dictionary<string, object?>;
@@ -36,6 +37,64 @@ public static class RegionEditor
 
         TrackCategory(data, payload.GetValueOrDefault("category") as string ?? "other", id);
         return new Dict { ["id"] = id };
+    }
+
+    /// <summary>Write under <paramref name="id"/> the region holding exactly a ring's blocks, as rectangles and half planes.</summary>
+    public static void CreatePolygon(Dict data, string id, IReadOnlyList<(int X, int Z)> corners, string category,
+                                     (double MinY, double MaxY)? height = null)
+    {
+        var regions = Regions(data);
+        if (regions.ContainsKey(id)) throw EditException.Conflict($"region id '{id}' is already taken", [id]);
+        var pieces = HalfPlanes.Cover(corners);
+        if (pieces.Count == 0) throw EditException.Unreadable($"the ring of '{id}' holds no area", "points");
+
+        var pieceIds = new List<object?>();
+        for (var at = 0; at < pieces.Count; at++)
+        {
+            var pieceId = pieces.Count == 1 ? id : $"__{id}-piece-{at + 1}";
+            WritePiece(regions, pieceId, pieces[at], height);
+            pieceIds.Add(pieceId);
+        }
+        if (pieces.Count > 1)
+        {
+            var (bounds, _, _, _, _) = RegionBuilder.BuildUnionBounds(pieceIds.Select(pieceId => (Dict)regions[(string)pieceId!]!));
+            regions[id] = new Dict { ["id"] = id, ["type"] = "union", ["children"] = pieceIds, ["bounds_2d"] = bounds };
+        }
+        TrackCategory(data, category, id);
+    }
+
+    private static void WritePiece(Dict regions, string pieceId, ConvexPiece piece, (double MinY, double MaxY)? height)
+    {
+        var box = piece.Bounds;
+        var coords = new Dict { ["min_x"] = box.MinX, ["min_z"] = box.MinZ, ["max_x"] = box.MaxX, ["max_z"] = box.MaxZ };
+        if (height is { } span) { coords["min_y"] = span.MinY; coords["max_y"] = span.MaxY; }
+        var type = height is null ? "rectangle" : "cuboid";
+        if (piece.Halves.Count == 0)
+        {
+            regions[pieceId] = RegionBuilder.BuildRegionDict(type, coords, pieceId);
+            return;
+        }
+
+        var boundsId = $"__{pieceId.TrimStart('_')}-bounds";
+        regions[boundsId] = RegionBuilder.BuildRegionDict(type, coords, boundsId);
+        var children = new List<object?> { boundsId };
+        for (var at = 0; at < piece.Halves.Count; at++)
+        {
+            var half = piece.Halves[at];
+            var halfId = $"__{pieceId.TrimStart('_')}-half-{at + 1}";
+            regions[halfId] = new Dict
+            {
+                ["id"] = halfId, ["type"] = "half",
+                ["origin"] = new Dict { ["x"] = half.OriginX, ["y"] = 0.0, ["z"] = half.OriginZ },
+                ["normal"] = new Dict { ["x"] = (double)half.NormalX, ["y"] = 0.0, ["z"] = (double)half.NormalZ },
+            };
+            children.Add(halfId);
+        }
+        regions[pieceId] = new Dict
+        {
+            ["id"] = pieceId, ["type"] = "intersect", ["children"] = children,
+            ["bounds_2d"] = ((Dict)regions[boundsId]!)["bounds_2d"],
+        };
     }
 
     /// <summary>Put a one-block region at <paramref name="location"/>, creating it where the id names none

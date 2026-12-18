@@ -72,7 +72,7 @@ public partial class ReviewPreflightStep
     private sealed record MapView(
         double MinX, double MinZ, double W, double H,
         IReadOnlyList<string> Islands,
-        IReadOnlyList<(double X, double Z, double W, double H)> Bridges,
+        IReadOnlyList<IReadOnlyList<(double X, double Z)>> Bridges,
         IReadOnlyList<Zone> Protections,
         IReadOnlyList<Zone> Rooms,
         IReadOnlyList<Marker> Monuments,
@@ -103,7 +103,7 @@ public partial class ReviewPreflightStep
         var drawn = new List<(double X, double Z)>();
         void GrowZone(Zone z) { drawn.Add((z.X, z.Z)); drawn.Add((z.X + z.W, z.Z + z.H)); }
         foreach (var (_, bx) in islands) { drawn.Add((bx.MinX, bx.MinZ)); drawn.Add((bx.MaxX, bx.MaxZ)); }
-        foreach (var b in bridges) { drawn.Add((b.X, b.Z)); drawn.Add((b.X + b.W, b.Z + b.H)); }
+        foreach (var ring in bridges) drawn.AddRange(ring);
         foreach (var z in protections) GrowZone(z);
         foreach (var z in rooms) GrowZone(z);
         foreach (var mo in monuments) drawn.Add((mo.X, mo.Z));
@@ -192,26 +192,20 @@ public partial class ReviewPreflightStep
     // The buildable bridges the author drew (intent.build.areas), orbit-filled by the confirmed symmetry —
     // the generator mirrors the authored areas onto the other teams, so the overview must too (the same
     // canonical Geom.Symmetry transform the generator uses, since this is a static SVG, not the live canvas).
-    private List<(double X, double Z, double W, double H)> LoadBridges()
+    private List<IReadOnlyList<(double X, double Z)>> LoadBridges()
     {
-        var authored = new List<(double MinX, double MinZ, double MaxX, double MaxZ)>();
+        var authored = new List<IReadOnlyList<(double X, double Z)>>();
         if (Wizard.Intent["build"] is JsonObject b && b["areas"] is JsonArray areas)
             foreach (var a in areas.OfType<JsonObject>())
-            {
-                double N(string k) => a[k] is JsonValue v && v.TryGetValue(out double d) ? d : 0;
-                var (minX, minZ, maxX, maxZ) = PgmRectangle.Spanning(N("minX"), N("minZ"), N("maxX"), N("maxZ"));
-                authored.Add((minX, minZ, maxX, maxZ));
-            }
+                if (a["points"] is JsonArray ring)
+                    authored.Add([.. ring.OfType<JsonArray>().Select(corner => (corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>()))]);
 
         var (mode, cx, cz) = Symmetry();
-        var rects = new List<(double, double, double, double)>();
-        foreach (var (minX, minZ, maxX, maxZ) in authored)
-        {
-            rects.Add((minX, minZ, maxX, maxZ));
-            for (var k = 1; k < Sym.Order(mode); k++)
-                rects.Add(Sym.Rect(minX, minZ, maxX, maxZ, mode, cx, cz, k));
-        }
-        return rects.Select(r => (r.Item1, r.Item2, r.Item3 - r.Item1, r.Item4 - r.Item2)).ToList();
+        var rings = new List<IReadOnlyList<(double X, double Z)>>();
+        foreach (var ring in authored)
+            for (var k = 0; k < Sym.Order(mode); k++)
+                rings.Add([.. ring.Select(corner => k == 0 ? corner : Sym.Point(corner.X, corner.Z, mode, cx, cz, k))]);
+        return rings;
     }
 
     private (string? Mode, double Cx, double Cz) Symmetry()
@@ -329,4 +323,7 @@ public partial class ReviewPreflightStep
 
     // SVG coords must use '.' regardless of the WASM thread's culture.
     private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Ring(IReadOnlyList<(double X, double Z)> ring) =>
+        string.Join(" ", ring.Select(corner => $"{F(corner.X)},{F(corner.Z)}"));
 }

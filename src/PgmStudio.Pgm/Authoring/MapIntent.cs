@@ -369,26 +369,64 @@ public sealed record MetaIntent
     public List<AuthorIntent> Contributors { get; init; } = new();
 }
 
-/// <summary>A rectangle that is a play piece of its own — a build area or a water lane — and the id the piece
-/// route finds it by. A rectangle with no id is one a reader has not named yet; <see cref="PlayIds"/> names it.
-/// </summary>
-/// <param name="MinX">Its west edge.</param>
-/// <param name="MinZ">Its north edge.</param>
-/// <param name="MaxX">Its east edge.</param>
-/// <param name="MaxZ">Its south edge.</param>
+/// <summary>A build area or water lane drawn as a ring of block corners, with the id the piece route finds it by.</summary>
+/// <param name="Points">Its <c>[x, z]</c> corners on whole blocks, in ring order.</param>
 /// <param name="Id">The piece's id.</param>
-/// <param name="StampsOff">The stamps switched off for it (<see cref="StampSwitches"/>) — a build area's outline;
-/// null runs every one.</param>
+/// <param name="StampsOff">Its switched off <see cref="StampSwitches"/>; null runs every stamp.</param>
 [method: JsonConstructor]
-public readonly record struct PieceArea(
-    double MinX, double MinZ, double MaxX, double MaxZ, string Id = "",
+public sealed record PieceArea(
+    int[][] Points, string Id = "",
     [property: WordSet(typeof(StampSwitches))] string[]? StampsOff = null)
 {
-    /// <summary>Its bounds.</summary>
-    [JsonIgnore] public PgmRectangle Rect => new(MinX, MinZ, MaxX, MaxZ);
+    /// <summary>The area over a rectangle on whole blocks, its corners from the low one round.</summary>
+    /// <exception cref="ArgumentException">A bound is off the block grid.</exception>
+    public static PieceArea Rectangle(double minX, double minZ, double maxX, double maxZ, string id = "", string[]? stampsOff = null)
+    {
+        int Whole(double bound) => bound == Math.Floor(bound) ? (int)bound
+            : throw new ArgumentException($"a play piece's area is on whole blocks, and {bound} is not", nameof(minX));
+        int west = Whole(minX), north = Whole(minZ), east = Whole(maxX), south = Whole(maxZ);
+        return new([[west, north], [east, north], [east, south], [west, south]], id, stampsOff);
+    }
 
     /// <summary>An unnamed area over <paramref name="rect"/>.</summary>
-    public static implicit operator PieceArea(PgmRectangle rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+    public static implicit operator PieceArea(PgmRectangle rect) => Rectangle(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+
+    /// <summary>Its corners.</summary>
+    [JsonIgnore] public IReadOnlyList<(int X, int Z)> Corners => [.. Points.Select(point => (point[0], point[1]))];
+
+    /// <summary>The rectangle round it.</summary>
+    [JsonIgnore] public PgmRectangle Bounds => new(
+        Points.Min(point => point[0]), Points.Min(point => point[1]), Points.Max(point => point[0]), Points.Max(point => point[1]));
+
+    /// <summary>The columns it holds, each tested at its centre.</summary>
+    public IEnumerable<(int X, int Z)> Cells() => Shape.Inside([.. Points.Select(point => new double[] { point[0], point[1] })]);
+
+    /// <summary>The columns it holds, as one set.</summary>
+    public Columns Columns() => PgmStudio.Geom.Columns.Of(Cells());
+
+    /// <summary>The area with each corner carried by <paramref name="map"/>, rounded, wound and begun as a rectangle's.</summary>
+    public PieceArea Mapped(Func<double, double, (double X, double Z)> map)
+    {
+        var ring = Points.Select(point => map(point[0], point[1]))
+            .Select(moved => new[] { (int)Math.Round(moved.X), (int)Math.Round(moved.Z) }).ToList();
+        long twiceArea = 0;
+        for (var i = 0; i < ring.Count; i++)
+            twiceArea += (long)ring[i][0] * ring[(i + 1) % ring.Count][1] - (long)ring[(i + 1) % ring.Count][0] * ring[i][1];
+        if (twiceArea < 0) ring.Reverse();
+        var first = ring.IndexOf(ring.MinBy(point => (point[0], point[1]))!);
+        return this with { Points = [.. ring.Skip(first), .. ring.Take(first)] };
+    }
+
+    /// <summary>Whether <paramref name="other"/> has the same corners in any order and rotation of the ring.</summary>
+    public bool SameGround(PieceArea other) => Corners.ToHashSet().SetEquals(other.Corners);
+
+    /// <inheritdoc />
+    public bool Equals(PieceArea? other) =>
+        other is not null && Id == other.Id && Corners.SequenceEqual(other.Corners)
+        && (StampsOff ?? []).SequenceEqual(other.StampsOff ?? []);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Id, Points.Length, Points.Length > 0 ? Points[0][0] : 0);
 }
 
 /// <summary>Where players may build. <see cref="Areas"/> are the buildable rectangles (the over-void

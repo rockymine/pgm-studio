@@ -906,7 +906,7 @@ public sealed class WorldBuilderTests
         var intent = SampleIntent();
         var built = WorldBuilder.Build(Layout, intent with
         {
-            Build = new BuildIntent { MaxHeight = 40, Areas = [new PieceArea(50, 0, 58, 8, StampsOff: [StampSwitches.Outline])] },
+            Build = new BuildIntent { MaxHeight = 40, Areas = [PieceArea.Rectangle(50, 0, 58, 8, stampsOff: [StampSwitches.Outline])] },
         });
 
         await Assert.That(built.World.GetBlock(48, 1, 0).Id).IsEqualTo(Blocks.Air);

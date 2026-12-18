@@ -33,7 +33,7 @@ public sealed class PreflightsTests
             layout = JsonDocument.Parse(Layout).RootElement,
             intent = JsonDocument.Parse("""
                 {"meta":{"name":"Short Coast","authors":[],"contributors":[]},
-                 "build":{"mode":"void","areas":[{"minX":-4,"minZ":-12,"maxX":4,"maxZ":12}]}}
+                 "build":{"mode":"void","areas":[{"points": [[-4, -12], [4, -12], [4, 12], [-4, 12]]}]}}
                 """).RootElement,
             name = "Short Coast",
         });

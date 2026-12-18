@@ -17,12 +17,12 @@ public sealed class LayoutPictureTests
         var board = LayoutPicture.Of(sketch.Layout, sketch.Intent);
 
         await Assert.That(board.Heights!.Count).IsGreaterThan(0);
-        await Assert.That(board.Regions.Count).IsGreaterThan(0).Because("the build zone is outlined");
+        await Assert.That(board.EdgeSets.Count(set => set.Color == DebugColors.BuildZone)).IsGreaterThan(0).Because("the build zone is outlined");
         await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Spawn)).IsEqualTo(2).Because("each team's spawn room is tinted");
         await Assert.That(board.ColumnSets.Count(set => set.Color == DebugColors.Room))
             .IsEqualTo(PgmStudio.Pgm.Authoring.SymmetryExpander.Expand(sketch.Intent).Wools!.Count).Because("each wool room is tinted");
         await Assert.That(board.EdgeSets.Count).IsGreaterThan(0).Because("every shape is outlined");
-        await Assert.That(board.Regions.All(region => region.Color == DebugColors.BuildZone && !region.Filled)).IsTrue();
+        await Assert.That(board.Regions).IsEmpty().Because("the build zone is outlined inside its blocks");
         await Assert.That(svg.Contains("<text")).IsFalse().Because("a bare picture prints no number, label or legend");
         await Assert.That(svg.Contains("viewBox='34 34 ")).IsTrue().Because("the picture starts at the plot, with no margin");
     }

@@ -66,7 +66,7 @@ public sealed class SketchSeamCheckTests
     [Test]
     public async Task A_region_narrower_than_a_corridor_is_named_with_its_width()
     {
-        var finding = Check(intent => WithArea(intent, new PieceArea(30, -40, 35, -20, "narrow")))
+        var finding = Check(intent => WithArea(intent, PieceArea.Rectangle(30, -40, 35, -20, "narrow")))
             .Single(finding => finding.Rule == LayoutRules.CorridorWidth);
 
         await Assert.That(finding.Message).Contains("'narrow' is 5 blocks across its shorter side");
@@ -75,8 +75,8 @@ public sealed class SketchSeamCheckTests
     [Test]
     public async Task A_region_against_a_spawns_region_touches_it_and_one_a_corner_away_does_not()
     {
-        var against = Check(intent => WithArea(intent, new PieceArea(10, -25, 20, -15, "against")));
-        var corner = Check(intent => WithArea(intent, new PieceArea(10, -40, 20, -25, "corner")));
+        var against = Check(intent => WithArea(intent, PieceArea.Rectangle(10, -25, 20, -15, "against")));
+        var corner = Check(intent => WithArea(intent, PieceArea.Rectangle(10, -40, 20, -25, "corner")));
 
         await Assert.That(against.Where(finding => finding.Rule == LayoutRules.ZoneTouchesSpawn).SelectMany(finding => finding.Subjects!))
             .Contains("against");
@@ -87,8 +87,8 @@ public sealed class SketchSeamCheckTests
     [Test]
     public async Task Two_regions_that_fill_one_rectangle_are_stitched_and_an_l_is_not()
     {
-        var stitched = Check(intent => WithArea(intent, new PieceArea(30, 20, 40, 30, "left"), new PieceArea(40, 20, 50, 30, "right")));
-        var ell = Check(intent => WithArea(intent, new PieceArea(30, 20, 40, 40, "left"), new PieceArea(40, 20, 50, 30, "right")));
+        var stitched = Check(intent => WithArea(intent, PieceArea.Rectangle(30, 20, 40, 30, "left"), PieceArea.Rectangle(40, 20, 50, 30, "right")));
+        var ell = Check(intent => WithArea(intent, PieceArea.Rectangle(30, 20, 40, 40, "left"), PieceArea.Rectangle(40, 20, 50, 30, "right")));
 
         await Assert.That(stitched.Single(finding => finding.Rule == LayoutRules.StitchedZones).Message).Contains("'left' and 'right'");
         await Assert.That(ell.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.StitchedZones);
@@ -98,7 +98,7 @@ public sealed class SketchSeamCheckTests
     public async Task A_lane_over_the_quay_overlaps_ground_and_one_over_the_void_does_not()
     {
         MapIntent Lane(MapIntent intent, double minX) =>
-            intent with { WaterLanes = new WaterLaneIntent { Rects = [new PieceArea(minX, -5, minX + 10, 5, "lane")] } };
+            intent with { WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(minX, -5, minX + 10, 5, "lane")] } };
 
         await Assert.That(Check(intent => Lane(intent, 35)).Select(finding => finding.Rule)).Contains(LayoutRules.WaterLaneOverGround);
         await Assert.That(Check(intent => Lane(intent, 65)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WaterLaneOverGround);

@@ -44,7 +44,7 @@ public static class LayoutPicture
             board.Outline(columns, "", color);
         }
         var areas = SymmetryExpander.Expand(intent).Build?.Areas ?? [];
-        foreach (var area in areas) board.Region(area.Rect, "", DebugColors.BuildZone, filled: false);
+        foreach (var area in areas) board.Outline(PgmStudio.Geom.Columns.Of(area.Cells()), "", DebugColors.BuildZone);
         return board;
     }
 

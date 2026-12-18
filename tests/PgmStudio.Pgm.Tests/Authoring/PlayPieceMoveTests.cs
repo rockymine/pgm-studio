@@ -255,8 +255,8 @@ public sealed class PlayPieceMoveTests
         var (resized, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(10, 20, 24, 30), board: MirrorX);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(resized!.Build!.Areas[0]).IsEqualTo(new PieceArea(10, 20, 24, 30, "build-1"));
-        await Assert.That(resized.Build.Areas[1]).IsEqualTo(new PieceArea(76, 20, 90, 30, "build-2"));
+        await Assert.That(resized!.Build!.Areas[0]).IsEqualTo(PieceArea.Rectangle(10, 20, 24, 30, "build-1"));
+        await Assert.That(resized.Build.Areas[1]).IsEqualTo(PieceArea.Rectangle(76, 20, 90, 30, "build-2"));
     }
 
     [Test]
@@ -492,8 +492,8 @@ public sealed class PlayPieceMoveTests
     /// compiled one does, so the board's comes from the sketch.</summary>
     private static MapIntent Fanned() => new()
     {
-        Build = new BuildIntent { Areas = [new PieceArea(10, 20, 20, 30, "build-1"), new PieceArea(80, 20, 90, 30, "build-2")] },
-        WaterLanes = new WaterLaneIntent { Rects = [new PieceArea(30, 0, 34, 8, "water-lane-1")] },
+        Build = new BuildIntent { Areas = [PieceArea.Rectangle(10, 20, 20, 30, "build-1"), PieceArea.Rectangle(80, 20, 90, 30, "build-2")] },
+        WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(30, 0, 34, 8, "water-lane-1")] },
         Structures = new StructureIntent
         {
             IronCubes = [new IronCube(5, 5, true, new StampId(ThingKinds.IronCube, "0", 0), "iron-1"),
@@ -512,8 +512,8 @@ public sealed class PlayPieceMoveTests
         var (moved, refused) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(12, 24, 22, 34), board: MirrorX);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(moved!.Build!.Areas[0]).IsEqualTo(new PieceArea(12, 24, 22, 34, "build-1"));
-        await Assert.That(moved.Build.Areas[1]).IsEqualTo(new PieceArea(78, 24, 88, 34, "build-2"))
+        await Assert.That(moved!.Build!.Areas[0]).IsEqualTo(PieceArea.Rectangle(12, 24, 22, 34, "build-1"));
+        await Assert.That(moved.Build.Areas[1]).IsEqualTo(PieceArea.Rectangle(78, 24, 88, 34, "build-2"))
             .Because("a mirror image moves by the reflected displacement");
     }
 
@@ -522,7 +522,7 @@ public sealed class PlayPieceMoveTests
     {
         var (moved, _) = PlayPieceMove.Apply(Fanned(), "build-1", null, new PgmRectangle(12, 24, 22, 34));
 
-        await Assert.That(moved!.Build!.Areas[1]).IsEqualTo(new PieceArea(80, 20, 90, 30, "build-2"));
+        await Assert.That(moved!.Build!.Areas[1]).IsEqualTo(PieceArea.Rectangle(80, 20, 90, 30, "build-2"));
     }
 
     [Test]
@@ -530,7 +530,7 @@ public sealed class PlayPieceMoveTests
     {
         var (turned, _) = PlayPieceMove.Turn(Fanned(), "water-lane-1", null, 1, board: MirrorX);
 
-        await Assert.That(turned!.WaterLanes!.Rects.Single()).IsEqualTo(new PieceArea(28, 2, 36, 6, "water-lane-1"));
+        await Assert.That(turned!.WaterLanes!.Rects.Single()).IsEqualTo(PieceArea.Rectangle(28, 2, 36, 6, "water-lane-1"));
     }
 
     [Test]

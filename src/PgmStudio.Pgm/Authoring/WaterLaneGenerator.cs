@@ -45,18 +45,10 @@ public static class WaterLaneGenerator
         var single = lanes.Rects.Count == 1;
         var laneIds = new List<object?>();
         var laneNumber = 1;
-        foreach (var rect in lanes.Rects)
+        foreach (var lane in lanes.Rects)
         {
             var id = single ? LaneId : $"{LaneId}-{laneNumber++}";
-            RegionEditor.CreateRegion(doc, new Dict
-            {
-                ["type"] = "cuboid", ["id"] = id, ["category"] = "build",
-                ["coords"] = new Dict
-                {
-                    ["min_x"] = rect.MinX, ["min_y"] = LaneMinY, ["min_z"] = rect.MinZ,
-                    ["max_x"] = rect.MaxX, ["max_y"] = LaneMaxY, ["max_z"] = rect.MaxZ,
-                },
-            });
+            RegionEditor.CreatePolygon(doc, id, lane.Corners, "build", (LaneMinY, LaneMaxY));
             laneIds.Add(id);
         }
         if (!single)
@@ -85,6 +77,6 @@ public static class WaterLaneGenerator
     }
 
     private static bool IsGenerated(string key) =>
-        key == LaneId || (key.StartsWith($"{LaneId}-", StringComparison.Ordinal)
-                          && int.TryParse(key[(LaneId.Length + 1)..], out _));
+        key == LaneId || key.StartsWith($"__{LaneId}", StringComparison.Ordinal)
+        || (key.StartsWith($"{LaneId}-", StringComparison.Ordinal) && int.TryParse(key[(LaneId.Length + 1)..], out _));
 }

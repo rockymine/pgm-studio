@@ -54,7 +54,7 @@ public static class WoolDoors
     {
         var cells = SketchRasterizer.Rasterize(layoutJson).ToHashSet();
         foreach (var area in intent.Build?.Areas ?? [])
-            cells.UnionWith(RegionSpan.Cells(area.Rect));
+            cells.UnionWith(area.Cells());
         return cells.Contains;
     }
 }

@@ -69,7 +69,7 @@ public static class SketchGround
         foreach (var wool in wools)
             foreach (var cell in Cells(wool.Protection)) filled[cell] = (wool.Id, wool.Stamp.Image);
 
-        var build = Cells((intent.Build?.Areas ?? []).Select(area => area.Rect)).ToHashSet();
+        var build = (intent.Build?.Areas ?? []).SelectMany(area => area.Cells()).ToHashSet();
         var units = wools.Select(wool => wool.Stamp.Unit).Distinct().ToList();
         var rooms = wools.Where(wool => wool.Protection.Count > 0)
             .Select(wool => new BoardWoolRoom(units.IndexOf(wool.Stamp.Unit), wool.Stamp.Image,
@@ -112,18 +112,14 @@ public static class SketchGround
         foreach (var area in areas)
         {
             var image = symmetry is not null && Enumerable.Range(1, Math.Max(0, Symmetry.Order(symmetry.Mode) - 1)).Any(step =>
-                authored.Any(earlier =>
-                {
-                    var (minX, minZ, maxX, maxZ) = Symmetry.Rect(earlier.MinX, earlier.MinZ, earlier.MaxX, earlier.MaxZ,
-                        symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step);
-                    return Near(minX, area.MinX) && Near(minZ, area.MinZ) && Near(maxX, area.MaxX) && Near(maxZ, area.MaxZ);
-                }));
+                authored.Any(earlier => earlier
+                    .Mapped((x, z) => Symmetry.Point(x, z, symmetry.Mode, symmetry.CenterX, symmetry.CenterZ, step))
+                    .SameGround(area)));
             if (!image) authored.Add(area);
         }
         return authored;
     }
 
-    private static bool Near(double a, double b) => Math.Abs(a - b) < 1e-6;
 
     /// <summary>Who a column standing in no group is owned by.</summary>
     public const string GroundOwner = "ground";

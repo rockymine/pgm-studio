@@ -121,7 +121,13 @@ public static class BuildGenerator
 
     private static void ApplyBuildAreas(Dict doc, BuildIntent b)
     {
-        var areaIds = CreateRects(doc, [.. b.Areas.Select(area => area.Rect)], "build-area", "build");
+        var areaIds = new List<object?>();
+        foreach (var (area, at) in b.Areas.Select((area, at) => (area, at)))
+        {
+            var id = $"build-area-{at + 1}";
+            RegionEditor.CreatePolygon(doc, id, area.Corners, "build");
+            areaIds.Add(id);
+        }
 
         // ≥2 rects → union them into build-area; a lone rectangle is the area region itself.
         string buildAreaId;
@@ -233,6 +239,6 @@ public static class BuildGenerator
 
     private static bool IsGenerated(string k) =>
         k is "build-area" or "not-build-area" or "buildable" or ScrubbedVoidAreaId
-        || Regex.IsMatch(k, @"^build-area-\d+$") || Regex.IsMatch(k, @"^build-hole-\d+$")
+        || Regex.IsMatch(k, @"^build-area-\d+$") || Regex.IsMatch(k, @"^__build-area-\d+-") || Regex.IsMatch(k, @"^build-hole-\d+$")
         || Regex.IsMatch(k, @"^void-enforcement-exclusion-\d+$");
 }

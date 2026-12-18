@@ -263,6 +263,20 @@ subtracts the holes as a complement, and wires the void enforcement over the res
 images, which the list shows beneath the drawn ones with a *Copy* badge and the canvas draws as ghosts; only
 the drawn ones are stored, and the generator orbits them as the step shows.
 
+**A build area is a ring of block corners, and a slanted edge is written as a PGM half plane.** An area states
+`points`, its corners in order on whole blocks, so a band laid along a diagonal front is one area. An area of four
+corners on two axes is written as a plain `rectangle`. Water lanes take the same `points` and are written the same
+way, bounded by the lane's cuboid at `y=0`.
+
+**A slanted ring is written as convex pieces.** `HalfPlanes.Cover` cuts the ring into convex pieces, and
+`RegionEditor.CreatePolygon` writes each piece as its bounding `rectangle` intersected with one `half` per slanted
+edge, the pieces of a concave ring unioned under the area's id. Each half lies a quarter of a centre step off the
+drawn line, so PGM, which tests a block at its centre, holds exactly the blocks the studio draws for the ring. A
+test holds the two to the same set.
+
+**The step draws rectangles.** It keeps an area stored as a slanted ring as it is and draws it as its outline, and
+such a ring is stated through `PUT …/intent`.
+
 **Breaking out there is a second rule, and it is not the same rule.** `block-break=block-break-void-filter`
 allows what placing allows, and over the void additionally admits what the dressing stage leaves hanging
 there — a tree's log and leaves, and every plant the flora overlay scatters. Without it a canopy reaching
@@ -683,7 +697,7 @@ Each request below is posted by a test and served as its route's example in the 
   "observer": { "point": { "x": 0.5, "y": 30, "z": 0.5 }, "yaw": 0 },
   "build": {
     "maxHeight": 30,
-    "areas": [ { "id": "build-1", "minX": -30, "minZ": -70, "maxX": 30, "maxZ": 70 } ],
+    "areas": [ { "id": "build-1", "points": [[-30, -70], [30, -70], [30, 70], [-30, 70]] } ],
     "holes": []
   },
   "wools": [

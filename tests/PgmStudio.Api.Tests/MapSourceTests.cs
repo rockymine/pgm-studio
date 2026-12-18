@@ -465,7 +465,7 @@ public sealed class MapSourceTests
             layout = JsonDocument.Parse(halves).RootElement,
             intent = JsonDocument.Parse("""
                 {"meta":{"name":"Weirgate","authors":[],"contributors":[]},
-                 "build":{"mode":"void","areas":[{"minX":-5,"minZ":-20,"maxX":5,"maxZ":20}],"holes":[]}}
+                 "build":{"mode":"void","areas":[{"points": [[-5, -20], [5, -20], [5, 20], [-5, 20]]}],"holes":[]}}
                 """).RootElement,
             name = "Weirgate",
         };

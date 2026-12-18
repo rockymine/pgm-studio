@@ -44,7 +44,7 @@
                 <svg viewBox="@F(v.MinX) @F(v.MinZ) @F(v.W) @F(v.H)" preserveAspectRatio="xMidYMid meet">
                   @foreach (var b in v.Bridges)
                   {
-                    <rect x="@F(b.X)" y="@F(b.Z)" width="@F(b.W)" height="@F(b.H)"
+                    <polygon points="@Ring(b)"
                           fill="color-mix(in oklch, var(--canvas-add-fill) 40%, transparent)"
                           stroke="var(--canvas-add-stroke)" stroke-width="@Sw" />
                   }

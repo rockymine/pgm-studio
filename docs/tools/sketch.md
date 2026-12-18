@@ -3248,7 +3248,8 @@ building inside it are rendered so they stay visible while the ground around the
 or shape patch on one is refused, and a room is moved and resized as a play piece instead.
 
 **Every other play piece is drawn too, from `GET /map/{slug}/intent/pieces`**: each destroyable and core at its
-structure's footprint, each build area, water lane and iron cube at its rectangle, each approach wall as the
+structure's footprint, each iron cube at its rectangle, each build area and water lane at the rectangle round
+it with its corners as `ring`, each approach wall as the
 band two blocks thick along its line, each defence chest at its block, and the
 observer at the block it stands in, and each room's point — where a spawn's team arrives (`spawnPoint`) and where
 a wool is dispensed (`woolSpawn`) — at the block-wide square centred on it, its id the room's with `-marker` after
