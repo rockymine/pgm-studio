@@ -9,6 +9,7 @@ public sealed class WorldProvenance
     private Dictionary<(int X, int Z), List<ColumnClaim>> _open = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
+    private List<ThingPlacement> _placing = [];
 
     /// <summary>Record what one step of the build wrote, and close it: the columns claimed since the step before it
     /// was added are the step's claims (<see cref="BuildStep.Claims"/>), over any it already carries. Steps are kept
@@ -24,6 +25,11 @@ public sealed class WorldProvenance
                 if (open.Count > 0) stacks[cell] = stacks.TryGetValue(cell, out var carried) ? [.. carried, .. open] : open;
             step = step with { Stacks = stacks };
             _open = [];
+        }
+        if (_placing.Count > 0)
+        {
+            step = step with { Placements = [.. step.Placements, .. _placing] };
+            _placing = [];
         }
         Clear(step.Removed);
         foreach (var cell in step.Stacks.Keys) Yield(cell);
@@ -42,6 +48,12 @@ public sealed class WorldProvenance
         }
         return null;
     }
+
+    /// <summary>Record for the open step where a thing was put from a recipe.</summary>
+    public void Place(ThingPlacement placement) => _placing.Add(placement);
+
+    /// <summary>Every thing placed from a recipe, in build order.</summary>
+    public IEnumerable<ThingPlacement> Placements => _steps.SelectMany(step => step.Placements);
 
     /// <summary>Every column a claim of one thing holds, every image of it, by its owner's family and unit.</summary>
     public IEnumerable<(int X, int Z)> ColumnsOf((string Kind, string Unit) thing) =>

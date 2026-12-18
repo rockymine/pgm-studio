@@ -12,8 +12,9 @@ namespace PgmStudio.Domain;
 public static class ObjectiveRules
 {
     /// <summary>A map has no objective.</summary>
-    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c> or a capture
-    /// point to <c>controlPoints</c> of the game settings.</remarks>
+    /// <remarks>Add a wool to <c>wools</c>, a monument to <c>destroyables</c>, a core to <c>cores</c>, a capture
+    /// point to <c>controlPoints</c>, a flag to <c>flags</c> or a score box to <c>scoreBoxes</c> of the game
+    /// settings.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string NoObjective = "PL3";
 

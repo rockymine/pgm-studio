@@ -1,0 +1,36 @@
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Criteria.Tests;
+
+public sealed class PlacementCriteriaTests
+{
+    private static ThingPlacement Tree(string unit, int x, int turn, int image = 0) =>
+        new(new StampId(ThingKinds.Tree, unit, image), "oak-great-3", x, 0, turn);
+
+    private static WorldProvenance Placed(params ThingPlacement[] trees)
+    {
+        var record = new WorldProvenance();
+        foreach (var tree in trees) record.Place(tree);
+        record.AddStep(new BuildStep(BuildStepKinds.Props, BuildStepKinds.Props, new Dictionary<(int X, int Z), PgmStudio.Geom.CourseSet>()));
+        return record;
+    }
+
+    [Test]
+    public async Task Four_copies_at_one_turn_fail_both_and_four_turns_pass_both()
+    {
+        var same = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 0), Tree("c", 20, 0), Tree("d", 30, 0)));
+        var turned = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 180), Tree("d", 30, 270)));
+
+        await Assert.That(same.All(judgement => judgement.Things.Count == 4)).IsTrue();
+        await Assert.That(turned.All(judgement => judgement.Things.Count == 0)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_symmetry_image_at_the_same_turn_is_not_a_second_copy()
+    {
+        var judged = PlacementCriteria.Judge(Placed(Tree("a", 0, 0), Tree("a", 50, 0, image: 1)));
+
+        await Assert.That(judged.All(judgement => judgement.Things.Count == 0)).IsTrue();
+    }
+}

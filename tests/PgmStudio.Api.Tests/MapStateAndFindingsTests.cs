@@ -29,7 +29,7 @@ public sealed class MapStateAndFindingsTests
 
         var found = await client.GetFromJsonAsync<MapFindingsDto>($"/api/map/{slug}/findings");
 
-        await Assert.That(found!.Findings.Count(finding => finding.Message.Contains("no wool, monument, core or capture point")))
+        await Assert.That(found!.Findings.Count(finding => finding.Message.Contains("no wool, monument, core, capture point, flag or score box")))
             .IsEqualTo(1).Because("the intent holds a spawn and no objective");
     }
 

@@ -346,22 +346,21 @@ public sealed class TerrainPainterTests
         await Assert.That(steps.All(step => step.Kind == BuildStepKinds.Paint && step.Thing == "plateau")).IsTrue();
         await Assert.That(steps.Select(step => step.Part).Distinct().Count()).IsEqualTo(steps.Count);
         await Assert.That(record.LaidAt(2, 8, 2)!.Part).IsEqualTo("surface");
-        await Assert.That(record.LaidAt(2, 4, 2)).IsNull();
+        await Assert.That(record.LaidAt(2, 4, 2)!.Part).IsEqualTo("fill");
         await Assert.That(record.LaidAt(0, 8, 0)!.Part).IsEqualTo("rim");
         // The rule lays the one top course over the surface band, so that course is its own step.
         await Assert.That(record.LaidAt(1, 8, 2)!.Part).IsEqualTo("surface rule beach");
         await Assert.That(record.LaidAt(1, 7, 2)!.Part).IsEqualTo("surface");
         await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
-        // Every block the paint changed is in exactly one step.
-        var changed = 0;
+        var painted = 0;
         for (var x = 0; x < 5; x++)
             for (var z = 0; z < 5; z++)
                 for (var y = 0; y < 10; y++)
                 {
                     await Assert.That(steps.Count(step => step.Courses.TryGetValue((x, z), out var set) && set.Contains(y))).IsLessThanOrEqualTo(1);
-                    if (terrain.World.GetBlock(x, y, z) is not ((Blocks.Stone, 0) or (Blocks.Bedrock, 0) or (0, 0))) changed++;
+                    if (terrain.World.GetBlock(x, y, z) is not ((Blocks.Bedrock, 0) or (0, 0))) painted++;
                 }
-        await Assert.That(steps.Sum(step => step.Courses.Values.Sum(set => set.Count))).IsEqualTo(changed);
+        await Assert.That(steps.Sum(step => step.Courses.Values.Sum(set => set.Count))).IsEqualTo(painted);
     }
 
     // ── team tint (a material, on any bucket) ────────────────────────────────────────────────────────
