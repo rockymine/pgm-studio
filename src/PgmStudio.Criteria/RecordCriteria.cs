@@ -28,12 +28,14 @@ public static class RecordCriteria
         var judgements = new List<Judgement>();
         foreach (var criterion in All)
         {
-            var relation = MeasureCatalogue.Relation(criterion.Relation);
+            var reads = MeasureCatalogue.Relation(criterion.Relation).Of
+                ?? throw new InvalidOperationException($"{criterion.Name} names a relation between two subjects.");
+            var space = new Space(record);
             foreach (var thing in things.Where(thing => criterion.Kind is { } kind ? thing.Kind == kind : !ThingKinds.OfTheGround.Contains(thing.Kind)))
             {
                 var subject = new Subject(thing, criterion.Part);
                 if (subject.BlocksIn(record).Count == 0) continue;
-                judgements.Add(new(criterion, subject, relation.Reads(record, subject) == criterion.Must));
+                judgements.Add(new(criterion, subject, reads(space, subject) == criterion.Must));
             }
         }
         return judgements;

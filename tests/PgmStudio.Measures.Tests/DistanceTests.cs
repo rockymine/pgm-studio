@@ -48,4 +48,24 @@ public sealed class DistanceTests
         await Assert.That(Distance.Between(record, Marker, RecordFixtures.Ground).Faces).IsEqualTo(9);
         await Assert.That(Distance.ToNearest(record, Marker, 1)).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task Two_chests_walk_their_distance_apart_and_a_gap_in_the_ground_parts_them()
+    {
+        var near = new StampId("chest", "red", 0);
+        var far = new StampId("chest", "blue", 0);
+        var record = Board();
+        record.ClaimRect(-6, 0, -6, 0, 10, 10, near);
+        record.ClaimRect(6, 0, 6, 0, 10, 10, far);
+        var open = new Space(record, Ground: SpaceFixtures.Ground());
+        var parted = new Space(record, Ground: SpaceFixtures.Ground((x, _) => x != 0));
+
+        // Seats beside the chests: x -7 and x 5.
+        await Assert.That(Distance.Walked(open, near, far)).IsEqualTo(12);
+        await Assert.That(Relations.WalkableBetween(open, near, far)).IsTrue();
+        await Assert.That(Relations.ReachableOnFoot(open, near)).IsTrue();
+        await Assert.That(Distance.Walked(parted, near, far)).IsNull();
+        await Assert.That(Relations.WalkableBetween(parted, near, far)).IsFalse();
+        await Assert.That(Distance.Walked(new Space(record), near, far)).IsNull();
+    }
 }
