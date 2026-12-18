@@ -208,8 +208,7 @@ public static class SketchRules
     [Rule(RuleCategory.Unknown, RuleConcern.Structure)]
     public const string ThingKindUnknown = "SK37";
 
-    /// <summary>A shape states <c>override</c> with a <c>height_mode</c> of raise, sink or drape, which measure from
-    /// the ground the override clears.</summary>
+    /// <summary>A shape states both <c>override</c> and a <c>height_mode</c> of raise, sink or drape.</summary>
     /// <remarks>Either set the <c>override</c> of the shape to <c>false</c>, or set its <c>height_mode</c> to
     /// level with a <c>height</c> counted from the world's floor.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
