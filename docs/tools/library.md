@@ -29,9 +29,9 @@ row it picked into the map's own registry. Nothing else reads it.
 
 ## What it writes
 
-Eleven tables, one group per level: `style`; `theme` with `theme_bucket`; `roof_style` with
-`roof_style_band`, `storey_style` with `storey_style_band`, and `porch_style`; and `room_style` with
-`room_style_band` and `room_style_storey`.
+Twelve tables, one group per level: `style`; `theme` with `theme_bucket`; `roof_style` with
+`roof_style_band`, `storey_style` with `storey_style_band`, and `porch_style`; `room_style` with
+`room_style_band` and `room_style_storey`; and `chest_loadout`, the stacks a stamped chest holds.
 
 **Two directions, and the difference between them is the whole design.** *Inside* the library, everything is
 bound **by id**: a theme names the pattern that fills each of its buckets, a room style names the bands and
@@ -44,7 +44,8 @@ style rather than a library id. So a library edit can never rebuild a map that a
 mechanism by which it could — which is the guarantee, not an omission.
 
 **A map's source may name a row rather than copy it, and what lands is still a copy.** A refinement states
-`{"library": "dunes"}` wherever it states a material, a theme, a room style, a prop style or a biome, and the
+`{"library": "dunes"}` wherever it states a material, a theme, a room style, a prop style, a biome or a chest
+loadout, and the
 studio copies the row in when the source is applied, so a library edit still never rebuilds a stored board. The
 refinement the map keeps records the row each name resolved to and a hash of what was copied, and
 `GET /map/{slug}/state` names the ones whose row has moved on since; the next apply takes the row as it is then.
@@ -412,6 +413,19 @@ next year as today — so retuning the library row changes the next pull, not a 
 the *registry entry* changes every placement in that map wearing it, which is what naming a recipe is for.
 Nothing asks before a recipe is deleted, because nothing binds it.
 
+### A loadout is what a stamped chest holds
+
+**A `chest_loadout` row is a list of stacks, named for the chest role it fills.** A stack states its item,
+count, damage, enchantments and optionally its slot, as a dressing chest states its own; a save holding more
+stacks than a chest's 27 slots, a slot taken twice or an item no stack can be is refused with the dressing
+parse rule naming the stack. The seed holds one row per role: `defense` for the chest under a goal and beside
+an approach wall, `wool lower` and `wool upper` for the two chests of a wool room's stack.
+
+**A map holds its own copy, and a role it states nothing for takes the seed's.** The layout's `loadouts` maps a
+role to its stacks, a refinement states it there or names a row with `{"library": …}`, and the build reads the
+copy (`ChestLoadouts`). A layout stating no `loadouts` builds the chests the seed folder states, so a seed edit
+reaches every map that never chose its own.
+
 ### A room is a building made of parts and styles
 
 A `room_style` carries the extents and knobs of a whole shell — floor depth, wall height, roof form, pitch,
@@ -615,8 +629,8 @@ Both `/json` endpoints answer a **string in a field** rather than the document �
 
 **A map's source names a row by what it is called.** `{"library": "dunes"}` — or `{"library": 12}` by id — stands wherever a refinement states a thing the library holds, and what it names is
 decided by where it stands. An entry of `themes` is a theme, of `roomStyles` a room style, a house prop's own
-`style` a room style too, of `dressing.styles` the prop style its `kind` says, the `biome` a biome, and anything
-else a material. The schema publishes a name
+`style` a room style too, of `dressing.styles` the prop style its `kind` says, the `biome` a biome, an entry of
+`loadouts` a chest loadout, and anything else a material. The schema publishes a name
 as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
 
 **The fields stated beside a name are laid over the copy**, an object member by member and anything else
@@ -643,7 +657,8 @@ A name is compared without case, as the library keeps it one row of its kind. A 
 `patterns.json` is every pattern, the author's own ground patterns first, `shore` among them as the bank a
 channel starts with; `themes/` holds a finish per file and
 `houses/` a house per file, each in its own document's form — the painter's theme, the stamper's style;
-`boulders.json` is the boulder recipes and `trees.json` the trees cut out of the showcase world. `SeedFolder`
+`boulders.json` is the boulder recipes, `trees.json` the trees cut out of the showcase world and
+`loadouts.json` the chest loadouts by role. `SeedFolder`
 reads it, and nothing else states a seeded row. Every pattern a seeded house or theme lays is one of
 `patterns.json`'s, every block it lays is written into the slot, and the folder's own test holds it to that:
 no pattern is one block, no two hold the same material, none differs from another by its seed alone.
@@ -654,7 +669,7 @@ a board that is simply desert needs nothing authored and the select that picks o
 storeys and porches the libraries list are the seeded houses' own, cut out of them and named by `PartNames`.
 
 **A seeded row carries the key of the entry it holds, and is the folder's.** `seed_key` is a pattern's, a
-house's, a theme's or a boulder's name in the folder, a roof's, storey's or porch's content hashed, a copied
+house's, a theme's, a boulder's or a loadout's name in the folder, a roof's, storey's or porch's content hashed, a copied
 tree's cut (`tree-showcase 8 1 -493`), a template's species (`template oak`) and a biome's id (`biome 2`); an
 author's row carries none, and no two rows of a kind carry one. `LibrarySeed` runs as the API comes up and
 rewrites every keyed row to what its entry states, keeping its id, which is what everything binding it depends
@@ -695,7 +710,8 @@ null, and every snapshot a map, a composed board or a recorded change keeps had 
 as `null`. `M0096` gave every room style the `footprint` its card is drawn on, `8x8` for every stored row. `M0060` made every stored name a library name — a `+` spelled `plus`, any other character a name may not
 hold a space — gave each later row sharing a name, compared without case, the first free count after it, put a
 unique index over every table's names, and made each map's current refinement follow a renamed row. `M0061`
-gave the nine tables `seed_key`, empty, which the next start fills. Nothing stored is rewritten for the
+gave the nine tables `seed_key`, empty, which the next start fills. `M0113` added `chest_loadout`, which the
+next start seeds. Nothing stored is rewritten for the
 review's rules, which complain rather than refuse: a row keeps what it states, and a map keeps the houses it
 was built with, so an old board keeps the houses of its day (author).
 

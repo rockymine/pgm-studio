@@ -79,6 +79,9 @@ public sealed class SketchLayout
     /// its theme (<see cref="SketchPaintRuleJson"/>). Absent, every column paints its theme.</summary>
     [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? Paint { get; set; }
 
+    /// <summary>The stacks each stamped chest role holds; a role absent holds the library seed's.</summary>
+    [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; set; }
+
     /// <summary>The terraform operations run over the built ground, in the order they run
     /// (<see cref="SketchModifierJson"/>).</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; set; }
@@ -105,12 +108,9 @@ public sealed class SketchLayout
         catch (JsonException) { return null; }
     }
 
-    /// <summary>The keys that hold a map's finish rather than its shape: the terrain-theme registry, where
-    /// each of its themes was copied from and the map default, the two bound room shells, every placed prop,
-    /// the biome the ground is tinted by, and the paint rules. A plan states where the ground is and nothing about
-    /// how it looks, so a layout compiled from one carries none of them.</summary>
+    /// <summary>The layout keys holding a map's finish: themes and their sources, room shells, props, biome, paint and chest loadouts.</summary>
     public static readonly string[] FinishKeys =
-        ["themes", "themeSources", "mapTheme", "roomStyles", "dressing", "biome", "biomeSource", "paint"];
+        ["themes", "themeSources", "mapTheme", "roomStyles", "dressing", "biome", "biomeSource", "paint", "loadouts"];
 
     /// <summary>The layers a document draws, in draw order — the one place the stack is read, so a gate, a
     /// rasterizer and a theme scope cannot disagree about which shapes a document holds. A document stating

@@ -358,16 +358,26 @@ public sealed record ChestItem
     /// <summary>Which slot, 0 at the top left and 26 at the bottom right, or null for the next free one.</summary>
     public int? Slot { get; init; }
 
+    /// <summary>The game's item name, such as <c>minecraft:arrow</c>.</summary>
     public string Item { get; init; } = "";
+
+    /// <summary>How many the stack holds.</summary>
     public int Count { get; init; } = 1;
+
+    /// <summary>The item's damage value, which names a variant for blocks.</summary>
     public int Damage { get; init; }
+
+    /// <summary>The enchantments the stack carries.</summary>
     public IReadOnlyList<ChestEnchantment> Enchantments { get; init; } = [];
 }
 
 /// <summary>An enchantment on a chest's stack: by PGM's name or the game's number, and its level.</summary>
 public sealed record ChestEnchantment
 {
+    /// <summary>PGM's enchantment name or the game's number.</summary>
     public string Name { get; init; } = "";
+
+    /// <summary>The enchantment's level.</summary>
     public int Level { get; init; } = 1;
 }
 

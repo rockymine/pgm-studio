@@ -1115,6 +1115,20 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>A chest loadout (M0113): the stacks a chest holds, as the JSON list a chest states its items in.</summary>
+[Table("chest_loadout")]
+public sealed class ChestLoadoutRow : ILibraryRow
+{
+    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
+    [Column("name"), NotNull] public string Name { get; set; } = "";
+    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
+    [Column("seed_key")] public string? SeedKey { get; set; }
+    /// <summary>The account that made the row, or null for a seeded row.</summary>
+    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
+    [Column("items"), NotNull] public string Items { get; set; } = "[]";
+    [Column("created_at")] public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>One band of a <see cref="RoofStyleRow"/>'s part (M0018) — <c>roof</c>, <c>verge</c> or
 /// <c>gable</c>. <see cref="RoomStyleBandRow"/>'s shape exactly — a band is one block or one pattern; its
 /// own table so it keeps a real foreign key to the roof it belongs to and dies with it.</summary>

@@ -38,7 +38,7 @@ var rooms = new RoomStyleStore(db);
 var parts = new HousePartStore(db);
 var props = new PropStyleStore(db);
 
-var seed = new LibrarySeed(styles, rooms, parts, props, new SeedKeyStore(db));
+var seed = new LibrarySeed(styles, rooms, parts, props, new LoadoutStore(db), new SeedKeyStore(db));
 var tally = await seed.SeedAsync();
 
 Console.WriteLine($"\npatterns   {tally.PatternsAdded} added, {tally.PatternsUpdated} updated");
@@ -46,6 +46,7 @@ Console.WriteLine($"parts      {tally.PartsAdded} added, {tally.PartsUpdated} up
 Console.WriteLine($"houses     {tally.HousesAdded} added, {tally.HousesUpdated} updated");
 Console.WriteLine($"themes     {tally.ThemesAdded} added, {tally.ThemesUpdated} updated");
 Console.WriteLine($"recipes    {tally.RecipesAdded} added, {tally.RecipesUpdated} updated");
+Console.WriteLine($"loadouts   {tally.LoadoutsAdded} added, {tally.LoadoutsUpdated} updated");
 Console.WriteLine($"retired    {tally.Retired} deleted, {tally.Released} handed to their authors");
 
 // ── did they survive? ─────────────────────────────────────────────────────────────────────────────────

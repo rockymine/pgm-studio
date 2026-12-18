@@ -45,13 +45,14 @@ namespace PgmStudio.Api.Services;
 /// each seeded house back and reports what the store could not hold.</para>
 /// </summary>
 public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePartStore parts,
-                               PropStyleStore props, SeedKeyStore keys)
+                               PropStyleStore props, LoadoutStore loadouts, SeedKeyStore keys)
 {
     /// <summary>What one run did, so a caller can say so rather than guessing from silence. <see cref="Retired"/>
     /// rows were deleted and <see cref="Released"/> ones handed to the author still binding them.</summary>
     public readonly record struct Tally(
         int PatternsAdded, int PatternsUpdated, int PartsAdded, int PartsUpdated, int HousesAdded, int HousesUpdated,
-        int ThemesAdded, int ThemesUpdated, int RecipesAdded, int RecipesUpdated, int Retired = 0, int Released = 0)
+        int ThemesAdded, int ThemesUpdated, int RecipesAdded, int RecipesUpdated, int Retired = 0, int Released = 0,
+        int LoadoutsAdded = 0, int LoadoutsUpdated = 0)
     {
         public static Tally operator +(Tally first, Tally then) => new(
             first.PatternsAdded + then.PatternsAdded, first.PatternsUpdated + then.PatternsUpdated,
@@ -59,7 +60,8 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             first.HousesAdded + then.HousesAdded, first.HousesUpdated + then.HousesUpdated,
             first.ThemesAdded + then.ThemesAdded, first.ThemesUpdated + then.ThemesUpdated,
             first.RecipesAdded + then.RecipesAdded, first.RecipesUpdated + then.RecipesUpdated,
-            first.Retired + then.Retired, first.Released + then.Released);
+            first.Retired + then.Retired, first.Released + then.Released,
+            first.LoadoutsAdded + then.LoadoutsAdded, first.LoadoutsUpdated + then.LoadoutsUpdated);
     }
 
     /// <summary>Seed everything. A run that deleted a row runs once more, so a name the deleted row held goes to
@@ -81,6 +83,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         var themes = await SeedThemesAsync(patterns, ct);
         var recipes = await SeedRecipesAsync(ct);
         var biomes = await SeedBiomesAsync(ct);
+        var chests = await SeedLoadoutsAsync(ct);
 
         var leaving = new Retirement();
         await leaving.RetireAsync(houses.Claims, Unbound, id => rooms.DeleteAsync(id, ct), ct);
@@ -88,6 +91,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         await leaving.RetireAsync(recipes.Trees, Unbound, id => props.DeleteTreeAsync(id, ct), ct);
         await leaving.RetireAsync(recipes.Boulders, Unbound, id => props.DeleteBoulderAsync(id, ct), ct);
         await leaving.RetireAsync(biomes, Unbound, id => styles.DeleteBiomeAsync(id, ct), ct);
+        await leaving.RetireAsync(chests.Claims, Unbound, id => loadouts.DeleteAsync(id, ct), ct);
         await leaving.RetireAsync(built.Roofs, async id => (await parts.UsingRoofAsync(id, ct)).Count == 0,
             id => parts.DeleteRoofAsync(id, ct), ct);
         await leaving.RetireAsync(built.StoreyClaims, async id => (await parts.UsingStoreyAsync(id, ct)).Count == 0,
@@ -101,7 +105,8 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         return new Tally(
             patterns.Added, patterns.Updated, built.Added, built.Updated, houses.Added, houses.Updated,
-            themes.Added, themes.Updated, recipes.Added, recipes.Updated, leaving.Retired, leaving.Released);
+            themes.Added, themes.Updated, recipes.Added, recipes.Updated, leaving.Retired, leaving.Released,
+            chests.Added, chests.Updated);
     }
 
     private static Task<bool> Unbound(long id) => Task.FromResult(true);
@@ -676,6 +681,34 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             added++;
         }
         return new Recipes(added, updated, treeClaims, boulderClaims);
+    }
+
+    private async Task<(int Added, int Updated, Claims<ChestLoadoutRow> Claims)> SeedLoadoutsAsync(CancellationToken ct)
+    {
+        int added = 0, updated = 0;
+        var stored = await loadouts.ListAsync(ct);
+        var claims = new Claims<ChestLoadoutRow>(
+            keys, stored, SeedFolder.Loadouts.Select(loadout => loadout.Name), row => row.Id, row => row.SeedKey);
+        var names = new Taken(stored.Select(row => (row.Id, row.Name)));
+        foreach (var (name, items) in SeedFolder.Loadouts)
+        {
+            var held = await claims.ClaimAsync(name, [row => Named(row.Name, name)], ct);
+            var seeded = new ChestLoadoutRow
+            {
+                Name = names.For(name, held?.Id), SeedKey = name, Items = DressingJson.SerializeItems(items),
+            };
+            if (held is not null)
+            {
+                if (held.Name == seeded.Name && held.Items == seeded.Items) continue;
+                await loadouts.UpdateAsync(held.Id, seeded, ct);
+                names.Carry(held.Id, held.Name, seeded.Name);
+                updated++;
+                continue;
+            }
+            names.Carry(await loadouts.CreateAsync(seeded, ct), null, seeded.Name);
+            added++;
+        }
+        return (added, updated, claims);
     }
 
     // ── the biome patterns ────────────────────────────────────────────────────────────────────────────

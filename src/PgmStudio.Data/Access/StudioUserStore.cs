@@ -114,6 +114,7 @@ public sealed class StudioUserStore(PgmDb db)
         await MoveOwnedAsync(db.PorchStyles, from, to, ct);
         await MoveOwnedAsync(db.TreeStyles, from, to, ct);
         await MoveOwnedAsync(db.BoulderStyles, from, to, ct);
+        await MoveOwnedAsync(db.ChestLoadouts, from, to, ct);
         await transaction.CommitAsync(ct);
         return credited;
     }

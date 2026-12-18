@@ -1678,6 +1678,11 @@ pad and off the others, and the release writes the whole list onto the house thr
 stating none comes to state every cell it derives with the dragged one moved. Resizing the room's wing keeps each
 stated cell on its block, pushed back onto the floor where a wall now stands over it.
 
+**What a stamped chest holds is the layout's `loadouts`, by role.** `defense` fills every defence chest, and
+`wool lower` and `wool upper` the two chests of each wool room stack; a role the layout does not state holds the
+library seed's loadout (`docs/tools/library.md`, *A loadout is what a stamped chest holds*). A source states them
+in its refinement as a list of stacks or a library name, and a role outside the three refuses the source.
+
 Every cell is an `[dx, dz]` offset from the lowest corner of the house's first wing, and every other image of the
 room takes the images of the cells. The route refuses a cell off the floor or
 on the pad (`WX15`), two on one cell (`WX16`) and fewer seats than the team captures (`WX17`), and the drawing goes

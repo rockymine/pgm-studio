@@ -58,6 +58,7 @@ public sealed class SchemaCompletenessTests
         "DELETE /api/biome-patterns/{id}",
         "DELETE /api/map/{slug}",
         "DELETE /api/boulder-styles/{id}",
+        "DELETE /api/loadouts/{id}",
         "DELETE /api/porch-styles/{id}",
         "DELETE /api/roof-styles/{id}",
         "DELETE /api/room-styles/{id}",

@@ -6,6 +6,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Stamping;
 
 namespace PgmStudio.Export;
 
@@ -51,6 +52,7 @@ public static class SketchMaterialGate
         if (styles.Spawn is { } spawn)
             findings.AddRange(HouseStyleValidation.Check(spawn).Under("roomStyles.spawn"));
         findings.AddRange(Buildings(layoutJson));
+        findings.AddRange(Loadouts(layoutJson));
         // And what neither can answer about itself: a shell too tall to stand under the map's build ceiling,
         // which is a fact about the pair of numbers rather than about the style's own materials.
         findings.AddRange(RoomStyleScope.Check(styles.Wool, "roomStyles.wool"));
@@ -138,6 +140,12 @@ public static class SketchMaterialGate
             return null;
         }
         catch (JsonException fault) { return JsonFaults.Said(RequestRules.Unreadable, fault, path); }
+    }
+
+    private static Findings Loadouts(string layoutJson)
+    {
+        try { ChestLoadouts.OfSketch(layoutJson); return Findings.None; }
+        catch (DressingParseException fault) { return new List<Finding> { fault.Finding }; }
     }
 
     /// <summary>Every placed building's own shell, and the roof each wing states for itself, each finding under
