@@ -30,6 +30,7 @@ public static class MeasureCatalogue
         new("distance", "steps", "steps", typeof(Distance), nameof(Distance.ToNearest)),
         new("heightDifference", "local", "blocks", typeof(HeightDifference), nameof(HeightDifference.Local)),
         new("heightDifference", "area", "blocks", typeof(HeightDifference), nameof(HeightDifference.OfThings)),
+        new("heightDifference", "beside", "blocks", typeof(HeightDifference), nameof(HeightDifference.Beside)),
     ];
 
     /// <summary>Every named relation, each read off one kind above.</summary>
@@ -38,6 +39,8 @@ public static class MeasureCatalogue
         new("floats", "distance", "steps", Relations.Floats),
         new("standsOnGround", "heightDifference", "local", Relations.StandsOnGround),
         new("touchesOnlyAtCorners", "distance", "steps", Relations.TouchesOnlyAtCorners),
+        new("liesLevel", "heightDifference", "beside", Relations.LiesLevel),
+        new("floatsWithWhatItTouches", "distance", "steps", Relations.FloatsWithWhatItTouches),
     ];
 
     /// <summary>The named relation called <paramref name="name"/>.</summary>

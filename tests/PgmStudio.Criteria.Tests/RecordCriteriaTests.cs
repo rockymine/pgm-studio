@@ -85,4 +85,44 @@ public sealed class RecordCriteriaTests
         await Assert.That(Met(record, "noCornerTouch", pad)).IsFalse();
         await Assert.That(RecordCriteria.Judge(record).Count(judgement => judgement.Criterion.Name == "noCornerTouch")).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task An_observer_stand_inlaid_in_a_floating_island_meets_every_observer_criterion()
+    {
+        var record = Board();
+        record.ClaimRect(-6, -6, 6, 6, 28, 30, new StampId(ThingKinds.Schematic, "observer-island", 0));
+        Observer(record, 30);
+
+        foreach (var name in new[] { "observerFloorLevel", "observerHoldersStand", "observerFloats" })
+            await Assert.That(Met(record, name)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_bare_observer_stand_in_the_sky_is_undecorated()
+    {
+        var record = Board();
+        Observer(record, 30);
+
+        await Assert.That(Met(record, "observerFloats")).IsTrue();
+        await Assert.That(Met(record, "observerFloorLevel")).IsFalse();
+    }
+
+    [Test]
+    public async Task An_observer_stand_on_the_ground_does_not_float()
+    {
+        var record = Board();
+        Observer(record, 10);
+
+        await Assert.That(Met(record, "observerFloats")).IsFalse();
+    }
+
+    // The floor course replaces the island's top over the stand's footprint; holders stand one course up.
+    private static void Observer(WorldProvenance record, int floorY)
+    {
+        var owner = ObserverStandStamper.Owner;
+        var floor = ObserverStandStamper.Footprint(0, 0, [PgmStudio.Geom.Side.North]).ToList();
+        record.Claim(floor, RecordFixtures.Courses(floor, floorY, floorY), owner, ObserverStandStamper.FloorPart);
+        var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
+        record.Claim(holders, RecordFixtures.Courses(holders, floorY + 1, floorY + 1), owner, ObserverStandStamper.HoldersPart);
+    }
 }

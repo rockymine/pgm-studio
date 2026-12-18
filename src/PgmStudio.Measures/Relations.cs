@@ -28,4 +28,34 @@ public static class Relations
                 }
         return BlockRelation.Of(own, around).TouchesOnlyAtCorners;
     }
+
+    /// <summary>Whether every column beside the subject holds another block level with the subject's top.</summary>
+    public static bool LiesLevel(WorldProvenance record, Subject subject) =>
+        HeightDifference.Beside(record, subject) is { Count: > 0 } drops && drops.Values.All(drop => drop == 0);
+
+    /// <summary>Whether the subject and every thing joined to it, step by step, keep one step clear of the ground.</summary>
+    public static bool FloatsWithWhatItTouches(WorldProvenance record, Subject subject)
+    {
+        var joined = new HashSet<StampId> { subject.Thing };
+        var group = new Dictionary<(int X, int Z), CourseSet>(subject.BlocksIn(record));
+        var reached = true;
+        while (reached)
+        {
+            reached = false;
+            foreach (var (x, z) in group.Keys.ToList())
+                for (var acrossX = -1; acrossX <= 1; acrossX++)
+                    for (var acrossZ = -1; acrossZ <= 1; acrossZ++)
+                        foreach (var claim in record.StackAt(x + acrossX, z + acrossZ))
+                        {
+                            if (claim.Owner is not { } owner || claim.Courses is not { } held || joined.Contains(owner)) continue;
+                            if (held.Except(group.GetValueOrDefault((x + acrossX, z + acrossZ))).NearestTo(group[(x, z)]) is < 0 or > 1) continue;
+                            if (claim.OfTheGround) return false;
+                            joined.Add(owner);
+                            foreach (var (cell, courses) in record.BlocksOf(owner))
+                                group[cell] = group.GetValueOrDefault(cell).Union(courses);
+                            reached = true;
+                        }
+        }
+        return true;
+    }
 }
