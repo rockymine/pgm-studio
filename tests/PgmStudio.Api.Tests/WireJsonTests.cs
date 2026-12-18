@@ -45,7 +45,7 @@ public sealed class WireJsonTests
              "points":[[-25,10],[25,12]],"radius":2,"depth":1},
             {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft",
              "wings":[{"corners":[[10,-25],[17,-19]],"spec":{"storeysHigh":1,"form":"gable","ridge":"alongX"}}]},
-            {"id":"chest","kind":"chest","seed":4,"x":0,"z":0,"facing":"north"},
+            {"id":"chest","kind":"chest","seed":4,"x":0,"z":0,"turn":0},
             {"id":"tree-1","kind":"tree","seed":5,"x":20,"z":20,"style":"oak"},
             {"id":"stone-1","kind":"boulder","seed":6,"x":-20,"z":20,"style":"stone"}],
            "styles":{"oak":{"kind":"tree","form":"template"},"stone":{"kind":"boulder","form":"round"},
