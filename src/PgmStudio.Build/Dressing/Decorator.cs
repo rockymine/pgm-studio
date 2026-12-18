@@ -106,12 +106,8 @@ public sealed record StrokeRoute(StampId Owner, bool ClaimsGround, IReadOnlyList
 
     /// <summary>Every block the build record says the stroke image owns, ordered by x, z and course.</summary>
     public IReadOnlyList<(int X, int Y, int Z)> Paved(WorldProvenance record) =>
-        [.. record.ColumnsOf(Owner.Identity).OrderBy(cell => cell.X).ThenBy(cell => cell.Z)
-                  .SelectMany(cell => record.StackAt(cell.X, cell.Z)
-                      .Where(claim => claim.Owner == Owner && claim.Courses is not null)
-                      .SelectMany(claim => claim.Courses!.Value.Courses()).Distinct().Order()
-                      .Where(y => record.ClaimAt(cell.X, y, cell.Z)?.Owner == Owner)
-                      .Select(y => (cell.X, y, cell.Z)))];
+        [.. record.BlocksOf(Owner).OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z)
+                  .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))];
 }
 
 /// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>

@@ -22,4 +22,16 @@ public sealed class CourseSetTests
         await Assert.That(CourseSet.Span(60, 70).IsRun).IsTrue();
         await Assert.That(default(CourseSet).Lowest).IsEqualTo(-1);
     }
+
+    [Test]
+    public async Task A_set_moves_a_course_up_or_down_across_its_words_and_answers_the_nearest_gap()
+    {
+        var set = CourseSet.Span(62, 64).With(255).With(0);
+
+        await Assert.That(set.Up().Runs().ToList()).IsEquivalentTo(new[] { (1, 1), (63, 65) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(set.Down().Runs().ToList()).IsEquivalentTo(new[] { (61, 63), (254, 254) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(CourseSet.Span(10, 12).NearestTo(CourseSet.Span(16, 20))).IsEqualTo(4);
+        await Assert.That(CourseSet.Span(10, 12).NearestTo(CourseSet.Span(3, 5).With(12))).IsEqualTo(0);
+        await Assert.That(CourseSet.Span(10, 12).NearestTo(default)).IsEqualTo(-1);
+    }
 }

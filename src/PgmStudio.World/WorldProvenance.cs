@@ -92,6 +92,24 @@ public sealed class WorldProvenance
         return courses;
     }
 
+    /// <summary>Every block <paramref name="owner"/> owns, column by column, leaving out courses a newer claim of the column took.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksOf(StampId owner)
+    {
+        var blocks = new Dictionary<(int X, int Z), CourseSet>();
+        foreach (var (cell, stack) in _stack)
+        {
+            var (taken, owned) = (default(CourseSet), default(CourseSet));
+            for (var i = stack.Count - 1; i >= 0; i--)
+            {
+                if (stack[i].Courses is not { } courses) continue;
+                if (stack[i].Owner == owner) owned = owned.Union(courses.Except(taken));
+                taken = taken.Union(courses);
+            }
+            if (!owned.IsEmpty) blocks[cell] = owned;
+        }
+        return blocks;
+    }
+
     /// <summary>The smallest box holding every course <paramref name="owner"/> claims, or null where it claims none.</summary>
     public BlockCuboid? BoxOf(StampId owner)
     {
