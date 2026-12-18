@@ -320,7 +320,7 @@ This is the phase the *Checks* step sends an author back to, because an unbridge
 
 **The mid build region has to close the front the two teams' coasts offer, and `EZ8` and `EZ9` say where it does
 not.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
-there falls. `BuildZoneFit` turns the zone grid so rows run across the line between the teams, whose sides are
+there falls. `ZoneFront` reads the zone grid in rows running across the line between the teams, whose sides are
 where their spawns, the wools they defend and the goals they own stand.
 
 **The front is read row by row from the centre line.** Each row is walked out to the first coast on either side,

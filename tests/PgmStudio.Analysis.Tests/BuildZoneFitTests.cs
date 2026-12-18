@@ -1,3 +1,4 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Pgm;
@@ -18,7 +19,7 @@ public sealed class BuildZoneFitTests
         return BuildZoneFit.Check(grid, first, second);
     }
 
-    private static BuildZoneFit.Reading? Read(params string[] rows)
+    private static ZoneFront.Reading? Read(params string[] rows)
     {
         var (grid, first, second) = Board(rows);
         return BuildZoneFit.Read(grid, first, second);

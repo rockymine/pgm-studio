@@ -1,4 +1,7 @@
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -14,5 +17,30 @@ public static class Extent
         return BlockCuboid.FromLast(blocks.Keys.Min(cell => cell.X), blocks.Values.Min(courses => courses.Lowest),
             blocks.Keys.Min(cell => cell.Z), blocks.Keys.Max(cell => cell.X), blocks.Values.Max(courses => courses.Highest),
             blocks.Keys.Max(cell => cell.Z));
+    }
+
+    /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>
+    public static ZoneFront.Reading? Front(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone,
+        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second) =>
+        ZoneFront.Read(GridOf(world, zone), first, second);
+
+    /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
+    public static ZoneFront.Grid GridOf(VoxelWorld world, IReadOnlySet<(int X, int Z)> zone)
+    {
+        var chunks = world.ChunkCoords.ToList();
+        var xs = chunks.SelectMany(chunk => new[] { chunk.Cx * 16, chunk.Cx * 16 + 15 }).Concat(zone.Select(cell => cell.X)).ToList();
+        var zs = chunks.SelectMany(chunk => new[] { chunk.Cz * 16, chunk.Cz * 16 + 15 }).Concat(zone.Select(cell => cell.Z)).ToList();
+        if (xs.Count == 0) return new ZoneFront.Grid(0, 0, 0, 0, [], []);
+        int minX = xs.Min(), minZ = zs.Min(), width = xs.Max() - minX + 1, height = zs.Max() - minZ + 1;
+        var isVoid = new bool[width * height];
+        var inZone = new bool[width * height];
+        for (var row = 0; row < height; row++)
+            for (var column = 0; column < width; column++)
+            {
+                var index = row * width + column;
+                isVoid[index] = world.GetBlock(minX + column, 0, minZ + row).Id == Blocks.Air;
+                inZone[index] = zone.Contains((minX + column, minZ + row));
+            }
+        return new ZoneFront.Grid(minX, minZ, width, height, isVoid, inZone);
     }
 }
