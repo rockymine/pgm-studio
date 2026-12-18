@@ -39,6 +39,7 @@ public static class DebugBoardSvg
     private const int Margin = 34;
     private const int VoidRgb = 0x1d2030;
     private const int FlatRgb = 0xb4b4b4;
+    private const int AirRgb = 0xeef1f6;
 
     public static string Render(DebugBoard board, DebugView view = default) => Draw(board, view == default ? DebugView.Full : view, "").Svg;
 
@@ -46,6 +47,12 @@ public static class DebugBoardSvg
     /// boards share one document, as in a mosaic.</summary>
     public static DebugDrawing Draw(DebugBoard board, DebugView view, string idPrefix)
     {
+        var plane = board.Plane;
+        if (plane != DebugPlane.Plan)
+        {
+            board = board.Upright();
+            if (view.Crop is { } asked) view = view with { Crop = new ColumnRect(asked.MinX, 1 - asked.MaxZ, asked.MaxX, 1 - asked.MinZ) };
+        }
         var crop = view.Crop ?? Extent(board);
         if (crop.IsEmpty) crop = new ColumnRect(0, 0, 16, 16);
         var cell = view.CellPixels > 0 ? view.CellPixels : AutoCell(crop.Width);
@@ -87,10 +94,12 @@ public static class DebugBoardSvg
 
         // Ground blocks meet edge to edge, so they are drawn without smoothing: a scaled-up picture shows no seams.
         svg.Append("<g shape-rendering='crispEdges'>");
-        DrawGround(svg, board, crop, cell, Left, Top);
+        DrawGround(svg, board, crop, cell, plane == DebugPlane.Plan ? VoidRgb : AirRgb, Left, Top);
         svg.Append("</g>");
         DrawCovered(svg, board, crop, cell, Left, Top);
+        svg.Append("<g shape-rendering='crispEdges'>");
         foreach (var set in board.ColumnSets) DrawColumns(svg, set, crop, cell, Left, Top);
+        svg.Append("</g>");
         if (view.Grid) DrawGrid(svg, crop, cell, plotWidth, plotHeight, Left, Top);
         if (view.Numbers && board.Heights is not null) DrawNumbers(svg, board.Heights, crop, cell, numberEvery, Left, Top, MiddleX, MiddleZ);
 
@@ -101,7 +110,7 @@ public static class DebugBoardSvg
         foreach (var mark in board.Marks) DrawMark(svg, mark, cell, view.Labels, MiddleX, MiddleZ);
         svg.Append("</g>");
 
-        if (view.Rulers) DrawRulers(svg, crop, cell, plotWidth, plotHeight, Left, Top, MiddleX, MiddleZ);
+        if (view.Rulers) DrawRulers(svg, crop, cell, plane, MiddleX, MiddleZ);
         svg.Append("</g>");
 
         DrawLegend(svg, shownLegend, Margin + head + plotHeight + 18);
@@ -139,13 +148,13 @@ public static class DebugBoardSvg
     /// step that leaves 24 pixels for it.</summary>
     private static int NumberEvery(int cell) => cell >= 14 ? 1 : (24 + cell - 1) / cell;
 
-    private static void DrawGround(StringBuilder svg, DebugBoard board, ColumnRect crop, int cell,
+    private static void DrawGround(StringBuilder svg, DebugBoard board, ColumnRect crop, int cell, int emptyRgb,
         Func<int, int> left, Func<int, int> top)
     {
         svg.Append(CultureInfo.InvariantCulture,
-            $"<rect x='{left(crop.MinX)}' y='{top(crop.MinZ)}' width='{crop.Width * cell}' height='{crop.Depth * cell}' fill='#{VoidRgb:x6}'/>");
+            $"<rect x='{left(crop.MinX)}' y='{top(crop.MinZ)}' width='{crop.Width * cell}' height='{crop.Depth * cell}' fill='#{emptyRgb:x6}'/>");
 
-        if (board.Heights is null)
+        if (board.Heights is null && board.Tones is null)
         {
             foreach (var rect in board.Ground)
                 if (rect.Intersect(crop) is { } shown)
@@ -154,17 +163,30 @@ public static class DebugBoardSvg
             return;
         }
 
-        var heights = board.Heights;
-        int low = heights.Values.Min(), high = heights.Values.Max();
+        var heights = board.Heights ?? new Dictionary<(int X, int Z), int>();
+        var tones = board.Tones;
+        int low = heights.Count > 0 ? heights.Values.Min() : 0, high = heights.Count > 0 ? heights.Values.Max() : 0;
         var span = Math.Max(1, high - low);
 
         string? ColorAt(int x, int z)
         {
-            if (!heights.TryGetValue((x, z), out var height)) return null;
-            var east = At(heights, x + 1, z, height) - At(heights, x - 1, z, height);
-            var south = At(heights, x, z + 1, height) - At(heights, x, z - 1, height);
+            var hasHeight = heights.TryGetValue((x, z), out var height);
+            var lit = 1.0;
+            if (hasHeight)
+            {
+                var east = At(heights, x + 1, z, height) - At(heights, x - 1, z, height);
+                var south = At(heights, x, z + 1, height) - At(heights, x, z - 1, height);
+                lit = Math.Clamp(1 + 0.09 * (east + south), 0.45, 1.45);
+            }
+            if (tones is not null)
+            {
+                if (!tones.TryGetValue((x, z), out var rgb)) return null;
+                var shade = 1 + (lit - 1) * 0.5;
+                int Channel(int shift) => Math.Clamp((int)Math.Round(((rgb >> shift) & 0xff) * shade), 0, 255);
+                return $"#{Channel(16):x2}{Channel(8):x2}{Channel(0):x2}";
+            }
+            if (!hasHeight) return null;
             var tone = 0.42 + 0.38 * (height - low) / span;
-            var lit = Math.Clamp(1 + 0.09 * (east + south), 0.45, 1.45);
             var grey = Math.Clamp((int)Math.Round(255 * tone * lit), 0, 255);
             return $"#{grey:x2}{grey:x2}{grey:x2}";
         }
@@ -406,11 +428,17 @@ public static class DebugBoardSvg
                 $"<text x='{x + radius + 3:0.#}' y='{y + 4:0.#}' font-size='12' font-weight='bold' fill='#000' stroke='#fff' stroke-width='3' paint-order='stroke'>{Esc(mark.Label)}</text>");
     }
 
-    /// <summary>Coordinates along the top and left edge at absolute multiples, so a reader finds a block by
-    /// its x and z rather than by counting from the crop's corner.</summary>
-    private static void DrawRulers(StringBuilder svg, ColumnRect crop, int cell, int plotWidth, int plotHeight,
-        Func<int, int> left, Func<int, int> top, Func<int, double> middleX, Func<int, double> middleZ)
+    private static void DrawRulers(StringBuilder svg, ColumnRect crop, int cell, DebugPlane plane,
+        Func<int, double> middleX, Func<int, double> middleZ)
     {
+        var (across, down, sign) = plane switch
+        {
+            DebugPlane.CutAlongX => ("x", "y", -1),
+            DebugPlane.CutAlongZ => ("z", "y", -1),
+            _ => ("x", "z", 1),
+        };
+        svg.Append(CultureInfo.InvariantCulture,
+            $"<text x='4' y='14' font-size='11' font-weight='bold' fill='#333'>{across} → {down} {(sign < 0 ? "↑" : "↓")}</text>");
         var step = Math.Max(1, (int)Math.Ceiling(46.0 / cell));
         step = step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : step <= 10 ? 10 : step <= 16 ? 16 : step <= 32 ? 32 : 64;
         for (var x = crop.MinX; x < crop.MaxX; x++)
@@ -420,7 +448,7 @@ public static class DebugBoardSvg
         for (var z = crop.MinZ; z < crop.MaxZ; z++)
             if (z % step == 0)
                 svg.Append(CultureInfo.InvariantCulture,
-                    $"<text x='{Margin - 5}' y='{middleZ(z) + 4:0.#}' font-size='11' text-anchor='end' fill='#333'>{z}</text>");
+                    $"<text x='{Margin - 5}' y='{middleZ(z) + 4:0.#}' font-size='11' text-anchor='end' fill='#333'>{sign * z}</text>");
     }
 
     private static List<(string Color, string Text, bool Hatch)> LegendOf(DebugBoard board)

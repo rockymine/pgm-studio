@@ -1,0 +1,81 @@
+using FastEndpoints;
+using PgmStudio.Api.Services;
+using PgmStudio.Contracts;
+using PgmStudio.Criteria;
+using PgmStudio.Data.Map;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Api.Endpoints;
+
+/// <summary>GET /api/map/{slug}/criteria: every record and block criterion judged on the built map.</summary>
+[Queued]
+[Operation(Area.World, "Judge every criterion on the built map")]
+internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
+    : EndpointWithoutRequest<CriteriaReadDto>
+{
+    private const int Listed = 100;
+
+    public override void Configure()
+    {
+        Get("/map/{slug}/criteria");
+        Description(b => b.Refuses(404).AlsoText().Reads(
+            new QueryWord("failing", "`1` answers only the judgements that are not met. Absent answers every one.", ["0", "1"]),
+            new QueryWord("limit", $"The most blocks listed for one block criterion. Absent lists {Listed}.", Min: 0, Max: 1_000_000)));
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
+        if (await WorldReads.LoadAsync(map, reader, artifacts, ct) is not { } read)
+        {
+            await Refusals.WriteAsync(HttpContext, 404, "no world to read",
+                [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+            return;
+        }
+
+        var failing = Query<string?>("failing", isRequired: false) is "1" or "true";
+        var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
+        var record = read.Built.Provenance;
+        var things = RecordCriteria.Judge(record)
+            .Where(judgement => !failing || !judgement.Met)
+            .Select(judgement => new ThingVerdictDto(judgement.Criterion.Name, judgement.Criterion.Relation,
+                judgement.Subject.Thing.ToString(), judgement.Subject.Thing.Kind, judgement.Subject.Part,
+                judgement.Met, judgement.Criterion.Verdict))
+            .ToList();
+        var blocks = BlockCriteria.Judge(read.Built.World, record)
+            .Where(judgement => !failing || judgement.Blocks.Count > 0)
+            .Select(judgement => new BlockVerdictDto(judgement.Criterion, judgement.Blocks.Count,
+                [.. judgement.Blocks.Take(limit).Select(block => new[] { block.X, block.Y, block.Z })]))
+            .ToList();
+
+        if (TextAnswer.Wanted(HttpContext))
+        {
+            await TextAnswer.WriteAsync(HttpContext, Text(things, blocks), ct);
+            return;
+        }
+        await Send.OkAsync(new CriteriaReadDto(things, blocks), ct);
+    }
+
+    private static string Text(IReadOnlyList<ThingVerdictDto> things, IReadOnlyList<BlockVerdictDto> blocks)
+    {
+        var lines = new List<string>
+        {
+            $"{things.Count(thing => !thing.Met)} of {things.Count} thing judgements fail; "
+            + $"{blocks.Count(block => block.Count > 0)} of {blocks.Count} block criteria find blocks",
+        };
+        foreach (var group in things.GroupBy(thing => thing.Criterion))
+        {
+            lines.Add($"{group.Key} ({group.First().Relation}): {group.Count(thing => thing.Met)} met, {group.Count(thing => !thing.Met)} fail");
+            lines.AddRange(group.Where(thing => !thing.Met)
+                .Select(thing => $"  FAILS {thing.Thing}{(thing.Part is { } part ? $" part {part}" : "")}"));
+        }
+        foreach (var block in blocks)
+        {
+            lines.Add($"{block.Criterion}: {block.Count} blocks at fault");
+            if (block.Blocks.Count > 0)
+                lines.Add("  " + string.Join("; ", block.Blocks.Select(at => $"{at[0]},{at[1]},{at[2]}"))
+                    + (block.Count > block.Blocks.Count ? $"; and {block.Count - block.Blocks.Count} more" : ""));
+        }
+        return string.Join('\n', lines) + "\n";
+    }
+}

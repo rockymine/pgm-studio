@@ -55,6 +55,7 @@ half a cube's width, 1 to 8, default 3.
 | `render/walk` | — | what reaching each cell costs from `from`, with the route to `to` over the top. `field` = `blocks` · `distance` · `drops`, `aim` = `travel`\|`reach`\|`comfort`, `team` whose walk it is |
 | `walk` | — | the same journey as numbers rather than as a picture, as JSON: `{reachable, distance, blocks, drops, worstDrop, aim, cells, places, steps, rises, falls, worstStep, beside, climb}`, `cells` as `[x, z]` and `places` as `[x, y, z]`, the block the feet are in, and `climb` the steepest climb over 8 blocks of run as `{degrees, from, to}`, null where the route never climbs. `?from=x,z&to=x,z`, `aim` and `team` as above; `?beside=N` (0–6) adds every distinct thing recorded within `N` cells of the route |
 | `goals` | — | how each monument, core and wool room of a built board is found, as JSON: per goal its `box`, the `seat` its way ends at, `skyWalk` blocks to open sky with the `roof` block and the build step that made it, the paint over it left aside, as every step a goal read names is, `seenFrom` the share of the `locations` within 48 blocks of walking distance whose eye sees it with the step hiding it most, `ways` into the ground within 4 blocks of its box with their widths, each the columns its doorway holds along the edge of that ground, and per spawn its way in with `seenAhead` and `seenTurningRound` as shares of the way, `roofed` and `skySwitches`, and with `stations=1` every station of the way, and of `skyWay` from the goal out to open sky, each `at` its `[x, y, z]` as the walk read's `places` are, with the yaw its eye faces and whether it sees the goal ahead, turning round, and under a roof; `crowded` gives the crowded share of the space within 4 blocks of the box, a liquid counted as a block in the way, with `crowdedBy` the step that laid most of it, each way its `crowded` average and `mostCrowded` station, its `climb` as the walk read answers one and its `narrowest` stretch of 8 blocks of run as `{breadth, from, to}`, and each station its `grade`, the degrees the way ahead rise or fall, its `breadth`, the blocks of ground across the way square to its heading within 4 blocks either side, and its own share of the space 4 blocks out and 3 up from its feet; `rise` gives how far the ground within 4 blocks of the box lies under the seat (the median), `fallenShare` the share of those columns more than a scramble under it, `voidShare` the share with no ground, and `platform` how many hold ground within a step of the seat; `aim` picks each spawn's way as `render/walk` does, `reach` (the default, and the way the checks judge) placing the fewest blocks and `travel` building up wherever that is shorter; a wool room adds its four `faces` with the share of each that meets the void within 3 blocks. `?format=text` answers the same as one block of lines per goal. These are the numbers the goal checks judge |
+| `criteria` | — | every criterion judged on the built map, as JSON: `things` gives each record criterion on each thing or part it names, with the `relation` it reads, whether it is `met` and its `verdict`; `blocks` gives each block criterion with the `count` of blocks at fault and the first `limit` of them (100 by default) as `[x, y, z]`. `failing=1` keeps only what is not met. `?format=text` answers one line per criterion and each thing that fails. Nothing here gates an export |
 | `record` | — | the build record as `text/plain`: every step of the build in order — `shapes`, each `shape <id>`, each `modifier <id>`, `rooms`, each `fix <name>`, each `enclose <id> <part>`, `ground`, `structures`, `gameplay`, `markers`, `paint`, each `carve <id>`, `spawner pads`, `props`, `snow`, `score boxes`, `observer` — with the columns it wrote, the lowest and highest course it set and the x and z it reached, a `paint` step for each theme, band and rule named `paint (theme band rule id)`; then every route the props stage laid, with its ends, the length of its line and the courses its stroke image still owns; then every block a clipped tree, schematic or chest did not land, with its prop and image, its position, the block wanted and the block that stood there. Each name is a `stage` the renders take; `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. Beside each block stands what laid it, off the build record: the step, the thing and part that laid it where one did, and for a block the paint laid the theme, band and rule of its paint step. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, rises, falls, worstStep, barriers, scrambles, drops, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table |
@@ -79,7 +80,8 @@ blocks, since a marker's own coordinates are a block in a room rather than a cel
 agent should draw such a thing with. It answers an SVG, so it scales to any size and a crop of it stays legible.
 
 The ground is a lit height map. Tone follows the terrain's height and light falls from the north-west, so a
-hill face reads as a face and a flat as a flat; no block colour is drawn, because colour belongs to the overlays.
+hill face reads as a face and a flat as a flat; colour belongs to the overlays, and a block's own colour is drawn
+only where `tone=blocks` asks for it.
 Each block prints its height as a number, one per block in a close crop and one per few blocks over a wide one.
 The numbers sit at absolute multiples, so two crops of one board print the same block's number.
 
@@ -102,6 +104,19 @@ without a new route.
 `shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on
 the boundaries of the blocks it covers. A shape that takes ground away is dashed.
 
+`outline` marks block rectangles, `x0,z0,x1,z1` each with both corners included, by a line drawn inside their
+blocks, so a window a measure read is shown without covering the blocks around it.
+
+`tone=blocks` draws each column in the colour of its top ground block, with its biome's tint, and keeps the light,
+so a slope still reads. It is asked for a rule judged on blocks, such as ground painted in too many blocks; unasked,
+no block colour is drawn.
+
+`cut=z:N` draws an upright cut along x at z N, and `cut=x:N` one along z at x N, with the heights rising up the page
+and the ruler printing them. Every block is coloured by who owns it in the build record: the thing, the ground,
+another thing, a fluid, or no claim at all. `thing=x,y,z` names a block, and the thing owning it is the one drawn
+as the thing; unasked, `box` frames the cut around it, `a0,y0,a1,y1` along the cut and up. With `tone=blocks` the
+cut draws every block in its own colour and outlines the thing.
+
 The renderer is `PgmStudio.Geom.Render.DebugBoardSvg` over a `DebugBoard`, which holds data only: the heights
 or, at a stage with no height, ground rectangles, and then any number of layers. A column set tints any set of
 blocks, such as ground too steep or a hole. A region outlines a rectangle. A path is a route whose segments each
@@ -112,6 +127,9 @@ rectangles. A mark is a labelled point. Edges draw block edges on the boundary b
 inside what it outlines: an edge's line lies on its inside column and a region's rectangle within its blocks, so no
 stroke covers a block beyond the ones it names. Every colour is the caller's.
 
+Tones give cells colours of their own in place of the height tone, and the plane says whether the board looks down
+or is a cut, whose second coordinate is a height drawn rising.
+
 A sketch, a footprint or a measure that has no built world builds a `DebugBoard` directly and gets the same
 picture, flat where there is no height. `DebugView.Bare` draws the ground alone, edge to edge, with no numbers,
 labels, legend, grid or rulers; `LayoutPicture` draws a layout's ground, shape edges, spawn and wool rooms and build zone that way for the Generator's and the shape
@@ -120,6 +138,16 @@ board, so a caller never converts one.
 
 `DebugMosaic` puts many boards in one SVG. Each tile carries a large red number and a caption, and one legend
 under the whole sheet names every colour used, so a reader can say "on 7 the gap is too wide".
+
+`POST /api/render/debug/mosaic` serves it. Each tile names a map, the query words `render/debug` takes and a
+caption, so one request draws the same scene on many maps, and a refusal names the tile it came from.
+
+```
+POST /api/render/debug/mosaic
+{"tiles": [{"map": "<slug>", "query": "box=-54,15,-30,39&tone=blocks&numbers=0&outline=-43,26,-41,28", "caption": "window"},
+           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"}],
+ "columns": 2, "tileWidth": 380, "title": "two scenes"}
+```
 
 ```
 GET /api/map/{slug}/render/debug?box=-20,-20,20,20&from=-18,0&to=18,0

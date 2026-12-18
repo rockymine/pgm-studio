@@ -209,6 +209,39 @@ public sealed class WorldReadEndpointTests
 
         var unreadable = await client.GetAsync($"/api/map/{slug}/render/debug?box=nowhere");
         await Assert.That(unreadable.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        var toned = await client.GetAsync($"/api/map/{slug}/render/debug?box=-6,-6,6,6&tone=blocks&outline=-1,-1,1,1");
+        await Assert.That(toned.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await toned.Content.ReadAsStringAsync()).Contains("stroke='#ff00ff'");
+
+        var cut = await client.GetAsync($"/api/map/{slug}/render/debug?cut=z:0");
+        await Assert.That(cut.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await cut.Content.ReadAsStringAsync());
+        var cutSvg = await cut.Content.ReadAsStringAsync();
+        await Assert.That(cutSvg).Contains("x → y ↑");
+        await Assert.That(cutSvg).Contains(">ground</text>");
+
+        var badCut = await client.GetAsync($"/api/map/{slug}/render/debug?cut=y:3");
+        await Assert.That(badCut.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        var mosaic = await client.PostAsJsonAsync("/api/render/debug/mosaic", new
+        {
+            tiles = new[]
+            {
+                new { map = slug, query = "box=-6,-6,6,6&tone=blocks", caption = "plan" },
+                new { map = slug, query = "cut=x:0", caption = "cut" },
+            },
+            columns = 2,
+        });
+        await Assert.That(mosaic.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await mosaic.Content.ReadAsStringAsync());
+        var sheet = await mosaic.Content.ReadAsStringAsync();
+        await Assert.That(sheet).Contains(">plan</text>");
+        await Assert.That(sheet).Contains(">2</text>");
+
+        var badTile = await client.PostAsJsonAsync("/api/render/debug/mosaic",
+            new { tiles = new[] { new { map = slug, query = "box=nowhere", caption = "" } } });
+        await Assert.That(badTile.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var refusal = await badTile.Content.ReadFromJsonAsync<JsonElement>();
+        await Assert.That(refusal.GetProperty("findings")[0].GetProperty("field").GetString()).IsEqualTo("tiles[0].box");
     }
 
     [Test]
@@ -350,6 +383,30 @@ public sealed class WorldReadEndpointTests
         var body = await text.Content.ReadAsStringAsync();
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
         await Assert.That(body).Contains("the board has no monument, core or wool room");
+    }
+
+    [Test]
+    public async Task The_criteria_read_answers_every_block_criterion_and_failing_keeps_only_faults()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var every = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria");
+        var named = every.GetProperty("blocks").EnumerateArray().Select(block => block.GetProperty("criterion").GetString()!).ToList();
+        await Assert.That(named).IsEquivalentTo(PgmStudio.Criteria.BlockCriteria.All);
+
+        var failing = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria?failing=1&limit=1");
+        foreach (var block in failing.GetProperty("blocks").EnumerateArray())
+        {
+            await Assert.That(block.GetProperty("count").GetInt32()).IsGreaterThan(0);
+            await Assert.That(block.GetProperty("blocks").GetArrayLength()).IsLessThanOrEqualTo(1);
+        }
+        foreach (var thing in failing.GetProperty("things").EnumerateArray())
+            await Assert.That(thing.GetProperty("met").GetBoolean()).IsFalse();
+
+        var text = await client.GetAsync($"/api/map/{slug}/criteria?format=text");
+        await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        await Assert.That(await text.Content.ReadAsStringAsync()).Contains("block criteria find blocks");
     }
 
     [Test]

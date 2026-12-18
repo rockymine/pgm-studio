@@ -15,6 +15,7 @@ public static class RecordCriteria
         new("observerFloorLevel", ThingKinds.Observer, ObserverStandStamper.FloorPart, "liesLevel", true, Severity.Complaint),
         new("observerHoldersStand", ThingKinds.Observer, ObserverStandStamper.HoldersPart, "standsOnGround", true, Severity.Complaint),
         new("observerFloats", ThingKinds.Observer, null, "floatsWithWhatItTouches", true, Severity.Complaint),
+        new("observerDecorated", ThingKinds.Observer, ObserverStandStamper.PlatformPart, "present", false, Severity.Complaint),
         new("pedestalStands", ThingKinds.WoolMonument, MonumentStamper.PedestalPart, "standsOnGround", true, Severity.Complaint),
         new("chestStands", ThingKinds.Chest, null, "standsOnGround", true, Severity.Complaint),
         new("ironCubeStands", ThingKinds.IronCube, null, "standsOnGround", true, Severity.Complaint),

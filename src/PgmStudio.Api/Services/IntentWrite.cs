@@ -149,11 +149,7 @@ public static class IntentWrite
         return refused.Count == 0 ? null : new Refusal(400, "not a name", refused);
     }
 
-    /// <summary>The refusal for a room's house the build cannot raise as stated, or null where every one can: a
-    /// house with no wing, a wing that is not two corners with an x and a z each, a chest or seat cell that is not
-    /// an x and a z, or a style of its own that does not read or that its own checks refuse. Each finding names its
-    /// field under
-    /// <paramref name="member"/>.</summary>
+    /// <summary>The refusal for a house or an approach wall the build cannot raise as stated, or null.</summary>
     public static Refusal? Unbuildable(MapIntent intent, string member = "")
     {
         var prefix = member.Length == 0 ? "" : member + ".";
@@ -182,7 +178,14 @@ public static class IntentWrite
             else refused.AddRange(HouseStyleValidation.Check(HouseStyleJson.Deserialize(own.GetRawText()))
                 .Under($"{field}.style").Refusals);
         }
-        return refused.Count == 0 ? null : new Refusal(400, "not a house", refused);
+        if (refused.Count > 0) return new Refusal(400, "not a house", refused);
+        var walls = intent.Structures?.Walls ?? [];
+        for (var at = 0; at < walls.Count; at++)
+            if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"wall {at} of `{prefix}structures.walls` is not two or more `points`, each an x and a z",
+                    Field: $"{prefix}structures.walls[{at}].points"));
+        return refused.Count == 0 ? null : new Refusal(400, "not a wall", refused);
     }
 
     /// <summary>What a body states as an intent, or null where it states none or will not bind — the lenient
