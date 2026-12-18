@@ -62,7 +62,7 @@ public sealed record WorldDiff(
         foreach (var cell in Of(kind))
         {
             var named = HighestDiffering(cell, before, after) is { } y
-                ? (after.Provenance.LaidAt(cell.X, y, cell.Z) ?? before.Provenance.LaidAt(cell.X, y, cell.Z))?.Step.Named
+                ? (after.Provenance.LaidAt(cell.X, y, cell.Z) ?? before.Provenance.LaidAt(cell.X, y, cell.Z))?.Named
                 : null;
             named ??= Unrecorded;
             tally[named] = tally.GetValueOrDefault(named) + 1;

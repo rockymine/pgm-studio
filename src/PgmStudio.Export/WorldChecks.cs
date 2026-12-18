@@ -88,15 +88,13 @@ public static class WorldChecks
         }
     }
 
-    /// <summary><b><c>DR-INSIDE</c> — no stroke's material lies inside a building</b>: every course the build
-    /// record's routes still pave, under a house the record says owns the column and inside the outer ring of that
-    /// house's footprint. The outer ring is the edge, where a stroke may meet the house.</summary>
+    /// <summary><b><c>DR-INSIDE</c></b>: no course a stroke image owns lies under a house inside the outer ring of its footprint.</summary>
     [Check(CheckStation.World, Gate = "a stroke stays out of a building", Order = 4)]
     public static IEnumerable<Finding> StrokesStayOutOfBuildings(BuiltWorld built)
     {
         var provenance = built.Provenance;
-        foreach (var route in provenance.Routes)
-            foreach (var (x, _, z) in route.Paved)
+        foreach (var route in built.Dressing.Routes)
+            foreach (var (x, _, z) in route.Paved(provenance))
             {
                 if (HouseAt(provenance, x, z) is not { } house) continue;
                 if (Cells.N4((x, z)).Any(side => HouseAt(provenance, side.Item1, side.Item2) != house)) continue;
@@ -365,12 +363,12 @@ public static class WorldChecks
     public static IEnumerable<Finding> RoadsEndAtPlaces(BuiltWorld built)
     {
         var provenance = built.Provenance;
-        var roads = provenance.Routes.Where(route => route.ClaimsGround).ToList();
+        var roads = built.Dressing.Routes.Where(route => route.ClaimsGround).ToList();
         var carved = provenance.Steps.Where(step => step.Kind == BuildStepKinds.Carve).ToList();
         bool Mouth((int X, int Z) cell) => built.Surface.TryGetValue(cell, out var top)
                                            && carved.Any(step => step.Courses.GetValueOrDefault(cell).Union(step.Removed.GetValueOrDefault(cell))
                                                                      is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
-        bool Place((int X, int Z) cell, ProvenanceRoute from) =>
+        bool Place((int X, int Z) cell, StrokeRoute from) =>
             provenance.StackAt(cell.X, cell.Z).Any(claim => claim is { Owner: { } owner }
                                                             && Destinations.Contains(owner.Kind))
             || Mouth(cell)

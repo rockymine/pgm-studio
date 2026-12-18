@@ -1,3 +1,4 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Geom;
@@ -8,20 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// A drawn stroke, walked end to end — the paving as it was laid rather than the journey a walker would
-/// choose. <c>walk</c> answers the way a player finds between two points, which is not the way the author drew,
-/// and a picture of the board shows paving without saying what a player crossing it meets.
-///
-/// <para>The line walked and the courses paved are the build record's route for the stroke's image
-/// (<see cref="WorldProvenance.Routes"/>): the centreline the pass laid it along, and the courses that still
-/// carry its paving when the props stage ends.</para>
-///
-/// <para>Three things come back that a column read cannot say: the worst step between neighbouring stations,
-/// what the road is made of over its length, and where it stops being a road — a run of stations the paving
-/// does not reach, which is ground kept clear, coverage the style left out, a building standing on it, or the
-/// road running off the board.</para>
-/// </summary>
+/// <summary>A drawn stroke walked down its centreline, with the courses the record says its image owns, its steps, materials and gaps.</summary>
 public static class StrokeRead
 {
     /// <summary>One block of the walk down the centreline. <see cref="Ground"/> is the terrain's own recorded
@@ -49,7 +37,7 @@ public static class StrokeRead
     /// route of that id — the caller's cue to name the ones it does (<see cref="Ids"/>).</summary>
     public static Walked? Of(BuiltWorld built, string id, int image)
     {
-        var routes = built.Provenance.Routes
+        var routes = built.Dressing.Routes
             .Where(route => route.Owner.Kind == ThingKinds.Stroke && route.Owner.Unit == id)
             .OrderBy(route => route.Owner.Image).ToList();
         if (routes.Count == 0) return null;
@@ -57,7 +45,7 @@ public static class StrokeRead
                     ?? (image > routes[^1].Owner.Image ? routes[^1] : routes[0]);
         image = route.Owner.Image;
 
-        var paved = route.Paved.Select(course => (course.X, course.Z)).ToHashSet();
+        var paved = route.Paved(built.Provenance).Select(course => (course.X, course.Z)).ToHashSet();
         var stations = new List<Station>();
         int? before = null;
         foreach (var cell in route.Line)
@@ -84,7 +72,7 @@ public static class StrokeRead
 
     /// <summary>The stroke ids the build record holds routes for, each once, in the order they were laid.</summary>
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
-        [.. built.Provenance.Routes.Where(route => route.Owner.Kind == ThingKinds.Stroke)
+        [.. built.Dressing.Routes.Where(route => route.Owner.Kind == ThingKinds.Stroke)
                                    .Select(route => route.Owner.Unit).Distinct()];
 
     /// <summary>What the road is made of at a station: the first solid block under the recorded surface,

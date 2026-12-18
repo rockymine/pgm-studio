@@ -120,7 +120,7 @@ public sealed class BuildRecordTests
                 {
                     var owner = record.ClaimAt(x, y, z)?.Owner;
                     var laid = record.LaidAt(x, y, z, pastPaint: true);
-                    var agrees = laid is not null && laid.Step.Stacks.TryGetValue((x, z), out var claims)
+                    var agrees = laid is not null && laid.Stacks.TryGetValue((x, z), out var claims)
                         && claims.Any(claim => claim.Owner == owner && claim.Courses is { } courses && courses.Contains(y));
                     if (!agrees) disagree.Add((x, y, z));
                 }

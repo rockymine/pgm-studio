@@ -327,7 +327,7 @@ public sealed class TerrainPainterTests
     }
 
     [Test]
-    public async Task Every_painted_column_is_filed_with_its_theme_its_rule_and_the_band_of_every_course()
+    public async Task Every_painted_block_lies_in_one_paint_step_named_by_its_theme_band_and_rule()
     {
         // The same plateau, with a rule laying sand on the columns west of x 2 only.
         var columns = new List<ColumnSegment>();
@@ -342,21 +342,26 @@ public sealed class TerrainPainterTests
             new Dictionary<string, IReadOnlyDictionary<(int X, int Z), int>> { ["ground"] = terrain.SurfaceTop },
             (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"), record: record);
 
-        await Assert.That(record.Painted["ground"].Count).IsEqualTo(25);
-        var interior = record.PaintAt("ground", 2, 2)!;
-        await Assert.That((interior.Theme, interior.Surface, interior.Rule)).IsEqualTo(("plateau", TerrainBucket.Surface, (string?)null));
-        await Assert.That(interior.At(0)!.Value.Band).IsEqualTo(TerrainBucket.Bedrock);
-        await Assert.That(interior.At(4)!.Value.Band).IsEqualTo(TerrainBucket.Fill);
-        await Assert.That(interior.At(9)).IsNull();
-        await Assert.That(interior.Courses.Any(run => run.Ruled)).IsFalse();
-        await Assert.That(record.PaintAt("ground", 0, 0)!.Surface).IsEqualTo(TerrainBucket.Rim);
-
-        // The rule lays the one top course over the surface band, so that course is a run of its own.
-        var beach = record.PaintAt("ground", 1, 2)!;
-        await Assert.That((beach.Surface, beach.Rule)).IsEqualTo((TerrainBucket.Surface, (string?)"beach"));
-        await Assert.That(beach.At(8)).IsEqualTo(new PgmStudio.World.PaintedCourses(8, 8, TerrainBucket.Surface, true));
-        await Assert.That(beach.At(7)!.Value.Ruled).IsFalse();
+        var steps = record.Steps;
+        await Assert.That(steps.All(step => step.Kind == BuildStepKinds.Paint && step.Thing == "plateau")).IsTrue();
+        await Assert.That(steps.Select(step => step.Part).Distinct().Count()).IsEqualTo(steps.Count);
+        await Assert.That(record.LaidAt(2, 8, 2)!.Part).IsEqualTo("surface");
+        await Assert.That(record.LaidAt(2, 4, 2)).IsNull();
+        await Assert.That(record.LaidAt(0, 8, 0)!.Part).IsEqualTo("rim");
+        // The rule lays the one top course over the surface band, so that course is its own step.
+        await Assert.That(record.LaidAt(1, 8, 2)!.Part).IsEqualTo("surface rule beach");
+        await Assert.That(record.LaidAt(1, 7, 2)!.Part).IsEqualTo("surface");
         await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
+        // Every block the paint changed is in exactly one step.
+        var changed = 0;
+        for (var x = 0; x < 5; x++)
+            for (var z = 0; z < 5; z++)
+                for (var y = 0; y < 10; y++)
+                {
+                    await Assert.That(steps.Count(step => step.Courses.TryGetValue((x, z), out var set) && set.Contains(y))).IsLessThanOrEqualTo(1);
+                    if (terrain.World.GetBlock(x, y, z) is not ((Blocks.Stone, 0) or (Blocks.Bedrock, 0) or (0, 0))) changed++;
+                }
+        await Assert.That(steps.Sum(step => step.Courses.Values.Sum(set => set.Count))).IsEqualTo(changed);
     }
 
     // ── team tint (a material, on any bucket) ────────────────────────────────────────────────────────

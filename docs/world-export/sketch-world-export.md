@@ -80,23 +80,16 @@ space: `ClaimAt(x, y, z)` answers the newest claim owning that block, so the dre
 the thing reaches the surface, and snow lands only where the ground owns the surface block and nothing owns the
 course over it.
 
-**The record holds what the paint stage decided for every column.** Per layer and column, `WorldProvenance.Paint`
-files a `ProvenancePaint`: the theme whose band stack painted it (a theme id the layout names, the map default's
-id or `default`, or `material:<shape>` for a shape stating what it is made of), the band its top course fell in,
-and the id of the paint rule that laid its surface, or none where no rule met it. `provenance.json` writes each
-distinct triple once into a `paints` table and every layer as runs along each row naming a slot of it, so a board
-of a few hundred thousand columns costs a run per stretch painted alike rather than a string per column.
+**The paint is a step for each theme, band and rule.** The painter files one `paint` step per theme it painted
+with (a theme id the layout names, the map default's id or `default`, or `material:<shape>` for a shape stating
+what it is made of) and per band and paint rule under that theme, named as its thing and part: `paint (meadow
+surface rule scree)`. Each step holds the blocks it set and claims none, so a painted block is still owned by the
+shape, modifier or fix that laid it, and a course the paint left stone is the ground step's.
 
-**The record holds every route the props stage laid.** Each stroke image the dressing paves is a
-`ProvenanceRoute`: its owner (`stroke`, the prop's id, the orbit image), whether it claims its ground, its `line` —
-the cells its own centreline runs through from one end to the other — and its `paved` courses, in order along the
-stroke, keeping only those that still carry its block when the stage ends. A course a later prop wrote over, a
-house's floor or a boulder's foot, belongs to that prop and is not the route's. `From` and `To` are the line's
-ends. Routes are written as their owner's slot of the id table and flat lists of integers.
-
-**One block still has one owner.** The paint entries and the routes stand beside the column claims and the
-steps' courses and claim nothing: the claims answer which pass and which stamp took a column last, the paint
-entries what the painter decided under it, and a route only the courses that are still its own.
+**The record file holds the owners and the steps and nothing else.** A stroke's centreline is the dressing's
+(`DressingPlacement.Routes`), and the courses a stroke still paves are the ones the record says its image owns, so
+two strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
+(`DressingPlacement.Clips`).
 
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage of `BuildOn` (or
 `ground`), and the build answers the world as it stood when that stage finished; the record ends there too. The

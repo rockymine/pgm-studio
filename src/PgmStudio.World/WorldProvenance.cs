@@ -3,122 +3,12 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.World;
 
-/// <summary>One run of courses the paint stage laid in a column: the lowest and the highest course, the band they
-/// fell in, and whether the column's paint rule laid them over that band's own material.</summary>
-public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
-
-/// <summary>What the paint stage decided for one column of one layer: the theme whose band stack painted it, the
-/// paint rule that met it, or null where none did, and the courses it laid, bottom first, each run with its band.
-/// The paint stage's step in the build record (<see cref="BuildStep"/>) holds which of those courses it wrote;
-/// this is what chose them.</summary>
-public sealed record ProvenancePaint(string Theme, string? Rule, IReadOnlyList<PaintedCourses> Courses)
-{
-    /// <summary>The band the column's top course fell in.</summary>
-    public TerrainBucket Surface => Courses[^1].Band;
-
-    /// <summary>Two decisions are one where their theme, rule and every run of courses agree.</summary>
-    public bool Equals(ProvenancePaint? other) =>
-        other is not null && Theme == other.Theme && Rule == other.Rule && Courses.SequenceEqual(other.Courses);
-
-    public override int GetHashCode()
-    {
-        var hash = new HashCode();
-        hash.Add(Theme);
-        hash.Add(Rule);
-        foreach (var run in Courses) hash.Add(run);
-        return hash.ToHashCode();
-    }
-
-    /// <summary>The run holding course <paramref name="y"/>, or null where the paint decided none there.</summary>
-    public PaintedCourses? At(int y)
-    {
-        foreach (var run in Courses)
-            if (y >= run.Floor && y <= run.TopCourse) return run;
-        return null;
-    }
-}
-
-/// <summary>What laid one block: the step of the build record whose courses hold it, last in build order, and where
-/// that step is the paint, the layer and the decision that chose the block.</summary>
-/// <param name="Step">The step that laid the block.</param>
-/// <param name="Layer">The layer whose paint chose the block, or null for a step other than the paint.</param>
-/// <param name="Paint">The paint decision for the block's column on <paramref name="Layer"/>.</param>
-/// <param name="Courses">The run of <paramref name="Paint"/> holding the block.</param>
-public sealed record LaidBy(BuildStep Step, string? Layer = null, ProvenancePaint? Paint = null,
-                               PaintedCourses? Courses = null)
-{
-    /// <summary>The step and what chose the block, in one line: the stage, the thing and part that laid it, and
-    /// for the paint the layer, theme, band and rule.</summary>
-    public override string ToString()
-    {
-        var said = Step.Named;
-        if (Paint is not null && Courses is { } courses)
-            said += $": {Layer} {Paint.Theme} {courses.Band.ToString().ToLowerInvariant()}"
-                    + (courses.Ruled && Paint.Rule is { } rule ? $" rule {rule}" : "");
-        return said;
-    }
-}
-
-/// <summary>One image of a stroke as the props stage laid it: the cells its centreline runs through from one end to
-/// the other, and the courses it paved that still carry its block when the stage ends, in order along the
-/// stroke. A course a later prop wrote over — a house's floor, a boulder's foot — is that prop's and is not
-/// here.</summary>
-public sealed record ProvenanceRoute(
-    StampId Owner, bool ClaimsGround, IReadOnlyList<(int X, int Z)> Line, IReadOnlyList<(int X, int Y, int Z)> Paved)
-{
-    /// <summary>Where the stroke starts: the first cell of its line.</summary>
-    public (int X, int Z) From => Line[0];
-
-    /// <summary>Where the stroke ends: the last cell of its line.</summary>
-    public (int X, int Z) To => Line[^1];
-}
-
-/// <summary>One block of a prop that did not land: where it would have stood, the block the prop wanted there, and
-/// the block that stood there instead.</summary>
-/// <param name="Owner">The prop image that wanted the block.</param>
-/// <param name="X">The block's x.</param>
-/// <param name="Y">The block's course.</param>
-/// <param name="Z">The block's z.</param>
-/// <param name="Wanted">The block id the prop states there.</param>
-/// <param name="Stood">The block id that stood there when the prop was placed.</param>
-public sealed record ProvenanceClip(StampId Owner, int X, int Y, int Z, int Wanted, int Stood);
-
 /// <summary>The build record of a built world: its steps in build order, and per column the claims, each block owned by its last writer.</summary>
 public sealed class WorldProvenance
 {
     private Dictionary<(int X, int Z), List<ColumnClaim>> _open = [];
     private readonly Dictionary<(int X, int Z), List<ColumnClaim>> _stack = [];
     private readonly List<BuildStep> _steps = [];
-    private readonly Dictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> _paint = [];
-    private readonly List<ProvenanceRoute> _routes = [];
-    private readonly List<ProvenanceClip> _clips = [];
-
-    /// <summary>Record what the paint stage decided for a column of a layer. A layer painted twice at one column
-    /// keeps the later answer.</summary>
-    public void Paint(string layer, int x, int z, ProvenancePaint paint)
-    {
-        if (!_paint.TryGetValue(layer, out var cells)) _paint[layer] = cells = [];
-        cells[(x, z)] = paint;
-    }
-
-    /// <summary>What the paint stage decided for a column of a layer, or null where it painted none.</summary>
-    public ProvenancePaint? PaintAt(string layer, int x, int z) =>
-        _paint.TryGetValue(layer, out var cells) && cells.TryGetValue((x, z), out var paint) ? paint : null;
-
-    /// <summary>Every layer the paint stage painted, each with what it decided per column.</summary>
-    public IReadOnlyDictionary<string, Dictionary<(int X, int Z), ProvenancePaint>> Painted => _paint;
-
-    /// <summary>Record one image of a stroke the props stage laid.</summary>
-    public void AddRoute(ProvenanceRoute route) => _routes.Add(route);
-
-    /// <summary>Every stroke image the props stage laid, in the order it laid them.</summary>
-    public IReadOnlyList<ProvenanceRoute> Routes => _routes;
-
-    /// <summary>Record a block a prop did not land.</summary>
-    public void AddClip(ProvenanceClip clip) => _clips.Add(clip);
-
-    /// <summary>Every block a clipped prop did not land, in the order the props stage met them.</summary>
-    public IReadOnlyList<ProvenanceClip> Clips => _clips;
 
     /// <summary>Record what one step of the build wrote, and close it: the columns claimed since the step before it
     /// was added are the step's claims (<see cref="BuildStep.Claims"/>), over any it already carries. Steps are kept
@@ -141,19 +31,14 @@ public sealed class WorldProvenance
     }
 
     /// <summary>The step that last set block x, y, z; null where a later step removed it or pastPaint leaves paint.</summary>
-    public LaidBy? LaidAt(int x, int y, int z, bool pastPaint = false)
+    public BuildStep? LaidAt(int x, int y, int z, bool pastPaint = false)
     {
         for (var index = _steps.Count - 1; index >= 0; index--)
         {
             var step = _steps[index];
             if (step.Removed.TryGetValue((x, z), out var removed) && removed.Contains(y)) return null;
             if (pastPaint && step.Kind == BuildStepKinds.Paint) continue;
-            if (!step.Courses.TryGetValue((x, z), out var set) || !set.Contains(y)) continue;
-            if (step.Kind != BuildStepKinds.Paint) return new LaidBy(step);
-            foreach (var (layer, cells) in _paint)
-                if (cells.TryGetValue((x, z), out var paint) && paint.At(y) is { } courses)
-                    return new LaidBy(step, layer, paint, courses);
-            return new LaidBy(step);
+            if (step.Courses.TryGetValue((x, z), out var set) && set.Contains(y)) return step;
         }
         return null;
     }

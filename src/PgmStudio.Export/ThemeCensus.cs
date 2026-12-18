@@ -1,17 +1,13 @@
+using PgmStudio.Geom;
 using System.Text;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Scan;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// Counts a built board's ground cells by the terrain-paint theme that coloured them
-/// (docs/world-scan/read-backs.md, <c>GET /map/{slug}/themes/census</c>): how many cells each theme owns,
-/// what materials its cells carry in the finished world, and which theme borders which. The theme is the one the
-/// build record says painted the cell (<see cref="WorldProvenance.PaintAt"/>), on the layer whose surface the cell
-/// shows, so a census and the board it describes cannot disagree.
-/// </summary>
+/// <summary>Counts a built board's ground cells by the theme of the paint step that set their ground (<c>GET /map/{slug}/themes/census</c>).</summary>
 public static class ThemeCensus
 {
     /// <summary>One theme's share of the board — a registered theme id, the map default where no shape claims a
@@ -33,18 +29,16 @@ public static class ThemeCensus
     // right and down neighbour cover every horizontal and vertical adjacency on the board exactly once.
     private static readonly (int Dx, int Dz)[] HalfNeighbours = [(1, 0), (0, 1)];
 
-    /// <summary>What the census calls a cell the paint stage decided nothing for.</summary>
+    /// <summary>What the census calls a cell the paint set no block of.</summary>
     public const string Unpainted = "unpainted";
 
     /// <summary>The census over every cell of <paramref name="built"/>'s surface.</summary>
     public static Result Compute(BuiltWorld built)
     {
-        var layerOf = LayerPerCell(built);
+        var paints = built.Provenance.Steps.Where(step => step.Kind == BuildStepKinds.Paint).ToList();
         var themeAt = new Dictionary<(int X, int Z), string>();
-        foreach (var cell in built.Surface.Keys)
-            themeAt[cell] = layerOf.TryGetValue(cell, out var layer)
-                && built.Provenance.PaintAt(layer, cell.X, cell.Z) is { } paint
-                ? paint.Theme : Unpainted;
+        foreach (var (cell, top) in built.Surface)
+            themeAt[cell] = ThemeOf(paints, cell, top) ?? Unpainted;
 
         var cellsOf = new Dictionary<string, List<(int X, int Z)>>();
         foreach (var (cell, themeId) in themeAt)
@@ -126,18 +120,13 @@ public static class ThemeCensus
         return (0, 0);
     }
 
-    /// <summary>The layer whose own run reaches each surface cell's height — the storey the painter painted that
-    /// cell against, read back off the column segments the build
-    /// stood on rather than re-derived. A cell <see cref="BuiltWorld.Surface"/> carries always has a segment
-    /// reaching that exact height, because the surface is itself the tallest of them.</summary>
-    private static Dictionary<(int X, int Z), string> LayerPerCell(BuiltWorld built)
+    private static string? ThemeOf(IReadOnlyList<BuildStep> paints, (int X, int Z) cell, int top)
     {
-        var layerOf = new Dictionary<(int X, int Z), string>();
-        foreach (var segment in built.Columns ?? [])
-        {
-            if (!built.Surface.TryGetValue(segment.Cell, out var top) || segment.YTop != top) continue;
-            layerOf.TryAdd(segment.Cell, segment.Layer);
-        }
-        return layerOf;
+        var (theme, highest) = ((string?)null, -1);
+        foreach (var step in paints)
+            if (step.Courses.TryGetValue(cell, out var set) && set.Intersect(CourseSet.Span(0, top - 1)) is { IsEmpty: false } under
+                && under.Highest >= highest)
+                (theme, highest) = (step.Thing, under.Highest);
+        return theme;
     }
 }

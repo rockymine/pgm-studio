@@ -27,9 +27,10 @@ public sealed class WorldChecksTests
         var provenance = new WorldProvenance();
         provenance.ClaimRect(-10, -10, 10, 10, 0, 7);
         provenance.ClaimRect(0, 0, 4, 4, 8, 10, House);
-        provenance.AddRoute(new ProvenanceRoute(new StampId(ThingKinds.Stroke, "lane", 0), true,
-            [(-6, 2), (6, 2)], [.. paved.Select(cell => (cell.X, 7, cell.Z))]));
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn);
+        var lane = new StampId(ThingKinds.Stroke, "lane", 0);
+        foreach (var (x, z) in paved) provenance.Claim(x, z, 7, 7, lane);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
+            Dressing: new DressingPlacement(Laid: [new StrokeRoute(lane, true, [(-6, 2), (6, 2)])]));
     }
 
     [Test]
@@ -334,17 +335,19 @@ public sealed class WorldChecksTests
         provenance.AddStep(new BuildStep("structures", BuildStepKinds.Structures, (board.ToDictionary(cell => cell, _ => (8, 10))).Sets()));
         provenance.AddStep(new BuildStep("carve mouth", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(0, 20)] = (4, 7) }).Sets()));
         provenance.AddStep(new BuildStep("carve tunnel", BuildStepKinds.Carve, (new Dictionary<(int X, int Z), (int Floor, int TopCourse)> { [(10, 20)] = (2, 4) }).Sets()));
+        var routes = new List<StrokeRoute>();
         for (var at = 0; at < lines.Length; at++)
         {
             var road = new StampId(ThingKinds.Stroke, $"road{at}", 0);
-            provenance.AddRoute(new ProvenanceRoute(road, true, lines[at], []));
+            routes.Add(new StrokeRoute(road, true, lines[at]));
             provenance.Claim(lines[at], 7, 7, road);
         }
-        provenance.AddRoute(new ProvenanceRoute(new StampId(ThingKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)], []));
+        routes.Add(new StrokeRoute(new StampId(ThingKinds.Stroke, "paint", 0), false, [(-9, -9), (-9, 9)]));
         var ground = new Dictionary<(int X, int Z), int>();
         for (var x = -30; x <= 30; x++)
             for (var z = -30; z <= 30; z++) ground[(x, z)] = 8;
-        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn, Ground: ground);
+        return new BuiltWorld(new VoxelWorld(), 0, 8, 0, new MapIntent(), provenance, RoomShells.BuiltIn,
+            Dressing: new DressingPlacement(Laid: routes), Ground: ground);
     }
 
     [Test]
