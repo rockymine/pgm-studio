@@ -89,4 +89,20 @@ public sealed class BlockCriteriaTests
         var faults = BlockCriteria.Judge(world, record).Single(judgement => judgement.Criterion == BlockCriteria.BedrockHidden).Blocks;
         await Assert.That(faults).IsEquivalentTo([(3, 0, 0), (1, 6, 0)]);
     }
+
+    [Test]
+    public async Task A_lone_source_by_the_void_is_alone_and_one_beside_ground_faces_the_air()
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 6, 0, Blocks.StationaryWater);
+        record.Claim(0, 0, 6, 6, new StampId(ThingKinds.Fluid, "pool", 0));
+        int Count(string criterion) => Faults(world, record, criterion);
+        await Assert.That((Count(BlockCriteria.FluidHeld), Count(BlockCriteria.FluidNotAlone))).IsEqualTo((0, 1));
+
+        world.SetBlock(1, 0, 0, Blocks.Stone);
+        await Assert.That(Count(BlockCriteria.FluidHeld)).IsEqualTo(1);
+
+        world.SetBlock(1, 5, 0, Blocks.StationaryWater);
+        await Assert.That(Count(BlockCriteria.FluidHeld)).IsEqualTo(0);
+    }
 }
