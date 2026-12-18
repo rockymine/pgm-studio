@@ -1527,7 +1527,7 @@ public static class Decorator
         // A rock is the one prop that stands in water: it seats on the bed and writes through what floods it,
         // while the fluid keeps its cells against everything else.
         var body = BoulderShapes.Body(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
-        var cells = Laid(world, ground, boulder, BoulderCells(body, boulder));
+        var cells = Laid(world, ground, boulder, TurnedBy(BoulderCells(body, boulder), boulder.Turn));
         return Fan(world, context, ground, (boulder.X, boulder.Z), cells, claims, boulder.RouteStandoff, boulder.Id, "boulder", declined, wades: true,
             edgeOnRoutes: boulder.RestsItsEdgeOnRoutes, whole: true);
     }
@@ -1586,9 +1586,9 @@ public static class Decorator
     private static Placed PlaceChest(
         VoxelWorld world, DressingContext context, ChestProp chest, GroundClaims.LayerClaims claims, List<Finding> declined)
     {
-        List<PropCell> block = [new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(chest.Facing), Buried: false)];
+        var block = TurnedBy([new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North), Buried: false)], chest.Turn);
 
-        if (chest.Y is not { } stated)
+        if (chest.Course is not { } stated)
         {
             var ground = context.GroundFor(chest);
             var fanned = Fan(world, context, ground, (chest.X, chest.Z), block, claims, chest.RouteStandoff,
@@ -1643,12 +1643,13 @@ public static class Decorator
     /// cloud fills only the air. A block over the top of the world is left out.</summary>
     private static Placed PlaceCloud(VoxelWorld world, DressingContext context, CloudProp cloud, List<Finding> declined)
     {
+        var floor = cloud.Course ?? 0;
         var lobes = CloudShapes.Of(cloud.Form, cloud.Reach, cloud.Seed);
-        var images = Images(context, (cloud.X, cloud.Z), CloudCells(lobes, cloud.Seed)).ToList();
+        var images = Images(context, (cloud.X, cloud.Z), TurnedBy(CloudCells(lobes, cloud.Seed), cloud.Turn)).ToList();
         var own = new HashSet<(int X, int Y, int Z)>();
         foreach (var (anchor, turned) in images)
             foreach (var cell in turned)
-                own.Add((anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z));
+                own.Add((anchor.X + cell.X, floor + cell.Y, anchor.Z + cell.Z));
         foreach (var (x, y, z) in own.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z))
         {
             if (y >= VoxelWorld.MaxHeight || world.GetBlock(x, y, z).Id == Blocks.Air) continue;
@@ -1670,7 +1671,7 @@ public static class Decorator
             var spans = new Dictionary<(int X, int Z), (int Floor, int TopCourse)>();
             foreach (var cell in turned)
             {
-                var (x, y, z) = (anchor.X + cell.X, cloud.Y + cell.Y, anchor.Z + cell.Z);
+                var (x, y, z) = (anchor.X + cell.X, floor + cell.Y, anchor.Z + cell.Z);
                 if (y >= VoxelWorld.MaxHeight) continue;
                 if (laying.GetBlock(x, y, z).Id != Blocks.Air && !written.Contains((x, y, z))) continue;
                 laying.Set(x, y, z, cell.Id, cell.Data);

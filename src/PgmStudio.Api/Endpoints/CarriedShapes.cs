@@ -12,6 +12,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Boards;
 using PgmStudio.Pgm.Sketch;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Stamping;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -110,6 +111,20 @@ internal sealed class CarriedShapes : ISchemaProcessor
             Description = "A rectangle of cells as `[x, z, w, h]`: its min-corner cell, then how many cells it spans "
                           + "along x and along z.",
         },
+        [typeof(Height)] = () =>
+        {
+            var height = new JsonSchema
+            {
+                Type = JsonObjectType.Object,
+                MinProperties = 1,
+                MaxProperties = 1,
+                AllowAdditionalProperties = false,
+                Description = "How high a thing stands: `{\"over\": n}` blocks over the ground, or `{\"at\": y}` at an absolute course.",
+            };
+            height.Properties[HeightJson.Over] = new JsonSchemaProperty { Type = JsonObjectType.Integer };
+            height.Properties[HeightJson.At] = new JsonSchemaProperty { Type = JsonObjectType.Integer };
+            return height;
+        },
     };
 
     public void Process(SchemaProcessorContext context)
@@ -126,6 +141,10 @@ internal sealed class CarriedShapes : ISchemaProcessor
             context.Schema.Item = shape.Item;
             context.Schema.MinItems = shape.MinItems;
             context.Schema.MaxItems = shape.MaxItems;
+            context.Schema.MinProperties = shape.MinProperties;
+            context.Schema.MaxProperties = shape.MaxProperties;
+            context.Schema.AllowAdditionalProperties = shape.AllowAdditionalProperties;
+            foreach (var (name, field) in shape.Properties) context.Schema.Properties[name] = field;
             context.Schema.Description = shape.Description;
             return;
         }

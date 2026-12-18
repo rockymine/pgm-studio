@@ -1,3 +1,4 @@
+using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
@@ -48,7 +49,7 @@ public sealed class CloudPropTests
     [Test]
     public async Task A_cloud_is_glass_by_its_recipe()
     {
-        var cloud = new CloudProp { Id = "c", X = 0, Z = 0, Y = 60, Form = CloudForm.Twin, Size = 10, Seed = 2 };
+        var cloud = new CloudProp { Id = "c", X = 0, Z = 0, Height = new Height.Absolute(60), Form = CloudForm.Twin, Size = 10, Seed = 2 };
         var (world, top) = Field(-30, 30);
         var placed = Dress(world, top, cloud);
         var sky = Sky(world, GroundTop);
@@ -63,7 +64,7 @@ public sealed class CloudPropTests
         {
             await Assert.That(block is (Blocks.Glass, 0) or (Blocks.StainedGlass, 0) or (Blocks.StainedGlass, 8))
                 .IsTrue().Because($"({x}, {y}, {z}) is {block}, and a cloud is the three glasses only");
-            await Assert.That(y).IsGreaterThanOrEqualTo(cloud.Y);
+            await Assert.That(y).IsGreaterThanOrEqualTo(cloud.Course!.Value);
             if (!sky.ContainsKey((x, y - 1, z)))
             {
                 underside++;
@@ -71,7 +72,7 @@ public sealed class CloudPropTests
                     .Because($"({x}, {y}, {z}) has air under it, so it is the underside");
                 continue;
             }
-            var quadric = lobes.Min(lobe => Blob.Quadric(lobe, new Vec3(x - cloud.X, y - cloud.Y, z - cloud.Z)));
+            var quadric = lobes.Min(lobe => Blob.Quadric(lobe, new Vec3(x - cloud.X, y - cloud.Course!.Value, z - cloud.Z)));
             if (quadric <= 0.72)
             {
                 heart++;
@@ -88,7 +89,7 @@ public sealed class CloudPropTests
     [Test]
     public async Task One_seed_floats_one_cloud()
     {
-        var cloud = new CloudProp { Id = "c", X = 3, Z = -4, Y = 50, Form = CloudForm.Heap, Seed = 9 };
+        var cloud = new CloudProp { Id = "c", X = 3, Z = -4, Height = new Height.Absolute(50), Form = CloudForm.Heap, Seed = 9 };
         var (first, top) = Field(-30, 30);
         var (second, _) = Field(-30, 30);
         Dress(first, top, cloud);
@@ -101,7 +102,7 @@ public sealed class CloudPropTests
     [Test]
     public async Task A_cloud_is_fanned_through_the_symmetry()
     {
-        var cloud = new CloudProp { Id = "c", X = 20, Z = 6, Y = 50, Form = CloudForm.Bank, Size = 8, Seed = 1 };
+        var cloud = new CloudProp { Id = "c", X = 20, Z = 6, Height = new Height.Absolute(50), Form = CloudForm.Bank, Size = 8, Seed = 1 };
         var (alone, top) = Field(-40, 40);
         Dress(alone, top, cloud);
         var (fanned, _) = Field(-40, 40);
@@ -125,21 +126,21 @@ public sealed class CloudPropTests
     [Test]
     public async Task A_cloud_owns_its_courses_and_no_ground()
     {
-        var cloud = new CloudProp { Id = "c", X = 0, Z = 0, Y = 40, Seed = 4 };
+        var cloud = new CloudProp { Id = "c", X = 0, Z = 0, Height = new Height.Absolute(40), Seed = 4 };
         var (world, top) = Field(-30, 30);
         var placed = Dress(world, top, cloud);
 
         var claim = placed.Placements.Single();
         await Assert.That(claim.Owner.Kind).IsEqualTo(ThingKinds.Cloud);
         await Assert.That(claim.Cells.All(cell => placed.Record!.StackAt(cell.X, cell.Z).Any(held =>
-            held.Owner == claim.Owner && held.Courses!.Value.Lowest >= cloud.Y))).IsTrue();
+            held.Owner == claim.Owner && held.Courses!.Value.Lowest >= cloud.Course!.Value))).IsTrue();
     }
 
     /// <summary>A cloud whose base would sit in the ground is turned away whole, and nothing of it is left.</summary>
     [Test]
     public async Task A_cloud_meeting_the_ground_is_turned_away()
     {
-        var cloud = new CloudProp { Id = "low", X = 0, Z = 0, Y = GroundTop - 2, Seed = 4 };
+        var cloud = new CloudProp { Id = "low", X = 0, Z = 0, Height = new Height.Absolute(GroundTop - 2), Seed = 4 };
         var (world, top) = Field(-30, 30);
         var placed = Dress(world, top, cloud);
 

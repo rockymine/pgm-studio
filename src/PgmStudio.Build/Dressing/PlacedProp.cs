@@ -5,6 +5,7 @@ using PgmStudio.Domain;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -102,6 +103,28 @@ public abstract record PlacedProp
             .Where(derived => derived.TypeDiscriminator is string)
             .ToDictionary(derived => (string)derived.TypeDiscriminator!,
                           derived => (PlacedProp)Activator.CreateInstance(derived.DerivedType)!);
+}
+
+/// <summary>A thing placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
+public interface IPointPlacement
+{
+    /// <summary>The turns a placement may state, in degrees clockwise.</summary>
+    static readonly IReadOnlyList<int> Turns = [0, 90, 180, 270];
+
+    /// <summary>The anchor column's x.</summary>
+    int X { get; }
+
+    /// <summary>The anchor column's z.</summary>
+    int Z { get; }
+
+    /// <summary>How far it is turned about its anchor, in degrees clockwise as the canvas draws it.</summary>
+    int Turn { get; }
+
+    /// <summary>How high it stands, or null for standing on the ground.</summary>
+    Height? Height { get; }
+
+    /// <summary>The absolute course its height states, or null.</summary>
+    int? Course { get; }
 }
 
 /// <summary>
@@ -262,21 +285,27 @@ public enum Fluid
     Lava,
 }
 
-/// <summary>
-/// One tree, standing where it was placed. What it is made of is a <see cref="TreeStyle"/> named once in the
-/// document's registry: a board carries hundreds of trees over a few dozen recipes, so the recipe is referenced
-/// rather than restated, and changing one changes every tree that wears it.
-/// </summary>
-public sealed record TreeProp : PlacedProp
+/// <summary>One tree at its placement, built from the <see cref="TreeStyle"/> its key names in the document's registry.</summary>
+public sealed record TreeProp : PlacedProp, IPointPlacement
 {
-    /// <summary>The turns a body may state, in degrees clockwise.</summary>
-    public static readonly IReadOnlyList<int> Turns = [0, 90, 180, 270];
+    /// <inheritdoc/>
+    public int X { get; init; }
+
+    /// <inheritdoc/>
+    public int Z { get; init; }
+
+    /// <inheritdoc/>
+    public int Turn { get; init; }
+
+    /// <inheritdoc/>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <inheritdoc cref="IPointPlacement.Course"/>
+    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
     /// <summary>a tree seats after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
     public override int PlacementOrder => 4;
-
-    public int X { get; init; }
-    public int Z { get; init; }
 
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
@@ -285,26 +314,33 @@ public sealed record TreeProp : PlacedProp
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 
-    /// <summary>How far the body is turned about its anchor, in degrees clockwise as the canvas draws it: 0, 90, 180
-    /// or 270. Every image of the orbit keeps the same turn against its own half of the board.</summary>
-    public int Turn { get; init; }
-
     /// <summary>A trunk stands off the road by three blocks (the author's ruling): nearer and the canopy closes
     /// over the route, which stops reading as a road through trees and starts reading as trees in the
     /// road.</summary>
     public override int RouteStandoff => 3;
 }
 
-/// <summary>One hand-built body, standing where it was placed: a <see cref="SchematicStyle"/>'s body stamped as it is.
-/// It is seated, claimed and fanned round the symmetry the way every point prop is, and stands off a road as
-/// a tree does.</summary>
-public sealed record SchematicProp : PlacedProp
+/// <summary>One hand-built body at its placement: a <see cref="SchematicStyle"/>'s body stamped as it is.</summary>
+public sealed record SchematicProp : PlacedProp, IPointPlacement
 {
+    /// <inheritdoc/>
+    public int X { get; init; }
+
+    /// <inheritdoc/>
+    public int Z { get; init; }
+
+    /// <inheritdoc/>
+    public int Turn { get; init; }
+
+    /// <inheritdoc/>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <inheritdoc cref="IPointPlacement.Course"/>
+    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
+
     /// <summary>A schematic seats with the trees, after the rock and before the cover (<see cref="PlacementOrder"/>).</summary>
     public override int PlacementOrder => 4;
-
-    public int X { get; init; }
-    public int Z { get; init; }
 
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
@@ -312,35 +348,31 @@ public sealed record SchematicProp : PlacedProp
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public SchematicStyle Style { get; init; } = new();
 
-    /// <summary>How far the body is turned about its anchor, in degrees clockwise as the canvas draws it: 0, 90, 180
-    /// or 270. Every image of the orbit keeps the same turn against its own half of the board.</summary>
-    public int Turn { get; init; }
-
     /// <summary>Three blocks off a road, as a tree stands.</summary>
     public override int RouteStandoff => 3;
 }
 
-/// <summary>One chest and what is in it. It stands on the ground at <see cref="X"/>/<see cref="Z"/>, or at
-/// <see cref="Y"/> where one is stated — a deck, a tower's floor, a thing's ledge, none of which is ground
-/// a prop seats on — and it is fanned like every prop, each image fronting its own turn of
-/// <see cref="Facing"/> and holding the same items.</summary>
-public sealed record ChestProp : PlacedProp
+/// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>
+public sealed record ChestProp : PlacedProp, IPointPlacement
 {
-    /// <summary>a chest goes down after the buildings and before the boulders and trees, so a wood grows round
-    /// it rather than over it (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 3;
-
+    /// <inheritdoc/>
     public int X { get; init; }
+
+    /// <inheritdoc/>
     public int Z { get; init; }
 
-    /// <summary>The course the chest stands in, where the author states one. Unstated, it stands on the ground
-    /// under <see cref="X"/>/<see cref="Z"/> under every rule a placed prop keeps; stated, it stands exactly
-    /// there on whatever is under it, which is what puts one on a thing.</summary>
-    public int? Y { get; init; }
+    /// <inheritdoc/>
+    public int Turn { get; init; }
 
-    /// <summary>The side the chest's front — the latch, the side it opens toward — looks at, in the words a
-    /// building's <see cref="HouseProp.Front"/> takes.</summary>
-    public Side Facing { get; init; } = Side.North;
+    /// <inheritdoc/>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <inheritdoc cref="IPointPlacement.Course"/>
+    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
+
+    /// <summary>A chest goes down after the buildings and before the boulders and trees (<see cref="PlacementOrder"/>).</summary>
+    public override int PlacementOrder => 3;
 
     /// <summary>What is in it, at most <see cref="ChestItem.Slots"/> stacks. A stack stating a slot takes that
     /// slot; the rest fill the free slots in order.</summary>
@@ -381,13 +413,26 @@ public sealed record ChestEnchantment
     public int Level { get; init; } = 1;
 }
 
-public sealed record BoulderProp : PlacedProp
+public sealed record BoulderProp : PlacedProp, IPointPlacement
 {
-    /// <summary>a boulder is placed before the trees, so a wood grows around the rock rather than the rock landing in the wood (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 3;
-
+    /// <inheritdoc/>
     public int X { get; init; }
+
+    /// <inheritdoc/>
     public int Z { get; init; }
+
+    /// <inheritdoc/>
+    public int Turn { get; init; }
+
+    /// <inheritdoc/>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <inheritdoc cref="IPointPlacement.Course"/>
+    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
+
+    /// <summary>A boulder is placed before the trees (<see cref="PlacementOrder"/>).</summary>
+    public override int PlacementOrder => 3;
 
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
@@ -401,21 +446,27 @@ public sealed record BoulderProp : PlacedProp
     public override bool RestsItsEdgeOnRoutes => true;
 }
 
-/// <summary>One cumulus cloud, floating with its flat base at <see cref="Y"/> over
-/// <see cref="X"/>/<see cref="Z"/>: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>, in glass — white
-/// stained glass at its heart, light grey stained glass on its underside, plain glass at its ragged rim. It
-/// rests on nothing, so it claims no ground and no ground rule asks it anything; what it may not do is meet
-/// something already standing (<see cref="DressingRules.PropCut"/>).</summary>
-public sealed record CloudProp : PlacedProp
+/// <summary>One cumulus cloud in glass, its flat base at its height: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>.</summary>
+public sealed record CloudProp : PlacedProp, IPointPlacement
 {
-    /// <summary>a cloud goes last, so it is measured against everything the pass stood up under it (<see cref="PlacementOrder"/>).</summary>
-    public override int PlacementOrder => 6;
-
+    /// <inheritdoc/>
     public int X { get; init; }
+
+    /// <inheritdoc/>
     public int Z { get; init; }
 
-    /// <summary>The course the cloud's flat base floats in.</summary>
-    public int Y { get; init; }
+    /// <inheritdoc/>
+    public int Turn { get; init; }
+
+    /// <inheritdoc/>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <inheritdoc cref="IPointPlacement.Course"/>
+    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
+
+    /// <summary>a cloud goes last, so it is measured against everything the pass stood up under it (<see cref="PlacementOrder"/>).</summary>
+    public override int PlacementOrder => 6;
 
     public CloudForm Form { get; init; } = CloudForm.Heap;
 

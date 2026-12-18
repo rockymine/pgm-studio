@@ -5,6 +5,10 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
@@ -486,17 +490,50 @@ public sealed class DressingJsonTests
     }
 
     [Test]
-    public async Task A_chest_reads_its_items_facing_and_course()
+    public async Task A_chest_reads_its_items_turn_and_course()
     {
         var chest = DressingJson.Deserialize("""
-            {"props":[{"kind":"chest","id":"c","x":4,"z":-2,"y":18,"facing":"east",
+            {"props":[{"kind":"chest","id":"c","x":4,"z":-2,"turn":90,"height":{"at":18},
               "items":[{"item":"bow","slot":0,"enchantments":[{"name":"power","level":1}]},{"item":"arrow","count":32}]}]}
             """).Props.OfType<ChestProp>().Single();
 
-        await Assert.That(chest.Facing).IsEqualTo(Side.East);
-        await Assert.That(chest.Y).IsEqualTo(18);
+        await Assert.That(chest.Turn).IsEqualTo(90);
+        await Assert.That(chest.Course).IsEqualTo(18);
         await Assert.That(chest.Items.Count).IsEqualTo(2);
         await Assert.That(chest.Items[0].Enchantments.Single().Name).IsEqualTo("power");
         await Assert.That(chest.Items[1].Count).IsEqualTo(32);
+    }
+}
+
+/// <summary>Every thing placed at a point states one placement: anchor, turn and height, under the same names.</summary>
+public sealed class PointPropTests
+{
+    [Test]
+    public async Task The_point_kinds_are_the_ones_that_state_a_placement()
+    {
+        var point = typeof(PlacedProp).GetCustomAttributes(typeof(JsonDerivedTypeAttribute), false).Cast<JsonDerivedTypeAttribute>()
+            .Where(derived => derived.DerivedType.IsAssignableTo(typeof(IPointPlacement))).Select(derived => (string)derived.TypeDiscriminator!);
+
+        await Assert.That(point).IsEquivalentTo([ThingKinds.Tree, ThingKinds.Boulder, ThingKinds.Chest, ThingKinds.Cloud, ThingKinds.Schematic]);
+    }
+
+    [Test]
+    public async Task A_placement_is_stored_under_x_z_turn_and_height_alone()
+    {
+        var placement = typeof(IPointPlacement).GetProperties().Select(property => property.Name);
+
+        await Assert.That(placement).IsEquivalentTo([nameof(IPointPlacement.X), nameof(IPointPlacement.Z), nameof(IPointPlacement.Turn),
+            nameof(IPointPlacement.Height), nameof(IPointPlacement.Course)]);
+        await Assert.That(DressingJson.SerializeProp(new ChestProp { Id = "c", X = 1, Z = 2, Turn = 90, Height = new Height.Absolute(18) }))
+            .Contains("\"turn\":90,\"height\":{\"at\":18}");
+    }
+
+    [Test]
+    public async Task A_height_over_the_ground_reads_back_as_a_height_difference()
+    {
+        var height = JsonSerializer.Deserialize<Height>("""{"over":2}""");
+
+        await Assert.That(height).IsEqualTo(new Height.Area(2));
+        await Assert.That(JsonSerializer.Serialize<Height>(new Height.Area(2))).IsEqualTo("""{"over":2}""");
     }
 }
