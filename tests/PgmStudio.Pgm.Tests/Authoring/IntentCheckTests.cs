@@ -56,6 +56,16 @@ public sealed class IntentCheckTests
     }
 
     [Test]
+    public async Task A_flag_or_a_score_box_is_an_objective()
+    {
+        var flagged = IntentCheck.Check(new MapIntent { Flags = [new FlagIntent { Team = "red" }] });
+        var scored = IntentCheck.Check(new MapIntent { ScoreBoxes = [new ScoreBoxIntent { Team = "red" }] });
+
+        await Assert.That(Rules(flagged)).DoesNotContain(ObjectiveRules.NoObjective);
+        await Assert.That(Rules(scored)).DoesNotContain(ObjectiveRules.NoObjective);
+    }
+
+    [Test]
     public async Task A_goal_the_map_cannot_build_is_named_once_on_its_authored_image()
     {
         var bad = new DestroyableIntent { Style = "spire", Float = ObjectiveDefaults.MaxFloat + 1 };

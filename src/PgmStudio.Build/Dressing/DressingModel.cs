@@ -286,6 +286,15 @@ public static class PropBody
     public static IEnumerable<(int X, int Y, int Z, int Id, int Data)> Cells(IReadOnlyList<int[]>? body) =>
         (body ?? []).Where(row => row.Length >= 5).Select(row => (row[0], row[1], row[2], row[3], row[4]));
 
+    /// <summary>The first place the body states a block at a second time, or null where every place is stated once.</summary>
+    public static (int X, int Y, int Z)? Twice(IReadOnlyList<int[]>? body)
+    {
+        var seen = new HashSet<(int, int, int)>();
+        foreach (var cell in Cells(body))
+            if (!seen.Add((cell.X, cell.Y, cell.Z))) return (cell.X, cell.Y, cell.Z);
+        return null;
+    }
+
     /// <summary>How many courses the body stands, or nought where it carries none.</summary>
     public static int Height(IReadOnlyList<int[]>? body)
     {
