@@ -118,6 +118,21 @@ public sealed class DebugBoardSvgTests
         await Assert.That(svg.Contains("second")).IsTrue();
     }
 
+    /// <summary>A caption wider than its tile breaks into lines inside the tile, and every word of it is drawn.</summary>
+    [Test]
+    public async Task A_long_caption_wraps_inside_its_tile()
+    {
+        var caption = "walk from the red spawn to the blue monument along the northern catwalk, " + new string('x', 70);
+        var svg = DebugMosaic.Render([new DebugTile(new DebugBoard { Heights = Hill() }, DebugView.Full, caption)], columns: 1, tileWidth: 380);
+
+        var lines = DebugMosaic.WrapCaption(caption, 41);
+        await Assert.That(lines.Count).IsGreaterThan(2);
+        await Assert.That(lines.All(line => line.Length <= 41)).IsTrue();
+        await Assert.That(string.Concat(lines.Select(line => line.Replace(" ", "")))).IsEqualTo(caption.Replace(" ", ""));
+        await Assert.That(svg.Contains(">catwalk,")).IsFalse();
+        await Assert.That(CountOf(svg, "font-size='13' font-weight='bold'")).IsEqualTo(lines.Count);
+    }
+
     /// <summary>An outline runs on the block boundaries, and edges in one line are one stroke: an L of columns is
     /// six lines, its corners on whole block corners.</summary>
     [Test]

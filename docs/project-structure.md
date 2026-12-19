@@ -124,7 +124,7 @@ is `Compose`". The prose around it cites the shape rather than the totals, for t
 | `Data` | 26 | 4,435 | `Map/` 7 · `Features/` 6 · `Theme/` 6 · `Access/` 3 · `Compose/` 2 · `Schema/` 2 |
 | `Domain` | 33 | 4,531 | flat |
 | `Export` | 35 | 7,281 | flat |
-| `Geom` | 92 | 10,671 | `Algorithms/` 34 · `Relief/` 14 · `Render/` 9 · 35 at root |
+| `Geom` | 92 | 10,701 | `Algorithms/` 34 · `Relief/` 14 · `Render/` 9 · 35 at root |
 | `Import` | 4 | 499 | flat |
 | `Measures` | 10 | 592 | flat |
 | `Migrations` | 123 | 10,169 | `Migrations/` 121 (nested) · 2 at root |
