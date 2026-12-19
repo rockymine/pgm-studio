@@ -76,6 +76,7 @@ public static class PieceCriteria
         return land;
     }
 
-    private static string? Most(IEnumerable<string?> names) =>
+    /// <summary>The name given most often, nulls left out.</summary>
+    internal static string? Most(IEnumerable<string?> names) =>
         names.Where(name => name is not null).GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
 }
