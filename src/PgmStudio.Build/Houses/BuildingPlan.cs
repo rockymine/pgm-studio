@@ -238,11 +238,7 @@ public sealed class BuildingPlan
     /// diagonally.</para></summary>
     public bool OnPerimeter(int x, int z)
     {
-        if (!Holds(x, z)) return false;
-        for (var dx = -1; dx <= 1; dx++)
-            for (var dz = -1; dz <= 1; dz++)
-                if ((dx != 0 || dz != 0) && !Holds(x + dx, z + dz)) return true;
-        return false;
+        return Holds(x, z) && new Column(x, z).Beside(Neighbours.Eight).Any(near => !Holds(near.X, near.Z));
     }
 
     /// <summary>Whether the building turns <b>away</b> from itself here — the four corners of a rectangle, and
@@ -276,11 +272,7 @@ public sealed class BuildingPlan
     /// instead of filling the notch a bounding box would.</summary>
     public bool Borders(int x, int z)
     {
-        if (Holds(x, z)) return false;
-        for (var dx = -1; dx <= 1; dx++)
-            for (var dz = -1; dz <= 1; dz++)
-                if ((dx != 0 || dz != 0) && Holds(x + dx, z + dz)) return true;
-        return false;
+        return !Holds(x, z) && new Column(x, z).Beside(Neighbours.Eight).Any(near => Holds(near.X, near.Z));
     }
 
     /// <summary>Whether the cell is the plan or within <paramref name="reach"/> blocks of it — what a roof and
@@ -289,10 +281,7 @@ public sealed class BuildingPlan
     /// on, and nothing may be laid over that.</summary>
     public bool Near(int x, int z, int reach)
     {
-        for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-                if (Holds(x + dx, z + dz)) return true;
-        return false;
+        return new Column(x, z).Within(reach).Any(near => Holds(near.X, near.Z));
     }
 
     /// <summary>How many blocks in from the nearest wall a cell stands — 0 on the outline itself, −1 off the

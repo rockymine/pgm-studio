@@ -63,9 +63,7 @@ public static class DressingScope
 
         void Keep(int x, int z, KeepOut why)
         {
-            for (var dz = -margin; dz <= margin; dz++)
-            for (var dx = -margin; dx <= margin; dx++)
-                blocked[(x + dx, z + dz)] = why;
+            foreach (var near in new Column(x, z).Within(margin)) blocked[near] = why;
         }
 
         void KeepRect(int minX, int minZ, int maxX, int maxZ, KeepOut why)
@@ -118,9 +116,7 @@ public static class DressingScope
                 claim is { Owner.Kind: ThingKinds.Schematic or ThingKinds.Enclosure } && claim.Courses is { IsEmpty: false } courses && courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
         foreach (var (x, z) in built.Concat(things))
-            for (var dz = -margin; dz <= margin; dz++)
-            for (var dx = -margin; dx <= margin; dx++)
-                blocked[(x + dx, z + dz)] = KeepOut.Beside;
+            foreach (var near in new Column(x, z).Within(margin)) blocked[near] = KeepOut.Beside;
         foreach (var cell in things) blocked[cell] = KeepOut.Thing;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
 

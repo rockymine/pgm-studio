@@ -307,12 +307,16 @@ public sealed class IntentPieceInteriorEndpoint(MapRepository repo, MapArtifactS
         }
         var frame = built.Frame;
         int[] Offset(int x, int z) => [x - frame.MinX, z - frame.MinZ];
+        int[] Local(ColumnRect rect)
+        {
+            var local = rect.Shifted(-frame.MinX, -frame.MinZ);
+            return [local.MinX, local.MinZ, local.MaxX, local.MaxZ];
+        }
         var spawn = intent.Spawns.Any(entry => entry.Id == id);
         await Send.OkAsync(new RoomInteriorDto(
             [frame.MinX, frame.MinZ],
-            [frame.InteriorMinX - frame.MinX, frame.InteriorMinZ - frame.MinZ, frame.InteriorMaxX - frame.MinX, frame.InteriorMaxZ - frame.MinZ],
-            [frame.Pad.MinX - frame.MinX, frame.Pad.MinZ - frame.MinZ,
-             frame.Pad.MinX + frame.Pad.Size - frame.MinX, frame.Pad.MinZ + frame.Pad.Size - frame.MinZ],
+            Local(frame.Interior),
+            Local(frame.Pad.Footprint),
             spawn ? [] : [.. built.Interior.Chests.Select(chest => Offset(chest.X, chest.Z))],
             spawn ? [.. built.Interior.Monuments.Select(seat => Offset(seat.X, seat.Z))] : [],
             built.Seated, built.Stated), ct);

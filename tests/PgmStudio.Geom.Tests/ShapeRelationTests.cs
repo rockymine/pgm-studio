@@ -131,3 +131,24 @@ public sealed class ShapeRelationTests
         await Assert.That(diagonal.Joins).IsFalse();
     }
 }
+
+public sealed class ShapeRelationGroupsTests
+{
+    [Test]
+    public async Task Areas_that_join_form_one_group_and_a_corner_touch_does_not()
+    {
+        ColumnRect[] areas = [new(0, 0, 4, 4), new(10, 10, 12, 12), new(4, 1, 7, 3), new(5, 5, 6, 6)];
+        var groups = ShapeRelation.Groups(areas, relation => relation.Joins);
+        await Assert.That(groups.Count).IsEqualTo(3);
+        await Assert.That(groups[0]).IsEquivalentTo(new[] { 0, 2 });
+    }
+
+    [Test]
+    public async Task Column_sets_group_by_the_same_relation()
+    {
+        Columns[] areas = [Columns.Of([(0, 0), (1, 0)]), Columns.Of([(5, 5)]), Columns.Of([(2, 0)])];
+        var groups = ShapeRelation.Groups(areas, relation => relation.Joins);
+        await Assert.That(groups.Count).IsEqualTo(2);
+        await Assert.That(groups[0]).IsEquivalentTo(new[] { 0, 2 });
+    }
+}

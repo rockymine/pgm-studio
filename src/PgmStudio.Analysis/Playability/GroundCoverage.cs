@@ -100,7 +100,7 @@ public static class GroundCoverage
         var (minX, minZ, nx, nz) = (box.X, box.Z, box.Width, box.Height);
         var standing = walked.Ground.Select(place => place.Cell).ToHashSet();
 
-        bool InGrid(int x, int z) => x >= minX && x < minX + nx && z >= minZ && z < minZ + nz;
+        bool InGrid(int x, int z) => box.Contains(x, z);
         int At(int x, int z) => (z - minZ) * nx + (x - minX);
 
         // The waypoints, seated on the storey each names the way the traversability gate seats its points.
@@ -170,10 +170,9 @@ public static class GroundCoverage
         foreach (var (x, z) in propCells)
         {
             if (!InGrid(x, z)) continue;
-            for (var dz = -PropRadius; dz <= PropRadius; dz++)
-            for (var dx = -PropRadius; dx <= PropRadius; dx++)
-                if (InGrid(x + dx, z + dz) && cells[At(x + dx, z + dz)] == Dead)
-                    cells[At(x + dx, z + dz)] = Decorated;
+            foreach (var near in new Column(x, z).Within(PropRadius))
+                if (InGrid(near.X, near.Z) && cells[At(near.X, near.Z)] == Dead)
+                    cells[At(near.X, near.Z)] = Decorated;
         }
 
         int reached = 0, decorated = 0, dead = 0;
@@ -216,12 +215,7 @@ public static class GroundCoverage
 
         static HashSet<(int X, int Z)> Dilated(IReadOnlyCollection<(int X, int Z)> seeds, int radius)
         {
-            var grown = new HashSet<(int X, int Z)>();
-            foreach (var (x, z) in seeds)
-                for (var dz = -radius; dz <= radius; dz++)
-                for (var dx = -radius; dx <= radius; dx++)
-                    grown.Add((x + dx, z + dz));
-            return grown;
+            return [.. Columns.Of(seeds).Grown(radius, Neighbours.Eight).Select(column => ((int X, int Z))column)];
         }
     }
 

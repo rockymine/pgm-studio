@@ -148,7 +148,7 @@ public static class Traversability
     private static NavPoint WoolSeat(NavPoint point, CellRect extent, IReadOnlyList<WoolSources.Source> sources)
     {
         if (point.Kind != "wool") return point;
-        if (point.X >= extent.X && point.X < extent.MaxX && point.Z >= extent.Z && point.Z < extent.MaxZ) return point;
+        if (extent.Contains(point.X, point.Z)) return point;
 
         var colour = BlockColors.Normalize(point.Name);
         var ofColour = sources.Where(source => source.Color == colour).ToList();
@@ -166,14 +166,10 @@ public static class Traversability
     {
         for (var radius = 0; radius <= SnapRadius; radius++)
         {
-            (int X, int Z)? nearest = null; var best = int.MaxValue;
-            for (var dx = -radius; dx <= radius; dx++)
-                for (var dz = -radius; dz <= radius; dz++)
-                {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != radius || !denied.Contains((cell.X + dx, cell.Z + dz))) continue;
-                    var distance = dx * dx + dz * dz;
-                    if (distance < best) (best, nearest) = (distance, (cell.X + dx, cell.Z + dz));
-                }
+            (int X, int Z)? nearest = null; var best = double.MaxValue;
+            var from = (Column)cell;
+            foreach (var near in from.Ring(radius).Where(near => denied.Contains(near)))
+                if (from.DistanceTo(near) < best) (best, nearest) = (from.DistanceTo(near), near);
             if (nearest is not null) return nearest;
         }
         return null;

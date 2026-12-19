@@ -324,21 +324,11 @@ public sealed record Enclosure(
                                       IReadOnlyList<(IReadOnlyCollection<(int X, int Z)> Cells, int Clearance)>? rooms = null)
     {
         var placed = new HashSet<int>();
-        // Shapes whose floors share a cell or an edge of one are one enclosure.
-        var group = Enumerable.Range(0, shapes.Count).ToArray();
-        int Root(int at) { while (group[at] != at) at = group[at] = group[group[at]]; return at; }
-        var owner = new Dictionary<(int X, int Z), int>();
-        for (var at = 0; at < shapes.Count; at++)
-            foreach (var cell in shapes[at].Tops.Keys)
-                foreach (var beside in Beside4.Prepend((0, 0)))
-                    if (owner.TryGetValue((cell.X + beside.Item1, cell.Z + beside.Item2), out var other))
-                        group[Root(at)] = Root(other);
-                    else if (beside == (0, 0)) owner[cell] = at;
-
+        var floors = shapes.Select(shape => PgmStudio.Geom.Columns.Of(shape.Tops.Keys)).ToList();
         var enclosures = new List<Enclosure>();
-        foreach (var members in Enumerable.Range(0, shapes.Count).GroupBy(Root).OrderBy(members => members.Min()))
+        foreach (var members in ShapeRelation.Groups(floors, relation => relation.Joins))
         {
-            var own = members.OrderBy(at => at).Select(at => shapes[at]).ToList();
+            var own = members.Select(at => shapes[at]).ToList();
             var floor = new Dictionary<(int X, int Z), int>();
             foreach (var (_, tops) in own)
                 foreach (var (cell, top) in tops) floor[cell] = top + baseY;
@@ -674,27 +664,11 @@ public sealed record Enclosure(
         }
     }
 
-    /// <summary>The square distance from <paramref name="cell"/> to the nearest of <paramref name="to"/>, or
-    /// <paramref name="most"/> + 1 where none lies within <paramref name="most"/>.</summary>
-    private static int Distance((int X, int Z) cell, IReadOnlySet<(int X, int Z)> to, int most)
-    {
-        for (var ring = 0; ring <= most; ring++)
-            for (var dx = -ring; dx <= ring; dx++)
-                for (var dz = -ring; dz <= ring; dz++)
-                    if ((Math.Abs(dx) == ring || Math.Abs(dz) == ring) && to.Contains((cell.X + dx, cell.Z + dz))) return ring;
-        return most + 1;
-    }
+    private static int Distance((int X, int Z) cell, IReadOnlySet<(int X, int Z)> to, int most) =>
+        ((Column)cell).NearestWithin(most, near => to.Contains(near)) is { } nearest ? ((Column)cell).StepsTo(nearest) : most + 1;
 
     private static readonly IReadOnlyList<(int, int)> Beside4 = Column.Steps(Neighbours.Four);
 
-    /// <summary>The cells within square distance <paramref name="by"/> of <paramref name="cells"/>, themselves
-    /// among them.</summary>
-    private static HashSet<(int X, int Z)> Grown(IEnumerable<(int X, int Z)> cells, int by)
-    {
-        var grown = new HashSet<(int X, int Z)>();
-        foreach (var (x, z) in cells)
-            for (var dx = -by; dx <= by; dx++)
-                for (var dz = -by; dz <= by; dz++) grown.Add((x + dx, z + dz));
-        return grown;
-    }
+    private static HashSet<(int X, int Z)> Grown(IEnumerable<(int X, int Z)> cells, int by) =>
+        [.. PgmStudio.Geom.Columns.Of(cells).Grown(by, Neighbours.Eight).Select(column => ((int X, int Z))column)];
 }

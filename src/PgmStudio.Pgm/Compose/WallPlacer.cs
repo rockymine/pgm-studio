@@ -132,15 +132,14 @@ public static class WallPlacer
     private static bool Encloses(IReadOnlyList<UnitPiece> region)
     {
         var land = region.SelectMany(p => p.Rect.Cells()).ToHashSet();
-        int minX = land.Min(c => c.X) - 1, maxX = land.Max(c => c.X) + 1;
-        int minZ = land.Min(c => c.Z) - 1, maxZ = land.Max(c => c.Z) + 1;
-        var outside = new HashSet<(int X, int Z)> { (minX, minZ) };
+        var bounds = ColumnRect.Around(land).Grown(1);
+        var outside = new HashSet<(int X, int Z)> { (bounds.MinX, bounds.MinZ) };
         var queue = new Queue<(int X, int Z)>(outside);
         while (queue.Count > 0)
             foreach (var n in Neighbours(queue.Dequeue()))
-                if (n.X >= minX && n.X <= maxX && n.Z >= minZ && n.Z <= maxZ && !land.Contains(n) && outside.Add(n))
+                if (bounds.Contains(n.X, n.Z) && !land.Contains(n) && outside.Add(n))
                     queue.Enqueue(n);
-        return (maxX - minX + 1) * (maxZ - minZ + 1) > land.Count + outside.Count;
+        return bounds.Width * bounds.Depth > land.Count + outside.Count;
     }
 
     /// <summary>The pairs of seams that between them close the way from the approach's entry to the room while

@@ -136,9 +136,8 @@ public static class FluidBed
         var reach = (int)Math.Ceiling(shoreWidth + 0.5);
         var near = new SortedSet<(int X, int Z)>();
         foreach (var (x, z) in wet)
-            for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-                if (!wet.Contains((x + dx, z + dz))) near.Add((x + dx, z + dz));
+            foreach (var column in new Column(x, z).Within(reach))
+                if (!wet.Contains(column)) near.Add(column);
 
         foreach (var (x, z) in near)
         {
@@ -146,10 +145,8 @@ public static class FluidBed
                 ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(x, z, seed + 91, ShoreScale) - 0.25))
                 : shoreWidth;
             // From the cell's centre to the near face of the closest wet cell, so a neighbour is half a block off.
-            var closest = double.MaxValue;
-            for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-                if (wet.Contains((x + dx, z + dz))) closest = Math.Min(closest, Math.Sqrt(dx * dx + dz * dz));
+            var from = new Column(x, z);
+            var closest = from.Closest(reach, column => wet.Contains(column)) is { } wetCell ? from.DistanceTo(wetCell) : double.MaxValue;
             if (closest - 0.5 <= width) yield return (x, z);
         }
     }

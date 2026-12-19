@@ -192,8 +192,7 @@ public static class WorldViews
         {
             var along = (double)i / steps;
             double x = eye.X + dx * along, y = eye.Y + dy * along, z = eye.Z + dz * along;
-            if (x >= room.MinX - RoofReach && x < room.MaxX + RoofReach
-                && z >= room.MinZ - RoofReach && z < room.MaxZ + RoofReach) return true;
+            if (room.Grown(RoofReach).Contains(Column.Holding(x, z))) return true;
             var block = world.GetBlock((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z)).Id;
             if (block != 0 && !SeenThrough.Contains(block)) return false;
         }

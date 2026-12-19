@@ -284,10 +284,7 @@ public static class TerrainThemeScope
     // is an edge under `drop` and `boundary` too and the answer holds whatever the theme asked for.
     private static bool Interior(HashSet<(int X, int Z)> footprint, (int X, int Z) cell)
     {
-        for (var dx = -1; dx <= 1; dx++)
-        for (var dz = -1; dz <= 1; dz++)
-            if ((dx != 0 || dz != 0) && !footprint.Contains((cell.X + dx, cell.Z + dz))) return false;
-        return true;
+        return ((Column)cell).Beside(Neighbours.Eight).All(near => footprint.Contains(near));
     }
 
     /// <summary>The material a shape states it is made of, or null where it states none. A blob that will not

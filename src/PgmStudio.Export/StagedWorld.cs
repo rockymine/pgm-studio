@@ -65,8 +65,8 @@ public static class StagedWorld
             spawn ??= (built.SpawnX, built.SpawnY, built.SpawnZ);
 
             var signs = Signs(copies.Count, stage);
-            var labelX = (bounds.MinX + bounds.MaxX) / 2 + offset - (signs.Count - 1) / 2;
-            var labelZ = bounds.MaxZ + 2;
+            var labelX = (bounds.MinX + bounds.LastX) / 2 + offset - (signs.Count - 1) / 2;
+            var labelZ = bounds.LastZ + 2;
             var middle = (signs.Count - 1) / 2;
             Placer.Place(world, null, new Stamp(
             [

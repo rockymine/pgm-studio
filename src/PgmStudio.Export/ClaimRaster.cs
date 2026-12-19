@@ -35,10 +35,12 @@ public static class ClaimRaster
         "spawn keep-out", "door approach", "goal clearance", "wool-room keep-out", "structure keep-out",
     ];
 
-    /// <summary>Rows over the board's own surface — its bounding box, one character per cell, void outside
-    /// the surface as a space. <see cref="Rows"/> runs <paramref name="MinZ"/> to its far edge, each row
-    /// <paramref name="MinX"/> to its far edge.</summary>
-    public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows);
+    /// <summary>Rows over the board's bounding box, one character per cell and a space where no surface is.</summary>
+    public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows)
+    {
+        /// <summary>The grid's cells, counted from its corner.</summary>
+        public ColumnRect Local => new(0, 0, Width, Height);
+    }
 
     /// <summary>Classify every cell of <paramref name="surface"/>: the prop that claims it first, then a
     /// goal's clearance, then the map's keep-out mask, then free — the order <see cref="Decorator"/> asks a
@@ -252,8 +254,8 @@ public static class ClaimRaster
     {
         var candidate = Footing.OfWalls(column, row, column + width - 1, row + depth - 1, Eave);
         return Passage.Blocks(Passage.JoinedTo(candidate, standing),
-            (x, z) => x >= 0 && x < grid.Width && z >= 0 && z < grid.Height && grid.Rows[z][x] != ' ',
-            (x, z) => x >= 0 && x < grid.Width && z >= 0 && z < grid.Height && At(grid.Rows[z][x]) == Structure);
+            (x, z) => grid.Local.Contains(x, z) && grid.Rows[z][x] != ' ',
+            (x, z) => grid.Local.Contains(x, z) && At(grid.Rows[z][x]) == Structure);
     }
 
     /// <summary>Where the kind that claimed a cell stands in the pass's order — the claim classes are the
@@ -276,7 +278,7 @@ public static class ClaimRaster
             for (var column = 0; column < grid.Width; column++)
                 if (At(grid.Rows[row][column]) == Route) route.Add((column, row));
         foreach (var cell in Columns.Of(route).Grown(standoff - 1, Neighbours.Eight))
-            if (cell.X >= 0 && cell.X < grid.Width && cell.Z >= 0 && cell.Z < grid.Height) near[cell.Z * grid.Width + cell.X] = true;
+            if (grid.Local.Contains(cell)) near[cell.Z * grid.Width + cell.X] = true;
         return near;
     }
 

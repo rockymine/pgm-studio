@@ -38,9 +38,8 @@ public static class OrbitAssignment
         for (var k = 0; k < order; k++)
         {
             var images = rects.Select(r => Transform(r, mode, cx, cz, k)).ToList();
-            var (pMinX, pMinZ, pMaxX, pMaxZ) = images[0];   // the primary keys the owner by coverage
-            var hit = anchors.FirstOrDefault(a =>
-                !taken.Contains(a.Id) && a.X >= pMinX && a.X <= pMaxX && a.Z >= pMinZ && a.Z <= pMaxZ);
+            var primary = new PgmRectangle(images[0].MinX, images[0].MinZ, images[0].MaxX, images[0].MaxZ);
+            var hit = anchors.FirstOrDefault(a => !taken.Contains(a.Id) && primary.Covers(a.X, a.Z));
             if (hit.Id is null) continue;   // default(Anchor) → the primary image covers no free anchor
             taken.Add(hit.Id);
             result.Add(new ZoneSet(hit.Id, images.Select(i => new Zone(hit.Id, i.MinX, i.MinZ, i.MaxX, i.MaxZ)).ToList()));
