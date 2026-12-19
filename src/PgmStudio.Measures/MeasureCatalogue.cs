@@ -41,6 +41,7 @@ public static class MeasureCatalogue
         new("extent", "front", "blocks", typeof(Extent), nameof(Extent.Front)),
         new("extent", "breadth", "blocks", typeof(Extent), nameof(Extent.Breadth)),
         new("extent", "pits", "columns", typeof(Extent), nameof(Extent.Pits)),
+        new("extent", "void", "columns", typeof(Extent), nameof(Extent.Void)),
         new("cover", "up", "blocks", typeof(Cover), nameof(Cover.Over)),
         new("cover", "faces", "faces", typeof(Cover), nameof(Cover.Faces)),
         new("sight", "line", "seen", typeof(Sightline), nameof(Sightline.Sees)),

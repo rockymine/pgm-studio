@@ -42,7 +42,7 @@ public static class NeckCriteria
         IReadOnlySet<(int X, int Z)> zone, WalkGround ground)
     {
         var expanded = SymmetryExpander.Expand(intent);
-        var land = Extent.Land(world, zone);
+        var land = Extent.Land(world, record, zone, Math.Max(0, intent.KillHeight ?? 0));
         var faults = new List<Judgement>();
         foreach (var wool in expanded.Wools ?? [])
         {

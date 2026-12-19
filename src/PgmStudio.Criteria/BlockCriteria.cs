@@ -85,7 +85,7 @@ public static class BlockCriteria
                     faults[BedrockHidden].Add((x, y, z));
                 if (y > 0 && BlockRoles.IsLiquid(id))
                 {
-                    if (Open(world, x, y, z)) faults[FluidHeld].Add((x, y, z));
+                    if (Open(world, record, x, y, z)) faults[FluidHeld].Add((x, y, z));
                     if (Cover.Faces(world, x, y, z, BlockRoles.IsLiquid).Count == 0)
                         faults[FluidNotAlone].Add((x, y, z));
                 }
@@ -97,11 +97,11 @@ public static class BlockCriteria
         return [.. All.Select(criterion => criterion.Judged("map", faults[criterion].Count == 0, faults[criterion]))];
     }
 
-    private static bool Open(VoxelWorld world, int x, int y, int z) =>
+    private static bool Open(VoxelWorld world, WorldProvenance record, int x, int y, int z) =>
         Cover.Faces(world, x, y, z, id => id == Blocks.Air).Where(face => face.Y <= 0).Any(face =>
         {
             var (besideX, besideY, besideZ) = (x + face.X, y + face.Y, z + face.Z);
-            return world.GetBlock(besideX, 0, besideZ).Id != Blocks.Air
+            return !Extent.Void(world, record, besideX, besideZ)
                 && (face.Y < 0 || besideY == 0 || !BlockRoles.IsLiquid(world.GetBlock(besideX, besideY - 1, besideZ).Id));
         });
 

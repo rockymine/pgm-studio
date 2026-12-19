@@ -13,11 +13,11 @@ public sealed class CriteriaCatalogueTests
     private static readonly string[] Uncatalogued =
     [
         "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand",
-        "groundJoinsWithoutLip", "groundPainted", "houseStoreyAboveGround", "nearestTreeTurned", "noVoidSlit",
+        "groundJoinsWithoutLip", "groundPainted", "houseStoreyAboveGround", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pathOutsideSpawn", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
         "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
-        "woolDoorMeetsGround", "woolRoomInCorner", "woolRoomNotWalkedRound", "zoneOffObjectives",
-        "zoneOverVoid", "zonesShareAFace",
+        "woolDoorMeetsGround", "woolRoomNotWalkedRound", "zoneOffObjectives",
+        "zonesShareAFace",
     ];
 
     private static readonly string[] Sweeping = ["BlockCriteria.cs", "ObserverCriteria.cs", "SymmetryCriteria.cs"];
@@ -112,7 +112,7 @@ public sealed class CriteriaCatalogueTests
     }
 
     [Test]
-    public async Task Blocks_and_centres_come_from_the_column_helpers_and_regions_from_region_span_once()
+    public async Task Blocks_centres_regions_and_void_each_have_one_reader()
     {
         var src = Src();
         var files = new[] { "PgmStudio.Criteria", "PgmStudio.Measures" }
@@ -123,6 +123,8 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(Using("Math.Ceiling(")).IsEmpty();
         await Assert.That(Using("0.5")).IsEmpty();
         await Assert.That(Using("RegionSpan.")).IsEquivalentTo(new[] { "ZoneStatements.cs" });
+        var floorRead = new Regex(@"GetBlock\([^,()]+, 0,");
+        await Assert.That(files.Where(file => floorRead.IsMatch(File.ReadAllText(file))).Select(file => Path.GetFileName(file)!)).IsEmpty();
     }
 
     [Test]

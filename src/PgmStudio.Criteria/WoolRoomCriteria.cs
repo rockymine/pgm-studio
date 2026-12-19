@@ -2,6 +2,7 @@ using PgmStudio.Measures;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -13,7 +14,7 @@ public static class WoolRoomCriteria
 {
     /// <summary>A wool room no enclosure roofs has at least two faces on the void, as <c>WL23</c> reads them.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner",
-        "A wool room no enclosure roofs has at least two faces on the void, as WL23 reads them.", ThingKinds.WoolRoom, null,
+        "A wool room no enclosure roofs has at least two faces on the void, as WL23 reads them.", ThingKinds.WoolRoom, "extent void",
         new Limit(nameof(WoolRooms.FacesOnVoidLeast), WoolRooms.FacesOnVoidLeast, "faces"));
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
@@ -41,9 +42,10 @@ public static class WoolRoomCriteria
         [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn, WoolDoorMarked];
 
     /// <summary>Every wool room at fault, with the blocks each criterion names.</summary>
+    /// <param name="voidFrom">The course void is read from.</param>
     /// <param name="reached">The places reached from a spawn.</param>
     /// <param name="ground">The ground walked, wool room doors open.</param>
-    public static IReadOnlyList<Judgement> Judge(WorldProvenance record, IReadOnlySet<WalkPlace> reached, WalkGround ground)
+    public static IReadOnlyList<Judgement> Judge(VoxelWorld world, WorldProvenance record, int voidFrom, IReadOnlySet<WalkPlace> reached, WalkGround ground)
     {
         var faults = new List<Judgement>();
         var spawns = Subject.Columns(record, ThingKinds.Spawn);
@@ -60,7 +62,7 @@ public static class WoolRoomCriteria
             if (blocks.Keys.Any(cell => record.StackAt(cell.X, cell.Z)
                     .Any(claim => claim.Owner?.Kind == ThingKinds.Enclosure && claim.Courses is { IsEmpty: false } held && held.Highest > floor)))
                 continue;
-            var faces = WoolRooms.Faces(minX, minZ, maxX, maxZ, (x, z) => IsVoid(record, x, z));
+            var faces = WoolRooms.Faces(minX, minZ, maxX, maxZ, (x, z) => Extent.Void(world, record, x, z, voidFrom));
             if (faces.Count(face => face.OnVoid) < WoolRooms.FacesOnVoidLeast)
                 faults.Add(WoolRoomInCorner.Fails(room.ToString(),
                     [.. faces.Where(face => !face.OnVoid).SelectMany(face => Wall(face.Side, minX, minZ, maxX, maxZ))
@@ -112,9 +114,6 @@ public static class WoolRoomCriteria
 
     private static bool Open(WorldProvenance record, (int X, int Z) cell, int y) =>
         Enumerable.Range(y, Walk.Headroom).All(height => record.ClaimAt(cell.X, height, cell.Z) is null);
-
-    private static bool IsVoid(WorldProvenance record, int x, int z) =>
-        record.StackAt(x, z).All(claim => claim.Courses is not { IsEmpty: false } held || held.Highest < 2);
 
     private static IEnumerable<(int X, int Z)> Wall(string side, int minX, int minZ, int maxX, int maxZ) => side switch
     {

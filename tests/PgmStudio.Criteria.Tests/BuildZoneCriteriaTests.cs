@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -24,7 +25,7 @@ public sealed class BuildZoneCriteriaTests
         new(zone, [(2, 10)], [(31, 10)], overVoid);
 
     private static List<Judgement> Failing(VoxelWorld world, ZoneStatements statements) =>
-        [.. BuildZoneCriteria.Judge(world, statements).Judgements.Where(judgement => !judgement.Met)];
+        [.. BuildZoneCriteria.Judge(world, new WorldProvenance(), statements).Judgements.Where(judgement => !judgement.Met)];
 
     [Test]
     public async Task A_zone_across_the_whole_front_meets_every_criterion()
@@ -63,7 +64,7 @@ public sealed class BuildZoneCriteriaTests
     [Test]
     public async Task A_map_built_anywhere_judges_no_zone()
     {
-        var (judgements, front) = BuildZoneCriteria.Judge(Coasts(), Zone(Box(0, 0, 3, 3), overVoid: false));
+        var (judgements, front) = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), Zone(Box(0, 0, 3, 3), overVoid: false));
         await Assert.That(judgements).IsEmpty();
         await Assert.That(front).IsNull();
     }
@@ -84,8 +85,8 @@ public sealed class BuildZoneCriteriaTests
     [Test]
     public async Task A_strait_on_a_slant_is_read_across_the_line_between_the_teams()
     {
-        var whole = BuildZoneCriteria.Judge(Strait(), new ZoneStatements(StraitZone(60), [(-20, -20)], [(20, 20)], true));
-        var shortZone = BuildZoneCriteria.Judge(Strait(), new ZoneStatements(StraitZone(30), [(-20, -20)], [(20, 20)], true));
+        var whole = BuildZoneCriteria.Judge(Strait(), new WorldProvenance(), new ZoneStatements(StraitZone(60), [(-20, -20)], [(20, 20)], true));
+        var shortZone = BuildZoneCriteria.Judge(Strait(), new WorldProvenance(), new ZoneStatements(StraitZone(30), [(-20, -20)], [(20, 20)], true));
 
         await Assert.That(whole.Front!.Axis).IsEqualTo("slant");
         await Assert.That(whole.Judgements.Where(judgement => !judgement.Met)).IsEmpty();
@@ -105,7 +106,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var zone = Box(10, 0, 23, 19);
         zone.UnionWith(Box(15, 30, 18, 33));
-        var failing = BuildZoneCriteria.Judge(Coasts(), WithSpawns(zone), CoastGround()).Judgements
+        var failing = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(zone), CoastGround()).Judgements
             .Where(judgement => !judgement.Met && judgement.Criterion == BuildZoneCriteria.ZoneReachable).ToList();
         await Assert.That(failing.Select(judgement => At(judgement))).IsEquivalentTo(new[] { (15, 30) });
     }
@@ -115,11 +116,11 @@ public sealed class BuildZoneCriteriaTests
     {
         var spawnRoom = Columns.Of(Box(6, 0, 9, 3));
         var woolRoom = Columns.Of(Box(0, 15, 3, 19));
-        var touching = BuildZoneCriteria.Judge(Coasts(), WithSpawns(Box(10, 0, 23, 19), [spawnRoom])).Judgements
+        var touching = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), [spawnRoom])).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var near = BuildZoneCriteria.Judge(Coasts(), WithSpawns(Box(10, 0, 23, 19), woolRooms: [woolRoom])).Judgements
+        var near = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), woolRooms: [woolRoom])).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
-        var clear = BuildZoneCriteria.Judge(Coasts(), WithSpawns(Box(10, 0, 23, 19), [Columns.Of(Box(0, 0, 3, 3))])).Judgements
+        var clear = BuildZoneCriteria.Judge(Coasts(), new WorldProvenance(), WithSpawns(Box(10, 0, 23, 19), [Columns.Of(Box(0, 0, 3, 3))])).Judgements
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
 
         await Assert.That(touching.Met).IsFalse();
@@ -144,7 +145,7 @@ public sealed class BuildZoneCriteriaTests
         foreach (var (x, z) in Box(3, 3, 6, 6).Concat(Box(20, 3, 23, 6))) world.SetBlock(x, 0, z, Blocks.Air);
         var zone = Box(2, 2, 4, 7).Concat(Box(19, 2, 24, 7)).ToHashSet();
 
-        var pits = BuildZoneCriteria.Judge(world, Zone(zone)).Judgements
+        var pits = BuildZoneCriteria.Judge(world, new WorldProvenance(), Zone(zone)).Judgements
             .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned).ToList();
 
         await Assert.That(pits.Select(pit => (At(pit), pit.Met))).IsEquivalentTo([((3, 3), false), ((20, 3), true)]);
@@ -158,7 +159,7 @@ public sealed class BuildZoneCriteriaTests
         foreach (var (x, z) in Box(3, 3, 16, 16)) world.SetBlock(x, 0, z, Blocks.Air);
         foreach (var (x, z) in Box(8, 8, 11, 11)) world.SetBlock(x, 0, z, Blocks.Stone);
 
-        var pits = BuildZoneCriteria.Judge(world, Zone(Box(3, 8, 7, 11))).Judgements
+        var pits = BuildZoneCriteria.Judge(world, new WorldProvenance(), Zone(Box(3, 8, 7, 11))).Judgements
             .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned);
 
         await Assert.That(pits).IsEmpty();

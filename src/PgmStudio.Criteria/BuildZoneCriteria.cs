@@ -1,4 +1,5 @@
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -14,7 +15,7 @@ public static class BuildZoneCriteria
 {
     /// <summary>A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.</summary>
     public static readonly Criterion ZoneOverVoid = Criterion.Complaint("zoneOverVoid",
-        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", ThingKinds.BuildArea, null);
+        "A zone piece lies over void somewhere: a zone wholly over ground lets nothing be built.", ThingKinds.BuildArea, "extent void");
 
     /// <summary>Two zone pieces never meet at a corner alone, which leaves no face to place a block against.</summary>
     public static readonly Criterion ZonesShareAFace = Criterion.Complaint("zonesShareAFace",
@@ -40,7 +41,7 @@ public static class BuildZoneCriteria
 
     /// <summary>No strip of void narrower than <see cref="BuildZoneGap.Reach"/> lies between a coast and a zone where nobody may build.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("noVoidSlit",
-        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", ThingKinds.BuildArea, null,
+        "No strip of void narrower than the gap reach lies between a coast and a zone where nobody may build.", ThingKinds.BuildArea, "extent void",
         new Limit(nameof(BuildZoneGap.Reach), BuildZoneGap.Reach, "blocks"));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
@@ -56,17 +57,18 @@ public static class BuildZoneCriteria
 
     /// <summary>Every build zone criterion judged on <paramref name="world"/>, with the front they read; nothing unless players build over void.</summary>
     /// <param name="world">The built blocks.</param>
+    /// <param name="record">What laid each block.</param>
     /// <param name="statements">What the intent states.</param>
     /// <param name="onFoot">The ground walked placing no block, or null to leave zoneReachable unjudged.</param>
     public static (IReadOnlyList<Judgement> Judgements, ZoneFront.Reading? Front) Judge(
-        VoxelWorld world, ZoneStatements statements, WalkGround? onFoot = null)
+        VoxelWorld world, WorldProvenance record, ZoneStatements statements, WalkGround? onFoot = null)
     {
         var judgements = new List<Judgement>();
         if (!statements.OverVoid) return (judgements, null);
         var pieces = GridComponents.Label(statements.Zone);
         foreach (var piece in pieces)
         {
-            var overVoid = piece.Count(cell => world.GetBlock(cell.X, 0, cell.Z).Id == Blocks.Air);
+            var overVoid = piece.Count(cell => Extent.Void(world, record, cell.X, cell.Z, statements.Floor));
             judgements.Add(Zone(ZoneOverVoid, piece[0], overVoid > 0,
                 $"{overVoid} of {piece.Count} columns over void"));
         }
@@ -78,10 +80,10 @@ public static class BuildZoneCriteria
 
         if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
         judgements.AddRange(OffObjectives(pieces, statements));
-        if (statements.Zone.Count > 0) judgements.Add(Slits(world, statements));
-        judgements.AddRange(Pits(world, statements));
+        if (statements.Zone.Count > 0) judgements.Add(Slits(world, record, statements));
+        judgements.AddRange(Pits(world, record, statements));
 
-        var front = Extent.Front(world, statements.Zone, statements.First, statements.Second);
+        var front = Extent.Front(world, record, statements.Zone, statements.First, statements.Second, statements.Floor);
         if (front is { Joined: true })
             judgements.Add(Zone(ZoneClosesFront, front.At(front.Zone.Min), true, "the halves are joined by ground"));
         if (front is { Joined: false })
@@ -110,9 +112,9 @@ public static class BuildZoneCriteria
         }
     }
 
-    private static IEnumerable<Judgement> Pits(VoxelWorld world, ZoneStatements statements)
+    private static IEnumerable<Judgement> Pits(VoxelWorld world, WorldProvenance record, ZoneStatements statements)
     {
-        foreach (var pit in Extent.Pits(world))
+        foreach (var pit in Extent.Pits(world, record, statements.Floor))
         {
             var zoned = pit.Count(statements.Zone.Contains);
             yield return Zone(PitWhollyZoned, pit[0], zoned == 0 || zoned == pit.Count,
@@ -120,11 +122,10 @@ public static class BuildZoneCriteria
         }
     }
 
-    private static Judgement Slits(VoxelWorld world, ZoneStatements statements)
+    private static Judgement Slits(VoxelWorld world, WorldProvenance record, ZoneStatements statements)
     {
-        bool Occupied((int X, int Z) cell) =>
-            Enumerable.Range(0, Walk.WorldHeight).Any(y => world.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air);
-        var gaps = BuildZoneGap.Patches(Extent.GridOf(world, statements.Zone), Occupied);
+        bool Occupied((int X, int Z) cell) => !Extent.Void(world, record, cell.X, cell.Z, statements.Floor);
+        var gaps = BuildZoneGap.Patches(Extent.GridOf(world, record, statements.Zone, statements.Floor), Occupied);
         if (gaps.Count == 0) return Zone(NoVoidSlit, statements.Zone.Min(), true, "every coast beside a zone reaches it");
         return Zone(NoVoidSlit, (gaps[0].MinX, gaps[0].MinZ), false, string.Join("; ", gaps.Select(gap =>
             $"void up to {gap.Width} blocks wide at x {gap.MinX} to {gap.MaxX}, z {gap.MinZ} to {gap.MaxZ}")));

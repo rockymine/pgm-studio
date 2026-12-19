@@ -41,7 +41,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var statements = ZoneStatements.Of(read.Built.ResolvedIntent);
         var reached = OnFoot.Reached(statements.Spawns ?? [], onFoot);
         var walked = reached.Where(place => place.Value == 0).Select(place => place.Key).ToHashSet();
-        var (zones, reading) = BuildZoneCriteria.Judge(read.Built.World, statements, onFoot);
+        var (zones, reading) = BuildZoneCriteria.Judge(read.Built.World, record, statements, onFoot);
         var judged = RecordCriteria.Judge(record)
             .Concat(BlockCriteria.Judge(read.Built.World, record))
             .Concat(PieceCriteria.Judge(read.Built.World, record))
@@ -51,7 +51,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(ChestCriteria.Judge(read.Built.World))
             .Concat(SymmetryCriteria.Judge(read.Built.World, record, read.LaidTo))
             .Concat(PathCriteria.Judge(record, read.Built.Dressing.Routes))
-            .Concat(WoolRoomCriteria.Judge(record, reached.Keys.ToHashSet(), onFoot))
+            .Concat(WoolRoomCriteria.Judge(read.Built.World, record, statements.Floor, reached.Keys.ToHashSet(), onFoot))
             .Concat(SpawnCriteria.Judge(record, read.Built.ResolvedIntent, onFoot))
             .Concat(WallCriteria.Judge(record, onFoot))
             .Concat(NeckCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, statements.Zone, onFoot))
