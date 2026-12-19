@@ -140,13 +140,13 @@ public sealed class CompoundEdgesTests
         var bay = f.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Bay);
         await Assert.That(bay.Parts.Count).IsEqualTo(3);
 
-        static bool RectEq(CellRect a, CellRect b) => a == b;
+        static bool RectEq(ColumnRect a, ColumnRect b) => a == b;
         // the mouth bar: full width under the short arm, bordering its tip — notch-grade, not bay
-        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, new(3, 15, 18, 9)) && p.Kind == NegativeSpaceKinds.Notch)).IsTrue();
+        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, ColumnRect.FromSize(3, 15, 18, 9)) && p.Kind == NegativeSpaceKinds.Notch)).IsTrue();
         // the part between the arms — a true bay part
-        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, new(3, 6, 6, 9)) && p.Kind == NegativeSpaceKinds.Bay)).IsTrue();
+        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, ColumnRect.FromSize(3, 6, 6, 9)) && p.Kind == NegativeSpaceKinds.Bay)).IsTrue();
         // the corner beyond the short arm — a notch part
-        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, new(15, 6, 6, 9)) && p.Kind == NegativeSpaceKinds.Notch)).IsTrue();
+        await Assert.That(bay.Parts.Any(p => RectEq(p.Rect, ColumnRect.FromSize(15, 6, 6, 9)) && p.Kind == NegativeSpaceKinds.Notch)).IsTrue();
     }
 
     // the void is a compound too: a decomposed space carries its own compound identity
@@ -171,7 +171,7 @@ public sealed class CompoundEdgesTests
         await Assert.That(bay.Parts.Count).IsEqualTo(3);
         await Assert.That(bay.Parts.All(p => p.Kind == NegativeSpaceKinds.Bay)).IsTrue();
         // the front part spans the mouth, covering both parts behind the short middle arm
-        await Assert.That(bay.Parts.Any(p => p.Rect == new CellRect(3, 9, 9, 6))).IsTrue();
+        await Assert.That(bay.Parts.Any(p => p.Rect == ColumnRect.FromSize(3, 9, 9, 6))).IsTrue();
         await Assert.That(bay.Form).IsEqualTo(CompoundForm.U);
     }
 
@@ -191,7 +191,7 @@ public sealed class CompoundEdgesTests
 
         // the notch splits against the margin: a guarded corner at the room, free remainders elsewhere
         var notch = l.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Notch);
-        await Assert.That(notch.Parts.Any(p => p.Guarded && p.Rect == new CellRect(11, 13, 4, 2))).IsTrue();
+        await Assert.That(notch.Parts.Any(p => p.Guarded && p.Rect == ColumnRect.FromSize(11, 13, 4, 2))).IsTrue();
         await Assert.That(notch.Parts.Count(p => !p.Guarded)).IsEqualTo(2);
 
         // without the clearance overload nothing is guarded
@@ -239,7 +239,7 @@ public sealed class CompoundEdgesTests
             .Contains(CompoundParts.Room)).IsTrue();
 
         // a part-free input (raw rects) carries no wall parts
-        var raw = CompoundEdges.Classify([new(0, 0, 3, 9), new(0, 9, 9, 3)]);
+        var raw = CompoundEdges.Classify([ColumnRect.FromSize(0, 0, 3, 9), ColumnRect.FromSize(0, 9, 9, 3)]);
         await Assert.That(raw.Spaces.All(s => s.Walls.Count == 0)).IsTrue();
     }
 
@@ -249,7 +249,7 @@ public sealed class CompoundEdgesTests
     {
         var e = CompoundEdges.Classify(CompoundEmitter.SpineArms(spineLen: 15, barThickness: 3, arms: [(0, 3, 12), (6, 3, 6), (12, 3, 12)]));
         var bay = e.Spaces.Single(s => s.Kind == NegativeSpaceKinds.Bay);
-        await Assert.That(bay.Parts.Single(p => p.Front).Rect == new CellRect(3, 9, 9, 6)).IsTrue();
+        await Assert.That(bay.Parts.Single(p => p.Front).Rect == ColumnRect.FromSize(3, 9, 9, 6)).IsTrue();
         await Assert.That(bay.Parts.Count(p => !p.Front)).IsEqualTo(2);
 
         // a single-part space is its own front
@@ -292,8 +292,8 @@ public sealed class CompoundEdgesTests
         var emit = ShapeEmitter.Emit(family, w, h, LaneWidth);
         var cells = new HashSet<(int, int)>();
         foreach (var r in emit.Pieces.Select(p => p.Rect))
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++) cells.Add((x, z));
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         var perimeter = cells.Sum(c => PgmStudio.Geom.Cells.N4(c).Count(n => !cells.Contains(n)));
 
         var read = CompoundEdges.Classify(emit);

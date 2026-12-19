@@ -13,21 +13,21 @@ public sealed class TurnTests
         foreach (var turn in All)
         {
             var (width, height) = turn.Extent(Width, Height);
-            await Assert.That(turn.Rect(new CellRect(0, 0, Width, Height), Width, Height))
-                .IsEqualTo(new CellRect(0, 0, width, height)).Because(turn.ToString());
+            await Assert.That(turn.Rect(ColumnRect.FromSize(0, 0, Width, Height), Width, Height))
+                .IsEqualTo(ColumnRect.FromSize(0, 0, width, height)).Because(turn.ToString());
         }
     }
 
     [Test]
     public async Task A_rectangle_keeps_its_cells_and_lands_inside_the_box()
     {
-        var rect = new CellRect(1, 2, 3, 1);
+        var rect = ColumnRect.FromSize(1, 2, 3, 1);
         foreach (var turn in All)
         {
             var turned = turn.Rect(rect, Width, Height);
             var (width, height) = turn.Extent(Width, Height);
-            await Assert.That(turned.Width * turned.Height).IsEqualTo(rect.Width * rect.Height).Because(turn.ToString());
-            await Assert.That(turned.X >= 0 && turned.Z >= 0 && turned.MaxX <= width && turned.MaxZ <= height)
+            await Assert.That(turned.Width * turned.Depth).IsEqualTo(rect.Width * rect.Depth).Because(turn.ToString());
+            await Assert.That(turned.MinX >= 0 && turned.MinZ >= 0 && turned.MaxX <= width && turned.MaxZ <= height)
                 .IsTrue().Because(turn.ToString());
         }
     }
@@ -48,7 +48,7 @@ public sealed class TurnTests
     [Test]
     public async Task Each_turn_is_undone_by_its_inverse()
     {
-        var rect = new CellRect(1, 2, 3, 1);
+        var rect = ColumnRect.FromSize(1, 2, 3, 1);
         foreach (var turn in All)
         {
             var (width, height) = turn.Extent(Width, Height);

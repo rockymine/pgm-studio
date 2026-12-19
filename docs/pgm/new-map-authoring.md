@@ -99,7 +99,7 @@ Configure copies drawn as `ghost` author regions are previews. They store nothin
 **A position and a cell do not turn the same way, and the leaf answers both.** A board whose extent is even
 turns about a **cell boundary**, not about a block: the rot_180 image of the position `x` is `−x`, but the
 image of the *cell* `x` — the unit square from `x` to `x+1` — is the cell `−1−x`. Anything with a footprint
-therefore takes `Symmetry.Cell`/`Symmetry.CellRect`, which reflect the cell's middle and floor, while
+therefore takes `Symmetry.Cell`/`Symmetry.InclusiveRect`, which reflect the cell's middle and floor, while
 `Symmetry.Point`/`Symmetry.Rect` stay for what is genuinely a position: a prop's offset from its own anchor, a
 drawn outline, a facing. A caller holding one axis rather than a mode and an image takes the same turns as
 `Symmetry.Apply`, `ApplyCell` and `ApplyRect`, and image 0 is the identity under every mode.
@@ -110,7 +110,7 @@ did until `B250`; both now convert to the cell first and turn the cell, and `Obj
 the one conversion the compiler's fan and the world's stamper share so the two cannot round apart.
 
 **The expander turns each field by what it names.** A position turns as a point: a spawn's point, a
-generator's drop point, a rectangle's edges. A block box turns cell by cell (`Symmetry.CellRect`): a goal's
+generator's drop point, a rectangle's edges. A block box turns cell by cell (`Symmetry.InclusiveRect`): a goal's
 resolved box, a score box, a flag's net and banner, a capture point's pad. A goal's anchor turns by its
 footprint, `ObjectiveFootprint.ImageAnchor`, the plan compiler's own call, so an even-sided structure reverses
 its lean. A coordinate naming a block — a wool's location, a monument, a flag post — turns as that block when

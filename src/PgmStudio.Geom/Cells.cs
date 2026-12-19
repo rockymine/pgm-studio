@@ -16,10 +16,8 @@ public static class Cells
     public static IEnumerable<(int, int)> N4((int, int) c) =>
         Column.Steps(Neighbours.Four).Select(step => (c.Item1 + step.Dx, c.Item2 + step.Dz));
 
-    /// <summary>The extent of a non-empty cell set. Both bounding corners are occupied cells, so the
-    /// returned rect's <see cref="CellRect.Width"/>/<see cref="CellRect.Height"/> are the cell counts the set
-    /// spans and its <see cref="CellRect.MaxX"/>/<see cref="CellRect.MaxZ"/> are one past the far cells.</summary>
-    public static CellRect BoundingBox(IReadOnlyCollection<(int, int)> cells)
+    /// <summary>The smallest rect holding every cell of a non-empty set.</summary>
+    public static ColumnRect BoundingBox(IReadOnlyCollection<(int, int)> cells)
     {
         int mnx = int.MaxValue, mnz = int.MaxValue, mxx = int.MinValue, mxz = int.MinValue;
         foreach (var (x, z) in cells)
@@ -27,7 +25,7 @@ public static class Cells
             if (x < mnx) mnx = x; if (x > mxx) mxx = x;
             if (z < mnz) mnz = z; if (z > mxz) mxz = z;
         }
-        return CellRect.FromInclusive(mnx, mnz, mxx, mxz);
+        return ColumnRect.FromLast(mnx, mnz, mxx, mxz);
     }
 
     /// <summary>The 4-connected component of <paramref name="within"/> reachable from <paramref name="seeds"/>
@@ -96,7 +94,7 @@ public static class Cells
     /// median line out to <paramref name="bounds"/>. Exposed so a render can draw the cut it was asked about
     /// rather than a reader having to trust it.</summary>
     public static HashSet<(int X, int Z)> RayCut(
-        IReadOnlyCollection<(int X, int Z)> hole, CellRect bounds, bool horizontal, bool forward)
+        IReadOnlyCollection<(int X, int Z)> hole, ColumnRect bounds, bool horizontal, bool forward)
     {
         var cut = new HashSet<(int X, int Z)>();
         if (hole.Count == 0) return cut;
@@ -107,7 +105,7 @@ public static class Cells
             var onRow = hole.Where(c => c.Z == row).Select(c => c.X).ToList();
             if (onRow.Count == 0) return cut;
             if (forward) for (var x = onRow.Max() + 1; x < bounds.MaxX; x++) cut.Add((x, row));
-            else for (var x = onRow.Min() - 1; x >= bounds.X; x--) cut.Add((x, row));
+            else for (var x = onRow.Min() - 1; x >= bounds.MinX; x--) cut.Add((x, row));
         }
         else
         {
@@ -115,7 +113,7 @@ public static class Cells
             var onColumn = hole.Where(c => c.X == column).Select(c => c.Z).ToList();
             if (onColumn.Count == 0) return cut;
             if (forward) for (var z = onColumn.Max() + 1; z < bounds.MaxZ; z++) cut.Add((column, z));
-            else for (var z = onColumn.Min() - 1; z >= bounds.Z; z--) cut.Add((column, z));
+            else for (var z = onColumn.Min() - 1; z >= bounds.MinZ; z--) cut.Add((column, z));
         }
         return cut;
 
@@ -143,8 +141,8 @@ public static class Cells
     {
         if (cells.Count == 0) return false;
         var bb = BoundingBox(cells);
-        for (var x = bb.X; x < bb.MaxX - 1; x++)
-            for (var z = bb.Z; z < bb.MaxZ - 1; z++)
+        for (var x = bb.MinX; x < bb.MaxX - 1; x++)
+            for (var z = bb.MinZ; z < bb.MaxZ - 1; z++)
             {
                 bool a = cells.Contains((x, z)), b = cells.Contains((x + 1, z));
                 bool c = cells.Contains((x, z + 1)), d = cells.Contains((x + 1, z + 1));

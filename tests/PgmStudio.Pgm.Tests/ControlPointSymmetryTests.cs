@@ -40,7 +40,7 @@ public sealed class ControlPointSymmetryTests
         var points = Fan(Board("rot_180", (0, 30)));
         await Assert.That(points.Count).IsEqualTo(2);
         var (minX, minZ, maxX, maxZ) = Pad(points[0]);
-        await Assert.That(Pad(points[1])).IsEqualTo(Symmetry.CellRect(minX, minZ, maxX, maxZ, "rot_180", 0, 0, 1))
+        await Assert.That(Pad(points[1])).IsEqualTo(Symmetry.InclusiveRect(minX, minZ, maxX, maxZ, "rot_180", 0, 0, 1))
             .Because("the image's pad is the authored pad's cells turned");
     }
 

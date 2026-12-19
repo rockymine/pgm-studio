@@ -18,7 +18,7 @@ public sealed class CompoundTests
 
         var (x, z) = emit.Marker!.Value;
         var r = room!.Rect;
-        await Assert.That(x >= r.X && x <= r.MaxX && z >= r.Z && z <= r.MaxZ).IsTrue();
+        await Assert.That(x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ).IsTrue();
 
         var ground = emit.WithoutRoom();
         await Assert.That(ground.Pieces.SequenceEqual(emit.Pieces.Take(emit.Pieces.Count - 1))).IsTrue();
@@ -76,7 +76,7 @@ public sealed class CompoundTests
             var turned = emit.Turned(turn, 15, 18);
             var (x, z) = turned.Marker!.Value;
             var r = turned.Room!.Rect;
-            await Assert.That(x > r.X && x < r.MaxX && z > r.Z && z < r.MaxZ).IsTrue().Because(turn.ToString());
+            await Assert.That(x > r.MinX && x < r.MaxX && z > r.MinZ && z < r.MaxZ).IsTrue().Because(turn.ToString());
             await Assert.That(r.MaxX <= width && r.MaxZ <= height).IsTrue().Because(turn.ToString());
         }
     }

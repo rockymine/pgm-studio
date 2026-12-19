@@ -41,7 +41,7 @@ public sealed class HouseCriteriaTests
         foreach (var minX in new[] { 0, 10 })
             for (var x = minX; x <= minX + 2; x++)
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 11));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(-4, -2, 19, 7),
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-4, -2, 19, 7),
             Clear: places.ToDictionary(place => place, _ => 3));
         var walked = places.Where(place => place.X >= 10).ToHashSet();
 

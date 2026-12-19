@@ -102,7 +102,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
     /// <summary>The types a converter writes as something other than their members, and what it writes.</summary>
     private static readonly Dictionary<Type, Func<JsonSchema>> Written = new()
     {
-        [typeof(CellRect)] = () => new JsonSchema
+        [typeof(ColumnRect)] = () => new JsonSchema
         {
             Type = JsonObjectType.Array,
             Item = new JsonSchema { Type = JsonObjectType.Integer },

@@ -35,8 +35,8 @@ public sealed record StructureSummary(
             var boxPieces = unit.Pieces.Where(p => p.Box.Id == boxId).ToList();
             var room = boxPieces.FirstOrDefault(p => p.Part == CompoundParts.Room);
             if (room is null) continue;
-            var filled = Columns.Of(boxPieces.SelectMany(p => p.Rect.Cells()));
-            if (ShapeClassifier.Classify(filled, Columns.Of(room.Rect.Cells())).Family is { } family) fams.Add(family);
+            var filled = Columns.Of(boxPieces.SelectMany(p => Columns.Of(p.Rect)));
+            if (ShapeClassifier.Classify(filled, Columns.Of(Columns.Of(room.Rect))).Family is { } family) fams.Add(family);
         }
         return fams;
     }
@@ -50,7 +50,7 @@ public sealed record StructureSummary(
     {
         var boxId = unit.Pieces.Where(p => p.Box.Kind == kind).Select(p => p.Box.Id).Distinct().FirstOrDefault();
         if (boxId is null) return null;
-        var cells = Columns.Of(unit.Pieces.Where(p => p.Box.Id == boxId).SelectMany(p => p.Rect.Cells()));
+        var cells = Columns.Of(unit.Pieces.Where(p => p.Box.Id == boxId).SelectMany(p => Columns.Of(p.Rect)));
         return cells.IsEmpty ? null : ShapeClassifier.ClassifyCompound(cells);
     }
 

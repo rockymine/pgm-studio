@@ -161,11 +161,8 @@ public static class Symmetry
         return ((int)Math.Floor(px), (int)Math.Floor(pz));
     }
 
-    /// <summary>The <c>k</c>-th orbit image of an inclusive rectangle <b>of cells</b>: every corner cell taken
-    /// through <see cref="Cell"/> and re-bounded, so the image covers exactly as many cells as the source and
-    /// a quarter turn swaps its width and depth. The cell twin of <see cref="Rect"/>, which is for a rectangle
-    /// whose bounds are positions.</summary>
-    public static (int MinX, int MinZ, int MaxX, int MaxZ) CellRect(
+    /// <summary>The <c>k</c>-th orbit image of an inclusive rectangle of cells, corner cells turned and re-bounded.</summary>
+    public static (int MinX, int MinZ, int MaxX, int MaxZ) InclusiveRect(
         int minX, int minZ, int maxX, int maxZ, string? mode, double cx, double cz, int k)
     {
         (int x, int z)[] corners =
@@ -177,10 +174,7 @@ public static class Symmetry
         return (bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ);
     }
 
-    /// <summary>The <c>k</c>-th orbit image of an axis-aligned rectangle: transform the four corners and
-    /// re-bound (a rotation becomes a new AABB). Raw — the caller rounds. For a rectangle of <em>cells</em>
-    /// use <see cref="CellRect"/>: flooring this one's output is the off-by-one <see cref="Cell"/>
-    /// describes.</summary>
+    /// <summary>The <c>k</c>-th orbit image of a rectangle whose bounds are positions, unrounded.</summary>
     public static (double MinX, double MinZ, double MaxX, double MaxZ) Rect(
         double minX, double minZ, double maxX, double maxZ, string? mode, double cx, double cz, int k)
         => RectUnder(minX, minZ, maxX, maxZ, (x, z) => Point(x, z, mode, cx, cz, k));
@@ -199,11 +193,10 @@ public static class Symmetry
         return new PgmRectangle(minX, minZ, maxX, maxZ);
     }
 
-    /// <summary>The <c>k</c>-th orbit image of a rectangle of block columns, column by column as
-    /// <see cref="CellRect"/> takes it, so the image holds as many columns as the source.</summary>
+    /// <summary>The <c>k</c>-th orbit image of a rectangle of columns, holding as many columns as the source.</summary>
     public static ColumnRect Image(ColumnRect rect, string? mode, double cx, double cz, int k)
     {
-        var (minX, minZ, lastX, lastZ) = CellRect(rect.MinX, rect.MinZ, rect.MaxX - 1, rect.MaxZ - 1, mode, cx, cz, k);
+        var (minX, minZ, lastX, lastZ) = InclusiveRect(rect.MinX, rect.MinZ, rect.MaxX - 1, rect.MaxZ - 1, mode, cx, cz, k);
         return new ColumnRect(minX, minZ, lastX + 1, lastZ + 1);
     }
 

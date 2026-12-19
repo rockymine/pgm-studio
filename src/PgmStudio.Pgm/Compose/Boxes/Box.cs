@@ -44,7 +44,7 @@ public sealed record BoxRef(string Id, BoxKind Kind)
 /// fill directive (family + room placement + handedness), likewise carried so the filler re-emits what the
 /// allocator seated; <c>null</c> for a non-wool box.</summary>
 public sealed record Box(
-    string Id, BoxKind Kind, CellRect Rect, int LandTargetCells,
+    string Id, BoxKind Kind, ColumnRect Rect, int LandTargetCells,
     CompoundForm? Form = null, bool FlipV = false, WoolFill? Wool = null, RingWalls? HubWalls = null,
     IReadOnlyList<(int Start, int Width)>? HubArms = null, int HubLaneWidth = FillProfiles.HubLaneWidthFloor)
 {

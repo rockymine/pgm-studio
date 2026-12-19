@@ -25,7 +25,7 @@ public sealed class SpawnCriteriaTests
             for (var z = 0; z <= 4; z++) places.Add(new WalkPlace(x, z, 10));
         for (var x = 20; x <= 30; x++)
             for (var z = 0; z <= 4; z++) places.Add(new WalkPlace(x, z, 10));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, 31, 5),
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, 31, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
         var intent = new MapIntent
         {
@@ -52,7 +52,7 @@ public sealed class SpawnCriteriaTests
         record.ClaimRect(0, 0, 4, 4, 9, 9, facing);
         record.ClaimRect(35, 0, 40, 4, 9, 9, away);
         var places = new HashSet<WalkPlace>(Enumerable.Range(0, 41).SelectMany(x => Enumerable.Range(0, 5).Select(z => new WalkPlace(x, z, 10))));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(0, 0, 41, 5),
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(0, 0, 41, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
         var intent = new MapIntent
         {

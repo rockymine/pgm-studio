@@ -38,7 +38,7 @@ public sealed class SymmetryExpanderCarryTests
 
     /// <summary>The image of a run of cells under the fixture's rot_180 about the origin.</summary>
     private static (int MinX, int MinZ, int MaxX, int MaxZ) CellImage((int MinX, int MinZ, int MaxX, int MaxZ) cells)
-        => Symmetry.CellRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, "rot_180", 0, 0, 1);
+        => Symmetry.InclusiveRect(cells.MinX, cells.MinZ, cells.MaxX, cells.MaxZ, "rot_180", 0, 0, 1);
 
     private static BlockCuboid CellImage(BlockCuboid box)
     {

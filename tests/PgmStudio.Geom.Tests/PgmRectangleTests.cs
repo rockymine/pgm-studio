@@ -12,7 +12,7 @@ namespace PgmStudio.Geom.Tests;
 /// </summary>
 public sealed class PgmRectangleTests
 {
-    /// <summary>A footprint covers both its edges, where <see cref="CellRect.Contains"/> is half-open.</summary>
+    /// <summary>A footprint covers both its edges, where <see cref="ColumnRect.Contains"/> is half-open.</summary>
     [Test]
     public async Task A_footprint_covers_both_of_its_edges()
     {
@@ -23,7 +23,7 @@ public sealed class PgmRectangleTests
         await Assert.That(footprint.Covers(14.5, 26)).IsFalse();
         await Assert.That(footprint.Covers(9.5, 20)).IsFalse();
 
-        await Assert.That(CellRect.FromBounds(10, 20, 14, 26).Contains(14, 26)).IsFalse();
+        await Assert.That(new ColumnRect(10, 20, 14, 26).Contains(14, 26)).IsFalse();
     }
 
     /// <summary>The half-block lattice is the point of the doubles: a marker is placed on a half-step, so a

@@ -34,9 +34,9 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     /// only a joint asserting a contact that is not there is.</summary>
     public bool Valid()
     {
-        if (Boxes.Any(b => b.Rect.Width <= 0 || b.Rect.Height <= 0)) return false;
+        if (Boxes.Any(b => b.Rect.Width <= 0 || b.Rect.Depth <= 0)) return false;
         if (Boxes.Select(b => b.Id).Distinct().Count() != Boxes.Count) return false;
-        if (Boxes.Any(b => b.LandTargetCells < 0 || b.LandTargetCells > b.Rect.Width * b.Rect.Height)) return false;
+        if (Boxes.Any(b => b.LandTargetCells < 0 || b.LandTargetCells > b.Rect.Width * b.Rect.Depth)) return false;
         foreach (var j in Joints)
         {
             if (j.BoxA == j.BoxB) return false;
@@ -60,11 +60,11 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     public static BoxLayout Of(TeamUnit unit)
     {
         var order = new List<string>();
-        var groups = new Dictionary<string, (BoxKind Kind, List<CellRect> Rects)>();
+        var groups = new Dictionary<string, (BoxKind Kind, List<ColumnRect> Rects)>();
         foreach (var p in unit.Pieces)
         {
             var (id, kind) = KeyOf(p);
-            if (!groups.TryGetValue(id, out var g)) { g = (kind, new List<CellRect>()); groups[id] = g; order.Add(id); }
+            if (!groups.TryGetValue(id, out var g)) { g = (kind, new List<ColumnRect>()); groups[id] = g; order.Add(id); }
             g.Rects.Add(p.Rect);
         }
 
@@ -81,24 +81,22 @@ public sealed record BoxLayout(IReadOnlyList<Box> Boxes, IReadOnlyList<BoxJoint>
     /// re-groups a unit's pieces (the partition mirror, the plan-box annotation) partitions them identically.</summary>
     public static (string Id, BoxKind Kind) KeyOf(UnitPiece piece) => (piece.Box.Id, piece.Box.Kind);
 
-    private static CellRect Bbox(IReadOnlyList<CellRect> rects)
+    private static ColumnRect Bbox(IReadOnlyList<ColumnRect> rects)
     {
-        var minX = rects.Min(r => r.X);
-        var minZ = rects.Min(r => r.Z);
-        var maxX = rects.Max(r => r.X + r.Width);
-        var maxZ = rects.Max(r => r.Z + r.Height);
-        return new(minX, minZ, maxX - minX, maxZ - minZ);
+        var minX = rects.Min(r => r.MinX);
+        var minZ = rects.Min(r => r.MinZ);
+        var maxX = rects.Max(r => r.MinX + r.Width);
+        var maxZ = rects.Max(r => r.MinZ + r.Depth);
+        return ColumnRect.FromSize(minX, minZ, maxX - minX, maxZ - minZ);
     }
 
-    private static int Land(IReadOnlyList<CellRect> rects) => rects.Sum(r => r.Width * r.Height);
+    private static int Land(IReadOnlyList<ColumnRect> rects) => rects.Sum(r => r.Width * r.Depth);
 
-    /// <summary>The shared edge interval of two abutting rects (cell coordinates), on the first rect's frame,
-    /// or null when they do not touch along an edge (a gap, a bare corner, or interpenetration). The interval's
-    /// <see cref="EdgeInterval.Start"/> is box-local to <paramref name="a"/>'s edge origin.</summary>
-    public static EdgeInterval? SharedEdge(CellRect a, CellRect b)
+    /// <summary>The edge two abutting rects share, local to the first rect, or null where they do not abut.</summary>
+    public static EdgeInterval? SharedEdge(ColumnRect a, ColumnRect b)
     {
-        int ax0 = a.X, az0 = a.Z, ax1 = a.X + a.Width, az1 = a.Z + a.Height;
-        int bx0 = b.X, bz0 = b.Z, bx1 = b.X + b.Width, bz1 = b.Z + b.Height;
+        int ax0 = a.MinX, az0 = a.MinZ, ax1 = a.MinX + a.Width, az1 = a.MinZ + a.Depth;
+        int bx0 = b.MinX, bz0 = b.MinZ, bx1 = b.MinX + b.Width, bz1 = b.MinZ + b.Depth;
         int zLo = Math.Max(az0, bz0), zHi = Math.Min(az1, bz1);         // vertical-edge overlap (West/East)
         int xLo = Math.Max(ax0, bx0), xHi = Math.Min(ax1, bx1);        // horizontal-edge overlap (North/South)
         if (ax1 == bx0 && zHi > zLo) return new EdgeInterval(Side.East, zLo - az0, zHi - zLo);

@@ -90,11 +90,11 @@ public static class Turns
     }
 
     /// <summary>A rectangle of cells after the turn: its two corners turned and re-bounded.</summary>
-    public static CellRect Rect(this Turn turn, CellRect rect, int width, int height)
+    public static ColumnRect Rect(this Turn turn, ColumnRect rect, int width, int height)
     {
-        var (x1, z1) = turn.Point(rect.X, rect.Z, width, height);
+        var (x1, z1) = turn.Point(rect.MinX, rect.MinZ, width, height);
         var (x2, z2) = turn.Point(rect.MaxX, rect.MaxZ, width, height);
         int minX = (int)Math.Min(x1, x2), minZ = (int)Math.Min(z1, z2);
-        return new CellRect(minX, minZ, (int)Math.Max(x1, x2) - minX, (int)Math.Max(z1, z2) - minZ);
+        return ColumnRect.FromSize(minX, minZ, (int)Math.Max(x1, x2) - minX, (int)Math.Max(z1, z2) - minZ);
     }
 }

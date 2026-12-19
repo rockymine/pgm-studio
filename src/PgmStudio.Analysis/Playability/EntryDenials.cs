@@ -59,42 +59,38 @@ public static class EntryDenials
     }
 
     /// <summary>One team's barrier over the grid given, or null where nothing bars it.</summary>
-    public static Barred? For(Dict data, string team, CellRect over)
+    public static Barred? For(Dict data, string team, ColumnRect over)
     {
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
-        var bounds = ((double)over.X, (double)over.Z, (double)(over.X + over.Width), (double)(over.Z + over.Height));
+        var bounds = ((double)over.MinX, (double)over.MinZ, (double)(over.MinX + over.Width), (double)(over.MinZ + over.Depth));
         Barred? barred = null;
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
             if (rule.GetValueOrDefault("enter") is not string enter || enter.Length == 0) continue;
             if (rule.GetValueOrDefault("region") is not { } regionRef || Allows(enter, filters, teams, team)) continue;
-            if (Editability.RegionMask(regionRef, regions, bounds, over.X, over.Z, over.Width, over.Height) is not { } mask) continue;
+            if (Editability.RegionMask(regionRef, regions, bounds, over.MinX, over.MinZ, over.Width, over.Depth) is not { } mask) continue;
 
             var heights = RegionGeometry2d.Heights(regionRef, regions);
             barred ??= new Barred();
             for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) barred.Add((over.X + i % over.Width, over.Z + i / over.Width), heights);
+                if (mask[i]) barred.Add((over.MinX + i % over.Width, over.MinZ + i / over.Width), heights);
         }
         return barred is { Cells.Count: > 0 } ? barred : null;
     }
 
-    /// <summary>The cells of the protection a goal stands in, for a team barred from it: the innermost union the
-    /// author named, inside a rule's region that bars the team, that still holds the goal. A wool room drawn as
-    /// a union of a room and the lane into it is one protection even where a row between them was missed, so
-    /// its cells are the room's and the lane's together. Empty where no rule barring the team covers the goal.
-    /// </summary>
-    public static HashSet<(int X, int Z)> Protection(Dict data, string team, (int X, int Z) goal, CellRect over)
+    /// <summary>The cells of the innermost protection round a goal that bars the team, or empty where none does.</summary>
+    public static HashSet<(int X, int Z)> Protection(Dict data, string team, (int X, int Z) goal, ColumnRect over)
     {
         var regions = MapDoc.AsDict(data.GetValueOrDefault("regions"));
         var filters = MapDoc.AsDict(data.GetValueOrDefault("filters"));
         var teams = DeclaredTeams(data);
-        var bounds = ((double)over.X, (double)over.Z, (double)(over.X + over.Width), (double)(over.Z + over.Height));
-        bool[]? Mask(object reference) => Editability.RegionMask(reference, regions, bounds, over.X, over.Z, over.Width, over.Height);
-        var at = (goal.Z - over.Z) * over.Width + (goal.X - over.X);
-        if (goal.X < over.X || goal.Z < over.Z || goal.X >= over.X + over.Width || goal.Z >= over.Z + over.Height) return [];
+        var bounds = ((double)over.MinX, (double)over.MinZ, (double)(over.MinX + over.Width), (double)(over.MinZ + over.Depth));
+        bool[]? Mask(object reference) => Editability.RegionMask(reference, regions, bounds, over.MinX, over.MinZ, over.Width, over.Depth);
+        var at = (goal.Z - over.MinZ) * over.Width + (goal.X - over.MinX);
+        if (goal.X < over.MinX || goal.Z < over.MinZ || goal.X >= over.MinX + over.Width || goal.Z >= over.MinZ + over.Depth) return [];
 
         foreach (var rule in MapDoc.AsList(data.GetValueOrDefault("apply_rules")).OfType<Dict>())
         {
@@ -116,7 +112,7 @@ public static class EntryDenials
             }
             var cells = new HashSet<(int X, int Z)>();
             for (var i = 0; i < mask.Length; i++)
-                if (mask[i]) cells.Add((over.X + i % over.Width, over.Z + i / over.Width));
+                if (mask[i]) cells.Add((over.MinX + i % over.Width, over.MinZ + i / over.Width));
             return cells;
         }
         return [];

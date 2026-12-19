@@ -56,7 +56,7 @@ public static class SpawnBoxEmitter
 
         // the mouth's along × depth frame (I/L never transpose, so the box dims map straight through)
         var lateral = mouth is Side.West or Side.East;
-        var (alongLen, depth) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
+        var (alongLen, depth) = lateral ? (box.Rect.Depth, box.Rect.Width) : (box.Rect.Width, box.Rect.Depth);
         var (minW, minH) = ShapeEmitter.MinBox(family, laneWidth);
         if (alongLen < minW || depth < minH)
         {

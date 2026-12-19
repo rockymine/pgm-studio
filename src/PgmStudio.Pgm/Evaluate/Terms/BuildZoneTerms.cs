@@ -72,9 +72,8 @@ public sealed class LongMiddle : ILayoutTerm
     }
 }
 
-/// <summary>The build band between the fronts, in cells, measured in blocks across the fronts and front to
-/// front, with what a finding over it highlights. Null where there is none, or one with no width.</summary>
-internal sealed record MidBand(CellRect Rect, double Width, double Length, IReadOnlyList<string> Subjects)
+/// <summary>The build band between the fronts, its width and length in blocks, and what a finding highlights.</summary>
+internal sealed record MidBand(ColumnRect Rect, double Width, double Length, IReadOnlyList<string> Subjects)
 {
 
     /// <summary>The rectangle round a board's front-to-front build cells: the region linking the two fronts.</summary>
@@ -83,11 +82,11 @@ internal sealed record MidBand(CellRect Rect, double Width, double Length, IRead
         var band = board.BuildKindOf.Where(entry => entry.Value == "front-front").Select(entry => entry.Key).ToList();
         if (band.Count == 0) return null;
         int minX = band.Min(cell => cell.Item1), minZ = band.Min(cell => cell.Item2);
-        var rect = new CellRect(minX, minZ, band.Max(cell => cell.Item1) - minX + 1, band.Max(cell => cell.Item2) - minZ + 1);
+        var rect = ColumnRect.FromSize(minX, minZ, band.Max(cell => cell.Item1) - minX + 1, band.Max(cell => cell.Item2) - minZ + 1);
         return Measured(rect, mode ?? "", board.Cell, []);
     }
 
-    private static MidBand? Measured(CellRect rect, string mode, int cell, IReadOnlyList<string> subjects)
+    private static MidBand? Measured(ColumnRect rect, string mode, int cell, IReadOnlyList<string> subjects)
     {
         var span = Frame.For(mode).FromRect(rect);
         double width = span.VSpan * cell, length = span.USpan * cell;

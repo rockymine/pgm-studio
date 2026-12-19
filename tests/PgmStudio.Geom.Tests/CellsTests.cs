@@ -30,7 +30,7 @@ public sealed class CellsTests
     {
         // both bounding corners are occupied cells, so the extent counts them: x 2..5 is 4 cells wide.
         var b = Cells.BoundingBox(Set((2, 3), (5, 1), (4, 7)));
-        await Assert.That(b).IsEqualTo(new CellRect(2, 1, 4, 7));
+        await Assert.That(b).IsEqualTo(ColumnRect.FromSize(2, 1, 4, 7));
         await Assert.That(b.MaxX).IsEqualTo(6).Because("MaxX is one past the far cell");
         await Assert.That(b.MaxZ).IsEqualTo(8);
     }

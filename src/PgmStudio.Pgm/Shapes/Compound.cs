@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Pgm.Shapes;
 
 /// <summary>A rectangle of cells and the part it plays in its compound (<see cref="CompoundParts"/>).</summary>
-public sealed record Piece(CellRect Rect, string Part);
+public sealed record Piece(ColumnRect Rect, string Part);
 
 /// <summary>
 /// A shape combined out of rectangle <see cref="Pieces"/>, and the bays, holes and notches they leave

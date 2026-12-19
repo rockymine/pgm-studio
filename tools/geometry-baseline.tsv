@@ -740,7 +740,6 @@ src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.ClipClose
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.FacingEdges	8
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.RegionZoneFor	6
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.SegmentCrossesInterior	12
-src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.ToBlock	4
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-coordinate	ContactGraph.WallFootprint	4
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-grouping	ContactGraph.ComputeComponents	1
 src/PgmStudio.Pgm/Compose/ContactGraph.cs	geom-grouping	ContactGraph.MergeGroups	1

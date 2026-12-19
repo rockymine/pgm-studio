@@ -82,7 +82,7 @@ public sealed class NavPointsTests
     {
         var ground = new WalkGround(
             new HashSet<WalkPlace> { new(4, 4, 6), new(4, 4, 26) },
-            new HashSet<WalkPlace>(), new CellRect(0, 0, 9, 9));
+            new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 9, 9));
 
         await Assert.That(new NavPoint("spawn", "red-team", "red-team", 4, 4, 24).Seat(ground))
             .IsEqualTo(new WalkPlace(4, 4, 26));

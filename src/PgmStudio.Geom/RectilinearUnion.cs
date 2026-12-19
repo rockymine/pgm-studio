@@ -134,20 +134,18 @@ public static class RectilinearUnion
         return output;
     }
 
-    /// <summary>The rectangles with area, as <see cref="CellRect"/> — the same exclusive-max integer
-    /// convention this walk already works in, so the leaf's own shape is the one that leaves.</summary>
-    private static List<CellRect> Real(IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects)
+    private static List<ColumnRect> Real(IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> rects)
         => [.. rects.Where(r => r.MaxX > r.MinX && r.MaxZ > r.MinZ)
-                    .Select(r => CellRect.FromBounds(r.MinX, r.MinZ, r.MaxX, r.MaxZ))];
+                    .Select(r => new ColumnRect(r.MinX, r.MinZ, r.MaxX, r.MaxZ))];
 
     // The compressed grid: every edge of the union, plus the cutting rectangles' edges that fall strictly
     // inside its extent — an edge beyond it cannot split a cell within it, and keeping the grid to the
     // union's own extent is what makes every border cell outside it.
-    private static (int[] Xs, int[] Zs) Grid(List<CellRect> real, List<CellRect> cut)
+    private static (int[] Xs, int[] Zs) Grid(List<ColumnRect> real, List<ColumnRect> cut)
     {
-        return (Axis(r => r.X, r => r.MaxX), Axis(r => r.Z, r => r.MaxZ));
+        return (Axis(r => r.MinX, r => r.MaxX), Axis(r => r.MinZ, r => r.MaxZ));
 
-        int[] Axis(Func<CellRect, int> lo, Func<CellRect, int> hi)
+        int[] Axis(Func<ColumnRect, int> lo, Func<ColumnRect, int> hi)
         {
             var own = real.SelectMany(r => new[] { lo(r), hi(r) }).ToList();
             int min = own.Min(), max = own.Max();
@@ -156,10 +154,10 @@ public static class RectilinearUnion
         }
     }
 
-    private static bool Covers(List<CellRect> rects, int[] xs, int[] zs, int i, int j)
+    private static bool Covers(List<ColumnRect> rects, int[] xs, int[] zs, int i, int j)
     {
         double mx = (xs[i] + xs[i + 1]) / 2.0, mz = (zs[j] + zs[j + 1]) / 2.0;
-        return rects.Any(r => r.X < mx && mx < r.MaxX && r.Z < mz && mz < r.MaxZ);
+        return rects.Any(r => r.MinX < mx && mx < r.MaxX && r.MinZ < mz && mz < r.MaxZ);
     }
 
     // Stitch the surviving directed edges head→tail into closed rings, merging collinear corners.

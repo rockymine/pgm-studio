@@ -9,7 +9,7 @@ namespace PgmStudio.Pgm.Tests.Derive;
 /// must report one, and a ring must report the two sides of it.</summary>
 public sealed class CellRoutesTests
 {
-    private static CellNavTests.Owner P(string id, int x, int z, int w, int h) => new(id, new CellRect(x, z, w, h));
+    private static CellNavTests.Owner P(string id, int x, int z, int w, int h) => new(id, ColumnRect.FromSize(x, z, w, h));
 
     private static CellNav Plan(params CellNavTests.Owner[] owners) => CellNav.Of(CellNavTests.Ground(false, owners), []);
 

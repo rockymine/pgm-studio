@@ -13,9 +13,9 @@ namespace PgmStudio.Pgm.Tests.Compose;
 public sealed class PieceDoorsTests
 {
     private static List<Side> Doors(string facing, params BoardPiece[] around) =>
-        Doors(new CellRect(0, 0, 20, 20), facing, around);
+        Doors(ColumnRect.FromSize(0, 0, 20, 20), facing, around);
 
-    private static List<Side> Doors(CellRect spawn, string facing, params BoardPiece[] around)
+    private static List<Side> Doors(ColumnRect spawn, string facing, params BoardPiece[] around)
     {
         var board = new ComposedBoard
         {
@@ -26,7 +26,7 @@ public sealed class PieceDoorsTests
     }
 
     private static BoardPiece Piece(string id, int x, int z, int width, int height) =>
-        new(id, PieceRoles.Piece, new CellRect(x, z, width, height));
+        new(id, PieceRoles.Piece, ColumnRect.FromSize(x, z, width, height));
 
     [Test]
     public async Task A_corner_piece_earns_a_door_on_each_side_it_abuts()
@@ -46,7 +46,7 @@ public sealed class PieceDoorsTests
     public async Task A_piece_open_on_three_sides_is_still_cut_with_two()
     {
         // The two widest win: 'east' at 20 and 'north' at 16, with 'south' at 6 left shut.
-        var doors = Doors(new CellRect(0, 20, 20, 20), "front",
+        var doors = Doors(ColumnRect.FromSize(0, 20, 20, 20), "front",
             Piece("east", 20, 20, 10, 20), Piece("north", 0, 4, 16, 16), Piece("south", 0, 40, 6, 10));
         await Assert.That(doors.Count).IsEqualTo(PieceDoors.SpawnMax);
         await Assert.That(doors).IsEquivalentTo(new[] { Side.East, Side.North });

@@ -67,10 +67,10 @@ public static class WallPlacer
     {
         if (pieces.FirstOrDefault(p => p.Id == roomId) is not { Box: { } box } room) return null;
         var owner = Owners(pieces);
-        var front = pieces.Where(p => p.Box.Kind == BoxKind.Frontline).SelectMany(p => p.Rect.Cells()).ToList();
+        var front = pieces.Where(p => p.Box.Kind == BoxKind.Frontline).SelectMany(p => Columns.Of(p.Rect).Select(column => ((int X, int Z))column)).ToList();
         if (front.Count == 0) return null;
 
-        var fromRoom = Distances(room.Rect.Cells(), owner);
+        var fromRoom = Distances(Columns.Of(room.Rect).Select(column => ((int X, int Z))column), owner);
         var fromFront = Distances(front, owner);
         var shortest = owner.Keys.Where(c => fromRoom.ContainsKey(c) && fromFront.ContainsKey(c))
             .Select(c => fromRoom[c] + fromFront[c]).DefaultIfEmpty(-1).Min();
@@ -131,7 +131,7 @@ public static class WallPlacer
     /// without crossing them.</summary>
     private static bool Encloses(IReadOnlyList<UnitPiece> region)
     {
-        var land = region.SelectMany(p => p.Rect.Cells()).ToHashSet();
+        var land = region.SelectMany(p => Columns.Of(p.Rect).Select(column => ((int X, int Z))column)).ToHashSet();
         int minX = land.Min(c => c.X) - 1, maxX = land.Max(c => c.X) + 1;
         int minZ = land.Min(c => c.Z) - 1, maxZ = land.Max(c => c.Z) + 1;
         var outside = new HashSet<(int X, int Z)> { (minX, minZ) };
@@ -149,9 +149,9 @@ public static class WallPlacer
         IReadOnlyList<Candidate> candidates, IReadOnlyList<UnitPiece> region,
         IReadOnlyDictionary<(int X, int Z), UnitPiece> owner, UnitPiece room)
     {
-        var land = region.SelectMany(p => p.Rect.Cells()).ToHashSet();
+        var land = region.SelectMany(p => Columns.Of(p.Rect).Select(column => ((int X, int Z))column)).ToHashSet();
         var entries = land.Where(c => Neighbours(c).Any(n => owner.ContainsKey(n) && !land.Contains(n))).ToList();
-        var roomCells = room.Rect.Cells().ToList();
+        var roomCells = Columns.Of(room.Rect).Select(column => ((int X, int Z))column).ToList();
         bool Closes(params Seam[] seams) => !roomCells.Any(Reach(entries, land, seams).Contains);
 
         var open = candidates.Where(c => !Closes(c.Seam)).ToList();
@@ -174,8 +174,8 @@ public static class WallPlacer
         List<UnitPiece> pieces, IReadOnlyList<Candidate> chosen, IReadOnlyList<UnitPiece> region, UnitPiece room,
         IReadOnlyDictionary<(int X, int Z), int> fromRoom)
     {
-        var land = region.SelectMany(p => p.Rect.Cells()).ToHashSet();
-        var reached = Reach(room.Rect.Cells(), land, chosen.Select(c => c.Seam).ToArray());
+        var land = region.SelectMany(p => Columns.Of(p.Rect).Select(column => ((int X, int Z))column)).ToHashSet();
+        var reached = Reach(Columns.Of(room.Rect).Select(column => ((int X, int Z))column), land, chosen.Select(c => c.Seam).ToArray());
         bool BeforeIsInner(Seam seam)
         {
             var (before, after) = seam.Faces().First();
@@ -226,24 +226,24 @@ public static class WallPlacer
         foreach (var piece in approach)
         {
             var r = piece.Rect;
-            for (var x = r.X + 1; x < r.X + r.Width; x++) yield return (new Seam(true, x, r.Z, r.Z + r.Height), piece);
-            for (var z = r.Z + 1; z < r.Z + r.Height; z++) yield return (new Seam(false, z, r.X, r.X + r.Width), piece);
-            yield return (new Seam(true, r.X, r.Z, r.Z + r.Height), null);
-            yield return (new Seam(true, r.X + r.Width, r.Z, r.Z + r.Height), null);
-            yield return (new Seam(false, r.Z, r.X, r.X + r.Width), null);
-            yield return (new Seam(false, r.Z + r.Height, r.X, r.X + r.Width), null);
+            for (var x = r.MinX + 1; x < r.MinX + r.Width; x++) yield return (new Seam(true, x, r.MinZ, r.MinZ + r.Depth), piece);
+            for (var z = r.MinZ + 1; z < r.MinZ + r.Depth; z++) yield return (new Seam(false, z, r.MinX, r.MinX + r.Width), piece);
+            yield return (new Seam(true, r.MinX, r.MinZ, r.MinZ + r.Depth), null);
+            yield return (new Seam(true, r.MinX + r.Width, r.MinZ, r.MinZ + r.Depth), null);
+            yield return (new Seam(false, r.MinZ, r.MinX, r.MinX + r.Width), null);
+            yield return (new Seam(false, r.MinZ + r.Depth, r.MinX, r.MinX + r.Width), null);
         }
     }
 
-    private static (CellRect Low, CellRect High) Split(CellRect r, Seam seam) => seam.Vertical
-        ? (new CellRect(r.X, r.Z, seam.At - r.X, r.Height), new CellRect(seam.At, r.Z, r.X + r.Width - seam.At, r.Height))
-        : (new CellRect(r.X, r.Z, r.Width, seam.At - r.Z), new CellRect(r.X, seam.At, r.Width, r.Z + r.Height - seam.At));
+    private static (ColumnRect Low, ColumnRect High) Split(ColumnRect r, Seam seam) => seam.Vertical
+        ? (ColumnRect.FromSize(r.MinX, r.MinZ, seam.At - r.MinX, r.Depth), ColumnRect.FromSize(seam.At, r.MinZ, r.MinX + r.Width - seam.At, r.Depth))
+        : (ColumnRect.FromSize(r.MinX, r.MinZ, r.Width, seam.At - r.MinZ), ColumnRect.FromSize(r.MinX, seam.At, r.Width, r.MinZ + r.Depth - seam.At));
 
     private static Dictionary<(int X, int Z), UnitPiece> Owners(IEnumerable<UnitPiece> pieces)
     {
         var owner = new Dictionary<(int X, int Z), UnitPiece>();
         foreach (var piece in pieces)
-            foreach (var c in piece.Rect.Cells()) owner[c] = piece;
+            foreach (var c in Columns.Of(piece.Rect).Select(column => ((int X, int Z))column)) owner[c] = piece;
         return owner;
     }
 

@@ -25,9 +25,8 @@ public enum MidGrain { Broad, Fine }
 
 public sealed record CrossingDesign(int HalfGapCells, bool SplitBand, MidForm Form, MidGrain Grain);
 
-/// <summary>A mid stepping stone: a piece standing astride the axis inside the band (MD1/MD4), fanned by
-/// symmetry into one shared island. <see cref="MidCarver.Stones"/> lays the row.</summary>
-public sealed record MidStone(string Id, CellRect Rect, int Surface);
+/// <summary>A mid stepping stone standing astride the axis inside the band.</summary>
+public sealed record MidStone(string Id, ColumnRect Rect, int Surface);
 
 /// <summary>The carved mid: the band zone rect (cells), the stones inside it, and two facts about the row
 /// that the rects cannot be read back for. <see cref="MidResult.Grain"/> is what the crossing was <b>designed</b> at,
@@ -36,7 +35,7 @@ public sealed record MidStone(string Id, CellRect Rect, int Surface);
 /// whose front turns out to present one face lays the centred row at that same shallower depth, and a keyed
 /// row whose faces happen to be equally wide is laid out exactly like a centred one.</summary>
 public sealed record MidResult(
-    CellRect BandRect, IReadOnlyList<MidStone> Stones, MidForm Form, MidGrain Grain, bool KeyedToFront);
+    ColumnRect BandRect, IReadOnlyList<MidStone> Stones, MidForm Form, MidGrain Grain, bool KeyedToFront);
 
 /// <summary>
 /// Carves the mid in its CLEAN form (CT1): one authored band zone spanning the symmetry axis — its own orbit
@@ -194,8 +193,8 @@ public static class MidCarver
         foreach (var stone in stones)
             for (var image = 0; image < order; image++)
             {
-                var (x1, z1, x2, z2) = env.Fold.Rect(stone.Rect.X, stone.Rect.Z,
-                    stone.Rect.X + stone.Rect.Width, stone.Rect.Z + stone.Rect.Height, image);
+                var (x1, z1, x2, z2) = env.Fold.Rect(stone.Rect.MinX, stone.Rect.MinZ,
+                    stone.Rect.MinX + stone.Rect.Width, stone.Rect.MinZ + stone.Rect.Depth, image);
                 for (var x = (int)x1; x < (int)x2; x++)
                     for (var z = (int)z1; z < (int)z2; z++)
                         cells.Add((x, z));
@@ -289,7 +288,7 @@ public static class MidCarver
     /// band's own (<see cref="RefusedSplitDeepCells"/>).</para>
     /// </summary>
     public static IReadOnlyList<MidStone> Stones(
-        ComposeEnvelope env, CellRect band, MidForm form, MidGrain grain = MidGrain.Broad,
+        ComposeEnvelope env, ColumnRect band, MidForm form, MidGrain grain = MidGrain.Broad,
         IReadOnlyList<(int Lo, int Hi)>? faces = null, int? deepCells = null)
     {
         if (form == MidForm.None) return [];
@@ -372,12 +371,12 @@ public static class MidCarver
     // touches NOTHING else, and it keeps two full cells of clearance to every wool-carrying piece across all
     // orbit images (BZ6).
     private static bool BandContactsOk(
-        ComposeEnvelope env, TeamUnit unit, CellRect band, IReadOnlySet<string> frontIds)
+        ComposeEnvelope env, TeamUnit unit, ColumnRect band, IReadOnlySet<string> frontIds)
     {
         foreach (var piece in unit.Pieces)
         {
-            var ix = Math.Min(piece.Rect.X + piece.Rect.Width, band.X + band.Width) - Math.Max(piece.Rect.X, band.X);
-            var iz = Math.Min(piece.Rect.Z + piece.Rect.Height, band.Z + band.Height) - Math.Max(piece.Rect.Z, band.Z);
+            var ix = Math.Min(piece.Rect.MinX + piece.Rect.Width, band.MinX + band.Width) - Math.Max(piece.Rect.MinX, band.MinX);
+            var iz = Math.Min(piece.Rect.MinZ + piece.Rect.Depth, band.MinZ + band.Depth) - Math.Max(piece.Rect.MinZ, band.MinZ);
             var overlaps = ix > 0 && iz > 0;
             var borders = !overlaps && ix >= 0 && iz >= 0 && !(ix == 0 && iz == 0);
             if (!overlaps && !borders) continue;
@@ -389,12 +388,12 @@ public static class MidCarver
         var order = env.Fold.Order;
         var woolPieces = unit.Wools.Select(w => w.Piece).ToHashSet();
         var bandImages = Enumerable.Range(0, order)
-            .Select(k => env.Fold.Rect(band.X, band.Z, band.X + band.Width, band.Z + band.Height, k))
+            .Select(k => env.Fold.Rect(band.MinX, band.MinZ, band.MinX + band.Width, band.MinZ + band.Depth, k))
             .ToList();
         foreach (var piece in unit.Pieces.Where(p => woolPieces.Contains(p.Id)))
             for (var k = 0; k < order; k++)
             {
-                var (px1, pz1, px2, pz2) = env.Fold.Rect(piece.Rect.X, piece.Rect.Z, piece.Rect.X + piece.Rect.Width, piece.Rect.Z + piece.Rect.Height, k);
+                var (px1, pz1, px2, pz2) = env.Fold.Rect(piece.Rect.MinX, piece.Rect.MinZ, piece.Rect.MinX + piece.Rect.Width, piece.Rect.MinZ + piece.Rect.Depth, k);
                 foreach (var b in bandImages)
                 {
                     var ix = Math.Min(px2, b.MaxX) - Math.Max(px1, b.MinX);

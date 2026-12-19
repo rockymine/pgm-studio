@@ -179,7 +179,7 @@ public static class WorldChecks
         {
             var box = Cells.BoundingBox(patch);
             yield return new Finding(EditZoneRules.BedrockUnderVoid,
-                $"{patch.Count} columns from ({box.X}, {box.Z}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
+                $"{patch.Count} columns from ({box.MinX}, {box.MinZ}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
                 + $"and nothing over it, first at ({patch[0].X}, 0, {patch[0].Z})",
                 Severity.Complaint);
         }

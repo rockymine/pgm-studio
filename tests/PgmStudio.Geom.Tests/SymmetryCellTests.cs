@@ -72,7 +72,7 @@ public sealed class SymmetryCellTests
     {
         // A stamp covers as many blocks after the turn as before it — the property that fails when a rect's
         // bounds are reflected as positions and re-floored, because one edge rounds inward.
-        var (minX, minZ, maxX, maxZ) = Symmetry.CellRect(25, 66, 34, 78, "rot_180", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(25, 66, 34, 78, "rot_180", 0, 0, 1);
 
         await Assert.That(maxX - minX + 1).IsEqualTo(34 - 25 + 1);
         await Assert.That(maxZ - minZ + 1).IsEqualTo(78 - 66 + 1);
@@ -82,7 +82,7 @@ public sealed class SymmetryCellTests
     [Test]
     public async Task A_quarter_turn_swaps_a_rect_width_and_depth()
     {
-        var (minX, minZ, maxX, maxZ) = Symmetry.CellRect(2, 5, 11, 9, "rot_90", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(2, 5, 11, 9, "rot_90", 0, 0, 1);
 
         await Assert.That(maxX - minX + 1).IsEqualTo(9 - 5 + 1);     // the old depth is the new width
         await Assert.That(maxZ - minZ + 1).IsEqualTo(11 - 2 + 1);
@@ -93,7 +93,7 @@ public sealed class SymmetryCellTests
     {
         // The invariant stated over the cells themselves rather than over the bounds: the image of the rect
         // is the set of images of its cells, with nothing gained and nothing dropped.
-        var (minX, minZ, maxX, maxZ) = Symmetry.CellRect(-34, 66, -25, 78, "rot_180", 0, 0, 1);
+        var (minX, minZ, maxX, maxZ) = Symmetry.InclusiveRect(-34, 66, -25, 78, "rot_180", 0, 0, 1);
 
         var fromCells = new HashSet<(int, int)>();
         for (var z = 66; z <= 78; z++)
@@ -113,6 +113,6 @@ public sealed class SymmetryCellTests
     {
         // A footprint centred on the board's own centre must come back unchanged, or a centre-piece drifts
         // every time the board is fanned.
-        await Assert.That(Symmetry.CellRect(-6, -3, 5, 2, "rot_180", 0, 0, 1)).IsEqualTo((-6, -3, 5, 2));
+        await Assert.That(Symmetry.InclusiveRect(-6, -3, 5, 2, "rot_180", 0, 0, 1)).IsEqualTo((-6, -3, 5, 2));
     }
 }

@@ -16,8 +16,8 @@ public sealed class BoardVoidsTests
         Cell = 5, Symmetry = "rot_180", Surface = 9,
         Pieces =
         [
-            new("n", PieceRoles.Piece, new CellRect(0, 0, 3, 1)), new("s", PieceRoles.Piece, new CellRect(0, 2, 3, 1)),
-            new("w", PieceRoles.Piece, new CellRect(0, 1, 1, 1)), new("e", PieceRoles.Piece, new CellRect(2, 1, 1, 1)),
+            new("n", PieceRoles.Piece, ColumnRect.FromSize(0, 0, 3, 1)), new("s", PieceRoles.Piece, ColumnRect.FromSize(0, 2, 3, 1)),
+            new("w", PieceRoles.Piece, ColumnRect.FromSize(0, 1, 1, 1)), new("e", PieceRoles.Piece, ColumnRect.FromSize(2, 1, 1, 1)),
             .. extra,
         ],
         Spawns = [new SpawnMarker("n", [2, 2], SpawnFacings.Front)],
@@ -31,7 +31,7 @@ public sealed class BoardVoidsTests
     public async Task The_void_a_ring_of_pieces_encircles_becomes_a_buffer()
     {
         var declared = BoardVoids.Declare(Ring());
-        await Assert.That(Buffers(declared).Single().Rect).IsEqualTo(new CellRect(1, 1, 1, 1));
+        await Assert.That(Buffers(declared).Single().Rect).IsEqualTo(ColumnRect.FromSize(1, 1, 1, 1));
         await Assert.That(declared.Pieces.Count).IsEqualTo(5);
     }
 
@@ -43,7 +43,7 @@ public sealed class BoardVoidsTests
         stepped.Pieces[2] = stepped.Pieces[2] with { Surface = 10 };
         stepped.Pieces[3] = stepped.Pieces[3] with { Surface = 11 };
 
-        await Assert.That(Buffers(BoardVoids.Declare(stepped)).Single().Rect).IsEqualTo(new CellRect(1, 1, 1, 1));
+        await Assert.That(Buffers(BoardVoids.Declare(stepped)).Single().Rect).IsEqualTo(ColumnRect.FromSize(1, 1, 1, 1));
     }
 
     [Test]
@@ -52,7 +52,7 @@ public sealed class BoardVoidsTests
         var board = new ComposedBoard
         {
             Cell = 5, Symmetry = "rot_180", Surface = 9,
-            Pieces = [new("a", PieceRoles.Piece, new CellRect(0, 0, 2, 4)), new("b", PieceRoles.Piece, new CellRect(0, 4, 2, 4))],
+            Pieces = [new("a", PieceRoles.Piece, ColumnRect.FromSize(0, 0, 2, 4)), new("b", PieceRoles.Piece, ColumnRect.FromSize(0, 4, 2, 4))],
         };
         await Assert.That(BoardVoids.Declare(board)).IsSameReferenceAs(board);
     }
@@ -68,7 +68,7 @@ public sealed class BoardVoidsTests
     [Test]
     public async Task A_void_a_plateau_lays_ground_into_is_not_a_void()
     {
-        var stepped = Ring(new BoardPiece("mid", PieceRoles.Piece, new CellRect(1, 1, 1, 1), 13));
+        var stepped = Ring(new BoardPiece("mid", PieceRoles.Piece, ColumnRect.FromSize(1, 1, 1, 1), 13));
         await Assert.That(BoardVoids.Declare(stepped)).IsSameReferenceAs(stepped);
     }
 

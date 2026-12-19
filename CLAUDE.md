@@ -48,7 +48,7 @@ must not see `Contracts` — DTOs depending on analysis depending on DTOs is a c
 hold, and both reference **nothing**, not even `Domain`.
 
 **`PgmStudio.Geom`** is pure algorithms (geometry, shapes, relief, generative layout) **and the shapes they are
-measured in** — `CellRect`, `ColumnRect`, `PgmRectangle`, `BlockCuboid`, `Vec3`. `Domain` references *it*, because a shape both halves of
+measured in** — `ColumnRect`, `PgmRectangle`, `BlockCuboid`, `Vec3`. `Domain` references *it*, because a shape both halves of
 the studio need has to sit where the client can reach it and `Domain` is not that place. Do not put an algorithm
 in `Contracts` — `Analysis` cannot reach it, which is what forced the old duplicated reflect/rotate, and the
 same boundary grew a second `BlockBox` and seven copies of `Rect` before `B210`. (It is `Geom`, not `Geometry`,

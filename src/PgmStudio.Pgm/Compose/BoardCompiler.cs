@@ -104,7 +104,7 @@ internal static class BoardCompiler
         var terrain = d.Pieces.Select(p => (p.Rect.MinX, p.Rect.MinZ, p.Rect.MaxX, p.Rect.MaxZ)).ToList();
         foreach (var buffer in plan.Pieces.Where(p => p.Role == PieceRoles.Buffer))
         {
-            var rect = ContactGraph.ToBlock(buffer.Rect, d.Cell);
+            var rect = buffer.Rect.Scaled(d.Cell);
             var patch = 0;
             foreach (var ring in RectilinearUnion.Difference([(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ)], terrain))
             {
@@ -422,13 +422,13 @@ internal static class BoardCompiler
     }
 
     // Fan a set of cell rects to every orbit image, de-duplicating exact repeats (self-symmetric rects).
-    private static List<PgmRectangle> FanRects(IEnumerable<CellRect> cellRects, ContactGraph d)
+    private static List<PgmRectangle> FanRects(IEnumerable<ColumnRect> cellRects, ContactGraph d)
     {
         var areas = new List<PgmRectangle>();
         var seen = new HashSet<(int, int, int, int)>();
         foreach (var cr in cellRects)
         {
-            var block = ContactGraph.ToBlock(cr, d.Cell);
+            var block = cr.Scaled(d.Cell);
             for (var k = 0; k < d.Fold.Order; k++)
             {
                 var r = d.Fold.Image(block, k);

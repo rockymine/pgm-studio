@@ -136,8 +136,8 @@ public sealed class ShapeCatalogTests
         // the catalog deduplicates by cell pattern, so a family knob that changes nothing never gets a card
         var wools = Wools.ToList();
         var patterns = wools.Select(s => string.Join(
-            ";", s.Plan.Pieces.OrderBy(p => p.Rect.Z).ThenBy(p => p.Rect.X)
-                .Select(p => $"{p.Rect.X},{p.Rect.Z},{p.Rect.Width},{p.Rect.Height},{p.Role}")));
+            ";", s.Plan.Pieces.OrderBy(p => p.Rect.MinZ).ThenBy(p => p.Rect.MinX)
+                .Select(p => $"{p.Rect.MinX},{p.Rect.MinZ},{p.Rect.Width},{p.Rect.Depth},{p.Role}")));
         await Assert.That(patterns.Distinct().Count()).IsEqualTo(wools.Count);
     }
 }

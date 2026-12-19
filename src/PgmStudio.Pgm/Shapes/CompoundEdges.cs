@@ -3,13 +3,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Shapes;
 
-/// <summary>One rectangle of a negative space's slab decomposition, classed by its <b>own</b> compound walls —
-/// counting only real terrain, never sibling parts. The layer on top of the space class: a non-rectangular
-/// space is itself a compound of rectangles (the uneven branch's six-edge bay is a U — a bar at the mouth plus
-/// two legs), and classing each part separately is what lets a rule reach an inset feature — the bar part at
-/// the mouth borders the shorter arm's end at notch grade, so "attach to the inset leg's tip" becomes
-/// stateable while the space-level class stays correct.</summary>
-public sealed record NegativeSpacePart(CellRect Rect, string Kind, bool Guarded = false, bool Front = false);
+/// <summary>One rectangle of a negative space, classed by the compound walls round it.</summary>
+public sealed record NegativeSpacePart(ColumnRect Rect, string Kind, bool Guarded = false, bool Front = false);
 
 
 /// <summary>One straight line across a negative space with compound on <b>both</b> ends — what a player crosses,
@@ -76,14 +71,13 @@ public sealed record EdgeClassification(IReadOnlyList<NegativeSpace> Spaces, IRe
 /// </summary>
 public static class CompoundEdges
 {
-    /// <summary>Classify the union of <paramref name="rects"/> (<c>[x, z, w, h]</c> cell rects) — no owners, so
-    /// every space's <see cref="NegativeSpace.Walls"/> is empty.</summary>
-    public static EdgeClassification Classify(IEnumerable<CellRect> rects)
+    /// <summary>The classification of the union of <paramref name="rects"/>, with no walls named.</summary>
+    public static EdgeClassification Classify(IEnumerable<ColumnRect> rects)
     {
         var cells = new HashSet<(int, int)>();
         foreach (var r in rects)
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++) cells.Add((x, z));
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         return Classify(cells);
     }
 
@@ -113,7 +107,7 @@ public static class CompoundEdges
         var roomRect = compound.Room?.Rect
             ?? throw new ArgumentException("a clearance margin is measured around a room, and this compound has none.");
         var d = clearanceCells;
-        CellRect clearance = new(roomRect.X - d, roomRect.Z - d, roomRect.Width + 2 * d, roomRect.Height + 2 * d);
+        ColumnRect clearance = ColumnRect.FromSize(roomRect.MinX - d, roomRect.MinZ - d, roomRect.Width + 2 * d, roomRect.Depth + 2 * d);
         return Classify(cells, room, clearance, parts);
     }
 
@@ -124,8 +118,8 @@ public static class CompoundEdges
         var room = new HashSet<(int, int)>();
         var parts = new Dictionary<(int, int), string>();
         foreach (var (r, part) in compound.Pieces)
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++)
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
                 {
                     cells.Add((x, z));
                     parts[(x, z)] = part;
@@ -151,12 +145,12 @@ public static class CompoundEdges
         Classify(cells, room, clearance: null, owners: null);
 
     private static EdgeClassification Classify(
-        IReadOnlySet<(int, int)> cells, IReadOnlySet<(int, int)> room, CellRect? clearance,
+        IReadOnlySet<(int, int)> cells, IReadOnlySet<(int, int)> room, ColumnRect? clearance,
         IReadOnlyDictionary<(int, int), string>? owners)
     {
         if (cells.Count == 0) return new EdgeClassification([], []);
         var bb = Cells.BoundingBox(cells);
-        int minX = bb.X, minZ = bb.Z, maxX = bb.MaxX - 1, maxZ = bb.MaxZ - 1;   // inclusive far corners
+        int minX = bb.MinX, minZ = bb.MinZ, maxX = bb.MaxX - 1, maxZ = bb.MaxZ - 1;
 
         // negative spaces — 4-connected components of the bounding box's complement, each classed by the axis
         // directions the compound walls it from (or enclosed outright)
@@ -248,10 +242,10 @@ public static class CompoundEdges
     // a part fronts the space when it holds at least one cell of a mouth interval — the covering layer the
     // publish policy's allow rules bind to
     private static bool TouchesAMouth(
-        CellRect rect, IReadOnlyList<EdgeInterval> mouths, int minX, int minZ, int maxX, int maxZ)
+        ColumnRect rect, IReadOnlyList<EdgeInterval> mouths, int minX, int minZ, int maxX, int maxZ)
     {
         bool In(int x, int z) =>
-            x >= rect.X && x < rect.X + rect.Width && z >= rect.Z && z < rect.Z + rect.Height;
+            x >= rect.MinX && x < rect.MinX + rect.Width && z >= rect.MinZ && z < rect.MinZ + rect.Depth;
         foreach (var m in mouths)
             for (var t = m.Start; t < m.End; t++)
             {
@@ -297,17 +291,17 @@ public static class CompoundEdges
 
     // split a part against the clearance rect: the covered piece is guarded (non-publishable), the guillotine
     // remainders keep the part's class and stay free
-    private static IEnumerable<NegativeSpacePart> SplitByClearance(NegativeSpacePart part, CellRect clearance)
+    private static IEnumerable<NegativeSpacePart> SplitByClearance(NegativeSpacePart part, ColumnRect clearance)
     {
-        int px0 = part.Rect.X, pz0 = part.Rect.Z, px1 = px0 + part.Rect.Width, pz1 = pz0 + part.Rect.Height;
-        int cx0 = Math.Max(px0, clearance.X), cz0 = Math.Max(pz0, clearance.Z);
-        int cx1 = Math.Min(px1, clearance.X + clearance.Width), cz1 = Math.Min(pz1, clearance.Z + clearance.Height);
+        int px0 = part.Rect.MinX, pz0 = part.Rect.MinZ, px1 = px0 + part.Rect.Width, pz1 = pz0 + part.Rect.Depth;
+        int cx0 = Math.Max(px0, clearance.MinX), cz0 = Math.Max(pz0, clearance.MinZ);
+        int cx1 = Math.Min(px1, clearance.MinX + clearance.Width), cz1 = Math.Min(pz1, clearance.MinZ + clearance.Depth);
         if (cx0 >= cx1 || cz0 >= cz1) { yield return part; yield break; }
-        if (cx0 > px0) yield return part with { Rect = new(px0, pz0, cx0 - px0, pz1 - pz0) };
-        if (px1 > cx1) yield return part with { Rect = new(cx1, pz0, px1 - cx1, pz1 - pz0) };
-        if (cz0 > pz0) yield return part with { Rect = new(cx0, pz0, cx1 - cx0, cz0 - pz0) };
-        if (pz1 > cz1) yield return part with { Rect = new(cx0, cz1, cx1 - cx0, pz1 - cz1) };
-        yield return part with { Rect = new(cx0, cz0, cx1 - cx0, cz1 - cz0), Guarded = true };
+        if (cx0 > px0) yield return part with { Rect = ColumnRect.FromSize(px0, pz0, cx0 - px0, pz1 - pz0) };
+        if (px1 > cx1) yield return part with { Rect = ColumnRect.FromSize(cx1, pz0, px1 - cx1, pz1 - pz0) };
+        if (cz0 > pz0) yield return part with { Rect = ColumnRect.FromSize(cx0, pz0, cx1 - cx0, cz0 - pz0) };
+        if (pz1 > cz1) yield return part with { Rect = ColumnRect.FromSize(cx0, cz1, cx1 - cx0, pz1 - cz1) };
+        yield return part with { Rect = ColumnRect.FromSize(cx0, cz0, cx1 - cx0, cz1 - cz0), Guarded = true };
     }
 
     // merge sorted unit spans [at, at+1) into maximal contiguous runs [lo, hi)
@@ -332,7 +326,7 @@ public static class CompoundEdges
     {
         var horizontal = Slabs(comp, horizontal: true);
         var vertical = Slabs(comp, horizontal: false);
-        List<CellRect> rects;
+        List<ColumnRect> rects;
         if (horizontal.Count != vertical.Count) rects = horizontal.Count < vertical.Count ? horizontal : vertical;
         else
         {
@@ -344,12 +338,12 @@ public static class CompoundEdges
 
     // group consecutive lines (rows for horizontal slabs, columns for vertical) with identical interval
     // structure; every interval × line-band is one rectangle
-    private static List<CellRect> Slabs(HashSet<(int, int)> comp, bool horizontal)
+    private static List<ColumnRect> Slabs(HashSet<(int, int)> comp, bool horizontal)
     {
         int Line((int, int) c) => horizontal ? c.Item2 : c.Item1;
         int Cross((int, int) c) => horizontal ? c.Item1 : c.Item2;
 
-        var rects = new List<CellRect>();
+        var rects = new List<ColumnRect>();
         List<(int Lo, int Hi)>? band = null;
         int bandStart = 0, prevLine = 0;
         void Flush()
@@ -357,8 +351,8 @@ public static class CompoundEdges
             if (band is null) return;
             foreach (var (lo, hi) in band)
                 rects.Add(horizontal
-                    ? new CellRect(lo, bandStart, hi - lo, prevLine - bandStart + 1)
-                    : new CellRect(bandStart, lo, prevLine - bandStart + 1, hi - lo));
+                    ? ColumnRect.FromSize(lo, bandStart, hi - lo, prevLine - bandStart + 1)
+                    : ColumnRect.FromSize(bandStart, lo, prevLine - bandStart + 1, hi - lo));
         }
         foreach (var g in comp.GroupBy(Line).OrderBy(g => g.Key))
         {
@@ -399,12 +393,12 @@ public static class CompoundEdges
         return found;
     }
 
-    private static string PartKind(CellRect r, IReadOnlySet<(int, int)> compound)
+    private static string PartKind(ColumnRect r, IReadOnlySet<(int, int)> compound)
     {
-        int x0 = r.X, z0 = r.Z, x1 = r.X + r.Width - 1, z1 = r.Z + r.Height - 1;
+        int x0 = r.MinX, z0 = r.MinZ, x1 = r.MinX + r.Width - 1, z1 = r.MinZ + r.Depth - 1;
         var walls = 0;
-        if (Enumerable.Range(z0, r.Height).Any(z => compound.Contains((x1 + 1, z)))) walls++;
-        if (Enumerable.Range(z0, r.Height).Any(z => compound.Contains((x0 - 1, z)))) walls++;
+        if (Enumerable.Range(z0, r.Depth).Any(z => compound.Contains((x1 + 1, z)))) walls++;
+        if (Enumerable.Range(z0, r.Depth).Any(z => compound.Contains((x0 - 1, z)))) walls++;
         if (Enumerable.Range(x0, r.Width).Any(x => compound.Contains((x, z1 + 1)))) walls++;
         if (Enumerable.Range(x0, r.Width).Any(x => compound.Contains((x, z0 - 1)))) walls++;
         return walls >= 4 ? NegativeSpaceKinds.Hole

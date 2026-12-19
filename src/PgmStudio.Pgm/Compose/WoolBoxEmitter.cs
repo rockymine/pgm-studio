@@ -45,7 +45,7 @@ public static class WoolBoxEmitter
         // the mouth's frame: its along-edge length and the depth perpendicular to it. North/South run along the
         // box width; West/East run along its height (the shape is rotated a quarter turn onto them).
         var lateral = mouth is Side.West or Side.East;
-        var (alongLen, depth) = lateral ? (box.Rect.Height, box.Rect.Width) : (box.Rect.Width, box.Rect.Height);
+        var (alongLen, depth) = lateral ? (box.Rect.Depth, box.Rect.Width) : (box.Rect.Width, box.Rect.Depth);
 
         // canonical dims: the mouth-up normalization transposes left/right-mouth families, so size the canonical
         // frame with the along/depth swapped back through the same map

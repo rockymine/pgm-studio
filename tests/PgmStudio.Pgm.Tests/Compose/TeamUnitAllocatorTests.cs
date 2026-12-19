@@ -85,9 +85,9 @@ public class TeamUnitAllocatorTests
         await Assert.That(filled!.Pieces.Any(p => p.Box.Kind == BoxKind.Hub)).IsTrue();
         await Assert.That(filled.Pieces.Any(p => p.Box.Kind == BoxKind.Spawn)).IsTrue();
         // the spawn faces into the hub from whichever side it docks (mirror_z: front is −z)
-        var intoHub = spawn.Rect.X >= hub.Rect.X + hub.Rect.Width ? "left"
-            : spawn.Rect.X + spawn.Rect.Width <= hub.Rect.X ? "right"
-            : spawn.Rect.Z >= hub.Rect.Z + hub.Rect.Height ? "front" : "back";
+        var intoHub = spawn.Rect.MinX >= hub.Rect.MinX + hub.Rect.Width ? "left"
+            : spawn.Rect.MinX + spawn.Rect.Width <= hub.Rect.MinX ? "right"
+            : spawn.Rect.MinZ >= hub.Rect.MinZ + hub.Rect.Depth ? "front" : "back";
         await Assert.That(filled.SpawnFacing).IsEqualTo(intoHub);
     }
 
@@ -153,9 +153,9 @@ public class TeamUnitAllocatorTests
                 if (hubCells.Count == 0) continue;
 
                 // the hub row the face docks against, and the patches the face makes along it
-                var row = front.Rect.Z < hub.Rect.Z ? hub.Rect.Z : hub.Rect.Z + hub.Rect.Height - 1;
-                int lo = Math.Max(front.Rect.X, hub.Rect.X);
-                int hi = Math.Min(front.Rect.X + front.Rect.Width, hub.Rect.X + hub.Rect.Width);
+                var row = front.Rect.MinZ < hub.Rect.MinZ ? hub.Rect.MinZ : hub.Rect.MinZ + hub.Rect.Depth - 1;
+                int lo = Math.Max(front.Rect.MinX, hub.Rect.MinX);
+                int hi = Math.Min(front.Rect.MinX + front.Rect.Width, hub.Rect.MinX + hub.Rect.Width);
                 var patches = new List<int>();
                 var run = 0;
                 for (var x = lo; x < hi; x++)
@@ -211,12 +211,12 @@ public class TeamUnitAllocatorTests
                 if (TeamUnitFiller.Fill(a, new ComposeRng(seed)) is not { } filled) continue;
                 var hub = a.ById("hub")!.Rect;
                 var spawn = a.Boxes.Single(b => b.Kind == BoxKind.Spawn).Rect;
-                if (spawn.X + spawn.Width != hub.X && spawn.X != hub.X + hub.Width) continue;
+                if (spawn.MinX + spawn.Width != hub.MinX && spawn.MinX != hub.MinX + hub.Width) continue;
                 lateral++;
                 var hole = Enclosed(hub, filled.Pieces.Where(p => p.Box.Kind == BoxKind.Hub).Select(p => p.Rect));
-                var target2 = hole.Count > 0 ? hole.Min(c => c.Z) + hole.Max(c => c.Z) + 1 : 2 * hub.Z + hub.Height;
-                await Assert.That(Math.Abs(2 * spawn.Z + spawn.Height - target2)).IsLessThanOrEqualTo(2)
-                    .Because($"{players}p/{land:0} seed {seed}: spawn z {spawn.Z}+{spawn.Height}, hub {hub}, hole cells {hole.Count}");
+                var target2 = hole.Count > 0 ? hole.Min(c => c.Z) + hole.Max(c => c.Z) + 1 : 2 * hub.MinZ + hub.Depth;
+                await Assert.That(Math.Abs(2 * spawn.MinZ + spawn.Depth - target2)).IsLessThanOrEqualTo(2)
+                    .Because($"{players}p/{land:0} seed {seed}: spawn z {spawn.MinZ}+{spawn.Depth}, hub {hub}, hole cells {hole.Count}");
             }
         await Assert.That(lateral).IsGreaterThan(0).Because("the sweep has to reach lateral spawns");
     }
@@ -233,16 +233,16 @@ public class TeamUnitAllocatorTests
                 if (TeamUnitAllocator.Allocate(Env(players, land), new ComposeRng(seed)) is not { } a) continue;
                 var hub = a.ById("hub")!.Rect;
                 var lateral = a.Boxes.Where(b => b.Wool?.Family == CompoundForm.Donut
-                    && (b.Rect.X + b.Rect.Width == hub.X || b.Rect.X == hub.X + hub.Width)).ToList();
+                    && (b.Rect.MinX + b.Rect.Width == hub.MinX || b.Rect.MinX == hub.MinX + hub.Width)).ToList();
                 if (lateral.Count != 1) continue;
                 donuts++;
                 var front = a.Boxes.Single(b => b.Kind == BoxKind.Frontline).Rect;
                 var spawn = a.Boxes.Single(b => b.Kind == BoxKind.Spawn).Rect;
-                var backZ = front.Z < hub.Z ? hub.Z + hub.Height : hub.Z;
+                var backZ = front.MinZ < hub.MinZ ? hub.MinZ + hub.Depth : hub.MinZ;
                 var because = $"{players}p/{land:0} seed {seed}: spawn {spawn}, hub {hub}, donut {lateral[0].Rect}";
-                await Assert.That(spawn.Z == backZ || spawn.Z + spawn.Height == backZ).IsTrue().Because(because);
-                var donutSide = Math.Sign(2 * lateral[0].Rect.X + lateral[0].Rect.Width - (2 * hub.X + hub.Width));
-                var spawnSide = Math.Sign(2 * spawn.X + spawn.Width - (2 * hub.X + hub.Width));
+                await Assert.That(spawn.MinZ == backZ || spawn.MinZ + spawn.Depth == backZ).IsTrue().Because(because);
+                var donutSide = Math.Sign(2 * lateral[0].Rect.MinX + lateral[0].Rect.Width - (2 * hub.MinX + hub.Width));
+                var spawnSide = Math.Sign(2 * spawn.MinX + spawn.Width - (2 * hub.MinX + hub.Width));
                 await Assert.That(spawnSide).IsEqualTo(donutSide).Because(because);
             }
         await Assert.That(donuts).IsGreaterThan(0).Because("the sweep has to reach a donut");
@@ -260,17 +260,17 @@ public class TeamUnitAllocatorTests
     private static EdgeInterval Run(int start, int length) => new(Side.North, start, length);
 
     // the cells of a box no rect covers and no empty path reaches from the box's border
-    private static HashSet<(int X, int Z)> Enclosed(CellRect box, IEnumerable<CellRect> rects)
+    private static HashSet<(int X, int Z)> Enclosed(ColumnRect box, IEnumerable<ColumnRect> rects)
     {
         var land = new HashSet<(int, int)>();
         foreach (var r in rects)
-            for (var x = r.X; x < r.X + r.Width; x++)
-                for (var z = r.Z; z < r.Z + r.Height; z++) land.Add((x, z));
+            for (var x = r.MinX; x < r.MinX + r.Width; x++)
+                for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) land.Add((x, z));
         var empty = new HashSet<(int X, int Z)>();
-        for (var x = box.X; x < box.X + box.Width; x++)
-            for (var z = box.Z; z < box.Z + box.Height; z++)
+        for (var x = box.MinX; x < box.MinX + box.Width; x++)
+            for (var z = box.MinZ; z < box.MinZ + box.Depth; z++)
                 if (!land.Contains((x, z))) empty.Add((x, z));
-        var edge = empty.Where(c => c.X == box.X || c.Z == box.Z || c.X == box.X + box.Width - 1 || c.Z == box.Z + box.Height - 1);
+        var edge = empty.Where(c => c.X == box.MinX || c.Z == box.MinZ || c.X == box.MinX + box.Width - 1 || c.Z == box.MinZ + box.Depth - 1);
         var reached = new HashSet<(int X, int Z)>(edge);
         var queue = new Queue<(int X, int Z)>(reached);
         while (queue.Count > 0)
@@ -285,26 +285,26 @@ public class TeamUnitAllocatorTests
 
     // two [x,z,w,h] rects keep at least `gap` cells between them on some axis — no touch, no corner-touch (the
     // negation of the allocator's TooClose: separated by >= gap on at least one axis)
-    private static bool Separated(CellRect a, CellRect b, int gap) =>
-        !(a.X - gap < b.X + b.Width && b.X < a.X + a.Width + gap &&
-          a.Z - gap < b.Z + b.Height && b.Z < a.Z + a.Height + gap);
+    private static bool Separated(ColumnRect a, ColumnRect b, int gap) =>
+        !(a.MinX - gap < b.MinX + b.Width && b.MinX < a.MinX + a.Width + gap &&
+          a.MinZ - gap < b.MinZ + b.Depth && b.MinZ < a.MinZ + a.Depth + gap);
 
     // the unit's composed cell mask — every piece rasterized into one set (the surface the corner law reads)
     private static HashSet<(int, int)> Mask(IReadOnlyList<UnitPiece> pieces)
     {
         var cells = new HashSet<(int, int)>();
         foreach (var p in pieces)
-            for (var x = p.Rect.X; x < p.Rect.X + p.Rect.Width; x++)
-                for (var z = p.Rect.Z; z < p.Rect.Z + p.Rect.Height; z++)
+            for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
+                for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)
                     cells.Add((x, z));
         return cells;
     }
 
     // two [x,z,w,h] cell rects overlap iff they intersect on both axes
-    private static bool Overlap(CellRect a, CellRect b) =>
-        a.X < b.X + b.Width && b.X < a.X + a.Width && a.Z < b.Z + b.Height && b.Z < a.Z + a.Height;
+    private static bool Overlap(ColumnRect a, ColumnRect b) =>
+        a.MinX < b.MinX + b.Width && b.MinX < a.MinX + a.Width && a.MinZ < b.MinZ + b.Depth && b.MinZ < a.MinZ + a.Depth;
 
-    private static bool NoOverlaps(IEnumerable<CellRect> rects)
+    private static bool NoOverlaps(IEnumerable<ColumnRect> rects)
     {
         var r = rects.ToList();
         for (var a = 0; a < r.Count; a++)

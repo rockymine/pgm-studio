@@ -34,6 +34,6 @@ internal static class SpaceFixtures
             for (var z = -10; z <= 10; z++)
                 if (open?.Invoke(x, z) ?? true)
                     places.Add(new WalkPlace(x, z, 9));
-        return new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(-10, -10, 21, 21));
+        return new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-10, -10, 21, 21));
     }
 }

@@ -34,8 +34,7 @@ public static class BoardVoids
         return plan.WithPieces(buffers);
     }
 
-    /// <summary>The enclosed voids no buffer covers yet, as cell rects: what <see cref="Declare"/> adds.</summary>
-    private static List<CellRect> Undeclared(ComposedBoard plan)
+    private static List<ColumnRect> Undeclared(ComposedBoard plan)
     {
         var graph = ContactGraph.Build(plan);
         var cell = graph.Cell;
@@ -50,13 +49,13 @@ public static class BoardVoids
             .Where(p => p.Role == PieceRoles.Buffer)
             .Select(p => Bounds(p.Rect)).ToList();
 
-        var found = new List<CellRect>();
+        var found = new List<ColumnRect>();
         foreach (var component in graph.Components)
         {
             var pieces = component.Select(id => graph.Piece(id)!.Value).ToList();
             var compound = pieces.Select(piece => Cells(piece.Rect, cell)).ToList();
             foreach (var (minX, minZ, maxX, maxZ) in RectilinearUnion.EnclosedVoids(compound, [.. ground, .. declared]))
-                found.Add(CellRect.FromBounds(minX, minZ, maxX, maxZ));
+                found.Add(new ColumnRect(minX, minZ, maxX, maxZ));
         }
         return found;
     }
@@ -64,6 +63,6 @@ public static class BoardVoids
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Cells(ColumnRect rect, int cell)
         => (rect.MinX / cell, rect.MinZ / cell, rect.MaxX / cell, rect.MaxZ / cell);
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Bounds(CellRect rect)
-        => (rect.X, rect.Z, rect.X + rect.Width, rect.Z + rect.Height);
+    private static (int MinX, int MinZ, int MaxX, int MaxZ) Bounds(ColumnRect rect)
+        => (rect.MinX, rect.MinZ, rect.MinX + rect.Width, rect.MinZ + rect.Depth);
 }

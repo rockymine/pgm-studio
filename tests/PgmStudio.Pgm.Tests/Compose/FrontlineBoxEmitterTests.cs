@@ -8,7 +8,7 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// hub on the top edge and the arm tips are the face on the bottom edge, toward the axis.</summary>
 public class FrontlineBoxEmitterTests
 {
-    private static Box Box(string id = "front") => new(id, BoxKind.Frontline, new(0, 0, 8, 6), 48);
+    private static Box Box(string id = "front") => new(id, BoxKind.Frontline, ColumnRect.FromSize(0, 0, 8, 6), 48);
 
     // the runs a compound presents on one edge of the 8×6 test box — the tips on the face, the spine on the top
     private static IReadOnlyList<EdgeInterval> Runs(Compound f, Side edge, int w = 8, int h = 6) =>
@@ -52,7 +52,7 @@ public class FrontlineBoxEmitterTests
     public async Task Single_nulls_when_the_leg_cannot_be_strictly_wider_than_the_notch()
     {
         // the thin-leg L (leg ≤ notch) has the same too-thin band as the banned T and directed-nulls
-        var box = new Box("frontline", BoxKind.Frontline, new(0, 0, 4, 4), 16);
+        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 4, 4), 16);
         await Assert.That(FrontlineBoxEmitter.Fill(
             box, CompoundForm.L, laneWidth: 2)).IsNull();
     }
@@ -61,7 +61,7 @@ public class FrontlineBoxEmitterTests
     public async Task A_sampled_arm_layout_overrides_the_canonical_legs()
     {
         // an F on a 10-wide front: legs 2 and 3 with a 2-bay and a 3-wide end recess (ttvvtttxxx)
-        var box = new Box("frontline", BoxKind.Frontline, new(0, 0, 10, 6), 60);
+        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 10, 6), 60);
         var f = FrontlineBoxEmitter.Fill(box, CompoundForm.U, laneWidth: 2,
             armLayout: [(0, 2), (4, 3)])!;
 
@@ -101,7 +101,7 @@ public class FrontlineBoxEmitterTests
     [Test]
     public async Task Too_small_a_box_is_a_directed_null()
     {
-        await Assert.That(FrontlineBoxEmitter.Fill(new Box("f", BoxKind.Frontline, new(0, 0, 3, 3), 9),
+        await Assert.That(FrontlineBoxEmitter.Fill(new Box("f", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 3, 3), 9),
             CompoundForm.U, laneWidth: 2)).IsNull();
     }
 

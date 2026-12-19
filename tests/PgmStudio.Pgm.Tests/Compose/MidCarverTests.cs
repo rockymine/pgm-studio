@@ -104,10 +104,10 @@ public sealed class MidCarverTests
                     var crossX = symmetry != "mirror_x";
                     var spans = stones
                         .Select(stone => (
-                            Near: crossX ? stone.Rect.Z : stone.Rect.X,
-                            Far: crossX ? stone.Rect.Z + stone.Rect.Height : stone.Rect.X + stone.Rect.Width,
-                            Lo: crossX ? stone.Rect.X : stone.Rect.Z,
-                            Hi: crossX ? stone.Rect.X + stone.Rect.Width : stone.Rect.Z + stone.Rect.Height))
+                            Near: crossX ? stone.Rect.MinZ : stone.Rect.MinX,
+                            Far: crossX ? stone.Rect.MinZ + stone.Rect.Depth : stone.Rect.MinX + stone.Rect.Width,
+                            Lo: crossX ? stone.Rect.MinX : stone.Rect.MinZ,
+                            Hi: crossX ? stone.Rect.MinX + stone.Rect.Width : stone.Rect.MinZ + stone.Rect.Depth))
                         .OrderBy(span => span.Lo).ToList();
 
                     foreach (var span in spans)
@@ -133,8 +133,8 @@ public sealed class MidCarverTests
                     var band = stages.Mid.BandRect;
                     foreach (var stone in stones)
                         await Assert.That(
-                            stone.Rect.X >= band.X && stone.Rect.X + stone.Rect.Width <= band.X + band.Width &&
-                            stone.Rect.Z >= band.Z && stone.Rect.Z + stone.Rect.Height <= band.Z + band.Height)
+                            stone.Rect.MinX >= band.MinX && stone.Rect.MinX + stone.Rect.Width <= band.MinX + band.Width &&
+                            stone.Rect.MinZ >= band.MinZ && stone.Rect.MinZ + stone.Rect.Depth <= band.MinZ + band.Depth)
                             .IsTrue().Because($"p{players} {symmetry} s{seed}: {stone.Id} sits inside its band (MD4)");
                 }
         await Assert.That(carried).IsGreaterThan(50)
@@ -152,8 +152,8 @@ public sealed class MidCarverTests
                 var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", seed));
                 if (stages.Mid.Stones.Count == 0) continue;
                 var env = stages.Envelope;
-                var front = stages.Unit.Pieces.Min(piece => piece.Rect.Z);
-                var stoneFar = stages.Mid.Stones.Max(stone => stone.Rect.Z + stone.Rect.Height);
+                var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
+                var stoneFar = stages.Mid.Stones.Max(stone => stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(front - stoneFar).IsEqualTo(MidCarver.HopCells(env.Cell))
                     .Because($"p{players} s{seed}: one hop from the stone's far edge to the unit's near edge");
             }
@@ -171,10 +171,10 @@ public sealed class MidCarverTests
             {
                 var stages = Composer.ComposeStages(new ComposeRequest(players, 2, "rot_180", seed));
                 if (!stages.Crossing.SplitBand) continue;
-                var front = stages.Unit.Pieces.Min(piece => piece.Rect.Z);
+                var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
                 // a realised split spans one leg; a refused one spans the hull of the faces and their images
-                var faces = stages.Unit.Pieces.Where(piece => piece.Rect.Z == front)
-                    .Select(piece => (Lo: piece.Rect.X, Hi: piece.Rect.X + piece.Rect.Width)).ToList();
+                var faces = stages.Unit.Pieces.Where(piece => piece.Rect.MinZ == front)
+                    .Select(piece => (Lo: piece.Rect.MinX, Hi: piece.Rect.MinX + piece.Rect.Width)).ToList();
                 var hull = Math.Max(faces.Max(face => face.Hi), faces.Max(face => -face.Lo))
                            - Math.Min(faces.Min(face => face.Lo), faces.Min(face => -face.Hi));
                 if (stages.Mid.BandRect.Width < hull) continue;
@@ -206,14 +206,14 @@ public sealed class MidCarverTests
     private static readonly BoxRef Front = new("frontline", BoxKind.Frontline);
     private static readonly BoxRef Hub = new("hub", BoxKind.Hub);
 
-    private static CellRect? Band(string symmetry, bool split, params (int X, int W)[] legs)
+    private static ColumnRect? Band(string symmetry, bool split, params (int X, int W)[] legs)
     {
         var env = Env(symmetry);
         var design = MidCarver.Crossing(env, split, doubleRank: false, fine: false);
         var halfGap = design.HalfGapCells;
         var pieces = legs
-            .Select((leg, index) => new UnitPiece($"front-{index}", new(leg.X, halfGap, leg.W, 2), Front))
-            .Append(new UnitPiece("hub", new(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub))
+            .Select((leg, index) => new UnitPiece($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
+            .Append(new UnitPiece("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub))
             .ToList();
         var unit = new TeamUnit(pieces, new Marker("hub", 0, 0), "front", []);
         return MidCarver.TryCarve(env, design, unit)?.BandRect;
@@ -234,7 +234,7 @@ public sealed class MidCarverTests
         await Assert.That(single.Width).IsEqualTo(10).Because("one band spans the whole face hull, bay included");
         await Assert.That(pair.Width).IsEqualTo(3).Because("a split band spans one leg and lets the image supply the other");
         // the island: the band and its own reflection leave the bay uncovered between them
-        await Assert.That(-pair.X - pair.Width).IsGreaterThan(pair.X + pair.Width)
+        await Assert.That(-pair.MinX - pair.Width).IsGreaterThan(pair.MinX + pair.Width)
             .Because("the reflected band lands beyond this one, not on top of it");
     }
 
@@ -269,8 +269,8 @@ public sealed class MidCarverTests
         var design = MidCarver.Crossing(env, splitBand: true, doubleRank: false, fine: false);
         var halfGap = design.HalfGapCells;
         MidResult Carve(params (int X, int W)[] legs) => MidCarver.TryCarve(env, design, new TeamUnit(
-            legs.Select((leg, index) => new UnitPiece($"front-{index}", new(leg.X, halfGap, leg.W, 2), Front))
-                .Append(new UnitPiece("hub", new(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub)).ToList(),
+            legs.Select((leg, index) => new UnitPiece($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
+                .Append(new UnitPiece("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub)).ToList(),
             new Marker("hub", 0, 0), "front", []))!;
 
         var refused = Carve((-6, 4), (2, 3));
@@ -278,8 +278,8 @@ public sealed class MidCarverTests
         await Assert.That(refused.Form).IsEqualTo(MidForm.SingleRank);
         foreach (var stone in refused.Stones)
         {
-            await Assert.That(stone.Rect.Z).IsEqualTo(-stone.Rect.Z - stone.Rect.Height).Because("astride the axis");
-            await Assert.That(halfGap - (stone.Rect.Z + stone.Rect.Height)).IsEqualTo(MidCarver.HopCells(env.Cell))
+            await Assert.That(stone.Rect.MinZ).IsEqualTo(-stone.Rect.MinZ - stone.Rect.Depth).Because("astride the axis");
+            await Assert.That(halfGap - (stone.Rect.MinZ + stone.Rect.Depth)).IsEqualTo(MidCarver.HopCells(env.Cell))
                 .Because("a hop off the front it is reached from");
         }
 

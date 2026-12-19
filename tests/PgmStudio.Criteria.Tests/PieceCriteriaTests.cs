@@ -65,7 +65,7 @@ public sealed class PieceTopReachedTests
         foreach (var minX in new[] { 6, 20 })
             for (var x = minX; x <= minX + 2; x++)
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 20));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new CellRect(-5, -5, 28, 11));
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, -5, 28, 11));
 
         var faults = PieceCriteria.Unreached(record, ground, OnFoot.FromSpawns([new Pt(0.5, 10, 0.5)], ground));
 

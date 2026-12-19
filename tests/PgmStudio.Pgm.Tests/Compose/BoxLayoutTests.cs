@@ -27,32 +27,32 @@ public sealed class BoxLayoutTests
     public async Task Shared_edge_is_the_abutment_interval_on_the_first_rects_frame()
     {
         // right/left/top/bottom abutments, box-local start on the first rect
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(4, 0, 4, 4)))
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 0, 4, 4)))
             .IsEqualTo(new EdgeInterval(Side.East, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(new(4, 0, 4, 4), new(0, 0, 4, 4)))
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(4, 0, 4, 4), ColumnRect.FromSize(0, 0, 4, 4)))
             .IsEqualTo(new EdgeInterval(Side.West, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(0, 4, 4, 4)))
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(0, 4, 4, 4)))
             .IsEqualTo(new EdgeInterval(Side.South, 0, 4));
-        await Assert.That(BoxLayout.SharedEdge(new(0, 4, 4, 4), new(0, 0, 4, 4)))
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 4, 4, 4), ColumnRect.FromSize(0, 0, 4, 4)))
             .IsEqualTo(new EdgeInterval(Side.North, 0, 4));
         // a partial overlap: the interval is the shared span, offset into the first rect's edge
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 10), new(4, 3, 4, 4)))
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 10), ColumnRect.FromSize(4, 3, 4, 4)))
             .IsEqualTo(new EdgeInterval(Side.East, 3, 4));
     }
 
     [Test]
     public async Task Shared_edge_is_null_for_a_gap_a_bare_corner_or_interpenetration()
     {
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(5, 0, 4, 4))).IsNull();   // gap
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(4, 4, 4, 4))).IsNull();   // bare corner
-        await Assert.That(BoxLayout.SharedEdge(new(0, 0, 4, 4), new(2, 0, 4, 4))).IsNull();   // overlap, no edge
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(5, 0, 4, 4))).IsNull();   // gap
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(4, 4, 4, 4))).IsNull();   // bare corner
+        await Assert.That(BoxLayout.SharedEdge(ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(2, 0, 4, 4))).IsNull();   // overlap, no edge
     }
 
     [Test]
     public async Task A_well_formed_partition_is_valid()
     {
-        var hub = new Box("hub", BoxKind.Hub, new(0, 0, 6, 6), 30);
-        var spawn = new Box("spawn", BoxKind.Spawn, new(0, 6, 6, 8), 30);
+        var hub = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 30);
+        var spawn = new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 6, 8), 30);
         var joint = new BoxJoint("hub", "spawn", BoxLayout.SharedEdge(hub.Rect, spawn.Rect)!);
         await Assert.That(new BoxLayout([hub, spawn], [joint]).Valid()).IsTrue();
     }
@@ -60,11 +60,11 @@ public sealed class BoxLayoutTests
     [Test]
     public async Task Invariants_reject_degenerate_boxes_dup_ids_over_budget_land_and_phantom_joints()
     {
-        var hub = new Box("hub", BoxKind.Hub, new(0, 0, 6, 6), 30);
-        var spawn = new Box("spawn", BoxKind.Spawn, new(0, 6, 6, 8), 30);
+        var hub = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 6, 6), 30);
+        var spawn = new Box("spawn", BoxKind.Spawn, ColumnRect.FromSize(0, 6, 6, 8), 30);
         var joint = new BoxJoint("hub", "spawn", BoxLayout.SharedEdge(hub.Rect, spawn.Rect)!);
 
-        await Assert.That(new BoxLayout([hub with { Rect = new(0, 0, 6, 0) }, spawn], []).Valid()).IsFalse();  // degenerate
+        await Assert.That(new BoxLayout([hub with { Rect = ColumnRect.FromSize(0, 0, 6, 0) }, spawn], []).Valid()).IsFalse();  // degenerate
         await Assert.That(new BoxLayout([hub, hub with { Kind = BoxKind.Wool }], []).Valid()).IsFalse();    // dup id
         await Assert.That(new BoxLayout([hub with { LandTargetCells = 37 }], []).Valid()).IsFalse();        // land > footprint
         await Assert.That(new BoxLayout([hub, spawn], [joint with { BoxB = "ghost" }]).Valid()).IsFalse();  // dangling
@@ -88,7 +88,7 @@ public sealed class BoxLayoutTests
             await Assert.That(partition.Boxes.Any(b => b.Kind == BoxKind.Wool)).IsTrue();
             // every piece landed in exactly one box (the land currency sums to the unit's land)
             await Assert.That(partition.Boxes.Sum(b => b.LandTargetCells))
-                .IsEqualTo(unit.Pieces.Sum(p => p.Rect.Width * p.Rect.Height));
+                .IsEqualTo(unit.Pieces.Sum(p => p.Rect.Width * p.Rect.Depth));
         }
     }
 

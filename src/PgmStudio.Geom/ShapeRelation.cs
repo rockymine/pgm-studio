@@ -34,10 +34,6 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
     public static ShapeRelation Of(ColumnRect a, ColumnRect b) =>
         Spanning(Across(a.MinX, a.MaxX, b.MinX, b.MaxX), Across(a.MinZ, a.MaxZ, b.MinZ, b.MaxZ));
 
-    /// <summary>The relation of two rectangles of plan cells, measured in cells.</summary>
-    public static ShapeRelation Of(CellRect a, CellRect b) =>
-        Spanning(Across(a.X, a.MaxX, b.X, b.MaxX), Across(a.Z, a.MaxZ, b.Z, b.MaxZ));
-
     /// <summary>The relation of the block columns two PGM rectangles cover, read through
     /// <see cref="RegionSpan.Blocks(PgmRectangle)"/>.</summary>
     public static ShapeRelation Of(PgmRectangle a, PgmRectangle b) => Of(RegionSpan.Blocks(a), RegionSpan.Blocks(b));

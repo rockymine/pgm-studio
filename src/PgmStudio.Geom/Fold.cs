@@ -49,7 +49,7 @@ public sealed record Fold(string? Mode = null, double CenterX = 0, double Center
 
     /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>
     public (int MinX, int MinZ, int MaxX, int MaxZ) ImageCellRect(int minX, int minZ, int maxX, int maxZ, int k)
-        => Symmetry.CellRect(minX, minZ, maxX, maxZ, Mode, CenterX, CenterZ, k);
+        => Symmetry.InclusiveRect(minX, minZ, maxX, maxZ, Mode, CenterX, CenterZ, k);
 
     /// <summary>The <paramref name="k"/>-th image of a rectangle whose bounds are positions, unrounded.</summary>
     public (double MinX, double MinZ, double MaxX, double MaxZ) Rect(double minX, double minZ, double maxX, double maxZ, int k)

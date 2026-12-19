@@ -126,7 +126,7 @@ public sealed class WorldDiffTests
 
         await Assert.That(runs.Select(run => run.Cells)).IsEquivalentTo([160, 4]);
         var strip = runs[0];
-        await Assert.That((strip.Box.X, strip.Box.Z, strip.Box.Width, strip.Box.Height)).IsEqualTo((20, -20, 4, 40));
+        await Assert.That((strip.Box.MinX, strip.Box.MinZ, strip.Box.Width, strip.Box.Depth)).IsEqualTo((20, -20, 4, 40));
     }
 
     [Test]

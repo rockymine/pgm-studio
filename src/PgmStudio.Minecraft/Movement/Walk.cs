@@ -32,7 +32,7 @@ namespace PgmStudio.Minecraft.Movement;
 public sealed record WalkGround(
     IReadOnlySet<WalkPlace> Ground,
     IReadOnlySet<WalkPlace> Bridgeable,
-    CellRect Bounds,
+    ColumnRect Bounds,
     int BlocksPerCell = 1,
     IReadOnlySet<(int X, int Z)>? Water = null,
     IReadOnlyDictionary<WalkPlace, int>? Clear = null,
@@ -221,7 +221,7 @@ public sealed record WalkGround(
 
         var footprint = ground.Select(place => place.Cell).ToHashSet();
         return new WalkGround(ground, new HashSet<WalkPlace>(),
-            footprint.Count == 0 ? new CellRect(0, 0, 0, 0) : Cells.BoundingBox(footprint), 1, null, clear,
+            footprint.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : Cells.BoundingBox(footprint), 1, null, clear,
             ByCell(lifts))
         {
             Jumps = true,
@@ -247,7 +247,7 @@ public sealed record WalkGround(
     /// <param name="blocksPerCell">How many blocks one cell is across, so the distance answers in blocks.</param>
     public static WalkGround Over(IReadOnlySet<(int X, int Z)> cells, int blocksPerCell = 1)
         => new(cells.Select(cell => new WalkPlace(cell.X, cell.Z, 0)).ToHashSet(), new HashSet<WalkPlace>(),
-               cells.Count == 0 ? new CellRect(0, 0, 0, 0) : Cells.BoundingBox(cells), blocksPerCell);
+               cells.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : Cells.BoundingBox(cells), blocksPerCell);
 }
 
 
@@ -633,7 +633,7 @@ public static class Walk
         {
             var bounds = board.Bounds;
             return Columns.Of(board.Footprint)
-                .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ))
+                .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ))
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
 
@@ -648,7 +648,7 @@ public static class Walk
         {
             var bounds = board.Bounds;
             return Columns.Of(board.Footprint)
-                .StepsIn(within: new ColumnRect(bounds.X, bounds.Z, bounds.MaxX, bounds.MaxZ), most: wanted - 1)
+                .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ), most: wanted - 1)
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
 

@@ -19,10 +19,10 @@ public sealed class WallPlacerTests
     // a frontline, a hub, a straight lane six cells long and a room at its end, in one column on a 4-block grid
     private static TeamUnit Straight() => new(
         [
-            new UnitPiece("frontline-t1", new CellRect(0, 0, 9, 3), Box: new BoxRef("frontline", BoxKind.Frontline)),
-            new UnitPiece("hub-t1", new CellRect(0, 3, 9, 6), Box: new BoxRef("hub", BoxKind.Hub)),
-            new UnitPiece("wool-a-t1", new CellRect(3, 9, 3, 6), Box: WoolBox),
-            new UnitPiece("wool-a-room", new CellRect(3, 15, 3, 2), WoolBox, PieceRoles.WoolRoom),
+            new UnitPiece("frontline-t1", ColumnRect.FromSize(0, 0, 9, 3), Box: new BoxRef("frontline", BoxKind.Frontline)),
+            new UnitPiece("hub-t1", ColumnRect.FromSize(0, 3, 9, 6), Box: new BoxRef("hub", BoxKind.Hub)),
+            new UnitPiece("wool-a-t1", ColumnRect.FromSize(3, 9, 3, 6), Box: WoolBox),
+            new UnitPiece("wool-a-room", ColumnRect.FromSize(3, 15, 3, 2), WoolBox, PieceRoles.WoolRoom),
         ],
         new Marker("hub-t1", 1, 1), "front",
         [new Marker("wool-a-room", 1, 1)]);
@@ -37,7 +37,7 @@ public sealed class WallPlacerTests
         var inner = unit.Pieces.Single(p => p.Id == walls[0].Inner);
         // the lane keeps its width on both sides of the wall, and the wall stands off the room by ST8's window
         await Assert.That(outer.Rect.Width).IsEqualTo(inner.Rect.Width);
-        var standoff = (15 - inner.Rect.Z) * 4;
+        var standoff = (15 - inner.Rect.MinZ) * 4;
         await Assert.That(standoff).IsBetween(ApproachWall.StandoffMinBlocks, ApproachWall.StandoffMaxBlocks);
         // and on the lane, never at the hub's side, where the hub runs past both ends
         await Assert.That(outer.Id).IsNotEqualTo("hub-t1");
@@ -51,8 +51,8 @@ public sealed class WallPlacerTests
             Pieces =
             [
                 .. Straight().Pieces.Where(p => p.Id is "frontline-t1" or "hub-t1"),
-                new UnitPiece("wool-a-t1", new CellRect(3, 9, 3, 2), Box: WoolBox),
-                new UnitPiece("wool-a-room", new CellRect(3, 11, 3, 2), WoolBox, PieceRoles.WoolRoom),
+                new UnitPiece("wool-a-t1", ColumnRect.FromSize(3, 9, 3, 2), Box: WoolBox),
+                new UnitPiece("wool-a-room", ColumnRect.FromSize(3, 11, 3, 2), WoolBox, PieceRoles.WoolRoom),
             ],
         };
         await Assert.That(WallPlacer.Place(unit, cell: 4).Walls).IsEmpty();
@@ -64,14 +64,14 @@ public sealed class WallPlacerTests
     // legs, and the room at the far corner of the room bar
     private static TeamUnit Donut() => new(
         [
-            new UnitPiece("frontline-t1", new CellRect(-4, 6, 8, 6), Box: new BoxRef("frontline", BoxKind.Frontline)),
-            new UnitPiece("hub-t1", new CellRect(-4, 12, 9, 12), Box: new BoxRef("hub", BoxKind.Hub)),
-            new UnitPiece("wool-b-t4", new CellRect(5, 14, 3, 5), Part: CompoundParts.Entry, Box: DonutBox),
-            new UnitPiece("wool-b-t1", new CellRect(8, 16, 9, 3), Part: CompoundParts.EntryBar, Box: DonutBox),
-            new UnitPiece("wool-b-t2", new CellRect(8, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
-            new UnitPiece("wool-b-t3", new CellRect(14, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
-            new UnitPiece("wool-b-t5", new CellRect(8, 9, 9, 3), Part: CompoundParts.RoomBar, Box: DonutBox),
-            new UnitPiece("wool-b-room", new CellRect(17, 9, 2, 3), DonutBox, PieceRoles.WoolRoom),
+            new UnitPiece("frontline-t1", ColumnRect.FromSize(-4, 6, 8, 6), Box: new BoxRef("frontline", BoxKind.Frontline)),
+            new UnitPiece("hub-t1", ColumnRect.FromSize(-4, 12, 9, 12), Box: new BoxRef("hub", BoxKind.Hub)),
+            new UnitPiece("wool-b-t4", ColumnRect.FromSize(5, 14, 3, 5), Part: CompoundParts.Entry, Box: DonutBox),
+            new UnitPiece("wool-b-t1", ColumnRect.FromSize(8, 16, 9, 3), Part: CompoundParts.EntryBar, Box: DonutBox),
+            new UnitPiece("wool-b-t2", ColumnRect.FromSize(8, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
+            new UnitPiece("wool-b-t3", ColumnRect.FromSize(14, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),
+            new UnitPiece("wool-b-t5", ColumnRect.FromSize(8, 9, 9, 3), Part: CompoundParts.RoomBar, Box: DonutBox),
+            new UnitPiece("wool-b-room", ColumnRect.FromSize(17, 9, 2, 3), DonutBox, PieceRoles.WoolRoom),
         ],
         new Marker("hub-t1", 1, 1), "front",
         [new Marker("wool-b-room", 1, 1)]);
@@ -88,10 +88,10 @@ public sealed class WallPlacerTests
             await Assert.That(wall.Inner).IsEqualTo(wall.Outer + WallPlacer.InnerSuffix);
         // the far leg is clear of the stub, so its wall stands one cell off the entry bar
         var far = unit.Pieces.Single(p => p.Id == "wool-b-t3").Rect;
-        await Assert.That((far.Z + far.Height, far.Height)).IsEqualTo((16, 1));
+        await Assert.That((far.MinZ + far.Depth, far.Depth)).IsEqualTo((16, 1));
         // the near leg's last cells beside the stub would leave ground past the wall's end, so it stands deeper
         var near = unit.Pieces.Single(p => p.Id == "wool-b-t2").Rect;
-        await Assert.That(near.Z).IsEqualTo(13);
+        await Assert.That(near.MinZ).IsEqualTo(13);
     }
 
     [Test]

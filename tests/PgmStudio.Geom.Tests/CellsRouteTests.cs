@@ -34,19 +34,19 @@ public sealed class CellsRouteTests
     {
         var bounds = Cells.BoundingBox([.. within]);
         var outside = Cells.Flood(
-            [(bounds.X - 1, bounds.Z - 1)],
+            [(bounds.MinX - 1, bounds.MinZ - 1)],
             AllEmpty(within, bounds));
         var hole = new HashSet<(int X, int Z)>();
-        for (var x = bounds.X; x < bounds.MaxX; x++)
-            for (var z = bounds.Z; z < bounds.MaxZ; z++)
+        for (var x = bounds.MinX; x < bounds.MaxX; x++)
+            for (var z = bounds.MinZ; z < bounds.MaxZ; z++)
                 if (!within.Contains((x, z)) && !outside.Contains((x, z))) hole.Add((x, z));
         return hole;
 
-        static HashSet<(int X, int Z)> AllEmpty(IReadOnlySet<(int X, int Z)> filled, CellRect bounds)
+        static HashSet<(int X, int Z)> AllEmpty(IReadOnlySet<(int X, int Z)> filled, ColumnRect bounds)
         {
             var empty = new HashSet<(int X, int Z)>();
-            for (var x = bounds.X - 1; x <= bounds.MaxX; x++)
-                for (var z = bounds.Z - 1; z <= bounds.MaxZ; z++)
+            for (var x = bounds.MinX - 1; x <= bounds.MaxX; x++)
+                for (var z = bounds.MinZ - 1; z <= bounds.MaxZ; z++)
                     if (!filled.Contains((x, z))) empty.Add((x, z));
             return empty;
         }

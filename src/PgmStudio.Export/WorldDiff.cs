@@ -85,7 +85,7 @@ public sealed record WorldDiff(
 
     /// <summary>The changed columns of one kind as 4-connected runs, largest first, each with the box to find it
     /// in.</summary>
-    public IReadOnlyList<(int Cells, CellRect Box)> Runs(Changes kind) =>
+    public IReadOnlyList<(int Cells, ColumnRect Box)> Runs(Changes kind) =>
         [.. Cells.Stretches(Of(kind), floor: 1).Named.Select(run => (run.Area, Cells.BoundingBox(run.Cells)))];
 
     /// <summary>

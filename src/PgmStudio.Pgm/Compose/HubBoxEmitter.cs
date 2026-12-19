@@ -122,7 +122,7 @@ public static class HubBoxEmitter
         RingWalls? ringWalls = null, IReadOnlyList<(int Start, int Width)>? armLayout = null)
     {
         rejection = null;
-        int boxW = box.Rect.Width, boxH = box.Rect.Height;
+        int boxW = box.Rect.Width, boxH = box.Rect.Depth;
         var compound = BuildCompound(form, boxW, boxH, laneWidth, ringWalls, armLayout, out var detail);
         if (compound is null)                                    // too small for the form at this laneWidth — a directed signal
         {
@@ -177,7 +177,7 @@ public static class HubBoxEmitter
     public static IReadOnlyList<EdgeOffer> Offers(Box box, Compound compound)
     {
         var offers = new List<EdgeOffer>();
-        foreach (var edge in BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Height))
+        foreach (var edge in BoxInterfaces.Of(compound, box.Rect.Width, box.Rect.Depth))
             foreach (var run in BoxInterfaces.Runs(edge.Intervals))
                 offers.Add(new EdgeOffer(run, CompoundEdges.LaneWidthOn(run.Length)));
         return offers;

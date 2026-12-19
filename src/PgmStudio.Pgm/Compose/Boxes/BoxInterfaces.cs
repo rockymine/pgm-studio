@@ -32,7 +32,7 @@ public static class BoxInterfaces
     /// room included where it has one. Every edge is returned — the gate decides which are dockable.</summary>
     public static IReadOnlyList<BoxEdgeInterface> Of(Compound compound, int boxW, int boxH)
     {
-        BoxEdgeInterface Edge(Side e, int length, Func<CellRect, bool> on, Func<CellRect, (int Start, int Len)> along)
+        BoxEdgeInterface Edge(Side e, int length, Func<ColumnRect, bool> on, Func<ColumnRect, (int Start, int Len)> along)
         {
             var intervals = new List<EdgeInterval>();
             foreach (var (r, part) in compound.Pieces)
@@ -40,14 +40,14 @@ public static class BoxInterfaces
             intervals.Sort((a, b) => a.Start.CompareTo(b.Start));
             return new(e, length, intervals);
         }
-        (int, int) AlongX(CellRect r) => (r.X, r.Width);
-        (int, int) AlongZ(CellRect r) => (r.Z, r.Height);
+        (int, int) AlongX(ColumnRect r) => (r.MinX, r.Width);
+        (int, int) AlongZ(ColumnRect r) => (r.MinZ, r.Depth);
         return
         [
-            Edge(Side.North,    boxW, r => r.Z == 0, AlongX),
-            Edge(Side.South, boxW, r => r.Z + r.Height == boxH, AlongX),
-            Edge(Side.West,   boxH, r => r.X == 0, AlongZ),
-            Edge(Side.East,  boxH, r => r.X + r.Width == boxW, AlongZ),
+            Edge(Side.North,    boxW, r => r.MinZ == 0, AlongX),
+            Edge(Side.South, boxW, r => r.MinZ + r.Depth == boxH, AlongX),
+            Edge(Side.West,   boxH, r => r.MinX == 0, AlongZ),
+            Edge(Side.East,  boxH, r => r.MinX + r.Width == boxW, AlongZ),
         ];
     }
 

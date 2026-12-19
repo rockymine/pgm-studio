@@ -225,7 +225,7 @@ internal static class MapChangeRead
     private static ColumnChangesDto Columns(WorldDiff world, WorldDiff.Changes kind, BuiltWorld before, BuiltWorld after) => new(
         world.Of(kind).Count,
         [.. world.Runs(kind).Take(NamedRuns).Select(run =>
-            new CellRunDto(run.Cells, run.Box.X, run.Box.Z, run.Box.MaxX - 1, run.Box.MaxZ - 1))],
+            new CellRunDto(run.Cells, run.Box.MinX, run.Box.MinZ, run.Box.MaxX - 1, run.Box.MaxZ - 1))],
         [.. world.Steps(kind, before, after).Select(step => new StepColumnsDto(step.Step, step.Columns))]);
 
     /// <summary>Whether the map has change <paramref name="number"/>, answering the 404 where it does not.</summary>

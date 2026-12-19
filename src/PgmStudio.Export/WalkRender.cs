@@ -59,14 +59,14 @@ public static class WalkRender
         var unreachable = ground.Footprint.Count(cell => !cheapest.ContainsKey(cell));
 
         var bounds = ground.Bounds;
-        int step = Cell * Math.Max(1, scale), width = bounds.Width * step, height = bounds.Height * step;
+        int step = Cell * Math.Max(1, scale), width = bounds.Width * step, height = bounds.Depth * step;
         var canvas = new byte[width * height * 3];
         Paint(canvas, width, Void, 0, 0, width, height);
 
-        for (var row = 0; row < bounds.Height; row++)
+        for (var row = 0; row < bounds.Depth; row++)
         for (var column = 0; column < bounds.Width; column++)
         {
-            var cell = (X: bounds.X + column, Z: bounds.Z + row);
+            var cell = (X: bounds.MinX + column, Z: bounds.MinZ + row);
             var hex = cell == start?.Cell ? StartRgb
                 : cell == target?.Cell ? TargetRgb
                 : onRoute.Contains(cell) ? RouteRgb
@@ -86,7 +86,7 @@ public static class WalkRender
             new Legend.Entry("never reached", Rgb(Unreached)),
             new Legend.Entry("nothing to stand on", Rgb(Void)),
         ], out var tall,
-            $"SCALE: 1 BLOCK = {step} PX - {bounds.Width} X {bounds.Height} BLOCKS");
+            $"SCALE: 1 BLOCK = {step} PX - {bounds.Width} X {bounds.Depth} BLOCKS");
         return new Result(PngWriter.Encode(width, tall, keyed), field.Count, unreachable, highest);
     }
 
