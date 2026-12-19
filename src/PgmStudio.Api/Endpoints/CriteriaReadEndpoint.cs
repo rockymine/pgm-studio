@@ -76,7 +76,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
 
-        var stated = StatementCriteria.Judge(read.Built.ResolvedIntent)
+        var stated = StatementCriteria.Judge(read.Built.ResolvedIntent, read.LaidTo)
             .Select(statement => new StatementVerdictDto(statement.Criterion, statement.Subject, statement.Says)).ToList();
 
         if (TextAnswer.Wanted(HttpContext))
