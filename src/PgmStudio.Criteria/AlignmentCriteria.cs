@@ -76,7 +76,7 @@ public static class AlignmentCriteria
                     if ((doorHigh - doorLow - padHigh + padLow) % 2 == 0) continue;
                     yield return new PieceJudgement(PadCentresOnDoor, room.ToString(), null,
                         [.. door.Select(place => (place.X, place.Y, place.Z))],
-                        $"a door {doorHigh - doorLow + 1} wide and a pad {padHigh - padLow + 1} wide along {(alongX ? "x" : "z")}");
+                        $"a door {doorHigh - doorLow + 1} wide and a pad {padHigh - padLow + 1} wide along {(alongX ? "x" : "z")}, the pad at {padMinX},{padMinZ}..{padMaxX},{padMaxZ}");
                 }
             }
         }

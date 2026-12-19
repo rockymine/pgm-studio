@@ -39,12 +39,15 @@ public static class BuildZoneCriteria
     /// <summary>No strip of void narrower than <see cref="BuildZoneGap.Reach"/> lies between a coast and a zone where nobody may build.</summary>
     public const string NoVoidSlit = "noVoidSlit";
 
+    /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
+    public const string PitWhollyZoned = "pitWhollyZoned";
+
     /// <summary>How near a middle zone piece may come to a wool's room, in blocks.</summary>
     public const int WoolClearance = 10;
 
     /// <summary>Every build zone criterion.</summary>
     public static readonly IReadOnlyList<string> All =
-        [ZoneOverVoid, ZonesShareAFace, ZoneClosesFront, CrossingHasZone, ZoneReachable, ZoneOffObjectives, NoVoidSlit];
+        [ZoneOverVoid, ZonesShareAFace, ZoneClosesFront, CrossingHasZone, ZoneReachable, ZoneOffObjectives, NoVoidSlit, PitWhollyZoned];
 
     /// <summary>Every build zone criterion judged on <paramref name="world"/>, with the front they read; nothing unless players build over void.</summary>
     /// <param name="world">The built blocks.</param>
@@ -71,6 +74,7 @@ public static class BuildZoneCriteria
         if (onFoot is not null) judgements.AddRange(Reachable(pieces, statements, onFoot));
         judgements.AddRange(OffObjectives(pieces, statements));
         if (statements.Zone.Count > 0) judgements.Add(Slits(world, statements));
+        judgements.AddRange(Pits(world, statements));
 
         var front = Extent.Front(world, statements.Zone, statements.First, statements.Second);
         if (front is { Joined: true })
@@ -98,6 +102,16 @@ public static class BuildZoneCriteria
             yield return new ZoneJudgement(ZoneReachable, piece[0], beside.Count > 0, beside.Count > 0
                 ? $"a player walks from a spawn to beside it at {beside[0].X},{beside[0].Z}"
                 : walked.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block");
+        }
+    }
+
+    private static IEnumerable<ZoneJudgement> Pits(VoxelWorld world, ZoneStatements statements)
+    {
+        foreach (var pit in Extent.Pits(world))
+        {
+            var zoned = pit.Count(statements.Zone.Contains);
+            yield return new ZoneJudgement(PitWhollyZoned, pit[0], zoned == 0 || zoned == pit.Count,
+                $"{zoned} of the pit's {pit.Count} columns in the build zone");
         }
     }
 

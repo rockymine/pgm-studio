@@ -159,7 +159,7 @@ public static class SpacingCriteria
                 else if (share < FrontShare)
                     yield return Fault(goal, GoalBehindFront, share < 0
                         ? $"{-share * (back - front):0} blocks in front of its team's land, between the teams"
-                        : $"{share:P0} of the way back across its team's land of {back - front:0} blocks, wanted {FrontShare:P0} or more");
+                        : $"{share * (back - front):0} blocks back from its front, {share:P0} of its team's land of {back - front:0} blocks, wanted {FrontShare:P0} or more");
             }
         }
     }

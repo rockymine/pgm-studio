@@ -135,4 +135,32 @@ public sealed class BuildZoneCriteriaTests
         await Assert.That(slit.Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit).At).IsEqualTo((10, 0));
         await Assert.That(whole.Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.NoVoidSlit);
     }
+
+    [Test]
+    public async Task A_pit_half_in_the_build_zone_is_not_wholly_zoned_and_one_wholly_in_it_is()
+    {
+        var world = new VoxelWorld();
+        foreach (var (x, z) in Box(0, 0, 29, 9)) world.SetBlock(x, 0, z, Blocks.Stone);
+        foreach (var (x, z) in Box(3, 3, 6, 6).Concat(Box(20, 3, 23, 6))) world.SetBlock(x, 0, z, Blocks.Air);
+        var zone = Box(2, 2, 4, 7).Concat(Box(19, 2, 24, 7)).ToHashSet();
+
+        var pits = BuildZoneCriteria.Judge(world, Zone(zone)).Judgements
+            .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned).ToList();
+
+        await Assert.That(pits.Select(pit => (pit.At, pit.Met))).IsEquivalentTo([((3, 3), false), ((20, 3), true)]);
+    }
+
+    [Test]
+    public async Task Void_ringing_an_island_is_no_pit()
+    {
+        var world = new VoxelWorld();
+        foreach (var (x, z) in Box(0, 0, 19, 19)) world.SetBlock(x, 0, z, Blocks.Stone);
+        foreach (var (x, z) in Box(3, 3, 16, 16)) world.SetBlock(x, 0, z, Blocks.Air);
+        foreach (var (x, z) in Box(8, 8, 11, 11)) world.SetBlock(x, 0, z, Blocks.Stone);
+
+        var pits = BuildZoneCriteria.Judge(world, Zone(Box(3, 8, 7, 11))).Judgements
+            .Where(judgement => judgement.Criterion == BuildZoneCriteria.PitWhollyZoned);
+
+        await Assert.That(pits).IsEmpty();
+    }
 }
