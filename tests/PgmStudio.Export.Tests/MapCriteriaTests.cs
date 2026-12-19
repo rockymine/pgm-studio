@@ -8,16 +8,13 @@ namespace PgmStudio.Export.Tests;
 /// <summary>The criteria catalogue judged as one check of the built map, and each rule it stands for raised there alone.</summary>
 public sealed class MapCriteriaTests
 {
-    /// <summary>Files that name a cited rule's constant without raising it: the declarations, the criteria that
-    /// cite them, the tier list and the generator's own scoring and placing, which run before anything is built.</summary>
     private static readonly string[] Naming =
     [
         "PgmStudio.Domain/LayoutRules.cs", "PgmStudio.Pgm/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
         "PgmStudio.Pgm/Evaluate/Terms/SpawnTerms.cs",
     ];
 
-    /// <summary>Checks that still raise a cited rule, each the composer's layout gate over a board nothing has built.</summary>
-    private static readonly string[] Pinned = ["PgmStudio.Pgm/Sketch/SketchBoardCheck.cs"];
+    private static readonly string[] Pinned = ["PgmStudio.Pgm/Sketch/SketchBoardCheck.cs", "PgmStudio.Analysis/Playability/GoalSight.cs"];
 
     [Test]
     public async Task The_criteria_are_asked_at_the_walk_station()

@@ -196,7 +196,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoomHomeGapWidth = "WL20";
 
-    /// <summary>A wool room's door opens onto no place a player stands one step from its sill.</summary>
+    /// <summary>A wool room's door has no place a player stands within 1 block of its sill outside it.</summary>
     /// <remarks>Either move the door to a side of the wool's region with ground level with its sill outside it, or
     /// set the ground ahead of the door within 1 block of the sill.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain)]

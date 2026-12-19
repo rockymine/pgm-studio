@@ -10,14 +10,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Sketch;
 
-/// <summary>
-/// The rules about where the intent's areas, lanes, walls and doors meet the ground the sketch builds
-/// (<see cref="SketchGround"/>): a region narrower than a corridor (<c>G2</c>), a region or lane against a spawn
-/// (<c>BZ5</c>), regions stitched into one rectangle (<c>BZ11</c>), a lane over ground (<c>BZ12</c>), the mouth a
-/// wall bars (<c>ST8</c>) and a wall crowding the entrance it stands before (<c>ST11</c>), bare void near a spawn's
-/// door (<c>SP9</c>), a step of two blocks or more at a spawn's door (<c>SP8</c>) or where two shapes meet
-/// (<c>EL1</c>). Each is measured in blocks; a piece is asked once, by its authored image.
-/// </summary>
+/// <summary>The rules about how the intent's areas, lanes, walls and doors sit on the ground the sketch builds.</summary>
 public static class SketchSeamCheck
 {
     /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
@@ -283,9 +276,6 @@ public static class SketchSeamCheck
 
     private static string Named(string owner) => owner == SketchGround.GroundOwner ? "ground no group draws" : $"'{owner}'";
 
-    // EL1: two terrain shapes on one layer meeting along a block edge where their tops differ by more than a
-    // walked step, one finding per pair of shapes. A column inside a spawn's or a wool's region is left out; a pair is
-    // named once, by its shape ids.
     private static IEnumerable<Finding> ShapeSteps(
         string layoutJson, MapIntent intent, IReadOnlyDictionary<string, Dictionary<(int X, int Z), int>> byLayer)
     {

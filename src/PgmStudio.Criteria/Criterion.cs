@@ -18,7 +18,7 @@ public sealed record Limit(string Name, double Value, string Unit);
 /// <param name="Limits">The numbers it holds the reading to.</param>
 /// <param name="Part">The part it judges, or null for the whole thing.</param>
 /// <param name="Must">What a named relation must answer.</param>
-/// <param name="Rule">The rule id a failing judgement cites, or null for the criteria rule.</param>
+/// <param name="Rule">The rule id a failing judgement cites, or null.</param>
 public sealed record Criterion(
     string Name, string Asks, string? Kind, string? Reads, Severity? Verdict,
     IReadOnlyList<Limit>? Limits = null, string? Part = null, bool Must = true, string? Rule = null)

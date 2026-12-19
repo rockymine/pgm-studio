@@ -12,9 +12,9 @@ namespace PgmStudio.Export;
 /// <summary>Every criterion of the catalogue judged on one built map, and the walk check that raises each failing one as a finding.</summary>
 public static class MapCriteria
 {
-    /// <summary>A criterion of the catalogue fails on the built map.</summary>
-    /// <remarks>Read the criterion the finding names in <c>GET /api/map/{slug}/criteria</c>, then change the
-    /// layout or the intent until the blocks it lists meet it.</remarks>
+    /// <summary>A criterion the built map is judged by is not met at the blocks the finding names.</summary>
+    /// <remarks>Change the shapes or the game settings until the blocks the finding names meet the criterion it
+    /// names.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World)]
     public const string Unmet = "CR1";
 
