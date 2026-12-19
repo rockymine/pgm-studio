@@ -60,6 +60,9 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             .Concat(PieceCriteria.Unreached(record, onFoot, walked))
             .Concat(zones)
             .Concat(StatementCriteria.Judge(read.Built.ResolvedIntent))
+            .Concat(SpacingCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot, read.Built.Dressing.Routes))
+            .Concat(AlignmentCriteria.Judge(record, read.Built.ResolvedIntent))
+            .Concat(GoalSightCriteria.Judge(read.Built.World, record, read.Built.ResolvedIntent, onFoot))
             .Where(judgement => !failing || !judgement.Met)
             .Select(judgement => Dto(judgement, limit))
             .ToList();

@@ -12,7 +12,7 @@ public sealed class CriteriaCatalogueTests
 
     private static readonly string[] Uncatalogued =
     [
-        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand",
+        "bedrockWhereAllowed", "chestFilled", "enclosureHoldsObjective", "flatJoinsLand", "goalOnAPath",
         "groundJoinsWithoutLip", "groundPainted", "nearestTreeTurned",
         "observerHoldersOverMap", "observerStated", "pointNamed", "spawnFacesWayOut", "spawnPointClear",
         "surfaceOneCourse", "symmetryHeld", "treeTurnsUsed", "wallNotRounded", "woolDoorMarked",
